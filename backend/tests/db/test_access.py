@@ -47,8 +47,10 @@ def test_an_unknown_company_gives_the_same_answer_as_a_foreign_one(db, make_comp
 
 # D19: qué puede hacer cada rol.
 EXPECTED = {
-    Role.OWNER: {Permission.VIEW, Permission.IMPORT, Permission.MANAGE_PROFILES},
-    Role.ADMIN: {Permission.VIEW, Permission.IMPORT, Permission.MANAGE_PROFILES},
+    Role.OWNER: {Permission.VIEW, Permission.IMPORT, Permission.MANAGE_PROFILES,
+                 Permission.MANAGE_COMPANY},
+    Role.ADMIN: {Permission.VIEW, Permission.IMPORT, Permission.MANAGE_PROFILES,
+                 Permission.MANAGE_COMPANY},
     Role.ANALYST: {Permission.VIEW},
     Role.READER: {Permission.VIEW},
 }

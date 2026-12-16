@@ -22,7 +22,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 0. Comprender los datos y cerrar el contrato | Terminada |
 | 1. Prototipo de importación en Python | Terminada: hito de §17 cumplido |
 | 2. Persistencia y multiempresa | Terminada |
-| 3. API de importación y consulta | En curso: tareas 3.1 a 3.5 de 7 terminadas |
+| 3. API de importación y consulta | En curso: tareas 3.1 a 3.6 de 7 terminadas |
 | 4. Dashboard con React | Pendiente |
 | 5. RFM y Machine Learning | Pendiente |
 | 6. Endurecimiento y demostración | Pendiente |
@@ -31,12 +31,12 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 379, en unos 15 s (180 de ellos contra PostgreSQL) |
+| Tests de la suite habitual (`pytest`) | 411, en unos 17 s (212 de ellos contra PostgreSQL) |
 | Tests de aceptación (`pytest -m dataset`) | 12, en unos 70 s |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D23 de negocio y T1–T12 técnicas |
+| Decisiones registradas | D1–D24 de negocio y T1–T12 técnicas |
 | Tablas en la base de datos | 7, con 3 migraciones (la última, `18145a0c3b9f`) |
 
 **Rama de trabajo:** `importador-multiorigen` (sin push).
@@ -50,12 +50,64 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 3.3 | Perfiles: plantillas incluidas y crear, editar y listar los de la empresa. Traducción a HTTP de los errores del servicio (permiso insuficiente → 403) | Un perfil incoherente devuelve un error legible; un `reader` recibe 403 | Terminada |
 | 3.4 | Cola y trabajador (T9): estados de la carga, proceso `worker` y revisión antes de confirmar (D20) en el servicio | Varios trabajadores no toman la misma carga; una carga pendiente no cuenta | Terminada |
 | 3.5 | Endpoints de importación: subir, estado, revisar, confirmar o descartar, historial, incidencias paginadas y revertir | Online Retail se importa por la API sin bloquear la petición | Terminada |
-| 3.6 | Indicadores de §7.1: ventas netas (D1), pedidos, unidades, importe medio y evolución. Las definiciones se acordarán antes | Coinciden con cálculos a mano y con Online Retail | Siguiente |
-| 3.7 | Aislamiento en la API: cada endpoint con identificadores de otra empresa | Ningún endpoint devuelve ni modifica datos ajenos | Pendiente |
+| 3.6 | Indicadores de §7.1: ventas netas (D1), pedidos, unidades, importe medio y evolución. Las definiciones se acordarán antes | Coinciden con cálculos a mano y con Online Retail | Terminada |
+| 3.7 | Aislamiento en la API: cada endpoint con identificadores de otra empresa | Ningún endpoint devuelve ni modifica datos ajenos | Siguiente |
 
 ---
 
 ## Historial
+
+### 19 · 16/12/2026 · Etapa 3, tarea 3.6: indicadores del panel general
+
+**Commit:** pendiente. La tarea 3.5 quedó en el commit `8763186`.
+
+**Objetivo.** Calcular los indicadores de `InsightFlow.md` §7.1 con las definiciones acordadas.
+
+**Decisión previa.** D24, aprobada por el usuario: siete definiciones (ventas netas, pedidos, unidades, importe medio, evolución, comparación y monedas).
+
+**Qué se hizo**
+- `app/services/indicators.py`:
+  - `summary`: indicadores de un periodo por moneda, con el periodo anterior si los datos lo cubren;
+  - `evolution`: ventas netas por día, semana o mes, rellenando con 0 los periodos sin ventas.
+  - Parten de `counted_sales_lines`, así que solo cuentan las cargas confirmadas.
+  - Una sola consulta agregada con `FILTER` por periodo.
+- **Zona horaria de cada empresa** (migración `9b85c6e0aafc`; Europe/Madrid por defecto). Las fechas del periodo se convierten a instantes en esa zona, y la evolución agrupa con `date_trunc` sobre la hora local.
+- **Endpoints:**
+  - `GET /companies/{id}/indicators` y `GET …/indicators/evolution`, con las definiciones de cada indicador;
+  - `PATCH /companies/{id}` para el nombre y la zona horaria;
+  - la zona se puede indicar también al crear la empresa.
+- **Permiso nuevo `manage_company`** (owner y admin) para editar la empresa: ampliación de D19.
+- **Límites:** como mucho 1.000 puntos por serie. Un periodo al revés responde 422 con el motivo.
+
+**Verificación**
+- TDD: 18 tests de cálculo en `tests/db/test_indicators.py`, con cifras calculadas a mano y escritos antes del código:
+  - qué entra en ventas netas;
+  - solo cargas confirmadas de la empresa;
+  - límites del periodo en la zona de la empresa, a ambos lados de medianoche;
+  - pedidos, y pedidos no disponibles sin documento;
+  - unidades netas, y no disponibles sin cantidad;
+  - importe medio; periodo sin ventas; periodo vacío;
+  - monedas separadas;
+  - periodo anterior y comparación no disponible;
+  - evolución mensual con huecos, semanas que empiezan en lunes y evolución diaria solo con líneas de ventas netas;
+  - permisos; periodo al revés.
+- 9 tests de API:
+  - resumen y evolución;
+  - errores 422;
+  - empresa ajena;
+  - zona por defecto y elegida, editar, zona desconocida, permisos de edición.
+- La matriz de permisos se amplió con `manage_company`.
+- **Aceptación** (`tests/db/test_indicators_online_retail.py`): Online Retail confirmado da exactamente las cifras con las que se propusieron las definiciones (ventas netas 9.787.012,6630; 19.776 pedidos; 5.318.951 unidades; 494,89 de importe medio). Los 13 meses de la evolución suman las ventas netas.
+- Suite habitual: 411 tests. Aceptación: 14. `alembic check` sin diferencias.
+- Prueba con el servidor arrancado, solo con consultas: empresa con su zona; indicadores vacíos con el motivo de la comparación; evolución vacía; periodo al revés (422 en español).
+
+**Problemas encontrados** (todos en mis tests, ninguno en el código):
+- un test de la 3.1 comparaba la empresa campo a campo y le faltaba `timezone`, el cambio buscado;
+- `make_line` crea las líneas en GBP y mi test esperaba EUR;
+- un test no creaba el usuario de desarrollo, así que la API respondía 503 antes de comprobar el acceso;
+- dejé un fixture sin usar en el test de aceptación y lo quité.
+
+**Documentación:** `DECISIONS.md` (D24 y ampliación de D19), `DATA_MODEL.md` v1.7, README (endpoints de indicadores) y el plan de este archivo.
 
 ### 18 · 16/12/2026 · Etapa 3, tarea 3.5: endpoints de importación
 

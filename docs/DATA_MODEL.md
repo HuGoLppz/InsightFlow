@@ -1,6 +1,6 @@
 # Modelo de datos
 
-**Versión:** 1.6 (migraciones `56d59407db06`, `66bb2b4083cc`, `18145a0c3b9f` y `ea558ac4ec6e`, tareas 2.2 a 2.7 y 3.4)
+**Versión:** 1.7 (migraciones `56d59407db06`, `66bb2b4083cc`, `18145a0c3b9f`, `ea558ac4ec6e` y `9b85c6e0aafc`, tareas 2.2 a 2.7, 3.4 y 3.6)
 **Fecha:** 16 de diciembre de 2026
 
 Describe las tablas de PostgreSQL y las reglas que garantiza la propia base de datos. El significado de cada campo de una línea de venta está en `docs/IMPORT_FORMAT.md` §1; aquí solo se indica cómo se guarda.
@@ -29,6 +29,7 @@ Todas las tablas de negocio llevan `company_id`. Son las seis de `InsightFlow.md
 |---|---|---|---|
 | `id` | `uuid` | No | UUID v7 generado por PostgreSQL |
 | `name` | `text` | No | No puede estar en blanco |
+| `timezone` | `text` | No | Zona horaria IANA en la que se agrupan los indicadores por día, semana y mes (D24). Por defecto `Europe/Madrid`. La valida la API con `ZoneInfo`: PostgreSQL no puede comprobar un nombre de zona en un `CHECK` |
 | `created_at` | `timestamptz` | No | |
 
 ### `users`: usuarios de la aplicación
@@ -240,9 +241,10 @@ Las operaciones (`save_import`, `load_batch_issues` y `revert_batch`) no reciben
 
 | Permiso | Operaciones | Roles |
 |---|---|---|
-| `view` | `load_batch_issues`, `list_profiles`, `get_profile` | Todos |
+| `view` | Consultar cargas, incidencias, perfiles e indicadores | Todos |
 | `import` | `save_import`, `revert_batch` | `owner`, `admin` |
 | `manage_profiles` | `create_profile`, `update_profile` | `owner`, `admin` |
+| `manage_company` | `update_company` (nombre y zona horaria) | `owner`, `admin` |
 
 Así no se puede llamar al servicio con un `company_id` sin pasar por la comprobación (`InsightFlow.md` §5). La carga registra en `created_by` el usuario del acceso. Mientras no haya login (D14), el `user_id` será el del usuario de desarrollo; con login, saldrá de la sesión. Los tests de `tests/db/test_isolation.py` y `tests/db/test_access.py` comprueban el aislamiento y los permisos.
 

@@ -1,0 +1,75 @@
+"""Endpoints de indicadores (tarea 3.6). El cálculo se prueba en tests/db/test_indicators.py."""
+
+from datetime import datetime, timezone
+from decimal import Decimal
+
+import pytest
+
+from app.models import BatchStatus, Role
+from app.services.imports.canonical import LineType
+
+pytestmark = pytest.mark.db
+
+
+@pytest.fixture
+def company(db, dev_user, make_company, join, make_batch, make_line):
+    company = make_company("Tienda Centro")
+    join(dev_user, company, Role.READER)       # Basta con poder consultar.
+    batch = make_batch(company)
+    batch.status, batch.confirmed_at = BatchStatus.CONFIRMED, datetime.now(timezone.utc)
+    for row, (day, amount, doc) in enumerate([(2, "100.00", "F-1"), (3, "50.00", "F-2"),
+                                               (16, "-30.00", "F-1")], start=2):
+        make_line(batch, row=row, transaction_date=datetime(2026, 3, day, 12, tzinfo=timezone.utc),
+                  amount=Decimal(amount), document_id=doc, quantity=Decimal(1), currency="EUR",
+                  line_type=LineType.SALE if amount[0] != "-" else LineType.RETURN)
+    return company
+
+
+def test_the_summary_gives_each_indicator_with_its_definition(client, company):
+    response = client.get(f"/companies/{company.id}/indicators",
+                          params={"date_from": "2026-03-01", "date_to": "2026-03-31"})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["timezone"] == "Europe/Madrid"
+    (eur,) = body["current"]["by_currency"]
+    assert eur["currency"] == "EUR"
+    assert Decimal(eur["net_sales"]["value"]) == Decimal("120.00")
+    assert eur["orders"] == {"value": 2, "available": True, "reason": None}
+    assert Decimal(eur["average_order_value"]["value"]) == Decimal("60.00")
+    assert body["previous"] is None
+    assert body["comparison_unavailable_reason"]
+    assert set(body["definitions"]) >= {"net_sales", "orders", "units", "average_order_value"}
+
+
+def test_the_evolution_has_one_point_per_week(client, company):
+    response = client.get(f"/companies/{company.id}/indicators/evolution",
+                          params={"date_from": "2026-03-02", "date_to": "2026-03-22",
+                                  "granularity": "week"})
+
+    assert response.status_code == 200
+    (eur,) = response.json()["series"]
+    assert [(p["period_start"], Decimal(p["net_sales"])) for p in eur["points"]] == [
+        ("2026-03-02", Decimal("150.00")), ("2026-03-09", Decimal("0")), ("2026-03-16", Decimal("-30.00"))]
+    assert "lunes" in response.json()["definition"]
+
+
+def test_a_period_that_ends_before_it_starts_is_rejected(client, company):
+    response = client.get(f"/companies/{company.id}/indicators",
+                          params={"date_from": "2026-03-31", "date_to": "2026-03-01"})
+    assert response.status_code == 422
+    assert "anterior" in response.json()["detail"]
+
+
+def test_too_many_points_are_rejected(client, company):
+    response = client.get(f"/companies/{company.id}/indicators/evolution",
+                          params={"date_from": "2020-01-01", "date_to": "2026-12-31",
+                                  "granularity": "day"})
+    assert response.status_code == 422
+    assert "semana" in response.json()["detail"]
+
+
+def test_the_indicators_of_another_company_are_not_found(client, dev_user, make_company):
+    response = client.get(f"/companies/{make_company('Ajena').id}/indicators",
+                          params={"date_from": "2026-03-01", "date_to": "2026-03-31"})
+    assert response.status_code == 404

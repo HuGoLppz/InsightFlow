@@ -10,7 +10,7 @@ La documentación interactiva queda en http://127.0.0.1:8000/docs.
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
-from app.api import companies, health, imports, profiles
+from app.api import companies, health, imports, indicators, profiles
 from app.services.access import AccessDenied
 from app.services.errors import Conflict, NotFound
 from app.services.imports.persistence import FileAlreadyImported, ImportRejected
@@ -35,6 +35,7 @@ def create_app() -> FastAPI:
     app.include_router(companies.router)
     app.include_router(profiles.router)
     app.include_router(imports.router)
+    app.include_router(indicators.router)
     for error, status_code in SERVICE_ERRORS.items():
         app.add_exception_handler(error, _responds_with(status_code))
     app.add_exception_handler(FileAlreadyImported, _file_already_imported)

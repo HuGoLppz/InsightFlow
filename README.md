@@ -11,7 +11,7 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 | 0. Comprender los datos y cerrar el contrato | Terminada |
 | 1. Prototipo de importación en Python | Terminada: dos orígenes muy distintos (Online Retail y un TPV ficticio) con el mismo motor |
 | 2. Persistencia y multiempresa | Terminada: cargas por empresa con incidencias, reversión, permisos por rol y pruebas de aislamiento |
-| 3. API de importación y consulta | En curso: empresas, perfiles e importación completa por la API (tareas 3.1–3.5 de 7) |
+| 3. API de importación y consulta | En curso: empresas, perfiles, importación e indicadores del panel general (tareas 3.1–3.6 de 7) |
 | 4–6. Dashboard, RFM y ML, demo | Pendientes |
 
 ## Documentación
@@ -70,7 +70,9 @@ La documentación interactiva queda en http://127.0.0.1:8000/docs. Para importar
 1. `POST /companies/{id}/profiles` con una plantilla de `GET /profile-templates`, una vez por empresa y origen.
 2. `POST /companies/{id}/imports` con el archivo y el `profile_id`. Responde al instante: la carga queda en cola.
 3. El trabajador la procesa. `GET /companies/{id}/imports/{carga}` muestra el estado y el resumen, y `…/issues` las incidencias.
-4. `POST …/confirm` para que cuente en los análisis, o `POST …/discard` para descartarla. Una carga confirmada se deshace con `POST …/revert`. Mientras no haya login, la API actúa siempre como el usuario de desarrollo (decisión D21); si no existe, responde 503 y explica cómo crearlo. `scripts/seed_dev.py` muestra el identificador de la empresa de demostración para probar `/companies/{id}`.
+4. `POST …/confirm` para que cuente en los análisis, o `POST …/discard` para descartarla. Una carga confirmada se deshace con `POST …/revert`.
+
+Los indicadores están en `GET /companies/{id}/indicators?date_from=…&date_to=…` y `GET …/indicators/evolution?…&granularity=day|week|month`. Cada indicador trae su definición y, si no se puede calcular de forma fiable, el motivo. Mientras no haya login, la API actúa siempre como el usuario de desarrollo (decisión D21); si no existe, responde 503 y explica cómo crearlo. `scripts/seed_dev.py` muestra el identificador de la empresa de demostración para probar `/companies/{id}`.
 
 Para trabajar con el dataset real, descárgalo siguiendo [`backend/sample-data/README.md`](backend/sample-data/README.md).
 
@@ -125,6 +127,7 @@ backend/
 ├── app/services/profiles.py  # perfiles de importación de una empresa y plantillas incluidas
 ├── app/services/errors.py    # errores comunes (no encontrado, conflicto), traducidos a HTTP en main.py
 ├── app/services/sales.py     # líneas que cuentan en los análisis (solo cargas confirmadas)
+├── app/services/indicators.py # indicadores del panel general y su evolución (D24)
 ├── app/services/dev_seed.py # usuario de desarrollo y empresa de demostración (D21)
 ├── migrations/             # migraciones de Alembic (configuración en alembic.ini)
 ├── app/services/imports/   # pipeline de importación

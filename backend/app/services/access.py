@@ -26,6 +26,7 @@ class Permission(StrEnum):
     VIEW = "view"                       # Consultar datos, cargas e incidencias.
     IMPORT = "import"                   # Importar archivos y revertir cargas.
     MANAGE_PROFILES = "manage_profiles"  # Crear y modificar perfiles de importación.
+    MANAGE_COMPANY = "manage_company"    # Cambiar el nombre o la zona horaria de la empresa.
 
 
 # D19. Para que el analista pueda importar en el futuro (§5), bastará con
@@ -41,6 +42,7 @@ _ACTIONS = {
     Permission.VIEW: "consultar los datos",
     Permission.IMPORT: "importar archivos ni revertir cargas",
     Permission.MANAGE_PROFILES: "gestionar los perfiles de importación",
+    Permission.MANAGE_COMPANY: "cambiar los datos de la empresa",
 }
 
 

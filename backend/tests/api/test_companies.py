@@ -68,3 +68,41 @@ def test_two_companies_may_share_a_name(client, dev_user):
     first = client.post("/companies", json={"name": "Mi tienda"}).json()
     second = client.post("/companies", json={"name": "Mi tienda"}).json()
     assert first["id"] != second["id"]
+
+
+# --- Editar: zona horaria (D24) ----------------------------------------------
+
+def test_a_new_company_uses_madrid_time_unless_told_otherwise(client, dev_user):
+    assert client.post("/companies", json={"name": "A"}).json()["timezone"] == "Europe/Madrid"
+    created = client.post("/companies", json={"name": "B", "timezone": "Europe/London"}).json()
+    assert created["timezone"] == "Europe/London"
+
+
+def test_the_owner_can_change_the_name_and_time_zone(client, dev_user):
+    company = client.post("/companies", json={"name": "Mi tienda"}).json()
+
+    response = client.patch(f"/companies/{company['id']}", json={"timezone": "Atlantic/Canary"})
+
+    assert response.status_code == 200
+    assert (response.json()["name"], response.json()["timezone"]) == ("Mi tienda", "Atlantic/Canary")
+    assert client.patch(f"/companies/{company['id']}", json={"name": " Otra "}).json()["name"] == "Otra"
+
+
+def test_an_unknown_time_zone_is_rejected(client, dev_user):
+    company = client.post("/companies", json={"name": "Mi tienda"}).json()
+    for request in (lambda: client.post("/companies", json={"name": "X", "timezone": "Marte/Olimpo"}),
+                    lambda: client.patch(f"/companies/{company['id']}", json={"timezone": "Marte/Olimpo"})):
+        response = request()
+        assert response.status_code == 422
+        assert "zona horaria" in response.json()["detail"][0]["msg"]
+
+
+@pytest.mark.parametrize("role", [Role.ANALYST, Role.READER])
+def test_only_owners_and_admins_can_edit_the_company(client, dev_user, make_company, join, role):
+    company = make_company("Tienda")
+    join(dev_user, company, role)
+
+    response = client.patch(f"/companies/{company.id}", json={"timezone": "Europe/London"})
+
+    assert response.status_code == 403
+    assert "empresa" in response.json()["detail"]

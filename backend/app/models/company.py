@@ -9,6 +9,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from .base import Base, created_at, text_enum, uuid_pk
 
+DEFAULT_TIMEZONE = "Europe/Madrid"
+
 
 class Role(StrEnum):
     """Roles de InsightFlow.md §5."""
@@ -24,6 +26,10 @@ class Company(Base):
 
     id: Mapped[uuid.UUID] = uuid_pk()
     name: Mapped[str] = mapped_column(Text)
+    # D24: los indicadores agrupan por día, semana y mes en esta zona. Nombre IANA,
+    # validado en Python (ZoneInfo): PostgreSQL no puede comprobarlo en un CHECK.
+    timezone: Mapped[str] = mapped_column(Text, default=DEFAULT_TIMEZONE,
+                                          server_default=DEFAULT_TIMEZONE)
     created_at: Mapped[datetime] = created_at()
 
     __table_args__ = (

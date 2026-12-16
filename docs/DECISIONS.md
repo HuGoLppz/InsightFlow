@@ -141,6 +141,8 @@ Resuelven tres cuestiones de `InsightFlow.md` §16 que bloqueaban la Etapa 2.
 
 **Motivo:** sigue los tipos de usuario de `InsightFlow.md` §5. §5 deja abierto que el analista pueda importar («podrá configurarse»). Hasta que haya un caso que lo pida, no importa: concederlo después es cambiar una línea (`ROLE_PERMISSIONS`) o hacerlo configurable por empresa.
 
+**Ampliación (16/12/2026, tarea 3.6):** permiso `manage_company` para cambiar el nombre y la zona horaria de la empresa, solo `owner` y `admin`. Hacía falta para que la zona de D24 fuera editable, y §5 atribuye la gestión de la empresa a esos dos roles.
+
 ## Etapa 3: API de importación y consulta
 
 ### D20 · 2026-12-16 · Aprobada: importar en dos pasos, revisar y confirmar
@@ -176,6 +178,21 @@ Resuelven tres cuestiones de `InsightFlow.md` §16 que bloqueaban la Etapa 2.
 Se pueden descartar las cargas en cola, pendientes de revisar o fallidas. Una confirmada no se descarta: se revierte. Una sin confirmar no se revierte: se descarta.
 
 **Motivo:** propuestas por el asistente y aprobadas por el usuario el 16/12/2026. La regla 2 se amplió al implementarla: conservar el motivo de un fallo al descartar la carga, porque es parte del historial.
+
+### D24 · 2026-12-16 · Aprobada: definiciones de los indicadores del panel general
+
+**Decisión** (`InsightFlow.md` §7.1). Cifras de Online Retail completo entre paréntesis:
+1. **Ventas netas:** según D1, ventas + anulaciones + devoluciones + descuentos (9.787.012,66).
+2. **Pedidos:** documentos distintos con al menos una línea de venta (19.776, de 25.900 documentos). **No disponible** si alguna venta del periodo no tiene número de documento.
+3. **Unidades vendidas:** netas, vendidas menos anuladas y devueltas (5.318.951; las brutas serían 5.590.981). **No disponible** si alguna de esas líneas no tiene cantidad.
+4. **Importe medio por pedido:** ventas netas entre pedidos (494,89). No disponible si los pedidos no lo están o son 0.
+5. **Evolución:** ventas netas por día, semana (de lunes a domingo) o mes, en la **zona horaria de la empresa**: Europe/Madrid por defecto, editable. Los periodos sin ventas aparecen con 0.
+6. **Comparación:** el periodo inmediatamente anterior de la misma duración, solo si los datos confirmados de la empresa empiezan antes de ese periodo. Si no, se indica por qué falta.
+7. **Monedas:** nunca se suman importes de monedas distintas; los indicadores van por moneda.
+
+Además, cada indicador devuelve su definición (§7.1) y, si no está disponible, el motivo en lugar de un valor.
+
+**Motivo:** propuestas por el asistente y aprobadas por el usuario el 16/12/2026. Siguen §7.1: «no se mostrarán métricas como si fueran fiables cuando falten los campos necesarios».
 
 ## Decisiones técnicas
 
