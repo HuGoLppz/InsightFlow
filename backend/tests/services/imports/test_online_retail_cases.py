@@ -13,7 +13,9 @@ import pytest
 from app.services.imports.canonical import LineType
 from app.services.imports.issues import Level
 from app.services.imports.pipeline import run_import
-from app.services.imports.profiles.online_retail import ONLINE_RETAIL
+from app.services.imports.profiles import load_builtin_profile
+
+ONLINE_RETAIL = load_builtin_profile("online_retail")
 
 CASES_CSV = Path(__file__).resolve().parents[3] / "sample-data" / "examples" / "online_retail_cases.csv"
 

@@ -141,6 +141,20 @@ Resuelven tres cuestiones de `InsightFlow.md` §16 que bloqueaban la Etapa 2.
 
 **Motivo:** sigue los tipos de usuario de `InsightFlow.md` §5. §5 deja abierto que el analista pueda importar («podrá configurarse»). Hasta que haya un caso que lo pida, no importa: concederlo después es cambiar una línea (`ROLE_PERMISSIONS`) o hacerlo configurable por empresa.
 
+## Etapa 3: API de importación y consulta
+
+### D20 · 2026-12-16 · Aprobada: importar en dos pasos, revisar y confirmar
+
+**Decisión:** una importación por la API se procesa y se guarda como carga **pendiente de confirmar**, que no cuenta en ningún análisis. El usuario ve el resumen y las incidencias, y la confirma o la descarta. Solo las cargas confirmadas cuentan en los indicadores.
+
+**Motivo:** `InsightFlow.md` §6.6 pide detectar los problemas «antes de confirmar una carga». Guardar la carga pendiente evita leer el archivo dos veces (una para previsualizar y otra para guardar): con Online Retail serían 26 s más. Alternativa descartada: importar directamente y revertir si el informe no convence, porque los datos dudosos contarían en los indicadores mientras tanto.
+
+### D21 · 2026-12-16 · Aprobada: usuario de desarrollo fijo
+
+**Decisión:** hasta que haya login (Etapa 6, D14), la API actúa siempre como un usuario de desarrollo indicado en `.env`, que crea un script junto con una empresa de prueba. Todos los endpoints obtienen el usuario de una única función; con login, esa función leerá la sesión y los endpoints no cambiarán.
+
+**Motivo:** es lo más sencillo que mantiene el diseño de D14. Alternativa descartada: elegir el usuario con una cabecera de la petición, porque cualquiera podría hacerse pasar por otro.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`
@@ -199,3 +213,19 @@ Detalle en `docs/DATA_MODEL.md`.
 **Decisión:** las operaciones sobre los datos de una empresa reciben un objeto `CompanyAccess` (empresa, usuario y rol), que devuelve `require_access` después de comprobar que el usuario es miembro. Cada operación comprueba además el permiso de su rol.
 
 **Motivo:** D14 exige que todo acceso pase por la comprobación. Si las funciones recibieran un `company_id`, nada impediría olvidarla en un endpoint nuevo. Con el `CompanyAccess`, la comprobación forma parte de la firma de la función. Alternativa más sencilla descartada: comprobar permisos solo en la API, que depende de no olvidarlo nunca.
+
+### T9 · 2026-12-16 · Importaciones en segundo plano: cola en PostgreSQL y proceso trabajador
+
+**Decisión:** la API no procesa los archivos. Al subir uno, guarda el archivo y crea la carga en estado «en cola», en la misma transacción. Un proceso trabajador independiente (`worker`) toma las cargas en cola con `SELECT … FOR UPDATE SKIP LOCKED`, las procesa y deja el resultado. El navegador consulta el estado de la carga. Elegida por el asistente a petición del usuario, con el criterio de que sea sencillo escalar la aplicación en el futuro.
+
+**Motivo:**
+- **Escalar es arrancar más procesos.** La API y los trabajadores escalan por separado: más usuarios, más instancias de la API; más importaciones a la vez, más trabajadores. `SKIP LOCKED` hace que varios trabajadores no tomen nunca la misma carga.
+- **Sin infraestructura nueva.** La cola es la tabla `import_batches`, que ya existe; PostgreSQL ya está.
+- **Una sola fuente de verdad.** El estado de la carga y su trabajo pendiente son la misma fila. Se crean en la misma transacción, así que no puede haber trabajos sin carga ni cargas sin trabajo.
+- **Nada se pierde al reiniciar.** Las cargas en cola siguen en la base de datos; una carga que quedó a medias por una caída se detecta y se reintenta o se marca como fallida.
+
+**Alternativas descartadas:**
+- Tarea en segundo plano dentro del proceso de la API: es la más sencilla hoy, pero ata las importaciones a la API (no escalan por separado) y se pierden si el servidor se reinicia.
+- Cola con Redis (RQ o Celery): añade un servicio y una segunda fuente de verdad, y no aporta nada que este volumen de trabajos necesite. Si algún día hiciera falta, el trabajador se puede adaptar sin cambiar la API.
+
+**Límite conocido:** con trabajadores en varias máquinas, el archivo original tiene que estar en un almacenamiento compartido (por ejemplo, de objetos tipo S3) en lugar de la carpeta local de D15. Hoy no es necesario.

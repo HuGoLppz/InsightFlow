@@ -4,8 +4,9 @@ import pytest
 from pydantic import ValidationError
 
 from app.services.imports.profile import ImportProfile, load_profile
-from app.services.imports.profiles import builtin_profile_names, load_builtin_profile
-from app.services.imports.profiles.online_retail import ONLINE_RETAIL
+from app.services.imports.profiles import PROFILES_DIR, builtin_profile_names, load_builtin_profile
+
+ONLINE_RETAIL = load_builtin_profile("online_retail")
 
 
 def make_profile(**overrides):
@@ -133,7 +134,7 @@ def test_builtin_profiles_are_listed():
 
 
 def test_builtin_profile_is_loaded_from_its_json_file():
-    assert load_builtin_profile("online_retail") == ONLINE_RETAIL
+    assert load_builtin_profile("online_retail") == load_profile(PROFILES_DIR / "online_retail.json")
 
 
 def test_profile_is_loaded_from_any_json_path(tmp_path):

@@ -8,7 +8,9 @@ import pytest
 
 from app.services.imports.pipeline import SourceFormatError, run_import
 from app.services.imports.profile import ImportProfile
-from app.services.imports.profiles.online_retail import ONLINE_RETAIL
+from app.services.imports.profiles import load_builtin_profile
+
+ONLINE_RETAIL = load_builtin_profile("online_retail")
 
 HEADER = "InvoiceNo,StockCode,Description,Quantity,InvoiceDate,UnitPrice,CustomerID,Country\n"
 

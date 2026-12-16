@@ -11,7 +11,8 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 | 0. Comprender los datos y cerrar el contrato | Terminada |
 | 1. Prototipo de importación en Python | Terminada: dos orígenes muy distintos (Online Retail y un TPV ficticio) con el mismo motor |
 | 2. Persistencia y multiempresa | Terminada: cargas por empresa con incidencias, reversión, permisos por rol y pruebas de aislamiento |
-| 3–6. API, dashboard, RFM y ML, demo | Pendientes |
+| 3. API de importación y consulta | En curso: planificada |
+| 4–6. Dashboard, RFM y ML, demo | Pendientes |
 
 ## Documentación
 
@@ -20,7 +21,7 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 - [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md): tablas de la base de datos y reglas que garantiza.
 - [`docs/DECISIONS.md`](docs/DECISIONS.md): registro de decisiones.
 - [`docs/PROGRESS.md`](docs/PROGRESS.md): registro de avances, con el estado actual y la bitácora de cada bloque de trabajo.
-- [`docs/inspection/online_retail.md`](docs/inspection/online_retail.md): informe generado sobre el dataset Online Retail.
+- [`docs/inspection/online_retail.md`](docs/inspection/online_retail.md): informe de la inspección inicial del dataset Online Retail (Etapa 0).
 
 ## Puesta en marcha (Windows, PowerShell)
 
@@ -70,9 +71,6 @@ Si la base de datos no está levantada, las pruebas marcadas como `db` fallan co
 Desde `backend/`, con el entorno activado:
 
 ```powershell
-# Inspección exploratoria: regenera docs/inspection/online_retail.md
-python scripts/inspect_online_retail.py
-
 # Importación: muestra el informe de calidad de la carga
 python scripts/run_import.py                                            # Excel completo
 python scripts/run_import.py sample-data/examples/online_retail_cases.csv
@@ -109,7 +107,7 @@ backend/
 │   ├── pipeline.py         #   archivo -> líneas canónicas + incidencias
 │   ├── report.py           #   informe legible
 │   └── profiles/           #   perfiles incluidos en JSON (Online Retail, TPV de ejemplo)
-├── scripts/                # inspección e importación desde la terminal
+├── scripts/                # importación desde la terminal, sin base de datos
 ├── sample-data/            # ejemplos versionados; datos reales fuera de Git
 └── tests/
 docs/                       # producto, formato de importación y decisiones

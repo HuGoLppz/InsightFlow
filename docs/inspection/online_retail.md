@@ -1,6 +1,6 @@
 # Inspección de Online Retail
 
-> Informe generado automáticamente por `backend/scripts/inspect_online_retail.py`. No editar a mano: volver a ejecutar el script.
+> Informe generado automáticamente por el script de inspección de la Etapa 0, ya retirado del repositorio (se puede recuperar del commit `9ae2ef3`). Es un registro de lo que se encontró: no se edita a mano. Sus cifras principales las comprueban los tests de aceptación (`pytest -m dataset`).
 
 - Archivo: `Online Retail.xlsx` (22,6 MiB)
 - SHA-256: `43465a06f2ccf7c8b5bd2892bc7defb52f97487934fe93b16ae4c3936424676d`

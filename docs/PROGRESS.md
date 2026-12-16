@@ -22,7 +22,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 0. Comprender los datos y cerrar el contrato | Terminada |
 | 1. Prototipo de importación en Python | Terminada: hito de §17 cumplido |
 | 2. Persistencia y multiempresa | Terminada |
-| 3. API de importación y consulta | Siguiente: pendiente de planificar |
+| 3. API de importación y consulta | En curso: planificada, decisiones D20, D21 y T9 tomadas |
 | 4. Dashboard con React | Pendiente |
 | 5. RFM y Machine Learning | Pendiente |
 | 6. Endurecimiento y demostración | Pendiente |
@@ -31,31 +31,55 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 296, en unos 11 s (96 de ellos contra PostgreSQL) |
+| Tests de la suite habitual (`pytest`) | 295, en unos 11 s (96 de ellos contra PostgreSQL) |
 | Tests de aceptación (`pytest -m dataset`) | 12, en unos 70 s |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D19 de negocio y T1–T8 técnicas |
+| Decisiones registradas | D1–D21 de negocio y T1–T9 técnicas |
 | Tablas en la base de datos | 7, con 3 migraciones (la última, `18145a0c3b9f`) |
 
 **Rama de trabajo:** `importador-multiorigen` (sin push).
 
-**Plan de la Etapa 2**
+**Plan de la Etapa 3** (el de la Etapa 2 está en las entradas 6 a 12 del historial)
 
-| # | Tarea | Estado |
-|---|---|---|
-| 2.1 | PostgreSQL con Docker Compose, configuración en `.env`, test de conexión | Terminada |
-| 2.2 | Modelos SQLAlchemy y primera migración Alembic | Terminada |
-| 2.3 | Guardar una importación como carga, en una transacción, con copia del perfil | Terminada |
-| 2.4 | Guardar las incidencias de cada carga | Terminada |
-| 2.5 | Detectar un archivo ya importado por su SHA-256 (D4) | Terminada |
-| 2.6 | Revertir una carga completa | Terminada |
-| 2.7 | Tests de aislamiento entre empresas | Terminada |
+| # | Tarea | Hecho cuando… | Estado |
+|---|---|---|---|
+| 3.1 | Esqueleto de FastAPI: sesión de base de datos por petición, usuario de desarrollo (D21), errores traducidos a HTTP y un script que crea el usuario y una empresa de prueba | `/docs` muestra la API y una petición pasa por `require_access` | Siguiente |
+| 3.2 | Empresas: listar las del usuario y crear una (quien la crea es `owner`) | Un usuario solo ve sus empresas | Pendiente |
+| 3.3 | Perfiles: plantillas incluidas y crear, editar y listar los de la empresa | Un perfil incoherente devuelve un error legible | Pendiente |
+| 3.4 | Cola y trabajador (T9): estados de la carga, proceso `worker` y revisión antes de confirmar (D20) en el servicio | Varios trabajadores no toman la misma carga; una carga pendiente no cuenta | Pendiente |
+| 3.5 | Endpoints de importación: subir, estado, revisar, confirmar o descartar, historial, incidencias paginadas y revertir | Online Retail se importa por la API sin bloquear la petición | Pendiente |
+| 3.6 | Indicadores de §7.1: ventas netas (D1), pedidos, unidades, importe medio y evolución. Las definiciones se acordarán antes | Coinciden con cálculos a mano y con Online Retail | Pendiente |
+| 3.7 | Aislamiento en la API: cada endpoint con identificadores de otra empresa | Ningún endpoint devuelve ni modifica datos ajenos | Pendiente |
 
 ---
 
 ## Historial
+
+### 13 · 16/12/2026 · Limpieza del repositorio y plan de la Etapa 3
+
+**Commit:** pendiente. La tarea 2.7 quedó en el commit `29b4b42`.
+
+**Limpieza.** El usuario preguntó si la carpeta `tests/` era prescindible. Respuesta: la aplicación funciona sin ella, porque ningún código la importa, pero es lo que demuestra lo que afirman los documentos y lo que detecta cuándo un cambio rompe algo. Se conserva. El usuario pidió borrar cualquier archivo que no sea `.md` y no se vaya a volver a usar. Se revisaron uno a uno los 68 archivos versionados que no son `.md`:
+
+| Archivo | Decisión | Motivo |
+|---|---|---|
+| `tests/test_smoke.py` | Borrado | Solo comprobaba que Pandas estaba instalado; lo cubren otros 295 tests |
+| `app/services/imports/profiles/online_retail.py` | Borrado | Alias de la Etapa 1, de cuando el perfil estaba en Python. Los 5 tests que lo usaban cargan ahora el JSON |
+| `scripts/inspect_online_retail.py` | Borrado | Solo servía para generar el informe de inspección de la Etapa 0, y Online Retail no cambia. Las cifras del informe las comprueban los tests de aceptación. Se puede recuperar del commit `9ae2ef3` |
+| `ipykernel` en `requirements-dev.txt` | Quitado | Era para notebooks y no se ha creado ninguno |
+| `scripts/run_import.py` y `app/services/imports/report.py` | Se conservan por ahora | Hoy son la única forma de probar un perfil contra un archivo. Se reevaluarán cuando la API tenga la revisión de cargas (tarea 3.5) |
+| El resto | Se conservan | Todos se usan: código, migraciones, configuración, tests, `__init__.py` necesarios y la plantilla de Alembic |
+
+**Decisiones de la Etapa 3**
+- D20 (usuario): revisar y confirmar. La carga queda pendiente y no cuenta hasta que se confirma.
+- D21 (usuario): usuario de desarrollo fijo.
+- T9: el usuario pidió elegir la opción más sencilla de escalar en el futuro. Se eligió una cola en PostgreSQL con un proceso trabajador independiente.
+
+**Verificación:** 295 tests en verde (uno menos: el de humo) y los 11 tests de aceptación del importador.
+
+**Documentación:** `DECISIONS.md` (D20, D21 y T9), plan de la Etapa 3 en este archivo, el README y referencias al script retirado en `IMPORT_FORMAT.md` y en el informe de inspección.
 
 ### 12 · 16/12/2026 · Etapa 2, tarea 2.7: acceso, permisos y aislamiento. Etapa 2 terminada
 

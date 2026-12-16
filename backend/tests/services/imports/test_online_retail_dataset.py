@@ -15,7 +15,9 @@ import pytest
 from app.services.imports.canonical import LineType
 from app.services.imports.issues import Level
 from app.services.imports.pipeline import run_import
-from app.services.imports.profiles.online_retail import ONLINE_RETAIL
+from app.services.imports.profiles import load_builtin_profile
+
+ONLINE_RETAIL = load_builtin_profile("online_retail")
 
 DATASET = Path(__file__).resolve().parents[3] / "sample-data" / "raw" / "Online Retail.xlsx"
 EXPECTED_SHA256 = "43465a06f2ccf7c8b5bd2892bc7defb52f97487934fe93b16ae4c3936424676d"

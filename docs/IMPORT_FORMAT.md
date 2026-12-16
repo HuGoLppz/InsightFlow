@@ -14,7 +14,7 @@ Este documento fija el contrato de la Etapa 0 (ver `docs/InsightFlow.md`, seccio
 
 La versión 1.1 añade lo necesario para orígenes distintos de Online Retail: estados, devoluciones con importe positivo, impuestos y descuentos (D10–D13), formatos regionales, catálogo de países y perfiles guardados como JSON.
 
-Los datos que justifican cada regla están en `docs/inspection/online_retail.md`, un informe generado por `backend/scripts/inspect_online_retail.py`.
+Los datos que justifican cada regla están en `docs/inspection/online_retail.md`, un informe generado por el script de inspección de la Etapa 0, ya retirado del repositorio (se puede recuperar del commit `9ae2ef3`).
 
 ---
 

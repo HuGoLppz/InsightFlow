@@ -9,7 +9,9 @@ from decimal import Decimal
 from app.services.imports.canonical import LineStatus, LineType
 from app.services.imports.classification import classify, find_rule
 from app.services.imports.profile import ClassificationRule
-from app.services.imports.profiles.online_retail import ONLINE_RETAIL
+from app.services.imports.profiles import load_builtin_profile
+
+ONLINE_RETAIL = load_builtin_profile("online_retail")
 
 RULES = ONLINE_RETAIL.classification_rules
 
