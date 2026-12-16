@@ -1,8 +1,15 @@
 """Indicadores del panel general (InsightFlow.md §7.1, decisiones D1 y D24).
 
-Todos parten de counted_sales_lines: solo cuentan las cargas confirmadas (D23).
-Los periodos se leen en la zona horaria de la empresa, y los importes de monedas
-distintas nunca se suman: cada indicador de importe va por moneda.
+Solo cuentan las cargas confirmadas (D23). Los periodos se leen en la zona
+horaria de la empresa, y los importes de monedas distintas nunca se suman: cada
+indicador de importe va por moneda.
+
+No se recorren las líneas: se leen los totales precalculados por tramos de 15
+minutos UTC (sales_buckets y sales_documents, etapa E, tarea E2), que la base de
+datos mantiene al insertar o borrar líneas. Un día local de cualquier zona
+horaria actual es una suma exacta de tramos, así que las cifras son las mismas
+que sumando las líneas; con más datos, la consulta no crece con las líneas sino
+con los tramos (como mucho 96 por día y moneda).
 
 Un indicador que no se puede calcular de forma fiable con los datos que hay se
 devuelve como no disponible, con el motivo, en lugar de con un número dudoso.
@@ -16,13 +23,15 @@ from decimal import Decimal
 from enum import StrEnum
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import Date, cast, func
+from sqlalchemy import Date, Select, cast, func, select
 from sqlalchemy.orm import Session
 
-from app.models import Company, SalesLine
-from app.services.access import CompanyAccess
+from app.models import BatchStatus, Company, ImportBatch, SalesBucket, SalesDocument
+from app.services.access import CompanyAccess, Permission
 from app.services.imports.canonical import LineType
-from app.services.sales import counted_sales_lines
+
+# Tramos de los totales precalculados (migración c62714b8d6fa).
+BUCKET_SECONDS = 15 * 60
 
 # D1: lo que cuenta como ventas netas de producto.
 NET_SALES_TYPES = (LineType.SALE, LineType.CANCELLATION, LineType.RETURN, LineType.DISCOUNT)
@@ -101,8 +110,8 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date,
 
     length = date_to - date_from + timedelta(days=1)
     prev_from, prev_to = date_from - length, date_from - timedelta(days=1)
-    first = session.scalar(counted_sales_lines(access).with_only_columns(
-        func.min(SalesLine.transaction_date)))
+    first = session.scalar(_counted(SalesBucket, access).with_only_columns(
+        func.min(SalesBucket.first_transaction_at)))
     if first is None:
         return IndicatorSummary(tz.key, current, None, "no hay datos confirmados")
     if first > _start_of(prev_from, tz):
@@ -119,13 +128,13 @@ def evolution(session: Session, *, access: CompanyAccess, date_from: date, date_
     """Ventas netas por periodo y moneda. Los periodos sin ventas aparecen con 0."""
     _check_period(date_from, date_to)
     tz = _company_timezone(session, access)
-    local = func.timezone(tz.key, SalesLine.transaction_date)     # Hora local, sin zona.
+    local = func.timezone(tz.key, SalesBucket.bucket_start)       # Hora local, sin zona.
     bucket = cast(func.date_trunc(granularity.value, local), Date)
     rows = session.execute(
-        _in_period(counted_sales_lines(access), tz, date_from, date_to)
-        .where(SalesLine.line_type.in_(NET_SALES_TYPES))
-        .with_only_columns(SalesLine.currency, bucket, func.sum(SalesLine.amount))
-        .group_by(SalesLine.currency, bucket)).all()
+        _in_period(_counted(SalesBucket, access), SalesBucket, tz, date_from, date_to)
+        .where(SalesBucket.net_line_count > 0)
+        .with_only_columns(SalesBucket.currency, bucket, func.sum(SalesBucket.net_amount))
+        .group_by(SalesBucket.currency, bucket)).all()
 
     totals: dict[str, dict[date, Decimal]] = {}
     for currency, start, amount in rows:
@@ -157,21 +166,25 @@ def period_starts(date_from: date, date_to: date, granularity: Granularity) -> l
 
 def _period(session: Session, access: CompanyAccess, tz: ZoneInfo, date_from: date,
             date_to: date) -> PeriodIndicators:
-    sale = SalesLine.line_type == LineType.SALE
-    units = SalesLine.line_type.in_(UNIT_TYPES)
-    rows = session.execute(
-        _in_period(counted_sales_lines(access), tz, date_from, date_to)
-        .with_only_columns(
-            SalesLine.currency,
-            func.coalesce(func.sum(SalesLine.amount)
-                          .filter(SalesLine.line_type.in_(NET_SALES_TYPES)), 0),
-            func.count(SalesLine.document_id.distinct()).filter(sale),
-            func.count().filter(sale & SalesLine.document_id.is_(None)),
-            func.coalesce(func.sum(SalesLine.quantity).filter(units), 0),
-            func.count().filter(units & SalesLine.quantity.is_(None)))
-        .group_by(SalesLine.currency)
-        .order_by(SalesLine.currency)).all()
-    return PeriodIndicators(date_from, date_to, [_block(*row) for row in rows])
+    totals = session.execute(
+        _in_period(_counted(SalesBucket, access), SalesBucket, tz, date_from, date_to)
+        .with_only_columns(SalesBucket.currency,
+                           func.sum(SalesBucket.net_amount),
+                           func.sum(SalesBucket.sales_without_document),
+                           func.sum(SalesBucket.units),
+                           func.sum(SalesBucket.unit_lines_without_quantity))
+        .group_by(SalesBucket.currency)
+        .order_by(SalesBucket.currency)).all()
+    # Un documento cuenta una vez aunque tenga ventas en varios tramos o cargas.
+    orders = dict(session.execute(
+        _in_period(_counted(SalesDocument, access), SalesDocument, tz, date_from, date_to)
+        .with_only_columns(SalesDocument.currency,
+                           func.count(SalesDocument.document_id.distinct()))
+        .group_by(SalesDocument.currency)).all())
+    return PeriodIndicators(date_from, date_to, [
+        _block(currency, net, orders.get(currency, 0), int(without_document), units,
+               int(without_quantity))
+        for currency, net, without_document, units, without_quantity in totals])
 
 
 def _block(currency: str, net: Decimal, orders: int, sales_without_document: int,
@@ -193,9 +206,24 @@ def _block(currency: str, net: Decimal, orders: int, sales_without_document: int
     return CurrencyIndicators(currency, Indicator(net), orders_ind, units_ind, average)
 
 
-def _in_period(query, tz: ZoneInfo, date_from: date, date_to: date):
-    return query.where(SalesLine.transaction_date >= _start_of(date_from, tz),
-                       SalesLine.transaction_date < _start_of(date_to + timedelta(days=1), tz))
+def _counted(table, access: CompanyAccess) -> Select:
+    """Totales de la empresa del acceso que cuentan: los de cargas confirmadas (D23)."""
+    access.require(Permission.VIEW)
+    return (select(table)
+            .join(ImportBatch, (ImportBatch.id == table.import_batch_id)
+                  & (ImportBatch.company_id == table.company_id))
+            .where(table.company_id == access.company_id,
+                   ImportBatch.status == BatchStatus.CONFIRMED))
+
+
+def _in_period(query, table, tz: ZoneInfo, date_from: date, date_to: date):
+    start, end = _start_of(date_from, tz), _start_of(date_to + timedelta(days=1), tz)
+    for moment in (start, end):
+        if int(moment.timestamp()) % BUCKET_SECONDS:
+            raise ValueError(
+                f"en {moment:%d/%m/%Y} la zona horaria {tz.key} tenía un desfase que no es "
+                "múltiplo de 15 minutos: no se pueden calcular indicadores de esas fechas")
+    return query.where(table.bucket_start >= start, table.bucket_start < end)
 
 
 def _start_of(day: date, tz: ZoneInfo) -> datetime:

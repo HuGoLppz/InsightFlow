@@ -1,7 +1,7 @@
 # Modelo de datos
 
-**Versión:** 1.7 (migraciones `56d59407db06`, `66bb2b4083cc`, `18145a0c3b9f`, `ea558ac4ec6e` y `9b85c6e0aafc`, tareas 2.2 a 2.7, 3.4 y 3.6)
-**Fecha:** 16 de diciembre de 2026
+**Versión:** 1.8 (migraciones `56d59407db06`, `66bb2b4083cc`, `18145a0c3b9f`, `ea558ac4ec6e`, `9b85c6e0aafc` y `c62714b8d6fa`, tareas 2.2 a 2.7, 3.4, 3.6 y E2)
+**Fecha:** 17 de diciembre de 2026
 
 Describe las tablas de PostgreSQL y las reglas que garantiza la propia base de datos. El significado de cada campo de una línea de venta está en `docs/IMPORT_FORMAT.md` §1; aquí solo se indica cómo se guarda.
 
@@ -17,9 +17,11 @@ Describe las tablas de PostgreSQL y las reglas que garantiza la propia base de d
 companies ─┬─< company_memberships >── users
            ├─< import_profiles
            │        │ (opcional)
-           └─< import_batches ─┬─< sales_lines
+           └─< import_batches ─┬─< sales_lines ··> sales_buckets, sales_documents
                                └─< import_issues
 ```
+
+(`··>`: la base de datos mantiene esas dos tablas a partir de las líneas; ver `sales_buckets`.)
 
 Todas las tablas de negocio llevan `company_id`. Son las seis de `InsightFlow.md` §9, más `import_issues`, que añade la tarea 2.4 para que los errores y advertencias de cada carga se puedan consultar después (§6.6).
 
@@ -118,6 +120,21 @@ Las cargas creadas antes de la migración `ea558ac4ec6e` estaban en `completed`:
 | `status` | `varchar` | Sí | Valores de `IMPORT_FORMAT.md` §1.1 |
 | `external_line_id`, `document_id`, `customer_ref`, `product_ref`, `product_name`, `country_label`, `status_label` | `text` | Sí | Tal como se describen en `IMPORT_FORMAT.md` §1.1 |
 
+### `sales_buckets` y `sales_documents`: totales precalculados (tarea E2)
+
+Los indicadores no recorren las líneas, que pueden ser millones: leen estas dos tablas.
+- **`sales_buckets`:** por carga, moneda y tramo de 15 minutos UTC (`bucket_start`), el número de líneas, las ventas netas (D1) y cuántas líneas las forman, las unidades netas (D24), las ventas sin documento, las líneas sin cantidad y la primera fecha. Clave: `(import_batch_id, currency, bucket_start)`.
+- **`sales_documents`:** documentos distintos con alguna venta, por carga, moneda y tramo. Sirve para contar pedidos sin contar dos veces un documento.
+
+**Por qué tramos de 15 minutos en UTC.** Todas las zonas horarias actuales tienen un desfase múltiplo de 15 minutos, así que un día local de cualquier empresa es una suma exacta de tramos. Cambiar la zona horaria de la empresa no obliga a recalcular nada. Las fechas en que una zona tenía otro desfase (antes de 1901 en Madrid, por ejemplo) se rechazan con un mensaje.
+
+**Quién las mantiene:** disparadores de PostgreSQL, por sentencia, no por fila:
+- al insertar líneas, también con `COPY`, se suman a los tramos y se apuntan sus documentos;
+- al borrar líneas, desaparecen los totales de sus cargas: las líneas de una carga solo se borran enteras (revertir, descartar);
+- las líneas no se modifican: un `UPDATE` da error, porque dejaría los totales desfasados.
+
+Así es imposible olvidarse de actualizarlos desde el código. Cuesta unos 2 s por cada 541.909 líneas insertadas. Las listas de tipos de línea que usan los disparadores copian las de `indicators.py`; un test comprueba que coinciden.
+
 ### `import_issues`: errores, advertencias y notas de cada carga
 
 Se guardan todas las incidencias de la importación, también las de las filas con error que no llegaron a ser líneas (D17): la carga explica por qué falta cada fila.
@@ -151,6 +168,7 @@ Estas restricciones garantizan la coherencia de los datos guardados, pero no sus
 - Cada carga guarda una copia del perfil que usó y la huella SHA-256 del archivo.
 - Un perfil que ha usado alguna carga no se puede borrar.
 - Borrar una carga borra sus líneas y sus incidencias.
+- Las líneas no se modifican después de guardarse, y los totales precalculados siempre corresponden a las líneas guardadas (tarea E2).
 
 **Valores cerrados**
 - `line_type`, `status`, `role` y `level` solo admiten los valores de los enums de Python (`LineType`, `LineStatus`, `Role`, `BatchStatus`, `Level`). Se guardan como `varchar` con una restricción `CHECK` y no como tipo `ENUM` de PostgreSQL, que es incómodo de ampliar. Añadir un valor al enum exige una migración nueva.
@@ -172,6 +190,7 @@ Solo los que ya tienen una consulta que los justifica. Se añadirán más cuando
 | `import_batches (created_at)` solo en `queued` y `processing` (`ix_import_batches_queue`) | La cola: el trabajador busca la carga más antigua que espera trabajo. Parcial: no crece con el historial |
 | `company_memberships (user_id)` | Empresas a las que tiene acceso un usuario |
 | `import_issues (import_batch_id, source_row_number)` | Incidencias de una carga, ordenadas por fila |
+| `sales_buckets (company_id, bucket_start)` y `sales_documents (company_id, bucket_start)` | Indicadores de una empresa en un periodo (tarea E2) |
 
 ---
 

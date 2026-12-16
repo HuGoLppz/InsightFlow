@@ -196,3 +196,59 @@ class ImportIssue(Base):
         Index(None, "import_batch_id", "source_row_number"),
         CheckConstraint("source_row_number >= 1", name="source_row_number_positive"),
     )
+
+
+class SalesBucket(Base):
+    """Totales de una carga y moneda en un tramo de 15 minutos UTC (etapa E, tarea E2).
+
+    Los mantiene la base de datos: un disparador los suma al insertar líneas y los
+    borra al borrar las líneas de la carga (migración de la tarea E2). Los
+    indicadores leen de aquí en lugar de recorrer las líneas.
+
+    15 minutos porque todas las zonas horarias actuales tienen un desfase múltiplo
+    de 15 minutos: un día local de cualquier empresa es una suma exacta de tramos.
+    """
+    __tablename__ = "sales_buckets"
+
+    import_batch_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    currency: Mapped[str] = mapped_column(Text, primary_key=True)
+    bucket_start: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
+    company_id: Mapped[uuid.UUID]
+    line_count: Mapped[int] = mapped_column(BigInteger)
+    # Ventas netas (D1) y cuántas líneas las forman.
+    net_amount: Mapped[Decimal] = mapped_column(Numeric)
+    net_line_count: Mapped[int] = mapped_column(BigInteger)
+    # Unidades netas (D24).
+    units: Mapped[Decimal] = mapped_column(Numeric)
+    sales_without_document: Mapped[int] = mapped_column(BigInteger)
+    unit_lines_without_quantity: Mapped[int] = mapped_column(BigInteger)
+    first_transaction_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        ForeignKeyConstraint(["import_batch_id", "company_id"],
+                             ["import_batches.id", "import_batches.company_id"],
+                             ondelete="CASCADE"),
+        Index(None, "company_id", "bucket_start"),
+    )
+
+
+class SalesDocument(Base):
+    """Documentos con alguna venta, por carga, moneda y tramo (etapa E, tarea E2).
+
+    Para contar pedidos (D24) sin recorrer las líneas: un documento cuenta una vez
+    aunque aparezca en varios tramos o cargas (COUNT DISTINCT).
+    """
+    __tablename__ = "sales_documents"
+
+    import_batch_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    currency: Mapped[str] = mapped_column(Text, primary_key=True)
+    bucket_start: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
+    document_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    company_id: Mapped[uuid.UUID]
+
+    __table_args__ = (
+        ForeignKeyConstraint(["import_batch_id", "company_id"],
+                             ["import_batches.id", "import_batches.company_id"],
+                             ondelete="CASCADE"),
+        Index(None, "company_id", "bucket_start"),
+    )

@@ -32,13 +32,13 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 452, en unos 21 s |
+| Tests de la suite habitual (`pytest`) | 462, en unos 21 s |
 | Tests de aceptación (`pytest -m dataset`) | 14, en unos 3 min |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
 | Decisiones registradas | D1–D24 de negocio y T1–T12 técnicas |
-| Tablas en la base de datos | 7, con 5 migraciones (la última, `9b85c6e0aafc`) |
+| Tablas en la base de datos | 9, con 6 migraciones (la última, `c62714b8d6fa`) |
 | Endpoints de la API | 19, todos comprobados en `tests/api/test_isolation.py` |
 
 **Rama de trabajo:** `master` (sin push). El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3).
@@ -47,7 +47,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | # | Problema | Cuándo se notaría | Solución | Tarea | Estado |
 |---|---|---|---|---|---|
-| 1 | Los indicadores recorren todas las líneas del periodo en cada consulta | Empresas con millones de líneas o muchos usuarios mirando el panel | Totales precalculados, actualizados al confirmar o revertir | E2 | Pendiente |
+| 1 | Los indicadores recorren todas las líneas del periodo en cada consulta | Empresas con millones de líneas o muchos usuarios mirando el panel | Totales precalculados, actualizados al confirmar o revertir | E2 | Terminada |
 | 2 | El trabajador carga el archivo entero en memoria | Varios trabajadores por máquina o archivos más grandes | Leer y procesar por bloques | E3 | Pendiente |
 | 3 | Revertir o descartar borra cientos de miles de líneas en la misma petición | Cargas grandes revertidas a menudo | Cambiar el estado al momento y borrar por bloques en segundo plano | E4 | Pendiente |
 | 4 | Toda la carga se escribe en una sola transacción larga | Muchas importaciones grandes a la vez | Escribir por bloques mientras la carga aún no cuenta (solo cuentan las confirmadas) | E3 | Pendiente |
@@ -70,6 +70,36 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 23 · 17/12/2026 · Etapa E, tarea E2: totales precalculados para los indicadores
+
+**Commit:** este. La tarea E1 quedó en `2df89be`.
+
+**Objetivo.** Que el panel no tarde más cuantas más líneas tenga la empresa (punto 1).
+
+**Qué se hizo**
+- **Dos tablas nuevas,** `sales_buckets` (totales por carga, moneda y tramo de 15 minutos UTC) y `sales_documents` (documentos con venta por tramo). Las mantienen disparadores de PostgreSQL al insertar o borrar líneas, con una migración que además calcula los totales de las líneas que ya existían. Detalle en `DATA_MODEL.md` v1.8.
+- **`indicators.py` lee de esas tablas,** no de las líneas. Las cifras son exactamente las mismas:
+  - un día local es una suma exacta de tramos de 15 minutos en cualquier zona horaria actual;
+  - los pedidos se cuentan con documentos distintos;
+  - los periodos sin ventas netas siguen sin aparecer en la evolución.
+- **Las líneas ya no se pueden modificar** (un `UPDATE` da error). Ningún código lo hacía; dos tests que usaban `UPDATE` para probar las restricciones de valores ahora usan `INSERT`.
+
+**Resultado** (mismo portátil y método que la entrada 22):
+
+| Consulta, con 1.625.727 líneas | Antes | Después |
+|---|---|---|
+| Resumen del panel (año y periodo anterior) | 1.623 ms | 83 ms |
+| Evolución mensual | 302 ms | 14 ms |
+| Evolución diaria | 309 ms | 15 ms |
+
+El coste está al importar: los disparadores añaden unos 2 s por cada 541.909 líneas (medido aparte: 13,5 s frente a 11,4 s insertando las mismas líneas). En el script de medición, procesar una carga varió entre 46 y 71 s según la ejecución, por la carga del portátil, así que esa medida no sirve para comparar diferencias de pocos segundos.
+
+**Verificación**
+- 10 tests nuevos, que fallaron antes de implementar. Comparan los totales con las líneas: cada tipo de línea suma donde dicen las listas de `indicators.py`, faltan documentos o cantidades, varias monedas, inserción masiva, borrado de una carga sin tocar otras, líneas inmutables, zona de Kolkata (UTC+5:30) y fechas no alineadas.
+- Los 18 tests de indicadores calculados a mano, los de la API y los de aislamiento pasan sin cambios.
+- Aceptación con Online Retail: mismas cifras que en la tarea 3.6 (9.787.012,66; 19.776 pedidos; 5.318.951 unidades).
+- `alembic check` sin diferencias; migración aplicada también a la base de datos de trabajo.
 
 ### 22 · 17/12/2026 · Etapa E, tarea E1: registros estructurados y medición de partida
 

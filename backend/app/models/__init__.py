@@ -3,7 +3,7 @@
 from .base import Base
 from .company import Company, CompanyMembership, Role, User
 from .imports import (ACTIVE_BATCH_STATUSES, BatchStatus, ImportBatch, ImportIssue, ImportProfile,
-                      SalesLine)
+                      SalesBucket, SalesDocument, SalesLine)
 
 __all__ = [
     "ACTIVE_BATCH_STATUSES",
@@ -15,6 +15,8 @@ __all__ = [
     "ImportIssue",
     "ImportProfile",
     "Role",
+    "SalesBucket",
+    "SalesDocument",
     "SalesLine",
     "User",
 ]

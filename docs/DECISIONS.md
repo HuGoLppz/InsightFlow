@@ -326,3 +326,19 @@ Los perfiles se reciben como el propio `ImportProfile` del importador: la API lo
 **Decisión:** registros con la librería estándar de Python (`logging`) y un formateador JSON propio, en lugar de una librería como structlog. El contexto va en `extra` y el identificador de petición se añade con una `ContextVar`. El middleware de peticiones es ASGI puro, sin `BaseHTTPMiddleware`, que copia el cuerpo de las respuestas.
 
 **Motivo:** cubre lo necesario (JSON, contexto, identificador de petición) sin otra dependencia. Si hicieran falta métricas (Prometheus) o trazas (OpenTelemetry), se añadirían en la Etapa 6 junto al despliegue.
+
+### T14 · 2026-12-17 · Totales precalculados con disparadores, en tramos de 15 minutos UTC
+
+**Decisión:**
+- Los indicadores leen totales por carga, moneda y tramo de 15 minutos UTC (`sales_buckets`), y los documentos con venta por tramo (`sales_documents`).
+- Los mantienen disparadores de PostgreSQL por sentencia (con tablas de transición), no el código Python.
+- Las líneas pasan a ser inmutables.
+
+**Alternativas descartadas:**
+- **Totales por día local:** obligarían a recalcularlo todo al cambiar la zona horaria de la empresa.
+- **Totales por hora UTC:** fallan en zonas con desfase de media hora (India) o de 45 minutos (Nepal).
+- **Recuento aproximado de pedidos** (HyperLogLog): no daría las cifras exactas aprobadas en D24.
+- **Actualizarlos desde Python:** sería fácil olvidarlo en un camino nuevo de escritura.
+- **Vistas materializadas:** se recalculan enteras y, mientras tanto, quedarían desfasadas.
+
+**Por qué solo cargas, no estados:** los totales no cambian al confirmar, revertir o descartar, porque los indicadores filtran por el estado de la carga igual que antes.

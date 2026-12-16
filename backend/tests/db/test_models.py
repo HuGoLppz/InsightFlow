@@ -48,16 +48,27 @@ def test_every_canonical_line_type_is_accepted(make_company, make_batch, make_li
     assert line.line_type is line_type
 
 
-def test_line_type_outside_the_vocabulary_is_rejected(db, make_company, make_batch, make_line):
-    line = make_line(make_batch(make_company()))
+def insert_raw_line(db, batch, **values) -> None:
+    """Inserta una línea con SQL, sin pasar por las validaciones de Python.
+
+    Con INSERT y no con UPDATE: las líneas no se pueden modificar (tarea E2).
+    """
+    row = {"line_type": "sale", "status": None} | values
+    db.execute(text(
+        "INSERT INTO sales_lines (company_id, import_batch_id, source_row_number, "
+        "transaction_date, line_type, status, amount, currency) "
+        "VALUES (:company, :batch, 2, now(), :line_type, :status, 1, 'EUR')"),
+        {"company": batch.company_id, "batch": batch.id, **row})
+
+
+def test_line_type_outside_the_vocabulary_is_rejected(db, make_company, make_batch):
     with pytest.raises(IntegrityError, match="line_type"):
-        db.execute(text("UPDATE sales_lines SET line_type = 'venta' WHERE id = :id"), {"id": line.id})
+        insert_raw_line(db, make_batch(make_company()), line_type="venta")
 
 
-def test_status_outside_the_vocabulary_is_rejected(db, make_company, make_batch, make_line):
-    line = make_line(make_batch(make_company()), status=LineStatus.COMPLETED)
+def test_status_outside_the_vocabulary_is_rejected(db, make_company, make_batch):
     with pytest.raises(IntegrityError, match="status"):
-        db.execute(text("UPDATE sales_lines SET status = 'Devuelto' WHERE id = :id"), {"id": line.id})
+        insert_raw_line(db, make_batch(make_company()), status="Devuelto")
 
 
 def test_currency_must_be_an_uppercase_iso_code(db, make_company, make_batch):
