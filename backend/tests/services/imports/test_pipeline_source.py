@@ -1,10 +1,13 @@
 """Lectura del archivo de origen: columnas ausentes, filas vacías y cancelaciones."""
 
+from decimal import Decimal
 from pathlib import Path
 
+import openpyxl
 import pytest
 
 from app.services.imports.pipeline import SourceFormatError, run_import
+from app.services.imports.profile import ImportProfile
 from app.services.imports.profiles.online_retail import ONLINE_RETAIL
 
 HEADER = "InvoiceNo,StockCode,Description,Quantity,InvoiceDate,UnitPrice,CustomerID,Country\n"
@@ -54,3 +57,101 @@ def test_line_matching_no_rule_is_imported_as_other_with_a_warning(tmp_path):
     result = run_import(path, ONLINE_RETAIL)
     assert result.lines[0].line_type == "other"
     assert [i.code for i in result.issues if i.row == 2] == ["unclassified_line"]
+
+
+# --- Opciones del perfil para otros orígenes -----------------------------
+
+def simple_profile(**overrides):
+    data = {
+        "name": "Prueba",
+        "columns": {"transaction_date": "Fecha", "document_id": "Doc", "product_ref": "Ref",
+                    "quantity": "Uds", "unit_price": "Precio"},
+        "currency": "EUR",
+        "timezone": "Europe/Madrid",
+        "classification_rules": [{"line_type": "sale", "description": "Venta"}],
+    }
+    data.update(overrides)
+    return ImportProfile(**data)
+
+
+def write_text(tmp_path: Path, text: str, encoding: str = "utf-8") -> Path:
+    path = tmp_path / "datos.csv"
+    path.write_text(text, encoding=encoding)
+    return path
+
+
+def test_wrong_encoding_stops_the_import_with_a_hint(tmp_path):
+    path = write_text(tmp_path, "Fecha,Doc,Ref,Uds,Precio\n2025-06-14,T1,Camión,1,5\n", encoding="cp1252")
+    with pytest.raises(SourceFormatError, match="codificación"):
+        run_import(path, simple_profile())
+
+
+def test_configurable_duplicate_key(tmp_path):
+    path = write_text(tmp_path, (
+        "Fecha,Doc,Ref,Uds,Precio\n"
+        "2025-06-14 10:00,T1,A,1,5\n"
+        "2025-06-14 10:00,T1,A,2,5\n"     # misma clave documento + producto
+        "2025-06-14 10:00,T1,B,1,5\n"
+    ))
+    result = run_import(path, simple_profile(duplicate_key=("document_id", "product_ref")))
+    assert [(i.row, i.code) for i in result.issues if i.level == "warning"] == [(3, "possible_duplicate")]
+
+
+def test_empty_time_keeps_the_date_at_midnight_with_a_warning(tmp_path):
+    path = write_text(tmp_path, "Fecha,Hora,Doc,Ref,Uds,Precio\n2025-06-14,,T1,A,1,5\n")
+    profile = simple_profile(columns={"transaction_date": "Fecha", "transaction_time": "Hora", "document_id": "Doc",
+                                      "product_ref": "Ref", "quantity": "Uds", "unit_price": "Precio"})
+    result = run_import(path, profile)
+    assert result.lines[0].transaction_date.isoformat() == "2025-06-13T22:00:00+00:00"
+    assert [i.code for i in result.issues if i.row == 2] == ["missing_time"]
+
+
+def test_tax_excluded_with_rate_computes_the_tax(tmp_path):
+    path = write_text(tmp_path, "Fecha,Doc,Ref,Uds,Precio\n2025-06-14 10:00,T1,A,2,10\n")
+    result = run_import(path, simple_profile(tax_mode="excluded", default_tax_rate="21"))
+    assert (result.lines[0].amount, result.lines[0].tax_amount) == (Decimal("20"), Decimal("4.2000"))
+
+
+def test_tax_included_with_a_tax_column_subtracts_it(tmp_path):
+    path = write_text(tmp_path, "Fecha,Doc,Ref,Uds,Precio,IVA\n2025-06-14 10:00,T1,A,1,12.10,2.10\n")
+    profile = simple_profile(tax_mode="included",
+                             columns={"transaction_date": "Fecha", "document_id": "Doc", "product_ref": "Ref",
+                                      "quantity": "Uds", "unit_price": "Precio", "tax_amount": "IVA"})
+    result = run_import(path, profile)
+    assert (result.lines[0].amount, result.lines[0].tax_amount) == (Decimal("10.00"), Decimal("2.10"))
+
+
+def test_discount_per_unit_is_multiplied_by_the_quantity(tmp_path):
+    path = write_text(tmp_path, "Fecha,Doc,Ref,Uds,Precio,Dto\n2025-06-14 10:00,T1,A,3,10,1\n")
+    profile = simple_profile(discount_applied=False, discount_basis="unit",
+                             columns={"transaction_date": "Fecha", "document_id": "Doc", "product_ref": "Ref",
+                                      "quantity": "Uds", "unit_price": "Precio", "discount_amount": "Dto"})
+    result = run_import(path, profile)
+    assert (result.lines[0].amount, result.lines[0].discount_amount) == (Decimal("27"), Decimal("3"))
+
+
+def test_discount_already_applied_does_not_change_the_amount(tmp_path):
+    path = write_text(tmp_path, "Fecha,Doc,Ref,Uds,Precio,Dto\n2025-06-14 10:00,T1,A,3,10,4\n")
+    profile = simple_profile(discount_applied=True,
+                             columns={"transaction_date": "Fecha", "document_id": "Doc", "product_ref": "Ref",
+                                      "quantity": "Uds", "unit_price": "Precio", "discount_amount": "Dto"})
+    result = run_import(path, profile)
+    assert (result.lines[0].amount, result.lines[0].discount_amount) == (Decimal("30"), Decimal("4"))
+
+
+def test_excel_with_title_row_serial_dates_and_time_fractions(tmp_path):
+    workbook = openpyxl.Workbook()
+    sheet = workbook.active
+    sheet.append(["Informe de ventas"])
+    sheet.append(["Fecha", "Hora", "Doc", "Ref", "Uds", "Precio"])
+    sheet.append([45822, 0.5, "T1", "A", 2, 9.95])     # 14/06/2025 a las 12:00
+    path = tmp_path / "ventas.xlsx"
+    workbook.save(path)
+
+    profile = simple_profile(skip_rows=1, numeric_dates="excel_serial",
+                             columns={"transaction_date": "Fecha", "transaction_time": "Hora", "document_id": "Doc",
+                                      "product_ref": "Ref", "quantity": "Uds", "unit_price": "Precio"})
+    result = run_import(path, profile)
+    line = result.lines[0]
+    assert (line.source_row_number, line.transaction_date.isoformat(), line.amount) == (
+        3, "2025-06-14T10:00:00+00:00", Decimal("19.90"))

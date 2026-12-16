@@ -1,0 +1,137 @@
+{
+  "name": "Online Retail (UCI)",
+  "source_system": "UCI Machine Learning Repository, dataset 352",
+  "notes": "Reglas en docs/IMPORT_FORMAT.md §3 y decisiones D1-D9 de docs/DECISIONS.md. Moneda y zona horaria: D6. Mayúsculas en StockCode: D5. Se desconoce si los precios incluyen IVA.",
+  "columns": {
+    "document_id": "InvoiceNo",
+    "product_ref": "StockCode",
+    "product_name": "Description",
+    "quantity": "Quantity",
+    "transaction_date": "InvoiceDate",
+    "unit_price": "UnitPrice",
+    "customer_ref": "CustomerID",
+    "country": "Country"
+  },
+  "encoding": "utf-8",
+  "csv_delimiter": ",",
+  "skip_rows": 0,
+  "timezone": "Europe/London",
+  "decimal_separator": ".",
+  "currency": "GBP",
+  "tax_mode": "unknown",
+  "discount_basis": "line",
+  "uppercase_product_ref": true,
+  "status_values": {},
+  "document_status_prefixes": {
+    "C": "cancelled"
+  },
+  "use_country_catalog": true,
+  "country_codes": {
+    "Australia": "AU",
+    "Austria": "AT",
+    "Bahrain": "BH",
+    "Belgium": "BE",
+    "Brazil": "BR",
+    "Canada": "CA",
+    "Channel Islands": null,
+    "Cyprus": "CY",
+    "Czech Republic": "CZ",
+    "Denmark": "DK",
+    "EIRE": "IE",
+    "European Community": null,
+    "Finland": "FI",
+    "France": "FR",
+    "Germany": "DE",
+    "Greece": "GR",
+    "Hong Kong": "HK",
+    "Iceland": "IS",
+    "Israel": "IL",
+    "Italy": "IT",
+    "Japan": "JP",
+    "Lebanon": "LB",
+    "Lithuania": "LT",
+    "Malta": "MT",
+    "Netherlands": "NL",
+    "Norway": "NO",
+    "Poland": "PL",
+    "Portugal": "PT",
+    "RSA": "ZA",
+    "Saudi Arabia": "SA",
+    "Singapore": "SG",
+    "Spain": "ES",
+    "Sweden": "SE",
+    "Switzerland": "CH",
+    "USA": "US",
+    "United Arab Emirates": "AE",
+    "United Kingdom": "GB",
+    "Unspecified": null
+  },
+  "classification_rules": [
+    {
+      "line_type": "financial_adjustment",
+      "description": "Ajuste por deuda incobrable",
+      "document_prefix": "A"
+    },
+    {
+      "line_type": "shipping",
+      "description": "Envío o transporte",
+      "product_refs": [
+        "C2",
+        "DOT",
+        "POST"
+      ]
+    },
+    {
+      "line_type": "fee",
+      "description": "Comisión de terceros",
+      "product_refs": [
+        "AMAZONFEE",
+        "BANK CHARGES",
+        "CRUK"
+      ]
+    },
+    {
+      "line_type": "discount",
+      "description": "Descuento",
+      "product_refs": [
+        "D"
+      ]
+    },
+    {
+      "line_type": "financial_adjustment",
+      "description": "Línea manual o ajuste (D8)",
+      "product_refs": [
+        "B",
+        "M"
+      ]
+    },
+    {
+      "line_type": "other",
+      "description": "Muestras (D8)",
+      "product_refs": [
+        "S"
+      ]
+    },
+    {
+      "line_type": "other",
+      "description": "Vale regalo (D8)",
+      "product_ref_prefix": "gift_0001_"
+    },
+    {
+      "line_type": "cancellation",
+      "description": "Cancelación de producto (D3)",
+      "document_prefix": "C"
+    },
+    {
+      "line_type": "inventory_movement",
+      "description": "Movimiento de inventario (D2)",
+      "zero_price": true,
+      "has_customer": false
+    },
+    {
+      "line_type": "sale",
+      "description": "Venta de producto",
+      "quantity_sign": "positive"
+    }
+  ]
+}

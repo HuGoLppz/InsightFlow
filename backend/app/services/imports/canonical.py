@@ -25,10 +25,24 @@ class LineType(StrEnum):
     OTHER = "other"
 
 
+class LineStatus(StrEnum):
+    """Estado normalizado. Cada perfil traduce a estos valores los de su origen."""
+
+    COMPLETED = "completed"
+    PENDING = "pending"
+    CANCELLED = "cancelled"
+    RETURNED = "returned"
+    REFUNDED = "refunded"
+
+
 # Campos canónicos que un perfil puede leer de una columna del archivo.
-# `country` se divide después en country_code y country_label.
+# `country` se divide después en country_code y country_label; `status` en
+# status y status_label. `transaction_time` y `tax_rate` solo se usan para
+# calcular transaction_date y amount.
 MAPPABLE_FIELDS = frozenset({
     "transaction_date",
+    "transaction_time",
+    "tax_rate",
     "amount",
     "quantity",
     "unit_price",
@@ -56,7 +70,7 @@ class CanonicalLine:
     source_row_number: int
     transaction_date: datetime
     line_type: LineType
-    amount: Decimal
+    amount: Decimal          # Sin impuestos (D10) y después de descuentos (D11), con signo.
     currency: str
     external_line_id: str | None = None
     document_id: str | None = None
@@ -67,6 +81,7 @@ class CanonicalLine:
     unit_price: Decimal | None = None
     country_code: str | None = None
     country_label: str | None = None
-    status: str | None = None
-    discount_amount: Decimal | None = None
-    tax_amount: Decimal | None = None
+    status: LineStatus | None = None
+    status_label: str | None = None
+    discount_amount: Decimal | None = None   # Descuento total de la línea, siempre positivo (D11).
+    tax_amount: Decimal | None = None        # Mismo signo que amount: amount + tax_amount = importe con impuestos.

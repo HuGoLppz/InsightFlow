@@ -6,8 +6,9 @@ están las que esos casos no tocan.
 
 from decimal import Decimal
 
-from app.services.imports.canonical import LineType
-from app.services.imports.classification import classify
+from app.services.imports.canonical import LineStatus, LineType
+from app.services.imports.classification import classify, find_rule
+from app.services.imports.profile import ClassificationRule
 from app.services.imports.profiles.online_retail import ONLINE_RETAIL
 
 RULES = ONLINE_RETAIL.classification_rules
@@ -72,3 +73,38 @@ def test_line_that_matches_no_rule_returns_none():
     # Sin prefijo, cantidad negativa, precio positivo y con cliente:
     # el archivo real no tiene ninguna, y si aparece hay que revisarla.
     assert classify_line(quantity="-3", unit_price="2.55") is None
+
+
+# --- Condiciones por estado y por signo del importe (carencias 1 y 2) ----
+
+def make_rule(**conditions):
+    return ClassificationRule(line_type=LineType.RETURN, description="Devolución", **conditions)
+
+
+def test_rule_can_require_a_status():
+    rule = make_rule(statuses=frozenset({LineStatus.RETURNED}))
+    assert rule.matches(document_id="T1", product_ref="A", quantity=Decimal(1),
+                        unit_price=Decimal(5), customer_ref=None, status=LineStatus.RETURNED)
+    assert not rule.matches(document_id="T1", product_ref="A", quantity=Decimal(1),
+                            unit_price=Decimal(5), customer_ref=None, status=LineStatus.COMPLETED)
+
+
+def test_rule_with_status_condition_does_not_match_lines_without_status():
+    rule = make_rule(statuses=frozenset({LineStatus.RETURNED}))
+    assert not rule.matches(document_id="T1", product_ref="A", quantity=Decimal(1),
+                            unit_price=Decimal(5), customer_ref=None)
+
+
+def test_rule_can_require_the_sign_of_the_amount():
+    rule = make_rule(amount_sign="negative")
+    assert rule.matches(document_id="T1", product_ref=None, quantity=None, unit_price=None,
+                        customer_ref=None, amount=Decimal("-10"))
+    assert not rule.matches(document_id="T1", product_ref=None, quantity=None, unit_price=None,
+                            customer_ref=None, amount=Decimal("10"))
+
+
+def test_find_rule_returns_the_rule_with_its_sign_action():
+    rules = (make_rule(statuses=frozenset({LineStatus.RETURNED}), force_sign="negative"),)
+    rule = find_rule(rules, document_id="T1", product_ref="A", quantity=Decimal(1),
+                     unit_price=Decimal(5), customer_ref=None, status=LineStatus.RETURNED)
+    assert rule.force_sign == "negative"

@@ -4,7 +4,8 @@
 
 Archivos pequeños e **inventados**, versionados en Git. Son los casos de prueba de los tests.
 
-- `online_retail_cases.csv`: los 16 casos de `docs/IMPORT_FORMAT.md` §4, con la forma de Online Retail y un cliente ficticio (`12345`).
+- `online_retail_cases.csv`: los 16 casos de `docs/IMPORT_FORMAT.md` §5, con la forma de Online Retail y un cliente ficticio (`12345`).
+- `tpv_tienda_cases.csv`: exportación ficticia del TPV de una tienda (`docs/IMPORT_FORMAT.md` §4). Está en codificación **cp1252**, con `;` como separador y una fila de título: no lo guardes desde un editor que lo convierta a UTF-8, o los tests fallarán (y deben fallar).
 
 ## `raw/` (fuera de Git)
 

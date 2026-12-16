@@ -63,3 +63,47 @@ Detalle completo en `docs/IMPORT_FORMAT.md`. Los datos que las justifican están
 **Decisión:** cada línea conserva su propia hora. Si una métrica necesita una sola fecha por documento, se usa la más temprana.
 
 **Motivo:** 43 documentos tienen dos horas separadas por un minuto; parece que se grabaron mientras cambiaba el minuto. Elegir la primera es determinista y no inventa datos.
+
+---
+
+## Etapa 1: soporte para orígenes distintos de Online Retail
+
+Detalle en `docs/IMPORT_FORMAT.md` v1.1, §1.4, §2.6 y §2.8.
+
+### D10 · 2026-12-16 · Aprobada: impuestos en el importe
+
+**Decisión:** el importe canónico (`amount`) es siempre **sin impuestos**. El perfil indica si el origen los incluye (`tax_mode`). Si los incluye, se resta la columna de impuesto o se aplica el tipo impositivo de la línea o del perfil. Si no se puede calcular, la fila da error. Si el perfil no sabe si los incluye (`unknown`, caso de Online Retail), el importe se guarda tal como viene y el resumen lo advierte.
+
+**Motivo:** comparar empresas o periodos exige una única definición de importe. La base imponible es la referencia habitual en análisis de ventas y no depende de los tipos de IVA de cada producto o país.
+
+### D11 · 2026-12-16 · Aprobada: descuentos en el importe
+
+**Decisión:** el importe canónico es **después del descuento**: lo que realmente se cobró. El perfil indica si el descuento ya está restado, y si es por línea o por unidad. `discount_amount` guarda el descuento total de la línea, siempre en positivo. Si el descuento supera el importe, la fila da error.
+
+**Motivo:** las ventas netas (D1) deben reflejar lo cobrado. Guardar el descuento aparte permite analizarlo sin recalcular el importe.
+
+### D12 · 2026-12-16 · Aprobada: estados desconocidos
+
+**Decisión:** si una fila trae un estado que el perfil no traduce, la fila da error y no se importa.
+
+**Motivo:** un estado desconocido podría ser una anulación o una devolución; importarlo como venta sería importar en silencio un dato ambiguo (`InsightFlow.md` §6.2). Añadir el estado al perfil es un cambio pequeño y explícito.
+
+### D13 · 2026-12-16 · Aprobada: identificador de línea repetido
+
+**Decisión:** si el origen trae identificador de línea y dos filas lo comparten: con los mismos datos, se importa la primera y las copias se descartan con una nota; con datos distintos, todas esas filas dan error.
+
+**Motivo:** con un identificador de línea, dos filas iguales son con certeza la misma línea exportada dos veces (`InsightFlow.md` §6.7, opción 1). Si los datos difieren, no hay forma de saber cuál es correcta.
+
+## Decisiones técnicas
+
+### T1 · 2026-12-16 · Catálogo de países con `pycountry`
+
+**Decisión:** los nombres y códigos de países salen de la librería `pycountry`, que mantiene la norma ISO 3166 con traducciones a varios idiomas.
+
+**Motivo:** escribir a mano unos 250 países en inglés y en español sería propenso a errores y habría que mantenerlo. Alternativa sencilla descartada: una tabla propia por perfil, que obliga a repetir el trabajo en cada empresa.
+
+### T2 · 2026-12-16 · Perfiles de importación en JSON
+
+**Decisión:** los perfiles se guardan como JSON validado con Pydantic, no como código Python.
+
+**Motivo:** un perfil es configuración de una empresa, no lógica: debe poder crearse sin programar. En la Etapa 2 se guardará en la base de datos con el mismo formato, y en la Etapa 4 lo generará el asistente de importación.

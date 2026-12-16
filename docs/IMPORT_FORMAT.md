@@ -1,15 +1,18 @@
 # Formato de importación y modelo canónico
 
-**Versión:** 1.0
+**Versión:** 1.1
 **Fecha:** 16 de diciembre de 2026
-**Estado:** aprobado el 16 de diciembre de 2026. Las decisiones D1–D9 están registradas en `docs/DECISIONS.md`.
+**Estado:** aprobado. Las decisiones D1–D13 están registradas en `docs/DECISIONS.md`.
 
 Este documento fija el contrato de la Etapa 0 (ver `docs/InsightFlow.md`, secciones 6 y 11):
 
 1. El **modelo canónico**: el formato interno común al que se convierte cualquier archivo de origen.
 2. Las **reglas generales** de transformación y validación, válidas para todos los perfiles.
 3. El **perfil de importación de Online Retail**: cómo se interpreta ese archivo concreto.
-4. Los **ejemplos de entrada y salida** que servirán como pruebas en la Etapa 1.
+4. El **perfil de ejemplo de un TPV** ficticio: un segundo origen muy distinto que demuestra que el motor es común.
+5. Los **ejemplos de entrada y salida** que sirven como pruebas.
+
+La versión 1.1 añade lo necesario para orígenes distintos de Online Retail: estados, devoluciones con importe positivo, impuestos y descuentos (D10–D13), formatos regionales, catálogo de países y perfiles guardados como JSON.
 
 Los datos que justifican cada regla están en `docs/inspection/online_retail.md`, un informe generado por `backend/scripts/inspect_online_retail.py`.
 
@@ -23,25 +26,26 @@ Cada registro representa **una línea** de un documento de venta (pedido, ticket
 
 | Campo | Tipo propuesto | Nulo | Descripción |
 |---|---|---|---|
-| `source_row_number` | entero | No | Número de fila en el archivo de origen (la cabecera es la fila 1). Permite rastrear cada registro hasta su origen. |
+| `source_row_number` | entero | No | Número de fila en el archivo de origen, contando las filas omitidas antes de la cabecera. Es el número que ve el usuario al abrir el archivo. |
 | `external_line_id` | texto | Sí | Identificador de línea del sistema de origen, si existe. Online Retail no lo tiene. |
-| `transaction_date` | fecha y hora con zona (`timestamptz`) | No | Momento de la operación, guardado en UTC. |
+| `transaction_date` | fecha y hora con zona (`timestamptz`) | No | Momento de la operación, guardado en UTC. Puede venir de una columna o de dos: fecha y hora. |
 | `line_type` | texto (valores de 1.2) | No | Qué representa la línea. Determina en qué métricas entra. |
 | `document_id` | texto | Sí | Pedido, ticket o factura. |
 | `customer_ref` | texto | Sí | Identificador de cliente en el origen. Siempre texto, nunca número. |
 | `product_ref` | texto | Sí | Código de producto o concepto en el origen. |
 | `product_name` | texto | Sí | Descripción tal como venía, sin espacios sobrantes. |
 | `quantity` | `NUMERIC(14,3)` | Sí | Con signo. Admite decimales para negocios que venden por peso o medida. |
-| `unit_price` | `NUMERIC(18,4)` | Sí | Con signo. |
-| `amount` | `NUMERIC(18,4)` | No | Importe de la línea con signo: positivo suma, negativo resta. |
+| `unit_price` | `NUMERIC(18,4)` | Sí | Precio unitario tal como viene en el origen, con o sin impuestos. |
+| `amount` | `NUMERIC(18,4)` | No | Importe de la línea con signo, **sin impuestos y después de descuentos** (D10, D11). Positivo suma, negativo resta. Cálculo en §1.4. |
 | `currency` | texto ISO 4217 | No | Por ejemplo, `GBP` o `EUR`. |
 | `country_code` | texto ISO 3166-1 alfa-2 | Sí | País normalizado, por ejemplo `IE`. |
 | `country_label` | texto | Sí | País tal como venía en el origen, por ejemplo `EIRE`. |
-| `status` | texto | Sí | Estado derivado del origen, por ejemplo `cancelled`. |
-| `discount_amount` | `NUMERIC(18,4)` | Sí | Sin uso en Online Retail. |
-| `tax_amount` | `NUMERIC(18,4)` | Sí | Sin uso en Online Retail. |
+| `status` | `completed`, `pending`, `cancelled`, `returned`, `refunded` | Sí | Estado normalizado. Cada perfil traduce a estos valores los de su origen. |
+| `status_label` | texto | Sí | Estado tal como venía en el origen, por ejemplo `Devuelto`. |
+| `discount_amount` | `NUMERIC(18,4)` | Sí | Descuento total de la línea, siempre positivo (D11). |
+| `tax_amount` | `NUMERIC(18,4)` | Sí | Impuesto de la línea, con el mismo signo que `amount`: `amount + tax_amount` es el importe con impuestos. Nulo si no se conoce. |
 
-Respecto a `docs/InsightFlow.md` §6.4, este modelo añade `source_row_number`, `external_line_id` y `line_type` y divide `country` en `country_code` y `country_label`. Los campos `company_id` e `import_batch_id` se añadirán en la Etapa 2, al guardar en base de datos.
+Respecto a `docs/InsightFlow.md` §6.4, este modelo añade `source_row_number`, `external_line_id`, `line_type` y `status_label`, y divide `country` en `country_code` y `country_label`. Los campos `company_id` e `import_batch_id` se añadirán en la Etapa 2, al guardar en base de datos.
 
 **Decisión D7. Precisión numérica.**
 - Online Retail tiene 4 precios con 3 decimales (`0.001`), así que dos decimales no bastan.
@@ -83,28 +87,47 @@ El signo de `amount` indica si suma o resta. El tipo indica qué es. Por ejemplo
 
 Motivo: `AMAZONFEE` resta 221.520 en Online Retail. Mezclarlo con las ventas haría que el indicador dependiera de cómo factura cada plataforma.
 
+### 1.4. Cálculo del importe
+
+El importe canónico se obtiene en este orden:
+
+1. **Importe de origen:** la columna de importe o, si no hay, `quantity × unit_price`.
+2. **Signo forzado:** si la regla de clasificación lo indica (`force_sign`), cantidad e importe toman ese signo. Sirve para orígenes que exportan las devoluciones en positivo y las marcan solo con un estado.
+3. **Descuento (D11):** si el perfil indica que el importe de origen todavía no tiene restado el descuento, se resta. El descuento puede ser por línea o por unidad; en ese caso se multiplica por la cantidad. Si el descuento supera el importe, la fila da **error**. Se supone que el descuento está expresado con el mismo tratamiento de impuestos que el importe.
+4. **Impuestos (D10):** según `tax_mode` del perfil:
+   - `excluded`: el importe ya está sin impuestos. `tax_amount` viene de su columna o se calcula con el tipo impositivo, si existen.
+   - `included`: se resta el impuesto de su columna o, si no hay, `amount = importe / (1 + tipo / 100)`, con el tipo de la línea o el predeterminado del perfil. Si no hay forma de calcularlo, la fila da **error**.
+   - `unknown`: el importe se guarda tal como viene y el resumen lo advierte. Es el caso de Online Retail.
+5. **Redondeo:** solo al calcular impuestos a partir de un tipo, a 4 decimales y redondeando la mitad hacia arriba (D7). Con impuestos incluidos, `amount + tax_amount` reproduce exactamente el importe de origen después del descuento: el impuesto se obtiene por diferencia.
+
 ---
 
 ## 2. Reglas generales (todos los perfiles)
 
 ### 2.1. Lectura
 
-- Se lee una sola hoja. Si el Excel tiene varias, el usuario elige cuál.
-- Las columnas de identificadores (documento, cliente, producto) se leen como texto. Si Excel los guarda como número entero, `17850.0` pasa a `"17850"`. Si un valor tuviera decimales reales, sería un error.
+- Formatos: CSV y Excel `.xlsx`. Si el Excel tiene varias hojas, el perfil indica cuál.
+- CSV: el perfil indica el separador (`csv_delimiter`, por ejemplo `;`) y la codificación (`encoding`, por ejemplo `cp1252` para programas de Windows en español). Si la codificación no corresponde, la importación se detiene con una explicación; no se leen caracteres mal interpretados.
+- `skip_rows`: filas que se omiten antes de la cabecera, como títulos o fechas del informe.
+- Si falta una columna del perfil, la importación se detiene antes de leer ninguna fila.
+- Las columnas de identificadores (documento, línea, cliente, producto) se leen como texto. Si Excel los guarda como número entero, `17850.0` pasa a `"17850"`. Si un valor tuviera decimales reales, sería un error.
 - A todos los textos se les quitan los espacios del principio y del final. En Online Retail, 113.452 descripciones tienen espacios sobrantes.
-- Un texto vacío después de quitar espacios se trata como nulo.
+- Un texto vacío después de quitar espacios se trata como nulo. Una fila completamente vacía se descarta.
 
-### 2.2. Fecha
+### 2.2. Fecha y hora
 
-- Es obligatoria. Si falta o no se puede interpretar, la fila da **error**.
+- La fecha es obligatoria. Si falta o no se puede interpretar, la fila da **error**.
+- Formato: fecha nativa de Excel, texto ISO 8601 o el formato del perfil (`date_format`, por ejemplo `%d/%m/%Y`).
+- Un número en la columna de fecha solo se acepta si el perfil lo indica: `numeric_dates = "excel_serial"` (días de Excel) o un `date_format` como `%Y%m%d`. Sin esa indicación es un **error**: un número no se adivina como fecha.
+- La hora puede venir en otra columna (`transaction_time`, con `time_format` opcional). Si esa columna está vacía, la fecha se toma a las 00:00 con una **advertencia**. Si la fecha ya trae una hora y además hay columna de hora, es un **error**.
 - Si el origen no indica zona horaria, se aplica la del perfil y se guarda en UTC.
 - Si la hora cae en un cambio de horario y es ambigua o no existe, la fila da **error**. No se adivina.
 
-### 2.3. Importe
+### 2.3. Números e importe
 
-- Si el perfil tiene columna de importe, se usa esa.
-- Si no la tiene, se calcula `amount = quantity × unit_price` con `Decimal`.
-- Si no hay importe ni las dos columnas para calcularlo, la fila da **error**.
+- Separador decimal (`.` o `,`) y de miles (`.`, `,`, espacio o `'`) según el perfil. El separador de miles tiene que estar bien colocado: con `.` como separador, `1.5` es un **error** y no 15.
+- Se aceptan el símbolo de moneda (`12,50 €`), los negativos entre paréntesis (`(3,00)`) y el signo menos al final (`5,00-`).
+- El importe canónico se calcula como indica §1.4. Si no hay importe ni las dos columnas para calcularlo, la fila da **error**.
 
 ### 2.4. Identificadores ausentes
 
@@ -121,18 +144,49 @@ Motivo: `AMAZONFEE` resta 221.520 en Online Retail. Mezclarlo con las ventas har
 **Decisión D4.**
 
 - **Filas idénticas dentro del mismo archivo:** se importan todas y cada una genera una **advertencia** de «posible duplicado». No se borra nada automáticamente (`InsightFlow.md` §6.7). Motivo: en Online Retail ninguna combinación de columnas identifica una línea, ni siquiera documento + producto + cantidad + precio, así que no hay base fiable para decidir que una copia sobra.
-- **El mismo archivo importado dos veces:** se detecta por la huella SHA-256 del archivo y se avisa antes de confirmar la importación.
+- **Clave configurable:** el perfil puede indicar qué campos identifican una línea (`duplicate_key`, por ejemplo documento + producto). Entonces se comparan esos campos en lugar de la fila completa. El efecto es el mismo: advertencia, sin borrar nada.
+- **El mismo archivo importado dos veces:** se detecta por la huella SHA-256 del archivo y se avisa antes de confirmar la importación. Se implementará en la Etapa 2, cuando haya historial de cargas.
 - **Archivos distintos que se solapan,** por ejemplo dos exportaciones mensuales que comparten días: queda pendiente para cuando exista un caso real. Sin identificador de línea, no hay una regla segura.
+
+**Decisión D13. Identificador de línea repetido.** Cuando el origen tiene identificador de línea (`external_line_id`), es la referencia para detectar duplicados (`InsightFlow.md` §6.7, opción 1):
+
+- **Mismo identificador y mismos datos:** es la misma línea exportada dos veces. Se importa la primera y las copias se **descartan**, con una nota informativa en cada una.
+- **Mismo identificador con datos distintos:** no se puede saber cuál es la buena. **Todas** esas filas dan **error**.
+- Las líneas sin identificador se comprueban como en D4.
 
 ### 2.7. Niveles de validación
 
 | Nivel | Cuándo | Efecto |
 |---|---|---|
-| Error | La fila no se puede importar con seguridad: sin fecha, sin importe calculable, número no válido, identificador con decimales reales, hora ambigua. | La fila no se importa. Se informa de la fila y el campo afectados. |
-| Advertencia | La fila se importa, pero tiene una limitación: posible duplicado, `line_type = other`, país no reconocido, precio 0 en una venta con cliente. | Se importa y se cuenta en el resumen. |
-| Información | Datos agregados: líneas sin cliente, cancelaciones sin venta previa, rango de fechas. | Solo aparece en el resumen. |
+| Error | La fila no se puede importar con seguridad: sin fecha, sin importe calculable, número o separador de miles no válido, identificador con decimales reales, hora ambigua, estado desconocido, identificador de línea en conflicto, descuento o impuesto mayor que el importe. | La fila no se importa. Se informa de la fila y el campo afectados. |
+| Advertencia | La fila se importa, pero tiene una limitación: posible duplicado, `line_type = other`, país no reconocido, venta con importe 0, falta la hora. | Se importa y se cuenta en el resumen. |
+| Información | Datos agregados de la carga y filas descartadas por ser copias exactas con el mismo identificador. | Aparece en el resumen. |
 
-El resumen de cada carga muestra filas leídas, importadas, con advertencia, con error y descartadas, y el recuento por `line_type`.
+El resumen de cada carga muestra filas leídas, importadas, con advertencia, con error y descartadas (vacías o copias), y el recuento e importe por `line_type`.
+
+### 2.8. Estados
+
+**Decisión D12.** Si el perfil lee una columna de estado, tiene que traducir sus valores a los estados canónicos de §1.1 (`status_values`). La comparación no distingue mayúsculas ni espacios sobrantes.
+
+- Un estado que el perfil no conoce da **error** y la fila no se importa. Un estado desconocido podría ser una anulación; contarlo como venta sería importar en silencio algo ambiguo (`InsightFlow.md` §6.2).
+- El valor original se conserva en `status_label`.
+- Las reglas de clasificación pueden usar el estado como condición.
+
+### 2.9. Países
+
+- Primero se buscan las equivalencias propias del perfil (`country_codes`), que tienen prioridad.
+- Después, el catálogo común ISO 3166-1, que reconoce códigos alfa-2 y alfa-3 y nombres en inglés y en español, sin distinguir mayúsculas, tildes ni espacios. Incluye abreviaturas frecuentes como `UK` o `EE. UU.`
+- Un país sin código ISO, porque el perfil lo indica así o porque no se reconoce, genera una **advertencia**. `country_label` conserva siempre el valor original.
+
+### 2.10. Perfiles
+
+Un perfil es un archivo JSON, no código: se puede crear o modificar sin programar. Los incluidos están en `backend/app/services/imports/profiles/`. Al cargarlo se valida que sea coherente, por ejemplo:
+
+- Tiene que indicar la fecha, el importe o la forma de calcularlo, y la moneda.
+- Si lee una columna de estado, tiene que traducir sus valores.
+- Si los importes incluyen impuestos, tiene que poder quitarlos.
+- Si lee una columna de descuento, tiene que indicar si ya está restado.
+- La zona horaria, la moneda y la codificación tienen que ser válidas.
 
 ---
 
@@ -146,7 +200,8 @@ El resumen de cada carga muestra filas leídas, importadas, con advertencia, con
 | Moneda | `GBP` | **D6.** El archivo no la indica. Los vales regalo dicen «£20.00» y la empresa es británica. |
 | Zona horaria | `Europe/London` | **D6.** Las fechas vienen sin zona. Las ventas van de 6:00 a 20:00, así que ninguna cae en el cambio de hora. |
 | Fecha | Valor de fecha nativo de Excel | No hace falta indicar un formato de texto |
-| Impuestos | Desconocido | Se documenta como «no se sabe si el precio incluye IVA» y no se usa `tax_amount`. |
+| Impuestos | `tax_mode = unknown` | No se sabe si el precio incluye IVA: el importe se guarda tal como viene, `tax_amount` queda nulo y el resumen lo advierte (D10). |
+| Perfil | `profiles/online_retail.json` | Todo lo de esta sección está en ese archivo. |
 
 ### 3.2. Correspondencia de columnas
 
@@ -233,9 +288,35 @@ Se informará como **información** el número de cancelaciones sin venta previa
 
 ---
 
-## 4. Ejemplos de entrada y salida
+## 4. Perfil de ejemplo: TPV de tienda (ficticio)
 
-Son datos **inventados** con la forma de Online Retail. Serán los casos de prueba de la Etapa 1, guardados como `backend/sample-data/examples/online_retail_cases.csv`. El cliente ficticio es `12345`. Los importes se muestran redondeados.
+Segundo origen para demostrar que el motor es común (`InsightFlow.md` §17). Es la exportación inventada del TPV de una tienda española, elegida para ser lo más distinta posible de Online Retail. La empresa y sus reglas de negocio son **ficticias**: ilustran las opciones del perfil, no son decisiones reales.
+
+- Perfil: `backend/app/services/imports/profiles/tpv_tienda.json`
+- Casos de prueba: `backend/sample-data/examples/tpv_tienda_cases.csv` y `backend/tests/services/imports/test_tpv_tienda_cases.py`
+
+| Característica del archivo | Opción del perfil |
+|---|---|
+| CSV con `;`, codificación Windows y una fila de título antes de la cabecera | `csv_delimiter: ";"`, `encoding: "cp1252"`, `skip_rows: 1` |
+| Cabeceras en español (`Ticket`, `Artículo`, `PVP`…) | `columns` |
+| Fecha `14/06/2025` y hora `10:37` en columnas separadas, hora de Madrid | `date_format: "%d/%m/%Y"`, columna `transaction_time`, `timezone: "Europe/Madrid"` |
+| Importes `1.234,50 €` y vales como `(3,00 €)` | `decimal_separator: ","`, `thousands_separator: "."` |
+| PVP con IVA incluido y tipo por línea (21 %, 4 %…), a veces vacío | `tax_mode: "included"`, columna `tax_rate`, `default_tax_rate: "21"` |
+| Descuento en euros por línea, todavía no restado | `discount_basis: "line"`, `discount_applied: false` |
+| Estados `Completado`, `Pendiente`, `Anulado`, `Devuelto` | `status_values` |
+| Devoluciones y anulaciones exportadas con cantidad positiva | Reglas con `statuses` y `force_sign: "negative"` |
+| Países en español o con código ISO (`España`, `ES`) | Catálogo común (`use_country_catalog: true`) |
+| Identificador de línea propio (`Id línea`) | Columna `external_line_id` (D13) |
+
+Clasificación del perfil, en orden: `Anulado` → `cancellation` en negativo; `Devuelto` → `return` en negativo; código `VALE` → `discount`; `Pendiente` → `other` (un pedido sin cobrar todavía no es una venta); `Completado` con cantidad positiva → `sale`.
+
+Ejemplo de cálculo (fila 3 del archivo): 2 unidades × 12,40 € = 24,80 € − 1,00 € de descuento = 23,80 € con IVA. Sin IVA del 21 %: 23,80 / 1,21 = **19,6694 €** (`amount`); IVA: **4,1306 €** (`tax_amount`).
+
+---
+
+## 5. Ejemplos de entrada y salida
+
+Son datos **inventados** con la forma de Online Retail, guardados como `backend/sample-data/examples/online_retail_cases.csv`. Los casos del perfil del TPV están descritos en la sección 4 y en su archivo de tests. El cliente ficticio es `12345`. Los importes se muestran redondeados.
 
 | # | InvoiceNo | StockCode | Description | Quantity | UnitPrice | CustomerID | Country | Resultado esperado |
 |---|---|---|---|---|---|---|---|---|
@@ -260,7 +341,7 @@ Además de las columnas de la tabla, cada fila de ejemplo tendrá una `InvoiceDa
 
 ---
 
-## 5. Decisiones pendientes
+## 6. Decisiones
 
 | ID | Decisión | Regla | Estado |
 |---|---|---|---|
@@ -273,5 +354,9 @@ Además de las columnas de la tabla, cada fila de ejemplo tendrá una `InvoiceDa
 | D7 | Precisión numérica | 4 decimales en importes y precios; `Decimal` en Python (§1.1) | Aprobada (2026-12-16) |
 | D8 | Clasificación de `M`, `S` y vales regalo | `financial_adjustment`, `other`, `other` (§3.6) | Aprobada (2026-12-16) |
 | D9 | Fecha del documento con varias horas | Cada línea conserva la suya; la del documento es la más temprana (§3.6) | Aprobada (2026-12-16) |
+| D10 | Impuestos en `amount` | Siempre sin impuestos; si no se pueden quitar, error; si el perfil no sabe si los incluye, se guarda tal cual con aviso (§1.4) | Aprobada (2026-12-16) |
+| D11 | Descuentos en `amount` | Después del descuento; `discount_amount` guarda el total de la línea en positivo (§1.4) | Aprobada (2026-12-16) |
+| D12 | Estado desconocido | Error: la fila no se importa (§2.8) | Aprobada (2026-12-16) |
+| D13 | Identificador de línea repetido | Copia exacta: se descarta; datos distintos: error en todas (§2.6) | Aprobada (2026-12-16) |
 
 Cualquier cambio posterior de estas reglas se registrará como una nueva entrada en `docs/DECISIONS.md`.

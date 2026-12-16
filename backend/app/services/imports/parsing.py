@@ -13,13 +13,22 @@ from __future__ import annotations
 import math
 import numbers
 import re
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal, InvalidOperation
+from typing import Literal
 from zoneinfo import ZoneInfo
 
 import pandas as pd
 
 _NUMERIC_WITH_DECIMALS = re.compile(r"(-?\d+)\.(\d+)")
+_PLAIN_NUMBER = re.compile(r"\d+(\.\d+)?")
+_CURRENCY_SYMBOLS = "€$£¥"
+# Espacios que Excel y algunos programas usan como separador de miles.
+_SPACE_VARIANTS = str.maketrans({" ": " ", " ": " "})
+# Día 0 de las fechas de Excel (sistema 1900, ya corregido el falso 29/02/1900).
+_EXCEL_EPOCH = datetime(1899, 12, 30)
+
+NumericDates = Literal["excel_serial"] | None
 
 
 class ParseError(ValueError):
@@ -74,8 +83,18 @@ def parse_identifier(value: object) -> str | None:
     return text
 
 
-def parse_decimal(value: object, decimal_separator: str = ".") -> Decimal | None:
-    """Número exacto como Decimal. Nunca pasa por float al guardar."""
+def parse_decimal(
+    value: object,
+    decimal_separator: str = ".",
+    thousands_separator: str | None = None,
+) -> Decimal | None:
+    """Número exacto como Decimal. Nunca pasa por float al guardar.
+
+    En texto admite formatos habituales en exportaciones: separador de miles
+    (`1.234,56`), símbolo de moneda (`12,50 €`), negativos entre paréntesis
+    (`(5,00)`) y signo menos al final (`5,00-`). El separador de miles debe
+    estar bien colocado: con `.` como separador, `1.5` es un error y no 15.
+    """
     if is_missing(value):
         return None
     if isinstance(value, bool):
@@ -89,53 +108,147 @@ def parse_decimal(value: object, decimal_separator: str = ".") -> Decimal | None
         # 2.55 -> "2.55", y no el valor binario 2.54999999999999982...
         return Decimal(repr(float(value)))
 
-    text = str(value).strip()
-    normalized = text.replace(decimal_separator, ".") if decimal_separator != "." else text
+    original = str(value).translate(_SPACE_VARIANTS).strip()
+    text = original
+    negative = False
+    if text.startswith("(") and text.endswith(")"):
+        negative = True
+        text = text[1:-1].strip()
+    text = text.strip(_CURRENCY_SYMBOLS).strip()
+    if text.endswith("-"):
+        if negative:
+            raise ParseError(f"«{original}» no es un número válido")
+        negative = True
+        text = text[:-1].strip()
+    if negative and text[:1] in ("-", "+"):
+        raise ParseError(f"«{original}» no es un número válido")
+
+    if thousands_separator and thousands_separator in text:
+        integer_part = text.split(decimal_separator)[0].lstrip("+-")
+        grouping = rf"\d{{1,3}}({re.escape(thousands_separator)}\d{{3}})+"
+        if not re.fullmatch(grouping, integer_part):
+            raise ParseError(f"«{original}» tiene el separador de miles mal colocado")
+        text = text.replace(thousands_separator, "")
+    if decimal_separator != ".":
+        text = text.replace(decimal_separator, ".")
+
     try:
-        number = Decimal(normalized)
+        number = Decimal(text)
     except InvalidOperation:
-        raise ParseError(f"«{text}» no es un número válido") from None
+        raise ParseError(f"«{original}» no es un número válido") from None
     if not number.is_finite():
-        raise ParseError(f"«{text}» no es un número válido")
-    return number
+        raise ParseError(f"«{original}» no es un número válido")
+    return -number if negative else number
+
+
+def parse_local_datetime(
+    value: object,
+    date_format: str | None = None,
+    numeric_dates: NumericDates = None,
+) -> datetime | None:
+    """Fecha (y hora, si la trae) tal como está en el archivo, sin convertir de zona.
+
+    - Fechas nativas de Excel o Pandas: se usan tal cual.
+    - Texto: con `date_format` (formato de strptime) o, si no hay, ISO 8601.
+    - Números: solo si el perfil lo indica. Con `numeric_dates="excel_serial"`
+      son días desde 30/12/1899 (fechas de Excel sin formato de fecha). Con un
+      `date_format` como `%Y%m%d`, 20101201 se lee como texto. Sin ninguna de
+      las dos opciones es un error: un número no se adivina como fecha.
+    """
+    if is_missing(value):
+        return None
+    if isinstance(value, pd.Timestamp):
+        return value.to_pydatetime()
+    if isinstance(value, datetime):
+        return value
+    if isinstance(value, date):
+        return datetime.combine(value, time())
+    if isinstance(value, bool):
+        raise ParseError(f"{value!r} no es una fecha reconocible")
+    if isinstance(value, numbers.Real):
+        return _numeric_date(value, date_format, numeric_dates)
+    if isinstance(value, str):
+        text = value.strip()
+        try:
+            return (datetime.strptime(text, date_format) if date_format
+                    else datetime.fromisoformat(text))
+        except ValueError:
+            if numeric_dates == "excel_serial" and _PLAIN_NUMBER.fullmatch(text):
+                return _from_excel_serial(float(text))
+            raise ParseError(f"«{text}» no es una fecha reconocible") from None
+    raise ParseError(f"{value!r} no es una fecha reconocible")
+
+
+def _numeric_date(value: numbers.Real, date_format: str | None, numeric_dates: NumericDates) -> datetime:
+    if numeric_dates == "excel_serial":
+        return _from_excel_serial(float(value))
+    if date_format and float(value).is_integer():
+        try:
+            return datetime.strptime(str(int(value)), date_format)
+        except ValueError:
+            raise ParseError(f"{value} no es una fecha con el formato {date_format}") from None
+    raise ParseError(f"{value} es un número y el perfil no indica cómo interpretar fechas numéricas")
+
+
+def _from_excel_serial(days: float) -> datetime:
+    if not math.isfinite(days) or days < 1:
+        raise ParseError(f"{days} no es una fecha de Excel válida")
+    moment = _EXCEL_EPOCH + timedelta(days=days)
+    # Las fracciones de día arrastran errores de coma flotante: se redondea al segundo.
+    return (moment + timedelta(microseconds=500_000)).replace(microsecond=0)
+
+
+def parse_time(
+    value: object,
+    time_format: str | None = None,
+    numeric_dates: NumericDates = None,
+) -> time | None:
+    """Hora de una columna separada de la fecha."""
+    if is_missing(value):
+        return None
+    if isinstance(value, time):
+        return value
+    if (numeric_dates == "excel_serial" and isinstance(value, numbers.Real)
+            and not isinstance(value, bool) and 0 <= float(value) < 1):
+        return _from_excel_serial(1 + float(value)).time()
+    if isinstance(value, str):
+        text = value.strip()
+        try:
+            return (datetime.strptime(text, time_format).time() if time_format
+                    else time.fromisoformat(text))
+        except ValueError:
+            raise ParseError(f"«{text}» no es una hora reconocible") from None
+    raise ParseError(f"{value!r} no es una hora reconocible")
+
+
+def combine_date_and_time(day: datetime, at: time) -> datetime:
+    """Une la fecha de una columna con la hora de otra."""
+    if day.time() != time():
+        raise ParseError(f"la fecha {day:%Y-%m-%d %H:%M} ya incluye una hora "
+                         "y además hay una columna de hora")
+    return datetime.combine(day.date(), at, tzinfo=day.tzinfo)
+
+
+def to_utc(moment: datetime, tz: ZoneInfo) -> datetime:
+    """Convierte a UTC. Si la hora no indica zona, se interpreta en `tz`.
+
+    Si esa hora es ambigua o no existe por un cambio de horario, se lanza
+    ParseError en lugar de adivinar.
+    """
+    if moment.tzinfo is None:
+        moment = _localize(moment, tz)
+    return moment.astimezone(timezone.utc)
 
 
 def parse_datetime(
     value: object,
     tz: ZoneInfo,
     date_format: str | None = None,
+    numeric_dates: NumericDates = None,
 ) -> datetime | None:
-    """Fecha y hora en UTC.
-
-    Si el valor no indica zona horaria, se interpreta en `tz`. Si esa hora es
-    ambigua o no existe por un cambio de horario, se lanza ParseError en lugar
-    de adivinar.
-
-    `date_format` (formato de strptime) solo se usa con texto. Sin formato, el
-    texto debe estar en ISO 8601, por ejemplo `2011-06-14 10:37:00`.
-    """
-    if is_missing(value):
-        return None
-
-    if isinstance(value, pd.Timestamp):
-        value = value.to_pydatetime()
-    if isinstance(value, datetime):
-        moment = value
-    elif isinstance(value, date):
-        moment = datetime.combine(value, datetime.min.time())
-    elif isinstance(value, str):
-        text = value.strip()
-        try:
-            moment = (datetime.strptime(text, date_format) if date_format
-                      else datetime.fromisoformat(text))
-        except ValueError:
-            raise ParseError(f"«{text}» no es una fecha reconocible") from None
-    else:
-        raise ParseError(f"{value!r} no es una fecha reconocible")
-
-    if moment.tzinfo is None:
-        moment = _localize(moment, tz)
-    return moment.astimezone(timezone.utc)
+    """Fecha y hora en UTC: parse_local_datetime + to_utc."""
+    moment = parse_local_datetime(value, date_format, numeric_dates)
+    return None if moment is None else to_utc(moment, tz)
 
 
 def _localize(naive: datetime, tz: ZoneInfo) -> datetime:

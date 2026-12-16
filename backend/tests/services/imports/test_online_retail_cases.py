@@ -1,4 +1,4 @@
-"""Los 16 casos de IMPORT_FORMAT.md §4, de principio a fin.
+"""Los 16 casos de IMPORT_FORMAT.md §5, de principio a fin.
 
 Cada caso es una fila de sample-data/examples/online_retail_cases.csv. La
 cabecera es la fila 1, así que el caso N está en la fila N + 1.

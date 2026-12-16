@@ -1,0 +1,70 @@
+{
+  "name": "Ejemplo ficticio: TPV de tienda",
+  "source_system": "Exportación CSV de un TPV (datos inventados)",
+  "notes": "Perfil de demostración del segundo origen (InsightFlow.md §17). La empresa y sus reglas de negocio son ficticias: los estados, el IVA incluido y el tratamiento de pedidos pendientes ilustran las opciones del perfil, no decisiones reales.",
+  "columns": {
+    "external_line_id": "Id línea",
+    "document_id": "Ticket",
+    "transaction_date": "Fecha",
+    "transaction_time": "Hora",
+    "product_ref": "Código",
+    "product_name": "Artículo",
+    "quantity": "Unidades",
+    "unit_price": "PVP",
+    "discount_amount": "Descuento",
+    "tax_rate": "IVA %",
+    "status": "Estado",
+    "customer_ref": "Cliente",
+    "country": "País"
+  },
+  "encoding": "cp1252",
+  "csv_delimiter": ";",
+  "skip_rows": 1,
+  "timezone": "Europe/Madrid",
+  "date_format": "%d/%m/%Y",
+  "decimal_separator": ",",
+  "thousands_separator": ".",
+  "currency": "EUR",
+  "tax_mode": "included",
+  "default_tax_rate": "21",
+  "discount_basis": "line",
+  "discount_applied": false,
+  "uppercase_product_ref": true,
+  "status_values": {
+    "Completado": "completed",
+    "Pendiente": "pending",
+    "Anulado": "cancelled",
+    "Devuelto": "returned"
+  },
+  "use_country_catalog": true,
+  "classification_rules": [
+    {
+      "line_type": "cancellation",
+      "description": "Ticket anulado",
+      "statuses": ["cancelled"],
+      "force_sign": "negative"
+    },
+    {
+      "line_type": "return",
+      "description": "Devolución: el TPV la exporta con importe positivo",
+      "statuses": ["returned"],
+      "force_sign": "negative"
+    },
+    {
+      "line_type": "discount",
+      "description": "Vale de descuento",
+      "product_refs": ["VALE"]
+    },
+    {
+      "line_type": "other",
+      "description": "Pedido pendiente de cobro: todavía no es una venta",
+      "statuses": ["pending"]
+    },
+    {
+      "line_type": "sale",
+      "description": "Venta",
+      "statuses": ["completed"],
+      "quantity_sign": "positive"
+    }
+  ]
+}

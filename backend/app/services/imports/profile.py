@@ -1,23 +1,32 @@
 """Perfil de importación: cómo interpretar los archivos de un origen concreto.
 
-Es un objeto de datos y no código: en la Etapa 2 se guardará en la base de
-datos por empresa, y en la Etapa 4 lo creará el asistente de importación.
-Por eso se valida con Pydantic, igual que cualquier dato que introduce un
-usuario. Ver docs/InsightFlow.md §6.3 y docs/IMPORT_FORMAT.md §3.
+Es un objeto de datos y no código: se guarda como JSON (en la Etapa 2, en la
+base de datos por empresa) y en la Etapa 4 lo creará el asistente de
+importación. Por eso se valida con Pydantic, igual que cualquier dato que
+introduce un usuario. Ver docs/InsightFlow.md §6.3 y docs/IMPORT_FORMAT.md §3.
 """
 
 from __future__ import annotations
 
+import codecs
 import re
 from decimal import Decimal
+from pathlib import Path
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import BaseModel, ConfigDict, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.services.imports.canonical import MAPPABLE_FIELDS, LineType
+from app.services.imports.canonical import MAPPABLE_FIELDS, LineStatus, LineType
 
 _ISO_4217 = re.compile(r"[A-Z]{3}")
+Sign = Literal["positive", "negative"]
+
+
+def _sign_matches(value: Decimal | None, sign: Sign) -> bool:
+    if value is None:
+        return False
+    return value > 0 if sign == "positive" else value < 0
 
 
 class ClassificationRule(BaseModel):
@@ -25,6 +34,10 @@ class ClassificationRule(BaseModel):
 
     Las condiciones que valen None no se comprueban. Los códigos y prefijos se
     comparan sin distinguir mayúsculas y minúsculas.
+
+    `force_sign` es una acción, no una condición: deja la cantidad y el importe
+    con ese signo. Sirve para orígenes que exportan las devoluciones con
+    importe positivo y las marcan solo con un estado (carencia 1).
     """
 
     model_config = ConfigDict(frozen=True)
@@ -34,9 +47,12 @@ class ClassificationRule(BaseModel):
     document_prefix: str | None = None
     product_refs: frozenset[str] | None = None
     product_ref_prefix: str | None = None
+    statuses: frozenset[LineStatus] | None = None
     zero_price: bool | None = None
     has_customer: bool | None = None
-    quantity_sign: Literal["positive", "negative"] | None = None
+    quantity_sign: Sign | None = None
+    amount_sign: Sign | None = None
+    force_sign: Sign | None = None
 
     def matches(
         self,
@@ -46,6 +62,8 @@ class ClassificationRule(BaseModel):
         quantity: Decimal | None,
         unit_price: Decimal | None,
         customer_ref: str | None,
+        status: LineStatus | None = None,
+        amount: Decimal | None = None,
     ) -> bool:
         doc = (document_id or "").upper()
         product = (product_ref or "").upper()
@@ -56,13 +74,15 @@ class ClassificationRule(BaseModel):
             return False
         if self.product_ref_prefix is not None and not product.startswith(self.product_ref_prefix.upper()):
             return False
+        if self.statuses is not None and status not in self.statuses:
+            return False
         if self.zero_price is not None and (unit_price is not None and unit_price == 0) != self.zero_price:
             return False
         if self.has_customer is not None and (customer_ref is not None) != self.has_customer:
             return False
-        if self.quantity_sign == "positive" and not (quantity is not None and quantity > 0):
+        if self.quantity_sign is not None and not _sign_matches(quantity, self.quantity_sign):
             return False
-        if self.quantity_sign == "negative" and not (quantity is not None and quantity < 0):
+        if self.amount_sign is not None and not _sign_matches(amount, self.amount_sign):
             return False
         return True
 
@@ -72,20 +92,44 @@ class ImportProfile(BaseModel):
 
     name: str
     source_system: str | None = None
+    notes: str | None = None
 
     # Campo canónico -> nombre de la columna en el archivo de origen.
     columns: dict[str, str]
 
+    # Lectura del archivo (carencia 4).
     sheet_name: str | None = None          # Excel: hoja a leer. None = la primera.
+    encoding: str = "utf-8"                # CSV. Muchos programas en español usan "cp1252".
+    csv_delimiter: str = Field(",", min_length=1, max_length=1)
+    skip_rows: int = Field(0, ge=0)        # Filas antes de la cabecera (títulos, logotipos...).
+
+    # Fechas (carencia 8).
     timezone: str                          # Zona de las fechas que no la indican.
     date_format: str | None = None         # strptime. None = fecha nativa o ISO 8601.
-    decimal_separator: Literal[".", ","] = "."
-    currency: str | None = None            # Moneda si el archivo no tiene columna.
+    time_format: str | None = None         # Columna de hora separada. None = nativa o HH:MM[:SS].
+    numeric_dates: Literal["excel_serial"] | None = None
 
-    uppercase_product_ref: bool = False                 # D5
-    document_status_prefixes: dict[str, str] = {}       # Prefijo de documento -> status.
-    country_codes: dict[str, str | None] = {}           # País en origen -> ISO 3166-1.
+    # Números (carencia 5).
+    decimal_separator: Literal[".", ","] = "."
+    thousands_separator: Literal[".", ",", " ", "'"] | None = None
+
+    # Importes (carencia 3; decisiones D10 y D11).
+    currency: str | None = None            # Moneda si el archivo no tiene columna.
+    tax_mode: Literal["excluded", "included", "unknown"] = "unknown"
+    default_tax_rate: Decimal | None = None   # Porcentaje: 21 = 21 %.
+    discount_basis: Literal["line", "unit"] = "line"
+    discount_applied: bool | None = None   # ¿El importe del origen ya tiene restado el descuento?
+
+    # Interpretación.
+    uppercase_product_ref: bool = False                     # D5
+    status_values: dict[str, LineStatus] = {}               # Estado en origen -> estado canónico (D12).
+    document_status_prefixes: dict[str, LineStatus] = {}    # Prefijo de documento -> estado.
+    use_country_catalog: bool = True                        # Catálogo ISO común (carencia 6).
+    country_codes: dict[str, str | None] = {}               # Equivalencias propias; tienen prioridad.
     classification_rules: tuple[ClassificationRule, ...] = ()
+
+    # Duplicados (carencia 7). None = se compara la fila completa (D4).
+    duplicate_key: tuple[str, ...] | None = None
 
     @field_validator("columns")
     @classmethod
@@ -104,6 +148,15 @@ class ImportProfile(BaseModel):
             raise ValueError(f"zona horaria desconocida: {value}") from None
         return value
 
+    @field_validator("encoding")
+    @classmethod
+    def _valid_encoding(cls, value: str) -> str:
+        try:
+            codecs.lookup(value)
+        except LookupError:
+            raise ValueError(f"codificación de caracteres desconocida: {value}") from None
+        return value
+
     @field_validator("currency")
     @classmethod
     def _iso_currency(cls, value: str | None) -> str | None:
@@ -111,16 +164,60 @@ class ImportProfile(BaseModel):
             raise ValueError(f"la moneda debe ser un código ISO 4217 de tres letras, como EUR: {value!r}")
         return value
 
+    @field_validator("default_tax_rate")
+    @classmethod
+    def _tax_rate_is_a_percentage(cls, value: Decimal | None) -> Decimal | None:
+        if value is not None and not (0 <= value < 100):
+            raise ValueError(f"el tipo de impuesto es un porcentaje entre 0 y 100: {value}")
+        return value
+
+    @field_validator("status_values")
+    @classmethod
+    def _status_keys_differ(cls, values: dict[str, LineStatus]) -> dict[str, LineStatus]:
+        seen: dict[str, str] = {}
+        for key in values:
+            normalized = key.strip().casefold()
+            if normalized in seen:
+                raise ValueError(f"los estados «{seen[normalized]}» y «{key}» solo se diferencian "
+                                 "en mayúsculas o espacios; se comparan como iguales")
+            seen[normalized] = key
+        return values
+
     @model_validator(mode="after")
-    def _minimum_information(self) -> ImportProfile:
+    def _consistent(self) -> ImportProfile:
+        cols = self.columns
         # docs/InsightFlow.md §6.4: hace falta una fecha y un importe, o
         # cantidad y precio unitario para calcularlo.
-        if "transaction_date" not in self.columns:
+        if "transaction_date" not in cols:
             raise ValueError("el perfil debe indicar la columna de transaction_date")
-        can_compute = "quantity" in self.columns and "unit_price" in self.columns
-        if "amount" not in self.columns and not can_compute:
+        if "amount" not in cols and not ("quantity" in cols and "unit_price" in cols):
             raise ValueError("el perfil debe indicar la columna del importe, "
                              "o las de cantidad y precio unitario para calcularlo")
-        if "currency" not in self.columns and self.currency is None:
+        if "currency" not in cols and self.currency is None:
             raise ValueError("el perfil debe indicar la columna de moneda o una moneda predeterminada")
+        if self.thousands_separator == self.decimal_separator:
+            raise ValueError("el separador de miles y el decimal no pueden ser el mismo")
+        if "status" in cols and not self.status_values:
+            raise ValueError("el perfil lee una columna de estado, pero no traduce sus valores "
+                             "(status_values)")
+        if self.tax_mode == "included" and not (
+                "tax_amount" in cols or "tax_rate" in cols or self.default_tax_rate is not None):
+            raise ValueError("con importes que incluyen impuestos hace falta la columna de impuesto, "
+                             "la del tipo impositivo o un tipo predeterminado (default_tax_rate)")
+        if self.tax_mode == "unknown" and ("tax_amount" in cols or "tax_rate" in cols):
+            raise ValueError("el perfil lee impuestos: debe indicar si los importes los incluyen "
+                             "(tax_mode «included» o «excluded»)")
+        if "discount_amount" in cols and self.discount_applied is None:
+            raise ValueError("el perfil lee una columna de descuento: debe indicar si el importe "
+                             "ya lo tiene restado (discount_applied)")
+        if self.duplicate_key is not None:
+            unmapped = [f for f in self.duplicate_key if f not in cols]
+            if not self.duplicate_key or unmapped:
+                raise ValueError("duplicate_key solo puede usar campos que el perfil lee del archivo"
+                                 + (f"; no lee: {', '.join(unmapped)}" if unmapped else ""))
         return self
+
+
+def load_profile(path: Path | str) -> ImportProfile:
+    """Lee y valida un perfil guardado como JSON."""
+    return ImportProfile.model_validate_json(Path(path).read_text(encoding="utf-8"))

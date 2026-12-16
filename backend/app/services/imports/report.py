@@ -32,10 +32,11 @@ def render_report(result: ImportResult, examples_per_code: int = 5) -> str:
         "",
         "## Filas",
         "",
-        "| Leídas | Importadas | Con advertencias | Con errores (no importadas) | Vacías descartadas |",
-        "|---|---|---|---|---|",
+        "| Leídas | Importadas | Con advertencias | Con errores (no importadas) "
+        "| Descartadas: vacías | Descartadas: copia con mismo ID |",
+        "|---|---|---|---|---|---|",
         f"| {_int(s.rows_read)} | {_int(s.rows_imported)} | {_int(s.rows_with_warnings)} "
-        f"| {_int(s.rows_with_errors)} | {_int(s.rows_discarded)} |",
+        f"| {_int(s.rows_with_errors)} | {_int(s.rows_empty)} | {_int(s.rows_duplicate_line_id)} |",
         "",
         "## Líneas por tipo",
         "",
@@ -52,7 +53,11 @@ def render_report(result: ImportResult, examples_per_code: int = 5) -> str:
             out.append("Ninguna.")
             continue
         if level == Level.INFO:
-            out += [f"- {issue.message}" for issue in issues]
+            out += [f"- {issue.message}" for issue in issues if issue.row is None]
+            per_row = [issue for issue in issues if issue.row is not None]
+            out += [f"- Fila {issue.row}: {issue.message}" for issue in per_row[:examples_per_code]]
+            if len(per_row) > examples_per_code:
+                out.append(f"- … y {_int(len(per_row) - examples_per_code)} filas más")
             continue
 
         by_code = Counter(issue.code for issue in issues)
