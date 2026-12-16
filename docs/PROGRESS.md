@@ -23,7 +23,8 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 1. Prototipo de importación en Python | Terminada: hito de §17 cumplido |
 | 2. Persistencia y multiempresa | Terminada |
 | 3. API de importación y consulta | Terminada |
-| 4. Dashboard con React | Siguiente: pendiente de planificar |
+| E. Escalabilidad (añadida) | En curso: plan más abajo |
+| 4. Dashboard con React | Pendiente: se planificará al terminar la etapa E |
 | 5. RFM y Machine Learning | Pendiente |
 | 6. Endurecimiento y demostración | Pendiente |
 
@@ -42,27 +43,44 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 **Rama de trabajo:** `master` (sin push). El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3).
 
-**Plan de la Etapa 3** (el de la Etapa 2 está en las entradas 6 a 12 del historial)
+**Escalabilidad (etapa E, entre la 3 y la 4).** El 16/12/2026 se revisó qué problemas tendría el código al crecer (entrada 21) y el usuario pidió resolverlos todos antes de empezar la interfaz. El plan de la Etapa 3 está en las entradas 14 a 20 del historial.
 
-| # | Tarea | Hecho cuando… | Estado |
-|---|---|---|---|
-| 3.1 | Esqueleto de FastAPI: sesión de base de datos por petición, usuario de desarrollo (D21) y un script que crea el usuario y una empresa de prueba | `/docs` muestra la API y una petición pasa por `require_access` | Terminada |
-| 3.2 | Empresas: listar las del usuario y crear una (quien la crea es `owner`) | Un usuario solo ve sus empresas | Terminada |
-| 3.3 | Perfiles: plantillas incluidas y crear, editar y listar los de la empresa. Traducción a HTTP de los errores del servicio (permiso insuficiente → 403) | Un perfil incoherente devuelve un error legible; un `reader` recibe 403 | Terminada |
-| 3.4 | Cola y trabajador (T9): estados de la carga, proceso `worker` y revisión antes de confirmar (D20) en el servicio | Varios trabajadores no toman la misma carga; una carga pendiente no cuenta | Terminada |
-| 3.5 | Endpoints de importación: subir, estado, revisar, confirmar o descartar, historial, incidencias paginadas y revertir | Online Retail se importa por la API sin bloquear la petición | Terminada |
-| 3.6 | Indicadores de §7.1: ventas netas (D1), pedidos, unidades, importe medio y evolución. Las definiciones se acordarán antes | Coinciden con cálculos a mano y con Online Retail | Terminada |
-| 3.7 | Aislamiento en la API: cada endpoint con identificadores de otra empresa | Ningún endpoint devuelve ni modifica datos ajenos | Terminada |
+| # | Problema | Cuándo se notaría | Solución | Tarea | Estado |
+|---|---|---|---|---|---|
+| 1 | Los indicadores recorren todas las líneas del periodo en cada consulta | Empresas con millones de líneas o muchos usuarios mirando el panel | Totales precalculados, actualizados al confirmar o revertir | E2 | Pendiente |
+| 2 | El trabajador carga el archivo entero en memoria | Varios trabajadores por máquina o archivos más grandes | Leer y procesar por bloques | E3 | Pendiente |
+| 3 | Revertir o descartar borra cientos de miles de líneas en la misma petición | Cargas grandes revertidas a menudo | Cambiar el estado al momento y borrar por bloques en segundo plano | E4 | Pendiente |
+| 4 | Toda la carga se escribe en una sola transacción larga | Muchas importaciones grandes a la vez | Escribir por bloques mientras la carga aún no cuenta (solo cuentan las confirmadas) | E3 | Pendiente |
+| 5 | Archivos originales en el disco local: API y trabajador en la misma máquina | Más de un servidor | Almacenamiento compatible con S3 (MinIO en local) | E10 | Pendiente |
+| 6 | Conexiones a la base de datos: 15 por proceso, PostgreSQL admite 100 | Más procesos de API y trabajadores | Pool configurable y compatibilidad con PgBouncer | E9 | Pendiente |
+| 7 | La API recibe la subida completa antes de validar su tamaño; unas 40 peticiones a la vez por proceso | Mucho tráfico o subidas abusivas | Cortar la subida al superar el límite y concurrencia configurable | E8 | Pendiente |
+| 8 | Una carga de más de 15 minutos se da por caída y se reintenta mientras sigue en marcha | Archivos muy grandes o máquina lenta | Latido periódico del trabajador | E5 | Pendiente |
+| 9 | Una empresa grande acapara los trabajadores | Clientes de tamaños muy distintos | Reparto por turnos y cuotas por empresa (D25) | E6 | Pendiente |
+| 10 | El aislamiento entre empresas depende solo del código | Equipo y código más grandes | Seguridad a nivel de fila (RLS) de PostgreSQL | E11 | Pendiente |
+| 11 | Paginación por desplazamiento, lenta en páginas lejanas | Historiales o incidencias muy largos | Paginación por cursor | E7 | Pendiente |
+| 12 | Sin registros estructurados ni métricas | Desde el primer despliegue | Registros estructurados, tiempos por petición y estado de la cola | E1 | Pendiente |
+
+Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 → E8 → E9 → E10 → E11. Un commit en `master` por tarea, sin push (autorizado por el usuario).
 
 **Pendientes conocidos** (anotados en las entradas que se indican):
 - Los errores de validación (422) que genera Pydantic están en inglés y llevan el prefijo «Value error, » (entradas 15 y 16). Se resolverán con la interfaz.
 - Borrar perfiles: un perfil ya usado no se puede borrar; habrá que decidir si se archivan (entrada 16).
-- El límite de tamaño de las subidas tiene que ponerlo también el servidor web al desplegar (entrada 18, T12).
 - Archivos distintos que se solapan en el tiempo, sin identificador de línea (`IMPORT_FORMAT.md` §2.6).
 
 ---
 
 ## Historial
+
+### 21 · 16/12/2026 · Revisión de escalabilidad y plan de la etapa E
+
+**Commit:** este. La tarea 3.7 quedó en el commit `848c704`, que además se llevó a `master` (avance directo, sin commit de fusión).
+
+**Qué se hizo.** A petición del usuario se revisó qué partes del código darían problemas al crecer. Salieron los 12 puntos de la tabla de «Estado actual». El usuario pidió resolverlos todos antes de la Etapa 4 y decidió:
+- **Cuotas por empresa (D25):** como mucho 2 importaciones procesándose a la vez y 10 sin terminar de procesar.
+- **S3 en local:** con un contenedor MinIO.
+- **Commits:** uno por tarea en `master`, sin preguntar y sin push.
+
+**Cambio respecto a la propuesta inicial:** para el punto 3 se propusieron particiones de la tabla de líneas. Una partición por carga crearía miles de tablas, y una por empresa no acelera borrar una carga, así que se sustituye por borrar en segundo plano: la carga cambia de estado al momento (y deja de contar, porque solo cuentan las confirmadas) y el trabajador borra sus líneas por bloques.
 
 ### 20 · 16/12/2026 · Etapa 3, tarea 3.7: aislamiento en toda la API. Etapa 3 terminada
 

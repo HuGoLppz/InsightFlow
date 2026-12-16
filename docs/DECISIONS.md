@@ -194,6 +194,16 @@ Además, cada indicador devuelve su definición (§7.1) y, si no está disponibl
 
 **Motivo:** propuestas por el asistente y aprobadas por el usuario el 16/12/2026. Siguen §7.1: «no se mostrarán métricas como si fueran fiables cuando falten los campos necesarios».
 
+## Etapa E: escalabilidad
+
+### D25 · 2026-12-16 · Aprobada: cuotas de importación por empresa
+
+**Decisión:**
+- Cada empresa tiene como mucho **2 importaciones procesándose a la vez**. Los trabajadores libres atienden a otras empresas, por turnos.
+- Cada empresa puede tener como mucho **10 importaciones sin terminar de procesar** (en cola o procesándose). La siguiente subida responde 429 con un mensaje que lo explica; las cargas pendientes de revisar no cuentan.
+
+**Motivo:** que una empresa grande no deje a las demás esperando (`InsightFlow.md` §5). Valores propuestos por el asistente y aprobados por el usuario el 16/12/2026; están en la configuración y se pueden cambiar.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`
