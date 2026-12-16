@@ -34,6 +34,7 @@ from sqlalchemy.orm import Session
 
 from app.models import BatchStatus, ImportBatch, ImportIssue, SalesLine
 from app.services.access import CompanyAccess, Permission
+from app.services.errors import NotFound
 from app.services.imports.canonical import CanonicalLine
 from app.services.imports.issues import Issue, Level
 from app.services.imports.pipeline import ImportResult, ImportSummary, file_sha256, run_import
@@ -67,7 +68,7 @@ class FileAlreadyImported(ImportRejected):
             f"(carga {previous.id}). Si quieres importarlo otra vez, confírmalo")
 
 
-class BatchNotFound(LookupError):
+class BatchNotFound(NotFound):
     """La carga no existe en esta empresa.
 
     Es el mismo error si existe en otra empresa: no se revela su existencia.

@@ -22,7 +22,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 0. Comprender los datos y cerrar el contrato | Terminada |
 | 1. Prototipo de importación en Python | Terminada: hito de §17 cumplido |
 | 2. Persistencia y multiempresa | Terminada |
-| 3. API de importación y consulta | En curso: tareas 3.1 y 3.2 de 7 terminadas |
+| 3. API de importación y consulta | En curso: tareas 3.1 a 3.3 de 7 terminadas |
 | 4. Dashboard con React | Pendiente |
 | 5. RFM y Machine Learning | Pendiente |
 | 6. Endurecimiento y demostración | Pendiente |
@@ -31,12 +31,12 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 312, en unos 11 s (113 de ellos contra PostgreSQL) |
+| Tests de la suite habitual (`pytest`) | 327, en unos 11 s (128 de ellos contra PostgreSQL) |
 | Tests de aceptación (`pytest -m dataset`) | 12, en unos 70 s |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D22 de negocio y T1–T10 técnicas |
+| Decisiones registradas | D1–D22 de negocio y T1–T11 técnicas |
 | Tablas en la base de datos | 7, con 3 migraciones (la última, `18145a0c3b9f`) |
 
 **Rama de trabajo:** `importador-multiorigen` (sin push).
@@ -47,8 +47,8 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 |---|---|---|---|
 | 3.1 | Esqueleto de FastAPI: sesión de base de datos por petición, usuario de desarrollo (D21) y un script que crea el usuario y una empresa de prueba | `/docs` muestra la API y una petición pasa por `require_access` | Terminada |
 | 3.2 | Empresas: listar las del usuario y crear una (quien la crea es `owner`) | Un usuario solo ve sus empresas | Terminada |
-| 3.3 | Perfiles: plantillas incluidas y crear, editar y listar los de la empresa. Traducción a HTTP de los errores del servicio (permiso insuficiente → 403) | Un perfil incoherente devuelve un error legible; un `reader` recibe 403 | Siguiente |
-| 3.4 | Cola y trabajador (T9): estados de la carga, proceso `worker` y revisión antes de confirmar (D20) en el servicio | Varios trabajadores no toman la misma carga; una carga pendiente no cuenta | Pendiente |
+| 3.3 | Perfiles: plantillas incluidas y crear, editar y listar los de la empresa. Traducción a HTTP de los errores del servicio (permiso insuficiente → 403) | Un perfil incoherente devuelve un error legible; un `reader` recibe 403 | Terminada |
+| 3.4 | Cola y trabajador (T9): estados de la carga, proceso `worker` y revisión antes de confirmar (D20) en el servicio | Varios trabajadores no toman la misma carga; una carga pendiente no cuenta | Siguiente |
 | 3.5 | Endpoints de importación: subir, estado, revisar, confirmar o descartar, historial, incidencias paginadas y revertir | Online Retail se importa por la API sin bloquear la petición | Pendiente |
 | 3.6 | Indicadores de §7.1: ventas netas (D1), pedidos, unidades, importe medio y evolución. Las definiciones se acordarán antes | Coinciden con cálculos a mano y con Online Retail | Pendiente |
 | 3.7 | Aislamiento en la API: cada endpoint con identificadores de otra empresa | Ningún endpoint devuelve ni modifica datos ajenos | Pendiente |
@@ -56,6 +56,45 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 ---
 
 ## Historial
+
+### 16 · 16/12/2026 · Etapa 3, tarea 3.3: perfiles de importación
+
+**Commit:** pendiente. La tarea 3.2 quedó en el commit `02a7220`.
+
+**Objetivo.** Que cada empresa tenga sus perfiles de importación, creados a partir de las plantillas incluidas, y que los errores del servicio lleguen a la API con el código HTTP adecuado.
+
+**Qué se hizo**
+- `app/services/profiles.py`: listar, consultar, crear y editar los perfiles de una empresa, y listar las plantillas incluidas.
+  - Cada operación comprueba su permiso: `view` para consultar y `manage_profiles` para crear y editar (D19).
+  - Todas filtran por la empresa del acceso.
+- Endpoints:
+  - `GET /profile-templates`;
+  - `GET` y `POST /companies/{id}/profiles`;
+  - `GET` y `PUT /companies/{id}/profiles/{perfil}`.
+- La definición del perfil es el propio `ImportProfile` del importador: un perfil incoherente responde 422 con el motivo, con las mismas reglas que se aplicarán al importar.
+- `app/services/errors.py` y traducción en `app/main.py` (T11): `AccessDenied` responde 403, `NotFound` 404 y `Conflict` 409. `BatchNotFound` pasa a ser un `NotFound`.
+- Un nombre de perfil repetido en la misma empresa responde 409. Se detecta por la restricción única de la base de datos, para que dos peticiones a la vez no puedan crearlo.
+
+**Verificación**
+- TDD: 15 tests nuevos en `tests/api/test_profiles.py`, escritos antes del código:
+  - plantillas;
+  - crear desde una plantilla, consultar, listar en orden;
+  - perfil incoherente al crear y al editar (no cambia nada);
+  - nombre repetido en la misma empresa (409) y permitido en otra;
+  - editar y renombrar;
+  - editar un perfil no cambia la copia guardada en una carga anterior;
+  - analista y lector pueden consultar pero reciben 403 al crear o editar;
+  - un perfil de otra empresa da 404 aunque el usuario sea miembro de las dos.
+- Suite habitual: 327 tests.
+- Prueba con el servidor arrancado, sin guardar nada: las dos plantillas, la lista de perfiles vacía de la empresa de demostración, un perfil sin moneda rechazado con su motivo y el esquema OpenAPI completo.
+
+**Problemas encontrados**
+- El primer borrador de dos tests importaba modelos con `__import__`. Se sustituyó por imports normales antes de ejecutarlos.
+- El test del perfil inexistente pasó antes de implementar nada, porque la ruta aún no existía y también daba 404. Sigue siendo válido: después comprueba la respuesta de la ruta real.
+
+**Pendiente:** borrar perfiles. La base de datos impide borrar un perfil que ya usó alguna carga; habrá que decidir si se archivan. Los mensajes de 422 llevan el prefijo «Value error, » de Pydantic: se suma al pendiente de los errores de validación en inglés (entrada 15).
+
+**Documentación:** `DECISIONS.md` (T11), `DATA_MODEL.md` (tabla de permisos con las operaciones de perfiles), README y el plan de este archivo.
 
 ### 15 · 16/12/2026 · Etapa 3, tarea 3.2: empresas
 

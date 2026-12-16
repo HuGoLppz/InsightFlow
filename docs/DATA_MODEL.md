@@ -198,9 +198,9 @@ Las operaciones (`save_import`, `load_batch_issues` y `revert_batch`) no reciben
 
 | Permiso | Operaciones | Roles |
 |---|---|---|
-| `view` | `load_batch_issues` | Todos |
+| `view` | `load_batch_issues`, `list_profiles`, `get_profile` | Todos |
 | `import` | `save_import`, `revert_batch` | `owner`, `admin` |
-| `manage_profiles` | Gestión de perfiles (Etapa 3) | `owner`, `admin` |
+| `manage_profiles` | `create_profile`, `update_profile` | `owner`, `admin` |
 
 Así no se puede llamar al servicio con un `company_id` sin pasar por la comprobación (`InsightFlow.md` §5). La carga registra en `created_by` el usuario del acceso. Mientras no haya login (D14), el `user_id` será el del usuario de desarrollo; con login, saldrá de la sesión. Los tests de `tests/db/test_isolation.py` y `tests/db/test_access.py` comprueban el aislamiento y los permisos.
 

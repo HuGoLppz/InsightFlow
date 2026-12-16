@@ -249,3 +249,17 @@ Detalle en `docs/DATA_MODEL.md`.
 - **Cliente HTTP de los tests: `httpx2`.** Starlette marca `httpx` como obsoleto para su `TestClient`.
 
 **Motivo:** el servicio y los tests ya son síncronos; pasar a `async` exigiría otro controlador de PostgreSQL y reescribir el servicio sin ganar nada a este volumen, porque el trabajo pesado (importar) lo hace el trabajador de T9, no la API.
+
+### T11 · 2026-12-16 · Errores del servicio traducidos a HTTP en un solo sitio
+
+**Decisión:** el servicio lanza errores de tres familias y `app/main.py` los traduce a la respuesta HTTP, siempre con el formato `{"detail": "mensaje"}`:
+
+| Error del servicio | Respuesta |
+|---|---|
+| `AccessDenied` (el rol no permite la operación, D19) | 403 |
+| `NotFound` (por ejemplo, `ProfileNotFound` o `BatchNotFound`) | 404 |
+| `Conflict` (por ejemplo, `ProfileNameTaken`) | 409 |
+
+Los perfiles se reciben como el propio `ImportProfile` del importador: la API los valida con las mismas reglas que se aplicarán al importar, y un perfil incoherente responde 422 con el motivo.
+
+**Motivo:** los endpoints quedan en una línea y no repiten `try/except`. Un error nuevo del servicio solo tiene que heredar de la familia adecuada. El nombre repetido se detecta por la restricción única de la base de datos, no consultando antes, para que dos peticiones simultáneas no puedan crear el mismo nombre.
