@@ -7,13 +7,15 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 
 from app.models import BatchStatus, ImportBatch, SalesLine
 from app.services.imports.canonical import CanonicalLine
 from app.services.imports.issues import Level
-from app.services.imports.persistence import ImportRejected, load_batch_issues, save_import
+from app.services.imports.persistence import (FileAlreadyImported, ImportRejected,
+                                              file_lock_key, load_batch_issues,
+                                              lock_file_for_import, save_import)
 from app.services.imports.profiles import load_builtin_profile
 
 pytestmark = pytest.mark.db
@@ -226,3 +228,84 @@ def test_issues_of_another_company_are_not_returned(db, make_company, storage):
                              profile=load_builtin_profile("online_retail"), storage_dir=storage)
 
     assert load_batch_issues(db, company_id=company_b.id, batch_id=saved_by_a.batch.id) == []
+
+
+# --- Archivo ya importado (tarea 2.5, D4) ------------------------------------
+
+def mark_reverted(db, batch) -> None:
+    # La reversión completa llega en la tarea 2.6; aquí basta con el estado.
+    db.execute(text("UPDATE import_batches SET status = 'reverted', reverted_at = now() "
+                    "WHERE id = :id"), {"id": batch.id})
+
+
+def test_importing_the_same_file_again_is_stopped_with_a_warning(db, make_company, storage):
+    company = make_company()
+    profile = load_builtin_profile("tpv_tienda")
+    first = save_import(db, company_id=company.id, path=TPV_CASES, profile=profile,
+                        storage_dir=storage)
+
+    with pytest.raises(FileAlreadyImported) as stopped:
+        save_import(db, company_id=company.id, path=TPV_CASES, profile=profile,
+                    storage_dir=storage)
+
+    assert stopped.value.previous_batch_id == first.batch.id
+    assert "tpv_tienda_cases.csv" in str(stopped.value)
+    assert [b.id for b in batches_of(db, company)] == [first.batch.id]
+    assert len(stored_files(storage)) == 1
+
+
+def test_the_same_content_with_another_name_is_also_detected(db, make_company, storage, tmp_path):
+    # La huella depende del contenido, no del nombre.
+    company = make_company()
+    profile = load_builtin_profile("tpv_tienda")
+    save_import(db, company_id=company.id, path=TPV_CASES, profile=profile, storage_dir=storage)
+    renamed = tmp_path / "otro_nombre.csv"
+    renamed.write_bytes(TPV_CASES.read_bytes())
+
+    with pytest.raises(FileAlreadyImported):
+        save_import(db, company_id=company.id, path=renamed, profile=profile, storage_dir=storage)
+
+
+def test_a_repeated_file_can_be_imported_when_explicitly_confirmed(db, make_company, storage):
+    company = make_company()
+    profile = load_builtin_profile("tpv_tienda")
+    save_import(db, company_id=company.id, path=TPV_CASES, profile=profile, storage_dir=storage)
+
+    save_import(db, company_id=company.id, path=TPV_CASES, profile=profile, storage_dir=storage,
+                allow_duplicate_file=True)
+    assert len(batches_of(db, company)) == 2
+
+
+def test_the_same_file_in_another_company_is_not_a_repetition(db, make_company, storage):
+    profile = load_builtin_profile("tpv_tienda")
+    company_a, company_b = make_company("A"), make_company("B")
+    save_import(db, company_id=company_a.id, path=TPV_CASES, profile=profile, storage_dir=storage)
+
+    save_import(db, company_id=company_b.id, path=TPV_CASES, profile=profile, storage_dir=storage)
+    assert len(batches_of(db, company_b)) == 1
+
+
+def test_a_reverted_batch_does_not_count_as_imported(db, make_company, storage):
+    company = make_company()
+    profile = load_builtin_profile("tpv_tienda")
+    first = save_import(db, company_id=company.id, path=TPV_CASES, profile=profile,
+                        storage_dir=storage)
+    mark_reverted(db, first.batch)
+
+    save_import(db, company_id=company.id, path=TPV_CASES, profile=profile, storage_dir=storage)
+    assert len(batches_of(db, company)) == 2
+
+
+def test_two_imports_of_the_same_file_cannot_check_at_the_same_time(db, engine, make_company):
+    # Mientras una importación tiene el bloqueo de (empresa, archivo), otra conexión no
+    # puede tomarlo: esperaría a que la primera termine y vería su carga.
+    company_a, company_b = make_company("A"), make_company("B")
+    sha = hashlib.sha256(TPV_CASES.read_bytes()).hexdigest()
+    lock_file_for_import(db, company_a.id, sha)
+
+    with engine.connect() as other:
+        try_lock = text("SELECT pg_try_advisory_xact_lock(:key)")
+        assert other.scalar(try_lock, {"key": file_lock_key(company_a.id, sha)}) is False
+        # El bloqueo es por empresa: otra empresa con el mismo archivo no espera.
+        assert other.scalar(try_lock, {"key": file_lock_key(company_b.id, sha)}) is True
+        other.rollback()

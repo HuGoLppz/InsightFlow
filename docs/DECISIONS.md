@@ -168,3 +168,9 @@ Detalle en `docs/DATA_MODEL.md`.
 **Decisión:** las líneas de una carga se insertan con `COPY ... FROM STDIN` de PostgreSQL, a través de psycopg, en la misma transacción que la carga. No se usa el `INSERT` del ORM.
 
 **Motivo:** con Online Retail (541.909 líneas), la inserción baja de unos 49 s con `INSERT` a unos 12 s con `COPY`. Las restricciones de la tabla se comprueban igual y el rollback deshace también estas filas. El test que compara cada línea guardada con la canónica protege la conversión de tipos.
+
+### T7 · 2026-12-16 · Bloqueo por empresa y archivo al importar
+
+**Decisión:** antes de comprobar si un archivo ya se importó (D4), `save_import` toma un bloqueo de PostgreSQL (`pg_advisory_xact_lock`) cuya clave se deriva de la empresa y de la huella del archivo. Se libera solo al terminar la transacción.
+
+**Motivo:** sin él, dos peticiones simultáneas con el mismo archivo (un doble clic) comprobarían a la vez que el archivo es nuevo y lo guardarían dos veces. Una restricción única no sirve, porque D4 permite repetir un archivo si el usuario lo confirma. El bloqueo solo hace esperar a quien importa el mismo archivo en la misma empresa.

@@ -145,7 +145,7 @@ El importe canónico se obtiene en este orden:
 
 - **Filas idénticas dentro del mismo archivo:** se importan todas y cada una genera una **advertencia** de «posible duplicado». No se borra nada automáticamente (`InsightFlow.md` §6.7). Motivo: en Online Retail ninguna combinación de columnas identifica una línea, ni siquiera documento + producto + cantidad + precio, así que no hay base fiable para decidir que una copia sobra.
 - **Clave configurable:** el perfil puede indicar qué campos identifican una línea (`duplicate_key`, por ejemplo documento + producto). Entonces se comparan esos campos en lugar de la fila completa. El efecto es el mismo: advertencia, sin borrar nada.
-- **El mismo archivo importado dos veces:** se detecta por la huella SHA-256 del archivo y se avisa antes de confirmar la importación. Se implementará en la Etapa 2, cuando haya historial de cargas.
+- **El mismo archivo importado dos veces:** se detecta por la huella SHA-256 del contenido, sea cual sea su nombre, y la importación se detiene con un aviso que indica la carga anterior y su fecha. Se puede importar igualmente si el usuario lo confirma. Solo cuentan las cargas activas de la misma empresa: una carga revertida, o el mismo archivo en otra empresa, no es una repetición. Detalle en `DATA_MODEL.md` §4.
 - **Archivos distintos que se solapan,** por ejemplo dos exportaciones mensuales que comparten días: queda pendiente para cuando exista un caso real. Sin identificador de línea, no hay una regla segura.
 
 **Decisión D13. Identificador de línea repetido.** Cuando el origen tiene identificador de línea (`external_line_id`), es la referencia para detectar duplicados (`InsightFlow.md` §6.7, opción 1):

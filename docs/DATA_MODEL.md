@@ -1,6 +1,6 @@
 # Modelo de datos
 
-**Versión:** 1.2 (migraciones `56d59407db06` y `66bb2b4083cc`, tareas 2.2 a 2.4)
+**Versión:** 1.3 (migraciones `56d59407db06`, `66bb2b4083cc` y `18145a0c3b9f`, tareas 2.2 a 2.5)
 **Fecha:** 16 de diciembre de 2026
 
 Describe las tablas de PostgreSQL y las reglas que garantiza la propia base de datos. El significado de cada campo de una línea de venta está en `docs/IMPORT_FORMAT.md` §1; aquí solo se indica cómo se guarda.
@@ -148,6 +148,7 @@ Solo los que ya tienen una consulta que los justifica. Se añadirán más cuando
 | `sales_lines (company_id, transaction_date)` | Casi todos los análisis filtran por empresa y periodo |
 | `sales_lines (import_batch_id, source_row_number)` | Único; también sirve para leer o borrar las líneas de una carga |
 | `import_batches (company_id, created_at)` | Historial de cargas de una empresa |
+| `import_batches (company_id, source_sha256)` | Saber si la empresa ya importó un archivo (D4) |
 | `company_memberships (user_id)` | Empresas a las que tiene acceso un usuario |
 | `import_issues (import_batch_id, source_row_number)` | Incidencias de una carga, ordenadas por fila |
 
@@ -158,11 +159,14 @@ Solo los que ya tienen una consulta que los justifica. Se añadirán más cuando
 `save_import` (`backend/app/services/imports/persistence.py`) lo hace todo o nada:
 
 1. Rechaza el archivo si supera 50 MB, antes de leerlo (D16).
-2. Lo importa con el pipeline de `IMPORT_FORMAT.md`.
-3. Lo rechaza si tiene más de 1.000.000 de filas (D16) o si no tiene ninguna fila válida (D17). En ambos casos no se guarda nada.
-4. Crea la carga (`import_batches`) con la copia del perfil, la huella, el tamaño y el resumen. Los importes del resumen se guardan como texto para no perder precisión en JSON.
-5. Copia el archivo original a `storage/{empresa}/{carga}/original.csv` o `.xlsx` (D15). El nombre que dio el usuario se guarda en la carga y nunca se usa como ruta.
-6. Inserta las líneas válidas y todas las incidencias con `COPY` (T6) y hace commit.
+2. Calcula la huella SHA-256 y comprueba si la empresa ya tiene una carga activa con el mismo archivo (D4). Si la tiene, se detiene con `FileAlreadyImported`, que indica la carga anterior y su fecha, salvo que se confirme con `allow_duplicate_file=True`. Se comprueba antes de leer el archivo, así que el aviso es inmediato.
+3. Lo importa con el pipeline de `IMPORT_FORMAT.md`.
+4. Lo rechaza si tiene más de 1.000.000 de filas (D16) o si no tiene ninguna fila válida (D17). En ambos casos no se guarda nada.
+5. Crea la carga (`import_batches`) con la copia del perfil, la huella, el tamaño y el resumen. Los importes del resumen se guardan como texto para no perder precisión en JSON.
+6. Copia el archivo original a `storage/{empresa}/{carga}/original.csv` o `.xlsx` (D15). El nombre que dio el usuario se guarda en la carga y nunca se usa como ruta.
+7. Inserta las líneas válidas y todas las incidencias con `COPY` (T6) y hace commit.
+
+**Importaciones simultáneas del mismo archivo.** Antes de comprobar si el archivo ya existe, `save_import` toma un bloqueo de PostgreSQL (`pg_advisory_xact_lock`) por empresa y huella (T7). Si llegan dos peticiones a la vez, por ejemplo por un doble clic, la segunda espera a que termine la primera y entonces ve su carga. El bloqueo se libera solo al terminar la transacción y no afecta a otras empresas ni a otros archivos.
 
 Si algo falla en cualquier paso, se deshace la transacción y se borra la copia del archivo. Las filas con error no se guardan como líneas, pero sus incidencias sí (D17).
 

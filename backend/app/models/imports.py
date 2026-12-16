@@ -75,6 +75,8 @@ class ImportBatch(Base):
         # Destino de la clave foránea compuesta de sales_lines.
         UniqueConstraint("id", "company_id"),
         Index(None, "company_id", "created_at"),
+        # Para saber si la empresa ya importó este archivo (D4).
+        Index(None, "company_id", "source_sha256"),
         CheckConstraint("source_sha256 ~ '^[0-9a-f]{64}$'", name="source_sha256_hex"),
         CheckConstraint("source_size_bytes >= 0", name="source_size_not_negative"),
         CheckConstraint("(status = 'reverted') = (reverted_at IS NOT NULL)",

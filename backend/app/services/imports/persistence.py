@@ -1,10 +1,11 @@
 """Guardar una importación como carga y consultar sus incidencias (tareas 2.3 y 2.4).
 
-    comprobar tamaño -> importar (pipeline) -> comprobar filas -> crear la carga
+    comprobar tamaño -> ¿archivo ya importado? -> importar (pipeline) -> comprobar filas -> crear la carga
                      -> copiar el archivo original -> insertar líneas e incidencias -> commit
 
 Todo o nada: si algo falla, no queda ni la carga, ni sus líneas, ni sus incidencias,
-ni la copia del archivo. Decisiones D15 (archivo original), D16 (límites) y D17 (filas válidas).
+ni la copia del archivo. Decisiones D4 (archivo repetido), D15 (archivo original), D16 (límites)
+y D17 (filas válidas).
 
 Esta función no comprueba permisos: quien la llama tiene que haber comprobado
 antes que el usuario puede importar en esa empresa (D14).
@@ -13,22 +14,23 @@ antes que el usuario puede importar en esa empresa (D14).
 from __future__ import annotations
 
 import dataclasses
+import hashlib
 import shutil
 import uuid
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal
 from enum import Enum
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from app.models import ImportBatch, ImportIssue, SalesLine
+from app.models import BatchStatus, ImportBatch, ImportIssue, SalesLine
 from app.services.imports.canonical import CanonicalLine
 from app.services.imports.issues import Issue, Level
-from app.services.imports.pipeline import ImportResult, ImportSummary, run_import
+from app.services.imports.pipeline import ImportResult, ImportSummary, file_sha256, run_import
 from app.services.imports.profile import ImportProfile
 
 # D16
@@ -40,6 +42,21 @@ _CANONICAL_FIELDS = [f.name for f in dataclasses.fields(CanonicalLine)]
 
 class ImportRejected(Exception):
     """La importación no se guarda: supera un límite o no tiene ninguna fila válida."""
+
+
+class FileAlreadyImported(ImportRejected):
+    """La empresa ya tiene una carga activa con este mismo archivo (D4).
+
+    No es un error del archivo: se puede importar de nuevo confirmándolo con
+    `allow_duplicate_file=True`.
+    """
+
+    def __init__(self, previous: ImportBatch) -> None:
+        self.previous_batch_id = previous.id
+        when = previous.created_at.astimezone(timezone.utc).strftime("%d/%m/%Y a las %H:%M UTC")
+        super().__init__(
+            f"este archivo ya se importó el {when} como «{previous.source_filename}» "
+            f"(carga {previous.id}). Si quieres importarlo otra vez, confírmalo")
 
 
 @dataclass(frozen=True)
@@ -60,11 +77,16 @@ def save_import(
     original_filename: str | None = None,
     max_bytes: int = MAX_FILE_BYTES,
     max_rows: int = MAX_ROWS,
+    allow_duplicate_file: bool = False,
 ) -> SavedImport:
     """Importa `path` con `profile` y lo guarda como una carga de `company_id`.
 
     `profile_id` es el perfil guardado en import_profiles, si el perfil viene de
-    ahí; los perfiles incluidos en el código no tienen fila. Hace commit.
+    ahí; los perfiles incluidos en el código no tienen fila.
+
+    Si la empresa ya tiene una carga activa con el mismo archivo, lanza
+    FileAlreadyImported, salvo que `allow_duplicate_file` lo confirme (D4).
+    Hace commit.
     """
     path = Path(path)
     size = path.stat().st_size
@@ -72,23 +94,31 @@ def save_import(
         raise ImportRejected(f"el archivo supera el tamaño máximo: {_megabytes(size)} "
                              f"de {_megabytes(max_bytes)} permitidos")
 
-    result = run_import(path, profile)
-    summary = result.summary
-    if summary.rows_read > max_rows:
-        raise ImportRejected(f"el archivo tiene {summary.rows_read:,} filas; "
-                             f"el máximo es {max_rows:,}".replace(",", "."))
-    if not result.lines:
-        raise ImportRejected("el archivo no tiene ninguna fila válida: no se ha guardado nada. "
-                             "Revisa los errores del informe")
-
     batch_dir: Path | None = None
     try:
+        # Antes de leer el archivo: si ya está importado, el aviso es inmediato.
+        sha256 = file_sha256(path)
+        lock_file_for_import(session, company_id, sha256)
+        if not allow_duplicate_file:
+            previous = _active_batch_with_file(session, company_id, sha256)
+            if previous is not None:
+                raise FileAlreadyImported(previous)
+
+        result = run_import(path, profile)
+        summary = result.summary
+        if summary.rows_read > max_rows:
+            raise ImportRejected(f"el archivo tiene {summary.rows_read:,} filas; "
+                                 f"el máximo es {max_rows:,}".replace(",", "."))
+        if not result.lines:
+            raise ImportRejected("el archivo no tiene ninguna fila válida: no se ha guardado nada. "
+                                 "Revisa los errores del informe")
+
         batch = ImportBatch(
             company_id=company_id,
             profile_id=profile_id,
             profile_snapshot=profile.model_dump(mode="json"),
             source_filename=original_filename or path.name,
-            source_sha256=summary.file_sha256,
+            source_sha256=sha256,
             source_size_bytes=size,
             summary=summary_to_json(summary),
             created_by=created_by,
@@ -111,6 +141,34 @@ def save_import(
         raise
 
     return SavedImport(batch=batch, result=result)
+
+
+def file_lock_key(company_id: uuid.UUID, sha256: str) -> int:
+    """Clave del bloqueo de PostgreSQL para (empresa, archivo): un entero de 64 bits."""
+    digest = hashlib.sha256(company_id.bytes + bytes.fromhex(sha256)).digest()
+    return int.from_bytes(digest[:8], "big", signed=True)
+
+
+def lock_file_for_import(session: Session, company_id: uuid.UUID, sha256: str) -> None:
+    """Impide que dos importaciones del mismo archivo en la misma empresa se solapen.
+
+    Sin esto, dos peticiones simultáneas (un doble clic) comprobarían a la vez que
+    el archivo es nuevo y lo guardarían dos veces. La segunda espera a que la
+    primera termine y entonces ve su carga. El bloqueo se libera solo al terminar
+    la transacción.
+    """
+    session.execute(text("SELECT pg_advisory_xact_lock(:key)"),
+                    {"key": file_lock_key(company_id, sha256)})
+
+
+def _active_batch_with_file(session: Session, company_id: uuid.UUID,
+                            sha256: str) -> ImportBatch | None:
+    return session.scalars(
+        select(ImportBatch)
+        .where(ImportBatch.company_id == company_id, ImportBatch.source_sha256 == sha256,
+               ImportBatch.status == BatchStatus.COMPLETED)
+        .order_by(ImportBatch.created_at)
+        .limit(1)).first()
 
 
 def _insert_lines(session: Session, batch: ImportBatch, lines: list[CanonicalLine]) -> None:

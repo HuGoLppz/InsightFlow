@@ -21,7 +21,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 |---|---|
 | 0. Comprender los datos y cerrar el contrato | Terminada |
 | 1. Prototipo de importación en Python | Terminada: hito de §17 cumplido |
-| 2. Persistencia y multiempresa | En curso: tareas 2.1 a 2.4 de 7 terminadas |
+| 2. Persistencia y multiempresa | En curso: tareas 2.1 a 2.5 de 7 terminadas |
 | 3. API de importación y consulta | Pendiente |
 | 4. Dashboard con React | Pendiente |
 | 5. RFM y Machine Learning | Pendiente |
@@ -31,13 +31,13 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 252, en unos 7 s (52 de ellos contra PostgreSQL) |
+| Tests de la suite habitual (`pytest`) | 258, en unos 9 s (58 de ellos contra PostgreSQL) |
 | Tests de aceptación (`pytest -m dataset`) | 12, en unos 70 s |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D17 de negocio y T1–T6 técnicas |
-| Tablas en la base de datos | 7, creadas por las migraciones `56d59407db06` y `66bb2b4083cc` |
+| Decisiones registradas | D1–D17 de negocio y T1–T7 técnicas |
+| Tablas en la base de datos | 7, con 3 migraciones (la última, `18145a0c3b9f`) |
 
 **Rama de trabajo:** `importador-multiorigen` (sin push).
 
@@ -49,13 +49,42 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 2.2 | Modelos SQLAlchemy y primera migración Alembic | Terminada |
 | 2.3 | Guardar una importación como carga, en una transacción, con copia del perfil | Terminada |
 | 2.4 | Guardar las incidencias de cada carga | Terminada |
-| 2.5 | Detectar un archivo ya importado por su SHA-256 (D4) | Siguiente |
-| 2.6 | Revertir una carga completa | Pendiente |
+| 2.5 | Detectar un archivo ya importado por su SHA-256 (D4) | Terminada |
+| 2.6 | Revertir una carga completa | Siguiente |
 | 2.7 | Tests de aislamiento entre empresas | Pendiente |
 
 ---
 
 ## Historial
+
+### 10 · 16/12/2026 · Etapa 2, tarea 2.5: archivo ya importado
+
+**Commit:** pendiente. La tarea 2.4 quedó en el commit `bee3265`.
+
+**Objetivo.** Completar D4: detectar que una empresa importa por segunda vez el mismo archivo y avisar antes de guardarlo.
+
+**Comportamiento**, propuesto en la conversación y aprobado por el usuario:
+- Si la empresa tiene una carga activa con la misma huella SHA-256, `save_import` se detiene con `FileAlreadyImported`. El mensaje indica la carga anterior, su nombre de archivo y su fecha.
+- Se puede importar igualmente con `allow_duplicate_file=True`. En la Etapa 3, ese aviso será la confirmación que vea el usuario.
+- La huella depende del contenido, no del nombre del archivo.
+- Una carga revertida no cuenta, y el mismo archivo en otra empresa tampoco.
+
+**Qué se hizo**
+- La comprobación se hace antes de leer el archivo: el aviso es inmediato, sin esperar los 26 s que tarda en leerse Online Retail.
+- Bloqueo de PostgreSQL por empresa y archivo (`pg_advisory_xact_lock`, decisión T7), para que un doble clic no guarde el archivo dos veces. No estaba en la propuesta inicial; se añadió al ver el riesgo.
+- Índice `import_batches (company_id, source_sha256)` con la tercera migración (`18145a0c3b9f`).
+- La comprobación de límites y de filas válidas pasó dentro de la transacción, para liberar el bloqueo también cuando se rechaza un archivo.
+
+**Verificación**
+- TDD: 6 tests nuevos, escritos antes del código.
+- Probados: repetición detectada (también con otro nombre), importación confirmada, otra empresa, carga revertida y el bloqueo.
+- El bloqueo se probó con dos conexiones reales: mientras una lo tiene, la otra no puede tomarlo para la misma empresa y archivo, pero sí para otra empresa.
+- Antes de crear la migración, el test que compara modelos y migraciones falló al detectar el índice nuevo, como debía.
+- Suite habitual: 258 tests. Aceptación: 12 tests en unos 74 s. Migración aplicada a la base de datos de trabajo.
+
+**Problemas encontrados:** ninguno.
+
+**Documentación:** `IMPORT_FORMAT.md` §2.6 (la detección ya no está pendiente), `DATA_MODEL.md` v1.3 (índice, paso 2 del guardado e importaciones simultáneas), `DECISIONS.md` (T7) y el README.
 
 ### 9 · 16/12/2026 · Etapa 2, tarea 2.4: incidencias de cada carga
 
