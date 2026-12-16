@@ -7,6 +7,7 @@ del proyecto: el mismo que usa Docker Compose para crear la base de datos.
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -34,6 +35,10 @@ class Settings(BaseSettings):
 
     # D21: hasta que haya login, la API actúa como este usuario. Lo crea scripts/seed_dev.py.
     dev_user_email: str = "dev@insightflow.local"
+
+    # Registros (tarea E1): "json" al desplegar, "text" para leerlos en desarrollo.
+    log_level: str = "INFO"
+    log_format: Literal["json", "text"] = "text"
 
     @model_validator(mode="after")
     def _test_database_is_separate(self) -> "Settings":

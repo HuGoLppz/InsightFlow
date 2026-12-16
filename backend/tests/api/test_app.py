@@ -14,7 +14,8 @@ pytestmark = pytest.mark.db
 def test_health_checks_the_database(client):
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "database": "ok"}
+    assert response.json()["status"] == "ok"
+    assert response.json()["database"] == "ok"
 
 
 def test_the_api_is_documented_with_openapi(client):

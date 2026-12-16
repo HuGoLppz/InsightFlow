@@ -320,3 +320,9 @@ Los perfiles se reciben como el propio `ImportProfile` del importador: la API lo
 - **El resumen guarda el nombre que subió el usuario,** no el de la copia interna que lee el trabajador.
 
 **Límite conocido:** Starlette recibe el cuerpo completo de la petición antes de que el endpoint lo vea, así que la API no impide que alguien envíe un archivo enorme; solo se niega a guardarlo. El límite real de tamaño de la petición se pondrá en el servidor web o proxy cuando se despliegue (Etapa 6).
+
+### T13 · 2026-12-17 · Registros estructurados sin dependencias nuevas
+
+**Decisión:** registros con la librería estándar de Python (`logging`) y un formateador JSON propio, en lugar de una librería como structlog. El contexto va en `extra` y el identificador de petición se añade con una `ContextVar`. El middleware de peticiones es ASGI puro, sin `BaseHTTPMiddleware`, que copia el cuerpo de las respuestas.
+
+**Motivo:** cubre lo necesario (JSON, contexto, identificador de petición) sin otra dependencia. Si hicieran falta métricas (Prometheus) o trazas (OpenTelemetry), se añadirían en la Etapa 6 junto al despliegue.

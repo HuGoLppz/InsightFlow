@@ -32,7 +32,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 440, en unos 21 s (241 de ellos contra PostgreSQL) |
+| Tests de la suite habitual (`pytest`) | 452, en unos 21 s |
 | Tests de aceptación (`pytest -m dataset`) | 14, en unos 3 min |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
@@ -58,7 +58,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 9 | Una empresa grande acapara los trabajadores | Clientes de tamaños muy distintos | Reparto por turnos y cuotas por empresa (D25) | E6 | Pendiente |
 | 10 | El aislamiento entre empresas depende solo del código | Equipo y código más grandes | Seguridad a nivel de fila (RLS) de PostgreSQL | E11 | Pendiente |
 | 11 | Paginación por desplazamiento, lenta en páginas lejanas | Historiales o incidencias muy largos | Paginación por cursor | E7 | Pendiente |
-| 12 | Sin registros estructurados ni métricas | Desde el primer despliegue | Registros estructurados, tiempos por petición y estado de la cola | E1 | Pendiente |
+| 12 | Sin registros estructurados ni métricas | Desde el primer despliegue | Registros estructurados, tiempos por petición y estado de la cola | E1 | Terminada |
 
 Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 → E8 → E9 → E10 → E11. Un commit en `master` por tarea, sin push (autorizado por el usuario).
 
@@ -70,6 +70,32 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 22 · 17/12/2026 · Etapa E, tarea E1: registros estructurados y medición de partida
+
+**Commit:** este. El plan de la etapa E quedó en `fd237e6`.
+
+**Objetivo.** Poder ver qué pasa en la aplicación (punto 12) y medir antes de optimizar, para comparar cada mejora con cifras.
+
+**Qué se hizo**
+- **`app/core/logging.py`:** cada registro lleva su contexto en campos aparte (carga, duración, código…). Con `LOG_FORMAT=json` sale una línea JSON por registro, lista para un agregador de registros; con `text` (por defecto) sale legible, con el contexto al final. Sin dependencias nuevas.
+- **Cada petición** recibe un `X-Request-ID` (se conserva el del proxy si es seguro) y queda registrada con método, ruta sin la consulta, código y duración. Los 5xx se registran como error. Todos los registros de esa petición llevan su `request_id`.
+- **`/health`** informa además de la cola: cargas en cola, procesándose, atascadas y antigüedad de la más vieja en cola. Solo recuentos, sin datos de ninguna empresa.
+- **El trabajador** registra cada carga con su identificador, intento, resultado y duración.
+- **`scripts/benchmark.py`:** importa Online Retail (una o varias veces), confirma y mide la memoria máxima del proceso y la mediana de las consultas del panel. Usa la base de datos de tests y borra lo que crea.
+
+**Medición de partida** (portátil de desarrollo, PostgreSQL en Docker):
+
+| Medida | 1 carga (541.909 líneas) | 3 cargas (1.625.727 líneas) |
+|---|---|---|
+| Procesar una carga | 47 s | 46-47 s cada una |
+| Memoria máxima del trabajador | no medida (fallo del script, corregido) | 740 MB |
+| Resumen del panel (año y periodo anterior) | 522 ms | 1.623 ms |
+| Evolución mensual / diaria | 675 / 679 ms | 302 / 309 ms |
+
+El resumen crece en proporción a las líneas: con 10 millones de líneas tardaría unos 10 s por consulta. La evolución varía entre ejecuciones según el plan que elige PostgreSQL. Estas son las cifras con las que se compararán E2 (indicadores) y E3 (memoria).
+
+**Verificación:** 12 tests nuevos (formato de registros, identificador de petición, registro de errores 500, estado de la cola, registro del trabajador). El del trabajador se escribió después del código y pasó a la primera; los demás fallaron antes de implementar. Suite habitual: 452.
 
 ### 21 · 16/12/2026 · Revisión de escalabilidad y plan de la etapa E
 

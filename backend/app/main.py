@@ -11,6 +11,9 @@ from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
 from app.api import companies, health, imports, indicators, profiles
+from app.api.observability import RequestLogMiddleware
+from app.core.config import get_settings
+from app.core.logging import configure_logging
 from app.services.access import AccessDenied
 from app.services.errors import Conflict, NotFound
 from app.services.imports.persistence import FileAlreadyImported, ImportRejected
@@ -26,6 +29,8 @@ SERVICE_ERRORS = {
 
 
 def create_app() -> FastAPI:
+    settings = get_settings()
+    configure_logging(level=settings.log_level, fmt=settings.log_format)
     app = FastAPI(
         title="InsightFlow",
         version="0.1.0",
@@ -39,6 +44,7 @@ def create_app() -> FastAPI:
     for error, status_code in SERVICE_ERRORS.items():
         app.add_exception_handler(error, _responds_with(status_code))
     app.add_exception_handler(FileAlreadyImported, _file_already_imported)
+    app.add_middleware(RequestLogMiddleware)
     return app
 
 

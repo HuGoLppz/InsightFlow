@@ -14,6 +14,7 @@ Reglas aprobadas por el usuario para esta tarea:
 5. Las cargas pendientes de revisar no caducan.
 """
 
+import logging
 import uuid
 from pathlib import Path
 
@@ -215,6 +216,19 @@ def test_the_worker_processes_one_batch_per_call(db, owner, enqueue, storage):
     db.expire_all()
     assert db.get(ImportBatch, batch.id).status is BatchStatus.PENDING_REVIEW
     assert work_once(db, storage_dir=storage) is None
+
+
+def test_the_worker_logs_each_batch_with_its_context(db, owner, enqueue, storage, caplog):
+    caplog.set_level(logging.INFO, logger="insightflow.worker")
+    batch = enqueue(owner)
+
+    work_once(db, storage_dir=storage)
+
+    [entry] = [r for r in caplog.records if r.name == "insightflow.worker"]
+    assert entry.batch_id == batch.id
+    assert entry.attempt == 1
+    assert entry.outcome == "pending_review"
+    assert entry.duration_s >= 0
 
 
 # --- Interrupciones (regla 4) ------------------------------------------------

@@ -91,6 +91,32 @@ def enqueue_import(
     return batch
 
 
+@dataclass(frozen=True, slots=True)
+class QueueStats:
+    """Estado de la cola, para /health y para vigilarla (tarea E1)."""
+    queued: int
+    processing: int
+    # Procesándose desde hace más del plazo: su trabajador probablemente se cayó.
+    stalled: int
+    oldest_queued_seconds: float | None
+
+
+def queue_stats(session: Session, *, stale_after: timedelta = PROCESSING_TIMEOUT) -> QueueStats:
+    """Cuántas cargas esperan o se procesan, de todas las empresas. Solo recuentos."""
+    queued = ImportBatch.status == BatchStatus.QUEUED
+    processing = ImportBatch.status == BatchStatus.PROCESSING
+    row = session.execute(
+        select(func.count().filter(queued),
+               func.count().filter(processing),
+               func.count().filter(processing,
+                                   ImportBatch.processing_started_at < func.now() - stale_after),
+               func.extract("epoch", func.now() - func.min(ImportBatch.created_at).filter(queued)))
+        .where(ImportBatch.status.in_([BatchStatus.QUEUED, BatchStatus.PROCESSING]))).one()
+    oldest = None if row[3] is None else max(float(row[3]), 0.0)
+    return QueueStats(queued=row[0], processing=row[1], stalled=row[2],
+                      oldest_queued_seconds=oldest)
+
+
 def claim_next_batch(session: Session, *,
                      stale_after: timedelta = PROCESSING_TIMEOUT) -> ClaimedBatch | None:
     """Toma la carga más antigua que espera trabajo, o None si no hay ninguna.

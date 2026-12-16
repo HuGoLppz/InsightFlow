@@ -65,7 +65,9 @@ Y, en otra terminal, el trabajador que procesa las importaciones en cola (se pue
 python -m app.worker            # desde backend/, con el entorno activado; Ctrl+C para parar
 ```
 
-La documentación interactiva queda en http://127.0.0.1:8000/docs. Para importar un archivo:
+La documentación interactiva queda en http://127.0.0.1:8000/docs. `GET /health` dice si la base de datos responde y cómo va la cola de importaciones. Los registros salen en texto legible; con `LOG_FORMAT=json` en `.env`, en JSON (una línea por registro). Para medir importación e indicadores con Online Retail: `python scripts/benchmark.py` (usa la base de datos de tests).
+
+Para importar un archivo:
 
 1. `POST /companies/{id}/profiles` con una plantilla de `GET /profile-templates`, una vez por empresa y origen.
 2. `POST /companies/{id}/imports` con el archivo y el `profile_id`. Responde al instante: la carga queda en cola.
@@ -120,6 +122,8 @@ backend/
 ├── app/api/                # endpoints y dependencias (sesión, usuario actual, acceso a la empresa)
 ├── app/schemas/            # formato de entrada y salida de la API
 ├── app/core/config.py      # configuración leída de .env
+├── app/core/logging.py     # registros estructurados (texto o JSON)
+├── app/api/observability.py # identificador y registro de cada petición
 ├── app/db/                 # conexión a PostgreSQL y migraciones desde el código
 ├── app/models/             # tablas (SQLAlchemy): empresas, usuarios, perfiles, cargas, líneas, incidencias
 ├── app/services/access.py  # acceso a una empresa y permisos por rol

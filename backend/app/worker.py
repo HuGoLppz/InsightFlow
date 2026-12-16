@@ -22,6 +22,7 @@ from pathlib import Path
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.logging import configure_logging
 from app.db.engine import get_engine
 from app.services.imports.queue import claim_next_batch, process_batch
 
@@ -35,9 +36,11 @@ def work_once(session: Session, *, storage_dir: Path) -> uuid.UUID | None:
         return None
     started = time.perf_counter()
     status = process_batch(session, claim, storage_dir=storage_dir)
-    logger.info("Carga %s (intento %s): %s en %.1f s", claim.batch_id, claim.attempt,
-                status.value if status else "retomada por otro trabajador",
-                time.perf_counter() - started)
+    outcome = status.value if status else "taken_over"
+    duration_s = round(time.perf_counter() - started, 1)
+    logger.info("Carga %s (intento %s): %s en %s s", claim.batch_id, claim.attempt, outcome,
+                duration_s, extra={"batch_id": claim.batch_id, "attempt": claim.attempt,
+                                   "outcome": outcome, "duration_s": duration_s})
     return claim.batch_id
 
 
@@ -46,9 +49,10 @@ def main() -> None:
     parser.add_argument("--poll", type=float, default=2.0,
                         help="segundos de espera cuando la cola está vacía (por defecto, 2)")
     args = parser.parse_args()
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    settings = get_settings()
+    configure_logging(level=settings.log_level, fmt=settings.log_format)
 
-    storage_dir = get_settings().storage_dir
+    storage_dir = settings.storage_dir
     logger.info("Trabajador en marcha. Archivos en %s. Ctrl+C para parar.", storage_dir)
     try:
         while True:
