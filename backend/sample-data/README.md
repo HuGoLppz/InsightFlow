@@ -1,0 +1,26 @@
+# Datos de prueba
+
+## `examples/`
+
+Archivos pequeños e **inventados**, versionados en Git. Son los casos de prueba de los tests.
+
+- `online_retail_cases.csv`: los 16 casos de `docs/IMPORT_FORMAT.md` §4, con la forma de Online Retail y un cliente ficticio (`12345`).
+
+## `raw/` (fuera de Git)
+
+Archivos reales descargados. **No se suben al repositorio**: `.gitignore` excluye toda la carpeta.
+
+### Online Retail (UCI)
+
+- Origen: <https://archive.ics.uci.edu/dataset/352/online+retail>
+- Descarga: <https://archive.ics.uci.edu/static/public/352/online+retail.zip>
+- Archivo esperado: `raw/Online Retail.xlsx` (dentro del zip)
+- SHA-256: `43465a06f2ccf7c8b5bd2892bc7defb52f97487934fe93b16ae4c3936424676d`
+
+Para comprobar que tienes el mismo archivo, en PowerShell:
+
+```powershell
+Get-FileHash "sample-data\raw\Online Retail.xlsx" -Algorithm SHA256
+```
+
+Los tests de aceptación (`pytest -m dataset`) comprueban también esta huella.

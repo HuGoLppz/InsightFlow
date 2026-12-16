@@ -1,0 +1,9 @@
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+# Las pruebas sobre el dataset completo son lentas y necesitan el Excel
+# descargado: se ejecutan aparte con `pytest -m dataset`.
+addopts = "-m 'not dataset'"
+markers = [
+    "dataset: pruebas de aceptación sobre el archivo Online Retail completo",
+]

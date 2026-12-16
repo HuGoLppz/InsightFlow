@@ -1,0 +1,18 @@
+# Node / frontend
+node_modules/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Configuración y secretos
+.env
+
+# Datos (los archivos reales nunca van a Git)
+**/sample-data/raw/
+*.xlsx
+*.csv
+!**/sample-data/examples/*.csv
