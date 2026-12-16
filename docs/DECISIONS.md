@@ -155,6 +155,15 @@ Resuelven tres cuestiones de `InsightFlow.md` §16 que bloqueaban la Etapa 2.
 
 **Motivo:** es lo más sencillo que mantiene el diseño de D14. Alternativa descartada: elegir el usuario con una cabecera de la petición, porque cualquiera podría hacerse pasar por otro.
 
+### D22 · 2026-12-16 · Tomada por el asistente, revisable: creación de empresas
+
+**Decisión:**
+- Cualquier usuario puede crear una empresa y queda como su propietario (`owner`).
+- El nombre se guarda sin espacios al principio ni al final, y tiene que tener entre 1 y 200 caracteres.
+- Dos empresas pueden llamarse igual: se distinguen por su identificador.
+
+**Motivo:** `InsightFlow.md` §5 describe al propietario como quien crea la empresa, pero no limita quién puede crearla. No afecta a ningún resultado de los análisis, así que no se bloqueó la tarea para preguntarlo. Prohibir nombres repetidos obligaría a decidir en qué ámbito (¿por usuario?, ¿global?) y revelaría qué nombres usan otros clientes.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

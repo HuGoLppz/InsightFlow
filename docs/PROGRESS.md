@@ -22,7 +22,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 0. Comprender los datos y cerrar el contrato | Terminada |
 | 1. Prototipo de importación en Python | Terminada: hito de §17 cumplido |
 | 2. Persistencia y multiempresa | Terminada |
-| 3. API de importación y consulta | En curso: tarea 3.1 de 7 terminada |
+| 3. API de importación y consulta | En curso: tareas 3.1 y 3.2 de 7 terminadas |
 | 4. Dashboard con React | Pendiente |
 | 5. RFM y Machine Learning | Pendiente |
 | 6. Endurecimiento y demostración | Pendiente |
@@ -31,12 +31,12 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 303, en unos 10 s (104 de ellos contra PostgreSQL) |
+| Tests de la suite habitual (`pytest`) | 312, en unos 11 s (113 de ellos contra PostgreSQL) |
 | Tests de aceptación (`pytest -m dataset`) | 12, en unos 70 s |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D21 de negocio y T1–T10 técnicas |
+| Decisiones registradas | D1–D22 de negocio y T1–T10 técnicas |
 | Tablas en la base de datos | 7, con 3 migraciones (la última, `18145a0c3b9f`) |
 
 **Rama de trabajo:** `importador-multiorigen` (sin push).
@@ -46,8 +46,8 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | # | Tarea | Hecho cuando… | Estado |
 |---|---|---|---|
 | 3.1 | Esqueleto de FastAPI: sesión de base de datos por petición, usuario de desarrollo (D21) y un script que crea el usuario y una empresa de prueba | `/docs` muestra la API y una petición pasa por `require_access` | Terminada |
-| 3.2 | Empresas: listar las del usuario y crear una (quien la crea es `owner`). Traducción a HTTP de los errores del servicio (permiso insuficiente → 403) | Un usuario solo ve sus empresas | Siguiente |
-| 3.3 | Perfiles: plantillas incluidas y crear, editar y listar los de la empresa | Un perfil incoherente devuelve un error legible | Pendiente |
+| 3.2 | Empresas: listar las del usuario y crear una (quien la crea es `owner`) | Un usuario solo ve sus empresas | Terminada |
+| 3.3 | Perfiles: plantillas incluidas y crear, editar y listar los de la empresa. Traducción a HTTP de los errores del servicio (permiso insuficiente → 403) | Un perfil incoherente devuelve un error legible; un `reader` recibe 403 | Siguiente |
 | 3.4 | Cola y trabajador (T9): estados de la carga, proceso `worker` y revisión antes de confirmar (D20) en el servicio | Varios trabajadores no toman la misma carga; una carga pendiente no cuenta | Pendiente |
 | 3.5 | Endpoints de importación: subir, estado, revisar, confirmar o descartar, historial, incidencias paginadas y revertir | Online Retail se importa por la API sin bloquear la petición | Pendiente |
 | 3.6 | Indicadores de §7.1: ventas netas (D1), pedidos, unidades, importe medio y evolución. Las definiciones se acordarán antes | Coinciden con cálculos a mano y con Online Retail | Pendiente |
@@ -56,6 +56,35 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 ---
 
 ## Historial
+
+### 15 · 16/12/2026 · Etapa 3, tarea 3.2: empresas
+
+**Commit:** pendiente. La tarea 3.1 quedó en el commit `0b22cba`.
+
+**Objetivo.** Que el usuario vea sus empresas y pueda crear una nueva.
+
+**Qué se hizo**
+- `app/services/companies.py`:
+  - `list_user_companies`: las empresas de las que el usuario es miembro, con su rol, ordenadas por nombre;
+  - `create_company`: crea la empresa y hace al usuario propietario en una sola transacción.
+- Endpoints `GET /companies` y `POST /companies` (responde 201 con la empresa creada y el rol `owner`).
+- El nombre se recorta y debe tener entre 1 y 200 caracteres; los nombres repetidos se permiten (D22, tomada por el asistente y revisable).
+
+**Verificación**
+- TDD: 9 tests nuevos en `tests/api/test_companies.py`, escritos antes del código:
+  - el listado solo muestra las empresas del usuario, con su rol y en orden;
+  - lista vacía;
+  - crear hace propietario al usuario, y la empresa nueva se puede abrir y aparece en el listado;
+  - nombre recortado; nombre vacío, en blanco o demasiado largo (422);
+  - dos empresas con el mismo nombre.
+- Suite habitual: 312 tests.
+- Prueba con el servidor arrancado contra la base de datos de trabajo: el listado devuelve la empresa de demostración y un nombre en blanco da 422. No se creó ninguna empresa para no dejar datos de prueba.
+
+**Pendiente detectado:** los errores de validación (422) los genera Pydantic y están en inglés («String should have at least 1 character»). `InsightFlow.md` §6.6 pide errores comprensibles. Se resolverá cuando haya interfaz (Etapa 4), traduciéndolos allí o en la API.
+
+**Cambio en el plan:** la traducción a HTTP de los errores del servicio pasa a la 3.3. Los endpoints de empresas no producen ninguno: crear no necesita permiso, y el acceso a una empresa ya responde 404.
+
+**Documentación:** `DECISIONS.md` (D22), README y el plan de este archivo.
 
 ### 14 · 16/12/2026 · Etapa 3, tarea 3.1: esqueleto de la API
 

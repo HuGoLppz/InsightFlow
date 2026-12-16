@@ -11,7 +11,7 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 | 0. Comprender los datos y cerrar el contrato | Terminada |
 | 1. Prototipo de importación en Python | Terminada: dos orígenes muy distintos (Online Retail y un TPV ficticio) con el mismo motor |
 | 2. Persistencia y multiempresa | Terminada: cargas por empresa con incidencias, reversión, permisos por rol y pruebas de aislamiento |
-| 3. API de importación y consulta | En curso: esqueleto de la API (tarea 3.1 de 7) |
+| 3. API de importación y consulta | En curso: esqueleto y empresas (tareas 3.1–3.2 de 7) |
 | 4–6. Dashboard, RFM y ML, demo | Pendientes |
 
 ## Documentación
@@ -109,6 +109,7 @@ backend/
 ├── app/db/                 # conexión a PostgreSQL y migraciones desde el código
 ├── app/models/             # tablas (SQLAlchemy): empresas, usuarios, perfiles, cargas, líneas, incidencias
 ├── app/services/access.py  # acceso a una empresa y permisos por rol
+├── app/services/companies.py # empresas de un usuario: listar y crear
 ├── app/services/dev_seed.py # usuario de desarrollo y empresa de demostración (D21)
 ├── migrations/             # migraciones de Alembic (configuración en alembic.ini)
 ├── app/services/imports/   # pipeline de importación
