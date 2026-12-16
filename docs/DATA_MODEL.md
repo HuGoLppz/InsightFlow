@@ -1,6 +1,6 @@
 # Modelo de datos
 
-**Versión:** 1.4 (migraciones `56d59407db06`, `66bb2b4083cc` y `18145a0c3b9f`, tareas 2.2 a 2.6)
+**Versión:** 1.5 (migraciones `56d59407db06`, `66bb2b4083cc` y `18145a0c3b9f`, tareas 2.2 a 2.7)
 **Fecha:** 16 de diciembre de 2026
 
 Describe las tablas de PostgreSQL y las reglas que garantiza la propia base de datos. El significado de cada campo de una línea de venta está en `docs/IMPORT_FORMAT.md` §1; aquí solo se indica cómo se guarda.
@@ -124,7 +124,7 @@ Se comprueban en PostgreSQL, no solo en Python: ningún error de programación n
 - Una carga no puede usar el perfil de otra empresa. Mismo mecanismo: `(profile_id, company_id)` → `import_profiles (id, company_id)`.
 - Borrar una empresa borra en cascada sus perfiles, cargas, líneas y permisos, y nada de otras empresas.
 
-Estas restricciones garantizan la coherencia de los datos guardados, pero no sustituyen a la comprobación de permisos al consultar (D14). Esa se probará en la tarea 2.7.
+Estas restricciones garantizan la coherencia de los datos guardados, pero no sustituyen a la comprobación de permisos (§4, «Acceso y permisos»).
 
 **Trazabilidad** (`InsightFlow.md` §12)
 - Cada línea sabe de qué carga y de qué fila del archivo viene, y no puede haber dos líneas de la misma fila en una carga.
@@ -172,7 +172,6 @@ Si algo falla en cualquier paso, se deshace la transacción y se borra la copia 
 
 `load_batch_issues` devuelve las incidencias de una carga como los mismos objetos `Issue` que produce el importador: primero las de toda la carga y después por fila. Se pueden filtrar por nivel. Filtra siempre por empresa: pedir la carga de otra empresa no devuelve nada.
 
-Ninguna de las dos funciones comprueba permisos: quien la llama debe haber verificado que el usuario puede importar en esa empresa (D14).
 
 ---
 
@@ -187,6 +186,23 @@ Ninguna de las dos funciones comprueba permisos: quien la llama debe haber verif
 5. Después del commit, borra la carpeta del archivo original (D15). Las filas se pueden recuperar con un rollback, un archivo borrado no. Si el borrado falla, la reversión queda hecha y se registra un aviso con la ruta del archivo que ha quedado.
 
 Se conservan la carga, su resumen y sus incidencias. Una carga revertida no cuenta como archivo ya importado: el mismo archivo se puede volver a importar sin confirmación.
+
+---
+
+### Acceso y permisos
+
+Las operaciones (`save_import`, `load_batch_issues` y `revert_batch`) no reciben un `company_id`, sino un `CompanyAccess` (`backend/app/services/access.py`):
+
+1. `require_access(session, user_id, company_id)` comprueba en `company_memberships` que el usuario es miembro de la empresa y devuelve su acceso, con su rol. Si no lo es, lanza `AccessDenied`. Una empresa ajena y una inexistente dan el mismo error, para no revelar qué empresas existen.
+2. Cada operación comprueba que el rol tiene el permiso necesario (D19) y filtra siempre por la empresa del acceso.
+
+| Permiso | Operaciones | Roles |
+|---|---|---|
+| `view` | `load_batch_issues` | Todos |
+| `import` | `save_import`, `revert_batch` | `owner`, `admin` |
+| `manage_profiles` | Gestión de perfiles (Etapa 3) | `owner`, `admin` |
+
+Así no se puede llamar al servicio con un `company_id` sin pasar por la comprobación (`InsightFlow.md` §5). La carga registra en `created_by` el usuario del acceso. Mientras no haya login (D14), el `user_id` será el del usuario de desarrollo; con login, saldrá de la sesión. Los tests de `tests/db/test_isolation.py` y `tests/db/test_access.py` comprueban el aislamiento y los permisos.
 
 ---
 

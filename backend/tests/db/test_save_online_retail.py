@@ -25,11 +25,11 @@ pytestmark = [
 ]
 
 
-def test_the_whole_file_is_saved_and_matches_the_import(db, make_company, tmp_path):
+def test_the_whole_file_is_saved_and_matches_the_import(access_to, db, make_company, tmp_path):
     company = make_company()
 
     started = time.perf_counter()
-    saved = save_import(db, company_id=company.id, path=DATASET,
+    saved = save_import(db, access=access_to(company), path=DATASET,
                         profile=load_builtin_profile("online_retail"),
                         storage_dir=tmp_path / "storage")
     elapsed = time.perf_counter() - started

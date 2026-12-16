@@ -128,6 +128,19 @@ Resuelven tres cuestiones de `InsightFlow.md` §16 que bloqueaban la Etapa 2.
 
 **Motivo:** `InsightFlow.md` §6.7 pide un historial de importaciones consultable y poder revertir una carga sin afectar a otras. Sin las líneas, la carga deja de contar en los análisis. Con el resumen y las incidencias, el historial sigue explicando qué se importó, qué falló y cuándo se deshizo.
 
+### D19 · 2026-12-16 · Aprobada: permisos por rol
+
+**Decisión:**
+
+| Rol | Consultar | Importar y revertir | Gestionar perfiles |
+|---|---|---|---|
+| `owner` | Sí | Sí | Sí |
+| `admin` | Sí | Sí | Sí |
+| `analyst` | Sí | No, por ahora | No |
+| `reader` | Sí | No | No |
+
+**Motivo:** sigue los tipos de usuario de `InsightFlow.md` §5. §5 deja abierto que el analista pueda importar («podrá configurarse»). Hasta que haya un caso que lo pida, no importa: concederlo después es cambiar una línea (`ROLE_PERMISSIONS`) o hacerlo configurable por empresa.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`
@@ -180,3 +193,9 @@ Detalle en `docs/DATA_MODEL.md`.
 **Decisión:** antes de comprobar si un archivo ya se importó (D4), `save_import` toma un bloqueo de PostgreSQL (`pg_advisory_xact_lock`) cuya clave se deriva de la empresa y de la huella del archivo. Se libera solo al terminar la transacción.
 
 **Motivo:** sin él, dos peticiones simultáneas con el mismo archivo (un doble clic) comprobarían a la vez que el archivo es nuevo y lo guardarían dos veces. Una restricción única no sirve, porque D4 permite repetir un archivo si el usuario lo confirma. El bloqueo solo hace esperar a quien importa el mismo archivo en la misma empresa.
+
+### T8 · 2026-12-16 · El servicio recibe un `CompanyAccess`, no un `company_id`
+
+**Decisión:** las operaciones sobre los datos de una empresa reciben un objeto `CompanyAccess` (empresa, usuario y rol), que devuelve `require_access` después de comprobar que el usuario es miembro. Cada operación comprueba además el permiso de su rol.
+
+**Motivo:** D14 exige que todo acceso pase por la comprobación. Si las funciones recibieran un `company_id`, nada impediría olvidarla en un endpoint nuevo. Con el `CompanyAccess`, la comprobación forma parte de la firma de la función. Alternativa más sencilla descartada: comprobar permisos solo en la API, que depende de no olvidarlo nunca.

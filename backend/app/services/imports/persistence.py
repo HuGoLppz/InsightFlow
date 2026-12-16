@@ -10,8 +10,9 @@ y D17 (filas válidas).
 Revertir una carga borra sus líneas y su archivo original, y la conserva como
 historial con su resumen y sus incidencias (InsightFlow.md §6.7).
 
-Ninguna función comprueba permisos: quien la llama tiene que haber comprobado
-antes que el usuario puede actuar en esa empresa (D14). Todas filtran por empresa.
+Las tres operaciones públicas reciben un CompanyAccess (app.services.access), que
+prueba que el usuario es miembro de la empresa, y comprueban que su rol lo permite
+(D14, D19). Todas filtran por la empresa de ese acceso.
 """
 
 from __future__ import annotations
@@ -32,6 +33,7 @@ from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
 from app.models import BatchStatus, ImportBatch, ImportIssue, SalesLine
+from app.services.access import CompanyAccess, Permission
 from app.services.imports.canonical import CanonicalLine
 from app.services.imports.issues import Issue, Level
 from app.services.imports.pipeline import ImportResult, ImportSummary, file_sha256, run_import
@@ -87,18 +89,19 @@ class RevertedBatch:
 def save_import(
     session: Session,
     *,
-    company_id: uuid.UUID,
+    access: CompanyAccess,
     path: Path | str,
     profile: ImportProfile,
     storage_dir: Path,
     profile_id: uuid.UUID | None = None,
-    created_by: uuid.UUID | None = None,
     original_filename: str | None = None,
     max_bytes: int = MAX_FILE_BYTES,
     max_rows: int = MAX_ROWS,
     allow_duplicate_file: bool = False,
 ) -> SavedImport:
-    """Importa `path` con `profile` y lo guarda como una carga de `company_id`.
+    """Importa `path` con `profile` y lo guarda como una carga de la empresa de `access`.
+
+    Requiere el permiso de importar. La carga registra qué usuario la hizo.
 
     `profile_id` es el perfil guardado en import_profiles, si el perfil viene de
     ahí; los perfiles incluidos en el código no tienen fila.
@@ -107,6 +110,8 @@ def save_import(
     FileAlreadyImported, salvo que `allow_duplicate_file` lo confirme (D4).
     Hace commit.
     """
+    access.require(Permission.IMPORT)
+    company_id = access.company_id
     path = Path(path)
     size = path.stat().st_size
     if size > max_bytes:
@@ -140,7 +145,7 @@ def save_import(
             source_sha256=sha256,
             source_size_bytes=size,
             summary=summary_to_json(summary),
-            created_by=created_by,
+            created_by=access.user_id,
         )
         session.add(batch)
         session.flush()     # Asigna batch.id, que hace falta para la carpeta y las líneas.
@@ -224,15 +229,17 @@ def _plain(value: Any) -> Any:
     return value.value if isinstance(value, Enum) else value
 
 
-def load_batch_issues(session: Session, *, company_id: uuid.UUID, batch_id: uuid.UUID,
+def load_batch_issues(session: Session, *, access: CompanyAccess, batch_id: uuid.UUID,
                       level: Level | None = None) -> list[Issue]:
     """Incidencias de una carga: primero las de toda la carga, después por fila.
 
-    Filtra siempre por empresa: la carga de otra empresa no devuelve nada. Como
-    save_import, no comprueba permisos (D14).
+    Requiere el permiso de consultar. Filtra siempre por la empresa del acceso:
+    la carga de otra empresa no devuelve nada.
     """
+    access.require(Permission.VIEW)
     query = (select(ImportIssue)
-             .where(ImportIssue.company_id == company_id, ImportIssue.import_batch_id == batch_id)
+             .where(ImportIssue.company_id == access.company_id,
+                    ImportIssue.import_batch_id == batch_id)
              .order_by(ImportIssue.source_row_number.asc().nulls_first(), ImportIssue.id))
     if level is not None:
         query = query.where(ImportIssue.level == level)
@@ -241,15 +248,17 @@ def load_batch_issues(session: Session, *, company_id: uuid.UUID, batch_id: uuid
             for i in session.scalars(query)]
 
 
-def revert_batch(session: Session, *, company_id: uuid.UUID, batch_id: uuid.UUID,
+def revert_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUID,
                  storage_dir: Path) -> RevertedBatch:
     """Deshace una carga completa sin afectar a ninguna otra (InsightFlow.md §6.7, D15).
 
     Borra sus líneas de venta y su archivo original. La carga se conserva, marcada
     como revertida y con la fecha, junto con su resumen y sus incidencias: el
     historial sigue explicando qué se importó y cuándo se deshizo. Revertir una
-    carga ya revertida no hace nada. Hace commit.
+    carga ya revertida no hace nada. Requiere el permiso de importar. Hace commit.
     """
+    access.require(Permission.IMPORT)
+    company_id = access.company_id
     try:
         # FOR UPDATE: si dos peticiones revierten la misma carga a la vez, la segunda
         # espera y después la encuentra ya revertida.

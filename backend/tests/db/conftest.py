@@ -8,6 +8,7 @@
 """
 
 import hashlib
+import uuid
 from datetime import datetime, timezone
 from decimal import Decimal
 
@@ -19,7 +20,9 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.db.engine import create_db_engine
 from app.db.migrations import upgrade
-from app.models import Company, ImportBatch, ImportProfile, SalesLine, User
+from app.models import (Company, CompanyMembership, ImportBatch, ImportProfile, Role,
+                        SalesLine, User)
+from app.services.access import CompanyAccess, require_access
 from app.services.imports.canonical import LineType
 
 
@@ -126,3 +129,20 @@ def make_user(db):
         db.flush()
         return user
     return make
+
+
+@pytest.fixture
+def access_to(db):
+    """Acceso a una empresa para un usuario nuevo con el rol indicado.
+
+    Pasa por require_access, como pasará cualquier petición de la API.
+    """
+    def give(company: Company, role: Role = Role.OWNER) -> CompanyAccess:
+        user = User(email=f"{role.value}-{uuid.uuid4().hex[:8]}@example.com",
+                    display_name=f"Usuario {role.value}")
+        db.add(user)
+        db.flush()
+        db.add(CompanyMembership(company_id=company.id, user_id=user.id, role=role))
+        db.flush()
+        return require_access(db, user_id=user.id, company_id=company.id)
+    return give

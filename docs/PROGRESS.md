@@ -21,8 +21,8 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 |---|---|
 | 0. Comprender los datos y cerrar el contrato | Terminada |
 | 1. Prototipo de importación en Python | Terminada: hito de §17 cumplido |
-| 2. Persistencia y multiempresa | En curso: tareas 2.1 a 2.6 de 7 terminadas |
-| 3. API de importación y consulta | Pendiente |
+| 2. Persistencia y multiempresa | Terminada |
+| 3. API de importación y consulta | Siguiente: pendiente de planificar |
 | 4. Dashboard con React | Pendiente |
 | 5. RFM y Machine Learning | Pendiente |
 | 6. Endurecimiento y demostración | Pendiente |
@@ -31,12 +31,12 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 267, en unos 10 s (67 de ellos contra PostgreSQL) |
+| Tests de la suite habitual (`pytest`) | 296, en unos 11 s (96 de ellos contra PostgreSQL) |
 | Tests de aceptación (`pytest -m dataset`) | 12, en unos 70 s |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D18 de negocio y T1–T7 técnicas |
+| Decisiones registradas | D1–D19 de negocio y T1–T8 técnicas |
 | Tablas en la base de datos | 7, con 3 migraciones (la última, `18145a0c3b9f`) |
 
 **Rama de trabajo:** `importador-multiorigen` (sin push).
@@ -51,11 +51,55 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 2.4 | Guardar las incidencias de cada carga | Terminada |
 | 2.5 | Detectar un archivo ya importado por su SHA-256 (D4) | Terminada |
 | 2.6 | Revertir una carga completa | Terminada |
-| 2.7 | Tests de aislamiento entre empresas | Siguiente |
+| 2.7 | Tests de aislamiento entre empresas | Terminada |
 
 ---
 
 ## Historial
+
+### 12 · 16/12/2026 · Etapa 2, tarea 2.7: acceso, permisos y aislamiento. Etapa 2 terminada
+
+**Commit:** pendiente. La tarea 2.6 quedó en el commit `76f0086`.
+
+**Objetivo.** Cumplir D14 (todo acceso a los datos de una empresa pasa por una comprobación) y probar que una empresa no puede consultar ni modificar datos de otra (`InsightFlow.md` §5).
+
+**Decisión previa.** D19, aprobada por el usuario: permisos por rol. `owner` y `admin` pueden consultar, importar, revertir y gestionar perfiles. `analyst` y `reader` solo pueden consultar; la importación del analista queda para cuando haga falta.
+
+**Qué se hizo**
+- `app/services/access.py`:
+  - `require_access` comprueba que el usuario es miembro de la empresa y devuelve un `CompanyAccess` con su rol. Una empresa ajena y una inexistente dan el mismo error.
+  - `CompanyAccess.require(permiso)` comprueba el rol.
+  - `ROLE_PERMISSIONS` es la única tabla de permisos.
+- `save_import`, `load_batch_issues` y `revert_batch` reciben un `CompanyAccess` en lugar de un `company_id`, y cada una comprueba su permiso (decisión T8). Así no se pueden llamar sin pasar por la comprobación.
+- La carga registra automáticamente en `created_by` quién la hizo.
+- Los tests de las tareas 2.3 a 2.6 se adaptaron con un script: 43 llamadas. El fixture `access_to` pasa por `require_access`, igual que lo hará la API.
+
+**Verificación**
+- TDD: 29 tests nuevos, escritos antes del código.
+  - `test_access.py`: pertenencia, empresa ajena e inexistente, y la matriz completa de 4 roles × 3 permisos.
+  - `test_isolation.py`, con dos empresas con datos reales y comprobando después de cada operación que la otra sigue intacta:
+    - leer incidencias ajenas;
+    - revertir una carga ajena;
+    - revertir la propia;
+    - importar con un perfil ajeno;
+    - acceder con un usuario de la otra empresa;
+    - permisos de cada rol para importar, revertir y consultar;
+    - registro de quién importó.
+- Suite habitual: 296 tests. Aceptación: 12 tests. `alembic check` sin cambios: esta tarea no toca el esquema.
+
+**Problemas encontrados**
+- El primer borrador de los tests usaba `batch.company`, una relación que no existe en los modelos. Se sustituyó por una consulta antes de implementar.
+- El script de adaptación no reconoció dos llamadas escritas como `make_company().id`. Fallaron al ejecutar los tests y se corrigieron.
+
+**Resultado de la Etapa 2** (`InsightFlow.md` §11: «datos normalizados almacenados de forma persistente y separados por empresa»):
+- PostgreSQL en Docker y 7 tablas creadas con 3 migraciones.
+- Importaciones guardadas todo o nada, con sus incidencias y el archivo original.
+- Detección de archivos repetidos.
+- Reversión de cargas.
+- Permisos por rol.
+- Aislamiento entre empresas garantizado en la base de datos y probado en el servicio.
+
+**Documentación:** `DECISIONS.md` (D19 y T8), `DATA_MODEL.md` v1.5 («Acceso y permisos») y el README.
 
 ### 11 · 16/12/2026 · Etapa 2, tarea 2.6: revertir una carga
 
