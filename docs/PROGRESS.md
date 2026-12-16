@@ -22,7 +22,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 0. Comprender los datos y cerrar el contrato | Terminada |
 | 1. Prototipo de importación en Python | Terminada: hito de §17 cumplido |
 | 2. Persistencia y multiempresa | Terminada |
-| 3. API de importación y consulta | En curso: planificada, decisiones D20, D21 y T9 tomadas |
+| 3. API de importación y consulta | En curso: tarea 3.1 de 7 terminada |
 | 4. Dashboard con React | Pendiente |
 | 5. RFM y Machine Learning | Pendiente |
 | 6. Endurecimiento y demostración | Pendiente |
@@ -31,12 +31,12 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 295, en unos 11 s (96 de ellos contra PostgreSQL) |
+| Tests de la suite habitual (`pytest`) | 303, en unos 10 s (104 de ellos contra PostgreSQL) |
 | Tests de aceptación (`pytest -m dataset`) | 12, en unos 70 s |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D21 de negocio y T1–T9 técnicas |
+| Decisiones registradas | D1–D21 de negocio y T1–T10 técnicas |
 | Tablas en la base de datos | 7, con 3 migraciones (la última, `18145a0c3b9f`) |
 
 **Rama de trabajo:** `importador-multiorigen` (sin push).
@@ -45,8 +45,8 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | # | Tarea | Hecho cuando… | Estado |
 |---|---|---|---|
-| 3.1 | Esqueleto de FastAPI: sesión de base de datos por petición, usuario de desarrollo (D21), errores traducidos a HTTP y un script que crea el usuario y una empresa de prueba | `/docs` muestra la API y una petición pasa por `require_access` | Siguiente |
-| 3.2 | Empresas: listar las del usuario y crear una (quien la crea es `owner`) | Un usuario solo ve sus empresas | Pendiente |
+| 3.1 | Esqueleto de FastAPI: sesión de base de datos por petición, usuario de desarrollo (D21) y un script que crea el usuario y una empresa de prueba | `/docs` muestra la API y una petición pasa por `require_access` | Terminada |
+| 3.2 | Empresas: listar las del usuario y crear una (quien la crea es `owner`). Traducción a HTTP de los errores del servicio (permiso insuficiente → 403) | Un usuario solo ve sus empresas | Siguiente |
 | 3.3 | Perfiles: plantillas incluidas y crear, editar y listar los de la empresa | Un perfil incoherente devuelve un error legible | Pendiente |
 | 3.4 | Cola y trabajador (T9): estados de la carga, proceso `worker` y revisión antes de confirmar (D20) en el servicio | Varios trabajadores no toman la misma carga; una carga pendiente no cuenta | Pendiente |
 | 3.5 | Endpoints de importación: subir, estado, revisar, confirmar o descartar, historial, incidencias paginadas y revertir | Online Retail se importa por la API sin bloquear la petición | Pendiente |
@@ -56,6 +56,41 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 ---
 
 ## Historial
+
+### 14 · 16/12/2026 · Etapa 3, tarea 3.1: esqueleto de la API
+
+**Commit:** pendiente. La limpieza y el plan de la Etapa 3 quedaron en el commit `6b59dd3`.
+
+**Objetivo.** Tener la API en marcha con lo que necesitarán todos los endpoints: una sesión de base de datos por petición, el usuario actual (D21) y el acceso a la empresa comprobado antes de ejecutar nada (D14).
+
+**Qué se hizo**
+- `app/main.py`: la aplicación FastAPI. Se arranca con `uvicorn app.main:app --reload`.
+- `app/api/deps.py`, tres dependencias:
+  - `get_session`: una sesión por petición;
+  - `get_current_user`: el usuario de desarrollo de `.env`. Si no existe, responde 503 explicando cómo crearlo;
+  - `get_company_access`: pasa por `require_access`. Una empresa ajena responde 404, igual que una inexistente.
+- Endpoints: `GET /health` (comprueba la base de datos) y `GET /companies/{company_id}` (nombre de la empresa y rol del usuario).
+- `app/services/dev_seed.py` y `scripts/seed_dev.py`: crean el usuario de desarrollo y una empresa de demostración de la que es propietario. Ejecutarlo dos veces no duplica nada.
+- `get_engine()` en `app/db/engine.py`: una sola conexión compartida por la aplicación.
+- Los fixtures de base de datos pasan de `tests/db/conftest.py` a `tests/conftest.py`, para que los usen también los tests de la API.
+- Dependencias nuevas: `fastapi`, `uvicorn` y, para los tests, `httpx2`.
+
+**Verificación**
+- TDD: 8 tests nuevos en `tests/api/test_app.py`, escritos antes del código:
+  - estado y documentación de la API;
+  - acceso de un miembro con su rol;
+  - una empresa ajena da la misma respuesta que una inexistente;
+  - identificador inválido;
+  - falta el usuario de desarrollo;
+  - los datos de desarrollo se crean y no se duplican.
+- Suite habitual: 303 tests.
+- Prueba manual contra la base de datos de trabajo: `seed_dev.py` ejecutado dos veces da la misma empresa. Con el servidor arrancado, `/health` responde 200, la empresa de demostración 200 con rol `owner`, una empresa inexistente 404, un identificador inválido 422 y `/docs` 200.
+
+**Problemas encontrados**
+- Starlette avisaba de que `httpx` está obsoleto para su cliente de tests. Se sustituyó por `httpx2` y el aviso desapareció.
+- El plan incluía en esta tarea traducir a HTTP los errores del servicio. Se pasa a la 3.2, que es cuando existe un endpoint que los produce, para no escribir código sin un test que lo use.
+
+**Documentación:** `DECISIONS.md` (T10), README (arranque de la API, `seed_dev.py` y estructura), `.env.example` (`DEV_USER_EMAIL`) y el plan de este archivo.
 
 ### 13 · 16/12/2026 · Limpieza del repositorio y plan de la Etapa 3
 

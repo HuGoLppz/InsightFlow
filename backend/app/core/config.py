@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     # D15: archivos originales de cada carga, en storage/{empresa}/{carga}/. Fuera de Git.
     storage_dir: Path = ROOT_DIR / "storage"
 
+    # D21: hasta que haya login, la API actúa como este usuario. Lo crea scripts/seed_dev.py.
+    dev_user_email: str = "dev@insightflow.local"
+
     @model_validator(mode="after")
     def _test_database_is_separate(self) -> "Settings":
         if self.postgres_test_db == self.postgres_db:

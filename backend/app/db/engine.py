@@ -1,8 +1,11 @@
 """Conexión a PostgreSQL."""
 
 from dataclasses import dataclass
+from functools import lru_cache
 
 from sqlalchemy import URL, Engine, create_engine, text
+
+from app.core.config import get_settings
 
 
 @dataclass(frozen=True, slots=True)
@@ -20,6 +23,12 @@ def create_db_engine(url: URL) -> Engine:
         connect_args={"options": "-c TimeZone=UTC"},
         pool_pre_ping=True,
     )
+
+
+@lru_cache
+def get_engine() -> Engine:
+    """La conexión a la base de datos de trabajo, compartida por toda la aplicación."""
+    return create_db_engine(get_settings().database_url)
 
 
 def check_connection(engine: Engine) -> ConnectionInfo:

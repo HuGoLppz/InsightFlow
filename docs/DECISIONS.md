@@ -229,3 +229,14 @@ Detalle en `docs/DATA_MODEL.md`.
 - Cola con Redis (RQ o Celery): añade un servicio y una segunda fuente de verdad, y no aporta nada que este volumen de trabajos necesite. Si algún día hiciera falta, el trabajador se puede adaptar sin cambiar la API.
 
 **Límite conocido:** con trabajadores en varias máquinas, el archivo original tiene que estar en un almacenamiento compartido (por ejemplo, de objetos tipo S3) en lugar de la carpeta local de D15. Hoy no es necesario.
+
+### T10 · 2026-12-16 · Forma de la API
+
+**Decisión:**
+- **FastAPI con endpoints síncronos** (`def`, no `async def`) y la misma sesión síncrona de SQLAlchemy que el servicio. FastAPI los ejecuta en un grupo de hilos.
+- **Una sesión de base de datos por petición**, como dependencia (`get_session`). Los tests la sustituyen por la sesión del test, que se deshace al terminar.
+- **El acceso a la empresa es una dependencia** (`get_company_access`): toda ruta con `{company_id}` pasa por `require_access` antes de ejecutarse.
+- **Una empresa ajena responde 404**, igual que una inexistente y con el mismo cuerpo. Un 403 confirmaría que la empresa existe. El 403 se reserva para cuando el usuario sí es miembro pero su rol no permite la operación (D19).
+- **Cliente HTTP de los tests: `httpx2`.** Starlette marca `httpx` como obsoleto para su `TestClient`.
+
+**Motivo:** el servicio y los tests ya son síncronos; pasar a `async` exigiría otro controlador de PostgreSQL y reescribir el servicio sin ganar nada a este volumen, porque el trabajo pesado (importar) lo hace el trabajador de T9, no la API.

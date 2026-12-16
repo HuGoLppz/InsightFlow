@@ -8,7 +8,7 @@ from sqlalchemy import inspect
 from app.db.migrations import downgrade, upgrade
 from app.models import Base
 
-from .conftest import reset_schema
+from tests.conftest import reset_schema
 
 pytestmark = pytest.mark.db
 
