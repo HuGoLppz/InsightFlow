@@ -10,7 +10,7 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 |---|---|
 | 0. Comprender los datos y cerrar el contrato | Terminada |
 | 1. Prototipo de importación en Python | Terminada: dos orígenes muy distintos (Online Retail y un TPV ficticio) con el mismo motor |
-| 2. Persistencia y multiempresa | En curso: cargas con sus incidencias y detección de archivos repetidos (tareas 2.1–2.5 de 7) |
+| 2. Persistencia y multiempresa | En curso: cargas con incidencias, archivos repetidos y reversión (tareas 2.1–2.6 de 7) |
 | 3–6. API, dashboard, RFM y ML, demo | Pendientes |
 
 ## Documentación

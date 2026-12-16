@@ -1,4 +1,4 @@
-"""Guardar una importación como carga y consultar sus incidencias (tareas 2.3 y 2.4).
+"""Guardar, consultar y revertir cargas (tareas 2.3 a 2.6).
 
     comprobar tamaño -> ¿archivo ya importado? -> importar (pipeline) -> comprobar filas -> crear la carga
                      -> copiar el archivo original -> insertar líneas e incidencias -> commit
@@ -7,14 +7,18 @@ Todo o nada: si algo falla, no queda ni la carga, ni sus líneas, ni sus inciden
 ni la copia del archivo. Decisiones D4 (archivo repetido), D15 (archivo original), D16 (límites)
 y D17 (filas válidas).
 
-Esta función no comprueba permisos: quien la llama tiene que haber comprobado
-antes que el usuario puede importar en esa empresa (D14).
+Revertir una carga borra sus líneas y su archivo original, y la conserva como
+historial con su resumen y sus incidencias (InsightFlow.md §6.7).
+
+Ninguna función comprueba permisos: quien la llama tiene que haber comprobado
+antes que el usuario puede actuar en esa empresa (D14). Todas filtran por empresa.
 """
 
 from __future__ import annotations
 
 import dataclasses
 import hashlib
+import logging
 import shutil
 import uuid
 from dataclasses import dataclass
@@ -24,7 +28,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import select, text
+from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
 from app.models import BatchStatus, ImportBatch, ImportIssue, SalesLine
@@ -38,6 +42,8 @@ MAX_FILE_BYTES = 50 * 1024 * 1024
 MAX_ROWS = 1_000_000
 
 _CANONICAL_FIELDS = [f.name for f in dataclasses.fields(CanonicalLine)]
+
+logger = logging.getLogger(__name__)
 
 
 class ImportRejected(Exception):
@@ -59,10 +65,23 @@ class FileAlreadyImported(ImportRejected):
             f"(carga {previous.id}). Si quieres importarlo otra vez, confírmalo")
 
 
+class BatchNotFound(LookupError):
+    """La carga no existe en esta empresa.
+
+    Es el mismo error si existe en otra empresa: no se revela su existencia.
+    """
+
+
 @dataclass(frozen=True)
 class SavedImport:
     batch: ImportBatch
     result: ImportResult
+
+
+@dataclass(frozen=True)
+class RevertedBatch:
+    batch: ImportBatch
+    lines_deleted: int      # 0 si la carga ya estaba revertida.
 
 
 def save_import(
@@ -220,6 +239,52 @@ def load_batch_issues(session: Session, *, company_id: uuid.UUID, batch_id: uuid
     return [Issue(level=i.level, code=i.code, message=i.message, row=i.source_row_number,
                   field=i.field)
             for i in session.scalars(query)]
+
+
+def revert_batch(session: Session, *, company_id: uuid.UUID, batch_id: uuid.UUID,
+                 storage_dir: Path) -> RevertedBatch:
+    """Deshace una carga completa sin afectar a ninguna otra (InsightFlow.md §6.7, D15).
+
+    Borra sus líneas de venta y su archivo original. La carga se conserva, marcada
+    como revertida y con la fecha, junto con su resumen y sus incidencias: el
+    historial sigue explicando qué se importó y cuándo se deshizo. Revertir una
+    carga ya revertida no hace nada. Hace commit.
+    """
+    try:
+        # FOR UPDATE: si dos peticiones revierten la misma carga a la vez, la segunda
+        # espera y después la encuentra ya revertida.
+        batch = session.scalars(
+            select(ImportBatch)
+            .where(ImportBatch.id == batch_id, ImportBatch.company_id == company_id)
+            .with_for_update()).first()
+        if batch is None:
+            raise BatchNotFound(f"no existe la carga {batch_id} en esta empresa")
+        if batch.status is BatchStatus.REVERTED:
+            session.commit()    # Libera el bloqueo de la fila.
+            return RevertedBatch(batch=batch, lines_deleted=0)
+
+        deleted = session.execute(
+            delete(SalesLine)
+            .where(SalesLine.import_batch_id == batch.id, SalesLine.company_id == company_id)
+        ).rowcount
+        batch.status = BatchStatus.REVERTED
+        batch.reverted_at = datetime.now(timezone.utc)
+        session.commit()
+    except BaseException:
+        session.rollback()
+        raise
+
+    # Después del commit: las filas se pueden recuperar con un rollback, un archivo
+    # borrado no. Si el borrado falla, la reversión ya es correcta y queda un aviso.
+    batch_dir = storage_dir / str(company_id) / str(batch_id)
+    try:
+        shutil.rmtree(batch_dir)
+    except FileNotFoundError:
+        pass
+    except OSError as exc:
+        logger.warning("Carga %s revertida, pero no se pudo borrar su archivo original en %s: %s",
+                       batch_id, batch_dir, exc)
+    return RevertedBatch(batch=batch, lines_deleted=deleted)
 
 
 def summary_to_json(summary: ImportSummary) -> dict[str, Any]:

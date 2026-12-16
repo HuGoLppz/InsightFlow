@@ -15,7 +15,8 @@ from app.services.imports.canonical import CanonicalLine
 from app.services.imports.issues import Level
 from app.services.imports.persistence import (FileAlreadyImported, ImportRejected,
                                               file_lock_key, load_batch_issues,
-                                              lock_file_for_import, save_import)
+                                              lock_file_for_import, revert_batch,
+                                              save_import)
 from app.services.imports.profiles import load_builtin_profile
 
 pytestmark = pytest.mark.db
@@ -232,12 +233,6 @@ def test_issues_of_another_company_are_not_returned(db, make_company, storage):
 
 # --- Archivo ya importado (tarea 2.5, D4) ------------------------------------
 
-def mark_reverted(db, batch) -> None:
-    # La reversión completa llega en la tarea 2.6; aquí basta con el estado.
-    db.execute(text("UPDATE import_batches SET status = 'reverted', reverted_at = now() "
-                    "WHERE id = :id"), {"id": batch.id})
-
-
 def test_importing_the_same_file_again_is_stopped_with_a_warning(db, make_company, storage):
     company = make_company()
     profile = load_builtin_profile("tpv_tienda")
@@ -290,7 +285,7 @@ def test_a_reverted_batch_does_not_count_as_imported(db, make_company, storage):
     profile = load_builtin_profile("tpv_tienda")
     first = save_import(db, company_id=company.id, path=TPV_CASES, profile=profile,
                         storage_dir=storage)
-    mark_reverted(db, first.batch)
+    revert_batch(db, company_id=company.id, batch_id=first.batch.id, storage_dir=storage)
 
     save_import(db, company_id=company.id, path=TPV_CASES, profile=profile, storage_dir=storage)
     assert len(batches_of(db, company)) == 2

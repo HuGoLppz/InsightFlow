@@ -1,6 +1,6 @@
 # Modelo de datos
 
-**Versión:** 1.3 (migraciones `56d59407db06`, `66bb2b4083cc` y `18145a0c3b9f`, tareas 2.2 a 2.5)
+**Versión:** 1.4 (migraciones `56d59407db06`, `66bb2b4083cc` y `18145a0c3b9f`, tareas 2.2 a 2.6)
 **Fecha:** 16 de diciembre de 2026
 
 Describe las tablas de PostgreSQL y las reglas que garantiza la propia base de datos. El significado de cada campo de una línea de venta está en `docs/IMPORT_FORMAT.md` §1; aquí solo se indica cómo se guarda.
@@ -173,6 +173,20 @@ Si algo falla en cualquier paso, se deshace la transacción y se borra la copia 
 `load_batch_issues` devuelve las incidencias de una carga como los mismos objetos `Issue` que produce el importador: primero las de toda la carga y después por fila. Se pueden filtrar por nivel. Filtra siempre por empresa: pedir la carga de otra empresa no devuelve nada.
 
 Ninguna de las dos funciones comprueba permisos: quien la llama debe haber verificado que el usuario puede importar en esa empresa (D14).
+
+---
+
+### Revertir una carga
+
+`revert_batch` deshace una carga completa sin tocar ninguna otra (D18):
+
+1. Bloquea la fila de la carga (`SELECT … FOR UPDATE`): si llegan dos reversiones a la vez, la segunda espera y después la encuentra ya revertida.
+2. Si la carga no existe en esa empresa, lanza `BatchNotFound`. Es el mismo error si existe en otra empresa, para no revelar su existencia.
+3. Si ya estaba revertida, no hace nada.
+4. Borra sus líneas de venta, marca la carga como `reverted` con la fecha en `reverted_at` y hace commit.
+5. Después del commit, borra la carpeta del archivo original (D15). Las filas se pueden recuperar con un rollback, un archivo borrado no. Si el borrado falla, la reversión queda hecha y se registra un aviso con la ruta del archivo que ha quedado.
+
+Se conservan la carga, su resumen y sus incidencias. Una carga revertida no cuenta como archivo ya importado: el mismo archivo se puede volver a importar sin confirmación.
 
 ---
 

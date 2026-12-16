@@ -21,7 +21,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 |---|---|
 | 0. Comprender los datos y cerrar el contrato | Terminada |
 | 1. Prototipo de importación en Python | Terminada: hito de §17 cumplido |
-| 2. Persistencia y multiempresa | En curso: tareas 2.1 a 2.5 de 7 terminadas |
+| 2. Persistencia y multiempresa | En curso: tareas 2.1 a 2.6 de 7 terminadas |
 | 3. API de importación y consulta | Pendiente |
 | 4. Dashboard con React | Pendiente |
 | 5. RFM y Machine Learning | Pendiente |
@@ -31,12 +31,12 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 258, en unos 9 s (58 de ellos contra PostgreSQL) |
+| Tests de la suite habitual (`pytest`) | 267, en unos 10 s (67 de ellos contra PostgreSQL) |
 | Tests de aceptación (`pytest -m dataset`) | 12, en unos 70 s |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D17 de negocio y T1–T7 técnicas |
+| Decisiones registradas | D1–D18 de negocio y T1–T7 técnicas |
 | Tablas en la base de datos | 7, con 3 migraciones (la última, `18145a0c3b9f`) |
 
 **Rama de trabajo:** `importador-multiorigen` (sin push).
@@ -50,12 +50,50 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 2.3 | Guardar una importación como carga, en una transacción, con copia del perfil | Terminada |
 | 2.4 | Guardar las incidencias de cada carga | Terminada |
 | 2.5 | Detectar un archivo ya importado por su SHA-256 (D4) | Terminada |
-| 2.6 | Revertir una carga completa | Siguiente |
-| 2.7 | Tests de aislamiento entre empresas | Pendiente |
+| 2.6 | Revertir una carga completa | Terminada |
+| 2.7 | Tests de aislamiento entre empresas | Siguiente |
 
 ---
 
 ## Historial
+
+### 11 · 16/12/2026 · Etapa 2, tarea 2.6: revertir una carga
+
+**Commit:** pendiente. La tarea 2.5 quedó en el commit `dbf7ce4`.
+
+**Objetivo.** Deshacer una carga completa sin afectar a otras (`InsightFlow.md` §6.7).
+
+**Comportamiento** (D18), propuesto en la conversación y aprobado por el usuario:
+- Se borran las líneas de venta de la carga y su archivo original (D15).
+- Se conservan la carga, marcada como revertida con la fecha, su resumen y sus incidencias.
+- Revertir dos veces no hace nada la segunda vez.
+- Una carga de otra empresa no se puede revertir.
+
+**Qué se hizo**
+- `revert_batch` en `persistence.py`:
+  - bloquea la fila de la carga para que dos reversiones simultáneas no se pisen;
+  - lanza `BatchNotFound`, el mismo error si la carga no existe o es de otra empresa, para no revelar su existencia;
+  - filtra también por empresa al borrar las líneas.
+- El archivo se borra después del commit: las filas se pueden recuperar con un rollback, un archivo borrado no. Si el borrado falla, la reversión queda hecha y se registra un aviso con la ruta.
+- Un test de la tarea 2.5 marcaba las cargas como revertidas con SQL directo, como atajo provisional. Ahora usa `revert_batch`.
+- No hay cambios en el esquema.
+
+**Verificación**
+- TDD: 9 tests nuevos, escritos antes del código.
+- Probados:
+  - se borran las líneas y se conserva el historial, con el mismo resumen y las mismas incidencias;
+  - se borra el archivo;
+  - otras cargas de la misma empresa y de otra empresa quedan intactas;
+  - revertir dos veces;
+  - carga de otra empresa y carga inexistente;
+  - volver a importar el archivo después de revertir;
+  - fallo al borrar el archivo;
+  - fecha en UTC.
+- Suite habitual: 267 tests.
+
+**Problemas encontrados:** ninguno.
+
+**Documentación:** `DECISIONS.md` (D18), `DATA_MODEL.md` v1.4 («Revertir una carga») y el README.
 
 ### 10 · 16/12/2026 · Etapa 2, tarea 2.5: archivo ya importado
 

@@ -122,6 +122,12 @@ Resuelven tres cuestiones de `InsightFlow.md` §16 que bloqueaban la Etapa 2.
 
 **Motivo:** rechazar un archivo entero por una sola fila errónea obligaría a corregir el archivo de origen antes de poder ver nada, y las filas válidas son correctas por sí mismas. El usuario nunca pierde de vista lo que falta: las filas erróneas constan en la carga. Una carga sin líneas no aportaría nada que revertir ni analizar. La confirmación previa al guardado (`InsightFlow.md` §6.6) llegará con la API, en la Etapa 3.
 
+### D18 · 2026-12-16 · Aprobada: qué se conserva al revertir una carga
+
+**Decisión:** revertir una carga borra sus líneas de venta y su archivo original (D15). La carga se conserva, marcada como revertida y con la fecha, junto con su resumen y sus incidencias. Revertir una carga ya revertida no hace nada, y no se puede revertir una carga de otra empresa.
+
+**Motivo:** `InsightFlow.md` §6.7 pide un historial de importaciones consultable y poder revertir una carga sin afectar a otras. Sin las líneas, la carga deja de contar en los análisis. Con el resumen y las incidencias, el historial sigue explicando qué se importó, qué falló y cuándo se deshizo.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`
