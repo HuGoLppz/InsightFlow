@@ -21,7 +21,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 |---|---|
 | 0. Comprender los datos y cerrar el contrato | Terminada |
 | 1. Prototipo de importación en Python | Terminada: hito de §17 cumplido |
-| 2. Persistencia y multiempresa | Siguiente: pendiente de tres decisiones de §16 |
+| 2. Persistencia y multiempresa | En curso: tarea 2.1 de 7 terminada (PostgreSQL y conexión) |
 | 3. API de importación y consulta | Pendiente |
 | 4. Dashboard con React | Pendiente |
 | 5. RFM y Machine Learning | Pendiente |
@@ -31,24 +31,67 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests rápidos (`pytest`) | 192, en menos de 1 s |
+| Tests de la suite habitual (`pytest`) | 201, en unos 4 s (3 de ellos contra PostgreSQL) |
 | Tests de aceptación (`pytest -m dataset`) | 11, en unos 28 s |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
-| Decisiones registradas | D1–D13 de negocio y T1–T2 técnicas |
+| Decisiones registradas | D1–D16 de negocio y T1–T4 técnicas |
 
-**Pendiente inmediato**
+**Rama de trabajo:** `importador-multiorigen` (sin push).
 
-1. Cerrar las decisiones de `InsightFlow.md` §16 que bloquean la Etapa 2:
-   - si el prototipo tendrá autenticación o un usuario de desarrollo;
-   - cómo y cuánto tiempo se guardan los archivos originales;
-   - qué límites de tamaño y filas tienen las importaciones.
-2. Hacer commit de la generalización del importador (la entrada 5 del historial está sin commit).
-3. Detectar un archivo importado dos veces por su SHA-256 (D4). Necesita el historial de cargas de la Etapa 2.
+**Plan de la Etapa 2**
+
+| # | Tarea | Estado |
+|---|---|---|
+| 2.1 | PostgreSQL con Docker Compose, configuración en `.env`, test de conexión | Terminada |
+| 2.2 | Modelos SQLAlchemy y primera migración Alembic | Siguiente |
+| 2.3 | Guardar una importación como carga, en una transacción, con copia del perfil | Pendiente |
+| 2.4 | Guardar las incidencias de cada carga | Pendiente |
+| 2.5 | Detectar un archivo ya importado por su SHA-256 (D4) | Pendiente |
+| 2.6 | Revertir una carga completa | Pendiente |
+| 2.7 | Tests de aislamiento entre empresas | Pendiente |
 
 ---
 
 ## Historial
+
+### 6 · 16/12/2026 · Etapa 2, tarea 2.1: PostgreSQL en Docker y conexión
+
+**Commit:** pendiente. El trabajo de la entrada 5 quedó en el commit `217b372`, en la rama nueva `importador-multiorigen` (no se trabaja directamente sobre `master`).
+
+**Objetivo.** Levantar PostgreSQL con Docker Compose, leer la configuración de `.env` y comprobar con un test que el backend se conecta.
+
+**Decisiones previas.** El usuario aprobó las tres recomendaciones para las cuestiones de §16 que bloqueaban la Etapa 2:
+- D14: sin login en el prototipo, pero con usuarios y permisos por empresa desde el principio.
+- D15: archivos originales en una carpeta local por empresa y carga, hasta que la carga se revierta.
+- D16: límites de 50 MB y 1.000.000 de filas por archivo.
+
+También se registraron dos decisiones técnicas: T3 (PostgreSQL 18 en Docker con base de datos de tests aparte) y T4 (SQLAlchemy 2, psycopg 3 y pydantic-settings).
+
+**Qué se hizo**
+- `docker-compose.yml`: PostgreSQL 18, escuchando solo en `127.0.0.1`, con volumen persistente y comprobación de salud.
+- `docker/postgres/init/01-create-test-db.sh`: crea `insightflow_test` al inicializar el volumen.
+- `.env.example` en Git y `.env` local, con una contraseña aleatoria, fuera de Git.
+- `.gitattributes`: los scripts `.sh` mantienen finales de línea LF, que necesita el contenedor Linux.
+- `app/core/config.py`: configuración con pydantic-settings. La contraseña no aparece al imprimirla y la configuración rechaza que la base de datos de tests coincida con la de trabajo.
+- `app/db/engine.py`: conexión con SQLAlchemy y psycopg 3; cada sesión trabaja en UTC.
+- Nuevas dependencias fijadas: SQLAlchemy 2.1.10, psycopg 3.3.10 y pydantic-settings 2.16.4.
+- Nueva marca de pytest `db` para las pruebas que necesitan la base de datos.
+
+**Verificación**
+- TDD: los 9 tests nuevos se escribieron primero y fallaban porque los módulos no existían.
+- 6 tests de configuración: URL, escape de caracteres especiales en la contraseña, contraseña oculta, base de datos de tests distinta y contraseña obligatoria.
+- 3 tests contra PostgreSQL real: usan la base de datos de tests, la sesión trabaja en UTC y el servidor es la versión 18.
+- Con la base de datos parada, esos 3 tests fallan en unos 5 s con el mensaje «PostgreSQL no responde… Arráncalo con docker compose up -d». No se omiten en silencio.
+- El log del contenedor confirma que el script de inicialización creó la base de datos de tests.
+- Suite completa: 201 tests en verde.
+
+**Problemas encontrados**
+- Docker Desktop estaba cerrado y no estaba en la ruta de instalación habitual. Se arrancó desde la instalación por usuario.
+- `pytest -m "not db"` sustituye al filtro por defecto (`not dataset`) y vuelve a ejecutar los tests lentos del Excel. El comando documentado para trabajar sin base de datos es `pytest -m "not db and not dataset"`.
+- Desde PostgreSQL 18, el volumen de datos se monta en `/var/lib/postgresql` y no en `/var/lib/postgresql/data` como en versiones anteriores.
+
+**Documentación:** `DECISIONS.md` (D14–D16, T3–T4) y el README (puesta en marcha de la base de datos y nuevos comandos de tests).
 
 ### 5 · 16/12/2026 · Etapa 1: el importador admite orígenes distintos de Online Retail
 

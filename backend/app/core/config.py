@@ -1,0 +1,62 @@
+"""Configuración de la aplicación.
+
+Se lee de las variables de entorno y, si existe, del archivo `.env` de la raíz
+del proyecto: el mismo que usa Docker Compose para crear la base de datos.
+`.env` está fuera de Git; `.env.example` documenta las variables.
+"""
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import SecretStr, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy import URL
+
+ROOT_DIR = Path(__file__).resolve().parents[3]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=ROOT_DIR / ".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    postgres_user: str
+    postgres_password: SecretStr
+    postgres_db: str
+    postgres_test_db: str
+    postgres_host: str = "localhost"
+    postgres_port: int = 5432
+
+    @model_validator(mode="after")
+    def _test_database_is_separate(self) -> "Settings":
+        if self.postgres_test_db == self.postgres_db:
+            raise ValueError(
+                "POSTGRES_TEST_DB tiene que ser distinta de POSTGRES_DB: "
+                "los tests borran y crean tablas")
+        return self
+
+    def _url(self, database: str) -> URL:
+        # URL.create escapa los caracteres especiales de la contraseña.
+        return URL.create(
+            "postgresql+psycopg",
+            username=self.postgres_user,
+            password=self.postgres_password.get_secret_value(),
+            host=self.postgres_host,
+            port=self.postgres_port,
+            database=database,
+        )
+
+    @property
+    def database_url(self) -> URL:
+        return self._url(self.postgres_db)
+
+    @property
+    def test_database_url(self) -> URL:
+        return self._url(self.postgres_test_db)
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

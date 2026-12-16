@@ -10,7 +10,8 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 |---|---|
 | 0. Comprender los datos y cerrar el contrato | Terminada |
 | 1. Prototipo de importación en Python | Terminada: dos orígenes muy distintos (Online Retail y un TPV ficticio) con el mismo motor |
-| 2–6. Base de datos, API, dashboard, RFM y ML, demo | Pendientes |
+| 2. Persistencia y multiempresa | En curso: PostgreSQL en Docker y conexión (tarea 2.1) |
+| 3–6. API, dashboard, RFM y ML, demo | Pendientes |
 
 ## Documentación
 
@@ -22,7 +23,20 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 
 ## Puesta en marcha (Windows, PowerShell)
 
-Requisitos: Python 3.14 (la versión con la que se ha probado) y Git.
+Requisitos: Python 3.14 (la versión con la que se ha probado), Git y Docker Desktop.
+
+**1. Base de datos.** Desde la raíz del proyecto, con Docker Desktop abierto:
+
+```powershell
+Copy-Item .env.example .env    # y cambia POSTGRES_PASSWORD en .env
+docker compose up -d --wait    # PostgreSQL 18 en localhost:5432
+```
+
+La primera vez crea dos bases de datos: `insightflow` para trabajar e `insightflow_test` para los tests. `.env` está fuera de Git. Los datos se guardan en un volumen de Docker: `docker compose down` para el contenedor y los conserva; `docker compose down -v` los borra.
+
+Si cambias la contraseña o los nombres en `.env` después de la primera vez, el volumen ya existente no se actualiza: bórralo con `docker compose down -v` y vuelve a levantarlo.
+
+**2. Backend:**
 
 ```powershell
 cd backend
@@ -40,9 +54,12 @@ Para trabajar con el dataset real, descárgalo siguiendo [`backend/sample-data/R
 Desde `backend/`, con el entorno activado:
 
 ```powershell
-pytest              # pruebas rápidas (menos de un segundo)
-pytest -m dataset   # aceptación sobre el Excel completo (unos 30 s; necesita el archivo descargado)
+pytest                              # suite habitual (unos segundos; necesita la base de datos levantada)
+pytest -m "not db and not dataset"  # solo lo que no necesita base de datos
+pytest -m dataset                   # aceptación sobre el Excel completo (unos 30 s; necesita el archivo descargado)
 ```
+
+Si la base de datos no está levantada, las pruebas marcadas como `db` fallan con un mensaje que lo indica. Usan siempre `insightflow_test`, nunca la base de datos de trabajo.
 
 ## Scripts
 
@@ -71,7 +88,11 @@ Si el perfil no es coherente (por ejemplo, lee una columna de estado sin traduci
 ## Estructura
 
 ```text
+docker-compose.yml          # PostgreSQL local (variables en .env; ver .env.example)
+docker/postgres/init/       # script que crea la base de datos de tests
 backend/
+├── app/core/config.py      # configuración leída de .env
+├── app/db/engine.py        # conexión a PostgreSQL
 ├── app/services/imports/   # pipeline de importación
 │   ├── parsing.py          #   interpretación de valores (texto, números, fechas, horas)
 │   ├── canonical.py        #   modelo canónico, tipos de línea y estados

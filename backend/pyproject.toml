@@ -6,4 +6,5 @@ testpaths = ["tests"]
 addopts = "-m 'not dataset'"
 markers = [
     "dataset: pruebas de aceptación sobre el archivo Online Retail completo",
+    "db: pruebas que necesitan PostgreSQL (docker compose up -d)",
 ]

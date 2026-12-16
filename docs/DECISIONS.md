@@ -94,6 +94,28 @@ Detalle en `docs/IMPORT_FORMAT.md` v1.1, §1.4, §2.6 y §2.8.
 
 **Motivo:** con un identificador de línea, dos filas iguales son con certeza la misma línea exportada dos veces (`InsightFlow.md` §6.7, opción 1). Si los datos difieren, no hay forma de saber cuál es correcta.
 
+## Etapa 2: persistencia y multiempresa
+
+Resuelven tres cuestiones de `InsightFlow.md` §16 que bloqueaban la Etapa 2.
+
+### D14 · 2026-12-16 · Aprobada: autenticación en el prototipo
+
+**Decisión:** el prototipo no tiene login; se trabaja con un usuario de desarrollo. Pero las tablas `users` y `company_memberships` existen desde el principio, y toda consulta de datos de una empresa pasa por una función que comprueba que el usuario tiene acceso a ella. El login real se añade en la Etapa 6.
+
+**Motivo:** `InsightFlow.md` §5 exige que el aislamiento entre empresas esté en el diseño, no que haya login desde el primer día. Con la comprobación de acceso ya en su sitio, añadir el login después no obliga a reescribir consultas.
+
+### D15 · 2026-12-16 · Aprobada: archivos originales
+
+**Decisión:** cada archivo importado se guarda en una carpeta local fuera de Git, organizada por empresa y carga (`storage/{empresa}/{carga}/`), junto con su huella SHA-256. Se conserva mientras exista la carga; se borra al revertirla o eliminarla.
+
+**Motivo:** permite reprocesar una carga si cambia el perfil y rastrear cualquier resultado hasta su archivo de origen (`InsightFlow.md` §12). Una carpeta local basta para el prototipo; un almacenamiento externo se decidirá al desplegar.
+
+### D16 · 2026-12-16 · Aprobada: límites de importación
+
+**Decisión:** como máximo 50 MB y 1.000.000 de filas por archivo.
+
+**Motivo:** Online Retail (23 MB y 541.909 filas) cabe con margen. Un límite explícito evita que un archivo enorme bloquee el servidor. Se revisará si un caso real lo necesita.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`
@@ -107,3 +129,15 @@ Detalle en `docs/IMPORT_FORMAT.md` v1.1, §1.4, §2.6 y §2.8.
 **Decisión:** los perfiles se guardan como JSON validado con Pydantic, no como código Python.
 
 **Motivo:** un perfil es configuración de una empresa, no lógica: debe poder crearse sin programar. En la Etapa 2 se guardará en la base de datos con el mismo formato, y en la Etapa 4 lo generará el asistente de importación.
+
+### T3 · 2026-12-16 · PostgreSQL 18 en Docker, con base de datos de tests aparte
+
+**Decisión:** PostgreSQL 18 se levanta con Docker Compose (`docker-compose.yml` en la raíz), escuchando solo en `127.0.0.1`. Al crear el volumen se crean dos bases de datos: la de trabajo y otra para los tests, que se borra y se recrea. La configuración rechaza que ambas tengan el mismo nombre. Los tests usan PostgreSQL real, no SQLite.
+
+**Motivo:** `NUMERIC`, `timestamptz` y `JSONB` se comportan distinto en SQLite, y son justo los tipos de los que dependen los resultados (D7, IMPORT_FORMAT.md §2.2). Una base de datos de tests aparte impide que una prueba borre datos de trabajo.
+
+### T4 · 2026-12-16 · SQLAlchemy 2, psycopg 3 y pydantic-settings
+
+**Decisión:** acceso a datos con SQLAlchemy 2 (el ORM que propone `InsightFlow.md`) y el controlador psycopg 3. La configuración se lee del entorno o de `.env` con pydantic-settings; la contraseña es un `SecretStr`, que no aparece al imprimir la configuración. Cada sesión de base de datos trabaja en UTC.
+
+**Motivo:** psycopg 3 es el controlador mantenido para PostgreSQL y ya tiene versión compilada para Python 3.14. pydantic-settings reutiliza la validación de Pydantic que ya usan los perfiles.
