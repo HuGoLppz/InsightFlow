@@ -32,13 +32,13 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 481, en unos 23 s |
+| Tests de la suite habitual (`pytest`) | 487, en unos 25 s |
 | Tests de aceptación (`pytest -m dataset`) | 14, en unos 4 min |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
 | Decisiones registradas | D1–D24 de negocio y T1–T12 técnicas |
-| Tablas en la base de datos | 9, con 7 migraciones (la última, `3bfd708e7bd1`) |
+| Tablas en la base de datos | 9, con 8 migraciones (la última, `e2b898c81976`) |
 | Endpoints de la API | 19, todos comprobados en `tests/api/test_isolation.py` |
 
 **Rama de trabajo:** `master` (sin push). El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3).
@@ -54,7 +54,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 5 | Archivos originales en el disco local: API y trabajador en la misma máquina | Más de un servidor | Almacenamiento compatible con S3 (MinIO en local) | E10 | Pendiente |
 | 6 | Conexiones a la base de datos: 15 por proceso, PostgreSQL admite 100 | Más procesos de API y trabajadores | Pool configurable y compatibilidad con PgBouncer | E9 | Pendiente |
 | 7 | La API recibe la subida completa antes de validar su tamaño; unas 40 peticiones a la vez por proceso | Mucho tráfico o subidas abusivas | Cortar la subida al superar el límite y concurrencia configurable | E8 | Pendiente |
-| 8 | Una carga de más de 15 minutos se da por caída y se reintenta mientras sigue en marcha | Archivos muy grandes o máquina lenta | Latido periódico del trabajador | E5 | Pendiente |
+| 8 | Una carga de más de 15 minutos se da por caída y se reintenta mientras sigue en marcha | Archivos muy grandes o máquina lenta | Latido periódico del trabajador | E5 | Terminada |
 | 9 | Una empresa grande acapara los trabajadores | Clientes de tamaños muy distintos | Reparto por turnos y cuotas por empresa (D25) | E6 | Pendiente |
 | 10 | El aislamiento entre empresas depende solo del código | Equipo y código más grandes | Seguridad a nivel de fila (RLS) de PostgreSQL | E11 | Pendiente |
 | 11 | Paginación por desplazamiento, lenta en páginas lejanas | Historiales o incidencias muy largos | Paginación por cursor | E7 | Pendiente |
@@ -70,6 +70,31 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 26 · 17/12/2026 · Etapa E, tarea E5: latido del trabajador
+
+**Commit:** este. La tarea E4 quedó en `90967c7`.
+
+**Objetivo.** Que una carga muy grande no se dé por abandonada solo porque tarda más de 15 minutos (punto 8). Antes, otro trabajador la habría retomado a mitad y las dos habrían competido.
+
+**Qué se hizo**
+- **Columna `heartbeat_at`** en `import_batches`, obligatoria mientras la carga se procesa. La migración toma como primer latido de las cargas en curso el momento en que empezaron.
+- **`queue.beat`** renueva el latido solo si la carga sigue siendo del trabajador (mismo estado y mismo intento). Si otro la retomó, devuelve que no.
+- **`queue.Heartbeat`** late cada 30 segundos en un hilo aparte, con su propia conexión. Va en un hilo, y no entre bloque y bloque, para no depender de cuánto tarde cada parte: abrir un Excel grande o recorrer filas sin líneas válidas también lleva tiempo. Si un latido falla, lo registra y sigue intentando.
+- **Abandono:** una carga se retoma cuando lleva **2 minutos sin latido** (cuatro latidos perdidos), en vez de 15 minutos desde que empezó. `/health` cuenta como «atascadas» las cargas con el mismo criterio.
+- **`work_once`** recibe el motor para el latido; el trabajador real lo pasa siempre.
+
+**Verificación**
+- 6 tests nuevos en `tests/db/test_heartbeat.py`, que fallaron antes de implementar:
+  - al tomar una carga recibe su primer latido;
+  - una carga de 3 horas con latido reciente no se retoma;
+  - una sin latido durante 3 minutos se retoma como intento 2;
+  - el latido se renueva solo mientras la carga es del trabajador;
+  - el hilo late hasta que acaba el trabajo y se para;
+  - un latido que falla se registra y se reintenta.
+- **Prueba con conexiones reales,** en la base de datos de tests: una importación ralentizada a unos 4 s, con latido cada 0,5 s. Acabó en `pending_review`, y el último latido llegó 3,1 s después de empezar, así que el hilo latió durante todo el procesamiento.
+- Se actualizaron los tests que simulaban una carga abandonada para que también envejezcan el latido.
+- Suite habitual: 487 tests. `alembic check` sin diferencias; migración aplicada a la base de datos de trabajo.
 
 ### 25 · 17/12/2026 · Etapa E, tarea E4: borrar en segundo plano al revertir o descartar
 

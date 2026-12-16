@@ -26,13 +26,15 @@ from __future__ import annotations
 
 import logging
 import shutil
+import threading
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from pydantic import ValidationError
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.models import BatchStatus, ImportBatch
@@ -47,10 +49,13 @@ from app.services.imports.pipeline import (CHUNK_ROWS, SourceFormatError, TooMan
                                            file_sha256, stream_import)
 from app.services.imports.profile import ImportProfile
 
-# Regla 4. Online Retail, el archivo más grande probado, tarda menos de un minuto:
-# una carga que lleva 15 minutos «procesándose» es de un trabajador que se cayó.
+# Regla 4: una carga interrumpida se reintenta una vez.
 MAX_ATTEMPTS = 2
-PROCESSING_TIMEOUT = timedelta(minutes=15)
+# Latido (tarea E5): mientras procesa, el trabajador actualiza heartbeat_at cada
+# HEARTBEAT_EVERY. Una carga sin latido durante STALE_AFTER (cuatro latidos
+# perdidos) es de un trabajador que se cayó, tarde lo que tarde el archivo.
+HEARTBEAT_EVERY = timedelta(seconds=30)
+STALE_AFTER = timedelta(minutes=2)
 
 logger = logging.getLogger(__name__)
 
@@ -114,7 +119,7 @@ class QueueStats:
     pending_purge: int = 0
 
 
-def queue_stats(session: Session, *, stale_after: timedelta = PROCESSING_TIMEOUT) -> QueueStats:
+def queue_stats(session: Session, *, stale_after: timedelta = STALE_AFTER) -> QueueStats:
     """Cuántas cargas esperan o se procesan, de todas las empresas. Solo recuentos."""
     queued = ImportBatch.status == BatchStatus.QUEUED
     processing = ImportBatch.status == BatchStatus.PROCESSING
@@ -122,7 +127,7 @@ def queue_stats(session: Session, *, stale_after: timedelta = PROCESSING_TIMEOUT
         select(func.count().filter(queued),
                func.count().filter(processing),
                func.count().filter(processing,
-                                   ImportBatch.processing_started_at < func.now() - stale_after),
+                                   ImportBatch.heartbeat_at < func.now() - stale_after),
                func.extract("epoch", func.now() - func.min(ImportBatch.created_at).filter(queued)))
         .where(ImportBatch.status.in_([BatchStatus.QUEUED, BatchStatus.PROCESSING]))).one()
     oldest = None if row[3] is None else max(float(row[3]), 0.0)
@@ -135,17 +140,17 @@ def queue_stats(session: Session, *, stale_after: timedelta = PROCESSING_TIMEOUT
 
 
 def claim_next_batch(session: Session, *,
-                     stale_after: timedelta = PROCESSING_TIMEOUT) -> ClaimedBatch | None:
+                     stale_after: timedelta = STALE_AFTER) -> ClaimedBatch | None:
     """Toma la carga más antigua que espera trabajo, o None si no hay ninguna.
 
-    También retoma las que llevan más de `stale_after` procesándose: su trabajador
-    se cayó (regla 4). Si ya se intentaron MAX_ATTEMPTS veces, quedan fallidas.
+    También retoma las que llevan más de `stale_after` sin latido: su trabajador
+    se cayó (regla 4, tarea E5). Si ya se intentaron MAX_ATTEMPTS veces, quedan fallidas.
 
     FOR UPDATE SKIP LOCKED: varios trabajadores a la vez nunca toman la misma carga.
     Hace commit.
     """
     stale = and_(ImportBatch.status == BatchStatus.PROCESSING,
-                 ImportBatch.processing_started_at < func.now() - stale_after)
+                 ImportBatch.heartbeat_at < func.now() - stale_after)
     while True:
         batch = session.scalars(
             select(ImportBatch)
@@ -169,6 +174,7 @@ def claim_next_batch(session: Session, *,
         batch.status = BatchStatus.PROCESSING
         batch.attempts += 1
         batch.processing_started_at = func.now()
+        batch.heartbeat_at = func.now()
         session.commit()
         return ClaimedBatch(batch_id=batch.id, attempt=batch.attempts)
 
@@ -274,6 +280,50 @@ def discard_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUI
         session.rollback()
         raise
     return batch
+
+
+# --- Latido (tarea E5) -----------------------------------------------------------
+
+def beat(session: Session, claim: ClaimedBatch) -> bool:
+    """Renueva el latido de la carga si sigue siendo de este trabajador. Hace commit."""
+    renewed = session.execute(
+        update(ImportBatch)
+        .where(ImportBatch.id == claim.batch_id, ImportBatch.status == BatchStatus.PROCESSING,
+               ImportBatch.attempts == claim.attempt)
+        .values(heartbeat_at=func.now())).rowcount
+    session.commit()
+    return renewed == 1
+
+
+class Heartbeat:
+    """Llama a `beat` cada `every` segundos en un hilo aparte mientras dura el bloque `with`.
+
+    En un hilo, y no entre bloque y bloque de la importación, para que el latido no
+    dependa de cuánto tarde cada parte: abrir un Excel grande o recorrer filas
+    que no producen líneas también lleva tiempo. Si un latido falla, se registra
+    y se sigue intentando.
+    """
+
+    def __init__(self, beat: Callable[[], bool], every: float) -> None:
+        self._beat = beat
+        self._every = every
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, name="heartbeat", daemon=True)
+
+    def __enter__(self) -> Heartbeat:
+        self._thread.start()
+        return self
+
+    def __exit__(self, *exc_info) -> None:
+        self._stop.set()
+        self._thread.join()
+
+    def _run(self) -> None:
+        while not self._stop.wait(self._every):
+            try:
+                self._beat()
+            except Exception as exc:
+                logger.warning("No se pudo renovar el latido: %s", exc)
 
 
 # --- Detalles -------------------------------------------------------------------

@@ -89,7 +89,8 @@ def original_file(storage, batch) -> Path:
 def make_stale(db, batch_id, attempts) -> None:
     """Simula un trabajador que se cayó hace una hora a mitad de procesar la carga."""
     db.execute(text("UPDATE import_batches SET status = 'processing', attempts = :a, "
-                    "processing_started_at = now() - interval '1 hour' WHERE id = :id"),
+                    "processing_started_at = now() - interval '1 hour', "
+                    "heartbeat_at = now() - interval '1 hour' WHERE id = :id"),
                {"a": attempts, "id": batch_id})
 
 
@@ -125,7 +126,8 @@ def test_a_file_already_on_its_way_counts_as_imported(db, owner, enqueue, state)
     first = enqueue(owner)
     db.execute(text("UPDATE import_batches SET status = CAST(:s AS varchar), summary = '{}', "
                     "confirmed_at = CASE WHEN CAST(:s AS varchar) = 'confirmed' THEN now() END, "
-                    "processing_started_at = now() WHERE id = :id"), {"s": state, "id": first.id})
+                    "processing_started_at = now(), heartbeat_at = now() WHERE id = :id"),
+               {"s": state, "id": first.id})
 
     with pytest.raises(FileAlreadyImported) as error:
         enqueue(owner)

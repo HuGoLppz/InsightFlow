@@ -84,6 +84,9 @@ class ImportBatch(Base):
     # Veces que un trabajador ha empezado a procesarla (regla 4 de la tarea 3.4).
     attempts: Mapped[int] = mapped_column(default=0, server_default="0")
     processing_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Último latido del trabajador que la procesa (etapa E, tarea E5). Sin latido
+    # durante un rato, la carga se da por abandonada.
+    heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     failure_reason: Mapped[str | None] = mapped_column(Text)
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"))
@@ -121,6 +124,8 @@ class ImportBatch(Base):
                         "OR summary IS NOT NULL", name="summary_once_processed"),
         CheckConstraint("status <> 'processing' OR processing_started_at IS NOT NULL",
                         name="processing_has_start"),
+        CheckConstraint("status <> 'processing' OR heartbeat_at IS NOT NULL",
+                        name="processing_has_heartbeat"),
         CheckConstraint("attempts >= 0", name="attempts_not_negative"),
         CheckConstraint("purged_at IS NULL OR status IN ('reverted', 'discarded')",
                         name="purged_only_when_undone"),

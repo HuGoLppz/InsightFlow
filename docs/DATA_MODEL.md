@@ -1,6 +1,6 @@
 # Modelo de datos
 
-**Versión:** 1.9 (migraciones `56d59407db06`, `66bb2b4083cc`, `18145a0c3b9f`, `ea558ac4ec6e`, `9b85c6e0aafc`, `c62714b8d6fa` y `3bfd708e7bd1`, tareas 2.2 a 2.7, 3.4, 3.6, E2 y E4)
+**Versión:** 1.10 (migraciones `56d59407db06`, `66bb2b4083cc`, `18145a0c3b9f`, `ea558ac4ec6e`, `9b85c6e0aafc`, `c62714b8d6fa`, `3bfd708e7bd1` y `e2b898c81976`, tareas 2.2 a 2.7, 3.4, 3.6, E2, E4 y E5)
 **Fecha:** 17 de diciembre de 2026
 
 Describe las tablas de PostgreSQL y las reglas que garantiza la propia base de datos. El significado de cada campo de una línea de venta está en `docs/IMPORT_FORMAT.md` §1; aquí solo se indica cómo se guarda.
@@ -81,6 +81,7 @@ Una fila por archivo importado.
 | `summary` | `jsonb` | Sí | Resumen de la importación: filas leídas, importadas, con error… Vacío hasta que se procesa; obligatorio en `pending_review`, `confirmed` y `reverted` |
 | `attempts` | `integer` | No | Veces que un trabajador ha empezado a procesarla. 0 al encolarla |
 | `processing_started_at` | `timestamptz` | Sí | Cuándo empezó el último intento. Obligatorio en `processing` |
+| `heartbeat_at` | `timestamptz` | Sí | Último latido del trabajador que la procesa (tarea E5). Obligatorio en `processing` |
 | `failure_reason` | `text` | Sí | Por qué falló. Obligatorio en `failed`; se conserva si después se descarta |
 | `created_by` | `uuid` | Sí | Usuario que la hizo; queda nulo si se borra el usuario |
 | `created_at` | `timestamptz` | No | |
@@ -225,7 +226,7 @@ Si algo falla en cualquier paso, se deshace la transacción y se borra la copia 
 Funciones de `queue.py`. Todas hacen commit.
 
 1. **`enqueue_import`** (permiso de importar): rechaza el archivo si supera 50 MB, comprueba si ya está importado (igual que `save_import`, con el mismo bloqueo), crea la carga en `queued` y copia el archivo original. No lo lee: es inmediato.
-2. **`claim_next_batch`** (trabajador): toma la carga en `queued` más antigua y la pasa a `processing`, sumando un intento. Usa `SELECT … FOR UPDATE SKIP LOCKED`: varios trabajadores a la vez nunca toman la misma carga, y ninguno espera a otro. También retoma las cargas que llevan más de 15 minutos en `processing`, porque su trabajador se cayó; si ya se intentaron 2 veces, quedan `failed` (D23).
+2. **`claim_next_batch`** (trabajador): toma la carga en `queued` más antigua y la pasa a `processing`, sumando un intento. Usa `SELECT … FOR UPDATE SKIP LOCKED`: varios trabajadores a la vez nunca toman la misma carga, y ninguno espera a otro. También retoma las cargas en `processing` que llevan más de 2 minutos sin latido, porque su trabajador se cayó; si ya se intentaron 2 veces, quedan `failed` (D23). Mientras procesa, el trabajador renueva `heartbeat_at` cada 30 segundos desde un hilo aparte y con su propia conexión, solo si la carga sigue siendo suya (mismo estado y mismo intento). Así una carga enorme puede tardar lo que haga falta sin que otro trabajador la retome a mitad (tarea E5).
 3. **`process_batch`** (trabajador): importa el archivo guardado con la copia del perfil, **por bloques** (tarea E3).
    - Lee el archivo fila a fila y escribe cada bloque de 10.000 líneas, con sus incidencias, en una transacción corta. Mientras dura, la carga está `processing` y sus líneas no cuentan, así que el resultado sigue siendo todo o nada.
    - Al empezar borra lo que hubiera dejado un intento anterior de la misma carga.

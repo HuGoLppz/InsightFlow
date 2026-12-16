@@ -76,6 +76,7 @@ def test_health_reports_the_queue(client, db, make_company, make_profile, make_b
     stuck.status = BatchStatus.PROCESSING
     stuck.attempts = 1
     stuck.processing_started_at = datetime.now(timezone.utc) - timedelta(hours=1)
+    stuck.heartbeat_at = datetime.now(timezone.utc) - timedelta(hours=1)
     undone = make_batch(company, profile, content=b"d")
     undone.status = BatchStatus.REVERTED
     undone.confirmed_at = undone.reverted_at = datetime.now(timezone.utc)

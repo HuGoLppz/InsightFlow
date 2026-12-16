@@ -172,7 +172,7 @@ Resuelven tres cuestiones de `InsightFlow.md` §16 que bloqueaban la Etapa 2.
 1. **Solo las cargas confirmadas cuentan en los análisis.**
 2. **Descartar** una carga borra sus líneas y su archivo, pero la conserva en el historial con su resumen, sus incidencias y, si falló, su motivo (igual que D18 al revertir).
 3. **El aviso de archivo repetido (D4)** cuenta las cargas en cola, en proceso, pendientes de revisar y confirmadas. Las fallidas, descartadas y revertidas no.
-4. **Si el procesamiento se interrumpe,** la carga se reintenta una vez. Si se interrumpe por segunda vez, queda fallida. Se considera interrumpida si lleva más de 15 minutos procesándose: Online Retail, el archivo más grande probado, tarda unos 42 segundos.
+4. **Si el procesamiento se interrumpe,** la carga se reintenta una vez. Si se interrumpe por segunda vez, queda fallida. Se considera interrumpida si lleva más de 15 minutos procesándose: Online Retail, el archivo más grande probado, tarda unos 42 segundos. *Cambiado el 17/12/2026 (T17):* ahora se considera interrumpida cuando lleva 2 minutos sin latido, tarde lo que tarde el archivo.
 5. **Las cargas pendientes de revisar no caducan,** por ahora.
 
 Se pueden descartar las cargas en cola, pendientes de revisar o fallidas. Una confirmada no se descarta: se revierte. Una sin confirmar no se revierte: se descarta.
@@ -364,3 +364,12 @@ Los perfiles se reciben como el propio `ImportProfile` del importador: la API lo
 **Motivo:** borrar cientos de miles de filas en la petición la alarga y bloquea la tabla con una transacción larga. Como solo cuentan las cargas confirmadas, el resultado visible para el usuario es inmediato aunque el borrado termine después.
 
 **Alternativa descartada:** particiones de `sales_lines`, por carga o por empresa (motivo en `PROGRESS.md`, entrada 21).
+
+### T17 · 2026-12-17 · Una carga se da por abandonada por falta de latido
+
+**Decisión:**
+- El trabajador renueva `heartbeat_at` cada 30 segundos desde un hilo aparte, con su propia conexión.
+- Una carga en proceso se retoma cuando lleva 2 minutos sin latido.
+- Sustituye al criterio de D23 regla 4 (15 minutos desde que empezó).
+
+**Motivo:** con archivos más grandes, un límite fijo de duración retomaría cargas que siguen avanzando. El latido distingue «lento» de «caído». 2 minutos son cuatro latidos perdidos: margen para una pausa de la base de datos sin tardar mucho en recuperar una carga de verdad abandonada.

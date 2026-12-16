@@ -19,34 +19,50 @@ import time
 import uuid
 from pathlib import Path
 
+from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.db.engine import get_engine
 from app.services.imports.cleanup import purge_next
-from app.services.imports.queue import claim_next_batch, process_batch
+from app.services.imports.queue import (HEARTBEAT_EVERY, ClaimedBatch, Heartbeat, beat,
+                                        claim_next_batch, process_batch)
 
 logger = logging.getLogger("insightflow.worker")
 
 
-def work_once(session: Session, *, storage_dir: Path) -> uuid.UUID | None:
+def work_once(session: Session, *, storage_dir: Path,
+              heartbeat_engine: Engine | None = None) -> uuid.UUID | None:
     """Procesa la siguiente carga de la cola o, si no hay, borra un bloque de una revertida.
 
     Las importaciones van primero: alguien espera su resultado. Devuelve el id de
-    la carga atendida, o None si no había nada que hacer.
+    la carga atendida, o None si no había nada que hacer. Con `heartbeat_engine`,
+    mientras procesa renueva el latido de la carga desde otro hilo y con otra
+    conexión (tarea E5).
     """
     claim = claim_next_batch(session)
     if claim is None:
         return purge_next(session, storage_dir=storage_dir)
     started = time.perf_counter()
-    status = process_batch(session, claim, storage_dir=storage_dir)
+    if heartbeat_engine is None:
+        status = process_batch(session, claim, storage_dir=storage_dir)
+    else:
+        with Heartbeat(_beater(heartbeat_engine, claim), every=HEARTBEAT_EVERY.total_seconds()):
+            status = process_batch(session, claim, storage_dir=storage_dir)
     outcome = status.value if status else "taken_over"
     duration_s = round(time.perf_counter() - started, 1)
     logger.info("Carga %s (intento %s): %s en %s s", claim.batch_id, claim.attempt, outcome,
                 duration_s, extra={"batch_id": claim.batch_id, "attempt": claim.attempt,
                                    "outcome": outcome, "duration_s": duration_s})
     return claim.batch_id
+
+
+def _beater(engine: Engine, claim: ClaimedBatch):
+    def beat_once() -> bool:
+        with Session(engine) as session:
+            return beat(session, claim)
+    return beat_once
 
 
 def main() -> None:
@@ -62,7 +78,8 @@ def main() -> None:
     try:
         while True:
             with Session(get_engine()) as session:
-                if work_once(session, storage_dir=storage_dir) is None:
+                if work_once(session, storage_dir=storage_dir,
+                             heartbeat_engine=get_engine()) is None:
                     time.sleep(args.poll)
     except KeyboardInterrupt:
         logger.info("Trabajador detenido.")
