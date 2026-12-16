@@ -10,13 +10,14 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 |---|---|
 | 0. Comprender los datos y cerrar el contrato | Terminada |
 | 1. Prototipo de importación en Python | Terminada: dos orígenes muy distintos (Online Retail y un TPV ficticio) con el mismo motor |
-| 2. Persistencia y multiempresa | En curso: PostgreSQL en Docker y conexión (tarea 2.1) |
+| 2. Persistencia y multiempresa | En curso: base de datos y esquema creados (tareas 2.1 y 2.2 de 7) |
 | 3–6. API, dashboard, RFM y ML, demo | Pendientes |
 
 ## Documentación
 
 - [`docs/InsightFlow.md`](docs/InsightFlow.md): visión del producto, alcance y plan por etapas.
 - [`docs/IMPORT_FORMAT.md`](docs/IMPORT_FORMAT.md): modelo canónico, reglas de importación y perfiles de Online Retail y del TPV de ejemplo.
+- [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md): tablas de la base de datos y reglas que garantiza.
 - [`docs/DECISIONS.md`](docs/DECISIONS.md): registro de decisiones.
 - [`docs/PROGRESS.md`](docs/PROGRESS.md): registro de avances, con el estado actual y la bitácora de cada bloque de trabajo.
 - [`docs/inspection/online_retail.md`](docs/inspection/online_retail.md): informe generado sobre el dataset Online Retail.
@@ -43,9 +44,12 @@ cd backend
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
+alembic upgrade head           # crea las tablas en la base de datos de trabajo
 ```
 
 Si PowerShell bloquea `Activate.ps1`, ejecuta una vez `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
+Cada vez que traigas cambios que incluyan migraciones nuevas, vuelve a ejecutar `alembic upgrade head`. Los tests no lo necesitan: reconstruyen su propia base de datos aplicando las migraciones. Cómo cambiar el esquema: [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) §5.
 
 Para trabajar con el dataset real, descárgalo siguiendo [`backend/sample-data/README.md`](backend/sample-data/README.md).
 
@@ -92,7 +96,9 @@ docker-compose.yml          # PostgreSQL local (variables en .env; ver .env.exam
 docker/postgres/init/       # script que crea la base de datos de tests
 backend/
 ├── app/core/config.py      # configuración leída de .env
-├── app/db/engine.py        # conexión a PostgreSQL
+├── app/db/                 # conexión a PostgreSQL y migraciones desde el código
+├── app/models/             # tablas (SQLAlchemy): empresas, usuarios, perfiles, cargas, líneas
+├── migrations/             # migraciones de Alembic (configuración en alembic.ini)
 ├── app/services/imports/   # pipeline de importación
 │   ├── parsing.py          #   interpretación de valores (texto, números, fechas, horas)
 │   ├── canonical.py        #   modelo canónico, tipos de línea y estados

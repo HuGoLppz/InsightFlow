@@ -141,3 +141,18 @@ Resuelven tres cuestiones de `InsightFlow.md` §16 que bloqueaban la Etapa 2.
 **Decisión:** acceso a datos con SQLAlchemy 2 (el ORM que propone `InsightFlow.md`) y el controlador psycopg 3. La configuración se lee del entorno o de `.env` con pydantic-settings; la contraseña es un `SecretStr`, que no aparece al imprimir la configuración. Cada sesión de base de datos trabaja en UTC.
 
 **Motivo:** psycopg 3 es el controlador mantenido para PostgreSQL y ya tiene versión compilada para Python 3.14. pydantic-settings reutiliza la validación de Pydantic que ya usan los perfiles.
+
+### T5 · 2026-12-16 · Esquema: identificadores, valores cerrados y aislamiento en la base de datos
+
+**Decisión:**
+- Identificadores UUID v7 generados por PostgreSQL en empresas, usuarios, perfiles y cargas. Las líneas de venta usan un entero autoincremental.
+- Los valores cerrados (`line_type`, `status`, `role`) se guardan como `varchar` con una restricción `CHECK` generada desde los enums de Python, no como tipos `ENUM` de PostgreSQL.
+- Claves foráneas compuestas con `company_id`: una línea no puede ser de otra empresa que su carga, ni una carga usar el perfil de otra empresa.
+- Migraciones con Alembic; los tests construyen su base de datos aplicando las migraciones y comprueban que coinciden con los modelos.
+
+**Motivo:**
+- UUID v7: se ordena por fecha de creación (índices compactos) y no revela cuántos registros hay. En las líneas, un entero ocupa la mitad y nunca se exponen una a una.
+- `CHECK` en lugar de `ENUM`: ampliar un `ENUM` nativo es incómodo en las migraciones, y así los enums de Python son la única fuente de los valores.
+- Claves compuestas: el aislamiento entre empresas (`InsightFlow.md` §5) queda garantizado también en la base de datos, no solo en el código.
+
+Detalle en `docs/DATA_MODEL.md`.

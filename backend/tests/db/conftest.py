@@ -1,0 +1,128 @@
+"""Base de datos de tests: se recrea al empezar y cada test se deshace al terminar.
+
+- Al inicio de la sesión se borra el esquema de `insightflow_test` y se aplican
+  todas las migraciones: los tests prueban el esquema que crean las migraciones,
+  no el que deducen los modelos.
+- Cada test trabaja dentro de una transacción que se deshace al final, así que
+  los tests no dependen unos de otros.
+"""
+
+import hashlib
+from datetime import datetime, timezone
+from decimal import Decimal
+
+import pytest
+from sqlalchemy import Engine, text
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.orm import Session
+
+from app.core.config import get_settings
+from app.db.engine import create_db_engine
+from app.db.migrations import upgrade
+from app.models import Company, ImportBatch, ImportProfile, SalesLine, User
+from app.services.imports.canonical import LineType
+
+
+def reset_schema(conn) -> None:
+    conn.execute(text("DROP SCHEMA public CASCADE"))
+    conn.execute(text("CREATE SCHEMA public"))
+
+
+@pytest.fixture(scope="session")
+def engine() -> Engine:
+    settings = get_settings()
+    engine = create_db_engine(settings.test_database_url)
+    try:
+        with engine.begin() as conn:
+            reset_schema(conn)
+            upgrade(conn)
+    except OperationalError as exc:
+        pytest.fail(f"PostgreSQL no responde en {settings.postgres_host}:{settings.postgres_port}. "
+                    f"Arráncalo con «docker compose up -d» desde la raíz del proyecto.\n{exc}")
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture
+def db(engine) -> Session:
+    with engine.connect() as conn:
+        outer = conn.begin()
+        # Cada commit o rollback del test actúa sobre un SAVEPOINT: la transacción
+        # exterior se deshace siempre al final.
+        session = Session(bind=conn, join_transaction_mode="create_savepoint")
+        try:
+            yield session
+        finally:
+            session.close()
+            outer.rollback()
+
+
+# --- Datos mínimos para los tests -------------------------------------------
+
+@pytest.fixture
+def make_company(db):
+    def make(name: str = "Empresa A") -> Company:
+        company = Company(name=name)
+        db.add(company)
+        db.flush()
+        return company
+    return make
+
+
+@pytest.fixture
+def make_profile(db):
+    def make(company: Company, name: str = "Perfil") -> ImportProfile:
+        profile = ImportProfile(company_id=company.id, name=name, definition={"name": name})
+        db.add(profile)
+        db.flush()
+        return profile
+    return make
+
+
+@pytest.fixture
+def make_batch(db):
+    def make(company: Company, profile: ImportProfile | None = None,
+             content: bytes = b"archivo") -> ImportBatch:
+        batch = ImportBatch(
+            company_id=company.id,
+            profile_id=profile.id if profile else None,
+            profile_snapshot={"name": "Perfil"},
+            source_filename="ventas.csv",
+            source_sha256=hashlib.sha256(content).hexdigest(),
+            source_size_bytes=len(content),
+            summary={"rows_read": 0},
+        )
+        db.add(batch)
+        db.flush()
+        return batch
+    return make
+
+
+@pytest.fixture
+def make_line(db):
+    def make(batch: ImportBatch, row: int = 2, **overrides) -> SalesLine:
+        values = {
+            "company_id": batch.company_id,
+            "import_batch_id": batch.id,
+            "source_row_number": row,
+            "transaction_date": datetime(2010, 12, 1, 8, 26, tzinfo=timezone.utc),
+            "line_type": LineType.SALE,
+            "amount": Decimal("15.3000"),
+            "currency": "GBP",
+        }
+        values.update(overrides)
+        line = SalesLine(**values)
+        db.add(line)
+        db.flush()
+        return line
+    return make
+
+
+@pytest.fixture
+def make_user(db):
+    def make(email: str = "dev@insightflow.local") -> User:
+        user = User(email=email, display_name="Usuario de desarrollo")
+        db.add(user)
+        db.flush()
+        return user
+    return make

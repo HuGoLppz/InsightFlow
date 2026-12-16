@@ -21,7 +21,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 |---|---|
 | 0. Comprender los datos y cerrar el contrato | Terminada |
 | 1. Prototipo de importación en Python | Terminada: hito de §17 cumplido |
-| 2. Persistencia y multiempresa | En curso: tarea 2.1 de 7 terminada (PostgreSQL y conexión) |
+| 2. Persistencia y multiempresa | En curso: tareas 2.1 y 2.2 de 7 terminadas |
 | 3. API de importación y consulta | Pendiente |
 | 4. Dashboard con React | Pendiente |
 | 5. RFM y Machine Learning | Pendiente |
@@ -31,11 +31,12 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 201, en unos 4 s (3 de ellos contra PostgreSQL) |
+| Tests de la suite habitual (`pytest`) | 231, en unos 7 s (33 de ellos contra PostgreSQL) |
 | Tests de aceptación (`pytest -m dataset`) | 11, en unos 28 s |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
-| Decisiones registradas | D1–D16 de negocio y T1–T4 técnicas |
+| Decisiones registradas | D1–D16 de negocio y T1–T5 técnicas |
+| Tablas en la base de datos | 6, creadas por la migración `56d59407db06` |
 
 **Rama de trabajo:** `importador-multiorigen` (sin push).
 
@@ -44,8 +45,8 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | # | Tarea | Estado |
 |---|---|---|
 | 2.1 | PostgreSQL con Docker Compose, configuración en `.env`, test de conexión | Terminada |
-| 2.2 | Modelos SQLAlchemy y primera migración Alembic | Siguiente |
-| 2.3 | Guardar una importación como carga, en una transacción, con copia del perfil | Pendiente |
+| 2.2 | Modelos SQLAlchemy y primera migración Alembic | Terminada |
+| 2.3 | Guardar una importación como carga, en una transacción, con copia del perfil | Siguiente |
 | 2.4 | Guardar las incidencias de cada carga | Pendiente |
 | 2.5 | Detectar un archivo ya importado por su SHA-256 (D4) | Pendiente |
 | 2.6 | Revertir una carga completa | Pendiente |
@@ -54,6 +55,43 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 ---
 
 ## Historial
+
+### 7 · 16/12/2026 · Etapa 2, tarea 2.2: modelos y primera migración
+
+**Commit:** pendiente. La tarea 2.1 quedó en el commit `9af1a90`.
+
+**Objetivo.** Crear las seis tablas de `InsightFlow.md` §9 con SQLAlchemy y una migración de Alembic, y que la propia base de datos haga cumplir las reglas de integridad y de aislamiento entre empresas.
+
+**Qué se hizo**
+- `app/models/`: `Company`, `User`, `CompanyMembership`, `ImportProfile`, `ImportBatch` y `SalesLine`. Las columnas de las líneas siguen el modelo canónico de `IMPORT_FORMAT.md` §1.1, con los tipos de D7.
+- Migración inicial `56d59407db06`: generada por Alembic a partir de los modelos y revisada a mano.
+- `alembic.ini` sin datos de conexión: `migrations/env.py` los toma de `.env`.
+- `app/db/migrations.py`: aplica las migraciones desde el código. Los tests construyen así su base de datos, con las mismas migraciones que cualquier otro entorno.
+- Decisión técnica T5: UUID v7, valores cerrados con `CHECK` y claves foráneas compuestas con `company_id`.
+- `docs/DATA_MODEL.md` v1.0: tablas, reglas, índices, lo que no está a propósito y cómo cambiar el esquema.
+
+**Reglas garantizadas por PostgreSQL**, cada una con su test:
+- Una línea no puede ser de otra empresa que su carga, ni una carga usar el perfil de otra empresa.
+- Borrar una empresa borra sus datos y nada de otras empresas.
+- Un perfil usado por alguna carga no se puede borrar.
+- Una fila del archivo aparece como mucho una vez por carga.
+- Tipo de línea, estado y rol solo admiten los valores de los enums de Python.
+- Formato de la moneda, el país, la huella SHA-256 y el email; descuento no negativo; una carga revertida guarda cuándo se revirtió.
+
+**Verificación**
+- TDD: los 30 tests nuevos se escribieron antes que los modelos y fallaban.
+- Las migraciones crean las seis tablas desde cero y las eliminan por completo al deshacerse.
+- Un test compara modelos y migraciones; `alembic check` lo confirma desde la terminal.
+- Importes de 4 decimales y fechas en UTC se guardan y se leen sin cambios.
+- El perfil de Online Retail guardado como JSON se recupera idéntico.
+- La migración se aplicó a la base de datos de trabajo con `alembic upgrade head`; sus 13 restricciones `CHECK` tienen los nombres previstos.
+- Suite completa: 231 tests en verde.
+
+**Problemas encontrados**
+- Alembic copió la comprobación del email (`LIKE '%_@_%'`) con los `%` duplicados. Se sustituyó por `position('@' in email) > 1`, equivalente y sin caracteres que escapar.
+- Un test propio usaba `'superadmin'` como rol no válido, pero es más largo que la columna (`varchar(7)`), así que PostgreSQL lo rechazaba por la longitud antes de comprobar la regla. Se cambió por un valor corto.
+
+**Documentación:** `DATA_MODEL.md` (nuevo), `DECISIONS.md` (T5) y el README (migraciones en la puesta en marcha y estructura).
 
 ### 6 · 16/12/2026 · Etapa 2, tarea 2.1: PostgreSQL en Docker y conexión
 
