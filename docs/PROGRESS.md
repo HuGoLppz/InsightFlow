@@ -32,8 +32,8 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 462, en unos 21 s |
-| Tests de aceptación (`pytest -m dataset`) | 14, en unos 3 min |
+| Tests de la suite habitual (`pytest`) | 475, en unos 23 s |
+| Tests de aceptación (`pytest -m dataset`) | 14, en unos 4 min |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
@@ -48,9 +48,9 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | # | Problema | Cuándo se notaría | Solución | Tarea | Estado |
 |---|---|---|---|---|---|
 | 1 | Los indicadores recorren todas las líneas del periodo en cada consulta | Empresas con millones de líneas o muchos usuarios mirando el panel | Totales precalculados, actualizados al confirmar o revertir | E2 | Terminada |
-| 2 | El trabajador carga el archivo entero en memoria | Varios trabajadores por máquina o archivos más grandes | Leer y procesar por bloques | E3 | Pendiente |
+| 2 | El trabajador carga el archivo entero en memoria | Varios trabajadores por máquina o archivos más grandes | Leer y procesar por bloques | E3 | Terminada |
 | 3 | Revertir o descartar borra cientos de miles de líneas en la misma petición | Cargas grandes revertidas a menudo | Cambiar el estado al momento y borrar por bloques en segundo plano | E4 | Pendiente |
-| 4 | Toda la carga se escribe en una sola transacción larga | Muchas importaciones grandes a la vez | Escribir por bloques mientras la carga aún no cuenta (solo cuentan las confirmadas) | E3 | Pendiente |
+| 4 | Toda la carga se escribe en una sola transacción larga | Muchas importaciones grandes a la vez | Escribir por bloques mientras la carga aún no cuenta (solo cuentan las confirmadas) | E3 | Terminada |
 | 5 | Archivos originales en el disco local: API y trabajador en la misma máquina | Más de un servidor | Almacenamiento compatible con S3 (MinIO en local) | E10 | Pendiente |
 | 6 | Conexiones a la base de datos: 15 por proceso, PostgreSQL admite 100 | Más procesos de API y trabajadores | Pool configurable y compatibilidad con PgBouncer | E9 | Pendiente |
 | 7 | La API recibe la subida completa antes de validar su tamaño; unas 40 peticiones a la vez por proceso | Mucho tráfico o subidas abusivas | Cortar la subida al superar el límite y concurrencia configurable | E8 | Pendiente |
@@ -70,6 +70,47 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 24 · 17/12/2026 · Etapa E, tarea E3: importar y guardar por bloques
+
+**Commit:** este. La tarea E2 quedó en `84f3e50`.
+
+**Objetivo.** Que la memoria del trabajador no crezca con el tamaño del archivo (punto 2) y que guardar una carga no sea una transacción de casi un minuto (punto 4).
+
+**Qué se hizo**
+- **`source.py`** lee el archivo fila a fila:
+  - CSV: pandas por bloques, con las mismas opciones que antes.
+  - Excel: openpyxl en modo de solo lectura, imitando lo que hacía `pandas.read_excel`: tipos de celda, textos que significan vacío («NA», «#N/A»…), celdas con error, filas cortas, filas vacías al final y nombres de columna repetidos o vacíos.
+- **`pipeline.stream_import`** entrega líneas e incidencias en bloques de 10.000 a un destino. El resumen se calcula sobre la marcha. Lo que necesita todo el archivo ocupa poco:
+  - una huella de 16 bytes por fila para los posibles duplicados, en lugar de la fila entera;
+  - los identificadores de línea, con una primera pasada solo cuando el perfil los tiene;
+  - la primera venta por cliente y producto, para las cancelaciones sin venta previa (D3).
+- **`run_import`** junta los bloques en listas, como antes, para scripts, tests y la importación directa.
+- **El trabajador escribe cada bloque en su propia transacción.** La carga sigue en `processing` y no cuenta hasta el final, así que el resultado sigue siendo todo o nada:
+  - si algo falla, se borra lo escrito;
+  - un reintento empieza borrando lo que dejó el intento anterior;
+  - antes de cada bloque se comprueba que la carga sigue siendo de ese trabajador.
+- **Con demasiadas filas,** se deja de procesar al pasar el límite y solo se cuentan las restantes, para dar la cifra exacta en el mensaje.
+
+**Resultado** (mismo método que las entradas 22 y 23, 3 cargas de Online Retail):
+
+| Medida | Antes | Después |
+|---|---|---|
+| Memoria máxima del trabajador | 740 MB | 336 MB, de los que unos 124 MB son las librerías cargadas antes de leer nada |
+| Transacción más larga al guardar una carga | toda la carga, unos 15 s de escritura | un bloque de 10.000 líneas |
+| Procesar una carga | 46-71 s | 56-61 s (dentro de la variación de este portátil) |
+
+**Verificación**
+- **Resultado idéntico:** antes de cambiar nada se guardó una huella SHA-256 de todas las líneas, incidencias y resúmenes que producía el importador con los dos archivos de ejemplo y con Online Retail completo. Después del cambio, las tres huellas son idénticas.
+- **13 tests nuevos,** que fallaron antes de implementar:
+  - lectura de Excel igual que pandas, en un libro con todos los casos raros;
+  - el tamaño del bloque no cambia el resultado;
+  - un Excel da lo mismo que su CSV;
+  - bloques de como mucho el tamaño pedido;
+  - el límite de filas;
+  - en la cola: escribir en bloques de 2 da la misma carga, un reintento limpia lo anterior, un trabajador que pierde la carga a mitad deja de escribir, y un error a mitad o un exceso de filas no dejan nada.
+- **Un fallo de mi test:** el archivo del TPV tiene una línea en blanco que `pandas.read_csv` se salta. Al pasarlo a Excel había que quitarla para que fueran equivalentes.
+- **Suites:** habitual con 475 tests; aceptación con Online Retail, 14 de 14.
 
 ### 23 · 17/12/2026 · Etapa E, tarea E2: totales precalculados para los indicadores
 

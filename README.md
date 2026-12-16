@@ -140,7 +140,8 @@ backend/
 │   ├── profile.py          #   perfil de importación (Pydantic) y carga desde JSON
 │   ├── classification.py   #   reglas de clasificación
 │   ├── countries.py        #   catálogo común de países ISO 3166
-│   ├── pipeline.py         #   archivo -> líneas canónicas + incidencias
+│   ├── source.py           #   lectura del archivo fila a fila (CSV por bloques, Excel en solo lectura)
+│   ├── pipeline.py         #   archivo -> líneas canónicas + incidencias, por bloques
 │   ├── persistence.py      #   guardar, consultar y revertir cargas
 │   ├── queue.py            #   cola: encolar, tomar, procesar, confirmar, descartar
 │   ├── report.py           #   informe legible

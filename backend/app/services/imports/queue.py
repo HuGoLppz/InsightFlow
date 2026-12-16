@@ -12,6 +12,14 @@ Reglas de la tarea 3.4, aprobadas por el usuario:
 3. El aviso de archivo repetido cuenta las cargas en cola, en proceso y pendientes.
 4. Si el procesamiento se interrumpe, se reintenta una vez; a la segunda, fallida.
 5. Las cargas pendientes de revisar no caducan.
+
+Por bloques (etapa E, tarea E3): el trabajador lee el archivo por bloques y
+escribe cada bloque de líneas e incidencias en su propia transacción, corta.
+Mientras tanto la carga está «procesando» y sus líneas no cuentan (regla 1), así
+que el resultado sigue siendo todo o nada: si algo falla, se borra lo escrito y
+la carga queda fallida; si el trabajador se cae, el reintento empieza borrando
+lo que dejó. Antes de cada bloque se comprueba, con la carga bloqueada, que
+ningún otro trabajador la ha retomado.
 """
 
 from __future__ import annotations
@@ -30,10 +38,13 @@ from sqlalchemy.orm import Session
 from app.models import BatchStatus, ImportBatch
 from app.services.access import CompanyAccess, Permission
 from app.services.imports.persistence import (
-    MAX_FILE_BYTES, MAX_ROWS, STATUS_LABELS, BatchNotReady, ImportRejected, check_file_size,
-    check_not_imported, check_result, delete_lines, locked_batch, new_batch, remove_original,
-    store_original, stored_original, write_result)
-from app.services.imports.pipeline import SourceFormatError, file_sha256, run_import
+    MAX_FILE_BYTES, MAX_ROWS, STATUS_LABELS, BatchNotReady, check_file_size, check_not_imported,
+    delete_issues, delete_lines, insert_issues, insert_lines, locked_batch, new_batch,
+    remove_original, store_original, stored_original, write_summary)
+from app.services.imports.canonical import CanonicalLine
+from app.services.imports.issues import Issue
+from app.services.imports.pipeline import (CHUNK_ROWS, SourceFormatError, TooManyRows,
+                                           file_sha256, stream_import)
 from app.services.imports.profile import ImportProfile
 
 # Regla 4. Online Retail, el archivo más grande probado, tarda menos de un minuto:
@@ -157,38 +168,44 @@ def claim_next_batch(session: Session, *,
 
 
 def process_batch(session: Session, claim: ClaimedBatch, *, storage_dir: Path,
-                  max_rows: int = MAX_ROWS) -> BatchStatus | None:
-    """Importa una carga tomada de la cola. Hace commit.
+                  max_rows: int = MAX_ROWS, chunk_rows: int = CHUNK_ROWS) -> BatchStatus | None:
+    """Importa una carga tomada de la cola, por bloques. Hace commit.
 
     Termina pendiente de revisar o fallida, con el motivo. Si mientras tanto otro
-    trabajador retomó la carga (este se dio por caído), no guarda nada y devuelve None.
+    trabajador retomó la carga (este se dio por caído), deja de escribir y devuelve
+    None: lo que haya escrito lo borra el otro al empezar.
     """
     batch = session.get(ImportBatch, claim.batch_id)
+    company_id = batch.company_id
     try:
+        _clear(session, claim)                      # Lo que dejó un intento anterior.
         profile = ImportProfile.model_validate(batch.profile_snapshot)
-        result = run_import(stored_original(storage_dir, batch), profile)
-    except (SourceFormatError, ValidationError) as exc:
+        summary = stream_import(stored_original(storage_dir, batch), profile, _BatchWriter(session, claim, company_id),
+                                chunk_rows=chunk_rows, max_rows=max_rows)
+    except _LostClaim:
+        session.rollback()
+        logger.warning("La carga %s ya no es de este trabajador (intento %s): deja de escribir",
+                       claim.batch_id, claim.attempt)
+        return None
+    except (SourceFormatError, ValidationError, TooManyRows) as exc:
         return _finish_failed(session, claim, str(exc))
     except Exception:
+        session.rollback()
         logger.exception("Error inesperado al procesar la carga %s", claim.batch_id)
         return _finish_failed(session, claim, "error inesperado al procesar el archivo")
 
     try:
         if not _still_ours(session, claim):
             return None
-        try:
-            check_result(result, max_rows)
-        except ImportRejected as exc:
-            batch = session.get(ImportBatch, claim.batch_id)
-            # Sin filas válidas, las incidencias explican por qué: se guardan sin líneas.
-            if result.summary.rows_read <= max_rows:
-                write_result(session, batch, result, with_lines=False)
-            _fail(batch, str(exc))
+        batch = session.get(ImportBatch, claim.batch_id)
+        write_summary(batch, summary)
+        if summary.rows_imported == 0:
+            # D17: sin filas válidas no se guarda ninguna línea; las incidencias
+            # que ya están guardadas explican por qué.
+            _fail(batch, "el archivo no tiene ninguna fila válida: no se ha guardado nada. "
+                         "Revisa los errores del informe")
             session.commit()
             return BatchStatus.FAILED
-
-        batch = session.get(ImportBatch, claim.batch_id)
-        write_result(session, batch, result)
         batch.status = BatchStatus.PENDING_REVIEW
         session.commit()
         return BatchStatus.PENDING_REVIEW
@@ -258,6 +275,40 @@ def discard_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUI
 
 # --- Detalles -------------------------------------------------------------------
 
+class _LostClaim(Exception):
+    """Otro trabajador retomó la carga mientras este la procesaba."""
+
+
+class _BatchWriter:
+    """Escribe cada bloque de la importación en su propia transacción (tarea E3)."""
+
+    def __init__(self, session: Session, claim: ClaimedBatch, company_id: uuid.UUID) -> None:
+        self.session = session
+        self.claim = claim
+        self.company_id = company_id
+
+    def lines(self, lines: list[CanonicalLine]) -> None:
+        self._write(insert_lines, lines)
+
+    def issues(self, issues: list[Issue]) -> None:
+        self._write(insert_issues, issues)
+
+    def _write(self, insert, rows) -> None:
+        if not _still_ours(self.session, self.claim):
+            raise _LostClaim()
+        insert(self.session, self.company_id, self.claim.batch_id, rows)
+        self.session.commit()
+
+
+def _clear(session: Session, claim: ClaimedBatch) -> None:
+    """Borra las líneas y las incidencias de la carga, si sigue siendo de este trabajador."""
+    if not _still_ours(session, claim):
+        raise _LostClaim()
+    batch = session.get(ImportBatch, claim.batch_id)
+    delete_lines(session, batch)
+    delete_issues(session, batch)
+    session.commit()
+
 def _still_ours(session: Session, claim: ClaimedBatch) -> bool:
     """Bloquea la carga y comprueba que nadie la ha retomado desde que se tomó."""
     status, attempts = session.execute(
@@ -273,9 +324,13 @@ def _still_ours(session: Session, claim: ClaimedBatch) -> bool:
 
 
 def _finish_failed(session: Session, claim: ClaimedBatch, reason: str) -> BatchStatus | None:
+    """Deja la carga fallida, sin nada de lo que se llegó a escribir."""
     if not _still_ours(session, claim):
         return None
-    _fail(session.get(ImportBatch, claim.batch_id), reason)
+    batch = session.get(ImportBatch, claim.batch_id)
+    delete_lines(session, batch)
+    delete_issues(session, batch)
+    _fail(batch, reason)
     session.commit()
     return BatchStatus.FAILED
 

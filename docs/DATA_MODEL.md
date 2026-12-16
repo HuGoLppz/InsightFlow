@@ -224,16 +224,18 @@ Funciones de `queue.py`. Todas hacen commit.
 
 1. **`enqueue_import`** (permiso de importar): rechaza el archivo si supera 50 MB, comprueba si ya está importado (igual que `save_import`, con el mismo bloqueo), crea la carga en `queued` y copia el archivo original. No lo lee: es inmediato.
 2. **`claim_next_batch`** (trabajador): toma la carga en `queued` más antigua y la pasa a `processing`, sumando un intento. Usa `SELECT … FOR UPDATE SKIP LOCKED`: varios trabajadores a la vez nunca toman la misma carga, y ninguno espera a otro. También retoma las cargas que llevan más de 15 minutos en `processing`, porque su trabajador se cayó; si ya se intentaron 2 veces, quedan `failed` (D23).
-3. **`process_batch`** (trabajador): importa el archivo guardado con la copia del perfil.
-   - Si todo va bien, guarda líneas, incidencias y resumen, y la carga queda `pending_review`.
-   - Si el archivo no se puede leer, no tiene ninguna fila válida o tiene demasiadas, queda `failed` con el motivo. Sin filas válidas se guardan igualmente las incidencias, que explican por qué.
-   - Antes de guardar, comprueba que la carga sigue siendo suya (mismo estado y mismo número de intento). Si otro trabajador la retomó mientras tanto, no guarda nada.
+3. **`process_batch`** (trabajador): importa el archivo guardado con la copia del perfil, **por bloques** (tarea E3).
+   - Lee el archivo fila a fila y escribe cada bloque de 10.000 líneas, con sus incidencias, en una transacción corta. Mientras dura, la carga está `processing` y sus líneas no cuentan, así que el resultado sigue siendo todo o nada.
+   - Al empezar borra lo que hubiera dejado un intento anterior de la misma carga.
+   - Si todo va bien, guarda el resumen y la carga queda `pending_review`.
+   - Si el archivo no se puede leer, tiene demasiadas filas o falla algo inesperado, borra lo escrito y la carga queda `failed` con el motivo. Sin filas válidas también queda `failed`, pero conserva las incidencias, que explican por qué.
+   - Antes de cada bloque, y antes de terminar, comprueba con la carga bloqueada que sigue siendo suya (mismo estado y mismo número de intento). Si otro trabajador la retomó, deja de escribir; el otro borra lo escrito al empezar.
 4. **`confirm_batch`** (permiso de importar): `pending_review` → `confirmed`. Desde ese momento cuenta en los análisis. Confirmar dos veces no hace nada; cualquier otro estado da `BatchNotReady` (409 en la API).
 5. **`discard_batch`** (permiso de importar): desde `queued`, `pending_review` o `failed` → `discarded`. Borra las líneas y, después del commit, el archivo original. Conserva el resumen, las incidencias y el motivo del fallo. Una carga confirmada no se descarta: se revierte.
 
 El trabajador es `python -m app.worker`: un bucle de `claim_next_batch` y `process_batch` (`app/worker.py`).
 
-**Qué cuenta en los análisis.** `counted_sales_lines` (`app/services/sales.py`) es la consulta de partida de todo indicador: solo devuelve líneas de cargas `confirmed` de la empresa del acceso. Las líneas de una carga `pending_review` existen en la base de datos, pero no cuentan.
+**Qué cuenta en los análisis.** Solo las cargas `confirmed` de la empresa del acceso. `counted_sales_lines` (`app/services/sales.py`) es la consulta de partida para recorrer líneas, y los indicadores aplican el mismo filtro a los totales precalculados (tarea E2). Las líneas de una carga `processing` o `pending_review` existen en la base de datos, pero no cuentan.
 
 ---
 

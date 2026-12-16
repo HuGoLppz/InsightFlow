@@ -342,3 +342,14 @@ Los perfiles se reciben como el propio `ImportProfile` del importador: la API lo
 - **Vistas materializadas:** se recalculan enteras y, mientras tanto, quedarían desfasadas.
 
 **Por qué solo cargas, no estados:** los totales no cambian al confirmar, revertir o descartar, porque los indicadores filtran por el estado de la carga igual que antes.
+
+### T15 · 2026-12-17 · Importar por bloques y escribir en transacciones cortas
+
+**Decisión:**
+- El importador recorre el archivo fila a fila y entrega bloques de 10.000 líneas.
+- Excel se lee con openpyxl en modo de solo lectura, imitando a `pandas.read_excel` en lugar de usarlo.
+- La cola escribe cada bloque en su propia transacción. Lo que antes garantizaba una sola transacción (todo o nada) lo garantiza ahora el estado de la carga: no cuenta hasta `pending_review` y confirmar, y si algo falla se borra lo escrito.
+
+**Motivo:** `pandas.read_excel` no puede leer por partes, así que obligaba a tener el archivo entero en memoria. Una transacción de un minuto con cientos de miles de filas carga la base de datos y retrasa la limpieza de filas muertas.
+
+**Lo que no cambia:** `save_import`, la importación directa para scripts y tests, sigue en una sola transacción con todo en memoria. No la usa la API.

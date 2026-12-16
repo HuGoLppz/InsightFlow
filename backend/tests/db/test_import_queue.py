@@ -29,6 +29,8 @@ from app.services.imports.profiles import load_builtin_profile
 from app.services.imports.queue import (MAX_ATTEMPTS, BatchNotReady, claim_next_batch,
                                         confirm_batch, discard_batch, enqueue_import,
                                         process_batch)
+from app.services.imports import pipeline, queue
+from app.services.imports.pipeline import transform_row
 from app.services.sales import counted_sales_lines
 from app.worker import work_once
 
@@ -271,6 +273,96 @@ def test_a_worker_that_lost_its_claim_does_not_overwrite_the_batch(db, owner, en
     stored = db.get(ImportBatch, batch.id)
     assert (stored.status, stored.attempts) == (BatchStatus.PROCESSING, 2)
     assert lines_of(db, stored) == 0
+
+
+# --- Escritura por bloques (etapa E, tarea E3) ----------------------------------
+
+def issues_of(db, batch) -> list[tuple]:
+    return list(db.execute(
+        select(ImportIssue.level, ImportIssue.code, ImportIssue.source_row_number)
+        .where(ImportIssue.import_batch_id == batch.id).order_by(ImportIssue.id)).all())
+
+
+def test_writing_in_small_chunks_gives_the_same_batch(db, owner, enqueue, storage):
+    whole = enqueue(owner)
+    process_batch(db, claim_next_batch(db), storage_dir=storage)
+    chunked = enqueue(owner, allow_duplicate_file=True)
+
+    assert process_batch(db, claim_next_batch(db), storage_dir=storage,
+                         chunk_rows=2) is BatchStatus.PENDING_REVIEW
+
+    db.expire_all()
+    whole, chunked = db.get(ImportBatch, whole.id), db.get(ImportBatch, chunked.id)
+    assert lines_of(db, chunked) == lines_of(db, whole) == TPV_VALID_LINES
+    assert issues_of(db, chunked) == issues_of(db, whole)
+    assert chunked.summary == whole.summary
+
+
+def test_a_retry_first_removes_what_the_interrupted_attempt_wrote(db, owner, enqueue, storage,
+                                                                  make_line):
+    batch = enqueue(owner)
+    claim = claim_next_batch(db)
+    # Lo que dejó un intento anterior que se cortó a mitad, en las mismas filas.
+    make_line(db.get(ImportBatch, batch.id), row=3)
+    make_line(db.get(ImportBatch, batch.id), row=4)
+    db.commit()
+
+    assert process_batch(db, claim, storage_dir=storage, chunk_rows=2) is BatchStatus.PENDING_REVIEW
+    assert lines_of(db, batch) == TPV_VALID_LINES
+
+
+def test_a_worker_that_loses_its_batch_midway_stops_writing(db, owner, enqueue, storage,
+                                                           monkeypatch):
+    batch = enqueue(owner)
+    claim = claim_next_batch(db)
+    original = queue._BatchWriter.lines
+    chunks = []
+
+    def write_then_lose_the_batch(writer, lines):
+        original(writer, lines)
+        chunks.append(len(lines))
+        if len(chunks) == 1:        # Otro trabajador retoma la carga tras el primer bloque.
+            make_stale(db, batch.id, attempts=1)
+            claim_next_batch(db)
+
+    monkeypatch.setattr(queue._BatchWriter, "lines", write_then_lose_the_batch)
+
+    assert process_batch(db, claim, storage_dir=storage, chunk_rows=2) is None
+    assert len(chunks) == 1
+    db.expire_all()
+    assert db.get(ImportBatch, batch.id).attempts == 2
+
+
+def test_an_error_midway_leaves_no_lines_or_issues(db, owner, enqueue, storage, monkeypatch):
+    batch = enqueue(owner)
+    calls = []
+
+    def fail_on_the_sixth_row(values, row, ctx):
+        calls.append(row)
+        if len(calls) == 6:
+            raise RuntimeError("fallo de prueba")
+        return transform_row(values, row, ctx)
+
+    monkeypatch.setattr(pipeline, "transform_row", fail_on_the_sixth_row)
+
+    assert process_batch(db, claim_next_batch(db), storage_dir=storage,
+                         chunk_rows=2) is BatchStatus.FAILED
+    db.expire_all()
+    stored = db.get(ImportBatch, batch.id)
+    assert "inesperado" in stored.failure_reason
+    assert lines_of(db, stored) == 0
+    assert issues_of(db, stored) == []
+
+
+def test_over_the_row_limit_nothing_is_kept(db, owner, enqueue, storage):
+    batch = enqueue(owner)
+    process_batch(db, claim_next_batch(db), storage_dir=storage, max_rows=10, chunk_rows=2)
+
+    db.expire_all()
+    stored = db.get(ImportBatch, batch.id)
+    assert stored.failure_reason.startswith(f"el archivo tiene {TPV_ROWS} filas")
+    assert lines_of(db, stored) == 0
+    assert issues_of(db, stored) == []
 
 
 # --- Confirmar ---------------------------------------------------------------

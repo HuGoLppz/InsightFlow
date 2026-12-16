@@ -179,7 +179,7 @@ def test_a_failure_after_storing_the_file_removes_it_and_undoes_the_batch(access
 
     def failing_insert(*args, **kwargs):
         raise RuntimeError("fallo simulado al insertar las líneas")
-    monkeypatch.setattr(persistence, "_insert_lines", failing_insert)
+    monkeypatch.setattr(persistence, "insert_lines", failing_insert)
     company = make_company()
 
     with pytest.raises(RuntimeError, match="simulado"):

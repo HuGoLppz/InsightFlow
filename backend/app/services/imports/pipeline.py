@@ -4,23 +4,28 @@
                  -> por cada fila: interpretar, validar, clasificar y calcular el importe
                  -> marcar posibles duplicados -> resumen de la carga
 
-No guarda nada: la persistencia llega en la Etapa 2. Reglas en
-docs/IMPORT_FORMAT.md §2 y §3.
+No guarda nada. Reglas en docs/IMPORT_FORMAT.md §2 y §3.
+
+Por bloques (etapa E, tarea E3): stream_import recorre el archivo fila a fila
+(source.py) y entrega las líneas y las incidencias a un destino en bloques de
+`chunk_rows`, así que la memoria no crece con el número de líneas. Solo crecen
+con el archivo estructuras pequeñas: una huella de 16 bytes por fila para los
+posibles duplicados, los identificadores de línea y las ventas por cliente y
+producto. run_import junta los bloques en listas, para scripts y tests.
 """
 
 from __future__ import annotations
 
 import hashlib
 import re
-from collections import Counter, defaultdict
-from collections.abc import Callable
+from collections import Counter
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
+from typing import Protocol
 from zoneinfo import ZoneInfo
-
-import pandas as pd
 
 from app.services.imports.canonical import CanonicalLine, LineStatus, LineType
 from app.services.imports.classification import find_rule
@@ -38,13 +43,31 @@ from app.services.imports.parsing import (
     to_utc,
 )
 from app.services.imports.profile import ImportProfile
+from app.services.imports.source import CHUNK_ROWS, SourceFormatError, open_source
 
 _ISO_4217 = re.compile(r"[A-Z]{3}")
 _FOUR_DECIMALS = Decimal("0.0001")   # D7
 
 
-class SourceFormatError(Exception):
-    """El archivo no se puede procesar: formato, codificación, hoja o columnas."""
+__all__ = ["CHUNK_ROWS", "ImportResult", "ImportSink", "ImportSummary", "SourceFormatError",
+           "TooManyRows", "file_sha256", "run_import", "stream_import", "transform_row"]
+
+
+class TooManyRows(Exception):
+    """El archivo tiene más filas de las permitidas (D16)."""
+
+    def __init__(self, rows: int, max_rows: int) -> None:
+        self.rows = rows
+        super().__init__(f"el archivo tiene {rows:,} filas; "
+                         f"el máximo es {max_rows:,}".replace(",", "."))
+
+
+class ImportSink(Protocol):
+    """Destino de los bloques de una importación."""
+
+    def lines(self, lines: list[CanonicalLine]) -> None: ...
+
+    def issues(self, issues: list[Issue]) -> None: ...
 
 
 @dataclass
@@ -114,39 +137,12 @@ def file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def read_source(path: Path, profile: ImportProfile, sheet_name: str | None = None) -> pd.DataFrame:
-    """Lee el archivo sin convertir tipos: los convierte el pipeline, fila a fila.
-
-    CSV: todo como texto. Excel: los valores nativos de cada celda (número,
-    texto, fecha), para no perder información antes de validar.
-    """
-    suffix = path.suffix.lower()
-    if suffix == ".csv":
-        # utf-8-sig acepta también la marca BOM que añaden Excel y otros programas.
-        encoding = "utf-8-sig" if profile.encoding.lower().replace("_", "-") in ("utf-8", "utf8") else profile.encoding
-        try:
-            return pd.read_csv(path, sep=profile.csv_delimiter, dtype=str, keep_default_na=False,
-                               encoding=encoding, skiprows=profile.skip_rows)
-        except UnicodeDecodeError:
-            raise SourceFormatError(
-                f"el archivo no está en la codificación «{profile.encoding}» que indica el perfil. "
-                "Los archivos exportados por programas de Windows en español suelen estar en «cp1252»"
-            ) from None
-    if suffix == ".xlsx":
-        sheet = sheet_name if sheet_name is not None else (profile.sheet_name or 0)
-        try:
-            return pd.read_excel(path, sheet_name=sheet, dtype=object, skiprows=profile.skip_rows)
-        except ValueError as exc:
-            raise SourceFormatError(f"no se puede leer la hoja «{sheet}»: {exc}") from None
-    raise SourceFormatError(f"formato no admitido: «{suffix}». Se admiten .csv y .xlsx")
-
-
-def _check_columns(frame: pd.DataFrame, profile: ImportProfile) -> None:
-    missing = [col for col in profile.columns.values() if col not in frame.columns]
+def _check_columns(columns: list, profile: ImportProfile) -> None:
+    missing = [col for col in profile.columns.values() if col not in columns]
     if missing:
-        found = ", ".join(map(str, frame.columns))
+        found = ", ".join(map(str, columns))
         hint = ""
-        if len(frame.columns) == 1:
+        if len(columns) == 1:
             hint = " Solo se ha encontrado una columna: revisa el separador (csv_delimiter) del perfil."
         raise SourceFormatError(f"faltan columnas en el archivo: {', '.join(missing)}. "
                                 f"Columnas encontradas: {found}.{hint}")
@@ -373,142 +369,235 @@ def _row_key(raw: tuple) -> tuple:
     return tuple(None if is_missing(v) else v for v in raw)
 
 
-def _line_id_groups(frame: pd.DataFrame, profile: ImportProfile, first_row: int) -> tuple[dict, dict]:
+def _digest(key: tuple) -> bytes:
+    """Huella de 16 bytes de una fila: compara filas sin guardarlas en memoria.
+
+    Unifica los valores que Python da por iguales aunque se escriban distinto
+    (True y 1, 2.0 y 2), como hacía la comparación de tuplas.
+    """
+    def plain(value):
+        if isinstance(value, bool):
+            return int(value)
+        if isinstance(value, float) and value.is_integer():
+            return int(value)
+        return value
+    return hashlib.blake2b(repr(tuple(plain(v) for v in key)).encode(), digest_size=16).digest()
+
+
+def _line_id_groups(rows: Iterable[tuple], position: int, first_row: int) -> tuple[dict, dict]:
     """Analiza los identificadores de línea repetidos antes de procesar las filas (D13).
 
-    Devuelve:
+    Es una primera pasada por el archivo: un ID repetido con datos distintos marca
+    como error también las filas anteriores. Devuelve:
     - copies: fila -> fila original, para copias exactas que se descartan.
     - conflicts: fila -> mensaje de error, para IDs repetidos con datos distintos.
     """
-    if "external_line_id" not in profile.columns:
-        return {}, {}
-    position = frame.columns.get_loc(profile.columns["external_line_id"])
-    groups: dict[str, list[tuple[int, tuple]]] = defaultdict(list)
-    for offset, raw in enumerate(frame.itertuples(index=False, name=None)):
+    first: dict[str, tuple[int, bytes]] = {}
+    repeated: dict[str, list[tuple[int, bytes]]] = {}
+    for offset, raw in enumerate(rows):
         try:
             line_id = parse_identifier(raw[position])
         except ParseError:
             continue   # El error se informará al procesar la fila.
-        if line_id is not None:
-            groups[line_id].append((first_row + offset, _row_key(raw)))
+        if line_id is None:
+            continue
+        entry = (first_row + offset, _digest(_row_key(raw)))
+        if line_id in repeated:
+            repeated[line_id].append(entry)
+        elif line_id in first:
+            repeated[line_id] = [first.pop(line_id), entry]
+        else:
+            first[line_id] = entry
 
     copies: dict[int, int] = {}
     conflicts: dict[int, str] = {}
-    for line_id, members in groups.items():
-        if len(members) < 2:
-            continue
-        rows = [row for row, _ in members]
-        if len({key for _, key in members}) == 1:
-            copies.update({row: rows[0] for row in rows[1:]})
+    for line_id, members in repeated.items():
+        rows_of_id = [row for row, _ in members]
+        if len({digest for _, digest in members}) == 1:
+            copies.update({row: rows_of_id[0] for row in rows_of_id[1:]})
         else:
-            listed = ", ".join(map(str, rows))
+            listed = ", ".join(map(str, rows_of_id))
             message = f"el identificador de línea «{line_id}» aparece en las filas {listed} con datos distintos"
-            conflicts.update({row: message for row in rows})
+            conflicts.update({row: message for row in rows_of_id})
     return copies, conflicts
 
 
-def run_import(path: Path | str, profile: ImportProfile, sheet_name: str | None = None) -> ImportResult:
+class _Collect:
+    def __init__(self) -> None:
+        self.all_lines: list[CanonicalLine] = []
+        self.all_issues: list[Issue] = []
+
+    def lines(self, lines: list[CanonicalLine]) -> None:
+        self.all_lines.extend(lines)
+
+    def issues(self, issues: list[Issue]) -> None:
+        self.all_issues.extend(issues)
+
+
+def run_import(path: Path | str, profile: ImportProfile, sheet_name: str | None = None,
+               *, chunk_rows: int = CHUNK_ROWS) -> ImportResult:
+    """Importa el archivo entero y devuelve todas sus líneas e incidencias en memoria."""
+    sink = _Collect()
+    summary = stream_import(path, profile, sink, sheet_name=sheet_name, chunk_rows=chunk_rows)
+    return ImportResult(lines=sink.all_lines, issues=sink.all_issues, summary=summary)
+
+
+def stream_import(path: Path | str, profile: ImportProfile, sink: ImportSink, *,
+                  sheet_name: str | None = None, chunk_rows: int = CHUNK_ROWS,
+                  max_rows: int | None = None) -> ImportSummary:
+    """Importa el archivo por bloques: entrega líneas e incidencias a `sink`.
+
+    Las incidencias llegan en el orden del archivo, y las notas sobre toda la carga
+    al final. Si el archivo supera `max_rows` filas, se para (sin procesar el resto,
+    solo contándolas) y lanza TooManyRows: lo ya entregado se debe deshacer.
+    """
     path = Path(path)
-    frame = read_source(path, profile, sheet_name)
-    _check_columns(frame, profile)
-
-    ctx = _Context.for_profile(profile)
-    fields = list(profile.columns)
-    positions = [frame.columns.get_loc(profile.columns[f]) for f in fields]
-    key_positions = ([frame.columns.get_loc(profile.columns[f]) for f in profile.duplicate_key]
-                     if profile.duplicate_key else None)
     first_row = profile.skip_rows + 2    # Número de fila en el archivo: filas omitidas + cabecera.
-    copies, conflicts = _line_id_groups(frame, profile, first_row)
+    copies: dict[int, int] = {}
+    conflicts: dict[int, str] = {}
+    if "external_line_id" in profile.columns:
+        with open_source(path, profile, sheet_name, chunk_rows) as source:
+            _check_columns(source.columns, profile)
+            copies, conflicts = _line_id_groups(
+                source.rows, source.columns.index(profile.columns["external_line_id"]), first_row)
 
-    summary = ImportSummary(file_name=path.name, file_sha256=file_sha256(path))
-    lines: list[CanonicalLine] = []
-    issues: list[Issue] = []
-    first_seen: dict[tuple, int] = {}
-    uppercased: set[str] = set()
+    with open_source(path, profile, sheet_name, chunk_rows) as source:
+        _check_columns(source.columns, profile)
+        run = _Run(profile, source.columns, sink, chunk_rows, copies, conflicts,
+                   ImportSummary(file_name=path.name, file_sha256=file_sha256(path)))
+        rows = enumerate(source.rows)
+        for offset, raw in rows:
+            if max_rows is not None and offset >= max_rows:
+                raise TooManyRows(offset + 1 + sum(1 for _ in rows), max_rows)
+            run.row(first_row + offset, raw)
+    return run.finish()
 
-    for offset, raw in enumerate(frame.itertuples(index=False, name=None)):
-        row = first_row + offset
+
+class _Run:
+    """El estado de una importación mientras se recorre el archivo."""
+
+    def __init__(self, profile: ImportProfile, columns: list, sink: ImportSink, chunk_rows: int,
+                 copies: dict[int, int], conflicts: dict[int, str], summary: ImportSummary) -> None:
+        self.profile = profile
+        self.ctx = _Context.for_profile(profile)
+        self.fields = list(profile.columns)
+        self.positions = [columns.index(profile.columns[f]) for f in self.fields]
+        self.key_positions = ([columns.index(profile.columns[f]) for f in profile.duplicate_key]
+                              if profile.duplicate_key else None)
+        self.sink = sink
+        self.chunk_rows = chunk_rows
+        self.copies = copies
+        self.conflicts = conflicts
+        self.summary = summary
+        self.lines: list[CanonicalLine] = []
+        self.issues: list[Issue] = []
+        self.first_seen: dict[bytes, int] = {}
+        self.uppercased: set[str] = set()
+        self.line_types: Counter = Counter()
+        self.amounts: dict[LineType, Decimal] = {}
+        self.currencies: set[str] = set()
+        self.rows_with_warnings = 0
+        # D3: primera venta por (cliente, producto) y las cancelaciones con cliente.
+        self.first_sale: dict[tuple[str, str | None], datetime] = {}
+        self.cancellations: list[tuple[str, str | None, datetime]] = []
+
+    def row(self, row: int, raw: tuple) -> None:
+        summary = self.summary
         summary.rows_read += 1
-
         key = _row_key(raw)
         if all(v is None for v in key):
             summary.rows_empty += 1
-            continue
-        if row in copies:
+            return
+        if row in self.copies:
             summary.rows_duplicate_line_id += 1
-            issues.append(Issue(Level.INFO, "duplicate_line_id",
-                                f"descartada: copia exacta de la fila {copies[row]}, "
-                                "con el mismo identificador de línea", row, "external_line_id"))
-            continue
-        if row in conflicts:
+            self._issue(Issue(Level.INFO, "duplicate_line_id",
+                              f"descartada: copia exacta de la fila {self.copies[row]}, "
+                              "con el mismo identificador de línea", row, "external_line_id"))
+            return
+        if row in self.conflicts:
             summary.rows_with_errors += 1
-            issues.append(Issue(Level.ERROR, "conflicting_line_id", conflicts[row], row, "external_line_id"))
-            continue
+            self._issue(Issue(Level.ERROR, "conflicting_line_id", self.conflicts[row], row,
+                              "external_line_id"))
+            return
 
-        values = {name: raw[pos] for name, pos in zip(fields, positions)}
-        outcome = transform_row(values, row, ctx)
-        issues.extend(outcome.issues)
+        values = {name: raw[pos] for name, pos in zip(self.fields, self.positions)}
+        outcome = transform_row(values, row, self.ctx)
+        for issue in outcome.issues:
+            self._issue(issue)
         if outcome.line is None:
             summary.rows_with_errors += 1
-            continue
+            return
 
+        warned = any(issue.level == Level.WARNING for issue in outcome.issues)
         # Posibles duplicados (D4): si la línea tiene ID propio, ya se comprobó arriba.
         if outcome.line.external_line_id is None:
-            duplicate_key = tuple(key[p] for p in key_positions) if key_positions else key
-            duplicate_of = first_seen.setdefault(duplicate_key, row)
+            duplicate_key = (tuple(key[p] for p in self.key_positions) if self.key_positions
+                             else key)
+            duplicate_of = self.first_seen.setdefault(_digest(duplicate_key), row)
             if duplicate_of != row:
                 summary.possible_duplicates += 1
-                issues.append(Issue(Level.WARNING, "possible_duplicate",
-                                    f"posible duplicado: coincide con la fila {duplicate_of}", row))
+                warned = True
+                self._issue(Issue(Level.WARNING, "possible_duplicate",
+                                  f"posible duplicado: coincide con la fila {duplicate_of}", row))
+        if warned:
+            self.rows_with_warnings += 1
         if outcome.uppercased_from:
-            uppercased.add(outcome.uppercased_from)
+            self.uppercased.add(outcome.uppercased_from)
         if outcome.sign_forced:
             summary.lines_with_forced_sign += 1
-        lines.append(outcome.line)
+        self._line(outcome.line)
 
-    summary.rows_discarded = summary.rows_empty + summary.rows_duplicate_line_id
-    _fill_summary(summary, lines, issues, uppercased)
-    issues.extend(_summary_notes(summary, profile))
-    return ImportResult(lines=lines, issues=issues, summary=summary)
+    def _line(self, line: CanonicalLine) -> None:
+        summary = self.summary
+        summary.rows_imported += 1
+        if line.customer_ref is None:
+            summary.lines_without_customer += 1
+        self.line_types[line.line_type] += 1
+        self.amounts[line.line_type] = self.amounts.get(line.line_type, Decimal(0)) + line.amount
+        self.currencies.add(line.currency)
+        if summary.first_transaction is None or line.transaction_date < summary.first_transaction:
+            summary.first_transaction = line.transaction_date
+        if summary.last_transaction is None or line.transaction_date > summary.last_transaction:
+            summary.last_transaction = line.transaction_date
+        if line.customer_ref is not None:
+            if line.line_type == LineType.SALE:
+                key = (line.customer_ref, line.product_ref)
+                if key not in self.first_sale or line.transaction_date < self.first_sale[key]:
+                    self.first_sale[key] = line.transaction_date
+            elif line.line_type == LineType.CANCELLATION:
+                self.cancellations.append(
+                    (line.customer_ref, line.product_ref, line.transaction_date))
+        self.lines.append(line)
+        if len(self.lines) >= self.chunk_rows:
+            self._flush()
 
+    def _issue(self, issue: Issue) -> None:
+        self.issues.append(issue)
+        if len(self.issues) >= self.chunk_rows:
+            self._flush()
 
-def _fill_summary(summary: ImportSummary, lines: list[CanonicalLine],
-                  issues: list[Issue], uppercased: set[str]) -> None:
-    summary.rows_imported = len(lines)
-    summary.rows_with_warnings = len({i.row for i in issues if i.level == Level.WARNING})
-    summary.product_refs_uppercased = len(uppercased)
-    summary.lines_without_customer = sum(1 for line in lines if line.customer_ref is None)
+    def _flush(self) -> None:
+        if self.lines:
+            self.sink.lines(self.lines)
+            self.lines = []
+        if self.issues:
+            self.sink.issues(self.issues)
+            self.issues = []
 
-    counts = Counter(line.line_type for line in lines)
-    summary.line_type_counts = {t: counts[t] for t in LineType if counts[t]}
-    totals: dict[LineType, Decimal] = {}
-    for line in lines:
-        totals[line.line_type] = totals.get(line.line_type, Decimal(0)) + line.amount
-    summary.amount_by_line_type = {t: totals[t] for t in LineType if t in totals}
-
-    summary.currencies = sorted({line.currency for line in lines})
-    if lines:
-        summary.first_transaction = min(line.transaction_date for line in lines)
-        summary.last_transaction = max(line.transaction_date for line in lines)
-    summary.cancellations_without_prior_sale = _count_cancellations_without_prior_sale(lines)
-
-
-def _count_cancellations_without_prior_sale(lines: list[CanonicalLine]) -> int:
-    """Cancelaciones con cliente sin una venta anterior del mismo cliente y producto (D3)."""
-    first_sale: dict[tuple[str, str | None], datetime] = {}
-    for line in lines:
-        if line.line_type == LineType.SALE and line.customer_ref is not None:
-            key = (line.customer_ref, line.product_ref)
-            if key not in first_sale or line.transaction_date < first_sale[key]:
-                first_sale[key] = line.transaction_date
-
-    unmatched = 0
-    for line in lines:
-        if line.line_type == LineType.CANCELLATION and line.customer_ref is not None:
-            sale_date = first_sale.get((line.customer_ref, line.product_ref))
-            if sale_date is None or sale_date > line.transaction_date:
-                unmatched += 1
-    return unmatched
+    def finish(self) -> ImportSummary:
+        summary = self.summary
+        summary.rows_discarded = summary.rows_empty + summary.rows_duplicate_line_id
+        summary.rows_with_warnings = self.rows_with_warnings
+        summary.product_refs_uppercased = len(self.uppercased)
+        summary.line_type_counts = {t: self.line_types[t] for t in LineType if self.line_types[t]}
+        summary.amount_by_line_type = {t: self.amounts[t] for t in LineType if t in self.amounts}
+        summary.currencies = sorted(self.currencies)
+        summary.cancellations_without_prior_sale = sum(
+            1 for customer, product, when in self.cancellations
+            if (sale := self.first_sale.get((customer, product))) is None or sale > when)
+        self.issues.extend(_summary_notes(summary, self.profile))
+        self._flush()
+        return summary
 
 
 def _summary_notes(summary: ImportSummary, profile: ImportProfile) -> list[Issue]:

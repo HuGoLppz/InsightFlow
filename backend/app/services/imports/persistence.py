@@ -238,12 +238,15 @@ def stored_original(storage_dir: Path, batch: ImportBatch) -> Path:
 def write_result(session: Session, batch: ImportBatch, result: ImportResult,
                  *, with_lines: bool = True) -> None:
     """Guarda el resumen, las incidencias y, si se pide, las líneas de la carga."""
-    # El nombre que dio el usuario, no el de la copia guardada que lee el trabajador.
-    batch.summary = summary_to_json(dataclasses.replace(result.summary,
-                                                        file_name=batch.source_filename))
+    write_summary(batch, result.summary)
     if with_lines:
-        _insert_lines(session, batch, result.lines)
-    _insert_issues(session, batch, result.issues)
+        insert_lines(session, batch.company_id, batch.id, result.lines)
+    insert_issues(session, batch.company_id, batch.id, result.issues)
+
+
+def write_summary(batch: ImportBatch, summary: ImportSummary) -> None:
+    # El nombre que dio el usuario, no el de la copia guardada que lee el trabajador.
+    batch.summary = summary_to_json(dataclasses.replace(summary, file_name=batch.source_filename))
 
 
 def locked_batch(session: Session, access: CompanyAccess, batch_id: uuid.UUID) -> ImportBatch:
@@ -267,6 +270,13 @@ def delete_lines(session: Session, batch: ImportBatch) -> int:
     return session.execute(
         delete(SalesLine)
         .where(SalesLine.import_batch_id == batch.id, SalesLine.company_id == batch.company_id)
+    ).rowcount
+
+
+def delete_issues(session: Session, batch: ImportBatch) -> int:
+    return session.execute(
+        delete(ImportIssue)
+        .where(ImportIssue.import_batch_id == batch.id, ImportIssue.company_id == batch.company_id)
     ).rowcount
 
 
@@ -314,18 +324,20 @@ def _active_batch_with_file(session: Session, company_id: uuid.UUID,
         .limit(1)).first()
 
 
-def _insert_lines(session: Session, batch: ImportBatch, lines: list[CanonicalLine]) -> None:
+def insert_lines(session: Session, company_id: uuid.UUID, batch_id: uuid.UUID,
+                 lines: list[CanonicalLine]) -> None:
     columns = ["company_id", "import_batch_id", *_CANONICAL_FIELDS]
     _copy_rows(session, SalesLine.__tablename__, columns, (
-        (batch.company_id, batch.id, *(getattr(line, name) for name in _CANONICAL_FIELDS))
+        (company_id, batch_id, *(getattr(line, name) for name in _CANONICAL_FIELDS))
         for line in lines))
 
 
-def _insert_issues(session: Session, batch: ImportBatch, issues: list[Issue]) -> None:
+def insert_issues(session: Session, company_id: uuid.UUID, batch_id: uuid.UUID,
+                  issues: list[Issue]) -> None:
     columns = ["company_id", "import_batch_id", "level", "code", "message",
                "source_row_number", "field"]
     _copy_rows(session, ImportIssue.__tablename__, columns, (
-        (batch.company_id, batch.id, issue.level, issue.code, issue.message, issue.row, issue.field)
+        (company_id, batch_id, issue.level, issue.code, issue.message, issue.row, issue.field)
         for issue in issues))
 
 
