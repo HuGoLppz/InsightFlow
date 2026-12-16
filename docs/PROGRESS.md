@@ -22,8 +22,8 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 0. Comprender los datos y cerrar el contrato | Terminada |
 | 1. Prototipo de importación en Python | Terminada: hito de §17 cumplido |
 | 2. Persistencia y multiempresa | Terminada |
-| 3. API de importación y consulta | En curso: tareas 3.1 a 3.6 de 7 terminadas |
-| 4. Dashboard con React | Pendiente |
+| 3. API de importación y consulta | Terminada |
+| 4. Dashboard con React | Siguiente: pendiente de planificar |
 | 5. RFM y Machine Learning | Pendiente |
 | 6. Endurecimiento y demostración | Pendiente |
 
@@ -31,15 +31,16 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 411, en unos 17 s (212 de ellos contra PostgreSQL) |
-| Tests de aceptación (`pytest -m dataset`) | 12, en unos 70 s |
+| Tests de la suite habitual (`pytest`) | 440, en unos 21 s (241 de ellos contra PostgreSQL) |
+| Tests de aceptación (`pytest -m dataset`) | 14, en unos 3 min |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
 | Decisiones registradas | D1–D24 de negocio y T1–T12 técnicas |
-| Tablas en la base de datos | 7, con 3 migraciones (la última, `18145a0c3b9f`) |
+| Tablas en la base de datos | 7, con 5 migraciones (la última, `9b85c6e0aafc`) |
+| Endpoints de la API | 19, todos comprobados en `tests/api/test_isolation.py` |
 
-**Rama de trabajo:** `importador-multiorigen` (sin push).
+**Rama de trabajo:** `master` (sin push). El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3).
 
 **Plan de la Etapa 3** (el de la Etapa 2 está en las entradas 6 a 12 del historial)
 
@@ -51,11 +52,50 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 3.4 | Cola y trabajador (T9): estados de la carga, proceso `worker` y revisión antes de confirmar (D20) en el servicio | Varios trabajadores no toman la misma carga; una carga pendiente no cuenta | Terminada |
 | 3.5 | Endpoints de importación: subir, estado, revisar, confirmar o descartar, historial, incidencias paginadas y revertir | Online Retail se importa por la API sin bloquear la petición | Terminada |
 | 3.6 | Indicadores de §7.1: ventas netas (D1), pedidos, unidades, importe medio y evolución. Las definiciones se acordarán antes | Coinciden con cálculos a mano y con Online Retail | Terminada |
-| 3.7 | Aislamiento en la API: cada endpoint con identificadores de otra empresa | Ningún endpoint devuelve ni modifica datos ajenos | Siguiente |
+| 3.7 | Aislamiento en la API: cada endpoint con identificadores de otra empresa | Ningún endpoint devuelve ni modifica datos ajenos | Terminada |
+
+**Pendientes conocidos** (anotados en las entradas que se indican):
+- Los errores de validación (422) que genera Pydantic están en inglés y llevan el prefijo «Value error, » (entradas 15 y 16). Se resolverán con la interfaz.
+- Borrar perfiles: un perfil ya usado no se puede borrar; habrá que decidir si se archivan (entrada 16).
+- El límite de tamaño de las subidas tiene que ponerlo también el servidor web al desplegar (entrada 18, T12).
+- Archivos distintos que se solapan en el tiempo, sin identificador de línea (`IMPORT_FORMAT.md` §2.6).
 
 ---
 
 ## Historial
+
+### 20 · 16/12/2026 · Etapa 3, tarea 3.7: aislamiento en toda la API. Etapa 3 terminada
+
+**Commit:** pendiente. La tarea 3.6 quedó en el commit `29838ca`.
+
+**Objetivo.** Comprobar de forma sistemática que ningún endpoint devuelve ni modifica datos de otra empresa (`InsightFlow.md` §5, D14), y que un endpoint nuevo no pueda saltarse esa comprobación sin que se note.
+
+**Qué se hizo.** `tests/api/test_isolation.py`, sin cambios en el código de la aplicación:
+- **Inventario:** compara las rutas del esquema OpenAPI con las que el test sabe comprobar. Una ruta nueva sin clasificar hace fallar la suite con un mensaje que dice qué falta.
+  - Se usa el OpenAPI y no `app.routes` porque la versión de FastAPI instalada (0.168) ya no expone ahí las rutas de los routers incluidos.
+- **Usuario ajeno:** las 15 rutas de una empresa, llamadas con los identificadores reales de una empresa B de la que el usuario no es miembro, responden 404 «Empresa no encontrada». Tras cada una se comprueba que B sigue igual: nombre, zona, perfiles, cargas y estados, líneas y archivos.
+- **Miembro de las dos empresas, como propietario:** las 8 rutas que apuntan a un perfil o a una carga responden 404 si el perfil o la carga son de B y se piden a través de A. Ni A ni B cambian.
+- **Listados e indicadores de A:** no contienen ningún identificador, nombre ni importe de B.
+- Los cuerpos de las peticiones son válidos, para que ningún rechazo se deba a un error de validación en lugar de al aislamiento.
+
+**Verificación**
+- 29 tests nuevos. Pasaron a la primera, como se esperaba, porque el aislamiento ya estaba implementado tarea a tarea.
+- Para demostrar que el test vigila de verdad, se rompieron a propósito tres protecciones, una cada vez, y se restauraron con git:
+  1. acceso a la empresa sin comprobar la pertenencia: fallan 15 tests;
+  2. consulta de una carga sin filtrar por empresa: fallan 2;
+  3. un endpoint nuevo sin clasificar: falla el inventario.
+- Suite habitual: 440 tests.
+
+**Resultado de la Etapa 3** (`InsightFlow.md` §11: «API utilizable por el frontend»):
+- 19 endpoints, documentados en `/docs`;
+- empresas y su zona horaria;
+- perfiles a partir de plantillas;
+- importación en cola con revisión antes de confirmar, y un trabajador independiente;
+- historial, incidencias paginadas, confirmar, descartar y revertir;
+- indicadores del panel general con sus definiciones;
+- permisos por rol y aislamiento probado en todas las rutas.
+
+**Documentación:** `DATA_MODEL.md` (referencia a los tests de aislamiento de la API), README, y en este archivo el estado actual con una lista nueva de pendientes conocidos.
 
 ### 19 · 16/12/2026 · Etapa 3, tarea 3.6: indicadores del panel general
 

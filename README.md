@@ -11,7 +11,7 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 | 0. Comprender los datos y cerrar el contrato | Terminada |
 | 1. Prototipo de importación en Python | Terminada: dos orígenes muy distintos (Online Retail y un TPV ficticio) con el mismo motor |
 | 2. Persistencia y multiempresa | Terminada: cargas por empresa con incidencias, reversión, permisos por rol y pruebas de aislamiento |
-| 3. API de importación y consulta | En curso: empresas, perfiles, importación e indicadores del panel general (tareas 3.1–3.6 de 7) |
+| 3. API de importación y consulta | Terminada: empresas, perfiles, importación con revisión, indicadores y aislamiento probado en todos los endpoints |
 | 4–6. Dashboard, RFM y ML, demo | Pendientes |
 
 ## Documentación

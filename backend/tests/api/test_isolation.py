@@ -1,0 +1,219 @@
+"""Aislamiento entre empresas en toda la API (tarea 3.7, InsightFlow.md §5, D14).
+
+Recorre todos los endpoints a partir del esquema OpenAPI:
+
+1. Inventario: cada ruta de la API está clasificada aquí. Un endpoint nuevo hace
+   fallar el test hasta que se añade, y con él sus comprobaciones de aislamiento.
+2. Un usuario que no es miembro de la empresa B no puede leer ni cambiar nada de
+   B, aunque conozca sus identificadores: 404, como si no existiera.
+3. Un usuario miembro de A y de B no puede alcanzar un perfil o una carga de B a
+   través de las rutas de A.
+4. Los listados e indicadores de A no muestran nada de B.
+
+Después de cada petición rechazada se comprueba que B sigue exactamente igual.
+"""
+
+from dataclasses import dataclass
+from datetime import date, datetime, timezone
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+from sqlalchemy import func, select
+
+from app.models import (BatchStatus, Company, ImportBatch, ImportProfile, Role, SalesLine)
+from app.services.imports.profiles import load_builtin_profile
+
+pytestmark = pytest.mark.db
+
+TEMPLATE = load_builtin_profile("tpv_tienda").model_dump(mode="json")
+MARKER_AMOUNT = "777.7700"      # Importe que solo tiene la empresa B: no debe aparecer en A.
+PERIOD = {"date_from": "2026-03-01", "date_to": "2026-03-31"}
+EXAMPLE_CSV = (Path(__file__).resolve().parents[2] / "sample-data" / "examples"
+               / "tpv_tienda_cases.csv").read_bytes()
+
+
+@dataclass
+class World:
+    a: Company
+    b: Company
+    b_profile: ImportProfile
+    b_pending: ImportBatch       # Pendiente de revisar: se podría confirmar o descartar.
+    b_confirmed: ImportBatch     # Confirmada: se podría revertir.
+    storage: Path
+
+
+@pytest.fixture
+def world(db, dev_user, make_company, join, make_batch, make_line, storage) -> World:
+    a, b = make_company("Empresa A"), make_company("Empresa B")
+    join(dev_user, a, Role.OWNER)
+    profile = ImportProfile(company_id=b.id, name="Perfil de B", definition=TEMPLATE)
+    db.add(profile)
+    db.flush()
+
+    batches = {}
+    for status in (BatchStatus.PENDING_REVIEW, BatchStatus.CONFIRMED):
+        batch = make_batch(b, profile, content=status.value.encode())
+        batch.status = status
+        if status is BatchStatus.CONFIRMED:
+            batch.confirmed_at = datetime.now(timezone.utc)
+        make_line(batch, transaction_date=datetime(2026, 3, 10, 12, tzinfo=timezone.utc),
+                  amount=Decimal(MARKER_AMOUNT), document_id="B-1", quantity=Decimal(1))
+        original = storage / str(b.id) / str(batch.id) / "original.csv"
+        original.parent.mkdir(parents=True)
+        original.write_bytes(EXAMPLE_CSV)
+        batches[status] = batch
+    # Las peticiones comparten la sesión del test: un rechazo deshace lo no confirmado.
+    db.commit()
+    return World(a, b, profile, batches[BatchStatus.PENDING_REVIEW],
+                 batches[BatchStatus.CONFIRMED], storage)
+
+
+def state_of(db, world: World, company: Company) -> dict:
+    """Todo lo que una petición podría cambiar de una empresa."""
+    db.expire_all()
+    stored = db.get(Company, company.id)
+    return {
+        "company": (stored.name, stored.timezone),
+        "profiles": sorted((p.id, p.name, str(p.definition)) for p in db.scalars(
+            select(ImportProfile).where(ImportProfile.company_id == company.id))),
+        "batches": sorted((b.id, b.status) for b in db.scalars(
+            select(ImportBatch).where(ImportBatch.company_id == company.id))),
+        "lines": db.scalar(select(func.count()).where(SalesLine.company_id == company.id)),
+        "files": sorted(str(p.relative_to(world.storage))
+                        for p in (world.storage / str(company.id)).rglob("*") if p.is_file()),
+    }
+
+
+# --- Cómo llamar a cada ruta --------------------------------------------------
+# Cada petición se construye con identificadores concretos: la empresa de la ruta
+# y, si la ruta los usa, un perfil y una carga. Los cuerpos son válidos, para que
+# un rechazo no pueda deberse a un error de validación.
+
+def call(client, method, path, *, company, profile, batch):
+    url = path.format(company_id=company.id, profile_id=profile.id, batch_id=batch.id)
+    if (method, path) == ("POST", "/companies/{company_id}/imports"):
+        return client.post(url, data={"profile_id": str(profile.id)},
+                           files={"file": ("ventas.csv", EXAMPLE_CSV, "text/csv")})
+    if method == "PATCH":
+        return client.patch(url, json={"name": "Cambiada", "timezone": "Europe/London"})
+    if method in ("POST", "PUT") and path.endswith("/profiles") or method == "PUT":
+        return client.request(method, url, json=TEMPLATE | {"name": "Perfil nuevo"})
+    if path.endswith("/indicators/evolution"):
+        return client.get(url, params=PERIOD | {"granularity": "day"})
+    if path.endswith("/indicators"):
+        return client.get(url, params=PERIOD)
+    return client.request(method, url)
+
+
+# Rutas que no dependen de una empresa. /companies (GET) se prueba aparte.
+GLOBAL_ROUTES = {
+    ("GET", "/health"),
+    ("GET", "/companies"),
+    ("POST", "/companies"),
+    ("GET", "/profile-templates"),
+}
+
+# Rutas de una empresa, con la carga sobre la que actúan si usan {batch_id}:
+# la que permitiría la operación si la empresa fuera la correcta.
+COMPANY_ROUTES = {
+    ("GET", "/companies/{company_id}"): None,
+    ("PATCH", "/companies/{company_id}"): None,
+    ("GET", "/companies/{company_id}/profiles"): None,
+    ("POST", "/companies/{company_id}/profiles"): None,
+    ("GET", "/companies/{company_id}/profiles/{profile_id}"): None,
+    ("PUT", "/companies/{company_id}/profiles/{profile_id}"): None,
+    ("GET", "/companies/{company_id}/imports"): None,
+    ("POST", "/companies/{company_id}/imports"): None,
+    ("GET", "/companies/{company_id}/imports/{batch_id}"): "confirmed",
+    ("GET", "/companies/{company_id}/imports/{batch_id}/issues"): "confirmed",
+    ("POST", "/companies/{company_id}/imports/{batch_id}/confirm"): "pending",
+    ("POST", "/companies/{company_id}/imports/{batch_id}/discard"): "pending",
+    ("POST", "/companies/{company_id}/imports/{batch_id}/revert"): "confirmed",
+    ("GET", "/companies/{company_id}/indicators"): None,
+    ("GET", "/companies/{company_id}/indicators/evolution"): None,
+}
+
+# Rutas que apuntan a algo de la empresa además de a la empresa: un perfil o una carga.
+NESTED_ROUTES = {route for route in COMPANY_ROUTES
+                 if "{profile_id}" in route[1] or "{batch_id}" in route[1]
+                 or route == ("POST", "/companies/{company_id}/imports")}
+
+# Listados y agregados de una empresa.
+LISTING_ROUTES = {
+    ("GET", "/companies/{company_id}/profiles"),
+    ("GET", "/companies/{company_id}/imports"),
+    ("GET", "/companies/{company_id}/indicators"),
+    ("GET", "/companies/{company_id}/indicators/evolution"),
+}
+
+
+def batch_for(world: World, route) -> ImportBatch:
+    return world.b_pending if COMPANY_ROUTES[route] == "pending" else world.b_confirmed
+
+
+def ids(route) -> str:
+    return f"{route[0]} {route[1]}"
+
+
+# --- 1. Inventario -------------------------------------------------------------
+
+def test_every_route_of_the_api_is_checked_here(client):
+    routes = {(method.upper(), path)
+              for path, operations in client.get("/openapi.json").json()["paths"].items()
+              for method in operations}
+
+    unclassified = routes - GLOBAL_ROUTES - set(COMPANY_ROUTES)
+    assert not unclassified, ("Rutas nuevas sin comprobar el aislamiento entre empresas; "
+                              f"añádelas a este archivo: {sorted(unclassified)}")
+    assert routes >= GLOBAL_ROUTES | set(COMPANY_ROUTES), "una ruta de este archivo ya no existe"
+
+
+# --- 2. Un usuario ajeno a la empresa -------------------------------------------
+
+@pytest.mark.parametrize("route", sorted(COMPANY_ROUTES), ids=ids)
+def test_an_outsider_cannot_reach_anything_of_a_company(client, db, world, route):
+    before = state_of(db, world, world.b)
+
+    response = call(client, *route, company=world.b, profile=world.b_profile,
+                    batch=batch_for(world, route))
+
+    assert response.status_code == 404, response.text
+    assert response.json() == {"detail": "Empresa no encontrada"}
+    assert state_of(db, world, world.b) == before
+
+
+def test_the_company_list_does_not_show_companies_of_others(client, world):
+    assert [c["id"] for c in client.get("/companies").json()] == [str(world.a.id)]
+
+
+# --- 3. Miembro de las dos: lo de B no se alcanza por las rutas de A -------------
+
+@pytest.mark.parametrize("route", sorted(NESTED_ROUTES), ids=ids)
+def test_a_member_of_both_cannot_reach_b_through_a(client, db, dev_user, join, world, route):
+    join(dev_user, world.b, Role.OWNER)     # Propietario de las dos: el permiso no es el motivo.
+    db.commit()
+    before_a, before_b = state_of(db, world, world.a), state_of(db, world, world.b)
+
+    response = call(client, *route, company=world.a, profile=world.b_profile,
+                    batch=batch_for(world, route))
+
+    assert response.status_code == 404, response.text
+    assert state_of(db, world, world.b) == before_b
+    assert state_of(db, world, world.a) == before_a
+
+
+# --- 4. Los listados de A no muestran nada de B ----------------------------------
+
+@pytest.mark.parametrize("route", sorted(LISTING_ROUTES), ids=ids)
+def test_listings_of_a_show_nothing_of_b(client, db, dev_user, join, world, route):
+    join(dev_user, world.b, Role.OWNER)
+    db.commit()
+
+    response = call(client, *route, company=world.a, profile=world.b_profile,
+                    batch=world.b_confirmed)
+
+    assert response.status_code == 200, response.text
+    for secret in (world.b_profile.id, world.b_pending.id, world.b_confirmed.id,
+                   "Perfil de B", "777.77"):
+        assert str(secret) not in response.text
