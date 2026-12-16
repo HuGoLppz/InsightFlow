@@ -1,6 +1,6 @@
 # Modelo de datos
 
-**Versión:** 1.0 (migración `56d59407db06`, tarea 2.2)
+**Versión:** 1.1 (migración `56d59407db06`, tareas 2.2 y 2.3)
 **Fecha:** 16 de diciembre de 2026
 
 Describe las tablas de PostgreSQL y las reglas que garantiza la propia base de datos. El significado de cada campo de una línea de venta está en `docs/IMPORT_FORMAT.md` §1; aquí solo se indica cómo se guarda.
@@ -136,7 +136,24 @@ Solo los que ya tienen una consulta que los justifica. Se añadirán más cuando
 
 ---
 
-## 4. Lo que no está, a propósito
+## 4. Cómo se guarda una importación
+
+`save_import` (`backend/app/services/imports/persistence.py`) lo hace todo o nada:
+
+1. Rechaza el archivo si supera 50 MB, antes de leerlo (D16).
+2. Lo importa con el pipeline de `IMPORT_FORMAT.md`.
+3. Lo rechaza si tiene más de 1.000.000 de filas (D16) o si no tiene ninguna fila válida (D17). En ambos casos no se guarda nada.
+4. Crea la carga (`import_batches`) con la copia del perfil, la huella, el tamaño y el resumen. Los importes del resumen se guardan como texto para no perder precisión en JSON.
+5. Copia el archivo original a `storage/{empresa}/{carga}/original.csv` o `.xlsx` (D15). El nombre que dio el usuario se guarda en la carga y nunca se usa como ruta.
+6. Inserta las líneas válidas con `COPY` (T6) y hace commit.
+
+Si algo falla en cualquier paso, se deshace la transacción y se borra la copia del archivo. Las filas con error no se guardan como líneas (D17).
+
+La función no comprueba permisos: quien la llama debe haber verificado que el usuario puede importar en esa empresa (D14).
+
+---
+
+## 5. Lo que no está, a propósito
 
 - **Tablas de documentos, clientes y productos:** `InsightFlow.md` §9 pide esperar a que un caso de uso lo justifique. Por ahora son columnas de texto en `sales_lines`. El análisis RFM de la Etapa 5 dirá si hace falta separarlas.
 - **Incidencias de cada carga:** se añadirán en la tarea 2.4, con su propia migración.
@@ -144,7 +161,7 @@ Solo los que ya tienen una consulta que los justifica. Se añadirán más cuando
 
 ---
 
-## 5. Cómo cambiar el esquema
+## 6. Cómo cambiar el esquema
 
 1. Cambia el modelo en `backend/app/models/`.
 2. Desde `backend/`, genera la migración: `alembic revision --autogenerate -m "qué cambia"`.

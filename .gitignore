@@ -16,3 +16,6 @@ __pycache__/
 *.xlsx
 *.csv
 !**/sample-data/examples/*.csv
+
+# Archivos importados por los usuarios (D15)
+/storage/

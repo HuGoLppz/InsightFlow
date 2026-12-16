@@ -116,6 +116,12 @@ Resuelven tres cuestiones de `InsightFlow.md` §16 que bloqueaban la Etapa 2.
 
 **Motivo:** Online Retail (23 MB y 541.909 filas) cabe con margen. Un límite explícito evita que un archivo enorme bloquee el servidor. Se revisará si un caso real lo necesita.
 
+### D17 · 2026-12-16 · Aprobada: archivos con filas erróneas
+
+**Decisión:** si un archivo tiene filas con error, se guardan las filas válidas como una carga y las erróneas no. El resumen de la carga dice cuántas filas se leyeron, cuántas se importaron y cuántas tenían errores, y las incidencias se guardarán con la carga (tarea 2.4). Si el archivo no tiene ninguna fila válida, no se crea ninguna carga.
+
+**Motivo:** rechazar un archivo entero por una sola fila errónea obligaría a corregir el archivo de origen antes de poder ver nada, y las filas válidas son correctas por sí mismas. El usuario nunca pierde de vista lo que falta: las filas erróneas constan en la carga. Una carga sin líneas no aportaría nada que revertir ni analizar. La confirmación previa al guardado (`InsightFlow.md` §6.6) llegará con la API, en la Etapa 3.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`
@@ -156,3 +162,9 @@ Resuelven tres cuestiones de `InsightFlow.md` §16 que bloqueaban la Etapa 2.
 - Claves compuestas: el aislamiento entre empresas (`InsightFlow.md` §5) queda garantizado también en la base de datos, no solo en el código.
 
 Detalle en `docs/DATA_MODEL.md`.
+
+### T6 · 2026-12-16 · `COPY` para insertar las líneas de una carga
+
+**Decisión:** las líneas de una carga se insertan con `COPY ... FROM STDIN` de PostgreSQL, a través de psycopg, en la misma transacción que la carga. No se usa el `INSERT` del ORM.
+
+**Motivo:** con Online Retail (541.909 líneas), la inserción baja de unos 49 s con `INSERT` a unos 12 s con `COPY`. Las restricciones de la tabla se comprueban igual y el rollback deshace también estas filas. El test que compara cada línea guardada con la canónica protege la conversión de tipos.

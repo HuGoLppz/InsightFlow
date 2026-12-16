@@ -10,7 +10,7 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 |---|---|
 | 0. Comprender los datos y cerrar el contrato | Terminada |
 | 1. Prototipo de importación en Python | Terminada: dos orígenes muy distintos (Online Retail y un TPV ficticio) con el mismo motor |
-| 2. Persistencia y multiempresa | En curso: base de datos y esquema creados (tareas 2.1 y 2.2 de 7) |
+| 2. Persistencia y multiempresa | En curso: las importaciones ya se guardan como cargas (tareas 2.1–2.3 de 7) |
 | 3–6. API, dashboard, RFM y ML, demo | Pendientes |
 
 ## Documentación
@@ -60,7 +60,7 @@ Desde `backend/`, con el entorno activado:
 ```powershell
 pytest                              # suite habitual (unos segundos; necesita la base de datos levantada)
 pytest -m "not db and not dataset"  # solo lo que no necesita base de datos
-pytest -m dataset                   # aceptación sobre el Excel completo (unos 30 s; necesita el archivo descargado)
+pytest -m dataset                   # aceptación sobre el Excel completo (algo más de 1 min; necesita el archivo y la base de datos)
 ```
 
 Si la base de datos no está levantada, las pruebas marcadas como `db` fallan con un mensaje que lo indica. Usan siempre `insightflow_test`, nunca la base de datos de trabajo.

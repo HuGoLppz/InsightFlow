@@ -1,0 +1,184 @@
+"""Guardar una importación como carga (tarea 2.3, decisiones D15, D16 y D17)."""
+
+import dataclasses
+import hashlib
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+
+from app.models import BatchStatus, ImportBatch, SalesLine
+from app.services.imports.canonical import CanonicalLine
+from app.services.imports.persistence import ImportRejected, save_import
+from app.services.imports.profiles import load_builtin_profile
+
+pytestmark = pytest.mark.db
+
+EXAMPLES = Path(__file__).resolve().parents[2] / "sample-data" / "examples"
+ONLINE_RETAIL_CASES = EXAMPLES / "online_retail_cases.csv"
+TPV_CASES = EXAMPLES / "tpv_tienda_cases.csv"
+
+
+@pytest.fixture
+def storage(tmp_path) -> Path:
+    return tmp_path / "storage"
+
+
+def batches_of(db, company) -> list[ImportBatch]:
+    return list(db.scalars(select(ImportBatch).where(ImportBatch.company_id == company.id)))
+
+
+def stored_files(storage: Path) -> list[Path]:
+    return [p for p in storage.rglob("*") if p.is_file()] if storage.exists() else []
+
+
+# --- Lo que se guarda --------------------------------------------------------
+
+def test_valid_lines_are_saved_in_one_batch_and_rows_with_errors_are_not(db, make_company, storage):
+    # D17: se guardan las filas válidas aunque el archivo tenga filas con error.
+    company = make_company()
+    saved = save_import(db, company_id=company.id, path=ONLINE_RETAIL_CASES,
+                        profile=load_builtin_profile("online_retail"), storage_dir=storage)
+
+    summary = saved.result.summary
+    assert summary.rows_read == 16
+    assert summary.rows_with_errors == 3
+    assert [b.id for b in batches_of(db, company)] == [saved.batch.id]
+    assert saved.batch.status is BatchStatus.COMPLETED
+    line_count = db.scalar(select(func.count()).where(SalesLine.import_batch_id == saved.batch.id))
+    assert line_count == summary.rows_imported == 13
+
+
+def test_saved_lines_are_exactly_the_canonical_lines(db, make_company, storage):
+    # El perfil del TPV ejercita impuestos, descuentos, estados y signos forzados.
+    company = make_company()
+    saved = save_import(db, company_id=company.id, path=TPV_CASES,
+                        profile=load_builtin_profile("tpv_tienda"), storage_dir=storage)
+    db.expire_all()
+
+    names = [f.name for f in dataclasses.fields(CanonicalLine)]
+    stored = db.scalars(select(SalesLine).where(SalesLine.import_batch_id == saved.batch.id)
+                        .order_by(SalesLine.source_row_number))
+    as_saved = [tuple(getattr(line, n) for n in names) for line in stored]
+    expected = [tuple(getattr(line, n) for n in names) for line in saved.result.lines]
+    assert as_saved == expected
+    owners = set(db.scalars(select(SalesLine.company_id)
+                            .where(SalesLine.import_batch_id == saved.batch.id)))
+    assert owners == {company.id}
+
+
+def test_every_canonical_field_has_a_column():
+    # Si el modelo canónico gana un campo, sales_lines también tiene que tenerlo.
+    columns = set(SalesLine.__table__.columns.keys())
+    assert {f.name for f in dataclasses.fields(CanonicalLine)} <= columns
+
+
+def test_the_batch_records_file_profile_and_summary(db, make_company, storage):
+    company = make_company()
+    profile = load_builtin_profile("online_retail")
+    saved = save_import(db, company_id=company.id, path=ONLINE_RETAIL_CASES,
+                        profile=profile, storage_dir=storage)
+    db.expire_all()
+    batch = db.get(ImportBatch, saved.batch.id)
+
+    content = ONLINE_RETAIL_CASES.read_bytes()
+    assert batch.source_filename == "online_retail_cases.csv"
+    assert batch.source_sha256 == hashlib.sha256(content).hexdigest()
+    assert batch.source_size_bytes == len(content)
+    # Copia exacta del perfil: la carga sigue explicándose aunque el perfil cambie.
+    assert type(profile).model_validate(batch.profile_snapshot) == profile
+    assert batch.summary["rows_read"] == 16
+    # Importes como texto, para no perder precisión en JSON.
+    total = sum(saved.result.summary.amount_by_line_type.values(), Decimal(0))
+    assert sum(Decimal(v) for v in batch.summary["amount_by_line_type"].values()) == total
+
+
+def test_the_original_file_is_stored_under_company_and_batch(db, make_company, storage):
+    # D15: storage/{empresa}/{carga}/
+    company = make_company()
+    saved = save_import(db, company_id=company.id, path=TPV_CASES,
+                        profile=load_builtin_profile("tpv_tienda"), storage_dir=storage)
+
+    stored = storage / str(company.id) / str(saved.batch.id) / "original.csv"
+    assert stored_files(storage) == [stored]
+    assert stored.read_bytes() == TPV_CASES.read_bytes()
+
+
+def test_the_original_file_name_is_kept_when_importing_a_temporary_copy(
+        db, make_company, storage, tmp_path):
+    # La API recibirá el archivo en una ruta temporal; el nombre que importa es el del usuario.
+    copy = tmp_path / "upload-1234.tmp.csv"
+    copy.write_bytes(ONLINE_RETAIL_CASES.read_bytes())
+    saved = save_import(db, company_id=make_company().id, path=copy,
+                        profile=load_builtin_profile("online_retail"), storage_dir=storage,
+                        original_filename="ventas_diciembre.csv")
+    assert saved.batch.source_filename == "ventas_diciembre.csv"
+
+
+# --- Lo que no se guarda -----------------------------------------------------
+
+def test_a_file_without_valid_rows_is_rejected_and_nothing_is_saved(
+        db, make_company, storage, tmp_path):
+    bad = tmp_path / "todo_mal.csv"
+    bad.write_text("InvoiceNo,StockCode,Description,Quantity,InvoiceDate,UnitPrice,CustomerID,Country\n"
+                   "536365,85123A,X,6,,2.55,17850,United Kingdom\n", encoding="utf-8")
+    company = make_company()
+
+    with pytest.raises(ImportRejected, match="ninguna fila"):
+        save_import(db, company_id=company.id, path=bad,
+                    profile=load_builtin_profile("online_retail"), storage_dir=storage)
+    assert batches_of(db, company) == []
+    assert stored_files(storage) == []
+
+
+def test_files_over_the_size_limit_are_rejected_before_reading(db, make_company, storage):
+    # D16: el límite se comprueba antes de leer el archivo.
+    company = make_company()
+    with pytest.raises(ImportRejected, match="tamaño"):
+        save_import(db, company_id=company.id, path=TPV_CASES,
+                    profile=load_builtin_profile("tpv_tienda"), storage_dir=storage,
+                    max_bytes=100)
+    assert batches_of(db, company) == []
+
+
+def test_files_over_the_row_limit_are_rejected(db, make_company, storage):
+    company = make_company()
+    with pytest.raises(ImportRejected, match="filas"):
+        save_import(db, company_id=company.id, path=TPV_CASES,
+                    profile=load_builtin_profile("tpv_tienda"), storage_dir=storage,
+                    max_rows=10)
+    assert batches_of(db, company) == []
+
+
+def test_a_profile_of_another_company_is_rejected_and_nothing_is_saved(
+        db, make_company, make_profile, storage):
+    # Un fallo real de la base de datos, al crear la carga.
+    company_a, company_b = make_company("A"), make_company("B")
+    profile_of_b = make_profile(company_b)
+
+    with pytest.raises(IntegrityError):
+        save_import(db, company_id=company_a.id, path=ONLINE_RETAIL_CASES,
+                    profile=load_builtin_profile("online_retail"), profile_id=profile_of_b.id,
+                    storage_dir=storage)
+    assert batches_of(db, company_a) == []
+    assert stored_files(storage) == []
+
+
+def test_a_failure_after_storing_the_file_removes_it_and_undoes_the_batch(
+        db, make_company, storage, monkeypatch):
+    # El error se provoca al insertar las líneas, cuando el archivo ya está copiado.
+    # El rollback de PostgreSQL y el borrado del archivo son reales.
+    import app.services.imports.persistence as persistence
+
+    def failing_insert(*args, **kwargs):
+        raise RuntimeError("fallo simulado al insertar las líneas")
+    monkeypatch.setattr(persistence, "_insert_lines", failing_insert)
+    company = make_company()
+
+    with pytest.raises(RuntimeError, match="simulado"):
+        save_import(db, company_id=company.id, path=TPV_CASES,
+                    profile=load_builtin_profile("tpv_tienda"), storage_dir=storage)
+    assert batches_of(db, company) == []
+    assert stored_files(storage) == []

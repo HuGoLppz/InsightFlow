@@ -21,7 +21,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 |---|---|
 | 0. Comprender los datos y cerrar el contrato | Terminada |
 | 1. Prototipo de importación en Python | Terminada: hito de §17 cumplido |
-| 2. Persistencia y multiempresa | En curso: tareas 2.1 y 2.2 de 7 terminadas |
+| 2. Persistencia y multiempresa | En curso: tareas 2.1 a 2.3 de 7 terminadas |
 | 3. API de importación y consulta | Pendiente |
 | 4. Dashboard con React | Pendiente |
 | 5. RFM y Machine Learning | Pendiente |
@@ -31,11 +31,12 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 231, en unos 7 s (33 de ellos contra PostgreSQL) |
-| Tests de aceptación (`pytest -m dataset`) | 11, en unos 28 s |
+| Tests de la suite habitual (`pytest`) | 244, en unos 7 s (44 de ellos contra PostgreSQL) |
+| Tests de aceptación (`pytest -m dataset`) | 12, en unos 70 s |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
-| Decisiones registradas | D1–D16 de negocio y T1–T5 técnicas |
+| Guardado completo de Online Retail en PostgreSQL | Unos 38 s (26 de importación y 12 de inserción) |
+| Decisiones registradas | D1–D17 de negocio y T1–T6 técnicas |
 | Tablas en la base de datos | 6, creadas por la migración `56d59407db06` |
 
 **Rama de trabajo:** `importador-multiorigen` (sin push).
@@ -46,8 +47,8 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 |---|---|---|
 | 2.1 | PostgreSQL con Docker Compose, configuración en `.env`, test de conexión | Terminada |
 | 2.2 | Modelos SQLAlchemy y primera migración Alembic | Terminada |
-| 2.3 | Guardar una importación como carga, en una transacción, con copia del perfil | Siguiente |
-| 2.4 | Guardar las incidencias de cada carga | Pendiente |
+| 2.3 | Guardar una importación como carga, en una transacción, con copia del perfil | Terminada |
+| 2.4 | Guardar las incidencias de cada carga | Siguiente |
 | 2.5 | Detectar un archivo ya importado por su SHA-256 (D4) | Pendiente |
 | 2.6 | Revertir una carga completa | Pendiente |
 | 2.7 | Tests de aislamiento entre empresas | Pendiente |
@@ -55,6 +56,42 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 ---
 
 ## Historial
+
+### 8 · 16/12/2026 · Etapa 2, tarea 2.3: guardar una importación como carga
+
+**Commit:** pendiente. La tarea 2.2 quedó en el commit `5ffea62`.
+
+**Objetivo.** Guardar el resultado de una importación en PostgreSQL como una carga, todo o nada, con la copia del perfil usado, y que Online Retail completo se guarde en un tiempo razonable.
+
+**Decisión previa.** D17, aprobada por el usuario: si un archivo tiene filas con error, se guardan las válidas. Se añadió un detalle técnico: si no hay ninguna fila válida, no se crea ninguna carga.
+
+**Qué se hizo**
+- `app/services/imports/persistence.py` con `save_import`:
+  - comprueba los límites de D16 (50 MB antes de leer el archivo y 1.000.000 de filas);
+  - crea la carga con la copia del perfil, la huella, el tamaño y el resumen en JSON (importes como texto);
+  - copia el archivo original a `storage/{empresa}/{carga}/` (D15), con un nombre fijo para no usar nunca como ruta el nombre que da el usuario;
+  - inserta las líneas y hace commit.
+- Si algo falla, deshace la transacción y borra la copia del archivo.
+- La inserción usa `COPY` de PostgreSQL (decisión T6).
+- Configuración `storage_dir` (por defecto, `storage/` en la raíz) y `storage/` fuera de Git.
+
+**Verificación**
+- TDD: 11 tests de guardado y 2 de configuración, escritos antes del código.
+- Las líneas guardadas del TPV, con impuestos, descuentos, estados y signos forzados, son idénticas campo a campo a las canónicas.
+- Un test comprueba que cada campo del modelo canónico tiene su columna en `sales_lines`.
+- Fallos probados sin que quede nada guardado:
+  - un perfil de otra empresa: error real de PostgreSQL;
+  - un fallo al insertar las líneas cuando el archivo ya estaba copiado: rollback real y archivo borrado;
+  - archivos sin filas válidas o por encima de los límites.
+- Aceptación: Online Retail se guarda entero (541.909 líneas) y el total en la base de datos coincide al céntimo con el del importador: 9.747.747,9340.
+- Suite habitual: 244 tests. Aceptación: 12 tests en unos 70 s.
+
+**Problemas encontrados**
+- Con el `INSERT` masivo del ORM, guardar Online Retail tardaba 75 s, 49 de ellos insertando. Con `COPY` baja a 38 s, unos 12 de inserción. Los tests de igualdad campo a campo confirmaron que el cambio no altera ningún valor.
+- El primer borrador de un test usaba un método que no existía (`batch_lines`). Se sustituyó por una consulta antes de implementar.
+- El test de fallo con un perfil de otra empresa no probaba el borrado del archivo, porque fallaba antes de copiarlo. Se añadió un test con el fallo después de la copia.
+
+**Documentación:** `DECISIONS.md` (D17 y T6), `DATA_MODEL.md` v1.1 (nueva §4, «Cómo se guarda una importación»), el README y `.env.example` (`STORAGE_DIR`, opcional).
 
 ### 7 · 16/12/2026 · Etapa 2, tarea 2.2: modelos y primera migración
 

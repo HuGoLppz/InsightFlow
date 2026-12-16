@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     postgres_host: str = "localhost"
     postgres_port: int = 5432
 
+    # D15: archivos originales de cada carga, en storage/{empresa}/{carga}/. Fuera de Git.
+    storage_dir: Path = ROOT_DIR / "storage"
+
     @model_validator(mode="after")
     def _test_database_is_separate(self) -> "Settings":
         if self.postgres_test_db == self.postgres_db:

@@ -53,3 +53,13 @@ def test_missing_password_is_an_error(monkeypatch):
     values = {"postgres_user": "u", "postgres_db": "a", "postgres_test_db": "b"}
     with pytest.raises(ValidationError, match="postgres_password"):
         Settings(_env_file=None, **values)
+
+
+def test_original_files_are_stored_outside_the_code_by_default():
+    # D15: los archivos importados van a storage/ en la raíz del proyecto, fuera de Git.
+    from app.core.config import ROOT_DIR
+    assert make_settings().storage_dir == ROOT_DIR / "storage"
+
+
+def test_storage_dir_can_be_changed(tmp_path):
+    assert make_settings(storage_dir=tmp_path).storage_dir == tmp_path
