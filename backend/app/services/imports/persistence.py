@@ -32,7 +32,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import delete, select, text
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.orm import Session
 
 from app.models import ACTIVE_BATCH_STATUSES, BatchStatus, ImportBatch, ImportIssue, SalesLine
@@ -238,7 +238,9 @@ def stored_original(storage_dir: Path, batch: ImportBatch) -> Path:
 def write_result(session: Session, batch: ImportBatch, result: ImportResult,
                  *, with_lines: bool = True) -> None:
     """Guarda el resumen, las incidencias y, si se pide, las líneas de la carga."""
-    batch.summary = summary_to_json(result.summary)
+    # El nombre que dio el usuario, no el de la copia guardada que lee el trabajador.
+    batch.summary = summary_to_json(dataclasses.replace(result.summary,
+                                                        file_name=batch.source_filename))
     if with_lines:
         _insert_lines(session, batch, result.lines)
     _insert_issues(session, batch, result.issues)
@@ -346,23 +348,58 @@ def _plain(value: Any) -> Any:
     return value.value if isinstance(value, Enum) else value
 
 
+def get_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUID) -> ImportBatch:
+    """Una carga de la empresa del acceso. Requiere el permiso de consultar."""
+    access.require(Permission.VIEW)
+    batch = session.scalars(
+        select(ImportBatch)
+        .where(ImportBatch.id == batch_id, ImportBatch.company_id == access.company_id)
+        .execution_options(populate_existing=True)).first()
+    if batch is None:
+        raise BatchNotFound(f"no existe la carga {batch_id} en esta empresa")
+    return batch
+
+
+def list_batches(session: Session, *, access: CompanyAccess, limit: int = 50,
+                 offset: int = 0) -> list[ImportBatch]:
+    """Historial de cargas de la empresa, la más reciente primero."""
+    access.require(Permission.VIEW)
+    return list(session.scalars(
+        select(ImportBatch)
+        .where(ImportBatch.company_id == access.company_id)
+        .order_by(ImportBatch.created_at.desc(), ImportBatch.id.desc())
+        .limit(limit).offset(offset)
+        .execution_options(populate_existing=True)))
+
+
+def _issues_query(access: CompanyAccess, batch_id: uuid.UUID, level: Level | None):
+    query = select(ImportIssue).where(ImportIssue.company_id == access.company_id,
+                                      ImportIssue.import_batch_id == batch_id)
+    return query if level is None else query.where(ImportIssue.level == level)
+
+
 def load_batch_issues(session: Session, *, access: CompanyAccess, batch_id: uuid.UUID,
-                      level: Level | None = None) -> list[Issue]:
+                      level: Level | None = None, limit: int | None = None,
+                      offset: int = 0) -> list[Issue]:
     """Incidencias de una carga: primero las de toda la carga, después por fila.
 
     Requiere el permiso de consultar. Filtra siempre por la empresa del acceso:
-    la carga de otra empresa no devuelve nada.
+    la carga de otra empresa no devuelve nada. `limit` y `offset` paginan.
     """
     access.require(Permission.VIEW)
-    query = (select(ImportIssue)
-             .where(ImportIssue.company_id == access.company_id,
-                    ImportIssue.import_batch_id == batch_id)
-             .order_by(ImportIssue.source_row_number.asc().nulls_first(), ImportIssue.id))
-    if level is not None:
-        query = query.where(ImportIssue.level == level)
+    query = (_issues_query(access, batch_id, level)
+             .order_by(ImportIssue.source_row_number.asc().nulls_first(), ImportIssue.id)
+             .limit(limit).offset(offset))
     return [Issue(level=i.level, code=i.code, message=i.message, row=i.source_row_number,
                   field=i.field)
             for i in session.scalars(query)]
+
+
+def count_batch_issues(session: Session, *, access: CompanyAccess, batch_id: uuid.UUID,
+                       level: Level | None = None) -> int:
+    access.require(Permission.VIEW)
+    return session.scalar(select(func.count()).select_from(
+        _issues_query(access, batch_id, level).subquery()))
 
 
 def revert_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUID,

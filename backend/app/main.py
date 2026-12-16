@@ -10,15 +10,18 @@ La documentación interactiva queda en http://127.0.0.1:8000/docs.
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
-from app.api import companies, health, profiles
+from app.api import companies, health, imports, profiles
 from app.services.access import AccessDenied
 from app.services.errors import Conflict, NotFound
+from app.services.imports.persistence import FileAlreadyImported, ImportRejected
 
 # Errores del servicio y la respuesta HTTP que les corresponde (app/services/errors.py).
 SERVICE_ERRORS = {
     AccessDenied: status.HTTP_403_FORBIDDEN,
     NotFound: status.HTTP_404_NOT_FOUND,
     Conflict: status.HTTP_409_CONFLICT,
+    # Un límite superado o un archivo sin filas válidas (D16, D17).
+    ImportRejected: status.HTTP_422_UNPROCESSABLE_CONTENT,
 }
 
 
@@ -31,9 +34,17 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(companies.router)
     app.include_router(profiles.router)
+    app.include_router(imports.router)
     for error, status_code in SERVICE_ERRORS.items():
         app.add_exception_handler(error, _responds_with(status_code))
+    app.add_exception_handler(FileAlreadyImported, _file_already_imported)
     return app
+
+
+def _file_already_imported(request: Request, exc: FileAlreadyImported) -> JSONResponse:
+    # D4: no es un error del archivo; se puede importar de nuevo confirmándolo.
+    return JSONResponse({"detail": str(exc), "previous_batch_id": str(exc.previous_batch_id)},
+                        status_code=status.HTTP_409_CONFLICT)
 
 
 def _responds_with(status_code: int):

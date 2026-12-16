@@ -22,7 +22,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 0. Comprender los datos y cerrar el contrato | Terminada |
 | 1. Prototipo de importación en Python | Terminada: hito de §17 cumplido |
 | 2. Persistencia y multiempresa | Terminada |
-| 3. API de importación y consulta | En curso: tareas 3.1 a 3.4 de 7 terminadas |
+| 3. API de importación y consulta | En curso: tareas 3.1 a 3.5 de 7 terminadas |
 | 4. Dashboard con React | Pendiente |
 | 5. RFM y Machine Learning | Pendiente |
 | 6. Endurecimiento y demostración | Pendiente |
@@ -31,12 +31,12 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 362, en unos 14 s (163 de ellos contra PostgreSQL) |
+| Tests de la suite habitual (`pytest`) | 379, en unos 15 s (180 de ellos contra PostgreSQL) |
 | Tests de aceptación (`pytest -m dataset`) | 12, en unos 70 s |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D23 de negocio y T1–T11 técnicas |
+| Decisiones registradas | D1–D23 de negocio y T1–T12 técnicas |
 | Tablas en la base de datos | 7, con 3 migraciones (la última, `18145a0c3b9f`) |
 
 **Rama de trabajo:** `importador-multiorigen` (sin push).
@@ -49,13 +49,60 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 3.2 | Empresas: listar las del usuario y crear una (quien la crea es `owner`) | Un usuario solo ve sus empresas | Terminada |
 | 3.3 | Perfiles: plantillas incluidas y crear, editar y listar los de la empresa. Traducción a HTTP de los errores del servicio (permiso insuficiente → 403) | Un perfil incoherente devuelve un error legible; un `reader` recibe 403 | Terminada |
 | 3.4 | Cola y trabajador (T9): estados de la carga, proceso `worker` y revisión antes de confirmar (D20) en el servicio | Varios trabajadores no toman la misma carga; una carga pendiente no cuenta | Terminada |
-| 3.5 | Endpoints de importación: subir, estado, revisar, confirmar o descartar, historial, incidencias paginadas y revertir | Online Retail se importa por la API sin bloquear la petición | Siguiente |
-| 3.6 | Indicadores de §7.1: ventas netas (D1), pedidos, unidades, importe medio y evolución. Las definiciones se acordarán antes | Coinciden con cálculos a mano y con Online Retail | Pendiente |
+| 3.5 | Endpoints de importación: subir, estado, revisar, confirmar o descartar, historial, incidencias paginadas y revertir | Online Retail se importa por la API sin bloquear la petición | Terminada |
+| 3.6 | Indicadores de §7.1: ventas netas (D1), pedidos, unidades, importe medio y evolución. Las definiciones se acordarán antes | Coinciden con cálculos a mano y con Online Retail | Siguiente |
 | 3.7 | Aislamiento en la API: cada endpoint con identificadores de otra empresa | Ningún endpoint devuelve ni modifica datos ajenos | Pendiente |
 
 ---
 
 ## Historial
+
+### 18 · 16/12/2026 · Etapa 3, tarea 3.5: endpoints de importación
+
+**Commit:** pendiente. La tarea 3.4 quedó en el commit `eba755d`.
+
+**Objetivo.** Importar por la API de principio a fin: subir, seguir el estado, revisar, confirmar o descartar, y revertir.
+
+**Qué se hizo**
+- `app/api/imports.py`, bajo `/companies/{id}/imports`:
+  - `POST` sube un archivo con un perfil de la empresa y responde 202 con la carga en cola;
+  - `GET` devuelve el historial paginado, la más reciente primero;
+  - `GET /{carga}` da el estado y el resumen;
+  - `GET /{carga}/issues` da las incidencias paginadas y filtrables por nivel, con el total;
+  - `POST /{carga}/confirm`, `/discard` y `/revert`.
+- `persistence.py`: `get_batch`, `list_batches`, `count_batch_issues` y paginación en `load_batch_issues`.
+- Traducción de errores (T12):
+  - archivo ya importado: 409 con `previous_batch_id`;
+  - otros rechazos de importación: 422;
+  - archivo demasiado grande: 413, detectado mientras se copia la subida.
+- `get_storage_dir` como dependencia, para que los tests usen una carpeta temporal.
+- El resumen de la carga guarda el nombre que subió el usuario, no el de la copia interna.
+- Dependencia nueva: `python-multipart`, para recibir archivos.
+
+**Verificación**
+- TDD: 17 tests nuevos en `tests/api/test_imports.py`, escritos antes del código:
+  - subida inmediata y archivo guardado;
+  - formato no admitido; tamaño;
+  - perfil ajeno o inexistente;
+  - archivo repetido, y repetido con confirmación;
+  - resumen tras procesar, con el nombre del usuario;
+  - historial ordenado; incidencias paginadas y filtradas; límite de página;
+  - confirmar y revertir; descartar; estado incorrecto (409); carga fallida con su motivo;
+  - permisos de analista y lector; cargas de otra empresa (404).
+- **Aceptación** (`tests/api/test_imports_online_retail.py`), sobre el Excel real:
+  - la subida de Online Retail responde 202 en menos de 10 s, con la carga en cola;
+  - el trabajador la procesa: 541.909 líneas y 6.668 incidencias;
+  - pendiente de revisar no suma nada;
+  - al confirmarla, las líneas que cuentan suman 9.747.747,9340.
+- Suite habitual: 379 tests. Aceptación: 13.
+
+**Problemas encontrados**
+- **Mi consulta de la suma en el test de aceptación hacía un producto cartesiano.** Mezclaba una subconsulta con la tabla `sales_lines` completa: 541.909 × 541.909 filas. La prueba estuvo más de 10 minutos sin terminar. Se paró, se cancelaron sus consultas en PostgreSQL y se corrigió con `with_only_columns`, que conserva el filtro. `sales.py` documenta ahora cómo agregar sobre `counted_sales_lines`, para que los indicadores de la 3.6 no caigan en lo mismo.
+- **Un test fallaba por cómo comparten sesión los tests de la API.** Un rechazo deshacía la membresía que el test acababa de crear sin confirmar. En producción cada petición tiene su propia sesión. Se corrigió en el test confirmando esos datos antes.
+
+**Límite conocido:** la API no impide recibir un archivo enorme, solo guardarlo; el límite real irá en el servidor web en el despliegue (T12).
+
+**Documentación:** `DECISIONS.md` (T12), README (cómo importar por la API) y el plan de este archivo.
 
 ### 17 · 16/12/2026 · Etapa 3, tarea 3.4: cola de importaciones y revisión antes de confirmar
 

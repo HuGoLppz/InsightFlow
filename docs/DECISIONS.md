@@ -276,3 +276,20 @@ Detalle en `docs/DATA_MODEL.md`.
 Los perfiles se reciben como el propio `ImportProfile` del importador: la API los valida con las mismas reglas que se aplicarán al importar, y un perfil incoherente responde 422 con el motivo.
 
 **Motivo:** los endpoints quedan en una línea y no repiten `try/except`. Un error nuevo del servicio solo tiene que heredar de la familia adecuada. El nombre repetido se detecta por la restricción única de la base de datos, no consultando antes, para que dos peticiones simultáneas no puedan crear el mismo nombre.
+
+### T12 · 2026-12-16 · Endpoints de importación
+
+**Decisión:**
+- **Subir responde 202** con la carga `queued`: la API solo guarda el archivo; lo procesa el trabajador (T9).
+- **El perfil tiene que ser de la empresa** (`profile_id`). Las plantillas incluidas se copian antes a la empresa (`POST /companies/{id}/profiles`). Así toda carga hecha por la API apunta a un perfil guardado.
+- **Formatos:** solo `.csv` y `.xlsx`; cualquier otro responde 422 sin guardar nada.
+- **Nombre del archivo:** se guarda solo el nombre, sin ruta (`PureWindowsPath(...).name`), y nunca se usa para escribir en disco (D15).
+- **Tamaño (D16):** la API copia la subida por bloques y responde 413 en cuanto supera 50 MB.
+- **Errores:**
+  - archivo ya importado: 409 con `previous_batch_id`, para que la interfaz pueda enlazar la carga anterior y ofrecer importarlo igualmente (`allow_duplicate_file`);
+  - otros rechazos (`ImportRejected`): 422;
+  - estado que no permite la operación (`BatchNotReady`): 409.
+- **Incidencias paginadas** con `limit` (hasta 1000) y `offset`, y un `total`: Online Retail tiene 6.668. El historial de cargas se pagina igual, hasta 200.
+- **El resumen guarda el nombre que subió el usuario,** no el de la copia interna que lee el trabajador.
+
+**Límite conocido:** Starlette recibe el cuerpo completo de la petición antes de que el endpoint lo vea, así que la API no impide que alguien envíe un archivo enorme; solo se niega a guardarlo. El límite real de tamaño de la petición se pondrá en el servidor web o proxy cuando se despliegue (Etapa 6).

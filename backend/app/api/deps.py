@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, status
@@ -58,3 +59,11 @@ def get_company_access(company_id: uuid.UUID, user: CurrentUser,
 
 
 CompanyAccessDep = Annotated[CompanyAccess, Depends(get_company_access)]
+
+
+def get_storage_dir() -> Path:
+    """Carpeta de los archivos originales de las cargas (D15). Los tests la sustituyen."""
+    return get_settings().storage_dir
+
+
+StorageDirDep = Annotated[Path, Depends(get_storage_dir)]

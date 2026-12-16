@@ -12,7 +12,16 @@ from app.services.access import CompanyAccess, Permission
 
 
 def counted_sales_lines(access: CompanyAccess) -> Select:
-    """Consulta de las líneas de la empresa del acceso que cuentan en los análisis."""
+    """Consulta de las líneas de la empresa del acceso que cuentan en los análisis.
+
+    Para agregar, cambia las columnas y conserva el filtro:
+
+        counted_sales_lines(access).with_only_columns(func.sum(SalesLine.amount))
+
+    No envuelvas la consulta en una subconsulta para después referirte a
+    SalesLine fuera de ella: PostgreSQL cruzaría la subconsulta con la tabla
+    entera (un producto cartesiano).
+    """
     access.require(Permission.VIEW)
     return (select(SalesLine)
             .join(ImportBatch, (ImportBatch.id == SalesLine.import_batch_id)
