@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy import func, select
 
-from app.models import SalesLine
+from app.models import ImportIssue, SalesLine
 from app.services.imports.persistence import save_import
 from app.services.imports.profiles import load_builtin_profile
 
@@ -42,3 +42,8 @@ def test_the_whole_file_is_saved_and_matches_the_import(db, make_company, tmp_pa
     # El mismo neto total que calcula el importador y que da la inspección.
     assert total == sum((line.amount for line in saved.result.lines), Decimal(0))
     assert total == Decimal("9747747.9340")
+
+    issues = db.scalar(select(func.count())
+                       .where(ImportIssue.import_batch_id == saved.batch.id))
+    assert issues == len(saved.result.issues)
+    print(f"{count:,} líneas y {issues:,} incidencias guardadas".replace(",", "."))

@@ -10,7 +10,7 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 |---|---|
 | 0. Comprender los datos y cerrar el contrato | Terminada |
 | 1. Prototipo de importación en Python | Terminada: dos orígenes muy distintos (Online Retail y un TPV ficticio) con el mismo motor |
-| 2. Persistencia y multiempresa | En curso: las importaciones ya se guardan como cargas (tareas 2.1–2.3 de 7) |
+| 2. Persistencia y multiempresa | En curso: las importaciones se guardan como cargas, con sus incidencias (tareas 2.1–2.4 de 7) |
 | 3–6. API, dashboard, RFM y ML, demo | Pendientes |
 
 ## Documentación
@@ -97,7 +97,7 @@ docker/postgres/init/       # script que crea la base de datos de tests
 backend/
 ├── app/core/config.py      # configuración leída de .env
 ├── app/db/                 # conexión a PostgreSQL y migraciones desde el código
-├── app/models/             # tablas (SQLAlchemy): empresas, usuarios, perfiles, cargas, líneas
+├── app/models/             # tablas (SQLAlchemy): empresas, usuarios, perfiles, cargas, líneas, incidencias
 ├── migrations/             # migraciones de Alembic (configuración en alembic.ini)
 ├── app/services/imports/   # pipeline de importación
 │   ├── parsing.py          #   interpretación de valores (texto, números, fechas, horas)

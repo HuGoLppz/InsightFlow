@@ -2,7 +2,7 @@
 
 from .base import Base
 from .company import Company, CompanyMembership, Role, User
-from .imports import BatchStatus, ImportBatch, ImportProfile, SalesLine
+from .imports import BatchStatus, ImportBatch, ImportIssue, ImportProfile, SalesLine
 
 __all__ = [
     "Base",
@@ -10,6 +10,7 @@ __all__ = [
     "Company",
     "CompanyMembership",
     "ImportBatch",
+    "ImportIssue",
     "ImportProfile",
     "Role",
     "SalesLine",

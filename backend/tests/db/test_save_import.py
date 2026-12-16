@@ -2,6 +2,7 @@
 
 import dataclasses
 import hashlib
+from collections import Counter
 from decimal import Decimal
 from pathlib import Path
 
@@ -11,7 +12,8 @@ from sqlalchemy.exc import IntegrityError
 
 from app.models import BatchStatus, ImportBatch, SalesLine
 from app.services.imports.canonical import CanonicalLine
-from app.services.imports.persistence import ImportRejected, save_import
+from app.services.imports.issues import Level
+from app.services.imports.persistence import ImportRejected, load_batch_issues, save_import
 from app.services.imports.profiles import load_builtin_profile
 
 pytestmark = pytest.mark.db
@@ -182,3 +184,45 @@ def test_a_failure_after_storing_the_file_removes_it_and_undoes_the_batch(
                     profile=load_builtin_profile("tpv_tienda"), storage_dir=storage)
     assert batches_of(db, company) == []
     assert stored_files(storage) == []
+
+
+# --- Incidencias (tarea 2.4) -------------------------------------------------
+
+def test_every_issue_of_the_import_is_saved_with_the_batch(db, make_company, storage):
+    company = make_company()
+    saved = save_import(db, company_id=company.id, path=ONLINE_RETAIL_CASES,
+                        profile=load_builtin_profile("online_retail"), storage_dir=storage)
+    db.expire_all()
+
+    stored = load_batch_issues(db, company_id=company.id, batch_id=saved.batch.id)
+    assert Counter(stored) == Counter(saved.result.issues)
+
+
+def test_errors_are_kept_although_their_rows_are_not_saved(db, make_company, storage):
+    # D17: las filas con error no son líneas, pero la carga recuerda por qué faltan.
+    company = make_company()
+    saved = save_import(db, company_id=company.id, path=ONLINE_RETAIL_CASES,
+                        profile=load_builtin_profile("online_retail"), storage_dir=storage)
+
+    errors = load_batch_issues(db, company_id=company.id, batch_id=saved.batch.id,
+                               level=Level.ERROR)
+    assert {(e.row, e.field) for e in errors} == {
+        (15, "customer_ref"), (16, "amount"), (17, "transaction_date")}
+
+
+def test_issues_come_back_ordered_whole_batch_notes_first_then_by_row(db, make_company, storage):
+    company = make_company()
+    saved = save_import(db, company_id=company.id, path=TPV_CASES,
+                        profile=load_builtin_profile("tpv_tienda"), storage_dir=storage)
+
+    rows = [i.row for i in load_batch_issues(db, company_id=company.id, batch_id=saved.batch.id)]
+    without_row = [r for r in rows if r is None]
+    assert rows == without_row + sorted(r for r in rows if r is not None)
+
+
+def test_issues_of_another_company_are_not_returned(db, make_company, storage):
+    company_a, company_b = make_company("A"), make_company("B")
+    saved_by_a = save_import(db, company_id=company_a.id, path=ONLINE_RETAIL_CASES,
+                             profile=load_builtin_profile("online_retail"), storage_dir=storage)
+
+    assert load_batch_issues(db, company_id=company_b.id, batch_id=saved_by_a.batch.id) == []

@@ -13,7 +13,7 @@ from .conftest import reset_schema
 pytestmark = pytest.mark.db
 
 TABLES = {"companies", "users", "company_memberships",
-          "import_profiles", "import_batches", "sales_lines"}
+          "import_profiles", "import_batches", "sales_lines", "import_issues"}
 
 
 def user_tables(conn) -> set[str]:

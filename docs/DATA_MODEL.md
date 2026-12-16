@@ -1,6 +1,6 @@
 # Modelo de datos
 
-**Versión:** 1.1 (migración `56d59407db06`, tareas 2.2 y 2.3)
+**Versión:** 1.2 (migraciones `56d59407db06` y `66bb2b4083cc`, tareas 2.2 a 2.4)
 **Fecha:** 16 de diciembre de 2026
 
 Describe las tablas de PostgreSQL y las reglas que garantiza la propia base de datos. El significado de cada campo de una línea de venta está en `docs/IMPORT_FORMAT.md` §1; aquí solo se indica cómo se guarda.
@@ -17,10 +17,11 @@ Describe las tablas de PostgreSQL y las reglas que garantiza la propia base de d
 companies ─┬─< company_memberships >── users
            ├─< import_profiles
            │        │ (opcional)
-           └─< import_batches ─< sales_lines
+           └─< import_batches ─┬─< sales_lines
+                               └─< import_issues
 ```
 
-Todas las tablas de negocio llevan `company_id`. Son las seis de `InsightFlow.md` §9; no se ha añadido ninguna.
+Todas las tablas de negocio llevan `company_id`. Son las seis de `InsightFlow.md` §9, más `import_issues`, que añade la tarea 2.4 para que los errores y advertencias de cada carga se puedan consultar después (§6.6).
 
 ### `companies`: empresas o espacios de trabajo
 
@@ -97,6 +98,21 @@ Una fila por archivo importado.
 | `status` | `varchar` | Sí | Valores de `IMPORT_FORMAT.md` §1.1 |
 | `external_line_id`, `document_id`, `customer_ref`, `product_ref`, `product_name`, `country_label`, `status_label` | `text` | Sí | Tal como se describen en `IMPORT_FORMAT.md` §1.1 |
 
+### `import_issues`: errores, advertencias y notas de cada carga
+
+Se guardan todas las incidencias de la importación, también las de las filas con error que no llegaron a ser líneas (D17): la carga explica por qué falta cada fila.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `bigint` | No | Entero autoincremental |
+| `company_id` | `uuid` | No | Siempre la misma empresa que su carga |
+| `import_batch_id` | `uuid` | No | |
+| `level` | `varchar` | No | `error`, `warning` o `info` (`IMPORT_FORMAT.md` §2.7) |
+| `code` | `text` | No | Identificador estable, por ejemplo `possible_duplicate` |
+| `message` | `text` | No | Texto para el usuario |
+| `source_row_number` | `integer` | Sí | Fila del archivo; nulo en las notas sobre toda la carga |
+| `field` | `text` | Sí | Campo canónico afectado |
+
 ---
 
 ## 2. Reglas que garantiza la base de datos
@@ -104,7 +120,7 @@ Una fila por archivo importado.
 Se comprueban en PostgreSQL, no solo en Python: ningún error de programación ni ninguna consulta escrita a mano puede saltárselas. Cada una tiene un test en `tests/db/test_models.py`.
 
 **Aislamiento entre empresas**
-- Una línea de venta no puede pertenecer a una empresa distinta de la de su carga. Lo impide una clave foránea compuesta: `(import_batch_id, company_id)` → `import_batches (id, company_id)`.
+- Una línea de venta o una incidencia no puede pertenecer a una empresa distinta de la de su carga. Lo impide una clave foránea compuesta: `(import_batch_id, company_id)` → `import_batches (id, company_id)`.
 - Una carga no puede usar el perfil de otra empresa. Mismo mecanismo: `(profile_id, company_id)` → `import_profiles (id, company_id)`.
 - Borrar una empresa borra en cascada sus perfiles, cargas, líneas y permisos, y nada de otras empresas.
 
@@ -114,10 +130,10 @@ Estas restricciones garantizan la coherencia de los datos guardados, pero no sus
 - Cada línea sabe de qué carga y de qué fila del archivo viene, y no puede haber dos líneas de la misma fila en una carga.
 - Cada carga guarda una copia del perfil que usó y la huella SHA-256 del archivo.
 - Un perfil que ha usado alguna carga no se puede borrar.
-- Borrar una carga borra sus líneas.
+- Borrar una carga borra sus líneas y sus incidencias.
 
 **Valores cerrados**
-- `line_type`, `status` y `role` solo admiten los valores de los enums de Python (`LineType`, `LineStatus`, `Role`, `BatchStatus`). Se guardan como `varchar` con una restricción `CHECK` y no como tipo `ENUM` de PostgreSQL, que es incómodo de ampliar. Añadir un valor al enum exige una migración nueva.
+- `line_type`, `status`, `role` y `level` solo admiten los valores de los enums de Python (`LineType`, `LineStatus`, `Role`, `BatchStatus`, `Level`). Se guardan como `varchar` con una restricción `CHECK` y no como tipo `ENUM` de PostgreSQL, que es incómodo de ampliar. Añadir un valor al enum exige una migración nueva.
 
 **Formatos:** moneda, código de país, huella SHA-256, email normalizado, descuento no negativo, nombre de empresa no vacío.
 
@@ -133,6 +149,7 @@ Solo los que ya tienen una consulta que los justifica. Se añadirán más cuando
 | `sales_lines (import_batch_id, source_row_number)` | Único; también sirve para leer o borrar las líneas de una carga |
 | `import_batches (company_id, created_at)` | Historial de cargas de una empresa |
 | `company_memberships (user_id)` | Empresas a las que tiene acceso un usuario |
+| `import_issues (import_batch_id, source_row_number)` | Incidencias de una carga, ordenadas por fila |
 
 ---
 
@@ -145,18 +162,19 @@ Solo los que ya tienen una consulta que los justifica. Se añadirán más cuando
 3. Lo rechaza si tiene más de 1.000.000 de filas (D16) o si no tiene ninguna fila válida (D17). En ambos casos no se guarda nada.
 4. Crea la carga (`import_batches`) con la copia del perfil, la huella, el tamaño y el resumen. Los importes del resumen se guardan como texto para no perder precisión en JSON.
 5. Copia el archivo original a `storage/{empresa}/{carga}/original.csv` o `.xlsx` (D15). El nombre que dio el usuario se guarda en la carga y nunca se usa como ruta.
-6. Inserta las líneas válidas con `COPY` (T6) y hace commit.
+6. Inserta las líneas válidas y todas las incidencias con `COPY` (T6) y hace commit.
 
-Si algo falla en cualquier paso, se deshace la transacción y se borra la copia del archivo. Las filas con error no se guardan como líneas (D17).
+Si algo falla en cualquier paso, se deshace la transacción y se borra la copia del archivo. Las filas con error no se guardan como líneas, pero sus incidencias sí (D17).
 
-La función no comprueba permisos: quien la llama debe haber verificado que el usuario puede importar en esa empresa (D14).
+`load_batch_issues` devuelve las incidencias de una carga como los mismos objetos `Issue` que produce el importador: primero las de toda la carga y después por fila. Se pueden filtrar por nivel. Filtra siempre por empresa: pedir la carga de otra empresa no devuelve nada.
+
+Ninguna de las dos funciones comprueba permisos: quien la llama debe haber verificado que el usuario puede importar en esa empresa (D14).
 
 ---
 
 ## 5. Lo que no está, a propósito
 
 - **Tablas de documentos, clientes y productos:** `InsightFlow.md` §9 pide esperar a que un caso de uso lo justifique. Por ahora son columnas de texto en `sales_lines`. El análisis RFM de la Etapa 5 dirá si hace falta separarlas.
-- **Incidencias de cada carga:** se añadirán en la tarea 2.4, con su propia migración.
 - **Contraseñas y sesiones:** Etapa 6 (D14).
 
 ---

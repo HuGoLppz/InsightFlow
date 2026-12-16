@@ -1,10 +1,10 @@
-"""Guardar una importación como carga (tarea 2.3).
+"""Guardar una importación como carga y consultar sus incidencias (tareas 2.3 y 2.4).
 
     comprobar tamaño -> importar (pipeline) -> comprobar filas -> crear la carga
-                     -> copiar el archivo original -> insertar las líneas -> commit
+                     -> copiar el archivo original -> insertar líneas e incidencias -> commit
 
-Todo o nada: si algo falla, no queda ni la carga, ni sus líneas, ni la copia del
-archivo. Decisiones D15 (archivo original), D16 (límites) y D17 (filas válidas).
+Todo o nada: si algo falla, no queda ni la carga, ni sus líneas, ni sus incidencias,
+ni la copia del archivo. Decisiones D15 (archivo original), D16 (límites) y D17 (filas válidas).
 
 Esta función no comprueba permisos: quien la llama tiene que haber comprobado
 antes que el usuario puede importar en esa empresa (D14).
@@ -22,10 +22,12 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import ImportBatch, SalesLine
+from app.models import ImportBatch, ImportIssue, SalesLine
 from app.services.imports.canonical import CanonicalLine
+from app.services.imports.issues import Issue, Level
 from app.services.imports.pipeline import ImportResult, ImportSummary, run_import
 from app.services.imports.profile import ImportProfile
 
@@ -100,6 +102,7 @@ def save_import(
         shutil.copyfile(path, batch_dir / f"original{path.suffix.lower()}")
 
         _insert_lines(session, batch, result.lines)
+        _insert_issues(session, batch, result.issues)
         session.commit()
     except BaseException:
         session.rollback()
@@ -110,27 +113,55 @@ def save_import(
     return SavedImport(batch=batch, result=result)
 
 
-_COPY_COLUMNS = ["company_id", "import_batch_id", *_CANONICAL_FIELDS]
-_COPY_SQL = f"COPY {SalesLine.__tablename__} ({', '.join(_COPY_COLUMNS)}) FROM STDIN"
-
-
 def _insert_lines(session: Session, batch: ImportBatch, lines: list[CanonicalLine]) -> None:
-    """Inserta las líneas con COPY, la vía de PostgreSQL para cargas masivas (decisión T6).
+    columns = ["company_id", "import_batch_id", *_CANONICAL_FIELDS]
+    _copy_rows(session, SalesLine.__tablename__, columns, (
+        (batch.company_id, batch.id, *(getattr(line, name) for name in _CANONICAL_FIELDS))
+        for line in lines))
+
+
+def _insert_issues(session: Session, batch: ImportBatch, issues: list[Issue]) -> None:
+    columns = ["company_id", "import_batch_id", "level", "code", "message",
+               "source_row_number", "field"]
+    _copy_rows(session, ImportIssue.__tablename__, columns, (
+        (batch.company_id, batch.id, issue.level, issue.code, issue.message, issue.row, issue.field)
+        for issue in issues))
+
+
+def _copy_rows(session: Session, table: str, columns: list[str], rows) -> None:
+    """Inserta filas con COPY, la vía de PostgreSQL para cargas masivas (decisión T6).
 
     Usa la misma conexión y la misma transacción que la sesión: si algo falla
     después, el rollback también deshace estas filas. Las restricciones de la
     tabla se comprueban igual que con INSERT.
     """
     driver_connection = session.connection().connection.driver_connection
-    with driver_connection.cursor() as cursor, cursor.copy(_COPY_SQL) as copy:
-        for line in lines:
-            copy.write_row((batch.company_id, batch.id,
-                            *(_plain(getattr(line, name)) for name in _CANONICAL_FIELDS)))
+    sql = f"COPY {table} ({', '.join(columns)}) FROM STDIN"
+    with driver_connection.cursor() as cursor, cursor.copy(sql) as copy:
+        for row in rows:
+            copy.write_row(tuple(_plain(value) for value in row))
 
 
 def _plain(value: Any) -> Any:
     # Los enums se escriben por su valor, como los guarda el ORM.
     return value.value if isinstance(value, Enum) else value
+
+
+def load_batch_issues(session: Session, *, company_id: uuid.UUID, batch_id: uuid.UUID,
+                      level: Level | None = None) -> list[Issue]:
+    """Incidencias de una carga: primero las de toda la carga, después por fila.
+
+    Filtra siempre por empresa: la carga de otra empresa no devuelve nada. Como
+    save_import, no comprueba permisos (D14).
+    """
+    query = (select(ImportIssue)
+             .where(ImportIssue.company_id == company_id, ImportIssue.import_batch_id == batch_id)
+             .order_by(ImportIssue.source_row_number.asc().nulls_first(), ImportIssue.id))
+    if level is not None:
+        query = query.where(ImportIssue.level == level)
+    return [Issue(level=i.level, code=i.code, message=i.message, row=i.source_row_number,
+                  field=i.field)
+            for i in session.scalars(query)]
 
 
 def summary_to_json(summary: ImportSummary) -> dict[str, Any]:

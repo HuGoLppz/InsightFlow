@@ -8,11 +8,13 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import delete, select, text
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.exc import IntegrityError
 
-from app.models import Company, CompanyMembership, ImportBatch, ImportProfile, Role, SalesLine
+from app.models import (Company, CompanyMembership, ImportBatch, ImportIssue, ImportProfile,
+                        Role, SalesLine)
 from app.services.imports.canonical import LineStatus, LineType
+from app.services.imports.issues import Level
 from app.services.imports.profiles import load_builtin_profile
 
 pytestmark = pytest.mark.db
@@ -186,3 +188,43 @@ def test_role_outside_the_vocabulary_is_rejected(db, make_company, make_user):
     # Un valor corto: uno más largo que la columna lo rechazaría la longitud, no la regla.
     with pytest.raises(IntegrityError, match="role"):
         db.execute(text("UPDATE company_memberships SET role = 'jefe'"))
+
+
+# --- Incidencias de una carga (tarea 2.4) ------------------------------------
+
+def make_issue(db, batch, **overrides):
+    values = {"company_id": batch.company_id, "import_batch_id": batch.id,
+              "level": Level.WARNING, "code": "possible_duplicate",
+              "message": "posible duplicado: coincide con la fila 2", "source_row_number": 3}
+    values.update(overrides)
+    issue = ImportIssue(**values)
+    db.add(issue)
+    db.flush()
+    return issue
+
+
+def test_an_issue_cannot_belong_to_a_company_other_than_its_batch(db, make_company, make_batch):
+    batch_of_a = make_batch(make_company("A"))
+    company_b = make_company("B")
+    with pytest.raises(IntegrityError, match="import_batches"):
+        make_issue(db, batch_of_a, company_id=company_b.id)
+
+
+def test_issue_level_outside_the_vocabulary_is_rejected(db, make_company, make_batch):
+    issue = make_issue(db, make_batch(make_company()))
+    with pytest.raises(IntegrityError, match="level"):
+        db.execute(text("UPDATE import_issues SET level = 'grave' WHERE id = :id"), {"id": issue.id})
+
+
+def test_an_issue_may_have_no_row(db, make_company, make_batch):
+    # Las notas del resumen (nivel información) se refieren a toda la carga.
+    issue = make_issue(db, make_batch(make_company()), level=Level.INFO,
+                       code="lines_without_customer", source_row_number=None)
+    assert issue.source_row_number is None
+
+
+def test_deleting_a_batch_deletes_its_issues(db, make_company, make_batch):
+    batch = make_batch(make_company())
+    make_issue(db, batch)
+    db.execute(delete(ImportBatch).where(ImportBatch.id == batch.id))
+    assert db.scalar(select(func.count()).select_from(ImportIssue)) == 0

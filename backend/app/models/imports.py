@@ -12,6 +12,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.services.imports.canonical import LineStatus, LineType
+from app.services.imports.issues import Level
 
 from .base import Base, created_at, text_enum, uuid_pk
 
@@ -123,4 +124,32 @@ class SalesLine(Base):
         CheckConstraint("currency ~ '^[A-Z]{3}$'", name="currency_iso"),
         CheckConstraint("country_code ~ '^[A-Z]{2}$'", name="country_code_iso"),
         CheckConstraint("discount_amount >= 0", name="discount_amount_not_negative"),
+    )
+
+
+class ImportIssue(Base):
+    """Error, advertencia o nota de una carga (InsightFlow.md §6.6, IMPORT_FORMAT.md §2.7).
+
+    Se guardan todas, también las de filas con error que no llegaron a ser líneas (D17):
+    la carga tiene que poder explicar por qué falta cada fila.
+    """
+    __tablename__ = "import_issues"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    company_id: Mapped[uuid.UUID]
+    import_batch_id: Mapped[uuid.UUID]
+    level: Mapped[Level] = mapped_column(text_enum(Level, "level"))
+    code: Mapped[str] = mapped_column(Text)
+    message: Mapped[str] = mapped_column(Text)
+    # Nulo en las notas que se refieren a toda la carga.
+    source_row_number: Mapped[int | None] = mapped_column(Integer)
+    field: Mapped[str | None] = mapped_column(Text)
+
+    __table_args__ = (
+        # Misma garantía que en sales_lines: la incidencia es de la empresa de su carga.
+        ForeignKeyConstraint(["import_batch_id", "company_id"],
+                             ["import_batches.id", "import_batches.company_id"],
+                             ondelete="CASCADE"),
+        Index(None, "import_batch_id", "source_row_number"),
+        CheckConstraint("source_row_number >= 1", name="source_row_number_positive"),
     )
