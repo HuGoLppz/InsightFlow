@@ -285,7 +285,7 @@ def test_a_reverted_batch_does_not_count_as_imported(access_to, db, make_company
     profile = load_builtin_profile("tpv_tienda")
     first = save_import(db, access=access_to(company), path=TPV_CASES, profile=profile,
                         storage_dir=storage)
-    revert_batch(db, access=access_to(company), batch_id=first.batch.id, storage_dir=storage)
+    revert_batch(db, access=access_to(company), batch_id=first.batch.id)
 
     save_import(db, access=access_to(company), path=TPV_CASES, profile=profile, storage_dir=storage)
     assert len(batches_of(db, company)) == 2

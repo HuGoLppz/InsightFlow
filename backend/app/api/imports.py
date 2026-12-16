@@ -97,18 +97,19 @@ def confirm_batch(batch_id: uuid.UUID, access: CompanyAccessDep, session: Sessio
 
 
 @router.post("/{batch_id}/discard", response_model=BatchOut)
-def discard_batch(batch_id: uuid.UUID, access: CompanyAccessDep, session: SessionDep,
-                  storage_dir: StorageDirDep):
-    """Descarta una carga en cola, pendiente de revisar o fallida."""
-    return queue.discard_batch(session, access=access, batch_id=batch_id, storage_dir=storage_dir)
+def discard_batch(batch_id: uuid.UUID, access: CompanyAccessDep, session: SessionDep):
+    """Descarta una carga en cola, pendiente de revisar o fallida.
+
+    Inmediato; el trabajador borra después sus líneas y su archivo (`purged_at`)."""
+    return queue.discard_batch(session, access=access, batch_id=batch_id)
 
 
 @router.post("/{batch_id}/revert", response_model=BatchOut)
-def revert_batch(batch_id: uuid.UUID, access: CompanyAccessDep, session: SessionDep,
-                 storage_dir: StorageDirDep):
-    """Deshace una carga confirmada: sus líneas dejan de contar."""
-    return persistence.revert_batch(session, access=access, batch_id=batch_id,
-                                    storage_dir=storage_dir).batch
+def revert_batch(batch_id: uuid.UUID, access: CompanyAccessDep, session: SessionDep):
+    """Deshace una carga confirmada: sus líneas dejan de contar al momento.
+
+    El trabajador borra después sus líneas y su archivo (`purged_at`)."""
+    return persistence.revert_batch(session, access=access, batch_id=batch_id)
 
 
 def _copy_limited(file: UploadFile, target: Path, max_bytes: int) -> None:

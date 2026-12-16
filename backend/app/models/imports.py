@@ -91,6 +91,9 @@ class ImportBatch(Base):
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     discarded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     reverted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Cuándo terminó el trabajador de borrar las líneas y el archivo de una carga
+    # revertida o descartada (etapa E, tarea E4). Vacío mientras quede algo por borrar.
+    purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (
         # El perfil tiene que ser de la misma empresa que la carga. Sin ON DELETE:
@@ -119,9 +122,14 @@ class ImportBatch(Base):
         CheckConstraint("status <> 'processing' OR processing_started_at IS NOT NULL",
                         name="processing_has_start"),
         CheckConstraint("attempts >= 0", name="attempts_not_negative"),
+        CheckConstraint("purged_at IS NULL OR status IN ('reverted', 'discarded')",
+                        name="purged_only_when_undone"),
         # La cola: el trabajador busca por estado y antigüedad.
         Index("ix_import_batches_queue", "created_at",
               postgresql_where=text("status IN ('queued', 'processing')")),
+        # Lo que el trabajador tiene pendiente de borrar (tarea E4).
+        Index("ix_import_batches_purge", "created_at",
+              postgresql_where=text("status IN ('reverted', 'discarded') AND purged_at IS NULL")),
     )
 
 

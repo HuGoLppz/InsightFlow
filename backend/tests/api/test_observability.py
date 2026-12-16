@@ -76,6 +76,9 @@ def test_health_reports_the_queue(client, db, make_company, make_profile, make_b
     stuck.status = BatchStatus.PROCESSING
     stuck.attempts = 1
     stuck.processing_started_at = datetime.now(timezone.utc) - timedelta(hours=1)
+    undone = make_batch(company, profile, content=b"d")
+    undone.status = BatchStatus.REVERTED
+    undone.confirmed_at = undone.reverted_at = datetime.now(timezone.utc)
     db.flush()
 
     queue = client.get("/health").json()["queue"]
@@ -83,4 +86,5 @@ def test_health_reports_the_queue(client, db, make_company, make_profile, make_b
     assert queue["queued"] == 2
     assert queue["processing"] == 1
     assert queue["stalled"] == 1
+    assert queue["pending_purge"] == 1          # Revertida, con líneas por borrar (tarea E4).
     assert 299 <= queue["oldest_queued_seconds"] < 400

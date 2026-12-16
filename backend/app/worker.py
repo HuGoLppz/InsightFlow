@@ -24,16 +24,21 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.db.engine import get_engine
+from app.services.imports.cleanup import purge_next
 from app.services.imports.queue import claim_next_batch, process_batch
 
 logger = logging.getLogger("insightflow.worker")
 
 
 def work_once(session: Session, *, storage_dir: Path) -> uuid.UUID | None:
-    """Procesa la siguiente carga de la cola. Devuelve su id, o None si no había ninguna."""
+    """Procesa la siguiente carga de la cola o, si no hay, borra un bloque de una revertida.
+
+    Las importaciones van primero: alguien espera su resultado. Devuelve el id de
+    la carga atendida, o None si no había nada que hacer.
+    """
     claim = claim_next_batch(session)
     if claim is None:
-        return None
+        return purge_next(session, storage_dir=storage_dir)
     started = time.perf_counter()
     status = process_batch(session, claim, storage_dir=storage_dir)
     outcome = status.value if status else "taken_over"

@@ -4,7 +4,7 @@
     claim_next_batch    un trabajador toma la carga más antigua (SKIP LOCKED)
     process_batch       el trabajador la importa: queda pendiente de revisar, o fallida
     confirm_batch       el usuario la confirma: desde ese momento cuenta en los análisis
-    discard_batch       o la descarta: se borran sus líneas y su archivo
+    discard_batch       o la descarta: el trabajador borra después sus líneas y su archivo
 
 Reglas de la tarea 3.4, aprobadas por el usuario:
 1. Solo las cargas confirmadas cuentan en los análisis (sales.counted_sales_lines).
@@ -40,7 +40,7 @@ from app.services.access import CompanyAccess, Permission
 from app.services.imports.persistence import (
     MAX_FILE_BYTES, MAX_ROWS, STATUS_LABELS, BatchNotReady, check_file_size, check_not_imported,
     delete_issues, delete_lines, insert_issues, insert_lines, locked_batch, new_batch,
-    remove_original, store_original, stored_original, write_summary)
+    store_original, stored_original, write_summary)
 from app.services.imports.canonical import CanonicalLine
 from app.services.imports.issues import Issue
 from app.services.imports.pipeline import (CHUNK_ROWS, SourceFormatError, TooManyRows,
@@ -110,6 +110,8 @@ class QueueStats:
     # Procesándose desde hace más del plazo: su trabajador probablemente se cayó.
     stalled: int
     oldest_queued_seconds: float | None
+    # Revertidas o descartadas cuyo borrado aún no ha terminado (tarea E4).
+    pending_purge: int = 0
 
 
 def queue_stats(session: Session, *, stale_after: timedelta = PROCESSING_TIMEOUT) -> QueueStats:
@@ -124,8 +126,12 @@ def queue_stats(session: Session, *, stale_after: timedelta = PROCESSING_TIMEOUT
                func.extract("epoch", func.now() - func.min(ImportBatch.created_at).filter(queued)))
         .where(ImportBatch.status.in_([BatchStatus.QUEUED, BatchStatus.PROCESSING]))).one()
     oldest = None if row[3] is None else max(float(row[3]), 0.0)
+    pending_purge = session.scalar(
+        select(func.count())
+        .where(ImportBatch.status.in_([BatchStatus.REVERTED, BatchStatus.DISCARDED]),
+               ImportBatch.purged_at.is_(None)))
     return QueueStats(queued=row[0], processing=row[1], stalled=row[2],
-                      oldest_queued_seconds=oldest)
+                      oldest_queued_seconds=oldest, pending_purge=pending_purge)
 
 
 def claim_next_batch(session: Session, *,
@@ -240,11 +246,11 @@ def confirm_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUI
 _DISCARDABLE = (BatchStatus.QUEUED, BatchStatus.PENDING_REVIEW, BatchStatus.FAILED)
 
 
-def discard_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUID,
-                  storage_dir: Path) -> ImportBatch:
-    """El usuario no quiere la carga: se borran sus líneas y su archivo (regla 2).
+def discard_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUID) -> ImportBatch:
+    """El usuario no quiere la carga: sus líneas y su archivo se borran (regla 2).
 
-    La carga se conserva como historial, con su resumen y sus incidencias. Se puede
+    Solo cambia el estado; el borrado lo hace después el trabajador (cleanup.py,
+    tarea E4). La carga se conserva como historial, con su resumen y sus incidencias. Se puede
     descartar una carga en cola, pendiente de revisar o fallida; una confirmada se
     revierte. Descartar dos veces no hace nada. Requiere el permiso de importar.
     Hace commit.
@@ -260,7 +266,6 @@ def discard_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUI
                     else "")
             raise BatchNotReady(f"la carga está {STATUS_LABELS[batch.status]}: no se puede "
                                 f"descartar.{hint}")
-        delete_lines(session, batch)
         batch.status = BatchStatus.DISCARDED
         # Si había fallado, conserva el motivo: es parte del historial.
         batch.discarded_at = datetime.now(timezone.utc)
@@ -268,8 +273,6 @@ def discard_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUI
     except BaseException:
         session.rollback()
         raise
-
-    remove_original(storage_dir, batch, "descartada")
     return batch
 
 

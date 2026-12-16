@@ -26,6 +26,8 @@ class BatchOut(BaseModel):
     confirmed_at: datetime | None
     discarded_at: datetime | None
     reverted_at: datetime | None
+    # Revertida o descartada: cuándo terminó el borrado de sus líneas y su archivo.
+    purged_at: datetime | None
 
 
 class IssueOut(BaseModel):

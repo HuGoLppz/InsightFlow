@@ -30,6 +30,7 @@ from app.services.imports.queue import (MAX_ATTEMPTS, BatchNotReady, claim_next_
                                         confirm_batch, discard_batch, enqueue_import,
                                         process_batch)
 from app.services.imports import pipeline, queue
+from app.services.imports.cleanup import purge_all
 from app.services.imports.pipeline import transform_row
 from app.services.sales import counted_sales_lines
 from app.worker import work_once
@@ -133,7 +134,7 @@ def test_a_file_already_on_its_way_counts_as_imported(db, owner, enqueue, state)
 
 def test_a_failed_or_discarded_file_can_be_queued_again(db, owner, enqueue, storage):
     first = enqueue(owner)
-    discard_batch(db, access=owner, batch_id=first.id, storage_dir=storage)
+    discard_batch(db, access=owner, batch_id=first.id)
     assert enqueue(owner).status is BatchStatus.QUEUED
 
 
@@ -418,7 +419,8 @@ def test_only_confirmed_lines_of_the_company_count(db, owner, processed, access_
 def test_discarding_deletes_lines_and_file_and_keeps_the_history(db, owner, processed, storage):
     batch = processed(owner)
 
-    discarded = discard_batch(db, access=owner, batch_id=batch.id, storage_dir=storage)
+    discarded = discard_batch(db, access=owner, batch_id=batch.id)
+    purge_all(db, storage_dir=storage)      # El borrado lo hace el trabajador (tarea E4).
 
     assert discarded.status is BatchStatus.DISCARDED
     assert discarded.discarded_at is not None
@@ -438,7 +440,7 @@ def test_queued_and_failed_batches_can_be_discarded(db, owner, enqueue, storage,
         batch = enqueue(owner, path=bad)
         process_batch(db, claim_next_batch(db), storage_dir=storage)
 
-    discarded = discard_batch(db, access=owner, batch_id=batch.id, storage_dir=storage)
+    discarded = discard_batch(db, access=owner, batch_id=batch.id)
 
     assert discarded.status is BatchStatus.DISCARDED
     assert claim_next_batch(db) is None
@@ -448,14 +450,14 @@ def test_a_confirmed_batch_is_reverted_not_discarded(db, owner, processed, stora
     batch = processed(owner)
     confirm_batch(db, access=owner, batch_id=batch.id)
     with pytest.raises(BatchNotReady, match="revi[eé]rtela|revertir"):
-        discard_batch(db, access=owner, batch_id=batch.id, storage_dir=storage)
+        discard_batch(db, access=owner, batch_id=batch.id)
 
 
 def test_a_batch_being_processed_cannot_be_discarded(db, owner, enqueue, storage):
     batch = enqueue(owner)
     claim_next_batch(db)
     with pytest.raises(BatchNotReady):
-        discard_batch(db, access=owner, batch_id=batch.id, storage_dir=storage)
+        discard_batch(db, access=owner, batch_id=batch.id)
 
 
 # --- Revertir solo lo confirmado ---------------------------------------------
@@ -463,14 +465,14 @@ def test_a_batch_being_processed_cannot_be_discarded(db, owner, enqueue, storage
 def test_a_pending_batch_is_discarded_not_reverted(db, owner, processed, storage):
     batch = processed(owner)
     with pytest.raises(BatchNotReady, match="desc[aá]rt"):
-        revert_batch(db, access=owner, batch_id=batch.id, storage_dir=storage)
+        revert_batch(db, access=owner, batch_id=batch.id)
 
 
 def test_confirming_and_then_reverting_stops_the_lines_counting(db, owner, processed, storage):
     batch = processed(owner)
     confirm_batch(db, access=owner, batch_id=batch.id)
 
-    revert_batch(db, access=owner, batch_id=batch.id, storage_dir=storage)
+    revert_batch(db, access=owner, batch_id=batch.id)
 
     assert counted(db, owner) == 0
     assert db.get(ImportBatch, batch.id).confirmed_at is not None    # El historial conserva la fecha.
@@ -478,4 +480,4 @@ def test_confirming_and_then_reverting_stops_the_lines_counting(db, owner, proce
 
 def test_an_unknown_batch_is_not_found(db, owner, storage):
     with pytest.raises(BatchNotFound):
-        discard_batch(db, access=owner, batch_id=uuid.uuid7(), storage_dir=storage)
+        discard_batch(db, access=owner, batch_id=uuid.uuid7())

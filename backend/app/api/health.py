@@ -26,4 +26,5 @@ def health(session: SessionDep):
     return {"status": "ok", "database": "ok",
             "queue": {"queued": queue.queued, "processing": queue.processing,
                       "stalled": queue.stalled,
-                      "oldest_queued_seconds": queue.oldest_queued_seconds}}
+                      "oldest_queued_seconds": queue.oldest_queued_seconds,
+                      "pending_purge": queue.pending_purge}}

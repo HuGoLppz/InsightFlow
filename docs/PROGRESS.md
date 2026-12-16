@@ -32,13 +32,13 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 475, en unos 23 s |
+| Tests de la suite habitual (`pytest`) | 481, en unos 23 s |
 | Tests de aceptación (`pytest -m dataset`) | 14, en unos 4 min |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
 | Decisiones registradas | D1–D24 de negocio y T1–T12 técnicas |
-| Tablas en la base de datos | 9, con 6 migraciones (la última, `c62714b8d6fa`) |
+| Tablas en la base de datos | 9, con 7 migraciones (la última, `3bfd708e7bd1`) |
 | Endpoints de la API | 19, todos comprobados en `tests/api/test_isolation.py` |
 
 **Rama de trabajo:** `master` (sin push). El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3).
@@ -49,7 +49,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 |---|---|---|---|---|---|
 | 1 | Los indicadores recorren todas las líneas del periodo en cada consulta | Empresas con millones de líneas o muchos usuarios mirando el panel | Totales precalculados, actualizados al confirmar o revertir | E2 | Terminada |
 | 2 | El trabajador carga el archivo entero en memoria | Varios trabajadores por máquina o archivos más grandes | Leer y procesar por bloques | E3 | Terminada |
-| 3 | Revertir o descartar borra cientos de miles de líneas en la misma petición | Cargas grandes revertidas a menudo | Cambiar el estado al momento y borrar por bloques en segundo plano | E4 | Pendiente |
+| 3 | Revertir o descartar borra cientos de miles de líneas en la misma petición | Cargas grandes revertidas a menudo | Cambiar el estado al momento y borrar por bloques en segundo plano | E4 | Terminada |
 | 4 | Toda la carga se escribe en una sola transacción larga | Muchas importaciones grandes a la vez | Escribir por bloques mientras la carga aún no cuenta (solo cuentan las confirmadas) | E3 | Terminada |
 | 5 | Archivos originales en el disco local: API y trabajador en la misma máquina | Más de un servidor | Almacenamiento compatible con S3 (MinIO en local) | E10 | Pendiente |
 | 6 | Conexiones a la base de datos: 15 por proceso, PostgreSQL admite 100 | Más procesos de API y trabajadores | Pool configurable y compatibilidad con PgBouncer | E9 | Pendiente |
@@ -70,6 +70,41 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 25 · 17/12/2026 · Etapa E, tarea E4: borrar en segundo plano al revertir o descartar
+
+**Commit:** este. La tarea E3 quedó en `5a5fde8`.
+
+**Objetivo.** Que revertir o descartar una carga grande no sea una petición larga que borra cientos de miles de líneas en una sola transacción (punto 3).
+
+**Qué se hizo**
+- **`revert_batch` y `discard_batch` solo cambian el estado.** Ya no reciben la carpeta de archivos. Las líneas dejan de contar al momento, porque solo cuentan las cargas confirmadas, y con ellas los totales de los indicadores.
+- **`cleanup.purge_next`** borra 50.000 líneas de la carga pendiente más antigua en cada transacción. Cuando no quedan, marca `purged_at` y borra el archivo original. Usa `SKIP LOCKED`, como la cola.
+- **El trabajador** borra solo cuando no hay importaciones en cola: en una importación alguien espera el resultado.
+- **Columna `purged_at`** en `import_batches`, con una regla (solo en cargas revertidas o descartadas) y un índice parcial para lo pendiente. La migración marca como terminadas las cargas revertidas o descartadas antes, que ya se borraban al momento.
+- **La API** devuelve `purged_at` en cada carga, y `/health` informa de `pending_purge`.
+
+**Cambio respecto a la propuesta inicial:** se propusieron particiones. Se cambió por el borrado en segundo plano, con el motivo explicado en la entrada 21.
+
+**Resultado** (Online Retail, 541.909 líneas):
+
+| Medida | Antes | Después |
+|---|---|---|
+| Petición de revertir | todo el borrado dentro de la petición, en una transacción; no se midió por separado | 8 ms |
+| Borrado de las líneas | dentro de la petición | 2,0 s en segundo plano, en 11 bloques; el más largo, 0,42 s |
+
+**Verificación**
+- 7 tests nuevos en `tests/db/test_purge.py`, que fallaron antes de implementar:
+  - revertir no borra, pero las líneas dejan de contar al momento, también en los indicadores;
+  - borrado por bloques y después el archivo;
+  - se conserva el historial;
+  - las cargas descartadas también se borran;
+  - otras cargas quedan intactas;
+  - el aviso si no se puede borrar el archivo;
+  - el trabajador importa antes de borrar.
+- Se adaptaron los tests que esperaban el borrado inmediato: ahora ejecutan el borrado antes de comprobarlo. Se quitó el parámetro de carpeta de 22 llamadas. La prueba del archivo que no se puede borrar pasó a `test_purge.py`.
+- **Un test que descarté:** quise probar que dos trabajadores no borran la misma carga bloqueándola desde otra conexión. Los datos del test están en una transacción que esa conexión no ve, así que la prueba no habría demostrado nada. El mecanismo es el mismo `SKIP LOCKED` que ya prueba `test_queue_concurrency.py` para la cola.
+- Suite habitual: 481 tests. `alembic check` sin diferencias; migración aplicada a la base de datos de trabajo.
 
 ### 24 · 17/12/2026 · Etapa E, tarea E3: importar y guardar por bloques
 

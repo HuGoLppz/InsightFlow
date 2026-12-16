@@ -60,13 +60,13 @@ def test_a_company_cannot_read_the_issues_of_another(db, two_companies):
 def test_a_company_cannot_revert_a_batch_of_another(db, two_companies, storage):
     access_a, _, _, batch_b = two_companies
     with pytest.raises(BatchNotFound):
-        revert_batch(db, access=access_a, batch_id=batch_b.id, storage_dir=storage)
+        revert_batch(db, access=access_a, batch_id=batch_b.id)
     assert_intact(db, storage, batch_b)
 
 
 def test_reverting_its_own_batch_does_not_touch_the_other_company(db, two_companies, storage):
     access_a, batch_a, _, batch_b = two_companies
-    revert_batch(db, access=access_a, batch_id=batch_a.id, storage_dir=storage)
+    revert_batch(db, access=access_a, batch_id=batch_a.id)
     assert_intact(db, storage, batch_b)
 
 
@@ -103,8 +103,7 @@ def test_roles_without_import_permission_cannot_revert(db, two_companies, access
     access_a, batch_a, _, _ = two_companies
     company_a = company_of(db, batch_a)
     with pytest.raises(AccessDenied, match="importar"):
-        revert_batch(db, access=access_to(company_a, role), batch_id=batch_a.id,
-                     storage_dir=storage)
+        revert_batch(db, access=access_to(company_a, role), batch_id=batch_a.id)
     assert_intact(db, storage, batch_a)
 
 

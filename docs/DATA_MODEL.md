@@ -1,6 +1,6 @@
 # Modelo de datos
 
-**Versión:** 1.8 (migraciones `56d59407db06`, `66bb2b4083cc`, `18145a0c3b9f`, `ea558ac4ec6e`, `9b85c6e0aafc` y `c62714b8d6fa`, tareas 2.2 a 2.7, 3.4, 3.6 y E2)
+**Versión:** 1.9 (migraciones `56d59407db06`, `66bb2b4083cc`, `18145a0c3b9f`, `ea558ac4ec6e`, `9b85c6e0aafc`, `c62714b8d6fa` y `3bfd708e7bd1`, tareas 2.2 a 2.7, 3.4, 3.6, E2 y E4)
 **Fecha:** 17 de diciembre de 2026
 
 Describe las tablas de PostgreSQL y las reglas que garantiza la propia base de datos. El significado de cada campo de una línea de venta está en `docs/IMPORT_FORMAT.md` §1; aquí solo se indica cómo se guarda.
@@ -87,6 +87,7 @@ Una fila por archivo importado.
 | `confirmed_at` | `timestamptz` | Sí | Obligatorio si y solo si está `confirmed` o `reverted` (una revertida estuvo confirmada) |
 | `discarded_at` | `timestamptz` | Sí | Obligatorio si y solo si `status = 'discarded'` |
 | `reverted_at` | `timestamptz` | Sí | Obligatorio si y solo si `status = 'reverted'` |
+| `purged_at` | `timestamptz` | Sí | Cuándo terminó el trabajador de borrar las líneas y el archivo de una carga revertida o descartada (tarea E4). Solo en esos dos estados; vacío mientras quede algo por borrar |
 
 **Estados de una carga** (T9, D20, D23):
 
@@ -188,6 +189,7 @@ Solo los que ya tienen una consulta que los justifica. Se añadirán más cuando
 | `import_batches (company_id, created_at)` | Historial de cargas de una empresa |
 | `import_batches (company_id, source_sha256)` | Saber si la empresa ya importó un archivo (D4) |
 | `import_batches (created_at)` solo en `queued` y `processing` (`ix_import_batches_queue`) | La cola: el trabajador busca la carga más antigua que espera trabajo. Parcial: no crece con el historial |
+| `import_batches (created_at)` solo en revertidas o descartadas sin `purged_at` (`ix_import_batches_purge`) | Lo que el trabajador tiene pendiente de borrar (tarea E4) |
 | `company_memberships (user_id)` | Empresas a las que tiene acceso un usuario |
 | `import_issues (import_batch_id, source_row_number)` | Incidencias de una carga, ordenadas por fila |
 | `sales_buckets (company_id, bucket_start)` y `sales_documents (company_id, bucket_start)` | Indicadores de una empresa en un periodo (tarea E2) |
@@ -231,7 +233,7 @@ Funciones de `queue.py`. Todas hacen commit.
    - Si el archivo no se puede leer, tiene demasiadas filas o falla algo inesperado, borra lo escrito y la carga queda `failed` con el motivo. Sin filas válidas también queda `failed`, pero conserva las incidencias, que explican por qué.
    - Antes de cada bloque, y antes de terminar, comprueba con la carga bloqueada que sigue siendo suya (mismo estado y mismo número de intento). Si otro trabajador la retomó, deja de escribir; el otro borra lo escrito al empezar.
 4. **`confirm_batch`** (permiso de importar): `pending_review` → `confirmed`. Desde ese momento cuenta en los análisis. Confirmar dos veces no hace nada; cualquier otro estado da `BatchNotReady` (409 en la API).
-5. **`discard_batch`** (permiso de importar): desde `queued`, `pending_review` o `failed` → `discarded`. Borra las líneas y, después del commit, el archivo original. Conserva el resumen, las incidencias y el motivo del fallo. Una carga confirmada no se descarta: se revierte.
+5. **`discard_batch`** (permiso de importar): desde `queued`, `pending_review` o `failed` → `discarded`. Solo cambia el estado; las líneas y el archivo los borra después el trabajador, como al revertir (tarea E4). Conserva el resumen, las incidencias y el motivo del fallo. Una carga confirmada no se descarta: se revierte.
 
 El trabajador es `python -m app.worker`: un bucle de `claim_next_batch` y `process_batch` (`app/worker.py`).
 
@@ -246,8 +248,10 @@ El trabajador es `python -m app.worker`: un bucle de `claim_next_batch` y `proce
 1. Bloquea la fila de la carga (`SELECT … FOR UPDATE`): si llegan dos reversiones a la vez, la segunda espera y después la encuentra ya revertida.
 2. Si la carga no existe en esa empresa, lanza `BatchNotFound`. Es el mismo error si existe en otra empresa, para no revelar su existencia.
 3. Si ya estaba revertida, no hace nada. Si no está `confirmed`, lanza `BatchNotReady`: una carga sin confirmar se descarta, no se revierte.
-4. Borra sus líneas de venta, marca la carga como `reverted` con la fecha en `reverted_at` y hace commit.
-5. Después del commit, borra la carpeta del archivo original (D15). Las filas se pueden recuperar con un rollback, un archivo borrado no. Si el borrado falla, la reversión queda hecha y se registra un aviso con la ruta del archivo que ha quedado.
+4. Marca la carga como `reverted`, con la fecha en `reverted_at`, y hace commit. Desde ese momento sus líneas no cuentan. Es inmediato: no borra nada en la petición (tarea E4).
+5. Después, el trabajador (`cleanup.purge_next`) borra sus líneas en bloques de 50.000, cada uno en una transacción corta. Cuando no queda ninguna, marca `purged_at` y, después del commit, borra la carpeta del archivo original (D15): las filas se pueden recuperar con un rollback, un archivo borrado no. Si el borrado del archivo falla, se registra un aviso con la ruta.
+
+Descartar funciona igual: cambia el estado y el trabajador borra después. El trabajador solo borra cuando no hay importaciones en cola, porque en una importación alguien espera el resultado. Varios trabajadores a la vez no borran la misma carga (`FOR UPDATE SKIP LOCKED`). `/health` dice cuántas cargas quedan por borrar (`pending_purge`).
 
 Se conservan la carga, su resumen y sus incidencias. Una carga revertida no cuenta como archivo ya importado: el mismo archivo se puede volver a importar sin confirmación.
 

@@ -182,13 +182,18 @@ def test_a_reviewed_batch_is_confirmed_and_can_then_be_reverted(client, company,
     assert reverted.json()["confirmed_at"] is not None
 
 
-def test_a_reviewed_batch_can_be_discarded(client, company, reviewed, storage):
+def test_a_reviewed_batch_can_be_discarded(client, db, company, reviewed, storage):
     batch_id = reviewed()
 
     response = client.post(imports_url(company, batch_id, "discard"))
 
     assert response.json()["status"] == "discarded"
+    assert response.json()["purged_at"] is None                 # Lo borra el trabajador.
+    assert (storage / str(company.id) / batch_id).exists()
+    while work_once(db, storage_dir=storage) is not None:
+        pass
     assert not (storage / str(company.id) / batch_id).exists()
+    assert client.get(imports_url(company, batch_id)).json()["purged_at"] is not None
 
 
 def test_a_batch_in_the_wrong_state_is_a_conflict(client, company, upload):

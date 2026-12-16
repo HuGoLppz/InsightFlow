@@ -353,3 +353,14 @@ Los perfiles se reciben como el propio `ImportProfile` del importador: la API lo
 **Motivo:** `pandas.read_excel` no puede leer por partes, así que obligaba a tener el archivo entero en memoria. Una transacción de un minuto con cientos de miles de filas carga la base de datos y retrasa la limpieza de filas muertas.
 
 **Lo que no cambia:** `save_import`, la importación directa para scripts y tests, sigue en una sola transacción con todo en memoria. No la usa la API.
+
+### T16 · 2026-12-17 · Revertir y descartar en dos tiempos
+
+**Decisión:**
+- La petición solo cambia el estado.
+- El trabajador borra las líneas en bloques de 50.000 y después el archivo, y lo marca con `purged_at`.
+- Las importaciones tienen prioridad sobre el borrado.
+
+**Motivo:** borrar cientos de miles de filas en la petición la alarga y bloquea la tabla con una transacción larga. Como solo cuentan las cargas confirmadas, el resultado visible para el usuario es inmediato aunque el borrado termine después.
+
+**Alternativa descartada:** particiones de `sales_lines`, por carga o por empresa (motivo en `PROGRESS.md`, entrada 21).

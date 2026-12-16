@@ -99,12 +99,6 @@ class SavedImport:
     result: ImportResult
 
 
-@dataclass(frozen=True)
-class RevertedBatch:
-    batch: ImportBatch
-    lines_deleted: int      # 0 si la carga ya estaba revertida.
-
-
 def save_import(
     session: Session,
     *,
@@ -414,37 +408,31 @@ def count_batch_issues(session: Session, *, access: CompanyAccess, batch_id: uui
         _issues_query(access, batch_id, level).subquery()))
 
 
-def revert_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUID,
-                 storage_dir: Path) -> RevertedBatch:
+def revert_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUID) -> ImportBatch:
     """Deshace una carga confirmada sin afectar a ninguna otra (InsightFlow.md §6.7, D15).
 
-    Borra sus líneas de venta y su archivo original. La carga se conserva, marcada
-    como revertida y con la fecha, junto con su resumen y sus incidencias: el
-    historial sigue explicando qué se importó y cuándo se deshizo. Revertir una
+    Desde este momento sus líneas no cuentan. Las líneas y el archivo original los
+    borra después el trabajador (cleanup.py, tarea E4). La carga se conserva,
+    marcada como revertida y con la fecha, junto con su resumen y sus incidencias:
+    el historial sigue explicando qué se importó y cuándo se deshizo. Revertir una
     carga ya revertida no hace nada. Una carga sin confirmar no se revierte: se
     descarta. Requiere el permiso de importar. Hace commit.
     """
     access.require(Permission.IMPORT)
     try:
         batch = locked_batch(session, access, batch_id)
-        if batch.status is BatchStatus.REVERTED:
-            session.commit()    # Libera el bloqueo de la fila.
-            return RevertedBatch(batch=batch, lines_deleted=0)
-        if batch.status is not BatchStatus.CONFIRMED:
-            raise BatchNotReady(
-                f"la carga está {STATUS_LABELS[batch.status]}: solo se revierte una carga "
-                "confirmada. Si aún no lo está, descártala")
-
-        deleted = delete_lines(session, batch)
-        batch.status = BatchStatus.REVERTED
-        batch.reverted_at = datetime.now(timezone.utc)
+        if batch.status is not BatchStatus.REVERTED:
+            if batch.status is not BatchStatus.CONFIRMED:
+                raise BatchNotReady(
+                    f"la carga está {STATUS_LABELS[batch.status]}: solo se revierte una carga "
+                    "confirmada. Si aún no lo está, descártala")
+            batch.status = BatchStatus.REVERTED
+            batch.reverted_at = datetime.now(timezone.utc)
         session.commit()
     except BaseException:
         session.rollback()
         raise
-
-    remove_original(storage_dir, batch, "revertida")
-    return RevertedBatch(batch=batch, lines_deleted=deleted)
+    return batch
 
 
 def summary_to_json(summary: ImportSummary) -> dict[str, Any]:

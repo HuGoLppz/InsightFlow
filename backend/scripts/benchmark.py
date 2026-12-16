@@ -8,7 +8,9 @@ Mide:
 - importación: segundos y memoria máxima del proceso al procesar el archivo;
 - confirmación: segundos;
 - indicadores: mediana de varias consultas del panel (resumen de todo el año y
-  evolución mensual y diaria).
+  evolución mensual y diaria);
+- revertir la primera carga: lo que tarda la petición y lo que tarda después el
+  trabajador en borrar sus líneas por bloques (tarea E4).
 
 Uso (desde backend/, con el entorno activado y PostgreSQL levantado):
 
@@ -39,6 +41,8 @@ from app.db.migrations import upgrade  # noqa: E402
 from app.models import Company, CompanyMembership, Role, SalesLine, User  # noqa: E402
 from app.services import indicators  # noqa: E402
 from app.services.access import require_access  # noqa: E402
+from app.services.imports.cleanup import purge_next  # noqa: E402
+from app.services.imports.persistence import revert_batch  # noqa: E402
 from app.services.imports.profiles import load_builtin_profile  # noqa: E402
 from app.services.imports.queue import (claim_next_batch, confirm_batch,  # noqa: E402
                                         enqueue_import, process_batch)
@@ -112,9 +116,11 @@ def main() -> None:
         access = require_access(session, user_id=user.id, company_id=company.id)
         try:
             profile = load_builtin_profile("online_retail")
+            batch_ids = []
             for copy in range(1, args.copies + 1):
                 batch = enqueue_import(session, access=access, path=DATASET, profile=profile,
                                        storage_dir=storage_dir, allow_duplicate_file=True)
+                batch_ids.append(batch.id)
                 claim = claim_next_batch(session)
                 started = time.perf_counter()
                 status = process_batch(session, claim, storage_dir=storage_dir)
@@ -145,6 +151,20 @@ def main() -> None:
             for name, query in queries.items():
                 query()     # La primera calienta la caché de PostgreSQL.
                 print(f"  {name}: {timed(query, args.repeat):.0f} ms")
+
+            started = time.perf_counter()
+            revert_batch(session, access=access, batch_id=batch_ids[0])
+            print(f"\nRevertir la primera carga (petición): "
+                  f"{(time.perf_counter() - started) * 1000:.0f} ms")
+            chunks, longest, started = 0, 0.0, time.perf_counter()
+            while True:
+                chunk_started = time.perf_counter()
+                if purge_next(session, storage_dir=storage_dir) is None:
+                    break
+                chunks += 1
+                longest = max(longest, time.perf_counter() - chunk_started)
+            print(f"Borrado en segundo plano: {time.perf_counter() - started:.1f} s en {chunks} "
+                  f"bloques; el más largo, {longest:.2f} s")
         finally:
             session.rollback()
             session.execute(delete(Company).where(Company.id == company.id))
