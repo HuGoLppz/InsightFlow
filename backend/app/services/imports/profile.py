@@ -15,7 +15,8 @@ from pathlib import Path
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (BaseModel, ConfigDict, Field, field_serializer, field_validator,
+                      model_validator)
 
 from app.services.imports.canonical import MAPPABLE_FIELDS, LineStatus, LineType
 
@@ -53,6 +54,12 @@ class ClassificationRule(BaseModel):
     quantity_sign: Sign | None = None
     amount_sign: Sign | None = None
     force_sign: Sign | None = None
+
+    @field_serializer("product_refs", "statuses")
+    def _sorted(self, values: frozenset | None) -> list | None:
+        # Un conjunto no tiene orden: se guarda ordenado para que el mismo perfil
+        # dé siempre el mismo JSON, sin depender de la semilla de hash de Python.
+        return None if values is None else sorted(values)
 
     def matches(
         self,

@@ -32,7 +32,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 487, en unos 25 s |
+| Tests de la suite habitual (`pytest`) | 498, en unos 24 s |
 | Tests de aceptación (`pytest -m dataset`) | 14, en unos 4 min |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
@@ -55,7 +55,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 6 | Conexiones a la base de datos: 15 por proceso, PostgreSQL admite 100 | Más procesos de API y trabajadores | Pool configurable y compatibilidad con PgBouncer | E9 | Pendiente |
 | 7 | La API recibe la subida completa antes de validar su tamaño; unas 40 peticiones a la vez por proceso | Mucho tráfico o subidas abusivas | Cortar la subida al superar el límite y concurrencia configurable | E8 | Pendiente |
 | 8 | Una carga de más de 15 minutos se da por caída y se reintenta mientras sigue en marcha | Archivos muy grandes o máquina lenta | Latido periódico del trabajador | E5 | Terminada |
-| 9 | Una empresa grande acapara los trabajadores | Clientes de tamaños muy distintos | Reparto por turnos y cuotas por empresa (D25) | E6 | Pendiente |
+| 9 | Una empresa grande acapara los trabajadores | Clientes de tamaños muy distintos | Reparto por turnos y cuotas por empresa (D25) | E6 | Terminada |
 | 10 | El aislamiento entre empresas depende solo del código | Equipo y código más grandes | Seguridad a nivel de fila (RLS) de PostgreSQL | E11 | Pendiente |
 | 11 | Paginación por desplazamiento, lenta en páginas lejanas | Historiales o incidencias muy largos | Paginación por cursor | E7 | Pendiente |
 | 12 | Sin registros estructurados ni métricas | Desde el primer despliegue | Registros estructurados, tiempos por petición y estado de la cola | E1 | Terminada |
@@ -70,6 +70,37 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 27 · 17/12/2026 · Etapa E, tarea E6: turnos entre empresas y cuotas (D25)
+
+**Commit:** este. La tarea E5 quedó en `b8149be`.
+
+**Objetivo.** Que una empresa que sube muchos archivos no deje a las demás esperando (punto 9), con los límites aprobados en D25.
+
+**Qué se hizo**
+- **Turnos.** El trabajador toma la carga de la empresa con menos cargas procesándose y, a igualdad, la de la carga en cola más antigua. Ejemplo: si A sube 4 archivos y después B sube 2, el orden es A1, B1, A2, B2. A3 espera porque A ya tiene 2 en marcha.
+- **Como mucho 2 procesándose por empresa.** Un bloqueo consultivo por empresa impide que dos trabajadores superen el límite a la vez. Si otro trabajador está tomando una carga de esa empresa, se pasa a la siguiente empresa, sin esperar.
+- **Como mucho 10 sin terminar de procesar por empresa** (en cola o procesándose). La siguiente subida se rechaza con `TooManyImports`, que la API traduce a 429 con un mensaje que lo explica. Un bloqueo por empresa evita que dos subidas a la vez ocupen la misma última plaza. Las cargas pendientes de revisar no cuentan.
+- **Configurables** en `.env` (`IMPORT_MAX_PROCESSING_PER_COMPANY`, `IMPORT_MAX_UNFINISHED_PER_COMPANY`), como decía D25. Por defecto, 2 y 10.
+- Las cargas abandonadas (sin latido) se retoman antes que las nuevas, como hasta ahora.
+
+**Fallo intermitente encontrado y corregido** (no venía de esta tarea):
+- **Qué fallaba.** Un test de perfiles fallaba más o menos una de cada cuatro veces: el JSON de un perfil guardado y vuelto a leer no coincidía con el original.
+- **Causa.** `product_refs` y `statuses` son conjuntos (`frozenset`), y su orden al pasarlos a JSON depende de la semilla de hash de Python.
+- **Corrección.** Ahora se guardan siempre ordenados. Un test nuevo falla con el código anterior y pasa con el nuevo, y el test de perfiles pasó 12 de 12 veces.
+
+**Verificación**
+- 8 tests nuevos en `tests/db/test_fair_queue.py`, que fallaron antes de implementar:
+  - los límites aprobados;
+  - el límite de 2 y que una carga terminada libera plaza;
+  - los turnos;
+  - la empresa con menos trabajo va primero;
+  - la cuota de 10, que también cuenta lo que se está procesando y deja volver a subir cuando una termina;
+  - la cuota es por empresa;
+  - el límite configurable.
+- **Un test con dos conexiones reales:** mientras un trabajador tiene el bloqueo de la empresa A, otro atiende a la empresa B sin esperar. Sin el bloqueo, habría tomado la de A, que es más antigua.
+- Un test de la API: la subida que supera la cuota responde 429.
+- Suite habitual: 498 tests.
 
 ### 26 · 17/12/2026 · Etapa E, tarea E5: latido del trabajador
 

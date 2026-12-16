@@ -9,7 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import SecretStr, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     # Registros (tarea E1): "json" al desplegar, "text" para leerlos en desarrollo.
     log_level: str = "INFO"
     log_format: Literal["json", "text"] = "text"
+
+    # D25: cuotas de importación por empresa (tarea E6).
+    import_max_processing_per_company: int = Field(2, ge=1)
+    import_max_unfinished_per_company: int = Field(10, ge=1)
 
     @model_validator(mode="after")
     def _test_database_is_separate(self) -> "Settings":

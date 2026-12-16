@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from app.core.config import get_settings
 from app.models import CompanyMembership, Role
 from app.services.imports.profiles import load_builtin_profile
 from app.worker import work_once
@@ -247,3 +248,14 @@ def test_a_batch_of_another_company_is_not_found(client, db, dev_user, company, 
                      client.post(imports_url(other, batch_id, "revert"))):
         assert response.status_code == 404
     assert client.get(imports_url(other)).json() == []
+
+
+def test_too_many_unfinished_imports_is_429(upload, monkeypatch):
+    # D25: como mucho 10 sin terminar de procesar por empresa; aquí, 1 para no subir 11 archivos.
+    monkeypatch.setattr(get_settings(), "import_max_unfinished_per_company", 1)
+    assert upload().status_code == 202
+
+    response = upload(content=b"otro archivo\n", filename="otro.csv")
+
+    assert response.status_code == 429
+    assert "sin terminar de procesar" in response.json()["detail"]

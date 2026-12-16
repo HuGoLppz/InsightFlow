@@ -202,7 +202,7 @@ Además, cada indicador devuelve su definición (§7.1) y, si no está disponibl
 - Cada empresa tiene como mucho **2 importaciones procesándose a la vez**. Los trabajadores libres atienden a otras empresas, por turnos.
 - Cada empresa puede tener como mucho **10 importaciones sin terminar de procesar** (en cola o procesándose). La siguiente subida responde 429 con un mensaje que lo explica; las cargas pendientes de revisar no cuentan.
 
-**Motivo:** que una empresa grande no deje a las demás esperando (`InsightFlow.md` §5). Valores propuestos por el asistente y aprobados por el usuario el 16/12/2026; están en la configuración y se pueden cambiar.
+**Motivo:** que una empresa grande no deje a las demás esperando (`InsightFlow.md` §5). Valores propuestos por el asistente y aprobados por el usuario el 16/12/2026; están en la configuración y se pueden cambiar (`IMPORT_MAX_PROCESSING_PER_COMPANY` e `IMPORT_MAX_UNFINISHED_PER_COMPANY` en `.env`). Implementada en la tarea E6 (T18).
 
 ## Decisiones técnicas
 
@@ -373,3 +373,15 @@ Los perfiles se reciben como el propio `ImportProfile` del importador: la API lo
 - Sustituye al criterio de D23 regla 4 (15 minutos desde que empezó).
 
 **Motivo:** con archivos más grandes, un límite fijo de duración retomaría cargas que siguen avanzando. El latido distingue «lento» de «caído». 2 minutos son cuatro latidos perdidos: margen para una pausa de la base de datos sin tardar mucho en recuperar una carga de verdad abandonada.
+
+### T18 · 2026-12-17 · Turnos entre empresas con bloqueos consultivos
+
+**Decisión:**
+- **Orden de la cola:** la siguiente carga es la primera en cola de la empresa con menos cargas procesándose; a igualdad, la más antigua.
+- **Al tomar una carga,** el trabajador intenta el bloqueo consultivo de esa empresa (`pg_try_advisory_xact_lock`), vuelve a contar y, si la empresa ya está en el límite o la tiene bloqueada otro trabajador, pasa a la siguiente.
+- **Al subir,** un bloqueo consultivo de la empresa, con espera, protege el recuento de la cuota.
+
+**Motivo:**
+- No hace falta guardar a quién le tocó la última vez: el turno se deduce de lo que hay procesándose.
+- Sin el bloqueo, dos trabajadores que cuentan a la vez podrían ver 1 carga en marcha y tomar una cada uno, con lo que la empresa tendría 3.
+- Los bloqueos consultivos se liberan solos al terminar la transacción y no tocan ninguna fila.

@@ -154,3 +154,17 @@ def test_invalid_json_profile_explains_the_problem(tmp_path):
 def test_tax_columns_require_saying_whether_amounts_include_tax():
     with pytest.raises(ValidationError, match="tax_mode"):
         make_profile(columns={"transaction_date": "Fecha", "amount": "Importe", "tax_amount": "IVA"})
+
+
+def test_sets_are_serialized_in_a_stable_order():
+    # Un perfil guardado y vuelto a leer debe dar el mismo JSON: antes, el orden
+    # de product_refs dependía de la semilla de hash de Python y del historial del conjunto.
+    from app.services.imports.profile import ClassificationRule
+
+    forward = ClassificationRule(line_type="other", description="x",
+                                 product_refs=["POST", "DOT", "M", "C2"])
+    backward = ClassificationRule(line_type="other", description="x",
+                                  product_refs=["C2", "M", "DOT", "POST"])
+
+    assert forward.model_dump(mode="json")["product_refs"] == ["C2", "DOT", "M", "POST"]
+    assert backward.model_dump(mode="json") == forward.model_dump(mode="json")

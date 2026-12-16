@@ -34,7 +34,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from pydantic import ValidationError
-from sqlalchemy import and_, func, or_, select, update
+from sqlalchemy import Text, cast, func, select, update
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
 from app.models import BatchStatus, ImportBatch
@@ -57,6 +58,20 @@ MAX_ATTEMPTS = 2
 HEARTBEAT_EVERY = timedelta(seconds=30)
 STALE_AFTER = timedelta(minutes=2)
 
+# Cuotas por empresa (D25, tarea E6): que una empresa con muchos archivos no
+# acapare a los trabajadores ni llene la cola. Son los valores por defecto; la API
+# y el trabajador pasan los de la configuración (IMPORT_MAX_… en .env).
+MAX_PROCESSING_PER_COMPANY = 2
+MAX_UNFINISHED_PER_COMPANY = 10      # En cola o procesándose.
+_CANDIDATE_COMPANIES = 20
+# Espacios de nombres de los bloqueos consultivos por empresa (pg_advisory_xact_lock).
+_ENQUEUE_LOCK = 1
+_CLAIM_LOCK = 2
+
+
+class TooManyImports(Exception):
+    """La empresa ya tiene el máximo de importaciones sin terminar de procesar (D25)."""
+
 logger = logging.getLogger(__name__)
 
 
@@ -78,12 +93,14 @@ def enqueue_import(
     original_filename: str | None = None,
     max_bytes: int = MAX_FILE_BYTES,
     allow_duplicate_file: bool = False,
+    max_unfinished: int = MAX_UNFINISHED_PER_COMPANY,
 ) -> ImportBatch:
     """Guarda el archivo y deja la carga en cola. No lee el contenido: es inmediato.
 
     Requiere el permiso de importar. Lanza ImportRejected si el archivo supera el
-    tamaño máximo, y FileAlreadyImported si la empresa ya lo tiene en una carga
-    activa, salvo que `allow_duplicate_file` lo confirme (D4). Hace commit.
+    tamaño máximo, FileAlreadyImported si la empresa ya lo tiene en una carga
+    activa, salvo que `allow_duplicate_file` lo confirme (D4), y TooManyImports si
+    ya tiene `max_unfinished` cargas sin terminar de procesar (D25). Hace commit.
     """
     access.require(Permission.IMPORT)
     path = Path(path)
@@ -91,6 +108,7 @@ def enqueue_import(
 
     batch_dir: Path | None = None
     try:
+        _check_quota(session, access.company_id, max_unfinished)
         sha256 = file_sha256(path)
         check_not_imported(session, access.company_id, sha256, allow_duplicate_file)
         batch = new_batch(access, profile=profile, profile_id=profile_id, path=path,
@@ -140,43 +158,95 @@ def queue_stats(session: Session, *, stale_after: timedelta = STALE_AFTER) -> Qu
 
 
 def claim_next_batch(session: Session, *,
-                     stale_after: timedelta = STALE_AFTER) -> ClaimedBatch | None:
-    """Toma la carga más antigua que espera trabajo, o None si no hay ninguna.
+                     stale_after: timedelta = STALE_AFTER,
+                     max_processing: int = MAX_PROCESSING_PER_COMPANY) -> ClaimedBatch | None:
+    """Toma la siguiente carga que espera trabajo, o None si no hay ninguna.
 
-    También retoma las que llevan más de `stale_after` sin latido: su trabajador
-    se cayó (regla 4, tarea E5). Si ya se intentaron MAX_ATTEMPTS veces, quedan fallidas.
+    Primero retoma las que llevan más de `stale_after` sin latido: su trabajador
+    se cayó (regla 4, tarea E5). Si ya se intentaron MAX_ATTEMPTS veces, quedan
+    fallidas. Después, una en cola, por turnos entre empresas (D25, tarea E6).
 
     FOR UPDATE SKIP LOCKED: varios trabajadores a la vez nunca toman la misma carga.
     Hace commit.
     """
-    stale = and_(ImportBatch.status == BatchStatus.PROCESSING,
-                 ImportBatch.heartbeat_at < func.now() - stale_after)
     while True:
         batch = session.scalars(
             select(ImportBatch)
-            .where(or_(ImportBatch.status == BatchStatus.QUEUED, stale))
+            .where(ImportBatch.status == BatchStatus.PROCESSING,
+                   ImportBatch.heartbeat_at < func.now() - stale_after)
             .order_by(ImportBatch.created_at, ImportBatch.id)
             .limit(1)
             .with_for_update(skip_locked=True)
             # Lo que dice la base de datos ahora, no lo que la sesión recuerda de antes.
             .execution_options(populate_existing=True)).first()
         if batch is None:
-            session.commit()
-            return None
-
-        if batch.status is BatchStatus.PROCESSING and batch.attempts >= MAX_ATTEMPTS:
-            logger.warning("Carga %s interrumpida %s veces: queda fallida", batch.id, batch.attempts)
-            _fail(batch, f"el procesamiento se interrumpió {batch.attempts} veces. "
-                         "Vuelve a importar el archivo; si se repite, revisa su tamaño")
-            session.commit()
-            continue
-
-        batch.status = BatchStatus.PROCESSING
-        batch.attempts += 1
-        batch.processing_started_at = func.now()
-        batch.heartbeat_at = func.now()
+            break
+        if batch.attempts < MAX_ATTEMPTS:
+            return _start(session, batch)
+        logger.warning("Carga %s interrumpida %s veces: queda fallida", batch.id, batch.attempts)
+        _fail(batch, f"el procesamiento se interrumpió {batch.attempts} veces. "
+                     "Vuelve a importar el archivo; si se repite, revisa su tamaño")
         session.commit()
-        return ClaimedBatch(batch_id=batch.id, attempt=batch.attempts)
+
+    batch = _next_in_turn(session, max_processing)
+    if batch is None:
+        session.commit()
+        return None
+    return _start(session, batch)
+
+
+def _next_in_turn(session: Session, max_processing: int) -> ImportBatch | None:
+    """Bloquea la siguiente carga en cola según los turnos entre empresas (D25).
+
+    Le toca a la empresa con menos cargas procesándose y, a igualdad, a la que
+    tiene la carga en cola más antigua. Una empresa con `max_processing` cargas
+    en marcha espera. Un bloqueo consultivo por empresa evita que dos trabajadores
+    la superen a la vez: si otro está tomando una carga de esa empresa, se pasa a
+    la siguiente, sin esperar.
+    """
+    first_queued = (
+        select(ImportBatch.id, ImportBatch.company_id, ImportBatch.created_at)
+        .where(ImportBatch.status == BatchStatus.QUEUED)
+        .ext(distinct_on(ImportBatch.company_id))
+        .order_by(ImportBatch.company_id, ImportBatch.created_at, ImportBatch.id)).subquery()
+    active = (
+        select(ImportBatch.company_id, func.count().label("n"))
+        .where(ImportBatch.status == BatchStatus.PROCESSING)
+        .group_by(ImportBatch.company_id)).subquery()
+    in_progress = func.coalesce(active.c.n, 0)
+    candidates = session.execute(
+        select(first_queued.c.company_id)
+        .outerjoin(active, active.c.company_id == first_queued.c.company_id)
+        .where(in_progress < max_processing)
+        .order_by(in_progress, first_queued.c.created_at, first_queued.c.id)
+        .limit(_CANDIDATE_COMPANIES)).scalars().all()
+
+    for company_id in candidates:
+        if not session.scalar(select(func.pg_try_advisory_xact_lock(
+                _CLAIM_LOCK, func.hashtext(cast(company_id, Text))))):
+            continue
+        # Con el bloqueo de la empresa, el recuento ya no puede cambiar por debajo.
+        if _count(session, company_id, BatchStatus.PROCESSING) >= max_processing:
+            continue
+        batch = session.scalars(
+            select(ImportBatch)
+            .where(ImportBatch.company_id == company_id, ImportBatch.status == BatchStatus.QUEUED)
+            .order_by(ImportBatch.created_at, ImportBatch.id)
+            .limit(1)
+            .with_for_update(skip_locked=True)
+            .execution_options(populate_existing=True)).first()
+        if batch is not None:
+            return batch
+    return None
+
+
+def _start(session: Session, batch: ImportBatch) -> ClaimedBatch:
+    batch.status = BatchStatus.PROCESSING
+    batch.attempts += 1
+    batch.processing_started_at = func.now()
+    batch.heartbeat_at = func.now()
+    session.commit()
+    return ClaimedBatch(batch_id=batch.id, attempt=batch.attempts)
 
 
 def process_batch(session: Session, claim: ClaimedBatch, *, storage_dir: Path,
@@ -280,6 +350,29 @@ def discard_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUI
         session.rollback()
         raise
     return batch
+
+
+# --- Cuotas por empresa (tarea E6) -----------------------------------------------
+
+def _count(session: Session, company_id: uuid.UUID, *statuses: BatchStatus) -> int:
+    return session.scalar(select(func.count()).where(ImportBatch.company_id == company_id,
+                                                     ImportBatch.status.in_(statuses)))
+
+
+def _check_quota(session: Session, company_id: uuid.UUID, max_unfinished: int) -> None:
+    """Rechaza la subida si la empresa ya tiene `max_unfinished` cargas sin procesar.
+
+    El bloqueo consultivo de la empresa dura hasta el commit de la subida: dos
+    subidas a la vez no pueden pasar las dos con la última plaza.
+    """
+    session.execute(select(func.pg_advisory_xact_lock(
+        _ENQUEUE_LOCK, func.hashtext(cast(company_id, Text)))))
+    unfinished = _count(session, company_id, BatchStatus.QUEUED, BatchStatus.PROCESSING)
+    if unfinished >= max_unfinished:
+        raise TooManyImports(
+            f"la empresa ya tiene {unfinished} importaciones sin terminar de procesar, el "
+            f"máximo es {max_unfinished}: espera a que termine alguna antes de "
+            "subir otra")
 
 
 # --- Latido (tarea E5) -----------------------------------------------------------

@@ -26,14 +26,16 @@ from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.db.engine import get_engine
 from app.services.imports.cleanup import purge_next
-from app.services.imports.queue import (HEARTBEAT_EVERY, ClaimedBatch, Heartbeat, beat,
-                                        claim_next_batch, process_batch)
+from app.services.imports.queue import (HEARTBEAT_EVERY, MAX_PROCESSING_PER_COMPANY,
+                                        ClaimedBatch, Heartbeat, beat, claim_next_batch,
+                                        process_batch)
 
 logger = logging.getLogger("insightflow.worker")
 
 
 def work_once(session: Session, *, storage_dir: Path,
-              heartbeat_engine: Engine | None = None) -> uuid.UUID | None:
+              heartbeat_engine: Engine | None = None,
+              max_processing: int = MAX_PROCESSING_PER_COMPANY) -> uuid.UUID | None:
     """Procesa la siguiente carga de la cola o, si no hay, borra un bloque de una revertida.
 
     Las importaciones van primero: alguien espera su resultado. Devuelve el id de
@@ -41,7 +43,7 @@ def work_once(session: Session, *, storage_dir: Path,
     mientras procesa renueva el latido de la carga desde otro hilo y con otra
     conexión (tarea E5).
     """
-    claim = claim_next_batch(session)
+    claim = claim_next_batch(session, max_processing=max_processing)
     if claim is None:
         return purge_next(session, storage_dir=storage_dir)
     started = time.perf_counter()
@@ -78,8 +80,8 @@ def main() -> None:
     try:
         while True:
             with Session(get_engine()) as session:
-                if work_once(session, storage_dir=storage_dir,
-                             heartbeat_engine=get_engine()) is None:
+                if work_once(session, storage_dir=storage_dir, heartbeat_engine=get_engine(),
+                             max_processing=settings.import_max_processing_per_company) is None:
                     time.sleep(args.poll)
     except KeyboardInterrupt:
         logger.info("Trabajador detenido.")
