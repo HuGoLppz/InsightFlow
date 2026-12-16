@@ -22,7 +22,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 0. Comprender los datos y cerrar el contrato | Terminada |
 | 1. Prototipo de importación en Python | Terminada: hito de §17 cumplido |
 | 2. Persistencia y multiempresa | Terminada |
-| 3. API de importación y consulta | En curso: tareas 3.1 a 3.3 de 7 terminadas |
+| 3. API de importación y consulta | En curso: tareas 3.1 a 3.4 de 7 terminadas |
 | 4. Dashboard con React | Pendiente |
 | 5. RFM y Machine Learning | Pendiente |
 | 6. Endurecimiento y demostración | Pendiente |
@@ -31,12 +31,12 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 327, en unos 11 s (128 de ellos contra PostgreSQL) |
+| Tests de la suite habitual (`pytest`) | 362, en unos 14 s (163 de ellos contra PostgreSQL) |
 | Tests de aceptación (`pytest -m dataset`) | 12, en unos 70 s |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D22 de negocio y T1–T11 técnicas |
+| Decisiones registradas | D1–D23 de negocio y T1–T11 técnicas |
 | Tablas en la base de datos | 7, con 3 migraciones (la última, `18145a0c3b9f`) |
 
 **Rama de trabajo:** `importador-multiorigen` (sin push).
@@ -48,14 +48,60 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 3.1 | Esqueleto de FastAPI: sesión de base de datos por petición, usuario de desarrollo (D21) y un script que crea el usuario y una empresa de prueba | `/docs` muestra la API y una petición pasa por `require_access` | Terminada |
 | 3.2 | Empresas: listar las del usuario y crear una (quien la crea es `owner`) | Un usuario solo ve sus empresas | Terminada |
 | 3.3 | Perfiles: plantillas incluidas y crear, editar y listar los de la empresa. Traducción a HTTP de los errores del servicio (permiso insuficiente → 403) | Un perfil incoherente devuelve un error legible; un `reader` recibe 403 | Terminada |
-| 3.4 | Cola y trabajador (T9): estados de la carga, proceso `worker` y revisión antes de confirmar (D20) en el servicio | Varios trabajadores no toman la misma carga; una carga pendiente no cuenta | Siguiente |
-| 3.5 | Endpoints de importación: subir, estado, revisar, confirmar o descartar, historial, incidencias paginadas y revertir | Online Retail se importa por la API sin bloquear la petición | Pendiente |
+| 3.4 | Cola y trabajador (T9): estados de la carga, proceso `worker` y revisión antes de confirmar (D20) en el servicio | Varios trabajadores no toman la misma carga; una carga pendiente no cuenta | Terminada |
+| 3.5 | Endpoints de importación: subir, estado, revisar, confirmar o descartar, historial, incidencias paginadas y revertir | Online Retail se importa por la API sin bloquear la petición | Siguiente |
 | 3.6 | Indicadores de §7.1: ventas netas (D1), pedidos, unidades, importe medio y evolución. Las definiciones se acordarán antes | Coinciden con cálculos a mano y con Online Retail | Pendiente |
 | 3.7 | Aislamiento en la API: cada endpoint con identificadores de otra empresa | Ningún endpoint devuelve ni modifica datos ajenos | Pendiente |
 
 ---
 
 ## Historial
+
+### 17 · 16/12/2026 · Etapa 3, tarea 3.4: cola de importaciones y revisión antes de confirmar
+
+**Commit:** pendiente. La tarea 3.3 quedó en el commit `79ff81c`.
+
+**Objetivo.** Que las importaciones se procesen fuera de la API (T9) y que una carga no cuente hasta que el usuario la confirme (D20).
+
+**Decisión previa.** D23, aprobada por el usuario: cinco reglas del ciclo de vida (solo cuentan las confirmadas; descartar conserva el historial; el aviso de archivo repetido cuenta las cargas en curso; un reintento si el procesamiento se interrumpe; las pendientes no caducan).
+
+**Qué se hizo**
+- **Migración `ea558ac4ec6e`:** siete estados de carga (antes dos) y las columnas `attempts`, `processing_started_at`, `failure_reason`, `confirmed_at` y `discarded_at`.
+  - Seis restricciones nuevas mantienen coherentes estado y columnas.
+  - Un índice parcial sirve a la cola.
+  - Las cargas `completed` existentes pasan a `confirmed`.
+  - Se escribió a mano: Alembic no detecta el cambio de valores permitidos ni sabe convertir los datos.
+- **`app/services/imports/queue.py`:** `enqueue_import`, `claim_next_batch` (`FOR UPDATE SKIP LOCKED`), `process_batch`, `confirm_batch` y `discard_batch`.
+- **`app/worker.py`:** el trabajador, `python -m app.worker`.
+- **`app/services/sales.py`:** `counted_sales_lines`, la consulta de partida de todo indicador: solo líneas de cargas confirmadas.
+- **`persistence.py` reorganizado:** `save_import` y la cola comparten los mismos pasos (comprobar tamaño, comprobar si ya está importado, guardar el original, escribir el resultado). `save_import` queda como importación directa ya confirmada, para scripts y tests. `revert_batch` solo revierte cargas confirmadas.
+
+**Verificación**
+- TDD: 34 tests nuevos en `tests/db/test_import_queue.py`, escritos antes del código. Cubren:
+  - encolar;
+  - el orden de la cola;
+  - procesar con éxito y los tres tipos de fallo;
+  - las interrupciones (reintento, segundo fallo, trabajador que perdió la carga);
+  - confirmar, descartar y revertir en cada estado;
+  - permisos y aislamiento;
+  - qué líneas cuentan.
+- `tests/db/test_queue_concurrency.py`: dos conexiones reales. Mientras un trabajador tiene bloqueada una carga, otro toma la siguiente sin esperar.
+  - Como pasó a la primera, se comprobó aparte que sin `SKIP LOCKED` el segundo trabajador se queda esperando.
+- Suite habitual: 362 tests. Aceptación: 12. `alembic check` sin diferencias.
+- **Prueba de extremo a extremo** con el trabajador real, contra la base de datos de tests para no dejar datos en la de trabajo: Online Retail completo procesado en 42 s, `pending_review`, con 541.909 líneas, 6.668 incidencias y un total de 9.747.747,9340, las mismas cifras que en la Etapa 2.
+
+**Problemas encontrados**
+- **La reorganización introdujo un fallo:** `save_import` insertaba la carga ya confirmada antes de asignarle el resumen. Lo detectó la restricción nueva `summary_once_processed` y se corrigió.
+- **Lectura de un estado antiguo:** `SELECT … FOR UPDATE` devolvía el objeto que la sesión ya tenía en memoria, con el estado antiguo, en lugar del que acababa de leer. Un trabajador que reutilizara la sesión decidiría con datos viejos. Se añadió `populate_existing` a esas consultas.
+- **La migración duplicaba el prefijo de los nombres** de restricción (`ck_import_batches_ck_…`). Se marcaron como definitivos con `op.f()`.
+- **Errores en mis tests:**
+  - supuse 12 filas en el archivo del TPV y tiene 16;
+  - una expresión `descart` no encontraba «descártala» por la tilde;
+  - un SQL de prueba necesitaba convertir el tipo de un parámetro;
+  - volví a usar `__import__` en un borrador y lo corregí antes de ejecutarlo.
+- **Ampliación de la regla 2:** la primera versión borraba el motivo del fallo al descartar una carga fallida. Se cambió la restricción para conservarlo, porque es historial (anotado en D23).
+
+**Documentación:** `DATA_MODEL.md` v1.6 (columnas, tabla de estados, índice de la cola y sección «La cola de importaciones»), `DECISIONS.md` (D23), README (cómo arrancar el trabajador y estructura) y el plan de este archivo.
 
 ### 16 · 16/12/2026 · Etapa 3, tarea 3.3: perfiles de importación
 

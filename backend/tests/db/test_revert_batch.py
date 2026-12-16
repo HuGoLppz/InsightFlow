@@ -80,7 +80,7 @@ def test_other_batches_are_untouched(access_to, db, make_company, import_file, s
 
     for batch, lines in ((same_company, 13), (other_company, 9)):
         assert lines_of(db, batch) == lines
-        assert db.get(ImportBatch, batch.id).status is BatchStatus.COMPLETED
+        assert db.get(ImportBatch, batch.id).status is BatchStatus.CONFIRMED
     assert original_file(storage, other_company).exists()
 
 
@@ -103,7 +103,7 @@ def test_a_batch_of_another_company_cannot_be_reverted(access_to, db, make_compa
     with pytest.raises(BatchNotFound):
         revert_batch(db, access=access_to(company_a), batch_id=batch_of_b.id, storage_dir=storage)
     assert lines_of(db, batch_of_b) == 9
-    assert db.get(ImportBatch, batch_of_b.id).status is BatchStatus.COMPLETED
+    assert db.get(ImportBatch, batch_of_b.id).status is BatchStatus.CONFIRMED
     assert original_file(storage, batch_of_b).exists()
 
 

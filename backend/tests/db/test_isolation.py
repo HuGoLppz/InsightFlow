@@ -47,7 +47,7 @@ def company_of(db, batch) -> Company:
 def assert_intact(db, storage, batch) -> None:
     db.expire_all()
     stored = db.get(ImportBatch, batch.id)
-    assert stored.status is BatchStatus.COMPLETED
+    assert stored.status is BatchStatus.CONFIRMED
     assert db.scalar(select(func.count()).where(SalesLine.import_batch_id == batch.id)) == 9
     assert (storage / str(batch.company_id) / str(batch.id) / "original.csv").exists()
 

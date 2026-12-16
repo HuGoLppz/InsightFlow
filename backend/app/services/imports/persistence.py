@@ -1,16 +1,19 @@
-"""Guardar, consultar y revertir cargas (tareas 2.3 a 2.6).
+"""Guardar, consultar y revertir cargas (tareas 2.3 a 2.6), y los pasos que comparte la cola.
 
-    comprobar tamaño -> ¿archivo ya importado? -> importar (pipeline) -> comprobar filas -> crear la carga
-                     -> copiar el archivo original -> insertar líneas e incidencias -> commit
+Hay dos formas de importar, con los mismos pasos:
 
-Todo o nada: si algo falla, no queda ni la carga, ni sus líneas, ni sus incidencias,
-ni la copia del archivo. Decisiones D4 (archivo repetido), D15 (archivo original), D16 (límites)
-y D17 (filas válidas).
+- save_import: importación directa, de una vez y ya confirmada. Es para scripts y
+  tests; no pasa por la revisión. Todo o nada: si algo falla, no queda ni la carga,
+  ni sus líneas, ni sus incidencias, ni la copia del archivo.
+- La cola (queue.py), que es la que usa la API: el archivo se guarda en cola, un
+  trabajador lo procesa y el usuario revisa la carga antes de confirmarla (T9, D20).
+
+Decisiones D4 (archivo repetido), D15 (archivo original), D16 (límites) y D17 (filas válidas).
 
 Revertir una carga borra sus líneas y su archivo original, y la conserva como
 historial con su resumen y sus incidencias (InsightFlow.md §6.7).
 
-Las tres operaciones públicas reciben un CompanyAccess (app.services.access), que
+Las operaciones públicas reciben un CompanyAccess (app.services.access), que
 prueba que el usuario es miembro de la empresa, y comprueban que su rol lo permite
 (D14, D19). Todas filtran por la empresa de ese acceso.
 """
@@ -32,9 +35,9 @@ from typing import Any
 from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
-from app.models import BatchStatus, ImportBatch, ImportIssue, SalesLine
+from app.models import ACTIVE_BATCH_STATUSES, BatchStatus, ImportBatch, ImportIssue, SalesLine
 from app.services.access import CompanyAccess, Permission
-from app.services.errors import NotFound
+from app.services.errors import Conflict, NotFound
 from app.services.imports.canonical import CanonicalLine
 from app.services.imports.issues import Issue, Level
 from app.services.imports.pipeline import ImportResult, ImportSummary, file_sha256, run_import
@@ -75,6 +78,21 @@ class BatchNotFound(NotFound):
     """
 
 
+class BatchNotReady(Conflict):
+    """La carga no está en el estado que permite esta operación."""
+
+
+STATUS_LABELS = {
+    BatchStatus.QUEUED: "en cola",
+    BatchStatus.PROCESSING: "procesándose",
+    BatchStatus.PENDING_REVIEW: "pendiente de revisar",
+    BatchStatus.CONFIRMED: "confirmada",
+    BatchStatus.DISCARDED: "descartada",
+    BatchStatus.FAILED: "fallida",
+    BatchStatus.REVERTED: "revertida",
+}
+
+
 @dataclass(frozen=True)
 class SavedImport:
     batch: ImportBatch
@@ -100,7 +118,10 @@ def save_import(
     max_rows: int = MAX_ROWS,
     allow_duplicate_file: bool = False,
 ) -> SavedImport:
-    """Importa `path` con `profile` y lo guarda como una carga de la empresa de `access`.
+    """Importa `path` con `profile` y lo guarda como una carga ya confirmada.
+
+    Importación directa, sin cola ni revisión: para scripts y tests. La API usa
+    la cola (queue.py), que deja revisar la carga antes de confirmarla (D20).
 
     Requiere el permiso de importar. La carga registra qué usuario la hizo.
 
@@ -112,52 +133,28 @@ def save_import(
     Hace commit.
     """
     access.require(Permission.IMPORT)
-    company_id = access.company_id
     path = Path(path)
-    size = path.stat().st_size
-    if size > max_bytes:
-        raise ImportRejected(f"el archivo supera el tamaño máximo: {_megabytes(size)} "
-                             f"de {_megabytes(max_bytes)} permitidos")
+    size = check_file_size(path, max_bytes)
 
     batch_dir: Path | None = None
     try:
         # Antes de leer el archivo: si ya está importado, el aviso es inmediato.
         sha256 = file_sha256(path)
-        lock_file_for_import(session, company_id, sha256)
-        if not allow_duplicate_file:
-            previous = _active_batch_with_file(session, company_id, sha256)
-            if previous is not None:
-                raise FileAlreadyImported(previous)
+        check_not_imported(session, access.company_id, sha256, allow_duplicate_file)
 
         result = run_import(path, profile)
-        summary = result.summary
-        if summary.rows_read > max_rows:
-            raise ImportRejected(f"el archivo tiene {summary.rows_read:,} filas; "
-                                 f"el máximo es {max_rows:,}".replace(",", "."))
-        if not result.lines:
-            raise ImportRejected("el archivo no tiene ninguna fila válida: no se ha guardado nada. "
-                                 "Revisa los errores del informe")
+        check_result(result, max_rows)
 
-        batch = ImportBatch(
-            company_id=company_id,
-            profile_id=profile_id,
-            profile_snapshot=profile.model_dump(mode="json"),
-            source_filename=original_filename or path.name,
-            source_sha256=sha256,
-            source_size_bytes=size,
-            summary=summary_to_json(summary),
-            created_by=access.user_id,
-        )
+        batch = new_batch(access, profile=profile, profile_id=profile_id, path=path,
+                          original_filename=original_filename, sha256=sha256, size=size)
+        batch.summary = summary_to_json(result.summary)
+        batch.status = BatchStatus.CONFIRMED
+        batch.confirmed_at = datetime.now(timezone.utc)
         session.add(batch)
         session.flush()     # Asigna batch.id, que hace falta para la carpeta y las líneas.
 
-        batch_dir = storage_dir / str(company_id) / str(batch.id)
-        batch_dir.mkdir(parents=True)
-        # Nombre fijo: el nombre del usuario se guarda en la carga, nunca se usa como ruta.
-        shutil.copyfile(path, batch_dir / f"original{path.suffix.lower()}")
-
-        _insert_lines(session, batch, result.lines)
-        _insert_issues(session, batch, result.issues)
+        batch_dir = store_original(storage_dir, batch, path)
+        write_result(session, batch, result)
         session.commit()
     except BaseException:
         session.rollback()
@@ -166,6 +163,125 @@ def save_import(
         raise
 
     return SavedImport(batch=batch, result=result)
+
+
+# --- Pasos compartidos con la cola --------------------------------------------
+
+def check_file_size(path: Path, max_bytes: int) -> int:
+    """D16: el tamaño se comprueba antes de leer el archivo."""
+    size = path.stat().st_size
+    if size > max_bytes:
+        raise ImportRejected(f"el archivo supera el tamaño máximo: {_megabytes(size)} "
+                             f"de {_megabytes(max_bytes)} permitidos")
+    return size
+
+
+def check_not_imported(session: Session, company_id: uuid.UUID, sha256: str,
+                       allow_duplicate_file: bool) -> None:
+    """D4: avisa si la empresa ya tiene este archivo en una carga activa.
+
+    Bloquea (empresa, archivo) hasta el final de la transacción, para que dos
+    peticiones a la vez no lo den las dos por nuevo.
+    """
+    lock_file_for_import(session, company_id, sha256)
+    if not allow_duplicate_file:
+        previous = _active_batch_with_file(session, company_id, sha256)
+        if previous is not None:
+            raise FileAlreadyImported(previous)
+
+
+def check_result(result: ImportResult, max_rows: int) -> None:
+    """D16 y D17: demasiadas filas, o ninguna válida, impiden guardar las líneas."""
+    rows = result.summary.rows_read
+    if rows > max_rows:
+        raise ImportRejected(f"el archivo tiene {rows:,} filas; "
+                             f"el máximo es {max_rows:,}".replace(",", "."))
+    if not result.lines:
+        raise ImportRejected("el archivo no tiene ninguna fila válida: no se ha guardado nada. "
+                             "Revisa los errores del informe")
+
+
+def new_batch(access: CompanyAccess, *, profile: ImportProfile, profile_id: uuid.UUID | None,
+              path: Path, original_filename: str | None, sha256: str, size: int) -> ImportBatch:
+    return ImportBatch(
+        company_id=access.company_id,
+        profile_id=profile_id,
+        profile_snapshot=profile.model_dump(mode="json"),
+        source_filename=original_filename or path.name,
+        source_sha256=sha256,
+        source_size_bytes=size,
+        created_by=access.user_id,
+    )
+
+
+def batch_dir_of(storage_dir: Path, batch: ImportBatch) -> Path:
+    return storage_dir / str(batch.company_id) / str(batch.id)
+
+
+def store_original(storage_dir: Path, batch: ImportBatch, path: Path) -> Path:
+    """Copia el archivo original de la carga (D15) y devuelve su carpeta."""
+    batch_dir = batch_dir_of(storage_dir, batch)
+    batch_dir.mkdir(parents=True)
+    # Nombre fijo: el nombre del usuario se guarda en la carga, nunca se usa como ruta.
+    shutil.copyfile(path, batch_dir / f"original{path.suffix.lower()}")
+    return batch_dir
+
+
+def stored_original(storage_dir: Path, batch: ImportBatch) -> Path:
+    """La copia del archivo original de una carga."""
+    found = sorted(batch_dir_of(storage_dir, batch).glob("original*"))
+    if not found:
+        raise FileNotFoundError(f"no está el archivo original de la carga {batch.id}")
+    return found[0]
+
+
+def write_result(session: Session, batch: ImportBatch, result: ImportResult,
+                 *, with_lines: bool = True) -> None:
+    """Guarda el resumen, las incidencias y, si se pide, las líneas de la carga."""
+    batch.summary = summary_to_json(result.summary)
+    if with_lines:
+        _insert_lines(session, batch, result.lines)
+    _insert_issues(session, batch, result.issues)
+
+
+def locked_batch(session: Session, access: CompanyAccess, batch_id: uuid.UUID) -> ImportBatch:
+    """La carga de la empresa del acceso, bloqueada hasta el final de la transacción.
+
+    FOR UPDATE: si dos peticiones cambian la misma carga a la vez, la segunda
+    espera y después ve el estado que dejó la primera.
+    """
+    batch = session.scalars(
+        select(ImportBatch)
+        .where(ImportBatch.id == batch_id, ImportBatch.company_id == access.company_id)
+        .with_for_update()
+        # Lo que dice la base de datos ahora, no lo que la sesión recuerda de antes.
+        .execution_options(populate_existing=True)).first()
+    if batch is None:
+        raise BatchNotFound(f"no existe la carga {batch_id} en esta empresa")
+    return batch
+
+
+def delete_lines(session: Session, batch: ImportBatch) -> int:
+    return session.execute(
+        delete(SalesLine)
+        .where(SalesLine.import_batch_id == batch.id, SalesLine.company_id == batch.company_id)
+    ).rowcount
+
+
+def remove_original(storage_dir: Path, batch: ImportBatch, action: str) -> None:
+    """Borra el archivo original después del commit.
+
+    Las filas se pueden recuperar con un rollback, un archivo borrado no. Si el
+    borrado falla, la operación ya es correcta y queda un aviso.
+    """
+    batch_dir = batch_dir_of(storage_dir, batch)
+    try:
+        shutil.rmtree(batch_dir)
+    except FileNotFoundError:
+        pass
+    except OSError as exc:
+        logger.warning("Carga %s %s, pero no se pudo borrar su archivo original en %s: %s",
+                       batch.id, action, batch_dir, exc)
 
 
 def file_lock_key(company_id: uuid.UUID, sha256: str) -> int:
@@ -191,7 +307,7 @@ def _active_batch_with_file(session: Session, company_id: uuid.UUID,
     return session.scalars(
         select(ImportBatch)
         .where(ImportBatch.company_id == company_id, ImportBatch.source_sha256 == sha256,
-               ImportBatch.status == BatchStatus.COMPLETED)
+               ImportBatch.status.in_(ACTIVE_BATCH_STATUSES))
         .order_by(ImportBatch.created_at)
         .limit(1)).first()
 
@@ -251,32 +367,26 @@ def load_batch_issues(session: Session, *, access: CompanyAccess, batch_id: uuid
 
 def revert_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUID,
                  storage_dir: Path) -> RevertedBatch:
-    """Deshace una carga completa sin afectar a ninguna otra (InsightFlow.md §6.7, D15).
+    """Deshace una carga confirmada sin afectar a ninguna otra (InsightFlow.md §6.7, D15).
 
     Borra sus líneas de venta y su archivo original. La carga se conserva, marcada
     como revertida y con la fecha, junto con su resumen y sus incidencias: el
     historial sigue explicando qué se importó y cuándo se deshizo. Revertir una
-    carga ya revertida no hace nada. Requiere el permiso de importar. Hace commit.
+    carga ya revertida no hace nada. Una carga sin confirmar no se revierte: se
+    descarta. Requiere el permiso de importar. Hace commit.
     """
     access.require(Permission.IMPORT)
-    company_id = access.company_id
     try:
-        # FOR UPDATE: si dos peticiones revierten la misma carga a la vez, la segunda
-        # espera y después la encuentra ya revertida.
-        batch = session.scalars(
-            select(ImportBatch)
-            .where(ImportBatch.id == batch_id, ImportBatch.company_id == company_id)
-            .with_for_update()).first()
-        if batch is None:
-            raise BatchNotFound(f"no existe la carga {batch_id} en esta empresa")
+        batch = locked_batch(session, access, batch_id)
         if batch.status is BatchStatus.REVERTED:
             session.commit()    # Libera el bloqueo de la fila.
             return RevertedBatch(batch=batch, lines_deleted=0)
+        if batch.status is not BatchStatus.CONFIRMED:
+            raise BatchNotReady(
+                f"la carga está {STATUS_LABELS[batch.status]}: solo se revierte una carga "
+                "confirmada. Si aún no lo está, descártala")
 
-        deleted = session.execute(
-            delete(SalesLine)
-            .where(SalesLine.import_batch_id == batch.id, SalesLine.company_id == company_id)
-        ).rowcount
+        deleted = delete_lines(session, batch)
         batch.status = BatchStatus.REVERTED
         batch.reverted_at = datetime.now(timezone.utc)
         session.commit()
@@ -284,16 +394,7 @@ def revert_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUID
         session.rollback()
         raise
 
-    # Después del commit: las filas se pueden recuperar con un rollback, un archivo
-    # borrado no. Si el borrado falla, la reversión ya es correcta y queda un aviso.
-    batch_dir = storage_dir / str(company_id) / str(batch_id)
-    try:
-        shutil.rmtree(batch_dir)
-    except FileNotFoundError:
-        pass
-    except OSError as exc:
-        logger.warning("Carga %s revertida, pero no se pudo borrar su archivo original en %s: %s",
-                       batch_id, batch_dir, exc)
+    remove_original(storage_dir, batch, "revertida")
     return RevertedBatch(batch=batch, lines_deleted=deleted)
 
 

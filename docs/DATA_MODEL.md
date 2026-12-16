@@ -1,6 +1,6 @@
 # Modelo de datos
 
-**Versión:** 1.5 (migraciones `56d59407db06`, `66bb2b4083cc` y `18145a0c3b9f`, tareas 2.2 a 2.7)
+**Versión:** 1.6 (migraciones `56d59407db06`, `66bb2b4083cc`, `18145a0c3b9f` y `ea558ac4ec6e`, tareas 2.2 a 2.7 y 3.4)
 **Fecha:** 16 de diciembre de 2026
 
 Describe las tablas de PostgreSQL y las reglas que garantiza la propia base de datos. El significado de cada campo de una línea de venta está en `docs/IMPORT_FORMAT.md` §1; aquí solo se indica cómo se guarda.
@@ -74,11 +74,30 @@ Una fila por archivo importado.
 | `source_filename` | `text` | No | Nombre original del archivo |
 | `source_sha256` | `text` | No | Huella del archivo: 64 caracteres hexadecimales en minúsculas (D4, D15) |
 | `source_size_bytes` | `bigint` | No | |
-| `status` | `varchar` | No | `completed` o `reverted` |
-| `summary` | `jsonb` | No | Resumen de la importación: filas leídas, importadas, con error… |
+| `status` | `varchar` | No | Ciclo de vida de la carga: ver «Estados de una carga», debajo |
+| `summary` | `jsonb` | Sí | Resumen de la importación: filas leídas, importadas, con error… Vacío hasta que se procesa; obligatorio en `pending_review`, `confirmed` y `reverted` |
+| `attempts` | `integer` | No | Veces que un trabajador ha empezado a procesarla. 0 al encolarla |
+| `processing_started_at` | `timestamptz` | Sí | Cuándo empezó el último intento. Obligatorio en `processing` |
+| `failure_reason` | `text` | Sí | Por qué falló. Obligatorio en `failed`; se conserva si después se descarta |
 | `created_by` | `uuid` | Sí | Usuario que la hizo; queda nulo si se borra el usuario |
 | `created_at` | `timestamptz` | No | |
+| `confirmed_at` | `timestamptz` | Sí | Obligatorio si y solo si está `confirmed` o `reverted` (una revertida estuvo confirmada) |
+| `discarded_at` | `timestamptz` | Sí | Obligatorio si y solo si `status = 'discarded'` |
 | `reverted_at` | `timestamptz` | Sí | Obligatorio si y solo si `status = 'reverted'` |
+
+**Estados de una carga** (T9, D20, D23):
+
+| Estado | Qué significa | Líneas | Archivo original | Cuenta en los análisis |
+|---|---|---|---|---|
+| `queued` | Archivo guardado, esperando a un trabajador | No | Sí | No |
+| `processing` | Un trabajador la está importando | No | Sí | No |
+| `pending_review` | Importada; el usuario revisa el informe | Sí | Sí | **No** |
+| `confirmed` | El usuario la dio por buena | Sí | Sí | **Sí** |
+| `failed` | No se pudo importar; `failure_reason` dice por qué | No | Sí | No |
+| `discarded` | El usuario no la quiso (desde `queued`, `pending_review` o `failed`) | No | No | No |
+| `reverted` | Estuvo confirmada y se deshizo | No | No | No |
+
+Las cargas creadas antes de la migración `ea558ac4ec6e` estaban en `completed`: pasan a `confirmed`, con `confirmed_at` igual a su fecha de creación, porque ya contaban en los datos.
 
 ### `sales_lines`: líneas de venta en el modelo canónico
 
@@ -149,6 +168,7 @@ Solo los que ya tienen una consulta que los justifica. Se añadirán más cuando
 | `sales_lines (import_batch_id, source_row_number)` | Único; también sirve para leer o borrar las líneas de una carga |
 | `import_batches (company_id, created_at)` | Historial de cargas de una empresa |
 | `import_batches (company_id, source_sha256)` | Saber si la empresa ya importó un archivo (D4) |
+| `import_batches (created_at)` solo en `queued` y `processing` (`ix_import_batches_queue`) | La cola: el trabajador busca la carga más antigua que espera trabajo. Parcial: no crece con el historial |
 | `company_memberships (user_id)` | Empresas a las que tiene acceso un usuario |
 | `import_issues (import_batch_id, source_row_number)` | Incidencias de una carga, ordenadas por fila |
 
@@ -156,13 +176,18 @@ Solo los que ya tienen una consulta que los justifica. Se añadirán más cuando
 
 ## 4. Cómo se guarda una importación
 
+Hay dos formas, con los mismos pasos:
+
+- **La cola** (`backend/app/services/imports/queue.py`), que usa la API (T9, D20). Ver «La cola de importaciones», debajo.
+- **`save_import`**, la importación directa: de una vez y ya confirmada, sin revisión. Es para scripts y tests.
+
 `save_import` (`backend/app/services/imports/persistence.py`) lo hace todo o nada:
 
 1. Rechaza el archivo si supera 50 MB, antes de leerlo (D16).
 2. Calcula la huella SHA-256 y comprueba si la empresa ya tiene una carga activa con el mismo archivo (D4). Si la tiene, se detiene con `FileAlreadyImported`, que indica la carga anterior y su fecha, salvo que se confirme con `allow_duplicate_file=True`. Se comprueba antes de leer el archivo, así que el aviso es inmediato.
 3. Lo importa con el pipeline de `IMPORT_FORMAT.md`.
 4. Lo rechaza si tiene más de 1.000.000 de filas (D16) o si no tiene ninguna fila válida (D17). En ambos casos no se guarda nada.
-5. Crea la carga (`import_batches`) con la copia del perfil, la huella, el tamaño y el resumen. Los importes del resumen se guardan como texto para no perder precisión en JSON.
+5. Crea la carga (`import_batches`), ya `confirmed`, con la copia del perfil, la huella, el tamaño y el resumen. Los importes del resumen se guardan como texto para no perder precisión en JSON.
 6. Copia el archivo original a `storage/{empresa}/{carga}/original.csv` o `.xlsx` (D15). El nombre que dio el usuario se guarda en la carga y nunca se usa como ruta.
 7. Inserta las líneas válidas y todas las incidencias con `COPY` (T6) y hace commit.
 
@@ -173,6 +198,23 @@ Si algo falla en cualquier paso, se deshace la transacción y se borra la copia 
 `load_batch_issues` devuelve las incidencias de una carga como los mismos objetos `Issue` que produce el importador: primero las de toda la carga y después por fila. Se pueden filtrar por nivel. Filtra siempre por empresa: pedir la carga de otra empresa no devuelve nada.
 
 
+### La cola de importaciones
+
+Funciones de `queue.py`. Todas hacen commit.
+
+1. **`enqueue_import`** (permiso de importar): rechaza el archivo si supera 50 MB, comprueba si ya está importado (igual que `save_import`, con el mismo bloqueo), crea la carga en `queued` y copia el archivo original. No lo lee: es inmediato.
+2. **`claim_next_batch`** (trabajador): toma la carga en `queued` más antigua y la pasa a `processing`, sumando un intento. Usa `SELECT … FOR UPDATE SKIP LOCKED`: varios trabajadores a la vez nunca toman la misma carga, y ninguno espera a otro. También retoma las cargas que llevan más de 15 minutos en `processing`, porque su trabajador se cayó; si ya se intentaron 2 veces, quedan `failed` (D23).
+3. **`process_batch`** (trabajador): importa el archivo guardado con la copia del perfil.
+   - Si todo va bien, guarda líneas, incidencias y resumen, y la carga queda `pending_review`.
+   - Si el archivo no se puede leer, no tiene ninguna fila válida o tiene demasiadas, queda `failed` con el motivo. Sin filas válidas se guardan igualmente las incidencias, que explican por qué.
+   - Antes de guardar, comprueba que la carga sigue siendo suya (mismo estado y mismo número de intento). Si otro trabajador la retomó mientras tanto, no guarda nada.
+4. **`confirm_batch`** (permiso de importar): `pending_review` → `confirmed`. Desde ese momento cuenta en los análisis. Confirmar dos veces no hace nada; cualquier otro estado da `BatchNotReady` (409 en la API).
+5. **`discard_batch`** (permiso de importar): desde `queued`, `pending_review` o `failed` → `discarded`. Borra las líneas y, después del commit, el archivo original. Conserva el resumen, las incidencias y el motivo del fallo. Una carga confirmada no se descarta: se revierte.
+
+El trabajador es `python -m app.worker`: un bucle de `claim_next_batch` y `process_batch` (`app/worker.py`).
+
+**Qué cuenta en los análisis.** `counted_sales_lines` (`app/services/sales.py`) es la consulta de partida de todo indicador: solo devuelve líneas de cargas `confirmed` de la empresa del acceso. Las líneas de una carga `pending_review` existen en la base de datos, pero no cuentan.
+
 ---
 
 ### Revertir una carga
@@ -181,7 +223,7 @@ Si algo falla en cualquier paso, se deshace la transacción y se borra la copia 
 
 1. Bloquea la fila de la carga (`SELECT … FOR UPDATE`): si llegan dos reversiones a la vez, la segunda espera y después la encuentra ya revertida.
 2. Si la carga no existe en esa empresa, lanza `BatchNotFound`. Es el mismo error si existe en otra empresa, para no revelar su existencia.
-3. Si ya estaba revertida, no hace nada.
+3. Si ya estaba revertida, no hace nada. Si no está `confirmed`, lanza `BatchNotReady`: una carga sin confirmar se descarta, no se revierte.
 4. Borra sus líneas de venta, marca la carga como `reverted` con la fecha en `reverted_at` y hace commit.
 5. Después del commit, borra la carpeta del archivo original (D15). Las filas se pueden recuperar con un rollback, un archivo borrado no. Si el borrado falla, la reversión queda hecha y se registra un aviso con la ruta del archivo que ha quedado.
 

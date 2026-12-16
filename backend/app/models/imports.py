@@ -7,7 +7,7 @@ from enum import StrEnum
 from typing import Any
 
 from sqlalchemy import (BigInteger, CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint,
-                        Identity, Index, Integer, Numeric, Text, UniqueConstraint, func)
+                        Identity, Index, Integer, Numeric, Text, UniqueConstraint, func, text)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -22,8 +22,26 @@ Quantity = Numeric(14, 3)
 
 
 class BatchStatus(StrEnum):
-    COMPLETED = "completed"
-    REVERTED = "reverted"
+    """Ciclo de vida de una carga (T9, D20).
+
+    queued -> processing -> pending_review -> confirmed -> reverted
+
+    El procesamiento puede acabar en failed, y una carga pendiente de revisar
+    se puede descartar (discarded), igual que una en cola o fallida. Solo las
+    cargas confirmadas cuentan en los análisis.
+    """
+    QUEUED = "queued"                   # Archivo guardado, esperando al trabajador.
+    PROCESSING = "processing"           # Un trabajador la está importando.
+    PENDING_REVIEW = "pending_review"   # Importada: el usuario revisa el informe.
+    CONFIRMED = "confirmed"             # Cuenta en los análisis.
+    DISCARDED = "discarded"             # El usuario no la quiso; sin líneas ni archivo.
+    FAILED = "failed"                   # No se pudo importar; failure_reason dice por qué.
+    REVERTED = "reverted"               # Estuvo confirmada y se deshizo; sin líneas ni archivo.
+
+
+# Cargas que hacen saltar el aviso de archivo repetido (D4, regla 3 de la tarea 3.4).
+ACTIVE_BATCH_STATUSES = (BatchStatus.QUEUED, BatchStatus.PROCESSING,
+                         BatchStatus.PENDING_REVIEW, BatchStatus.CONFIRMED)
 
 
 class ImportProfile(Base):
@@ -60,11 +78,18 @@ class ImportBatch(Base):
     source_sha256: Mapped[str] = mapped_column(Text)
     source_size_bytes: Mapped[int] = mapped_column(BigInteger)
     status: Mapped[BatchStatus] = mapped_column(
-        text_enum(BatchStatus, "status"), default=BatchStatus.COMPLETED)
-    summary: Mapped[dict[str, Any]] = mapped_column(JSONB)
+        text_enum(BatchStatus, "status"), default=BatchStatus.QUEUED)
+    # Resumen del importador; vacío hasta que se procesa la carga.
+    summary: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    # Veces que un trabajador ha empezado a procesarla (regla 4 de la tarea 3.4).
+    attempts: Mapped[int] = mapped_column(default=0, server_default="0")
+    processing_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    failure_reason: Mapped[str | None] = mapped_column(Text)
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = created_at()
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    discarded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     reverted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (
@@ -81,6 +106,22 @@ class ImportBatch(Base):
         CheckConstraint("source_size_bytes >= 0", name="source_size_not_negative"),
         CheckConstraint("(status = 'reverted') = (reverted_at IS NOT NULL)",
                         name="reverted_at_matches_status"),
+        # Una carga revertida estuvo confirmada: conserva la fecha de confirmación.
+        CheckConstraint("(status IN ('confirmed', 'reverted')) = (confirmed_at IS NOT NULL)",
+                        name="confirmed_at_matches_status"),
+        CheckConstraint("(status = 'discarded') = (discarded_at IS NOT NULL)",
+                        name="discarded_at_matches_status"),
+        # Una carga fallida dice por qué. Si después se descarta, conserva el motivo.
+        CheckConstraint("status <> 'failed' OR failure_reason IS NOT NULL",
+                        name="failed_has_reason"),
+        CheckConstraint("status NOT IN ('pending_review', 'confirmed', 'reverted') "
+                        "OR summary IS NOT NULL", name="summary_once_processed"),
+        CheckConstraint("status <> 'processing' OR processing_started_at IS NOT NULL",
+                        name="processing_has_start"),
+        CheckConstraint("attempts >= 0", name="attempts_not_negative"),
+        # La cola: el trabajador busca por estado y antigüedad.
+        Index("ix_import_batches_queue", "created_at",
+              postgresql_where=text("status IN ('queued', 'processing')")),
     )
 
 

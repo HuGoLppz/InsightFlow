@@ -11,7 +11,7 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 | 0. Comprender los datos y cerrar el contrato | Terminada |
 | 1. Prototipo de importación en Python | Terminada: dos orígenes muy distintos (Online Retail y un TPV ficticio) con el mismo motor |
 | 2. Persistencia y multiempresa | Terminada: cargas por empresa con incidencias, reversión, permisos por rol y pruebas de aislamiento |
-| 3. API de importación y consulta | En curso: esqueleto, empresas y perfiles (tareas 3.1–3.3 de 7) |
+| 3. API de importación y consulta | En curso: esqueleto, empresas, perfiles y cola de importaciones (tareas 3.1–3.4 de 7) |
 | 4–6. Dashboard, RFM y ML, demo | Pendientes |
 
 ## Documentación
@@ -59,6 +59,12 @@ Cada vez que traigas cambios que incluyan migraciones nuevas, vuelve a ejecutar 
 uvicorn app.main:app --reload   # desde backend/, con el entorno activado
 ```
 
+Y, en otra terminal, el trabajador que procesa las importaciones en cola (se pueden arrancar varios):
+
+```powershell
+python -m app.worker            # desde backend/, con el entorno activado; Ctrl+C para parar
+```
+
 La documentación interactiva queda en http://127.0.0.1:8000/docs. Mientras no haya login, la API actúa siempre como el usuario de desarrollo (decisión D21); si no existe, responde 503 y explica cómo crearlo. `scripts/seed_dev.py` muestra el identificador de la empresa de demostración para probar `/companies/{id}`.
 
 Para trabajar con el dataset real, descárgalo siguiendo [`backend/sample-data/README.md`](backend/sample-data/README.md).
@@ -103,6 +109,7 @@ docker-compose.yml          # PostgreSQL local (variables en .env; ver .env.exam
 docker/postgres/init/       # script que crea la base de datos de tests
 backend/
 ├── app/main.py             # aplicación FastAPI
+├── app/worker.py           # trabajador que procesa las importaciones en cola
 ├── app/api/                # endpoints y dependencias (sesión, usuario actual, acceso a la empresa)
 ├── app/schemas/            # formato de entrada y salida de la API
 ├── app/core/config.py      # configuración leída de .env
@@ -112,6 +119,7 @@ backend/
 ├── app/services/companies.py # empresas de un usuario: listar y crear
 ├── app/services/profiles.py  # perfiles de importación de una empresa y plantillas incluidas
 ├── app/services/errors.py    # errores comunes (no encontrado, conflicto), traducidos a HTTP en main.py
+├── app/services/sales.py     # líneas que cuentan en los análisis (solo cargas confirmadas)
 ├── app/services/dev_seed.py # usuario de desarrollo y empresa de demostración (D21)
 ├── migrations/             # migraciones de Alembic (configuración en alembic.ini)
 ├── app/services/imports/   # pipeline de importación
@@ -121,6 +129,8 @@ backend/
 │   ├── classification.py   #   reglas de clasificación
 │   ├── countries.py        #   catálogo común de países ISO 3166
 │   ├── pipeline.py         #   archivo -> líneas canónicas + incidencias
+│   ├── persistence.py      #   guardar, consultar y revertir cargas
+│   ├── queue.py            #   cola: encolar, tomar, procesar, confirmar, descartar
 │   ├── report.py           #   informe legible
 │   └── profiles/           #   perfiles incluidos en JSON (Online Retail, TPV de ejemplo)
 ├── scripts/                # importación desde la terminal y datos de desarrollo

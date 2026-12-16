@@ -51,7 +51,7 @@ def test_valid_lines_are_saved_in_one_batch_and_rows_with_errors_are_not(access_
     assert summary.rows_read == 16
     assert summary.rows_with_errors == 3
     assert [b.id for b in batches_of(db, company)] == [saved.batch.id]
-    assert saved.batch.status is BatchStatus.COMPLETED
+    assert saved.batch.status is BatchStatus.CONFIRMED
     line_count = db.scalar(select(func.count()).where(SalesLine.import_batch_id == saved.batch.id))
     assert line_count == summary.rows_imported == 13
 

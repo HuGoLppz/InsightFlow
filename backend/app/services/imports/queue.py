@@ -1,0 +1,259 @@
+"""Cola de importaciones y revisión antes de confirmar (T9, D20).
+
+    enqueue_import      la API guarda el archivo y deja la carga en cola
+    claim_next_batch    un trabajador toma la carga más antigua (SKIP LOCKED)
+    process_batch       el trabajador la importa: queda pendiente de revisar, o fallida
+    confirm_batch       el usuario la confirma: desde ese momento cuenta en los análisis
+    discard_batch       o la descarta: se borran sus líneas y su archivo
+
+Reglas de la tarea 3.4, aprobadas por el usuario:
+1. Solo las cargas confirmadas cuentan en los análisis (sales.counted_sales_lines).
+2. Descartar borra las líneas y el archivo, y conserva la carga como historial.
+3. El aviso de archivo repetido cuenta las cargas en cola, en proceso y pendientes.
+4. Si el procesamiento se interrumpe, se reintenta una vez; a la segunda, fallida.
+5. Las cargas pendientes de revisar no caducan.
+"""
+
+from __future__ import annotations
+
+import logging
+import shutil
+import uuid
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from pydantic import ValidationError
+from sqlalchemy import and_, func, or_, select
+from sqlalchemy.orm import Session
+
+from app.models import BatchStatus, ImportBatch
+from app.services.access import CompanyAccess, Permission
+from app.services.imports.persistence import (
+    MAX_FILE_BYTES, MAX_ROWS, STATUS_LABELS, BatchNotReady, ImportRejected, check_file_size,
+    check_not_imported, check_result, delete_lines, locked_batch, new_batch, remove_original,
+    store_original, stored_original, write_result)
+from app.services.imports.pipeline import SourceFormatError, file_sha256, run_import
+from app.services.imports.profile import ImportProfile
+
+# Regla 4. Online Retail, el archivo más grande probado, tarda menos de un minuto:
+# una carga que lleva 15 minutos «procesándose» es de un trabajador que se cayó.
+MAX_ATTEMPTS = 2
+PROCESSING_TIMEOUT = timedelta(minutes=15)
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True, slots=True)
+class ClaimedBatch:
+    """Una carga tomada por un trabajador, en su intento número `attempt`."""
+    batch_id: uuid.UUID
+    attempt: int
+
+
+def enqueue_import(
+    session: Session,
+    *,
+    access: CompanyAccess,
+    path: Path | str,
+    profile: ImportProfile,
+    storage_dir: Path,
+    profile_id: uuid.UUID | None = None,
+    original_filename: str | None = None,
+    max_bytes: int = MAX_FILE_BYTES,
+    allow_duplicate_file: bool = False,
+) -> ImportBatch:
+    """Guarda el archivo y deja la carga en cola. No lee el contenido: es inmediato.
+
+    Requiere el permiso de importar. Lanza ImportRejected si el archivo supera el
+    tamaño máximo, y FileAlreadyImported si la empresa ya lo tiene en una carga
+    activa, salvo que `allow_duplicate_file` lo confirme (D4). Hace commit.
+    """
+    access.require(Permission.IMPORT)
+    path = Path(path)
+    size = check_file_size(path, max_bytes)
+
+    batch_dir: Path | None = None
+    try:
+        sha256 = file_sha256(path)
+        check_not_imported(session, access.company_id, sha256, allow_duplicate_file)
+        batch = new_batch(access, profile=profile, profile_id=profile_id, path=path,
+                          original_filename=original_filename, sha256=sha256, size=size)
+        session.add(batch)
+        session.flush()
+        batch_dir = store_original(storage_dir, batch, path)
+        session.commit()
+    except BaseException:
+        session.rollback()
+        if batch_dir is not None:
+            shutil.rmtree(batch_dir, ignore_errors=True)
+        raise
+    return batch
+
+
+def claim_next_batch(session: Session, *,
+                     stale_after: timedelta = PROCESSING_TIMEOUT) -> ClaimedBatch | None:
+    """Toma la carga más antigua que espera trabajo, o None si no hay ninguna.
+
+    También retoma las que llevan más de `stale_after` procesándose: su trabajador
+    se cayó (regla 4). Si ya se intentaron MAX_ATTEMPTS veces, quedan fallidas.
+
+    FOR UPDATE SKIP LOCKED: varios trabajadores a la vez nunca toman la misma carga.
+    Hace commit.
+    """
+    stale = and_(ImportBatch.status == BatchStatus.PROCESSING,
+                 ImportBatch.processing_started_at < func.now() - stale_after)
+    while True:
+        batch = session.scalars(
+            select(ImportBatch)
+            .where(or_(ImportBatch.status == BatchStatus.QUEUED, stale))
+            .order_by(ImportBatch.created_at, ImportBatch.id)
+            .limit(1)
+            .with_for_update(skip_locked=True)
+            # Lo que dice la base de datos ahora, no lo que la sesión recuerda de antes.
+            .execution_options(populate_existing=True)).first()
+        if batch is None:
+            session.commit()
+            return None
+
+        if batch.status is BatchStatus.PROCESSING and batch.attempts >= MAX_ATTEMPTS:
+            logger.warning("Carga %s interrumpida %s veces: queda fallida", batch.id, batch.attempts)
+            _fail(batch, f"el procesamiento se interrumpió {batch.attempts} veces. "
+                         "Vuelve a importar el archivo; si se repite, revisa su tamaño")
+            session.commit()
+            continue
+
+        batch.status = BatchStatus.PROCESSING
+        batch.attempts += 1
+        batch.processing_started_at = func.now()
+        session.commit()
+        return ClaimedBatch(batch_id=batch.id, attempt=batch.attempts)
+
+
+def process_batch(session: Session, claim: ClaimedBatch, *, storage_dir: Path,
+                  max_rows: int = MAX_ROWS) -> BatchStatus | None:
+    """Importa una carga tomada de la cola. Hace commit.
+
+    Termina pendiente de revisar o fallida, con el motivo. Si mientras tanto otro
+    trabajador retomó la carga (este se dio por caído), no guarda nada y devuelve None.
+    """
+    batch = session.get(ImportBatch, claim.batch_id)
+    try:
+        profile = ImportProfile.model_validate(batch.profile_snapshot)
+        result = run_import(stored_original(storage_dir, batch), profile)
+    except (SourceFormatError, ValidationError) as exc:
+        return _finish_failed(session, claim, str(exc))
+    except Exception:
+        logger.exception("Error inesperado al procesar la carga %s", claim.batch_id)
+        return _finish_failed(session, claim, "error inesperado al procesar el archivo")
+
+    try:
+        if not _still_ours(session, claim):
+            return None
+        try:
+            check_result(result, max_rows)
+        except ImportRejected as exc:
+            batch = session.get(ImportBatch, claim.batch_id)
+            # Sin filas válidas, las incidencias explican por qué: se guardan sin líneas.
+            if result.summary.rows_read <= max_rows:
+                write_result(session, batch, result, with_lines=False)
+            _fail(batch, str(exc))
+            session.commit()
+            return BatchStatus.FAILED
+
+        batch = session.get(ImportBatch, claim.batch_id)
+        write_result(session, batch, result)
+        batch.status = BatchStatus.PENDING_REVIEW
+        session.commit()
+        return BatchStatus.PENDING_REVIEW
+    except Exception:
+        session.rollback()
+        logger.exception("Error inesperado al guardar la carga %s", claim.batch_id)
+        return _finish_failed(session, claim, "error inesperado al guardar la carga")
+
+
+def confirm_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUID) -> ImportBatch:
+    """El usuario da por buena la carga: desde ahora cuenta en los análisis (D20).
+
+    Confirmar una carga ya confirmada no hace nada. Requiere el permiso de importar.
+    Hace commit.
+    """
+    access.require(Permission.IMPORT)
+    try:
+        batch = locked_batch(session, access, batch_id)
+        if batch.status is BatchStatus.PENDING_REVIEW:
+            batch.status = BatchStatus.CONFIRMED
+            batch.confirmed_at = datetime.now(timezone.utc)
+        elif batch.status is not BatchStatus.CONFIRMED:
+            raise BatchNotReady(f"la carga está {STATUS_LABELS[batch.status]}: solo se puede "
+                                "confirmar una carga pendiente de revisar")
+        session.commit()
+    except BaseException:
+        session.rollback()
+        raise
+    return batch
+
+
+_DISCARDABLE = (BatchStatus.QUEUED, BatchStatus.PENDING_REVIEW, BatchStatus.FAILED)
+
+
+def discard_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUID,
+                  storage_dir: Path) -> ImportBatch:
+    """El usuario no quiere la carga: se borran sus líneas y su archivo (regla 2).
+
+    La carga se conserva como historial, con su resumen y sus incidencias. Se puede
+    descartar una carga en cola, pendiente de revisar o fallida; una confirmada se
+    revierte. Descartar dos veces no hace nada. Requiere el permiso de importar.
+    Hace commit.
+    """
+    access.require(Permission.IMPORT)
+    try:
+        batch = locked_batch(session, access, batch_id)
+        if batch.status is BatchStatus.DISCARDED:
+            session.commit()
+            return batch
+        if batch.status not in _DISCARDABLE:
+            hint = (" Para deshacerla, reviértela" if batch.status is BatchStatus.CONFIRMED
+                    else "")
+            raise BatchNotReady(f"la carga está {STATUS_LABELS[batch.status]}: no se puede "
+                                f"descartar.{hint}")
+        delete_lines(session, batch)
+        batch.status = BatchStatus.DISCARDED
+        # Si había fallado, conserva el motivo: es parte del historial.
+        batch.discarded_at = datetime.now(timezone.utc)
+        session.commit()
+    except BaseException:
+        session.rollback()
+        raise
+
+    remove_original(storage_dir, batch, "descartada")
+    return batch
+
+
+# --- Detalles -------------------------------------------------------------------
+
+def _still_ours(session: Session, claim: ClaimedBatch) -> bool:
+    """Bloquea la carga y comprueba que nadie la ha retomado desde que se tomó."""
+    status, attempts = session.execute(
+        select(ImportBatch.status, ImportBatch.attempts)
+        .where(ImportBatch.id == claim.batch_id)
+        .with_for_update()).one()
+    if status is BatchStatus.PROCESSING and attempts == claim.attempt:
+        return True
+    logger.warning("La carga %s ya no es de este trabajador (intento %s): no se guarda nada",
+                   claim.batch_id, claim.attempt)
+    session.rollback()
+    return False
+
+
+def _finish_failed(session: Session, claim: ClaimedBatch, reason: str) -> BatchStatus | None:
+    if not _still_ours(session, claim):
+        return None
+    _fail(session.get(ImportBatch, claim.batch_id), reason)
+    session.commit()
+    return BatchStatus.FAILED
+
+
+def _fail(batch: ImportBatch, reason: str) -> None:
+    batch.status = BatchStatus.FAILED
+    batch.failure_reason = reason

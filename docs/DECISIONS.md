@@ -164,6 +164,19 @@ Resuelven tres cuestiones de `InsightFlow.md` §16 que bloqueaban la Etapa 2.
 
 **Motivo:** `InsightFlow.md` §5 describe al propietario como quien crea la empresa, pero no limita quién puede crearla. No afecta a ningún resultado de los análisis, así que no se bloqueó la tarea para preguntarlo. Prohibir nombres repetidos obligaría a decidir en qué ámbito (¿por usuario?, ¿global?) y revelaría qué nombres usan otros clientes.
 
+### D23 · 2026-12-16 · Aprobada: reglas del ciclo de vida de una carga
+
+**Decisión:** con la cola de T9 y la revisión de D20, una carga pasa por `queued` → `processing` → `pending_review` → `confirmed` (→ `reverted`), y puede acabar `failed` o `discarded`.
+1. **Solo las cargas confirmadas cuentan en los análisis.**
+2. **Descartar** una carga borra sus líneas y su archivo, pero la conserva en el historial con su resumen, sus incidencias y, si falló, su motivo (igual que D18 al revertir).
+3. **El aviso de archivo repetido (D4)** cuenta las cargas en cola, en proceso, pendientes de revisar y confirmadas. Las fallidas, descartadas y revertidas no.
+4. **Si el procesamiento se interrumpe,** la carga se reintenta una vez. Si se interrumpe por segunda vez, queda fallida. Se considera interrumpida si lleva más de 15 minutos procesándose: Online Retail, el archivo más grande probado, tarda unos 42 segundos.
+5. **Las cargas pendientes de revisar no caducan,** por ahora.
+
+Se pueden descartar las cargas en cola, pendientes de revisar o fallidas. Una confirmada no se descarta: se revierte. Una sin confirmar no se revierte: se descarta.
+
+**Motivo:** propuestas por el asistente y aprobadas por el usuario el 16/12/2026. La regla 2 se amplió al implementarla: conservar el motivo de un fallo al descartar la carga, porque es parte del historial.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`
