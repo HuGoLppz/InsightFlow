@@ -1,0 +1,200 @@
+/**
+ * Pantalla «Países»: ventas por país y la evolución de uno (InsightFlow.md §7.3, D36).
+ *
+ * Cada moneda va en su bloque, sin convertir ni sumar (D24). Las cifras y las
+ * definiciones llegan de la API; aquí solo se elige el periodo y el país, y se da
+ * formato. Cada país enlaza con sus productos («filtros por localización»).
+ */
+
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { lazy, Suspense, useState } from 'react'
+import { Link } from 'react-router'
+import { useApi } from '../../api/context'
+import type { Company, CountrySales, CurrencyCountries } from '../../api/types'
+import { ErrorMessage } from '../../components/ErrorMessage'
+import { formatAmount, formatCountry, formatDate, formatInteger, formatPercent } from '../../format'
+import { NoSales } from '../panel/PanelPage'
+import { autoGranularity, type Granularity, type Period } from '../panel/period'
+import { PeriodBar } from '../panel/PeriodBar'
+import { usePeriod } from '../panel/usePeriod'
+import '../panel/Panel.css'
+import '../customers/Customers.css'
+import './Analysis.css'
+
+const EvolutionChart = lazy(() => import('../panel/EvolutionChart').then((m) => ({ default: m.EvolutionChart })))
+
+export function CountriesPage({ company }: { company: Company }) {
+  const api = useApi()
+  const coverage = useQuery({
+    queryKey: ['coverage', company.id],
+    queryFn: () => api.getCoverage(company.id),
+  })
+
+  return (
+    <>
+      <header className="page-header">
+        <h1>Países</h1>
+        <p className="muted">Ventas confirmadas de {company.name} por país, y la evolución de cada uno.</p>
+      </header>
+      {coverage.isPending && <p className="muted">Cargando…</p>}
+      {coverage.isError && <ErrorMessage error={coverage.error} />}
+      {coverage.data && (coverage.data.first_day && coverage.data.last_day
+        ? <CountriesBody company={company} first={coverage.data.first_day} last={coverage.data.last_day} />
+        : <NoSales company={company} />)}
+    </>
+  )
+}
+
+function CountriesBody({ company, first, last }: { company: Company, first: string, last: string }) {
+  const api = useApi()
+  const [chosenGranularity, setChosenGranularity] = useState<Granularity | null>(null)
+  const periodState = usePeriod({ first, last }, 'last12m', () => setChosenGranularity(null))
+  const { period } = periodState
+  const granularity = chosenGranularity ?? autoGranularity(period)
+  const countries = useQuery({
+    queryKey: ['countries', company.id, period.from, period.to],
+    queryFn: () => api.listCountries(company.id, period),
+    placeholderData: keepPreviousData,
+  })
+  const blocks = countries.data?.by_currency ?? []
+
+  return (
+    <div className="stack panel">
+      <PeriodBar state={periodState} />
+      <ErrorMessage error={countries.error} />
+      {countries.data && (
+        <div className="stack" aria-busy={countries.isFetching}>
+          <p className="period-summary">
+            <strong>{formatDate(countries.data.date_from)} – {formatDate(countries.data.date_to)}</strong>
+          </p>
+          {blocks.length === 0 && <div className="notice">No hay ventas confirmadas en este periodo.</div>}
+          {blocks.length > 1 && (
+            <div className="notice">
+              Hay ventas en {blocks.length} monedas. Cada una se muestra aparte: los importes de
+              monedas distintas no se convierten ni se suman.
+            </div>
+          )}
+          {blocks.map((block) => (
+            <CurrencyBlock key={block.currency} company={company} period={period} block={block}
+                           granularity={granularity} onGranularity={setChosenGranularity} />
+          ))}
+          <Definitions definitions={countries.data.definitions} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
+  company: Company, period: Period, block: CurrencyCountries,
+  granularity: Granularity, onGranularity: (g: Granularity) => void,
+}) {
+  const api = useApi()
+  const [chosen, setChosen] = useState<string | null>(null)
+  // Si el país elegido no tiene ventas en el periodo nuevo, se vuelve al primero.
+  const selected = block.countries.find((c) => c.key === chosen) ?? block.countries[0]
+  const evolution = useQuery({
+    queryKey: ['country-evolution', company.id, block.currency, selected?.key, period.from, period.to, granularity],
+    queryFn: () => api.getCountryEvolution(company.id, period, block.currency, selected!.key, granularity),
+    enabled: selected !== undefined,
+    placeholderData: keepPreviousData,
+  })
+  const headingId = `countries-${block.currency}`
+
+  return (
+    <section aria-labelledby={headingId} className="currency-block">
+      <h2 id={headingId}>Ventas por país en {block.currency}</h2>
+      <p className="muted small">
+        {formatInteger(block.countries.length)} {block.countries.length === 1 ? 'país' : 'países'} ·
+        {' '}{formatAmount(block.net_sales, block.currency)} de ventas netas.
+      </p>
+      {selected && (
+        <Suspense fallback={<div className="card chart-placeholder muted">Cargando el gráfico…</div>}>
+          <EvolutionChart
+            currency={block.currency} title={`Evolución de las ventas netas: ${formatCountry(selected)}`}
+            series={evolution.data} period={period} granularity={granularity} onGranularity={onGranularity}
+            definition={undefined} loading={evolution.isFetching} error={evolution.error} />
+        </Suspense>
+      )}
+      <CountryTable company={company} block={block} selected={selected?.key} onSelect={setChosen} />
+    </section>
+  )
+}
+
+function CountryTable({ company, block, selected, onSelect }: {
+  company: Company, block: CurrencyCountries, selected: string | undefined, onSelect: (key: string) => void,
+}) {
+  return (
+    <div className="table-wrap">
+      <table className="table">
+        <caption>Países con ventas en {block.currency}, de más a menos ventas netas</caption>
+        <thead>
+          <tr>
+            <th scope="col">País</th>
+            <th scope="col" className="num">Ventas netas</th>
+            <th scope="col">Peso</th>
+            <th scope="col" className="num">Pedidos</th>
+            <th scope="col" className="num">Clientes</th>
+            <th scope="col"><span className="visually-hidden">Productos</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {block.countries.map((c) => (
+            <CountryRow key={c.key} company={company} currency={block.currency} country={c}
+                        selected={c.key === selected} onSelect={onSelect} />
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function CountryRow({ company, currency, country, selected, onSelect }: {
+  company: Company, currency: string, country: CountrySales, selected: boolean, onSelect: (key: string) => void,
+}) {
+  const name = formatCountry(country)
+  const products = new URLSearchParams({ pais: country.key, moneda: currency })
+  return (
+    <tr className={selected ? 'row-selected' : undefined}>
+      <td>
+        <button type="button" className="link-button" aria-pressed={selected}
+                aria-label={`Ver la evolución de ${name}`} onClick={() => onSelect(country.key)}>
+          {name}
+        </button>
+        {country.country_code === null && country.country_label !== null && (
+          <span className="badge badge-muted">sin código ISO</span>
+        )}
+      </td>
+      <td className="num">{formatAmount(country.net_sales)}</td>
+      <td>
+        {country.share_pct === null ? '—' : (
+          <span className="share-cell">
+            <span className="share-track" aria-hidden="true">
+              <span className="share-fill" style={{ width: `${Math.min(100, Math.max(0, Number(country.share_pct)))}%` }} />
+            </span>
+            <span className="num">{formatPercent(country.share_pct)}</span>
+          </span>
+        )}
+      </td>
+      <td className="num">{country.orders === null ? '—' : formatInteger(country.orders)}</td>
+      <td className="num">{formatInteger(country.customers)}</td>
+      <td>
+        <Link to={`/empresas/${company.id}/productos?${products}`} aria-label={`Productos de ${name}`}>
+          Productos
+        </Link>
+      </td>
+    </tr>
+  )
+}
+
+/** Las definiciones de la API, plegadas al final (§7.1: cada cifra dice cómo se calcula). */
+export function Definitions({ definitions }: { definitions: Record<string, string> }) {
+  return (
+    <details className="card definitions">
+      <summary>¿Cómo se calcula?</summary>
+      <ul>
+        {Object.entries(definitions).map(([key, text]) => <li key={key}>{text}</li>)}
+      </ul>
+    </details>
+  )
+}

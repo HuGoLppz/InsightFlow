@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { asSentence, formatAmount, formatBytes, formatDate, formatDateTime, formatInteger, formatPercent, formatPercentChange, formatQuantity, formatScore } from './format'
+import { asSentence, formatAmount, formatBytes, formatCountry, formatDate, formatDateTime, formatInteger, formatPercent, formatPercentChange, formatQuantity, formatScore } from './format'
 
 // Intl separa el número y la moneda con un espacio duro; aquí se compara con uno normal.
 const plain = (text: string) => text.replace(/\u00a0/g, ' ')
@@ -94,5 +94,14 @@ describe('asSentence', () => {
     expect(asSentence('«Narnia» no reconocido')).toBe('«Narnia» no reconocido')
     expect(asSentence('el país ES')).toBe('El país ES')
     expect(asSentence('')).toBe('')
+  })
+})
+
+describe('formatCountry', () => {
+  it('nombra en español los países con código ISO y deja el texto original de los demás (D36)', () => {
+    expect(formatCountry({ country_code: 'IE', country_label: null })).toBe('Irlanda')
+    expect(formatCountry({ country_code: 'GB', country_label: null })).toBe('Reino Unido')
+    expect(formatCountry({ country_code: null, country_label: 'Channel Islands' })).toBe('Channel Islands')
+    expect(formatCountry({ country_code: null, country_label: null })).toBe('Sin país')
   })
 })

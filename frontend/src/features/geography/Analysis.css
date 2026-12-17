@@ -1,0 +1,66 @@
+/* Pantallas «Países» y «Productos» (D34 a D36). */
+
+/* El nombre de un país o de un producto es el botón que elige su evolución. */
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 550;
+  text-align: left;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  text-decoration: underline;
+}
+
+.link-button[aria-pressed='true'] {
+  color: var(--ink);
+}
+
+.row-selected td {
+  background: var(--accent-soft);
+}
+
+.badge-muted {
+  margin-left: var(--space-2);
+  background: var(--neutral-soft);
+  color: var(--ink-3);
+}
+
+/* Peso de un país: barra y porcentaje, la barra con ancho fijo para que se comparen. */
+.share-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.share-cell .share-track {
+  width: 80px;
+}
+
+.definitions summary {
+  cursor: pointer;
+  font-weight: 550;
+}
+
+.definitions ul {
+  margin: var(--space-3) 0 0;
+  padding-left: var(--space-5);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+.analysis-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-4);
+}
+
+.product-name small {
+  display: block;
+  color: var(--ink-3);
+}

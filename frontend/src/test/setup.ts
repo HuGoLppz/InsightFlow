@@ -1,6 +1,12 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterEach } from 'vitest'
+
+// Los gráficos se cargan aparte (lazy) y la primera carga de Recharts, con la
+// máquina ocupada, puede pasar del segundo que `findBy…` espera por defecto: un
+// test del panel falló así una vez (entrada 47). Esperar más no frena los tests
+// que pasan; solo tarda más en rendirse uno que falla.
+configure({ asyncUtilTimeout: 3000 })
 
 afterEach(() => {
   cleanup()

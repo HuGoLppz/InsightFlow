@@ -30,6 +30,14 @@ export function CustomersIcon() {
   return <Icon><circle cx="9" cy="8" r="3.5" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7" /><path d="M18 14.5c1.8.8 3 2.7 3 5.5" /></Icon>
 }
 
+export function CountriesIcon() {
+  return <Icon><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" /></Icon>
+}
+
+export function ProductsIcon() {
+  return <Icon><path d="M12 3 4 7v10l8 4 8-4V7z" /><path d="m4 7 8 4 8-4" /><path d="M12 11v10" /></Icon>
+}
+
 export function ArrowUpIcon() {
   return <Icon size={14}><path d="M12 19V5" /><path d="m6 11 6-6 6 6" /></Icon>
 }

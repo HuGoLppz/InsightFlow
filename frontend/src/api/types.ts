@@ -38,6 +38,16 @@ export type SegmentOverall = Schemas['OverallOut']
 export type Spread = Schemas['SpreadOut']
 export type SegmentedCustomer = Schemas['SegmentedCustomerOut']
 export type SegmentedCustomerPage = Schemas['SegmentedCustomerPage']
+export type Countries = Schemas['CountriesOut']
+export type CurrencyCountries = Schemas['CurrencyCountriesOut']
+export type CountrySales = Schemas['CountrySalesOut']
+export type CountryEvolution = Schemas['CountryEvolutionOut']
+export type ProductSummary = Schemas['ProductSummaryOut']
+export type CurrencyProducts = Schemas['CurrencyProductsOut']
+export type ProductSales = Schemas['ProductSalesOut']
+export type ProductPage = Schemas['ProductPage']
+export type ProductEvolution = Schemas['ProductEvolutionOut']
+export type ProductOrder = Schemas['ProductOrder']
 
 /**
  * El resumen de una carga (`Batch.summary`).

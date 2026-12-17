@@ -24,6 +24,8 @@ const GRANULARITIES: { id: Granularity, label: string }[] = [
 
 type Props = {
   currency: string
+  /** Por defecto, «Evolución de las ventas netas»; un país o un producto lo nombran. */
+  title?: string
   series: EvolutionSeries | undefined
   period: Period
   granularity: Granularity
@@ -36,7 +38,8 @@ type Props = {
 type Datum = { start: string, value: number, amount: string, partial: boolean }
 
 export function EvolutionChart({
-  currency, series, period, granularity, onGranularity, definition, loading, error,
+  currency, title = 'Evolución de las ventas netas', series, period, granularity, onGranularity,
+  definition, loading, error,
 }: Props) {
   const titleId = useId()
   const data: Datum[] = (series?.points ?? []).map((point) => ({
@@ -51,7 +54,7 @@ export function EvolutionChart({
     <section className="card chart-card" aria-labelledby={titleId}>
       <div className="chart-head">
         <div>
-          <h3 id={titleId}>Evolución de las ventas netas</h3>
+          <h3 id={titleId}>{title}</h3>
           {definition && <p className="muted small">{definition}</p>}
         </div>
         <div className="segmented" role="group" aria-label="Agrupar por">

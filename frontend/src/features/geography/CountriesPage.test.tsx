@@ -1,0 +1,129 @@
+/** Pantalla «Países»: ventas por país y su evolución (InsightFlow.md §7.3, D36). */
+
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { callsTo, fakeFetch, json, type Call } from '../../test/fakeApi'
+import { company } from '../../test/fixtures'
+import { renderWithApi } from '../../test/render'
+import { CountriesPage } from './CountriesPage'
+
+const plain = (text: string | null) => (text ?? '').replace(/\u00a0/g, ' ')
+
+const coverage = { timezone: 'Europe/Madrid', first_day: '2010-12-01', last_day: '2011-12-09' }
+
+const country = (key: string, code: string | null, label: string | null, net: string, share: string | null,
+                 orders: number | null, customers: number) =>
+  ({ key, country_code: code, country_label: label, net_sales: net, share_pct: share, orders, customers })
+
+const GBP = {
+  currency: 'GBP', net_sales: '9787012.66',
+  countries: [
+    country('GB', 'GB', null, '8296689.30', '84.8', 16646, 3920),
+    country('IE', 'IE', null, '259228.95', '2.6', 288, 3),
+    country('label:Channel Islands', null, 'Channel Islands', '19950.54', '0.2', null, 9),
+    country('none', null, null, '120.00', '0.0', 1, 0),
+  ],
+}
+
+function countriesFor(call: Call, blocks: unknown[] = [GBP]) {
+  return json(200, {
+    timezone: 'Europe/Madrid',
+    date_from: call.url.searchParams.get('date_from'), date_to: call.url.searchParams.get('date_to'),
+    by_currency: blocks,
+    definitions: { net_sales: 'Ventas + anulaciones + devoluciones + descuentos (D1).' },
+  })
+}
+
+function evolutionFor(call: Call) {
+  const p = call.url.searchParams
+  return json(200, {
+    currency: p.get('currency'), country: p.get('country'), granularity: p.get('granularity'),
+    points: [{ period_start: '2011-11-01', net_sales: p.get('country') === 'IE' ? '1234.50' : '999.00' }],
+  })
+}
+
+function routes(extra: Record<string, (call: Call) => Response> = {}) {
+  return {
+    'GET /companies/c1/indicators/coverage': () => json(200, coverage),
+    'GET /companies/c1/countries': (call: Call) => countriesFor(call),
+    'GET /companies/c1/countries/evolution': evolutionFor,
+    ...extra,
+  }
+}
+
+const table = () => screen.findByRole('table', { name: /Países con ventas en GBP/ })
+
+describe('pantalla de países', () => {
+  it('abre con los 12 meses que terminan en la última venta y lista los países de más a menos ventas', async () => {
+    const fetch = fakeFetch(routes())
+    renderWithApi(<CountriesPage company={company} />, fetch)
+
+    const rows = within(await table()).getAllByRole('row').slice(1)
+    const asked = callsTo(fetch, 'GET /companies/c1/countries')[0].url.searchParams
+    expect([asked.get('date_from'), asked.get('date_to')]).toEqual(['2010-12-10', '2011-12-09'])
+    expect(rows.map((r) => within(r).getAllByRole('cell')[0].textContent)).toEqual([
+      expect.stringContaining('Reino Unido'), expect.stringContaining('Irlanda'),
+      expect.stringContaining('Channel Islands'), expect.stringContaining('Sin país'),
+    ])
+    const ireland = plain(rows[1].textContent)
+    expect(ireland).toContain('259.228,95')
+    expect(ireland).toContain('2,6 %')
+    expect(ireland).toContain('288')
+    expect(plain(rows[2].textContent)).toContain('sin código ISO')
+    expect(plain(rows[2].textContent)).toContain('—')          // Pedidos sin dato.
+  })
+
+  it('enseña la evolución del primer país y cambia al elegir otro', async () => {
+    const fetch = fakeFetch(routes())
+    renderWithApi(<CountriesPage company={company} />, fetch)
+
+    expect(await screen.findByRole('heading', { name: 'Evolución de las ventas netas: Reino Unido' }))
+      .toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Ver la evolución de Irlanda' }))
+
+    expect(await screen.findByRole('heading', { name: 'Evolución de las ventas netas: Irlanda' }))
+      .toBeInTheDocument()
+    const last = callsTo(fetch, 'GET /companies/c1/countries/evolution').at(-1)!.url.searchParams
+    expect([last.get('country'), last.get('currency')]).toEqual(['IE', 'GBP'])
+    expect(screen.getByRole('button', { name: 'Ver la evolución de Irlanda' }))
+      .toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('enlaza con los productos de cada país', async () => {
+    renderWithApi(<CountriesPage company={company} />, fetchWith())
+
+    const rows = within(await table()).getAllByRole('row').slice(1)
+    expect(within(rows[2]).getByRole('link', { name: 'Productos de Channel Islands' }))
+      .toHaveAttribute('href', '/empresas/c1/productos?pais=label%3AChannel+Islands&moneda=GBP')
+  })
+
+  it('separa las monedas y avisa de que no se suman (D24)', async () => {
+    const EUR = { currency: 'EUR', net_sales: '10.00', countries: [country('FR', 'FR', null, '10.00', '100.0', 1, 1)] }
+    renderWithApi(<CountriesPage company={company} />,
+                  fetchWith({ 'GET /companies/c1/countries': (call) => countriesFor(call, [EUR, GBP]) }))
+
+    expect(await screen.findByRole('table', { name: /Países con ventas en EUR/ })).toBeInTheDocument()
+    expect(await table()).toBeInTheDocument()
+    expect(screen.getByText(/ventas en 2 monedas/)).toBeInTheDocument()
+  })
+
+  it('dice que no hay ventas en el periodo', async () => {
+    renderWithApi(<CountriesPage company={company} />,
+                  fetchWith({ 'GET /companies/c1/countries': (call) => countriesFor(call, []) }))
+
+    expect(await screen.findByText('No hay ventas confirmadas en este periodo.')).toBeInTheDocument()
+  })
+
+  it('sin ventas confirmadas, invita a importar', async () => {
+    renderWithApi(<CountriesPage company={company} />, fetchWith({
+      'GET /companies/c1/indicators/coverage': () => json(200, { timezone: 'Europe/Madrid', first_day: null, last_day: null }),
+    }))
+
+    expect(await screen.findByRole('heading', { name: 'Aún no hay ventas confirmadas' })).toBeInTheDocument()
+  })
+})
+
+function fetchWith(extra: Record<string, (call: Call) => Response> = {}) {
+  return fakeFetch(routes(extra))
+}

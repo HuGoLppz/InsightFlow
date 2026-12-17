@@ -23,6 +23,7 @@ import { BatchHistory } from './features/batches/BatchHistory'
 import { BatchPage } from './features/batches/BatchPage'
 import { CompanyPicker } from './features/companies/CompanyPicker'
 import { CustomersPage } from './features/customers/CustomersPage'
+import { CountriesPage } from './features/geography/CountriesPage'
 import { ImportWizard } from './features/imports/ImportWizard'
 import { CompanyLayout } from './features/layout/CompanyLayout'
 import { PanelPage } from './features/panel/PanelPage'
@@ -51,6 +52,7 @@ export default function App({ pollMs = 1500 }: Props) {
       <Route path="/" element={<ChooseCompany companies={companies.data} />} />
       <Route path="/empresas/:companyId" element={<CompanyLayout companies={companies.data} />}>
         <Route index element={<PanelRoute />} />
+        <Route path="paises" element={<CountriesRoute />} />
         <Route path="clientes" element={<CustomersRoute />} />
         <Route path="importar" element={<ImportRoute />} />
         <Route path="cargas" element={<HistoryRoute />} />
@@ -79,6 +81,10 @@ function ChooseCompany({ companies }: { companies: Company[] }) {
 
 function PanelRoute() {
   return <PanelPage company={useOutletContext<Company>()} />
+}
+
+function CountriesRoute() {
+  return <CountriesPage company={useOutletContext<Company>()} />
 }
 
 function CustomersRoute() {

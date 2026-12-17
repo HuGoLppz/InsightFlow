@@ -36,7 +36,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 |---|---|
 | Tests de la suite habitual (`pytest`) | 829, en unos 2 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 112, en unos 10 s |
+| Tests del frontend (`npm test`, desde `frontend/`) | 119, en unos 10 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 10, en unos 30 s, con Chrome |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
@@ -78,6 +78,25 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 53 · 17/12/2026 · Análisis geográfico, tarea 3: pantalla «Países»
+
+**Commit:** este.
+
+**Qué se hizo**
+- **Pantalla «Países»** (`/empresas/:id/paises`, en la barra lateral), con los datos de la tarea 1:
+  - abre con los últimos 12 meses, como «Clientes»;
+  - por moneda, la evolución del país elegido (el primero, al abrir) y la tabla de países: ventas netas, peso con una barra, pedidos y clientes;
+  - cada país es un botón que elige su evolución, y tiene un enlace a sus productos (`…/productos?pais=…&moneda=…`), que la pantalla de la tarea 4 recibirá;
+  - los grupos sin código ISO llevan la etiqueta «sin código ISO»;
+  - las definiciones de la API, plegadas al final.
+- **Nombre de cada país:** `formatCountry` lo da en español con `Intl.DisplayNames` («Irlanda», «Reino Unido»); sin código ISO, el texto original; sin ninguno, «Sin país». Solo es formato: la agrupación la decide el backend (D36).
+- **Gráfico:** el de la evolución del panel admite un título, y se reutiliza.
+- **Tests del frontend:** `findBy…` espera ahora hasta 3 s (`src/test/setup.ts`). El primer test de esta pantalla fallaba en la suite completa y pasaba solo. El gráfico se carga aparte y, con otros tests en paralelo, tardaba algo más de 1 s, lo que `findBy…` espera por defecto. Es la explicación más probable del test del panel que falló una vez en la entrada 47. Esperar más no frena los tests que pasan.
+
+**Verificación**
+- **Tests:** 7 nuevos: 6 de la pantalla y 1 del formato. La suite pasó tres veces seguidas (119), con build y lint sin avisos.
+- **En el navegador:** pendiente de la tarea 5, con Online Retail.
 
 ### 52 · 17/12/2026 · Análisis de productos, tarea 2: productos en la API
 

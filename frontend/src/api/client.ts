@@ -9,6 +9,7 @@
 import type {
   Batch, BatchPage, Company, CompanyCreate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
   Profile, ProfileDefinition, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments,
+  Countries, CountryEvolution, ProductEvolution, ProductOrder, ProductPage, ProductSummary,
 } from './types'
 
 export class ApiError extends Error {
@@ -126,6 +127,27 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
                            page: { segment?: number, cursor?: string, limit?: number } = {}) =>
       request<SegmentedCustomerPage>('GET', `${company(companyId)}/segments/customers`, undefined,
                                      { date_from: period.from, date_to: period.to, currency, ...page }),
+
+    // Análisis geográfico y de productos (D34, D35 y D36). `country` es la `key` de un país.
+    listCountries: (companyId: string, period: { from: string, to: string }) =>
+      request<Countries>('GET', `${company(companyId)}/countries`, undefined,
+                         { date_from: period.from, date_to: period.to }),
+    getCountryEvolution: (companyId: string, period: { from: string, to: string }, currency: string,
+                          country: string, granularity: string) =>
+      request<CountryEvolution>('GET', `${company(companyId)}/countries/evolution`, undefined,
+                                { date_from: period.from, date_to: period.to, currency, country, granularity }),
+    getProductSummary: (companyId: string, period: { from: string, to: string }, country?: string) =>
+      request<ProductSummary>('GET', `${company(companyId)}/products/summary`, undefined,
+                              { date_from: period.from, date_to: period.to, country }),
+    listProducts: (companyId: string, period: { from: string, to: string }, currency: string,
+                   page: { order?: ProductOrder, country?: string, cursor?: string, limit?: number } = {}) =>
+      request<ProductPage>('GET', `${company(companyId)}/products`, undefined,
+                           { date_from: period.from, date_to: period.to, currency, ...page }),
+    getProductEvolution: (companyId: string, period: { from: string, to: string }, currency: string,
+                          productRef: string, granularity: string, country?: string) =>
+      request<ProductEvolution>('GET', `${company(companyId)}/products/evolution`, undefined,
+                                { date_from: period.from, date_to: period.to, currency,
+                                  product_ref: productRef, granularity, country }),
   }
 }
 
