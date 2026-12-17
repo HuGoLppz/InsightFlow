@@ -32,13 +32,13 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 514, en unos 26 s |
+| Tests de la suite habitual (`pytest`) | 519, en unos 27 s |
 | Tests de aceptación (`pytest -m dataset`) | 14, en unos 4 min |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
 | Decisiones registradas | D1–D24 de negocio y T1–T12 técnicas |
-| Tablas en la base de datos | 9, con 9 migraciones (la última, `0af1b685c72e`) |
+| Tablas en la base de datos | 9, con 10 migraciones (la última, `615319379bb8`) |
 | Endpoints de la API | 19, todos comprobados en `tests/api/test_isolation.py` |
 
 **Rama de trabajo:** `master` (sin push). El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3).
@@ -52,7 +52,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 3 | Revertir o descartar borra cientos de miles de líneas en la misma petición | Cargas grandes revertidas a menudo | Cambiar el estado al momento y borrar por bloques en segundo plano | E4 | Terminada |
 | 4 | Toda la carga se escribe en una sola transacción larga | Muchas importaciones grandes a la vez | Escribir por bloques mientras la carga aún no cuenta (solo cuentan las confirmadas) | E3 | Terminada |
 | 5 | Archivos originales en el disco local: API y trabajador en la misma máquina | Más de un servidor | Almacenamiento compatible con S3 (MinIO en local) | E10 | Pendiente |
-| 6 | Conexiones a la base de datos: 15 por proceso, PostgreSQL admite 100 | Más procesos de API y trabajadores | Pool configurable y compatibilidad con PgBouncer | E9 | Pendiente |
+| 6 | Conexiones a la base de datos: 15 por proceso, PostgreSQL admite 100 | Más procesos de API y trabajadores | Pool configurable y compatibilidad con PgBouncer | E9 | Terminada |
 | 7 | La API recibe la subida completa antes de validar su tamaño; unas 40 peticiones a la vez por proceso | Mucho tráfico o subidas abusivas | Cortar la subida al superar el límite y concurrencia configurable | E8 | Terminada |
 | 8 | Una carga de más de 15 minutos se da por caída y se reintenta mientras sigue en marcha | Archivos muy grandes o máquina lenta | Latido periódico del trabajador | E5 | Terminada |
 | 9 | Una empresa grande acapara los trabajadores | Clientes de tamaños muy distintos | Reparto por turnos y cuotas por empresa (D25) | E6 | Terminada |
@@ -70,6 +70,38 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 30 · 17/12/2026 · Etapa E, tarea E9: pool de conexiones configurable y PgBouncer
+
+**Commit:** este. La tarea E8 quedó en `f6993f1`.
+
+**Objetivo.** Poder repartir las 100 conexiones de PostgreSQL entre muchos procesos de API y trabajadores (punto 6).
+
+**Qué se hizo**
+- **`DB_POOL_SIZE`, `DB_MAX_OVERFLOW` y `DB_POOL_TIMEOUT` en `.env`.** Por defecto, 5, 10 y 30 s, los mismos valores que antes. Cada proceso abre como mucho tamaño + desbordamiento.
+- **`DB_PGBOUNCER=true`** para ir detrás de PgBouncer en modo transacción. En ese modo:
+  - no se usan sentencias preparadas en el servidor (`prepare_threshold=None` de psycopg);
+  - no se envía el parámetro de arranque `options`.
+- **Migración `615319379bb8`:** la propia base de datos trabaja en UTC (`ALTER DATABASE … SET TimeZone`), para que no dependa de que cada conexión lo pida.
+- **Servicio `pgbouncer` en `docker-compose.yml`** (PgBouncer 1.26.1, imagen fijada por su huella). Es opcional: solo arranca con `docker compose --profile pgbouncer up -d`.
+- **Nada del código depende de la sesión de la conexión,** lo que exige el modo transacción. Lo revisé: no hay `SET` de sesión, y los bloqueos consultivos de la tarea E6 son de transacción (`pg_advisory_xact_lock`).
+
+**Verificación**
+- 4 tests nuevos de la configuración del motor, sin base de datos, que fallaron antes de implementar: los valores por defecto, el tamaño del pool, UTC al conectar y el modo PgBouncer. Un test de base de datos comprueba que la base de datos fija UTC, y que una conexión en modo PgBouncer lo recibe.
+- **La suite habitual entera (519 tests) pasa a través de PgBouncer** en modo transacción. El registro de PgBouncer muestra las conexiones a `insightflow_test`.
+- **Resultado que no esperaba:** la suite también pasa por PgBouncer 1.26 sin el modo PgBouncer.
+  - Esta versión acepta `options` y gestiona ella misma las sentencias preparadas (`max_prepared_statements`).
+  - En los tests no falla ni siquiera con un PgBouncer sin ese soporte, porque casi siempre hay una sola conexión a la vez y PgBouncer le da siempre la misma del servidor.
+- **Para comprobar que el modo hace falta,** provoqué el caso: dos conexiones intercaladas a través de un PgBouncer temporal con `MAX_PREPARED_STATEMENTS=0`, como uno anterior a la 1.21.
+  - Con la configuración por defecto de psycopg falla con `prepared statement "_pg3_0" does not exist`.
+  - Con el modo PgBouncer funciona.
+  - Un primer intento se quedó bloqueado por un error mío en el comando (un `cat >` sin datos esperando la entrada); lo paré y lo repetí bien.
+- Los contenedores de PgBouncer que arranqué para probar están parados y borrados; solo sigue la base de datos.
+- `alembic check` sin diferencias; migración aplicada a la base de datos de trabajo.
+
+**Cálculo para desplegar:**
+- **Sin PgBouncer:** con 100 conexiones caben unos 6 procesos con los valores por defecto (6 × 15 = 90).
+- **Con PgBouncer:** los procesos se conectan a él (hasta 500 clientes en el ejemplo), y él usa como mucho 20 conexiones del servidor por base de datos y usuario.
 
 ### 29 · 17/12/2026 · Etapa E, tarea E8: cortar las subidas demasiado grandes y concurrencia configurable
 

@@ -405,3 +405,15 @@ Los perfiles se reciben como el propio `ImportProfile` del importador: la API lo
 **Motivo:**
 - El tamaño se comprobaba después de que FastAPI hubiera recibido y guardado todo el formulario.
 - En producción conviene, además, el límite del proxy inverso (por ejemplo, `client_max_body_size` en nginx); el middleware protege también cuando no lo hay.
+
+### T21 · 2026-12-17 · Pool configurable y modo PgBouncer
+
+**Decisión:**
+- El tamaño del pool se configura por proceso.
+- Para muchos procesos, PgBouncer en modo transacción, con `DB_PGBOUNCER=true`: sin sentencias preparadas en el servidor y sin parámetros de arranque.
+- La zona horaria UTC la fija también la base de datos.
+
+**Motivo:**
+- PostgreSQL admite 100 conexiones. Cada conexión cuesta memoria en el servidor aunque esté ociosa.
+- El modo transacción reparte pocas conexiones reales entre muchos clientes.
+- El modo PgBouncer no hace falta con PgBouncer 1.26, que gestiona las sentencias preparadas. Sí hace falta con versiones anteriores, con otros intermediarios o con `max_prepared_statements = 0`; se comprobó provocando el fallo.

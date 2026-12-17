@@ -44,6 +44,14 @@ class Settings(BaseSettings):
     # procesos: uvicorn --workers N.
     api_threads: int = Field(40, ge=1)
 
+    # Conexiones a PostgreSQL por proceso (tarea E9): como mucho
+    # DB_POOL_SIZE + DB_MAX_OVERFLOW. DB_PGBOUNCER: la aplicación va detrás de
+    # PgBouncer en modo transacción.
+    db_pool_size: int = Field(5, ge=1)
+    db_max_overflow: int = Field(10, ge=0)
+    db_pool_timeout: float = Field(30, gt=0)
+    db_pgbouncer: bool = False
+
     # D25: cuotas de importación por empresa (tarea E6).
     import_max_processing_per_company: int = Field(2, ge=1)
     import_max_unfinished_per_company: int = Field(10, ge=1)

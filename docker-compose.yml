@@ -24,5 +24,26 @@ services:
       timeout: 3s
       retries: 15
 
+  # Opcional (tarea E9): PgBouncer en modo transacción delante de PostgreSQL, para
+  # probar la aplicación como se desplegaría con muchos procesos. No arranca con
+  # «docker compose up -d»; se pide con «docker compose --profile pgbouncer up -d».
+  # La aplicación se conecta a él con POSTGRES_PORT=6432 y DB_PGBOUNCER=true.
+  pgbouncer:
+    profiles: ["pgbouncer"]
+    image: edoburu/pgbouncer@sha256:bc8b7853f9f0b488bd2c5c68d9c83f0466f6e874b7a8e027298e9cffb4f44e3a    # PgBouncer 1.26.1
+    environment:
+      DB_HOST: db
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      AUTH_TYPE: scram-sha-256
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: 500
+      DEFAULT_POOL_SIZE: 20
+    ports:
+      - "127.0.0.1:${PGBOUNCER_PORT:-6432}:5432"
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   pgdata:

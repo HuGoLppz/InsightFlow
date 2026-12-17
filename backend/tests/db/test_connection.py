@@ -38,3 +38,25 @@ def test_sessions_work_in_utc(info):
 
 def test_server_is_postgresql_18(info):
     assert info.server_version.split(".")[0] == "18"
+
+
+def test_the_database_itself_works_in_utc(engine):
+    # Detrás de PgBouncer no se envía la zona horaria al conectar (tarea E9): la fija la
+    # base de datos para cualquier conexión nueva, aunque el servidor tenga otra.
+    from sqlalchemy import text
+
+    from app.core.config import Settings
+    from app.db.engine import create_db_engine as create
+
+    with engine.connect() as conn:
+        settings_of_db = conn.execute(text(
+            "SELECT setconfig FROM pg_db_role_setting WHERE setrole = 0 AND setdatabase = "
+            "(SELECT oid FROM pg_database WHERE datname = current_database())")).scalar()
+    assert "TimeZone=UTC" in (settings_of_db or [])
+
+    pgbouncer_mode = Settings(db_pgbouncer=True)
+    plain = create(get_settings().test_database_url, pgbouncer_mode)
+    try:
+        assert check_connection(plain).timezone == "UTC"
+    finally:
+        plain.dispose()
