@@ -13,7 +13,8 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 | 2. Persistencia y multiempresa | Terminada: cargas por empresa con incidencias, reversión, permisos por rol y pruebas de aislamiento |
 | 3. API de importación y consulta | Terminada: empresas, perfiles, importación con revisión, indicadores y aislamiento probado en todos los endpoints |
 | E. Escalabilidad (añadida) | Terminada: totales precalculados, procesamiento por bloques, cola con turnos y cuotas, paginación por cursor, almacenamiento S3, PgBouncer y seguridad a nivel de fila |
-| 4–6. Dashboard, RFM y ML, demo | Pendientes |
+| 4. Dashboard con React | En curso: selección de empresa y asistente de importación, todavía sin diseño |
+| 5–6. RFM y ML, demo | Pendientes |
 
 ## Documentación
 
@@ -83,6 +84,20 @@ Para importar un archivo:
 
 Los indicadores están en `GET /companies/{id}/indicators?date_from=…&date_to=…` y `GET …/indicators/evolution?…&granularity=day|week|month`. Cada indicador trae su definición y, si no se puede calcular de forma fiable, el motivo. Mientras no haya login, la API actúa siempre como el usuario de desarrollo (decisión D21); si no existe, responde 503 y explica cómo crearlo. `scripts/seed_dev.py` muestra el identificador de la empresa de demostración para probar `/companies/{id}`.
 
+**4. Frontend.** Requisito: Node 22 o posterior. Desde la raíz, en una tercera terminal, con la API y el trabajador arrancados:
+
+```powershell
+cd frontend
+npm install        # la primera vez, o si cambian las dependencias
+npm run dev        # http://localhost:5173
+```
+
+Vite reenvía las peticiones a `/api` hacia la API en el puerto 8000, así que la API no necesita CORS. Abre `http://localhost:5173`; `127.0.0.1:5173` no responde, porque Vite escucha en `localhost`. Por ahora hay dos pantallas, sin estilos:
+- elegir o crear una empresa;
+- importar un archivo con un perfil creado desde una plantilla, revisar el resumen y las incidencias, y confirmarlo o descartarlo.
+
+Si cambia un endpoint, regenera los tipos del frontend: `python scripts/export_openapi.py` desde `backend/` y `npm run api:types` desde `frontend/`. Un test del backend falla si se olvida.
+
 Para trabajar con el dataset real, descárgalo siguiendo [`backend/sample-data/README.md`](backend/sample-data/README.md).
 
 ## Pruebas
@@ -93,6 +108,14 @@ Desde `backend/`, con el entorno activado:
 pytest                              # suite habitual (unos segundos; necesita la base de datos levantada)
 pytest -m "not db and not dataset"  # solo lo que no necesita base de datos
 pytest -m dataset                   # aceptación sobre el Excel completo (algo más de 1 min; necesita el archivo y la base de datos)
+```
+
+Y el frontend, desde `frontend/`:
+
+```powershell
+npm test           # tests de las pantallas, con la API simulada
+npm run build      # comprueba los tipos y compila
+npm run lint
 ```
 
 Si la base de datos no está levantada, las pruebas marcadas como `db` fallan con un mensaje que lo indica. Usan siempre `insightflow_test`, nunca la base de datos de trabajo.
@@ -156,5 +179,13 @@ backend/
 ├── scripts/                # importación desde la terminal y datos de desarrollo
 ├── sample-data/            # ejemplos versionados; datos reales fuera de Git
 └── tests/
+frontend/                   # React + Vite + TypeScript (Etapa 4)
+├── vite.config.ts          # proxy /api -> API en el puerto 8000, y configuración de los tests
+└── src/
+    ├── api/                #   cliente de la API, tipos y esquema OpenAPI (generado desde el backend)
+    ├── features/companies/ #   elegir o crear una empresa
+    ├── features/imports/   #   asistente de importación: perfil, subida, revisión
+    ├── format.ts           #   números, importes y fechas en formato de España
+    └── test/               #   fetch falso y datos de prueba
 docs/                       # producto, formato de importación y decisiones
 ```

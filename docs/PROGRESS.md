@@ -26,7 +26,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 2. Persistencia y multiempresa | Terminada |
 | 3. API de importación y consulta | Terminada |
 | E. Escalabilidad (añadida) | Terminada: las 12 mejoras de la revisión (entradas 21 a 32) |
-| 4. Dashboard con React | Siguiente: desglose propuesto y decisiones abiertas en `NEXT_STEPS.md` |
+| 4. Dashboard con React | En curso: tareas 4.1 y 4.2 terminadas, sin diseño (entrada 36); siguen 4.3 a 4.6 |
 | 5. RFM y Machine Learning | Pendiente |
 | 6. Endurecimiento y demostración | Pendiente |
 
@@ -34,12 +34,13 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 557, en unos 55 s |
+| Tests de la suite habitual (`pytest`) | 558, en unos 60 s |
 | Tests de aceptación (`pytest -m dataset`) | 14, en unos 4 min |
+| Tests del frontend (`npm test`, desde `frontend/`) | 39, en unos 7 s |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D25 de negocio y T1–T23 técnicas |
+| Decisiones registradas | D1–D25 de negocio y T1–T26 técnicas |
 | Tablas en la base de datos | 9, con 11 migraciones (la última, `4de2bbca2c71`) |
 | Endpoints de la API | 19, todos comprobados en `tests/api/test_isolation.py` |
 
@@ -65,13 +66,90 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 → E8 → E9 → E10 → E11. Un commit en `master` por tarea, sin push (autorizado por el usuario).
 
 **Pendientes conocidos** (anotados en las entradas que se indican):
-- Los errores de validación (422) que genera Pydantic están en inglés y llevan el prefijo «Value error, » (entradas 15 y 16). Se resolverán con la interfaz.
+- Los errores de validación (422) que genera Pydantic están en inglés y llevan el prefijo «Value error, » (entradas 15 y 16). El frontend ya quita el prefijo; los mensajes propios de Pydantic siguen en inglés (entrada 36).
 - Borrar perfiles: un perfil ya usado no se puede borrar; habrá que decidir si se archivan (entrada 16).
 - Archivos distintos que se solapan en el tiempo, sin identificador de línea (`IMPORT_FORMAT.md` §2.6).
+- El resumen de una carga suma los importes por tipo de línea sin separar monedas (entrada 36). El frontend no los muestra cuando hay varias.
+- La API publica el resumen de una carga sin forma fija en OpenAPI; el frontend escribe su tipo a mano (entrada 36).
 
 ---
 
 ## Historial
+
+### 36 · 17/12/2026 · Etapa 4, tareas 4.1 y 4.2: frontend, selección de empresa y asistente de importación, sin diseño
+
+**Commit:** este.
+
+**Objetivo.** Las dos primeras tareas del desglose de `NEXT_STEPS.md`, sin nada de diseño de la interfaz, por petición del usuario:
+- **4.1:** proyecto con Vite, conexión con la API y selección de empresa.
+- **4.2:** asistente de importación: elegir o crear un perfil, subir el archivo, seguir el estado, revisar y confirmar o descartar.
+
+Las decisiones de `NEXT_STEPS.md` §4 se aplicaron tal como se recomendaron, salvo las de estilos y aspecto, que siguen abiertas (T24).
+
+**Qué se hizo**
+- **`frontend/`:** React 19, Vite 8 y TypeScript 7, desde la plantilla oficial sin su demo.
+  - El navegador habla con la API a través de un proxy de Vite (`/api`), así que la API sigue sin CORS (T26).
+  - La interfaz es HTML semántico sin ninguna hoja de estilos.
+- **Tipos desde el contrato de la API (T25):**
+  - `backend/scripts/export_openapi.py` guarda el esquema en `frontend/src/api/openapi.json`;
+  - `npm run api:types` genera `schema.d.ts`;
+  - un test del backend falla si la copia se desfasa.
+- **Cliente de la API** (`src/api/client.ts`): una función por endpoint sobre `fetch`. Los errores se convierten en un `ApiError` con el mensaje de la API:
+  - de los 422 de validación, quita el prefijo «Value error, »;
+  - sin conexión o con la API apagada, explica cómo arrancarla.
+- **4.1** (`App.tsx`, `features/companies/`):
+  - la lista de empresas con el rol;
+  - crear una empresa con su zona horaria (Europe/Madrid por defecto);
+  - entrar en una y cambiar de empresa.
+
+  La empresa elegida se recuerda en el navegador. Si ya no está entre las del usuario, se olvida y se vuelve a la lista.
+- **4.2** (`features/imports/`):
+  - **Perfil:** se elige uno de la empresa o se crea desde una plantilla incluida. Solo se ofrecen las plantillas que aún no son perfil de la empresa.
+  - **Subida:** si el archivo ya está en otra carga (D4), se avisa y se puede subir de todas formas.
+  - **Seguimiento:** el estado se consulta cada 1,5 s mientras está en cola o en proceso. En cola, recuerda arrancar el trabajador.
+  - **Revisión:** el resumen (filas, periodo en la hora de la empresa, monedas, líneas e importe por tipo, avisos) y las incidencias por páginas y filtradas por nivel.
+  - **Decisión:** confirmar o descartar, con los estados de D23 (en cola y fallida también se pueden descartar). Al terminar, se puede importar otro archivo con el mismo perfil.
+- **Formatos de España** (`src/format.ts`): `1.234` también con cuatro cifras, importes con dos decimales y código de moneda formateados desde el texto exacto, y fechas `dd/mm/aaaa, hh:mm` en la zona de la empresa.
+
+**Dependencias nuevas** (fijadas en `frontend/package-lock.json`):
+- `@tanstack/react-query` (T24);
+- para desarrollo: `vitest`, `jsdom`, `@testing-library/react`, `@testing-library/user-event` y `@testing-library/jest-dom`.
+
+`openapi-typescript` no es dependencia: se ejecuta con `npx` en la versión 7.13.0, porque pide TypeScript 5 (T25).
+
+**Verificación**
+- **39 tests del frontend** (Vitest con un `fetch` falso). Los de pantalla siguen el recorrido del usuario y buscan por papel y texto.
+- **Los tests que pasaron a la primera se comprobaron rompiendo el código,** y cada fallo lo detectó un test:
+  - formato: el agrupado de miles;
+  - cliente: el prefijo de Pydantic y el permiso para repetir un archivo;
+  - pantallas: los importes con varias monedas, la consulta periódica, olvidar una empresa que ya no está y ofrecer solo las plantillas no usadas.
+- **`npm run build`** (compilación con TypeScript) **y `npm run lint`:** sin errores ni avisos.
+- **Backend:** 558 tests en verde, 557 más el del contrato OpenAPI. Antes de crear la copia, ese test falló por el motivo esperado.
+- **Recorrido completo en Chrome real** (sin ventana, con `playwright-core` instalado fuera del proyecto), contra la API, el trabajador y Vite. Para no dejar datos en la base de datos de trabajo, usó `insightflow_test`, que la suite reconstruye después.
+  - Se recorrió entero:
+    - elegir la empresa y crear el perfil Online Retail;
+    - subir `online_retail_cases.csv`, que el trabajador procesó: 16 filas leídas, 13 importadas, 10 incidencias;
+    - filtrar por nivel (3 errores, 4 advertencias, 3 notas), confirmar, subir el mismo archivo (aviso de D4), subirlo de todas formas y descartarlo;
+    - recargar y seguir en la empresa;
+    - zona horaria no válida, con su mensaje; crear una empresa y ver que no tiene los perfiles de la otra.
+  - En la consola del navegador solo quedan los 409 y 422 provocados a propósito.
+
+**Problemas encontrados**
+- **`openapi-typescript` y TypeScript 7 no son compatibles:** se resolvió con `npx` y la versión fijada.
+- **jsdom no envía un formulario con un `input type=file` obligatorio,** aunque tenga archivo. Se quitó `required`; el botón ya está desactivado sin archivo.
+- **El resumen de una carga suma los importes por tipo sin separar monedas.** Pasa ya en el backend (`pipeline.py`, `amount_by_line_type`) y contradice D24 en archivos con varias monedas. El frontend no muestra esos importes si hay más de una moneda y lo explica. Corregirlo en el backend queda pendiente.
+- **Vite escucha en `localhost` por IPv6:** `127.0.0.1:5173` no responde; hay que abrir `http://localhost:5173`.
+
+**Sin probar**
+- La suite de aceptación con Online Retail completo: no cambia la importación ni los indicadores.
+- Subir el Excel completo de Online Retail desde el navegador.
+- Otros navegadores además de Chrome.
+
+**Documentación:**
+- `DECISIONS.md`: T24 a T26;
+- `README.md`: cómo arrancar y probar el frontend;
+- `AGENTS.md`: comandos y convenciones del frontend;
+- `NEXT_STEPS.md`: reescrito.
 
 ### 35 · 17/12/2026 · Revisión de la tarea E11: el commit real y la salida de la empresa
 

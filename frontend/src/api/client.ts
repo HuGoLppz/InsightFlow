@@ -1,0 +1,121 @@
+/**
+ * Cliente de la API de InsightFlow: una función por endpoint que usa el frontend.
+ *
+ * Es una capa fina sobre `fetch`, sin bibliotecas: arma la ruta y el cuerpo,
+ * y convierte cualquier respuesta de error en un `ApiError` con un mensaje para
+ * el usuario. Recibe `fetch` como parámetro para que los tests lo sustituyan.
+ */
+
+import type {
+  Batch, BatchPage, Company, CompanyCreate, IssueLevel, IssuePage, Profile,
+  ProfileDefinition, ProfileSummary, ProfileTemplate,
+} from './types'
+
+export class ApiError extends Error {
+  /** 0 si no hubo respuesta (la API no está arrancada o no se llega a ella). */
+  readonly status: number
+  /** El cuerpo JSON del error, con datos como `previous_batch_id` (D4). */
+  readonly body: Record<string, unknown> | null
+
+  constructor(status: number, message: string, body: Record<string, unknown> | null = null) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.body = body
+  }
+}
+
+type Options = {
+  baseUrl: string
+  fetch?: typeof fetch
+}
+
+type Body = { json: unknown } | { form: FormData }
+
+export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args) }: Options) {
+  async function request<T>(method: string, path: string, body?: Body,
+                            query?: Record<string, string | number | undefined>): Promise<T> {
+    const url = new URL(baseUrl.replace(/\/$/, '') + path, window.location.origin)
+    for (const [key, value] of Object.entries(query ?? {})) {
+      if (value !== undefined) url.searchParams.set(key, String(value))
+    }
+    const init: RequestInit = { method }
+    if (body && 'json' in body) {
+      init.body = JSON.stringify(body.json)
+      init.headers = { 'Content-Type': 'application/json' }
+    } else if (body) {
+      init.body = body.form    // fetch pone la cabecera multipart con su separador.
+    }
+
+    let response: Response
+    try {
+      response = await fetchFn(url.toString(), init)
+    } catch {
+      throw new ApiError(0, 'No se puede conectar con la API. Comprueba que está arrancada '
+        + '(desde backend/: «uvicorn app.main:app --reload»).')
+    }
+    if (!response.ok) throw await toApiError(response)
+    return (await response.json()) as T
+  }
+
+  const company = (companyId: string) => `/companies/${encodeURIComponent(companyId)}`
+  const batch = (companyId: string, batchId: string) =>
+    `${company(companyId)}/imports/${encodeURIComponent(batchId)}`
+
+  return {
+    listCompanies: () => request<Company[]>('GET', '/companies'),
+    getCompany: (companyId: string) => request<Company>('GET', company(companyId)),
+    createCompany: (data: CompanyCreate) => request<Company>('POST', '/companies', { json: data }),
+
+    listProfileTemplates: () => request<ProfileTemplate[]>('GET', '/profile-templates'),
+    listProfiles: (companyId: string) =>
+      request<ProfileSummary[]>('GET', `${company(companyId)}/profiles`),
+    createProfile: (companyId: string, definition: ProfileDefinition) =>
+      request<Profile>('POST', `${company(companyId)}/profiles`, { json: definition }),
+
+    uploadImport: (companyId: string, upload: {
+      file: File, profileId: string, allowDuplicateFile?: boolean,
+    }) => {
+      const form = new FormData()
+      form.append('file', upload.file)
+      form.append('profile_id', upload.profileId)
+      if (upload.allowDuplicateFile) form.append('allow_duplicate_file', 'true')
+      return request<Batch>('POST', `${company(companyId)}/imports`, { form })
+    },
+    listBatches: (companyId: string, page: { cursor?: string, limit?: number } = {}) =>
+      request<BatchPage>('GET', `${company(companyId)}/imports`, undefined, page),
+    getBatch: (companyId: string, batchId: string) =>
+      request<Batch>('GET', batch(companyId, batchId)),
+    listIssues: (companyId: string, batchId: string,
+                 page: { level?: IssueLevel, cursor?: string, limit?: number } = {}) =>
+      request<IssuePage>('GET', `${batch(companyId, batchId)}/issues`, undefined, page),
+    confirmBatch: (companyId: string, batchId: string) =>
+      request<Batch>('POST', `${batch(companyId, batchId)}/confirm`),
+    discardBatch: (companyId: string, batchId: string) =>
+      request<Batch>('POST', `${batch(companyId, batchId)}/discard`),
+  }
+}
+
+export type Api = ReturnType<typeof createApi>
+
+async function toApiError(response: Response): Promise<ApiError> {
+  let body: Record<string, unknown> | null = null
+  try {
+    body = await response.json()
+  } catch {
+    // Sin JSON: por ejemplo, el proxy de Vite cuando la API está apagada.
+  }
+  const detail = body?.detail
+  if (typeof detail === 'string') return new ApiError(response.status, detail, body)
+  if (Array.isArray(detail)) {
+    // Errores de validación de FastAPI. Pydantic antepone «Value error, » a los
+    // mensajes propios; se quita (pendiente conocido, PROGRESS entradas 15 y 16).
+    const messages = detail.map((d: { msg?: string }) => (d.msg ?? '').replace(/^Value error, /, ''))
+    return new ApiError(response.status, messages.join('. '), body)
+  }
+  if (response.status >= 500) {
+    return new ApiError(response.status, `La API no responde (error ${response.status}). `
+      + 'Comprueba que está arrancada.', body)
+  }
+  return new ApiError(response.status, `La API respondió con un error ${response.status}.`, body)
+}

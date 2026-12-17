@@ -1,0 +1,2544 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "InsightFlow",
+    "description": "Importación y análisis de ventas por empresa.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "estado"
+        ],
+        "summary": "Health",
+        "description": "La base de datos responde, y cómo va la cola de importaciones (tarea E1).\n\n`queue.stalled` > 0 o un `oldest_queued_seconds` que crece indican que no hay\ntrabajadores o que no dan abasto. Solo recuentos: no revela datos de ninguna empresa.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies": {
+      "get": {
+        "tags": [
+          "empresas"
+        ],
+        "summary": "List Companies",
+        "description": "Las empresas del usuario actual, con su rol en cada una.",
+        "operationId": "list_companies_companies_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CompanyOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Companies Companies Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "empresas"
+        ],
+        "summary": "Post Company",
+        "description": "Crea una empresa; el usuario actual queda como propietario.",
+        "operationId": "post_company_companies_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompanyCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}": {
+      "get": {
+        "tags": [
+          "empresas"
+        ],
+        "summary": "Get Company",
+        "operationId": "get_company_companies__company_id__get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "empresas"
+        ],
+        "summary": "Patch Company",
+        "description": "Cambia el nombre o la zona horaria. Solo propietario y administrador.",
+        "operationId": "patch_company_companies__company_id__patch",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompanyUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/profile-templates": {
+      "get": {
+        "tags": [
+          "perfiles"
+        ],
+        "summary": "List Templates",
+        "description": "Perfiles incluidos con la aplicación, para crear a partir de ellos los de una empresa.",
+        "operationId": "list_templates_profile_templates_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProfileTemplateOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Templates Profile Templates Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/profiles": {
+      "get": {
+        "tags": [
+          "perfiles"
+        ],
+        "summary": "List Profiles",
+        "operationId": "list_profiles_companies__company_id__profiles_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProfileSummaryOut"
+                  },
+                  "title": "Response List Profiles Companies  Company Id  Profiles Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "perfiles"
+        ],
+        "summary": "Create Profile",
+        "operationId": "create_profile_companies__company_id__profiles_post",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportProfile-Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/profiles/{profile_id}": {
+      "get": {
+        "tags": [
+          "perfiles"
+        ],
+        "summary": "Get Profile",
+        "operationId": "get_profile_companies__company_id__profiles__profile_id__get",
+        "parameters": [
+          {
+            "name": "profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Profile Id"
+            }
+          },
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "perfiles"
+        ],
+        "summary": "Update Profile",
+        "description": "Sustituye la definición. Las cargas ya hechas conservan su propia copia del perfil.",
+        "operationId": "update_profile_companies__company_id__profiles__profile_id__put",
+        "parameters": [
+          {
+            "name": "profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Profile Id"
+            }
+          },
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportProfile-Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/imports": {
+      "post": {
+        "tags": [
+          "importaciones"
+        ],
+        "summary": "Upload File",
+        "description": "Sube un archivo y deja la carga en cola, con un perfil de la empresa.\n\nSi la empresa ya tiene ese archivo en una carga activa, responde 409 con la\ncarga anterior (`previous_batch_id`); para importarlo igualmente, se vuelve a\nenviar con `allow_duplicate_file` (D4).",
+        "operationId": "upload_file_companies__company_id__imports_post",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_file_companies__company_id__imports_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "importaciones"
+        ],
+        "summary": "List Batches",
+        "description": "Historial de cargas de la empresa, la más reciente primero.\n\nPor páginas: para la siguiente, se envía como `cursor` el `next_cursor` recibido.",
+        "operationId": "list_batches_companies__company_id__imports_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/imports/{batch_id}": {
+      "get": {
+        "tags": [
+          "importaciones"
+        ],
+        "summary": "Get Batch",
+        "description": "Estado y resumen de una carga. El navegador lo consulta hasta que se procesa.",
+        "operationId": "get_batch_companies__company_id__imports__batch_id__get",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Batch Id"
+            }
+          },
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/imports/{batch_id}/issues": {
+      "get": {
+        "tags": [
+          "importaciones"
+        ],
+        "summary": "List Issues",
+        "description": "Errores, advertencias y notas de la carga: primero los de toda la carga, después por fila.\n\nPor páginas, como el historial: `cursor` es el `next_cursor` de la página anterior.",
+        "operationId": "list_issues_companies__company_id__imports__batch_id__issues_get",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Batch Id"
+            }
+          },
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Level"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Level"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuePage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/imports/{batch_id}/confirm": {
+      "post": {
+        "tags": [
+          "importaciones"
+        ],
+        "summary": "Confirm Batch",
+        "description": "Da por buena una carga pendiente de revisar: desde ahora cuenta en los análisis.",
+        "operationId": "confirm_batch_companies__company_id__imports__batch_id__confirm_post",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Batch Id"
+            }
+          },
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/imports/{batch_id}/discard": {
+      "post": {
+        "tags": [
+          "importaciones"
+        ],
+        "summary": "Discard Batch",
+        "description": "Descarta una carga en cola, pendiente de revisar o fallida.\n\nInmediato; el trabajador borra después sus líneas y su archivo (`purged_at`).",
+        "operationId": "discard_batch_companies__company_id__imports__batch_id__discard_post",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Batch Id"
+            }
+          },
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/imports/{batch_id}/revert": {
+      "post": {
+        "tags": [
+          "importaciones"
+        ],
+        "summary": "Revert Batch",
+        "description": "Deshace una carga confirmada: sus líneas dejan de contar al momento.\n\nEl trabajador borra después sus líneas y su archivo (`purged_at`).",
+        "operationId": "revert_batch_companies__company_id__imports__batch_id__revert_post",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Batch Id"
+            }
+          },
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/indicators": {
+      "get": {
+        "tags": [
+          "indicadores"
+        ],
+        "summary": "Get Summary",
+        "description": "Indicadores de un periodo (ambas fechas incluidas) y comparación con el anterior.",
+        "operationId": "get_summary_companies__company_id__indicators_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/indicators/evolution": {
+      "get": {
+        "tags": [
+          "indicadores"
+        ],
+        "summary": "Get Evolution",
+        "description": "Ventas netas por día, semana o mes, en la zona horaria de la empresa.",
+        "operationId": "get_evolution_companies__company_id__indicators_evolution_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "granularity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Granularity",
+              "default": "month"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvolutionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BatchOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/BatchStatus"
+          },
+          "source_filename": {
+            "type": "string",
+            "title": "Source Filename"
+          },
+          "source_size_bytes": {
+            "type": "integer",
+            "title": "Source Size Bytes"
+          },
+          "profile_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Id"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "failure_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Reason"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "discarded_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discarded At"
+          },
+          "reverted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reverted At"
+          },
+          "purged_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purged At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "source_filename",
+          "source_size_bytes",
+          "profile_id",
+          "summary",
+          "failure_reason",
+          "created_by",
+          "created_at",
+          "confirmed_at",
+          "discarded_at",
+          "reverted_at",
+          "purged_at"
+        ],
+        "title": "BatchOut"
+      },
+      "BatchPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BatchOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "BatchPage"
+      },
+      "BatchStatus": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "processing",
+          "pending_review",
+          "confirmed",
+          "discarded",
+          "failed",
+          "reverted"
+        ],
+        "title": "BatchStatus",
+        "description": "Ciclo de vida de una carga (T9, D20).\n\nqueued -> processing -> pending_review -> confirmed -> reverted\n\nEl procesamiento puede acabar en failed, y una carga pendiente de revisar\nse puede descartar (discarded), igual que una en cola o fallida. Solo las\ncargas confirmadas cuentan en los análisis."
+      },
+      "Body_upload_file_companies__company_id__imports_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "profile_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Profile Id"
+          },
+          "allow_duplicate_file": {
+            "type": "boolean",
+            "title": "Allow Duplicate File",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "profile_id"
+        ],
+        "title": "Body_upload_file_companies__company_id__imports_post"
+      },
+      "ClassificationRule-Input": {
+        "properties": {
+          "line_type": {
+            "$ref": "#/components/schemas/LineType"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "document_prefix": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Prefix"
+          },
+          "product_refs": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "uniqueItems": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Refs"
+          },
+          "product_ref_prefix": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Ref Prefix"
+          },
+          "statuses": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/LineStatus"
+                },
+                "type": "array",
+                "uniqueItems": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statuses"
+          },
+          "zero_price": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zero Price"
+          },
+          "has_customer": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Customer"
+          },
+          "quantity_sign": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "positive",
+                  "negative"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity Sign"
+          },
+          "amount_sign": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "positive",
+                  "negative"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Sign"
+          },
+          "force_sign": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "positive",
+                  "negative"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Force Sign"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line_type",
+          "description"
+        ],
+        "title": "ClassificationRule",
+        "description": "Asigna un tipo de línea cuando se cumplen todas sus condiciones.\n\nLas condiciones que valen None no se comprueban. Los códigos y prefijos se\ncomparan sin distinguir mayúsculas y minúsculas.\n\n`force_sign` es una acción, no una condición: deja la cantidad y el importe\ncon ese signo. Sirve para orígenes que exportan las devoluciones con\nimporte positivo y las marcan solo con un estado (carencia 1)."
+      },
+      "ClassificationRule-Output": {
+        "properties": {
+          "line_type": {
+            "$ref": "#/components/schemas/LineType"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "document_prefix": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Prefix"
+          },
+          "product_refs": {
+            "anyOf": [
+              {
+                "items": {},
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Refs"
+          },
+          "product_ref_prefix": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Ref Prefix"
+          },
+          "statuses": {
+            "anyOf": [
+              {
+                "items": {},
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statuses"
+          },
+          "zero_price": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zero Price"
+          },
+          "has_customer": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Customer"
+          },
+          "quantity_sign": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "positive",
+                  "negative"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity Sign"
+          },
+          "amount_sign": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "positive",
+                  "negative"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Sign"
+          },
+          "force_sign": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "positive",
+                  "negative"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Force Sign"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line_type",
+          "description"
+        ],
+        "title": "ClassificationRule",
+        "description": "Asigna un tipo de línea cuando se cumplen todas sus condiciones.\n\nLas condiciones que valen None no se comprueban. Los códigos y prefijos se\ncomparan sin distinguir mayúsculas y minúsculas.\n\n`force_sign` es una acción, no una condición: deja la cantidad y el importe\ncon ese signo. Sirve para orígenes que exportan las devoluciones con\nimporte positivo y las marcan solo con un estado (carencia 1)."
+      },
+      "CompanyCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone",
+            "default": "Europe/Madrid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CompanyCreate"
+      },
+      "CompanyOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "timezone",
+          "role"
+        ],
+        "title": "CompanyOut"
+      },
+      "CompanyUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          }
+        },
+        "type": "object",
+        "title": "CompanyUpdate"
+      },
+      "CurrencyIndicatorsOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "net_sales": {
+            "$ref": "#/components/schemas/IndicatorOut"
+          },
+          "orders": {
+            "$ref": "#/components/schemas/IndicatorOut"
+          },
+          "units": {
+            "$ref": "#/components/schemas/IndicatorOut"
+          },
+          "average_order_value": {
+            "$ref": "#/components/schemas/IndicatorOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "net_sales",
+          "orders",
+          "units",
+          "average_order_value"
+        ],
+        "title": "CurrencyIndicatorsOut"
+      },
+      "EvolutionOut": {
+        "properties": {
+          "granularity": {
+            "type": "string",
+            "title": "Granularity"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/EvolutionSeriesOut"
+            },
+            "type": "array",
+            "title": "Series"
+          },
+          "definition": {
+            "type": "string",
+            "title": "Definition"
+          }
+        },
+        "type": "object",
+        "required": [
+          "granularity",
+          "series",
+          "definition"
+        ],
+        "title": "EvolutionOut"
+      },
+      "EvolutionPoint": {
+        "properties": {
+          "period_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Period Start"
+          },
+          "net_sales": {
+            "type": "string",
+            "title": "Net Sales"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period_start",
+          "net_sales"
+        ],
+        "title": "EvolutionPoint"
+      },
+      "EvolutionSeriesOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/EvolutionPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "points"
+        ],
+        "title": "EvolutionSeriesOut"
+      },
+      "Granularity": {
+        "type": "string",
+        "enum": [
+          "day",
+          "week",
+          "month"
+        ],
+        "title": "Granularity"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "ImportProfile-Input": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "source_system": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source System"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "columns": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Columns"
+          },
+          "sheet_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet Name"
+          },
+          "encoding": {
+            "type": "string",
+            "title": "Encoding",
+            "default": "utf-8"
+          },
+          "csv_delimiter": {
+            "type": "string",
+            "maxLength": 1,
+            "minLength": 1,
+            "title": "Csv Delimiter",
+            "default": ","
+          },
+          "skip_rows": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Skip Rows",
+            "default": 0
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "date_format": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Format"
+          },
+          "time_format": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Format"
+          },
+          "numeric_dates": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "excel_serial"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numeric Dates"
+          },
+          "decimal_separator": {
+            "type": "string",
+            "enum": [
+              ".",
+              ","
+            ],
+            "title": "Decimal Separator",
+            "default": "."
+          },
+          "thousands_separator": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  ".",
+                  ",",
+                  " ",
+                  "'"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thousands Separator"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "tax_mode": {
+            "type": "string",
+            "enum": [
+              "excluded",
+              "included",
+              "unknown"
+            ],
+            "title": "Tax Mode",
+            "default": "unknown"
+          },
+          "default_tax_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Tax Rate"
+          },
+          "discount_basis": {
+            "type": "string",
+            "enum": [
+              "line",
+              "unit"
+            ],
+            "title": "Discount Basis",
+            "default": "line"
+          },
+          "discount_applied": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Applied"
+          },
+          "uppercase_product_ref": {
+            "type": "boolean",
+            "title": "Uppercase Product Ref",
+            "default": false
+          },
+          "status_values": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LineStatus"
+            },
+            "type": "object",
+            "title": "Status Values",
+            "default": {}
+          },
+          "document_status_prefixes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LineStatus"
+            },
+            "type": "object",
+            "title": "Document Status Prefixes",
+            "default": {}
+          },
+          "use_country_catalog": {
+            "type": "boolean",
+            "title": "Use Country Catalog",
+            "default": true
+          },
+          "country_codes": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Country Codes",
+            "default": {}
+          },
+          "classification_rules": {
+            "items": {
+              "$ref": "#/components/schemas/ClassificationRule-Input"
+            },
+            "type": "array",
+            "title": "Classification Rules",
+            "default": []
+          },
+          "duplicate_key": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duplicate Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "columns",
+          "timezone"
+        ],
+        "title": "ImportProfile"
+      },
+      "ImportProfile-Output": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "source_system": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source System"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "columns": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Columns"
+          },
+          "sheet_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet Name"
+          },
+          "encoding": {
+            "type": "string",
+            "title": "Encoding",
+            "default": "utf-8"
+          },
+          "csv_delimiter": {
+            "type": "string",
+            "maxLength": 1,
+            "minLength": 1,
+            "title": "Csv Delimiter",
+            "default": ","
+          },
+          "skip_rows": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Skip Rows",
+            "default": 0
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "date_format": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Format"
+          },
+          "time_format": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Format"
+          },
+          "numeric_dates": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "excel_serial"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numeric Dates"
+          },
+          "decimal_separator": {
+            "type": "string",
+            "enum": [
+              ".",
+              ","
+            ],
+            "title": "Decimal Separator",
+            "default": "."
+          },
+          "thousands_separator": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  ".",
+                  ",",
+                  " ",
+                  "'"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thousands Separator"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "tax_mode": {
+            "type": "string",
+            "enum": [
+              "excluded",
+              "included",
+              "unknown"
+            ],
+            "title": "Tax Mode",
+            "default": "unknown"
+          },
+          "default_tax_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Tax Rate"
+          },
+          "discount_basis": {
+            "type": "string",
+            "enum": [
+              "line",
+              "unit"
+            ],
+            "title": "Discount Basis",
+            "default": "line"
+          },
+          "discount_applied": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Applied"
+          },
+          "uppercase_product_ref": {
+            "type": "boolean",
+            "title": "Uppercase Product Ref",
+            "default": false
+          },
+          "status_values": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LineStatus"
+            },
+            "type": "object",
+            "title": "Status Values",
+            "default": {}
+          },
+          "document_status_prefixes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LineStatus"
+            },
+            "type": "object",
+            "title": "Document Status Prefixes",
+            "default": {}
+          },
+          "use_country_catalog": {
+            "type": "boolean",
+            "title": "Use Country Catalog",
+            "default": true
+          },
+          "country_codes": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Country Codes",
+            "default": {}
+          },
+          "classification_rules": {
+            "items": {
+              "$ref": "#/components/schemas/ClassificationRule-Output"
+            },
+            "type": "array",
+            "title": "Classification Rules",
+            "default": []
+          },
+          "duplicate_key": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duplicate Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "columns",
+          "timezone"
+        ],
+        "title": "ImportProfile"
+      },
+      "IndicatorOut": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "available",
+          "reason"
+        ],
+        "title": "IndicatorOut"
+      },
+      "IssueOut": {
+        "properties": {
+          "level": {
+            "$ref": "#/components/schemas/Level"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "row": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row"
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          }
+        },
+        "type": "object",
+        "required": [
+          "level",
+          "code",
+          "message",
+          "row",
+          "field"
+        ],
+        "title": "IssueOut"
+      },
+      "IssuePage": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/IssueOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items",
+          "next_cursor"
+        ],
+        "title": "IssuePage"
+      },
+      "Level": {
+        "type": "string",
+        "enum": [
+          "error",
+          "warning",
+          "info"
+        ],
+        "title": "Level"
+      },
+      "LineStatus": {
+        "type": "string",
+        "enum": [
+          "completed",
+          "pending",
+          "cancelled",
+          "returned",
+          "refunded"
+        ],
+        "title": "LineStatus",
+        "description": "Estado normalizado. Cada perfil traduce a estos valores los de su origen."
+      },
+      "LineType": {
+        "type": "string",
+        "enum": [
+          "sale",
+          "cancellation",
+          "return",
+          "discount",
+          "shipping",
+          "fee",
+          "financial_adjustment",
+          "inventory_movement",
+          "other"
+        ],
+        "title": "LineType",
+        "description": "Qué representa una línea. Determina en qué métricas entra (§1.2 y §1.3)."
+      },
+      "PeriodIndicatorsOut": {
+        "properties": {
+          "date_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Date From"
+          },
+          "date_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Date To"
+          },
+          "by_currency": {
+            "items": {
+              "$ref": "#/components/schemas/CurrencyIndicatorsOut"
+            },
+            "type": "array",
+            "title": "By Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date_from",
+          "date_to",
+          "by_currency"
+        ],
+        "title": "PeriodIndicatorsOut"
+      },
+      "ProfileOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/ImportProfile-Output"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "updated_at",
+          "definition",
+          "created_at"
+        ],
+        "title": "ProfileOut"
+      },
+      "ProfileSummaryOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "updated_at"
+        ],
+        "title": "ProfileSummaryOut"
+      },
+      "ProfileTemplateOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/ImportProfile-Output"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "definition"
+        ],
+        "title": "ProfileTemplateOut"
+      },
+      "Role": {
+        "type": "string",
+        "enum": [
+          "owner",
+          "admin",
+          "analyst",
+          "reader"
+        ],
+        "title": "Role",
+        "description": "Roles de InsightFlow.md §5."
+      },
+      "SummaryOut": {
+        "properties": {
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "current": {
+            "$ref": "#/components/schemas/PeriodIndicatorsOut"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PeriodIndicatorsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "comparison_unavailable_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparison Unavailable Reason"
+          },
+          "definitions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Definitions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "timezone",
+          "current",
+          "previous",
+          "comparison_unavailable_reason",
+          "definitions"
+        ],
+        "title": "SummaryOut"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

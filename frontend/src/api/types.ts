@@ -1,0 +1,53 @@
+/**
+ * Tipos de la API con nombres cortos.
+ *
+ * Salen de schema.d.ts, que se genera desde el esquema OpenAPI del backend
+ * (`npm run api:types`): si la API cambia, el compilador señala lo que se rompe.
+ */
+
+import type { components } from './schema'
+
+type Schemas = components['schemas']
+
+export type Company = Schemas['CompanyOut']
+export type CompanyCreate = Schemas['CompanyCreate']
+export type Role = Schemas['Role']
+export type ProfileSummary = Schemas['ProfileSummaryOut']
+export type Profile = Schemas['ProfileOut']
+export type ProfileTemplate = Schemas['ProfileTemplateOut']
+export type ProfileDefinition = Schemas['ImportProfile-Input']
+export type Batch = Schemas['BatchOut']
+export type BatchStatus = Schemas['BatchStatus']
+export type BatchPage = Schemas['BatchPage']
+export type Issue = Schemas['IssueOut']
+export type IssueLevel = Schemas['Level']
+export type IssuePage = Schemas['IssuePage']
+
+/**
+ * El resumen de una carga (`Batch.summary`).
+ *
+ * La API lo publica como un objeto sin forma fija, así que este tipo se escribe
+ * a mano a partir de `ImportSummary` (backend/app/services/imports/pipeline.py).
+ * Los importes llegan como texto para no perder precisión.
+ */
+export type ImportSummary = {
+  file_name: string
+  file_sha256: string
+  rows_read: number
+  rows_imported: number
+  rows_with_errors: number
+  rows_with_warnings: number
+  rows_discarded: number
+  rows_empty: number
+  rows_duplicate_line_id: number
+  line_type_counts: Record<string, number>
+  amount_by_line_type: Record<string, string>
+  lines_without_customer: number
+  lines_with_forced_sign: number
+  product_refs_uppercased: number
+  cancellations_without_prior_sale: number
+  possible_duplicates: number
+  currencies: string[]
+  first_transaction: string | null
+  last_transaction: string | null
+}

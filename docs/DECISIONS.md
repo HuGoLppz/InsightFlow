@@ -439,3 +439,34 @@ Los perfiles se reciben como el propio `ImportProfile` del importador: la API lo
 **Contrapartidas:**
 - El trabajador sigue confiando en el código, porque necesita ver todas las empresas.
 - Una tabla nueva con datos de empresa necesita su política; un test lo exige.
+
+### T24 · 2026-12-17 · Recomendada por el asistente, revisable: herramientas del frontend
+
+**Decisión** (decisiones 1, 2, 5, 6, 7 y 8 de `NEXT_STEPS.md` §4, tal como se recomendaron; el usuario pidió empezar sin cambiarlas):
+- **React con Vite y TypeScript,** en `frontend/`.
+- **TanStack Query** para pedir datos a la API: guarda las respuestas, consulta el estado de una carga cada 1,5 s mientras se procesa y pagina las incidencias.
+- **Cliente propio sobre `fetch`,** una función por endpoint, sin biblioteca. Recibe `fetch` como parámetro para que los tests lo sustituyan.
+- **Vitest y Testing Library** para los tests; buscan los elementos por su papel y su texto, como los ve el usuario.
+- **Formatos de España** con `Intl`: `1.234,56`, `dd/mm/aaaa`, siempre con el código de la moneda y la hora en la zona de la empresa. Los importes se formatean desde el texto exacto que da la API, sin pasar por coma flotante (D7).
+- **Sin diseño todavía:** HTML semántico sin estilos. Las decisiones 3 (estilos) y 4 (aspecto) siguen abiertas, por petición del usuario.
+
+**Motivo:** TypeScript detecta al compilar los usos de la API que no coinciden con su contrato (T25). TanStack Query evita escribir a mano la caché, los reintentos y la consulta periódica. El cliente propio son unas 100 líneas fáciles de leer; `openapi-fetch` complicaba los tests con subidas de archivos.
+
+### T25 · 2026-12-17 · Tipos del frontend generados desde el esquema OpenAPI
+
+**Decisión:**
+- `backend/scripts/export_openapi.py` guarda el esquema de la API en `frontend/src/api/openapi.json`, sin arrancar nada.
+- `npm run api:types` genera con él `src/api/schema.d.ts` (`openapi-typescript`).
+- `tests/api/test_openapi_contract.py` falla si la copia no coincide con la API.
+
+**Motivo:** si un endpoint cambia, el compilador señala qué parte del frontend se rompe, y el test impide olvidar la regeneración.
+
+**Contrapartidas:**
+- `openapi-typescript` necesita TypeScript 5 y el proyecto usa el 7, así que se ejecuta con `npx` en una versión fijada, fuera de las dependencias.
+- El resumen de una carga es un objeto sin forma fija en la API; su tipo (`ImportSummary`) se escribe a mano en `src/api/types.ts`.
+
+### T26 · 2026-12-17 · Proxy de Vite en desarrollo en vez de CORS
+
+**Decisión:** en desarrollo, el navegador solo habla con Vite. Las rutas `/api/...` se reenvían a la API en el puerto 8000 sin el prefijo. La dirección base se puede cambiar con `VITE_API_URL`.
+
+**Motivo:** la API no necesita CORS mientras frontend y API se sirvan desde el mismo origen. Abrir CORS es una decisión de despliegue, y se tomará al desplegar.

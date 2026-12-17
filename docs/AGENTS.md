@@ -56,7 +56,7 @@ Instrucciones para cualquier persona o agente (Claude u otro) que trabaje en Ins
 
   Los mensajes van en español: un título corto y una lista de qué cambia y por qué.
 - **Comprobar antes de dar algo por terminado:**
-  - la suite habitual entera, no solo los tests nuevos;
+  - la suite habitual entera, no solo los tests nuevos; si se toca el frontend, también `npm test`, `npm run build` y `npm run lint`;
   - la suite de aceptación, si se toca la importación o los indicadores;
   - `alembic check`, si se toca el esquema;
   - la API arrancada, si se toca un endpoint.
@@ -87,6 +87,16 @@ Desde `backend/`, con el entorno activado (`.\.venv\Scripts\Activate.ps1`) y los
 | Medir importación e indicadores | `python scripts/benchmark.py` |
 
 **Marcas de pytest:** `db` (PostgreSQL), `s3` (servidor S3) y `dataset` (Excel completo; excluida por defecto). Los tests reconstruyen su propia base de datos (`insightflow_test`) y no tocan la de trabajo.
+
+**Frontend.** Desde `frontend/` (Node 22 o posterior; la primera vez, `npm install`):
+
+| Para | Comando |
+|---|---|
+| Servidor de desarrollo, en http://localhost:5173 | `npm run dev` (con la API y el trabajador arrancados) |
+| Tests (Vitest) | `npm test` |
+| Comprobar los tipos y compilar | `npm run build` |
+| Linter | `npm run lint` |
+| Regenerar los tipos de la API, si cambia un endpoint | `python scripts/export_openapi.py` (desde `backend/`) y después `npm run api:types` |
 
 ---
 
@@ -133,9 +143,33 @@ Desde `backend/`, con el entorno activado (`.\.venv\Scripts\Activate.ps1`) y los
 
 ---
 
+## 4b. Convenciones del código (frontend)
+
+**Dónde va cada cosa**
+
+| Carpeta | Responsabilidad |
+|---|---|
+| `src/api/` | Cliente de la API (`client.ts`), tipos (`types.ts`) y el esquema OpenAPI con los tipos generados (`openapi.json`, `schema.d.ts`: no se editan a mano). |
+| `src/features/<funcionalidad>/` | Pantallas y sus componentes, con sus tests al lado (`*.test.tsx`). |
+| `src/components/` | Piezas compartidas entre funcionalidades. |
+| `src/format.ts`, `src/labels.ts` | Formatos de España y nombres en español de los valores de la API. |
+| `src/test/` | `fetch` falso, datos de prueba y renderizado con la API para los tests. |
+
+**Reglas**
+- **El frontend no calcula indicadores ni decide reglas** (apartado 1). Muestra lo que da la API, y sus mensajes de error tal cual.
+- **Toda llamada a la API pasa por `src/api/client.ts`** y se usa con TanStack Query (`useQuery`, `useMutation`). El cliente se obtiene con `useApi()`.
+- **Endpoint nuevo o cambiado:** se regenera el esquema y los tipos (comandos del apartado 3); si no, falla `tests/api/test_openapi_contract.py`.
+- **Importes:** llegan como texto y se formatean con `formatAmount` desde ese texto, nunca con `Number()`. Siempre con su moneda, y nunca juntos importes de monedas distintas (D24).
+- **Fechas:** se muestran en la zona horaria de la empresa (`company.timezone`).
+- **Tests:** con el `fetch` falso de `src/test/fakeApi.ts` y `renderWithApi`. Buscan los elementos como el usuario: por papel, etiqueta y texto.
+- **Sin estilos por ahora:** HTML semántico (formularios con `label`, tablas con `caption`, errores con `role="alert"`). Los estilos y el aspecto están por decidir (`NEXT_STEPS.md`).
+- **Dependencias:** fijadas en `package-lock.json`, justificadas en `PROGRESS.md`.
+
+---
+
 ## 5. Entorno local
 
-- **Sistema:** Windows, con PowerShell como terminal principal. Python 3.14 en `backend/.venv`.
+- **Sistema:** Windows, con PowerShell como terminal principal. Python 3.14 en `backend/.venv`. Node 24 para el frontend.
 - **Docker Compose (proyecto `insightflow`):**
   - **PostgreSQL 18** en `localhost:5432`, con la base de datos de trabajo `insightflow` y la de tests `insightflow_test`;
   - **SeaweedFS (S3)** en `localhost:8333`;
