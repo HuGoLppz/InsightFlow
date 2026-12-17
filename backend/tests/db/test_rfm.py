@@ -169,7 +169,8 @@ def test_without_identified_customers_there_is_no_one_to_score(db, owner, compan
     block = only(summary(db, access=owner, **MARCH))
 
     assert block.customers == 0
-    assert block.available is True
+    assert block.available is False                     # Cobertura del 0 % (D29).
+    assert block.net_sales_with_customer_pct == Decimal("0.0")
     assert all(group.customers == 0 for group in block.recency)
     assert customers(db, access=owner, currency="EUR", **MARCH).items == []
 
@@ -198,6 +199,107 @@ def test_a_sale_without_document_and_without_customer_does_not_matter(
     assert only(summary(db, access=owner, **MARCH)).available is True
     assert [c.customer_ref for c in customers(db, access=owner, currency="EUR", **MARCH).items] \
         == ["C-1"]
+
+
+# --- Cobertura de los identificadores (D29) ----------------------------------------
+
+def coverage_case(b, line, identified, unidentified, currency="EUR"):
+    line(b, "C-1", at(2026, 3, 2), identified, currency=currency)
+    line(b, None, at(2026, 3, 3), unidentified, currency=currency)
+
+
+def test_coverage_is_the_share_of_net_sales_and_of_lines_with_customer(
+        db, owner, company, batch, line):
+    b = batch(company)
+    line(b, "C-1", at(2026, 3, 2), "150.00")
+    line(b, "SOLO-DEVUELVE", at(2026, 3, 3), "-30.00", line_type=LineType.RETURN)  # Cuenta.
+    line(b, None, at(2026, 3, 4), "20.00")
+    line(b, None, at(2026, 3, 5), "7.00", line_type=LineType.SHIPPING)            # No cuenta.
+
+    block = only(summary(db, access=owner, **MARCH))
+
+    # Con cliente: 150 − 30 = 120 de 140, el 85,71… %. Líneas: 2 de 3.
+    assert block.net_sales_with_customer_pct == Decimal("85.7")
+    assert block.lines_with_customer_pct == Decimal("66.7")
+    assert (block.available, block.coverage_warning) == (True, None)
+
+
+@pytest.mark.parametrize("identified, unidentified, available, warned", [
+    ("80.00", "20.00", True, False),            # 80 %: sin aviso.
+    ("79.99", "20.01", True, True),             # Justo por debajo del 80 %: aviso.
+    ("50.00", "50.00", True, True),             # 50 %: se calcula, con aviso.
+    ("49.99", "50.01", False, False),           # Justo por debajo del 50 %: no disponible.
+], ids=["80", "casi-80", "50", "casi-50"])
+def test_coverage_thresholds(db, owner, company, batch, line, identified, unidentified,
+                             available, warned):
+    coverage_case(batch(company), line, identified, unidentified)
+
+    block = only(summary(db, access=owner, **MARCH))
+    page = customers(db, access=owner, currency="EUR", **MARCH)
+
+    assert block.available is available
+    assert (block.coverage_warning is not None) is warned
+    assert [c.customer_ref for c in page.items] == (["C-1"] if available else [])
+    assert block.customers == (1 if available else 0)
+
+
+def test_low_coverage_says_why_the_rfm_is_unavailable(db, owner, company, batch, line):
+    coverage_case(batch(company), line, "40.00", "60.00")
+
+    block = only(summary(db, access=owner, **MARCH))
+
+    assert block.net_sales_with_customer_pct == Decimal("40.0")
+    assert "40,0 %" in block.reason and "50 %" in block.reason
+
+
+def test_the_share_is_rounded_half_up_to_one_decimal(db, owner, company, batch, line):
+    coverage_case(batch(company), line, "66.25", "33.75")
+
+    assert only(summary(db, access=owner, **MARCH)).net_sales_with_customer_pct == Decimal("66.3")
+
+
+def test_a_coverage_warning_gives_the_share(db, owner, company, batch, line):
+    coverage_case(batch(company), line, "60.00", "40.00")
+
+    assert "60,0 %" in only(summary(db, access=owner, **MARCH)).coverage_warning
+
+
+@pytest.mark.parametrize("unidentified", ["-30.00", "-10.00"], ids=["negativas", "cero"])
+def test_without_positive_net_sales_the_coverage_cannot_be_measured(
+        db, owner, company, batch, line, unidentified):
+    coverage_case(batch(company), line, "10.00", unidentified)
+
+    block = only(summary(db, access=owner, **MARCH))
+
+    assert block.net_sales_with_customer_pct is None
+    assert block.available is False
+    assert "0 o negativas" in block.reason
+    assert customers(db, access=owner, currency="EUR", **MARCH).items == []
+
+
+def test_coverage_is_measured_per_currency(db, owner, company, batch, line):
+    b = batch(company)
+    coverage_case(b, line, "90.00", "10.00", currency="EUR")
+    coverage_case(b, line, "10.00", "90.00", currency="USD")
+
+    eur, usd = summary(db, access=owner, **MARCH).by_currency
+
+    assert (eur.currency, eur.available, eur.net_sales_with_customer_pct) == (
+        "EUR", True, Decimal("90.0"))
+    assert (usd.currency, usd.available, usd.net_sales_with_customer_pct) == (
+        "USD", False, Decimal("10.0"))
+    assert [c.customer_ref for c in customers(db, access=owner, currency="EUR", **MARCH).items] \
+        == ["C-1"]
+
+
+def test_both_reasons_are_given_when_both_apply(db, owner, company, batch, line):
+    b = batch(company)
+    line(b, "C-1", at(2026, 3, 2), "10.00", doc=None)
+    line(b, None, at(2026, 3, 3), "90.00")
+
+    reason = only(summary(db, access=owner, **MARCH)).reason
+
+    assert "10,0 %" in reason and "documento" in reason
 
 
 # --- Puntuaciones -------------------------------------------------------------

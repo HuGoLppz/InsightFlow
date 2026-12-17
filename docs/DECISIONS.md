@@ -258,6 +258,21 @@ Además, cada indicador devuelve su definición (§7.1) y, si no está disponibl
 
 **Motivo:** el usuario eligió cada punto el 17/12/2026. Con las mismas reglas que el panel, las cifras del RFM cuadran con las de los indicadores. Excluir a los clientes sin venta o con valor no positivo evita puntuar como cliente a quien solo devolvió. Contarlos aparte deja ver qué parte de las ventas queda fuera; en Online Retail son 43 clientes, y 1,5 M GBP de ventas netas no tienen cliente. Los empates juntos hacen la puntuación determinista: en Online Retail, 1.506 de 4.363 clientes tienen un solo pedido.
 
+### D29 · 2026-12-17 · Aprobada: cobertura de los identificadores de cliente
+
+**Decisión:**
+- **Qué se comprueba:** la cobertura, es decir, qué parte de las ventas netas (D1) del periodo tiene cliente identificado. Se calcula por moneda, con las mismas líneas que el RFM (D28), sobre todas las cargas confirmadas del periodo. Se informa también de qué parte de las líneas tiene cliente, sin consecuencias.
+- **Fórmula:** ventas netas con cliente / ventas netas del periodo × 100. Los umbrales se aplican sobre el valor exacto; el porcentaje se muestra con un decimal.
+- **Consecuencias:**
+  - **por debajo del 50 %:** el RFM de esa moneda no está disponible y se dice por qué;
+  - **del 50 % al 80 %, sin llegar al 80 %:** el RFM se calcula con un aviso de cobertura baja;
+  - **desde el 80 %:** sin aviso;
+  - **ventas netas del periodo 0 o negativas:** la cobertura no se puede medir y el RFM no está disponible.
+- **Dónde:** en el resumen del RFM, no en el informe de cada carga.
+- **Sin comprobar por ahora:** variantes de un mismo identificador, identificadores genéricos y clientes en varios países.
+
+**Motivo:** el usuario eligió el 17/12/2026 comprobar solo la cobertura, en el RFM y con el umbral del 50 %. `InsightFlow.md` §7.5 pide que el RFM no esté disponible sin identificadores fiables: con menos de la mitad de las ventas identificadas, las puntuaciones describirían a una minoría de la empresa. Comprobarlo en el RFM, y no en cada carga, cubre el periodo entero aunque venga de varias cargas. En Online Retail, en los 12 meses que terminan en la última venta, alrededor del 85 % de las ventas netas tiene cliente.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

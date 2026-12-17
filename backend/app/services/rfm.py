@@ -26,7 +26,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import Date, Numeric, cast, func, literal, select, union_all
@@ -40,6 +40,11 @@ from app.services.pagination import InvalidCursor, Page, decode_cursor, encode_c
 
 SCORES = (1, 2, 3, 4, 5)
 
+# D29: porcentaje mínimo de las ventas netas con cliente para calcular el RFM, y
+# por debajo del cual se avisa.
+MIN_COVERAGE = 50
+WARN_COVERAGE = 80
+
 DEFINITIONS = {
     "recency": "Días desde el día de la última venta del cliente hasta el último día del "
                "periodo. 0 si compró ese día.",
@@ -51,6 +56,9 @@ DEFINITIONS = {
              "más valor.",
     "customers": "Clientes identificados con alguna venta en el periodo y ventas netas "
                  "positivas (D28).",
+    "coverage": f"Ventas netas con cliente identificado / ventas netas del periodo × 100. "
+                f"Con menos del {MIN_COVERAGE} % el RFM no está disponible; con menos del "
+                f"{WARN_COVERAGE} %, se avisa (D29).",
 }
 
 
@@ -81,6 +89,10 @@ class CurrencyRfm:
     available: bool
     reason: str | None                      # Por qué no está disponible.
     customers: int
+    # Cobertura (D29). El porcentaje de ventas es None si las ventas netas son 0 o negativas.
+    net_sales_with_customer_pct: Decimal | None
+    lines_with_customer_pct: Decimal
+    coverage_warning: str | None
     excluded_without_sale: int              # Solo anulaciones, devoluciones o descuentos.
     excluded_without_positive_value: int    # Con venta, pero ventas netas 0 o negativas.
     lines_without_customer: int
@@ -115,6 +127,8 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date,
         .label("net_unidentified"),
         func.coalesce(func.sum(measures.c.sales_without_document).filter(identified), 0)
         .label("without_document"),
+        func.sum(measures.c.lines).label("all_lines"),
+        func.sum(measures.c.monetary).label("net"),
         func.count().filter(identified, measures.c.frequency == 0).label("without_sale"),
         func.count().filter(identified, measures.c.frequency > 0, measures.c.monetary <= 0)
         .label("not_positive"))
@@ -144,12 +158,28 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date,
 
     by_currency = []
     for row in {row.currency: row for row in rows}.values():
+        net, net_unidentified = Decimal(row.net), Decimal(row.net_unidentified)
+        net_pct = _pct(net - net_unidentified, net) if net > 0 else None
+        reasons = []
+        if net <= 0:
+            reasons.append("las ventas netas del periodo son 0 o negativas: no se puede medir "
+                           "qué parte tiene cliente identificado")
+        elif (net - net_unidentified) * 100 < MIN_COVERAGE * net:
+            reasons.append(f"solo el {_es(net_pct)} % de las ventas netas tiene cliente "
+                           f"identificado; hace falta al menos el {MIN_COVERAGE} % para que el "
+                           "RFM represente a la empresa")
         without_document = int(row.without_document)
-        available = not without_document
-        reason = None if available else (
-            f"{_sales(without_document)} de clientes identificados no "
-            f"{'tiene' if without_document == 1 else 'tienen'} número de documento: no "
-            "se pueden contar los pedidos de cada cliente de forma fiable")
+        if without_document:
+            reasons.append(
+                f"{_sales(without_document)} de clientes identificados no "
+                f"{'tiene' if without_document == 1 else 'tienen'} número de documento: no "
+                "se pueden contar los pedidos de cada cliente de forma fiable")
+        available = not reasons
+        reason = "; ".join(reasons) or None
+        warning = None
+        if available and (net - net_unidentified) * 100 < WARN_COVERAGE * net:
+            warning = (f"solo el {_es(net_pct)} % de las ventas netas tiene cliente "
+                       "identificado: el RFM describe esa parte de las ventas, no todas")
 
         def dimension(name: str, currency: str = row.currency) -> list[ScoreGroup]:
             return [found.get((currency, name, score), ScoreGroup(score, 0, None, None))
@@ -160,6 +190,10 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date,
         by_currency.append(CurrencyRfm(
             currency=row.currency, available=available, reason=reason,
             customers=sum(g.customers for g in recency),
+            net_sales_with_customer_pct=net_pct,
+            lines_with_customer_pct=_pct(Decimal(row.all_lines - row.unidentified),
+                                         Decimal(row.all_lines)),
+            coverage_warning=warning,
             excluded_without_sale=row.without_sale,
             excluded_without_positive_value=row.not_positive,
             lines_without_customer=int(row.unidentified),
@@ -173,15 +207,20 @@ def customers(session: Session, *, access: CompanyAccess, currency: str, date_fr
     """Los clientes que entran en el RFM de una moneda, por orden de identificador.
 
     `after` es el `next_cursor` de la página anterior. Vacío si el RFM de esa
-    moneda no está disponible (ver `summary`).
+    moneda no está disponible (ver `summary`): sin documento o con poca cobertura.
     """
     tz, lines = _lines(session, access, date_from, date_to, currency=currency)
     measures = _measures(lines, date_to, tz).cte("measures")
     scored = _scored(measures).subquery("scored")
-    unavailable = (select(measures.c.customer_ref)
-                   .where(measures.c.customer_ref.is_not(None),
-                          measures.c.sales_without_document > 0).exists())
-    query = (select(scored).where(~unavailable)
+    without_document = (select(measures.c.customer_ref)
+                        .where(measures.c.customer_ref.is_not(None),
+                               measures.c.sales_without_document > 0).exists())
+    identified_net = func.coalesce(
+        func.sum(measures.c.monetary).filter(measures.c.customer_ref.is_not(None)), 0)
+    covered = select((func.sum(measures.c.monetary) > 0)
+                     & (identified_net * 100 >= MIN_COVERAGE * func.sum(measures.c.monetary))
+                     ).scalar_subquery()
+    query = (select(scored).where(~without_document, covered)
              .order_by(scored.c.customer_ref).limit(limit + 1))
     if after is not None:
         values = decode_cursor(after, f"rfm-customers:{currency}")
@@ -267,6 +306,14 @@ def _scored(measures):
         score(included.c.frequency.asc()).label("f_score"),
         score(included.c.monetary.asc()).label("m_score"),
     )
+
+
+def _pct(part: Decimal, whole: Decimal) -> Decimal:
+    return (part * 100 / whole).quantize(Decimal("0.1"), ROUND_HALF_UP)
+
+
+def _es(value: Decimal) -> str:
+    return str(value).replace(".", ",")
 
 
 def _sales(count: int) -> str:

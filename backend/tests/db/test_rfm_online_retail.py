@@ -1,4 +1,4 @@
-"""Aceptación del RFM con Online Retail completo (D28).
+"""Aceptación del RFM con Online Retail completo (D28 y D29).
 
 Las cifras esperadas se calcularon en Python puro con las líneas del importador,
 sin base de datos, siguiendo D28 al pie de la letra: el cálculo en PostgreSQL
@@ -41,6 +41,10 @@ def test_online_retail_rfm_matches_the_figures_computed_without_database(
     assert (gbp.excluded_without_sale, gbp.excluded_without_positive_value) == (24, 17)
     assert gbp.lines_without_customer == 124_078
     assert gbp.net_sales_without_customer == Decimal("1406562.47")
+    # Cobertura (D29): 7.978.691,593 de 9.385.254,063 GBP y 390.248 de 514.326 líneas.
+    assert (gbp.net_sales_with_customer_pct, gbp.lines_with_customer_pct) == (
+        Decimal("85.0"), Decimal("75.9"))
+    assert gbp.coverage_warning is None
     assert [g.customers for g in gbp.recency] == [850, 848, 883, 842, 822]
     assert [g.customers for g in gbp.frequency] == [1_499, 797, 504, 623, 822]
     assert [g.customers for g in gbp.monetary] == [849, 849, 849, 849, 849]

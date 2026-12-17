@@ -38,12 +38,16 @@ def test_the_summary_gives_each_currency_with_its_score_groups_and_definitions(c
     assert (eur["currency"], eur["available"], eur["customers"]) == ("EUR", True, 3)
     assert (eur["lines_without_customer"], Decimal(eur["net_sales_without_customer"])) == (
         1, Decimal("9.00"))
+    # Cobertura (D29): 200 de 209 en ventas netas, 3 de 4 líneas.
+    assert (Decimal(eur["net_sales_with_customer_pct"]), Decimal(eur["lines_with_customer_pct"]),
+            eur["coverage_warning"]) == (Decimal("95.7"), Decimal("75.0"), None)
     # n = 3. 40: p = 0 → 1; 60: p = 1 → 2; 100: p = 2 → 4.
     assert [(g["score"], g["customers"]) for g in eur["monetary"]] == [
         (1, 1), (2, 1), (3, 0), (4, 1), (5, 0)]
     assert Decimal(eur["monetary"][3]["min"]) == Decimal("100.00")
     assert eur["monetary"][2]["min"] is None
-    assert set(body["definitions"]) >= {"recency", "frequency", "monetary", "score", "customers"}
+    assert set(body["definitions"]) >= {"recency", "frequency", "monetary", "score", "customers",
+                                        "coverage"}
 
 
 def test_the_customers_come_in_pages_with_their_measures_and_scores(client, company):

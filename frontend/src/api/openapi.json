@@ -1858,6 +1858,32 @@
             "type": "integer",
             "title": "Customers"
           },
+          "net_sales_with_customer_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Sales With Customer Pct"
+          },
+          "lines_with_customer_pct": {
+            "type": "string",
+            "title": "Lines With Customer Pct"
+          },
+          "coverage_warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage Warning"
+          },
           "excluded_without_sale": {
             "type": "integer",
             "title": "Excluded Without Sale"
@@ -1902,6 +1928,9 @@
           "available",
           "reason",
           "customers",
+          "net_sales_with_customer_pct",
+          "lines_with_customer_pct",
+          "coverage_warning",
           "excluded_without_sale",
           "excluded_without_positive_value",
           "lines_without_customer",

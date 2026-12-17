@@ -27,20 +27,20 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 3. API de importación y consulta | Terminada |
 | E. Escalabilidad (añadida) | Terminada: las 12 mejoras de la revisión (entradas 21 a 32) |
 | 4. Dashboard con React | Terminada: las tareas 4.1 a 4.6, con el diseño de la aplicación (entradas 36 a 38) |
-| 5. RFM y Machine Learning | En curso: cálculo RFM en el backend (entrada 39) |
+| 5. RFM y Machine Learning | En curso: cálculo RFM y cobertura de los identificadores de cliente, en el backend (entradas 39 y 40) |
 | 6. Endurecimiento y demostración | Pendiente |
 
 **Indicadores**
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 609, en unos 65 s |
+| Tests de la suite habitual (`pytest`) | 621, en unos 80 s |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
 | Tests del frontend (`npm test`, desde `frontend/`) | 81, en unos 6 s |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D28 de negocio y T1–T31 técnicas |
+| Decisiones registradas | D1–D29 de negocio y T1–T31 técnicas |
 | Tablas en la base de datos | 9, con 11 migraciones (la última, `4de2bbca2c71`) |
 | Endpoints de la API | 20, todos comprobados en `tests/api/test_isolation.py` |
 
@@ -76,6 +76,38 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 40 · 17/12/2026 · Etapa 5, tarea 5.2: cobertura de los identificadores de cliente
+
+**Commit:** este.
+
+**Objetivo.** El usuario pidió comprobaciones de calidad de los identificadores de cliente. De las propuestas (cobertura, variantes del mismo identificador, identificadores genéricos, clientes en varios países) eligió solo la cobertura, comprobada en el RFM y con un mínimo del 50 %. Queda registrado como D29.
+
+**Antes de proponerlas** se miraron los identificadores de Online Retail en la base de datos de trabajo, solo leyendo:
+- 4.372 clientes, todos de 5 cifras;
+- sin espacios, sin valores de relleno y sin identificadores que solo se diferencien en mayúsculas o ceros a la izquierda;
+- 8 clientes compran en dos países.
+
+**Qué se hizo** (`app/services/rfm.py`)
+- **Cobertura, por moneda:** qué parte de las ventas netas del periodo tiene cliente identificado y, solo como dato, qué parte de las líneas. Sale de la misma consulta del RFM, sin recorrer las líneas otra vez.
+- **Por debajo del 50 %,** el RFM de esa moneda no está disponible, con el motivo. Si además hay ventas sin documento, se dan los dos motivos.
+- **Del 50 % al 80 %,** el RFM se calcula y lleva un aviso con el porcentaje.
+- **Con ventas netas 0 o negativas,** la cobertura no se puede medir y no hay RFM.
+- **La lista de clientes** sale vacía cuando el RFM no está disponible, también por cobertura.
+- **API:** el resumen trae `net_sales_with_customer_pct`, `lines_with_customer_pct`, `coverage_warning` y la definición `coverage`. Tipos del frontend regenerados.
+
+**Verificación**
+- **Tests:** 12 nuevos del cálculo, más la cobertura en el test de la API. Un test anterior cambió: sin ningún cliente identificado, la cobertura es del 0 % y el RFM ya no está disponible. Suite habitual: 621 en verde.
+- **Mutaciones:** 15 en el código nuevo. Sobrevivieron 2: unas ventas netas exactamente 0, y el redondeo de un porcentaje terminado en 5. Se añadieron los dos casos y ahora todas las detecta algún test.
+- **Aceptación con Online Retail:** la cobertura esperada se calculó en Python puro con las líneas del importador. En los 12 meses que terminan en la última venta tienen cliente 7.978.691,59 de 9.385.254,06 GBP de ventas netas, el 85,0 %, y 390.248 de 514.326 líneas, el 75,9 %. Sin aviso. PostgreSQL da lo mismo.
+- **En la base de datos de trabajo, solo leyendo:**
+  - 12 meses: 85,0 %, sin aviso;
+  - diciembre de 2011: 76,8 %, con aviso;
+  - 1 de diciembre de 2010: 80,1 %, sin aviso.
+
+**Sin hacer:** las otras comprobaciones propuestas (variantes, identificadores genéricos, varios países) quedan fuera por decisión del usuario.
+
+**Documentación:** `DECISIONS.md` (D29), `NEXT_STEPS.md` y `README.md`.
 
 ### 39 · 17/12/2026 · Etapa 5, tarea 5.1: cálculo RFM
 

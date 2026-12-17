@@ -579,6 +579,12 @@ export interface components {
             reason: string | null;
             /** Customers */
             customers: number;
+            /** Net Sales With Customer Pct */
+            net_sales_with_customer_pct: string | null;
+            /** Lines With Customer Pct */
+            lines_with_customer_pct: string;
+            /** Coverage Warning */
+            coverage_warning: string | null;
             /** Excluded Without Sale */
             excluded_without_sale: number;
             /** Excluded Without Positive Value */

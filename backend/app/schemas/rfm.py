@@ -27,6 +27,10 @@ class CurrencyRfmOut(BaseModel):
     available: bool
     reason: str | None                       # Por qué no está disponible.
     customers: int
+    # Cobertura (D29): qué parte de las ventas netas y de las líneas tiene cliente.
+    net_sales_with_customer_pct: Decimal | None     # Vacío si las ventas netas son 0 o menos.
+    lines_with_customer_pct: Decimal
+    coverage_warning: str | None
     excluded_without_sale: int
     excluded_without_positive_value: int
     lines_without_customer: int
