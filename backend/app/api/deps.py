@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.db.engine import get_engine
-from app.db.tenancy import enter_company, leave_company
+from app.db.tenancy import enter_company
 from app.models import User
 from app.services.access import AccessDenied, CompanyAccess, require_access
 from app.services.storage import Storage, storage_from_settings
@@ -48,23 +48,25 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
 def get_company_access(company_id: uuid.UUID, user: CurrentUser,
-                       session: SessionDep) -> Iterator[CompanyAccess]:
+                       session: SessionDep) -> CompanyAccess:
     """Acceso del usuario a la empresa de la ruta (D14).
 
     Una empresa ajena responde igual que una inexistente, 404, para no revelar
     qué empresas existen. Con acceso, el resto de la petición trabaja dentro de
     la empresa también en PostgreSQL: las políticas de seguridad a nivel de fila
     solo dejan ver y escribir sus filas (tarea E11).
+
+    No hace falta salir de la empresa: get_session cierra la sesión al terminar,
+    y el rollback acaba con el rol y la empresa, que son locales a la transacción.
+    Salir aquí con otra orden fallaría si la petición dejó la transacción abortada,
+    y ese error taparía el original.
     """
     try:
         access = require_access(session, user_id=user.id, company_id=company_id)
     except AccessDenied:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Empresa no encontrada") from None
     enter_company(session, company_id)
-    try:
-        yield access
-    finally:
-        leave_company(session)
+    return access
 
 
 CompanyAccessDep = Annotated[CompanyAccess, Depends(get_company_access)]

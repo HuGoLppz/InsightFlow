@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from app.api.deps import get_session, get_storage
 from app.core.config import get_settings
+from app.db.tenancy import leave_company
 from app.main import create_app
 from app.models import CompanyMembership, Role, User
 
@@ -21,8 +22,17 @@ def storage(tmp_path):
 
 @pytest.fixture
 def client(db, storage):
+    def shared_session():
+        # Al acabar la petición, el test sigue con la sesión: sale de la empresa en
+        # la que la petición entró, como haría el cierre de la sesión (tarea E11).
+        # También si la petición termina en error (404, 409…).
+        try:
+            yield db
+        finally:
+            leave_company(db)
+
     app = create_app()
-    app.dependency_overrides[get_session] = lambda: db
+    app.dependency_overrides[get_session] = shared_session
     app.dependency_overrides[get_storage] = lambda: storage
     with TestClient(app) as test_client:
         yield test_client

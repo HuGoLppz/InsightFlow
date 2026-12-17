@@ -11,9 +11,12 @@ El trabajador y los scripts no entran en ninguna empresa: atienden a todas, con
 el rol propietario de las tablas, al que las políticas no se aplican.
 """
 
+import uuid
+
 import pytest
 from sqlalchemy import inspect, select, text
 from sqlalchemy.exc import DBAPIError
+from sqlalchemy.orm import Session
 
 from app.db.tenancy import APP_ROLE, enter_company, leave_company
 from app.models import Company, ImportBatch, ImportIssue, SalesLine
@@ -104,6 +107,23 @@ def test_the_company_survives_a_commit_and_ends_when_leaving(db, two_companies):
     leave_company(db)
 
     assert company_ids(db, "sales_lines") >= {a.id, b.id}
+
+
+def test_the_company_survives_a_real_commit(engine):
+    """Como en producción: commit de verdad, no el SAVEPOINT de la sesión `db`.
+
+    Al liberar un SAVEPOINT, PostgreSQL conserva lo hecho con SET LOCAL, así que
+    el test anterior pasaría aunque nada repitiera el rol. Tras un COMMIT real, solo
+    el evento after_begin vuelve a entrar en la empresa. No escribe datos."""
+    company_id = uuid.uuid4()
+    with Session(engine) as session:
+        enter_company(session, company_id)
+        session.commit()
+
+        role, company = session.execute(
+            text("SELECT current_user, current_setting('app.company_id')")).one()
+
+    assert (role, company) == (APP_ROLE, str(company_id))
 
 
 def test_the_orm_is_filtered_too(db, two_companies):

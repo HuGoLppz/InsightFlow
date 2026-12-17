@@ -38,7 +38,11 @@ def enter_company(session: Session, company_id: uuid.UUID) -> None:
 
 
 def leave_company(session: Session) -> None:
-    """Vuelve al rol de la conexión. Para el final de la petición."""
+    """Vuelve al rol de la conexión, en una sesión que sigue usándose después.
+
+    Una petición de la API no la necesita: al cerrar la sesión, el rollback ya
+    termina la transacción. La usan los tests, que comparten la sesión con las
+    peticiones y la siguen usando con el rol propietario."""
     if session.info.pop(_KEY, None) is None:
         return
     connection = session.connection()

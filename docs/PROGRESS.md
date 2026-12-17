@@ -34,7 +34,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 556, en unos 40 s |
+| Tests de la suite habitual (`pytest`) | 557, en unos 55 s |
 | Tests de aceptación (`pytest -m dataset`) | 14, en unos 4 min |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
@@ -72,6 +72,24 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 35 · 17/12/2026 · Revisión de la tarea E11: el commit real y la salida de la empresa
+
+**Commit:** este.
+
+**Qué se encontró al revisar la entrada 32**
+- **El caso de producción tras un commit no estaba probado.** La sesión de los tests trabaja dentro de una transacción exterior: su `commit()` solo libera un SAVEPOINT, y PostgreSQL conserva lo hecho con `SET LOCAL`. Por eso «la empresa sigue tras un commit» pasaba aunque se quitara el evento que vuelve a entrar en la empresa. Si ese evento fallara en producción, las consultas tras un commit irían con el rol propietario y sin políticas: no fallaría cerrado.
+- **Salir de la empresa al final de la petición podía tapar el error original.** `get_company_access` ejecutaba `RESET ROLE` en un `finally`. Si la petición dejaba la transacción abortada (por ejemplo, una escritura rechazada por la política), esa orden fallaba y su error sustituía al original. Además era trabajo inútil: `get_session` cierra la sesión justo después, y el rollback ya acaba con el rol y la empresa.
+
+**Qué se hizo**
+- **Test nuevo `test_the_company_survives_a_real_commit`,** con una sesión propia sobre el motor y un COMMIT real. No escribe datos.
+- **`get_company_access` ya no sale de la empresa:** entra y devuelve el acceso.
+- **`leave_company` queda para los tests,** que comparten la sesión con las peticiones y la siguen usando: el cliente de `tests/api/conftest.py` sale de la empresa al terminar cada petición, también si termina en error.
+
+**Verificación**
+- **El test nuevo falla sin el evento `after_begin`** (el rol vuelve a ser el propietario) y pasa con él; el test antiguo pasaba en los dos casos.
+- **Suite habitual: 557 tests en verde.**
+- **Los tests de seguridad a nivel de fila y de aislamiento (53) pasan también a través de PgBouncer en modo transacción.**
 
 ### 34 · 17/12/2026 · Convenciones de trabajo en AGENTS.md
 

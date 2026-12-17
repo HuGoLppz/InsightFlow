@@ -11,7 +11,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
 - **Rama:** `master`, último commit `63a1686` («Etapa E11: seguridad a nivel de fila en PostgreSQL»). **No hay nada subido** al repositorio remoto (sin push).
 - **Terminado:** Etapas 0 a 3 y la etapa E de escalabilidad (las 12 mejoras de la revisión).
 - **Tests:**
-  - **Suite habitual:** 556 en verde (`pytest`, unos 40 s).
+  - **Suite habitual:** 557 en verde (`pytest`, unos 55 s).
   - **Aceptación con Online Retail:** 14 en verde (`pytest -m dataset`, unos 4 min).
 - **Base de datos de trabajo:** migrada hasta `4de2bbca2c71`, con el usuario de desarrollo y la «Empresa de demostración», sin ventas.
 - **Siguiente:** Etapa 4, el dashboard con React. **Todavía no hay plan ni código**: lo primero es cerrar las decisiones del apartado 4.
