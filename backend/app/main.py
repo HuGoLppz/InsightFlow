@@ -13,7 +13,7 @@ import anyio.to_thread
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
-from app.api import companies, health, imports, indicators, profiles, rfm
+from app.api import companies, health, imports, indicators, profiles, rfm, segments
 from app.api.limits import BodySizeLimitMiddleware
 from app.api.observability import RequestLogMiddleware
 from app.core.config import get_settings
@@ -64,6 +64,7 @@ def create_app() -> FastAPI:
     app.include_router(imports.router)
     app.include_router(indicators.router)
     app.include_router(rfm.router)
+    app.include_router(segments.router)
     for error, status_code in SERVICE_ERRORS.items():
         app.add_exception_handler(error, _responds_with(status_code))
     app.add_exception_handler(FileAlreadyImported, _file_already_imported)

@@ -66,3 +66,17 @@ export function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) return `${oneDecimal.format(bytes / 1024)} KB`
   return `${oneDecimal.format(bytes / (1024 * 1024))} MB`
 }
+
+// Un porcentaje ya calculado en el backend, siempre con un decimal: 85,0 %.
+const percentFormat = new Intl.NumberFormat(LOCALE, {
+  useGrouping: 'always', minimumFractionDigits: 1, maximumFractionDigits: 1,
+})
+
+export function formatPercent(value: string | number): string {
+  return `${percentFormat.format(value as Intl.StringNumericLiteral)}\u00a0%`
+}
+
+/** Una medida de 0 a 1 (silueta, estabilidad) con tres decimales: 0,334. */
+export function formatScore(value: number): string {
+  return value.toLocaleString(LOCALE, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+}

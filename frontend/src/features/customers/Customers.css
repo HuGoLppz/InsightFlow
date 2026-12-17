@@ -1,0 +1,173 @@
+/* Pantalla «Clientes»: cobertura, segmentos, puntuaciones y lista (tarea 5.5). */
+
+.stack-sm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.customers-coverage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.coverage-figure {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.coverage-figure strong {
+  font-size: var(--text-2xl);
+  font-weight: 650;
+  color: var(--ink);
+  margin-right: var(--space-1);
+}
+
+.notice-warn {
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+}
+
+.section-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.section-head h3,
+.stack-sm > h3 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.section-head p {
+  margin: 0;
+  max-width: 72ch;
+}
+
+/* Cuatro tarjetas en fila; dos en tablet; una en el móvil. */
+.segment-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+@media (max-width: 1100px) {
+  .segment-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 560px) {
+  .segment-grid { grid-template-columns: 1fr; }
+}
+
+.segment {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+}
+
+.segment-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.segment-name {
+  font-weight: 600;
+}
+
+.segment-size {
+  margin: 0;
+}
+
+.segment-size strong {
+  font-size: var(--text-2xl);
+  font-weight: 650;
+}
+
+/* Qué parte de las ventas netas reúne el grupo: una barra fina sobre un carril gris. */
+.segment-share {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--ink-2);
+}
+
+.share-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  overflow: hidden;
+}
+
+.share-fill {
+  height: 100%;
+  min-width: 4px;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.segment-measures {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.segment-measures div {
+  display: flex;
+  flex-direction: column;
+}
+
+.segment-measures dt {
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+}
+
+.segment-measures dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.limitations dl {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.limitation dt {
+  font-weight: 600;
+}
+
+.limitation dd {
+  margin: 0;
+  color: var(--ink-2);
+  max-width: 80ch;
+}
+
+.customers .table caption {
+  /* Las tablas de esta pantalla llevan su título a la vista. */
+  position: static;
+  width: auto;
+  height: auto;
+  clip: auto;
+  margin: 0 0 var(--space-2);
+  text-align: left;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.customers-filter {
+  max-width: 220px;
+}
+
+.customers .table tbody th {
+  background: none;
+  font-weight: 600;
+  color: var(--ink);
+}

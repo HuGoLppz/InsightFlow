@@ -27,22 +27,22 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 3. API de importación y consulta | Terminada |
 | E. Escalabilidad (añadida) | Terminada: las 12 mejoras de la revisión (entradas 21 a 32) |
 | 4. Dashboard con React | Terminada: las tareas 4.1 a 4.6, con el diseño de la aplicación (entradas 36 a 38) |
-| 5. RFM y Machine Learning | En curso: cálculo RFM, cobertura de los identificadores, K-Means con 4 grupos y su descripción, en el backend (entradas 39 a 42); falta mostrarlo en el dashboard |
+| 5. RFM y Machine Learning | Terminada: cálculo RFM, cobertura de los identificadores, K-Means con 4 grupos descritos y la pantalla «Clientes» (entradas 39 a 43) |
 | 6. Endurecimiento y demostración | Pendiente |
 
 **Indicadores**
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 640, en unos 40 a 80 s |
+| Tests de la suite habitual (`pytest`) | 664, en unos 45 a 80 s |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 81, en unos 6 s |
+| Tests del frontend (`npm test`, desde `frontend/`) | 96, en unos 7 s |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D31 de negocio y T1–T32 técnicas |
+| Decisiones registradas | D1–D32 de negocio y T1–T32 técnicas |
 | Tablas en la base de datos | 9, con 11 migraciones (la última, `4de2bbca2c71`) |
-| Endpoints de la API | 20, todos comprobados en `tests/api/test_isolation.py` |
+| Endpoints de la API | 22, todos comprobados en `tests/api/test_isolation.py` |
 
 **Rama de trabajo:** `master` (sin push). El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3).
 
@@ -76,6 +76,43 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 43 · 17/12/2026 · Etapa 5, tarea 5.5: pantalla «Clientes» con el RFM y los segmentos
+
+**Commit:** este.
+
+**Objetivo.** Mostrar en el dashboard el RFM y los segmentos (`InsightFlow.md` §7.5), última tarea de la Etapa 5. El usuario decidió (D32): una pantalla con los segmentos primero, y la segmentación calculada al pedirla.
+
+**Qué se hizo**
+- **API:**
+  - `GET /companies/{id}/segments?currency=…&date_from=…&date_to=…` da los segmentos de una moneda y un periodo: cada grupo con sus medianas, mínimos y máximos, su parte de los clientes y de las ventas netas y su silueta; las mismas cifras de todos los clientes; la silueta y la estabilidad del conjunto; las limitaciones y las definiciones.
+  - `GET …/segments/customers` da los clientes con sus medidas, sus puntuaciones y su segmento, por páginas y filtrable por segmento.
+  - Sin RFM disponible (D29) o con menos de 5 clientes no hay segmentos, y se dice por qué. Con menos de 5 clientes la lista se muestra igual, sin segmento.
+  - Las limitaciones se escriben en `segmentation.limitations` a partir de los datos. Las usan la API y `scripts/segment_experiment.py`, así que la pantalla y `docs/SEGMENTATION.md` dicen lo mismo.
+  - `load_customers` lee ahora los clientes en una sola consulta, en vez de página a página.
+- **Pantalla «Clientes»** (`/empresas/<id>/clientes`, en la barra lateral, para todos los roles). Usa el mismo selector de periodo que el panel, sacado a `PeriodBar` y `usePeriod`, y abre con los 12 meses que terminan en la última venta (D28). En cada moneda, de arriba abajo:
+  1. la cobertura de los identificadores, con su aviso;
+  2. los 4 segmentos, cada uno en una tarjeta frente a la mediana de todos y con una barra de su parte de las ventas netas;
+  3. «Cómo leer los segmentos», con las limitaciones;
+  4. el reparto de las puntuaciones R, F y M, con su rango;
+  5. la lista de clientes con su segmento, filtrable y por páginas.
+
+**Con Online Retail** (12 meses): los 4 segmentos y las limitaciones salen iguales que en `docs/SEGMENTATION.md`. La primera consulta de segmentos tarda unos 4 s: unos 2 s en leer los clientes y el resto en K-Means. La lista de clientes vuelve a calcular los segmentos.
+
+**Verificación**
+- **Tests:**
+  - **Backend:** 24 nuevos: 11 del servicio, 9 de la API y 4 casos de la prueba de aislamiento para las 2 rutas nuevas. Suite habitual: 664 en verde.
+  - **Frontend:** 15 nuevos (12 de la pantalla, 2 de formatos y 1 de la barra lateral). 96 en verde; lint y build sin avisos.
+- **Mutaciones:**
+  - **Servicio:** rompí a propósito 10 partes. Al principio 2 pasaban desapercibidas: el final exacto de una página y que la cobertura sea la de las ventas netas y no la de las líneas. Añadí un test para cada una y ahora todas las detecta alguno.
+  - **Pantalla:** rompí a propósito 13 partes y los tests detectan 12. La otra es equivalente: recorre las puntuaciones en el mismo orden.
+- **Informe:** `docs/SEGMENTATION.md` regenerado sale idéntico salvo la fecha.
+- **Navegador:** revisada con los datos reales. Se corrigieron dos detalles: los rangos de un solo valor («1 pedido» en vez de «1 – 1 pedidos») y el fondo de la columna de puntuación.
+
+**Pendiente**
+- **Rendimiento:** si la segmentación se vuelve lenta con más datos, se guarda (D32). Ahora la lista de clientes la calcula otra vez; un primer paso sería compartir el cálculo entre las dos peticiones.
+
+**Documentación:** `DECISIONS.md` (D32), `NEXT_STEPS.md` y `README.md`.
 
 ### 42 · 17/12/2026 · Etapa 5, tarea 5.4: 4 grupos, descritos y evaluados
 

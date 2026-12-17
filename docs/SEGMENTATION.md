@@ -4,7 +4,7 @@ Informe generado por `backend/scripts/segment_experiment.py` (tareas 5.3 y 5.4, 
 
 - **Empresa:** Empresa de demostración.
 - **Periodo:** del 10/12/2010 al 09/12/2011, en la zona horaria Europe/Madrid.
-- **Generado:** 17/12/2026 15:40 UTC, en 8,0 s.
+- **Generado:** 17/12/2026 16:03 UTC, en 6,4 s.
 - **Clientes:** los que entran en el RFM (D28 y D29): identificados, con alguna venta en el periodo y ventas netas positivas.
 - **Variables (D30):** log(1 + recencia en días), log(pedidos) y log(ventas netas), cada una con media 0 y desviación típica 1.
 - **K-Means:** scikit-learn, 10 puntos de partida por semilla. Los grupos salen de la semilla 0; la estabilidad compara esa semilla con las semillas 1, 2, 3, 4 (índice de Rand ajustado: 1 = mismos grupos).

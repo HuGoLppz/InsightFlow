@@ -26,6 +26,10 @@ export function BatchesIcon() {
   return <Icon><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h10" /></Icon>
 }
 
+export function CustomersIcon() {
+  return <Icon><circle cx="9" cy="8" r="3.5" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7" /><path d="M18 14.5c1.8.8 3 2.7 3 5.5" /></Icon>
+}
+
 export function ArrowUpIcon() {
   return <Icon size={14}><path d="M12 19V5" /><path d="m6 11 6-6 6 6" /></Icon>
 }

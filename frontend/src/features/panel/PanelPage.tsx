@@ -7,7 +7,7 @@
  */
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { lazy, Suspense, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, Evolution, IndicatorSummary } from '../../api/types'
@@ -15,9 +15,9 @@ import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatDate } from '../../format'
 import { canImport } from '../../permissions'
 import { KpiTile, type KpiKind } from './KpiTile'
-import {
-  autoGranularity, PRESETS, presetPeriod, type Granularity, type Period, type Preset,
-} from './period'
+import { autoGranularity, type Granularity, type Period } from './period'
+import { PeriodBar } from './PeriodBar'
+import { usePeriod } from './usePeriod'
 import { Provenance } from './Provenance'
 import './Panel.css'
 
@@ -46,7 +46,7 @@ export function PanelPage({ company }: { company: Company }) {
   )
 }
 
-function NoSales({ company }: { company: Company }) {
+export function NoSales({ company }: { company: Company }) {
   return (
     <div className="card empty-state">
       <h2>Aún no hay ventas confirmadas</h2>
@@ -60,16 +60,12 @@ function NoSales({ company }: { company: Company }) {
   )
 }
 
-type Selection = { preset: Preset } | { custom: Period }
-
 function PanelBody({ company, first, last }: { company: Company, first: string, last: string }) {
   const api = useApi()
-  const coverage = { first, last }
-  const [selection, setSelection] = useState<Selection>({ preset: 'last30' })
-  const period = 'preset' in selection ? presetPeriod(selection.preset, coverage) : selection.custom
-  const [draft, setDraft] = useState<Period>(period)
   // T30: sin elección del usuario, la agrupación depende de la duración del periodo.
   const [chosenGranularity, setChosenGranularity] = useState<Granularity | null>(null)
+  const periodState = usePeriod({ first, last }, 'last30', () => setChosenGranularity(null))
+  const { period } = periodState
   const granularity = chosenGranularity ?? autoGranularity(period)
 
   const summary = useQuery({
@@ -84,56 +80,14 @@ function PanelBody({ company, first, last }: { company: Company, first: string, 
     placeholderData: keepPreviousData,
   })
 
-  function choosePreset(preset: Preset) {
-    setSelection({ preset })
-    setDraft(presetPeriod(preset, coverage))
-    setChosenGranularity(null)
-  }
-
-  function submitCustom(event: FormEvent) {
-    event.preventDefault()
-    setSelection({ custom: draft })
-    setChosenGranularity(null)
-  }
-
   const chart = {
     evolution: evolution.data, loading: evolution.isFetching, error: evolution.error,
     period, granularity, onGranularity: setChosenGranularity,
   }
 
-  const draftValid = Boolean(draft.from && draft.to) && draft.from <= draft.to
-
   return (
     <div className="stack panel">
-      <div className="period-bar">
-        <div className="segmented" role="group" aria-label="Atajos de periodo">
-          {PRESETS.map(({ id, label }) => (
-            <button key={id} type="button" className="segmented-item"
-                    aria-pressed={'preset' in selection && selection.preset === id}
-                    onClick={() => choosePreset(id)}>
-              {label}
-            </button>
-          ))}
-        </div>
-        <form className="period-form" onSubmit={submitCustom}>
-          <div className="field">
-            <label htmlFor="period-from">Desde</label>
-            <input id="period-from" type="date" className="input" value={draft.from}
-                   onChange={(e) => setDraft({ ...draft, from: e.target.value })} />
-          </div>
-          <div className="field">
-            <label htmlFor="period-to">Hasta</label>
-            <input id="period-to" type="date" className="input" value={draft.to}
-                   onChange={(e) => setDraft({ ...draft, to: e.target.value })} />
-          </div>
-          <button type="submit" className="btn btn-secondary" disabled={!draftValid}>Ver periodo</button>
-        </form>
-      </div>
-      <p className="muted small">
-        Hay ventas confirmadas del {formatDate(first)} al {formatDate(last)}.
-        Los atajos cuentan hasta el último día con ventas.
-      </p>
-
+      <PeriodBar state={periodState} />
       <ErrorMessage error={summary.error} />
       {summary.data && <Summary data={summary.data} busy={summary.isFetching} chart={chart} />}
       <Provenance company={company} period={period} />

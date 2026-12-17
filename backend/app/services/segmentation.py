@@ -34,9 +34,21 @@ from sqlalchemy.orm import Session
 
 from app.services import rfm
 from app.services.access import CompanyAccess
-from app.services.rfm import CustomerRfm
+from app.services.pagination import InvalidCursor, Page, decode_cursor, encode_cursor
+from app.services.rfm import CurrencyRfm, CustomerRfm
 
 GROUP_COUNTS = range(2, 9)
+
+DEFINITIONS = {
+    "variables": "Recencia, pedidos y ventas netas del RFM (D28), con logaritmo y cada una con "
+                 "media 0 y desviación típica 1, para que las tres pesen lo mismo (D30).",
+    "groups": "4 grupos de K-Means (D31), numerados por sus ventas netas medianas por cliente, "
+              "de menor a mayor. Se describen con lo observado, sin nombres.",
+    "silhouette": "De −1 a 1: cuánto más cerca está cada cliente de su grupo que del grupo "
+                  "vecino. Cuanto más alta, más separados están los grupos.",
+    "stability": "De 0 a 1: cuánto se parecen los grupos al repetir el cálculo con otros puntos "
+                 "de partida (índice de Rand ajustado). 1 = los mismos grupos.",
+}
 # D31: el número de grupos elegido.
 GROUPS = 4
 # La primera da los grupos; las demás solo sirven para medir la estabilidad.
@@ -87,8 +99,12 @@ class Segmentation:
 
 
 def load_customers(session: Session, *, access: CompanyAccess, currency: str,
-                   date_from: date, date_to: date, page_size: int = 1000) -> list[CustomerRfm]:
-    """Todos los clientes del RFM de un periodo y una moneda, recorriendo sus páginas."""
+                   date_from: date, date_to: date,
+                   page_size: int | None = None) -> list[CustomerRfm]:
+    """Todos los clientes del RFM de un periodo y una moneda.
+
+    Sin `page_size`, en una sola consulta; con él, recorriendo sus páginas.
+    """
     customers: list[CustomerRfm] = []
     cursor = None
     while True:
@@ -199,3 +215,131 @@ def _describe(members: list[CustomerRfm], total: int, total_net: Decimal,
 
 def _pct(part: Decimal, whole: Decimal) -> Decimal:
     return (part * 100 / whole).quantize(Decimal("0.1"), ROUND_HALF_UP)
+
+
+# --- Segmentos al pedirlos (tarea 5.5, D32) ----------------------------------------
+
+@dataclass(frozen=True, slots=True)
+class SegmentsResult:
+    currency: str
+    available: bool
+    reason: str | None                  # Por qué no hay segmentos.
+    segmentation: Segmentation | None
+    limitations: list[tuple[str, str]]  # (título, texto), escritas a partir de los datos.
+
+
+@dataclass(frozen=True, slots=True)
+class SegmentedCustomer:
+    customer_ref: str
+    last_purchase: date
+    recency_days: int
+    frequency: int
+    monetary: Decimal
+    r_score: int
+    f_score: int
+    m_score: int
+    segment: int | None     # None si no hay segmentos (menos de 5 clientes).
+
+
+def segments(session: Session, *, access: CompanyAccess, currency: str, date_from: date,
+             date_to: date) -> SegmentsResult:
+    """Los segmentos (D31) de los clientes del RFM de un periodo y una moneda (D32)."""
+    block = _rfm_block(session, access, currency, date_from, date_to)
+    if block is None:
+        return SegmentsResult(currency, False, f"no hay ventas confirmadas en {currency} en el "
+                                               "periodo", None, [])
+    if not block.available:
+        return SegmentsResult(currency, False, block.reason, None, [])
+    customers = load_customers(session, access=access, currency=currency, date_from=date_from,
+                               date_to=date_to)
+    if len(customers) <= GROUPS:
+        return SegmentsResult(
+            currency, False, f"hacen falta al menos {GROUPS + 1} clientes para formar "
+                             f"{GROUPS} grupos; en el periodo hay {len(customers)}", None, [])
+    result = describe(customers)
+    return SegmentsResult(currency, True, None, result, limitations(block, result))
+
+
+def segment_customers(session: Session, *, access: CompanyAccess, currency: str,
+                      date_from: date, date_to: date, segment: int | None = None,
+                      limit: int = 100, after: str | None = None) -> Page[SegmentedCustomer]:
+    """Los clientes del RFM con su segmento, por orden de identificador y por páginas.
+
+    Con `segment`, solo los de ese segmento. Sin segmentos (menos de 5 clientes),
+    los clientes llevan el segmento vacío. Vacía si el RFM no está disponible.
+    """
+    if segment is not None and not 1 <= segment <= GROUPS:
+        raise ValueError(f"el segmento tiene que estar entre 1 y {GROUPS}")
+    kind = f"segment-customers:{currency}:{segment or 'all'}"
+    start = None
+    if after is not None:
+        values = decode_cursor(after, kind)
+        if len(values) != 1 or not isinstance(values[0], str):
+            raise InvalidCursor()
+        start = values[0]
+    customers = load_customers(session, access=access, currency=currency, date_from=date_from,
+                               date_to=date_to)
+    assignments = describe(customers).assignments if len(customers) > GROUPS else {}
+    chosen = [SegmentedCustomer(c.customer_ref, c.last_purchase, c.recency_days, c.frequency,
+                                c.monetary, c.r_score, c.f_score, c.m_score,
+                                assignments.get(c.customer_ref))
+              for c in customers
+              if (segment is None or assignments.get(c.customer_ref) == segment)
+              and (start is None or c.customer_ref > start)]
+    items, more = chosen[:limit], len(chosen) > limit
+    return Page(items=items,
+                next_cursor=encode_cursor(kind, [items[-1].customer_ref]) if more else None)
+
+
+def limitations(block: CurrencyRfm, result: Segmentation) -> list[tuple[str, str]]:
+    """Lo que hay que saber para leer los segmentos, a partir de los datos (§7.5)."""
+    groups = [g for g in result.groups if g.silhouette is not None]
+    structure = f"La silueta media es {_es(result.silhouette, 3)}. {_structure(result.silhouette)}"
+    if groups:
+        weakest = min(groups, key=lambda g: g.silhouette)
+        structure += (f" El grupo más difuso es el {weakest.number} (silueta "
+                      f"{_es(weakest.silhouette, 3)}): sus clientes están más cerca de los grupos "
+                      "vecinos que los de los demás.")
+    return [
+        ("Estructura", structure),
+        ("Clientes que no entran",
+         "Solo los identificados con alguna venta y ventas netas positivas. El "
+         f"{_es(block.net_sales_with_customer_pct, 1)} % de las ventas netas tiene cliente "
+         f"identificado (D29); {_thousands(block.excluded_without_sale)} clientes sin ninguna "
+         f"venta y {_thousands(block.excluded_without_positive_value)} con ventas netas 0 o "
+         "negativas quedan fuera "
+         "(D28)."),
+        ("Periodo", "Los grupos describen este periodo. Con otro periodo, la recencia, los "
+                    "pedidos y el valor cambian, y los grupos también."),
+        ("Moneda", "Cada moneda se segmenta por separado (D24)."),
+        ("Lo que no dicen", "Los grupos agrupan por recencia, pedidos y valor; no explican por "
+                            "qué compra cada cliente ni predicen qué hará."),
+    ]
+
+
+def _structure(silhouette: float) -> str:
+    """Lectura habitual de la silueta media (Kaufman y Rousseeuw)."""
+    if silhouette < 0.25:
+        return ("Por debajo de 0,25 no hay estructura apreciable: los grupos son una forma de "
+                "partir a los clientes, no grupos que existan en los datos.")
+    if silhouette < 0.5:
+        return ("Entre 0,25 y 0,50 la estructura es débil: los clientes forman un continuo, y "
+                "los grupos lo parten de forma razonable, pero no son grupos naturales bien "
+                "separados.")
+    if silhouette < 0.7:
+        return "Entre 0,50 y 0,70 la estructura es razonable: los grupos están separados."
+    return "Desde 0,70 la estructura es fuerte: los grupos están bien separados."
+
+
+def _rfm_block(session: Session, access: CompanyAccess, currency: str, date_from: date,
+               date_to: date) -> CurrencyRfm | None:
+    summary = rfm.summary(session, access=access, date_from=date_from, date_to=date_to)
+    return next((b for b in summary.by_currency if b.currency == currency), None)
+
+
+def _thousands(value: int) -> str:
+    return f"{value:,}".replace(",", ".")
+
+
+def _es(value, places: int) -> str:
+    return f"{float(value):.{places}f}".replace(".", ",")

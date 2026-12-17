@@ -14,7 +14,7 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 | 3. API de importación y consulta | Terminada: empresas, perfiles, importación con revisión, indicadores y aislamiento probado en todos los endpoints |
 | E. Escalabilidad (añadida) | Terminada: totales precalculados, procesamiento por bloques, cola con turnos y cuotas, paginación por cursor, almacenamiento S3, PgBouncer y seguridad a nivel de fila |
 | 4. Dashboard con React | Terminada: empresas, importación, historial de cargas, panel general con evolución y procedencia de los datos |
-| 5. RFM y Machine Learning | En curso: cálculo RFM y cobertura de los identificadores de cliente en la API (`/companies/<id>/rfm`); experimento de K-Means en `docs/SEGMENTATION.md` |
+| 5. RFM y Machine Learning | Terminada: RFM, cobertura de los identificadores, 4 segmentos de K-Means (`docs/SEGMENTATION.md`) y la pantalla «Clientes» |
 | 6. Endurecimiento y demo | Pendiente |
 
 ## Documentación
@@ -83,7 +83,7 @@ Para importar un archivo:
    El historial (`GET /companies/{id}/imports`) y las incidencias se piden por páginas. Cada respuesta trae `items` y `next_cursor`; para la página siguiente se envía `?cursor=<next_cursor>`. Si `next_cursor` es `null`, no hay más.
 4. `POST …/confirm` para que cuente en los análisis, o `POST …/discard` para descartarla. Una carga confirmada se deshace con `POST …/revert`. Una empresa puede tener como mucho 10 importaciones sin terminar de procesar; la siguiente subida responde 429 (D25). Descartar y revertir son inmediatos; el trabajador borra después las líneas y el archivo (`purged_at` indica cuándo terminó).
 
-Los indicadores están en `GET /companies/{id}/indicators?date_from=…&date_to=…` y `GET …/indicators/evolution?…&granularity=day|week|month`. Cada indicador trae su definición y, si no se puede calcular de forma fiable, el motivo; con comparación, también la variación en % frente al periodo anterior (D26). `GET …/indicators/coverage` da el primer y el último día con ventas confirmadas (D27). El RFM de un periodo está en `GET /companies/{id}/rfm?date_from=…&date_to=…`, por moneda, y sus clientes, por páginas, en `GET …/rfm/customers?currency=…&date_from=…&date_to=…` (D28). Si menos de la mitad de las ventas netas tiene cliente identificado, el RFM no está disponible y se dice por qué (D29). Mientras no haya login, la API actúa siempre como el usuario de desarrollo (decisión D21); si no existe, responde 503 y explica cómo crearlo. `scripts/seed_dev.py` muestra el identificador de la empresa de demostración para probar `/companies/{id}`. El experimento de K-Means sobre el RFM se repite con `python scripts/segment_experiment.py --company <id>` desde `backend/`: lee la base de datos sin cambiar nada y reescribe `docs/SEGMENTATION.md` (D30).
+Los indicadores están en `GET /companies/{id}/indicators?date_from=…&date_to=…` y `GET …/indicators/evolution?…&granularity=day|week|month`. Cada indicador trae su definición y, si no se puede calcular de forma fiable, el motivo; con comparación, también la variación en % frente al periodo anterior (D26). `GET …/indicators/coverage` da el primer y el último día con ventas confirmadas (D27). El RFM de un periodo está en `GET /companies/{id}/rfm?date_from=…&date_to=…`, por moneda, y sus clientes, por páginas, en `GET …/rfm/customers?currency=…&date_from=…&date_to=…` (D28). Si menos de la mitad de las ventas netas tiene cliente identificado, el RFM no está disponible y se dice por qué (D29). Los 4 segmentos de K-Means de una moneda y un periodo, descritos y con sus limitaciones, están en `GET /companies/{id}/segments?currency=…&date_from=…&date_to=…`, y los clientes con su segmento en `GET …/segments/customers` (D31 y D32); se calculan en cada petición. Mientras no haya login, la API actúa siempre como el usuario de desarrollo (decisión D21); si no existe, responde 503 y explica cómo crearlo. `scripts/seed_dev.py` muestra el identificador de la empresa de demostración para probar `/companies/{id}`. El experimento de K-Means sobre el RFM se repite con `python scripts/segment_experiment.py --company <id>` desde `backend/`: lee la base de datos sin cambiar nada y reescribe `docs/SEGMENTATION.md` (D30).
 
 **4. Frontend.** Requisito: Node 22 o posterior. Desde la raíz, en una tercera terminal, con la API y el trabajador arrancados:
 
@@ -169,7 +169,7 @@ backend/
 ├── app/services/sales.py     # líneas que cuentan en los análisis (solo cargas confirmadas)
 ├── app/services/indicators.py # indicadores del panel general y su evolución (D24)
 ├── app/services/rfm.py      # RFM: recencia, frecuencia y valor de cada cliente (D28)
-├── app/services/segmentation.py # K-Means sobre el RFM: variables, evaluación y grupos (D30)
+├── app/services/segmentation.py # K-Means sobre el RFM: variables, evaluación, grupos y su descripción (D30 a D32)
 ├── app/services/dev_seed.py # usuario de desarrollo y empresa de demostración (D21)
 ├── migrations/             # migraciones de Alembic (configuración en alembic.ini)
 ├── app/services/imports/   # pipeline de importación
@@ -196,6 +196,7 @@ frontend/                   # React + Vite + TypeScript (Etapa 4)
     ├── features/companies/ #   elegir o crear una empresa
     ├── features/layout/    #   barra lateral con la empresa y las secciones
     ├── features/panel/     #   panel general: periodos, indicadores, evolución y procedencia
+    ├── features/customers/ #   pantalla «Clientes»: cobertura, segmentos, puntuaciones RFM y lista
     ├── features/imports/   #   asistente de importación: perfil y subida
     ├── features/batches/   #   historial de cargas y página de cada carga: revisión y revertir
     ├── permissions.ts      #   qué deja hacer cada rol, para no mostrar botones inútiles (T29)

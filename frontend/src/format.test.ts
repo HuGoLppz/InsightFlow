@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  formatAmount, formatBytes, formatDate, formatDateTime, formatInteger, formatPercentChange, formatQuantity,
+  formatAmount, formatBytes, formatDate, formatDateTime, formatInteger, formatPercent, formatPercentChange,
+  formatQuantity, formatScore,
 } from './format'
 
 // Intl separa el número y la moneda con un espacio duro; aquí se compara con uno normal.
@@ -73,5 +74,19 @@ describe('formatBytes', () => {
     expect(formatBytes(512)).toBe('512 B')
     expect(formatBytes(1536)).toBe('1,5 KB')
     expect(formatBytes(23_715_344)).toBe('22,6 MB')
+  })
+})
+
+describe('porcentajes y medidas de 0 a 1', () => {
+  it('un porcentaje lleva siempre un decimal', () => {
+    expect(formatPercent('85.0')).toBe('85,0\u00a0%')
+    expect(formatPercent('100')).toBe('100,0\u00a0%')
+    expect(formatPercent('6.65')).toBe('6,7\u00a0%')
+  })
+
+  it('una silueta lleva tres decimales', () => {
+    expect(formatScore(0.334)).toBe('0,334')
+    expect(formatScore(0.3)).toBe('0,300')
+    expect(formatScore(-0.05)).toBe('-0,050')
   })
 })

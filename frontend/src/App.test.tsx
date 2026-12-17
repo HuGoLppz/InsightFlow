@@ -137,4 +137,18 @@ describe('barra lateral', () => {
     expect(within(sidebar()).getByRole('link', { name: 'Importar' })).toHaveAttribute('aria-current', 'page')
     expect(within(sidebar()).getByRole('link', { name: 'Panel general' })).not.toHaveAttribute('aria-current')
   })
+
+  it('lleva a la pantalla de clientes, también a quien solo puede consultar', async () => {
+    localStorage.setItem(SELECTED_COMPANY_KEY, 'c1')
+    const fetch = fakeFetch({
+      'GET /companies': () => json(200, [{ ...company, role: 'reader' }]), ...workspaceRoutes,
+    })
+    renderWithApi(<App />, fetch)
+
+    await screen.findByRole('heading', { level: 1, name: 'Panel general' })
+    await userEvent.click(within(sidebar()).getByRole('link', { name: 'Clientes' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Clientes' })).toBeInTheDocument()
+    expect(within(sidebar()).getByRole('link', { name: 'Clientes' })).toHaveAttribute('aria-current', 'page')
+  })
 })

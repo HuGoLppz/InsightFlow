@@ -185,38 +185,10 @@ def _chosen_section(block: rfm.CurrencyRfm, result: segmentation.Segmentation) -
                      f"{_num(g.frequency.max)} pedidos; {_money(g.monetary.min)} – "
                      f"{_money(g.monetary.max)} {currency}.")
 
-    weakest = min((g for g in result.groups if g.silhouette is not None),
-                  key=lambda g: g.silhouette)
-    lines += ["", "#### Limitaciones", "",
-              f"- **Estructura:** la silueta media es {_f(result.silhouette)}. "
-              f"{_structure(result.silhouette)} El grupo más difuso es el {weakest.number} "
-              f"(silueta {_f(weakest.silhouette)}): sus clientes están más cerca de los grupos "
-              "vecinos que los de los demás.",
-              f"- **Clientes que no entran:** solo los identificados con alguna venta y ventas "
-              f"netas positivas. El {_es(block.net_sales_with_customer_pct)} % de las ventas "
-              f"netas tiene cliente identificado (D29); {_int(block.excluded_without_sale)} "
-              f"clientes sin ninguna venta y {_int(block.excluded_without_positive_value)} con "
-              "ventas netas 0 o negativas quedan fuera (D28).",
-              "- **Periodo:** los grupos describen este periodo. Con otro periodo, la recencia, "
-              "los pedidos y el valor cambian, y los grupos también.",
-              "- **Moneda:** cada moneda se segmenta por separado (D24).",
-              "- **Lo que no dicen:** los grupos agrupan por recencia, pedidos y valor; no "
-              "explican por qué compra cada cliente ni predicen qué hará."]
+    lines += ["", "#### Limitaciones", ""]
+    lines += [f"- **{title}:** {text[0].lower()}{text[1:]}"
+              for title, text in segmentation.limitations(block, result)]
     return lines
-
-
-def _structure(silhouette: float) -> str:
-    """Lectura habitual de la silueta media (Kaufman y Rousseeuw)."""
-    if silhouette < 0.25:
-        return ("Por debajo de 0,25 no hay estructura apreciable: los grupos son una forma de "
-                "partir a los clientes, no grupos que existan en los datos.")
-    if silhouette < 0.5:
-        return ("Entre 0,25 y 0,50 la estructura es débil: los clientes forman un continuo, y "
-                "los grupos lo parten de forma razonable, pero no son grupos naturales bien "
-                "separados.")
-    if silhouette < 0.7:
-        return "Entre 0,50 y 0,70 la estructura es razonable: los grupos están separados."
-    return "Desde 0,70 la estructura es fuerte: los grupos están bien separados."
 
 
 def _spread(s: segmentation.Spread, money: bool = False) -> str:

@@ -373,6 +373,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/segments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Segments
+         * @description Los segmentos de los clientes del RFM de un periodo y una moneda: cada grupo
+         *     descrito y comparado con todos los clientes, con las limitaciones para leerlos.
+         */
+        get: operations["get_segments_companies__company_id__segments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/segments/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Customers
+         * @description Los clientes del RFM con su segmento, por orden de identificador; con `segment`,
+         *     solo los de ese segmento. Por páginas: se envía como `cursor` el `next_cursor`.
+         */
+        get: operations["list_customers_companies__company_id__segments_customers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -660,6 +702,24 @@ export interface components {
          * @enum {string}
          */
         Granularity: "day" | "week" | "month";
+        /** GroupOut */
+        GroupOut: {
+            /** Number */
+            number: number;
+            /** Customers */
+            customers: number;
+            /** Share */
+            share: string;
+            recency: components["schemas"]["SpreadOut"];
+            frequency: components["schemas"]["SpreadOut"];
+            monetary: components["schemas"]["SpreadOut"];
+            /** Net Sales */
+            net_sales: string;
+            /** Net Sales Share */
+            net_sales_share: string;
+            /** Silhouette */
+            silhouette: number | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -904,6 +964,13 @@ export interface components {
          * @enum {string}
          */
         Level: "error" | "warning" | "info";
+        /** LimitationOut */
+        LimitationOut: {
+            /** Title */
+            title: string;
+            /** Text */
+            text: string;
+        };
         /**
          * LineStatus
          * @description Estado normalizado. Cada perfil traduce a estos valores los de su origen.
@@ -916,6 +983,19 @@ export interface components {
          * @enum {string}
          */
         LineType: "sale" | "cancellation" | "return" | "discount" | "shipping" | "fee" | "financial_adjustment" | "inventory_movement" | "other";
+        /**
+         * OverallOut
+         * @description Todos los clientes segmentados juntos, para comparar cada grupo.
+         */
+        OverallOut: {
+            /** Customers */
+            customers: number;
+            recency: components["schemas"]["SpreadOut"];
+            frequency: components["schemas"]["SpreadOut"];
+            monetary: components["schemas"]["SpreadOut"];
+            /** Net Sales */
+            net_sales: string;
+        };
         /** PeriodIndicatorsOut */
         PeriodIndicatorsOut: {
             /**
@@ -1013,6 +1093,72 @@ export interface components {
             min: string | number | null;
             /** Max */
             max: string | number | null;
+        };
+        /** SegmentedCustomerOut */
+        SegmentedCustomerOut: {
+            /** Customer Ref */
+            customer_ref: string;
+            /**
+             * Last Purchase
+             * Format: date
+             */
+            last_purchase: string;
+            /** Recency Days */
+            recency_days: number;
+            /** Frequency */
+            frequency: number;
+            /** Monetary */
+            monetary: string;
+            /** R Score */
+            r_score: number;
+            /** F Score */
+            f_score: number;
+            /** M Score */
+            m_score: number;
+            /** Segment */
+            segment: number | null;
+        };
+        /** SegmentedCustomerPage */
+        SegmentedCustomerPage: {
+            /** Items */
+            items: components["schemas"]["SegmentedCustomerOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** SegmentsOut */
+        SegmentsOut: {
+            /** Currency */
+            currency: string;
+            /** Available */
+            available: boolean;
+            /** Reason */
+            reason: string | null;
+            /** K */
+            k: number | null;
+            /** Customers */
+            customers: number | null;
+            /** Silhouette */
+            silhouette: number | null;
+            /** Stability */
+            stability: number | null;
+            overall: components["schemas"]["OverallOut"] | null;
+            /** Groups */
+            groups: components["schemas"]["GroupOut"][];
+            /** Limitations */
+            limitations: components["schemas"]["LimitationOut"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+        };
+        /** SpreadOut */
+        SpreadOut: {
+            /** Median */
+            median: string;
+            /** Min */
+            min: string;
+            /** Max */
+            max: string;
         };
         /** SummaryOut */
         SummaryOut: {
@@ -1735,6 +1881,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomerRfmPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_segments_companies__company_id__segments_get: {
+        parameters: {
+            query: {
+                currency: string;
+                date_from: string;
+                date_to: string;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SegmentsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_customers_companies__company_id__segments_customers_get: {
+        parameters: {
+            query: {
+                currency: string;
+                date_from: string;
+                date_to: string;
+                segment?: number | null;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SegmentedCustomerPage"];
                 };
             };
             /** @description Validation Error */

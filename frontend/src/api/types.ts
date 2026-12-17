@@ -28,6 +28,15 @@ export type CurrencyIndicators = Schemas['CurrencyIndicatorsOut']
 export type Indicator = Schemas['IndicatorOut']
 export type Evolution = Schemas['EvolutionOut']
 export type EvolutionSeries = Schemas['EvolutionSeriesOut']
+export type RfmSummary = Schemas['RfmSummaryOut']
+export type CurrencyRfm = Schemas['CurrencyRfmOut']
+export type ScoreGroup = Schemas['ScoreGroupOut']
+export type Segments = Schemas['SegmentsOut']
+export type SegmentGroup = Schemas['GroupOut']
+export type SegmentOverall = Schemas['OverallOut']
+export type Spread = Schemas['SpreadOut']
+export type SegmentedCustomer = Schemas['SegmentedCustomerOut']
+export type SegmentedCustomerPage = Schemas['SegmentedCustomerPage']
 
 /**
  * El resumen de una carga (`Batch.summary`).

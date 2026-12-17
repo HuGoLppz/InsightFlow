@@ -1,0 +1,349 @@
+/**
+ * Tarea 5.5: pantalla «Clientes» (InsightFlow.md §7.5, D32).
+ *
+ * En cada moneda, de arriba abajo: la cobertura de los identificadores (D29),
+ * los segmentos de K-Means frente a todos los clientes (D31), el reparto de las
+ * puntuaciones RFM (D28) y la lista de clientes con su segmento. Todas las
+ * cifras y los textos de las limitaciones llegan de la API: aquí solo se da formato.
+ */
+
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useApi } from '../../api/context'
+import type { Company, CurrencyRfm, ScoreGroup, SegmentGroup, SegmentOverall, Segments } from '../../api/types'
+import { ErrorMessage } from '../../components/ErrorMessage'
+import {
+  formatAmount, formatDate, formatInteger, formatPercent, formatQuantity, formatScore,
+} from '../../format'
+import { NoSales } from '../panel/PanelPage'
+import type { Period } from '../panel/period'
+import { PeriodBar } from '../panel/PeriodBar'
+import { usePeriod } from '../panel/usePeriod'
+import '../panel/Panel.css'
+import './Customers.css'
+
+const PAGE_SIZE = 50
+
+export function CustomersPage({ company }: { company: Company }) {
+  const api = useApi()
+  const coverage = useQuery({
+    queryKey: ['coverage', company.id],
+    queryFn: () => api.getCoverage(company.id),
+  })
+
+  return (
+    <>
+      <header className="page-header">
+        <h1>Clientes</h1>
+        <p className="muted">
+          RFM y segmentos de los clientes identificados de {company.name}, con sus ventas confirmadas.
+        </p>
+      </header>
+      {coverage.isPending && <p className="muted">Cargando…</p>}
+      {coverage.isError && <ErrorMessage error={coverage.error} />}
+      {coverage.data && (coverage.data.first_day && coverage.data.last_day
+        ? <CustomersBody company={company} first={coverage.data.first_day} last={coverage.data.last_day} />
+        : <NoSales company={company} />)}
+    </>
+  )
+}
+
+function CustomersBody({ company, first, last }: { company: Company, first: string, last: string }) {
+  const api = useApi()
+  // D28: el RFM abre con los 12 meses que terminan en la última venta.
+  const periodState = usePeriod({ first, last }, 'last12m')
+  const { period } = periodState
+  const rfm = useQuery({
+    queryKey: ['rfm', company.id, period.from, period.to],
+    queryFn: () => api.getRfm(company.id, period),
+    placeholderData: keepPreviousData,
+  })
+  const blocks = rfm.data?.by_currency ?? []
+
+  return (
+    <div className="stack panel">
+      <PeriodBar state={periodState} />
+      <ErrorMessage error={rfm.error} />
+      {rfm.data && (
+        <div className="stack customers" aria-busy={rfm.isFetching}>
+          <p className="period-summary">
+            <strong>{formatDate(rfm.data.date_from)} – {formatDate(rfm.data.date_to)}</strong>
+            <span className="muted"> · La recencia se cuenta hasta el {formatDate(rfm.data.date_to)}.</span>
+          </p>
+          {blocks.length === 0 && <div className="notice">No hay ventas confirmadas en este periodo.</div>}
+          {blocks.length > 1 && (
+            <div className="notice">
+              Hay ventas en {blocks.length} monedas. Cada una tiene su propio RFM y sus propios
+              segmentos: los importes de monedas distintas no se convierten ni se suman.
+            </div>
+          )}
+          {blocks.map((block) => (
+            <CurrencyBlock key={block.currency} company={company} period={period} block={block} />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function CurrencyBlock({ company, period, block }: { company: Company, period: Period, block: CurrencyRfm }) {
+  const api = useApi()
+  const headingId = `customers-${block.currency}`
+  const segments = useQuery({
+    queryKey: ['segments', company.id, block.currency, period.from, period.to],
+    queryFn: () => api.getSegments(company.id, period, block.currency),
+    enabled: block.available,
+    placeholderData: keepPreviousData,
+  })
+
+  return (
+    <section aria-labelledby={headingId} className="currency-block">
+      <h2 id={headingId}>Clientes en {block.currency}</h2>
+      <Coverage block={block} />
+      {block.available && (
+        <>
+          <ErrorMessage error={segments.error} />
+          {segments.isPending && <p className="muted">Calculando los segmentos…</p>}
+          {segments.data && <SegmentsView data={segments.data} currency={block.currency} />}
+          <ScoreTable block={block} />
+          <CustomerList company={company} period={period} currency={block.currency}
+                        segments={segments.data?.available ? segments.data.k ?? 0 : 0} />
+        </>
+      )}
+    </section>
+  )
+}
+
+function Coverage({ block }: { block: CurrencyRfm }) {
+  const id = `coverage-${block.currency}`
+  return (
+    <section aria-labelledby={id} className="card customers-coverage">
+      <h3 id={id} className="card-title">Cobertura de los identificadores de cliente</h3>
+      {block.net_sales_with_customer_pct !== null && (
+        <p className="coverage-figure">
+          <strong className="num">{formatPercent(block.net_sales_with_customer_pct)}</strong>
+          <span> de las ventas netas tiene cliente identificado</span>
+        </p>
+      )}
+      <p className="muted small">
+        {formatPercent(block.lines_with_customer_pct)} de las líneas.
+        Sin cliente: {formatInteger(block.lines_without_customer)} líneas
+        y {formatAmount(block.net_sales_without_customer, block.currency)} de ventas netas.
+        {' '}Quedan fuera {formatInteger(block.excluded_without_sale)} clientes sin ninguna venta
+        y {formatInteger(block.excluded_without_positive_value)} con ventas netas 0 o negativas.
+      </p>
+      {block.coverage_warning && <div className="notice notice-warn">Aviso: {block.coverage_warning}.</div>}
+      {!block.available && (
+        <div className="notice notice-warn">
+          El RFM y los segmentos no están disponibles: {block.reason}.
+        </div>
+      )}
+    </section>
+  )
+}
+
+function SegmentsView({ data, currency }: { data: Segments, currency: string }) {
+  const id = `segments-${currency}`
+  const limitsId = `limits-${currency}`
+  if (!data.available || !data.overall) {
+    return (
+      <section aria-labelledby={id} className="stack-sm">
+        <h3 id={id}>Segmentos</h3>
+        <div className="notice">No hay segmentos: {data.reason}.</div>
+      </section>
+    )
+  }
+  return (
+    <>
+      <section aria-labelledby={id} className="stack-sm">
+        <div className="section-head">
+          <h3 id={id}>Segmentos</h3>
+          <p className="muted small">
+            {formatInteger(data.customers ?? 0)} clientes en {data.k} grupos de K-Means, numerados
+            de menor a mayor valor. Silueta {formatScore(data.silhouette ?? 0)} · estabilidad{' '}
+            {formatScore(data.stability ?? 0)}. Medianas del grupo; entre paréntesis, las de todos.
+          </p>
+        </div>
+        <div className="segment-grid">
+          {data.groups.map((group) => (
+            <SegmentCard key={group.number} group={group} overall={data.overall!} currency={currency} />
+          ))}
+        </div>
+      </section>
+      <section aria-labelledby={limitsId} className="card limitations">
+        <h3 id={limitsId} className="card-title">Cómo leer los segmentos</h3>
+        <dl>
+          {data.limitations.map((item) => (
+            <div key={item.title} className="limitation">
+              <dt>{item.title}</dt>
+              <dd>{item.text}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </>
+  )
+}
+
+function SegmentCard({ group, overall, currency }: { group: SegmentGroup, overall: SegmentOverall, currency: string }) {
+  const name = `Segmento ${group.number}`
+  return (
+    <div role="group" aria-label={name} className="card segment">
+      <div className="segment-head">
+        <span className="segment-name">{name}</span>
+        <span className="muted small">Silueta {group.silhouette === null ? '—' : formatScore(group.silhouette)}</span>
+      </div>
+      <p className="segment-size">
+        <strong className="num">{formatInteger(group.customers)}</strong>
+        <span className="muted"> clientes · {formatPercent(group.share)}</span>
+      </p>
+      <div className="segment-share">
+        <div className="share-track" aria-hidden="true">
+          <div className="share-fill" style={{ width: `${Math.min(100, Number(group.net_sales_share))}%` }} />
+        </div>
+        <span className="small"><strong>{formatPercent(group.net_sales_share)}</strong> de las ventas netas</span>
+      </div>
+      <dl className="segment-measures">
+        <div>
+          <dt>Última compra</dt>
+          <dd>hace {days(group.recency.median)} <span className="muted">({days(overall.recency.median)})</span></dd>
+        </div>
+        <div>
+          <dt>Pedidos</dt>
+          <dd>{formatQuantity(group.frequency.median)} <span className="muted">({formatQuantity(overall.frequency.median)})</span></dd>
+        </div>
+        <div>
+          <dt>Ventas netas por cliente</dt>
+          <dd>
+            {formatAmount(group.monetary.median, currency)}{' '}
+            <span className="muted">({formatAmount(overall.monetary.median, currency)})</span>
+          </dd>
+        </div>
+      </dl>
+    </div>
+  )
+}
+
+function days(value: string): string {
+  return `${formatQuantity(value)} ${Number(value) === 1 ? 'día' : 'días'}`
+}
+
+/** «12 – 30 días»; si el rango es un solo valor, «3 pedidos» o «1 pedido». */
+function range(group: ScoreGroup, one: string, many: string): string {
+  const [min, max] = [String(group.min), String(group.max)]
+  if (min === max) return `${formatQuantity(min)} ${Number(min) === 1 ? one : many}`
+  return `${formatQuantity(min)} – ${formatQuantity(max)} ${many}`
+}
+
+function ScoreTable({ block }: { block: CurrencyRfm }) {
+  const byScore = (groups: ScoreGroup[], score: number) => groups.find((g) => g.score === score)
+  const cell = (group: ScoreGroup | undefined, range: (g: ScoreGroup) => string) => group
+    ? <>{formatInteger(group.customers)} <span className="muted small">· {range(group)}</span></>
+    : '—'
+  return (
+    <div className="table-wrap">
+      <table className="table">
+        <caption>Puntuaciones R, F y M: clientes en cada una y su rango (5 es lo mejor)</caption>
+        <thead>
+          <tr>
+            <th scope="col">Puntuación</th>
+            <th scope="col">Recencia (última compra)</th>
+            <th scope="col">Frecuencia (pedidos)</th>
+            <th scope="col">Valor (ventas netas)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[5, 4, 3, 2, 1].map((score) => (
+            <tr key={score}>
+              <th scope="row">{score}</th>
+              <td>{cell(byScore(block.recency, score), (g) => range(g, 'día', 'días'))}</td>
+              <td>{cell(byScore(block.frequency, score), (g) => range(g, 'pedido', 'pedidos'))}</td>
+              <td>{cell(byScore(block.monetary, score),
+                        (g) => `${formatAmount(String(g.min))} – ${formatAmount(String(g.max))} ${block.currency}`)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function CustomerList({ company, period, currency, segments }: {
+  company: Company, period: Period, currency: string, segments: number,
+}) {
+  const api = useApi()
+  const [segment, setSegment] = useState<number | null>(null)
+  const filterId = `segment-filter-${currency}`
+  const customers = useInfiniteQuery({
+    queryKey: ['segment-customers', company.id, currency, period.from, period.to, segment],
+    queryFn: ({ pageParam }) => api.listSegmentCustomers(company.id, period, currency, {
+      segment: segment ?? undefined, cursor: pageParam, limit: PAGE_SIZE,
+    }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
+  })
+  const items = customers.data?.pages.flatMap((page) => page.items) ?? []
+
+  return (
+    <div className="stack-sm">
+      {segments > 0 && (
+        <div className="field customers-filter">
+          <label htmlFor={filterId}>Segmento</label>
+          <select id={filterId} className="select" value={segment ?? ''}
+                  onChange={(e) => setSegment(e.target.value ? Number(e.target.value) : null)}>
+            <option value="">Todos</option>
+            {Array.from({ length: segments }, (_, i) => i + 1).map((n) => (
+              <option key={n} value={n}>Segmento {n}</option>
+            ))}
+          </select>
+        </div>
+      )}
+      <ErrorMessage error={customers.error} />
+      <div className="table-wrap">
+        <table className="table" aria-busy={customers.isFetching}>
+          <caption>Clientes en {currency}, por identificador</caption>
+          <thead>
+            <tr>
+              <th scope="col">Cliente</th>
+              <th scope="col">Última compra</th>
+              <th scope="col" className="num">Días</th>
+              <th scope="col" className="num">Pedidos</th>
+              <th scope="col" className="num">Ventas netas</th>
+              <th scope="col" className="num"><abbr title="Recencia">R</abbr></th>
+              <th scope="col" className="num"><abbr title="Frecuencia">F</abbr></th>
+              <th scope="col" className="num"><abbr title="Valor">M</abbr></th>
+              <th scope="col" className="num">Segmento</th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((c) => (
+              <tr key={c.customer_ref}>
+                <td>{c.customer_ref}</td>
+                <td className="nowrap">{formatDate(c.last_purchase)}</td>
+                <td className="num">{formatInteger(c.recency_days)}</td>
+                <td className="num">{formatInteger(c.frequency)}</td>
+                <td className="num">{formatAmount(c.monetary)}</td>
+                <td className="num">{c.r_score}</td>
+                <td className="num">{c.f_score}</td>
+                <td className="num">{c.m_score}</td>
+                <td className="num">{c.segment ?? '—'}</td>
+              </tr>
+            ))}
+            {customers.isSuccess && items.length === 0 && (
+              <tr><td colSpan={9} className="muted">No hay clientes que mostrar.</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      {customers.isPending && <p className="muted">Cargando clientes…</p>}
+      {customers.hasNextPage && (
+        <div>
+          <button type="button" className="btn btn-secondary" disabled={customers.isFetchingNextPage}
+                  onClick={() => void customers.fetchNextPage()}>
+            Ver más clientes
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}

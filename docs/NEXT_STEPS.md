@@ -2,25 +2,26 @@
 
 Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qué decisiones hay que tomar antes de seguir. Se reescribe al cerrar cada sesión; el historial detallado está en [`PROGRESS.md`](PROGRESS.md).
 
-**Actualizado:** 17 de diciembre de 2026, con los segmentos de K-Means descritos.
+**Actualizado:** 17 de diciembre de 2026, con la Etapa 5 terminada.
 
 ---
 
 ## 1. Dónde quedó todo
 
 - **Rama:** `master`. La Etapa 4 está en las entradas 36 a 38 de `PROGRESS.md`. **No hay nada subido** al repositorio remoto (sin push).
-- **Terminado:** las etapas 0 a 4 y la etapa E de escalabilidad. La aplicación se usa de principio a fin:
+- **Terminado:** las etapas 0 a 5 y la etapa E de escalabilidad. La aplicación se usa de principio a fin:
   - elegir o crear una empresa;
   - importar un archivo, revisarlo y confirmarlo;
   - ver el panel con sus indicadores, su evolución y de qué cargas salen los datos;
-  - consultar el historial de cargas y revertir una.
+  - consultar el historial de cargas y revertir una;
+  - ver el RFM y los 4 segmentos de clientes de un periodo, en «Clientes».
 - **Criterio de aceptación de la Etapa 4:** cumplido. Online Retail completo, importado y confirmado desde el navegador, da en el panel las cifras que validan los tests.
 - **Tests:**
-  - **Backend:** 640 en verde (`pytest`, de 40 a 80 s).
+  - **Backend:** 664 en verde (`pytest`, de 45 a 80 s).
   - **Aceptación con Online Retail:** 15 en verde (`pytest -m dataset`, unos 6 min).
-  - **Frontend:** 81 en verde (`npm test`).
+  - **Frontend:** 96 en verde (`npm test`).
 - **Base de datos de trabajo:** migrada hasta `4de2bbca2c71`, con el usuario de desarrollo y la «Empresa de demostración». Desde el 17/12/2026 tiene Online Retail completo importado y confirmado, con el perfil «Online Retail (UCI)». Revertir esa carga (en «Cargas») quita los datos.
-- **En curso:** la Etapa 5. El cálculo RFM, la cobertura de los identificadores de cliente y la segmentación con K-Means en 4 grupos, descrita y evaluada, están hechos en el backend (entradas 39 a 42 de `PROGRESS.md`). Falta mostrarlo en el dashboard (5.5), que pide antes decidir la pantalla (apartado 4).
+- **Siguiente:** la Etapa 6, endurecimiento y demostración (apartado 3). La Etapa 5 está en las entradas 39 a 43 de `PROGRESS.md`.
 
 ---
 
@@ -63,13 +64,9 @@ Para usar la aplicación hacen falta tres terminales:
 
 Las seis tareas están hechas (entradas 36 a 38 de `PROGRESS.md`). Fuera del primer corte quedó el asistente de §6.2 con vista previa del archivo y asignación de columnas a mano. Necesita antes un endpoint que lea las columnas y unas filas de muestra del archivo subido, que no existe.
 
-### Etapa 5: RFM y Machine Learning
+### Etapa 5: RFM y Machine Learning: terminada
 
-1. Cálculo RFM: **hecho** en el backend (D28, entrada 39 de `PROGRESS.md`). Falta su pantalla, que va con la 5.
-2. Calidad de los identificadores de cliente: **hecho**, solo la cobertura (D29, entrada 40).
-3. K-Means con variables escaladas: **hecho** (D30, entrada 41, `docs/SEGMENTATION.md`). 4 grupos (D31).
-4. Segmentos explicados: **hecho** (entrada 42): descripción frente a todos los clientes, silueta de cada grupo y limitaciones.
-5. Mostrarlos en el dashboard.
+Las cinco tareas están hechas (entradas 39 a 43 de `PROGRESS.md`, D28 a D32): el cálculo RFM, la cobertura de los identificadores, K-Means con 4 grupos, su descripción y evaluación (`docs/SEGMENTATION.md`) y la pantalla «Clientes».
 
 
 ### Etapa 6: endurecimiento y demostración
@@ -92,18 +89,19 @@ Las seis tareas están hechas (entradas 36 a 38 de `PROGRESS.md`). Fuera del pri
 | CORS para desplegar frontend y API en orígenes distintos | `DECISIONS.md`, T26 | Al desplegar |
 | Los permisos por rol están en la API (D19) y repetidos en `frontend/src/permissions.ts` | `DECISIONS.md`, T29; PROGRESS, entrada 38 | Si cambian los roles: publicar los permisos con la empresa en la API |
 | Asistente con vista previa del archivo y asignación de columnas a mano (`InsightFlow.md` §6.2) | PROGRESS, entrada 36 | Cuando haga falta un origen sin plantilla: necesita un endpoint que lea las columnas |
+| La segmentación se calcula en cada petición (unos 4 s con Online Retail) y la lista de clientes la repite | PROGRESS, entrada 43; D32 | Si se vuelve lenta: compartir el cálculo entre las dos peticiones o guardarlo |
 | La rama `importador-multiorigen` ya está integrada en `master` | PROGRESS, «Estado actual» | Se puede borrar: `git branch -d importador-multiorigen` |
 
 ---
 
 ## 4. Decisiones abiertas
 
-Las reglas del RFM, de la cobertura y de K-Means están cerradas en D28 a D31. Quedan, y las decide el usuario (`AGENTS.md`, apartado 1):
+Las de la Etapa 5 están cerradas (D28 a D32). Para la Etapa 6 hay que decidir antes, y lo decide el usuario (`AGENTS.md`, apartado 1):
 
 | # | Decisión | Comentario |
 |---|---|---|
-| 1 | Pantalla del RFM y de los segmentos (5.5) | Qué muestra primero: el reparto de puntuaciones, los segmentos o la lista de clientes, y si van en una pantalla o en dos. Periodo por defecto: los 12 meses que terminan en la última venta (D28). |
-| 2 | Cuándo se calcula la segmentación | K-Means con Online Retail tarda unos segundos. ¿Se calcula al pedirla, con el periodo que elija el usuario, o se guarda y se recalcula al confirmar o revertir una carga? |
+| 1 | Por dónde empieza la Etapa 6 | Autenticación real (sustituye al usuario de desarrollo, D21), pruebas de integración, revisión de la experiencia, documentación de la arquitectura o la demostración. |
+| 2 | Cómo se autentica | Usuario y contraseña propios, o un proveedor externo (OAuth). Cambia el modelo de usuarios y el despliegue. |
 
 ---
 

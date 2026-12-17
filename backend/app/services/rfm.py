@@ -203,10 +203,12 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date,
 
 
 def customers(session: Session, *, access: CompanyAccess, currency: str, date_from: date,
-              date_to: date, limit: int = 50, after: str | None = None) -> Page[CustomerRfm]:
+              date_to: date, limit: int | None = 50,
+              after: str | None = None) -> Page[CustomerRfm]:
     """Los clientes que entran en el RFM de una moneda, por orden de identificador.
 
-    `after` es el `next_cursor` de la página anterior. Vacío si el RFM de esa
+    `after` es el `next_cursor` de la página anterior; sin `limit`, todos de una vez.
+    Vacío si el RFM de esa
     moneda no está disponible (ver `summary`): sin documento o con poca cobertura.
     """
     tz, lines = _lines(session, access, date_from, date_to, currency=currency)
@@ -221,14 +223,17 @@ def customers(session: Session, *, access: CompanyAccess, currency: str, date_fr
                      & (identified_net * 100 >= MIN_COVERAGE * func.sum(measures.c.monetary))
                      ).scalar_subquery()
     query = (select(scored).where(~without_document, covered)
-             .order_by(scored.c.customer_ref).limit(limit + 1))
+             .order_by(scored.c.customer_ref))
+    if limit is not None:
+        query = query.limit(limit + 1)
     if after is not None:
         values = decode_cursor(after, f"rfm-customers:{currency}")
         if len(values) != 1 or not isinstance(values[0], str):
             raise InvalidCursor()
         query = query.where(scored.c.customer_ref > values[0])
     rows = session.execute(query).all()
-    more, rows = len(rows) > limit, rows[:limit]
+    more = limit is not None and len(rows) > limit
+    rows = rows if limit is None else rows[:limit]
     items = [CustomerRfm(customer_ref=row.customer_ref, last_purchase=row.last_purchase,
                          recency_days=row.recency_days, frequency=row.frequency,
                          monetary=row.monetary, r_score=row.r_score, f_score=row.f_score,

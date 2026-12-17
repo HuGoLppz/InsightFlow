@@ -306,6 +306,20 @@ Además, cada indicador devuelve su definición (§7.1) y, si no está disponibl
 
 Las siluetas son moderadas: los grupos parten un continuo de clientes y no son grupos naturales bien separados. Hay que decirlo así al mostrarlos.
 
+### D32 · 2026-12-17 · Aprobada: pantalla «Clientes» y segmentación al pedirla
+
+**Decisión:**
+- **Una pantalla, «Clientes»,** con su enlace en la barra lateral y el mismo selector de periodo que el panel. Abre con los 12 meses que terminan en la última venta (D28). En cada moneda, de arriba abajo:
+  1. la cobertura de los identificadores (D29) y sus avisos;
+  2. los segmentos (D31), comparados con todos los clientes, con sus limitaciones;
+  3. el reparto de las puntuaciones R, F y M (D28);
+  4. la lista de clientes por páginas, con sus medidas, sus puntuaciones y su segmento, filtrable por segmento.
+- **La segmentación se calcula al pedirla,** con el periodo elegido, y no se guarda. Con Online Retail tarda alrededor de 1 s. Si con más datos se vuelve lenta, se guardará.
+- **Sin segmentación con menos de 5 clientes:** con 4 grupos hacen falta al menos 5 (D30). El RFM se sigue mostrando.
+- **Las limitaciones las escribe el backend** a partir de los datos, igual para la pantalla y para `docs/SEGMENTATION.md`.
+
+**Motivo:** el usuario eligió el 17/12/2026 una sola pantalla con los segmentos primero y el cálculo al pedirla. Calcular al pedirla hace que los segmentos coincidan siempre con el RFM que se ve, sea cual sea el periodo, y no necesita tablas ni trabajos nuevos.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

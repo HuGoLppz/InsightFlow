@@ -8,7 +8,7 @@
 
 import type {
   Batch, BatchPage, Company, CompanyCreate, Coverage, Evolution, IndicatorSummary, IssueLevel, IssuePage,
-  Profile, ProfileDefinition, ProfileSummary, ProfileTemplate,
+  Profile, ProfileDefinition, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments,
 } from './types'
 
 export class ApiError extends Error {
@@ -104,6 +104,17 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     getEvolution: (companyId: string, period: { from: string, to: string }, granularity: string) =>
       request<Evolution>('GET', `${company(companyId)}/indicators/evolution`, undefined,
                          { date_from: period.from, date_to: period.to, granularity }),
+
+    getRfm: (companyId: string, period: { from: string, to: string }) =>
+      request<RfmSummary>('GET', `${company(companyId)}/rfm`, undefined,
+                          { date_from: period.from, date_to: period.to }),
+    getSegments: (companyId: string, period: { from: string, to: string }, currency: string) =>
+      request<Segments>('GET', `${company(companyId)}/segments`, undefined,
+                        { date_from: period.from, date_to: period.to, currency }),
+    listSegmentCustomers: (companyId: string, period: { from: string, to: string }, currency: string,
+                           page: { segment?: number, cursor?: string, limit?: number } = {}) =>
+      request<SegmentedCustomerPage>('GET', `${company(companyId)}/segments/customers`, undefined,
+                                     { date_from: period.from, date_to: period.to, currency, ...page }),
   }
 }
 
