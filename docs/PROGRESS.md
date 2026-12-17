@@ -28,13 +28,13 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | E. Escalabilidad (añadida) | Terminada: las 12 mejoras de la revisión (entradas 21 a 32) |
 | 4. Dashboard con React | Terminada: las tareas 4.1 a 4.6, con el diseño de la aplicación (entradas 36 a 38) |
 | 5. RFM y Machine Learning | Terminada: cálculo RFM, cobertura de los identificadores, K-Means con 4 grupos descritos y la pantalla «Clientes» (entradas 39 a 43) |
-| 6. Endurecimiento y demostración | En curso: login (entrada 44), pruebas de punta a punta (45), linter (46), revisión de la experiencia (47) y documento de arquitectura (48) |
+| 6. Endurecimiento y demostración | En curso: login (entrada 44), pruebas de punta a punta (45), linter (46), revisión de la experiencia (47), documento de arquitectura (48) y limpieza de sesiones (49) |
 
 **Indicadores**
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 777, en unos 110 s, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 780, en unos 110 s, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
 | Tests del frontend (`npm test`, desde `frontend/`) | 112, en unos 10 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 10, en unos 30 s, con Chrome |
@@ -47,7 +47,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 **Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir antes de la siguiente tarea de la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45.
 
-**Rama de trabajo:** `master` (sin push). El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3).
+**Rama de trabajo:** `master` (sin push). El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
 
 **Escalabilidad (etapa E, entre la 3 y la 4).** El 16/12/2026 se revisó qué problemas tendría el código al crecer (entrada 21) y el usuario pidió resolverlos todos antes de empezar la interfaz. El plan de la Etapa 3 está en las entradas 14 a 20 del historial.
 
@@ -78,6 +78,28 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 49 · 17/12/2026 · Etapa 6: el trabajador limpia las sesiones caducadas
+
+**Commit:** este.
+
+**Objetivo.** Cerrar un pendiente de la entrada 44 que no necesitaba decisión. Una sesión caducada se borra cuando alguien intenta usarla, pero la que nadie vuelve a usar se quedaba para siempre en `user_sessions`.
+
+**Qué se hizo**
+- `auth.purge_expired_sessions` borra las sesiones que `resolve` ya no abriría, con las mismas reglas: 7 días desde el login, o más de 8 horas sin uso.
+- El trabajador lo llama como mucho una vez por hora (`SessionSweeper`, `SESSION_SWEEP_EVERY`), y solo cuando no hay importaciones, que van primero. Con varios trabajadores cada uno lo hace por su cuenta: borrar dos veces lo mismo no hace daño.
+- Se borró la rama local `importador-multiorigen`, ya integrada en `master` (con `git branch -d`, que se niega si no lo está).
+
+**Verificación**
+- **Tests:** 3 nuevos:
+  - qué sesiones se borran y cuáles no;
+  - el límite exacto, igual que `resolve`;
+  - la espera de una hora.
+
+  La suite habitual: 780 en verde.
+- **Mutaciones:** quitar cualquiera de las dos condiciones, o cambiar `<` por `<=` en la de 8 horas, hace fallar un test.
+
+**Problema encontrado.** El primer test estaba mal planteado. Para tener una sesión de más de 7 días «usada hace poco» llamaba a `resolve`, pero esa llamada ya la borraba por llevar más de 8 horas sin uso. Ahora la última actividad se escribe directamente en la base de datos.
 
 ### 48 · 17/12/2026 · Etapa 6, tarea 4: documento de arquitectura
 

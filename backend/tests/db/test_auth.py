@@ -3,7 +3,7 @@
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from app.models import Role, User, UserSession
 from app.services import auth
@@ -250,3 +250,31 @@ def test_resetting_the_password_lifts_the_wait(db, ana):
     auth.set_password(db, ana, "nueva")
 
     assert auth.login(db, email="ana@tienda.example", password="nueva", now=T0).user == ana
+
+
+# --- Limpieza de sesiones caducadas (pendiente de la entrada 44) ---------------
+
+def test_purging_removes_exactly_the_sessions_that_no_longer_open(db, ana):
+    def open_session(at):
+        return auth.login(db, email="ana@tienda.example", password="secreta", now=at).token
+
+    now = T0 + timedelta(hours=8, seconds=1)
+    idle = open_session(T0)                                   # Sin uso desde T0: más de 8 horas.
+    old = open_session(now - timedelta(days=7))               # Cumple 7 días justo ahora...
+    db.execute(update(UserSession).where(UserSession.token_hash == auth._digest(old))
+               .values(last_seen_at=now - timedelta(minutes=5)))   # ...aunque se usó hace poco.
+    fresh = open_session(T0 + timedelta(hours=7))
+
+    assert auth.purge_expired_sessions(db, now=now) == 2
+
+    assert sessions_of(db, ana) == 1
+    assert auth.resolve(db, fresh, now=now) == ana
+    assert auth.resolve(db, idle, now=now) is None
+
+
+def test_purging_keeps_a_session_at_the_exact_limit_like_resolve(db, ana):
+    token = auth.login(db, email="ana@tienda.example", password="secreta", now=T0).token
+    limit = T0 + timedelta(hours=8)
+
+    assert auth.purge_expired_sessions(db, now=limit) == 0
+    assert auth.resolve(db, token, now=limit) == ana

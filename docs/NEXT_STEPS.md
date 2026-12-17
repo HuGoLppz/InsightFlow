@@ -111,9 +111,7 @@ Las cinco tareas están hechas (entradas 39 a 43 de `PROGRESS.md`, D28 a D32): e
 | Los permisos por rol están en la API (D19) y repetidos en `frontend/src/permissions.ts` | `DECISIONS.md`, T29; PROGRESS, entrada 38 | Si cambian los roles: publicar los permisos con la empresa en la API |
 | Asistente con vista previa del archivo y asignación de columnas a mano (`InsightFlow.md` §6.2) | PROGRESS, entrada 36 | Cuando haga falta un origen sin plantilla: necesita un endpoint que lea las columnas |
 | La segmentación se calcula en cada petición (unos 4 s con Online Retail) y la lista de clientes la repite | PROGRESS, entrada 43; D32 | Si se vuelve lenta: compartir el cálculo entre las dos peticiones o guardarlo |
-| Las sesiones caducadas que nadie vuelve a usar se quedan en `user_sessions` | PROGRESS, entrada 44 | Limpiarlas periódicamente, por ejemplo desde el trabajador |
 | Contraseñas sin requisitos (riesgo aceptado) y sin «He olvidado mi contraseña» | `DECISIONS.md`, D33 | Antes de un uso real: longitud mínima; recuperación por correo si hay registro |
-| La rama `importador-multiorigen` ya está integrada en `master` | PROGRESS, «Estado actual» | Se puede borrar: `git branch -d importador-multiorigen` |
 | Las pruebas de punta a punta no corren en integración continua; faltan recorridos como cambiar la contraseña, descartar una carga o los roles sin permiso para importar | PROGRESS, entrada 45 | Cuando haya integración continua, o al tocar esos recorridos |
 | No hay linter de Python: el `NameError` de la entrada 45 lo habría visto uno (por ejemplo, Ruff) | PROGRESS, entrada 45 | Cuando el usuario quiera: es una dependencia nueva de desarrollo |
 
@@ -129,7 +127,7 @@ Las pruebas de punta a punta están hechas (T34). Para seguir con la Etapa 6 hay
 | 2 | Alcance de la revisión | Propuesta: recorrer cada pantalla con Online Retail y con una empresa vacía, y apuntar estados vacíos, mensajes y textos confusos antes de cambiar nada. |
 | 3 | ¿Linter de Python? | Recomendado: Ruff, solo con las reglas de errores (nombres sin definir, importaciones sin usar). Habría visto el fallo de la entrada 45. Es una dependencia nueva de desarrollo. |
 
-Pendientes que se pueden hacer en cualquier momento, sin decisión previa: limpiar las sesiones caducadas desde el trabajador y borrar la rama ya integrada `importador-multiorigen` (apartado 3, «Pendientes conocidos»).
+Los dos pendientes sin decisión (limpiar las sesiones caducadas y borrar la rama `importador-multiorigen`) quedaron hechos en la entrada 49.
 
 ---
 

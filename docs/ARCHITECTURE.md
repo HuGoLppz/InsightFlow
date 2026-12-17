@@ -28,7 +28,7 @@ flowchart LR
 |---|---|---|
 | **Frontend** | Pantallas: login, empresas, importación, cargas, panel y clientes. No calcula indicadores: pide, muestra y da formato. | `frontend/src/` |
 | **API** | Recibe las peticiones, comprueba la sesión y el acceso a la empresa, y llama a los servicios. Guarda el archivo subido y deja la carga en cola: no la procesa. | `backend/app/api/` |
-| **Trabajador** | Toma las cargas en cola, las importa y las deja pendientes de revisar. También borra en segundo plano lo revertido o descartado. Se pueden arrancar varios. | `backend/app/worker.py` |
+| **Trabajador** | Toma las cargas en cola, las importa y las deja pendientes de revisar. También borra en segundo plano lo revertido o descartado y, cada hora, las sesiones caducadas. Se pueden arrancar varios. | `backend/app/worker.py` |
 | **PostgreSQL** | Los datos, los totales precalculados (con disparadores), la cola de cargas y la seguridad a nivel de fila. | Migraciones en `backend/migrations/` |
 | **Almacenamiento** | Los archivos originales tal como se subieron, en `{empresa}/{carga}/`. En disco o en un servicio compatible con S3, con la misma interfaz (`Storage`). | `backend/app/services/storage.py` |
 
@@ -172,6 +172,6 @@ Lo que hace falta, y lo que falta por decidir:
 - **Conexiones:** cada proceso abre como mucho `DB_POOL_SIZE + DB_MAX_OVERFLOW` (5 + 10). Con muchos procesos: PgBouncer en modo transacción (`DB_PGBOUNCER=true`, E9).
 - **HTTPS y la cookie:** `COOKIE_SECURE=true`.
 - **Registros:** `LOG_FORMAT=json` para el agregador de registros. `GET /health` da el estado de la base de datos y de la cola.
-- **Pendiente:**
-  - si el frontend y la API van en orígenes distintos, hay que configurar CORS (T26);
-  - las sesiones caducadas que nadie vuelve a usar se acumulan en `user_sessions` hasta que se limpien.
+- **Pendiente:** si el frontend y la API van en orígenes distintos, hay que configurar CORS (T26).
+
+Las sesiones caducadas las borra el trabajador, como mucho una vez por hora, cuando no tiene importaciones.

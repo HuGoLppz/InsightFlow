@@ -136,6 +136,20 @@ def resolve(session: Session, token: str, now: datetime | None = None) -> User |
     return session.get(User, stored.user_id)
 
 
+def purge_expired_sessions(session: Session, now: datetime | None = None) -> int:
+    """Borra las sesiones que `resolve` ya no abriría; devuelve cuántas.
+
+    Una sesión caducada se borra al intentar usarla, pero la que nadie vuelve a
+    usar se quedaría en la tabla: el trabajador llama a esto de vez en cuando.
+    Mismas reglas que `resolve`: 7 días desde el login, o más de 8 horas sin uso.
+    """
+    now = now or _now()
+    result = session.execute(delete(UserSession).where(
+        (UserSession.expires_at <= now) | (UserSession.last_seen_at < now - IDLE_TIMEOUT)))
+    session.commit()
+    return result.rowcount
+
+
 def logout(session: Session, token: str) -> None:
     """Cierra solo esta sesión (D33)."""
     session.execute(delete(UserSession).where(UserSession.token_hash == _digest(token)))

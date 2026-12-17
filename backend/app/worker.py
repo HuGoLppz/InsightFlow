@@ -17,6 +17,7 @@ import argparse
 import logging
 import time
 import uuid
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from sqlalchemy import Engine
@@ -25,6 +26,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.db.engine import get_engine
+from app.services import auth
 from app.services.imports.cleanup import purge_next
 from app.services.storage import Storage, storage_from_settings
 from app.services.imports.queue import (HEARTBEAT_EVERY, MAX_PROCESSING_PER_COMPANY,
@@ -32,6 +34,7 @@ from app.services.imports.queue import (HEARTBEAT_EVERY, MAX_PROCESSING_PER_COMP
                                         process_batch)
 
 logger = logging.getLogger("insightflow.worker")
+SESSION_SWEEP_EVERY = timedelta(hours=1)      # Limpieza de sesiones caducadas (entrada 49).
 
 
 def work_once(session: Session, *, storage: Storage | Path,
@@ -68,6 +71,30 @@ def _beater(engine: Engine, claim: ClaimedBatch):
     return beat_once
 
 
+class SessionSweeper:
+    """Limpia las sesiones caducadas como mucho una vez cada `every` (entrada 49).
+
+    Va en el trabajador porque ya está siempre en marcha; solo cuando no hay
+    importaciones, que tienen prioridad. Con varios trabajadores, cada uno lo hace
+    por su cuenta: borrar dos veces lo mismo no hace daño.
+    """
+
+    def __init__(self, every: timedelta = SESSION_SWEEP_EVERY) -> None:
+        self.every = every
+        self.last_run: datetime | None = None
+
+    def run_if_due(self, session: Session, now: datetime | None = None) -> int | None:
+        """Las sesiones borradas, o None si aún no tocaba."""
+        now = now or datetime.now(timezone.utc)
+        if self.last_run is not None and now - self.last_run < self.every:
+            return None
+        self.last_run = now
+        purged = auth.purge_expired_sessions(session, now=now)
+        if purged:
+            logger.info("Sesiones caducadas borradas: %s", purged, extra={"sessions_purged": purged})
+        return purged
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Procesa las importaciones en cola.")
     parser.add_argument("--poll", type=float, default=2.0,
@@ -77,12 +104,14 @@ def main() -> None:
     configure_logging(level=settings.log_level, fmt=settings.log_format)
 
     storage = storage_from_settings(settings)
+    sweeper = SessionSweeper()
     logger.info("Trabajador en marcha. Archivos en %s. Ctrl+C para parar.", storage.where(""))
     try:
         while True:
             with Session(get_engine()) as session:
                 if work_once(session, storage=storage, heartbeat_engine=get_engine(),
                              max_processing=settings.import_max_processing_per_company) is None:
+                    sweeper.run_if_due(session)
                     time.sleep(args.poll)
     except KeyboardInterrupt:
         logger.info("Trabajador detenido.")
