@@ -395,3 +395,13 @@ Los perfiles se reciben como el propio `ImportProfile` del importador: la API lo
 - Las páginas no se desplazan si llegan cargas nuevas.
 
 **Contrapartida:** no se puede saltar directamente a la página N. Para el historial y las incidencias basta con «siguiente»; las incidencias siguen dando el `total`.
+
+### T20 · 2026-12-17 · Límite de tamaño en un middleware y concurrencia por configuración
+
+**Decisión:**
+- Un middleware ASGI corta cualquier petición que supere 50 MB + 1 MB, por la cabecera o contando lo recibido.
+- Los hilos por proceso se configuran con `API_THREADS`; para escalar, más procesos (`--workers`) o más servidores detrás de un balanceador.
+
+**Motivo:**
+- El tamaño se comprobaba después de que FastAPI hubiera recibido y guardado todo el formulario.
+- En producción conviene, además, el límite del proxy inverso (por ejemplo, `client_max_body_size` en nginx); el middleware protege también cuando no lo hay.

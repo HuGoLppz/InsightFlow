@@ -7,16 +7,20 @@ Desde backend/, con el entorno activado:
 La documentación interactiva queda en http://127.0.0.1:8000/docs.
 """
 
+from contextlib import asynccontextmanager
+
+import anyio.to_thread
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
 from app.api import companies, health, imports, indicators, profiles
+from app.api.limits import BodySizeLimitMiddleware
 from app.api.observability import RequestLogMiddleware
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.services.access import AccessDenied
 from app.services.errors import Conflict, NotFound
-from app.services.imports.persistence import FileAlreadyImported, ImportRejected
+from app.services.imports.persistence import MAX_FILE_BYTES, FileAlreadyImported, ImportRejected
 from app.services.imports.queue import TooManyImports
 from app.services.pagination import InvalidCursor
 
@@ -32,6 +36,18 @@ SERVICE_ERRORS = {
     InvalidCursor: status.HTTP_422_UNPROCESSABLE_CONTENT,
 }
 
+# Ninguna petición puede superar el tamaño máximo de un archivo (D16) más este
+# margen para el resto del formulario (tarea E8).
+BODY_MARGIN_BYTES = 1024 * 1024
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Los endpoints son síncronos (T10): cada petición ocupa un hilo mientras dura.
+    # 40 por defecto; API_THREADS en .env (tarea E8).
+    anyio.to_thread.current_default_thread_limiter().total_tokens = get_settings().api_threads
+    yield
+
 
 def create_app() -> FastAPI:
     settings = get_settings()
@@ -40,6 +56,7 @@ def create_app() -> FastAPI:
         title="InsightFlow",
         version="0.1.0",
         description="Importación y análisis de ventas por empresa.",
+        lifespan=lifespan,
     )
     app.include_router(health.router)
     app.include_router(companies.router)
@@ -49,7 +66,8 @@ def create_app() -> FastAPI:
     for error, status_code in SERVICE_ERRORS.items():
         app.add_exception_handler(error, _responds_with(status_code))
     app.add_exception_handler(FileAlreadyImported, _file_already_imported)
-    app.add_middleware(RequestLogMiddleware)
+    app.add_middleware(BodySizeLimitMiddleware, max_bytes=MAX_FILE_BYTES + BODY_MARGIN_BYTES)
+    app.add_middleware(RequestLogMiddleware)        # El último añadido es el más externo.
     return app
 
 

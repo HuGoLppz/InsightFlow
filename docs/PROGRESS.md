@@ -32,7 +32,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 508, en unos 26 s |
+| Tests de la suite habitual (`pytest`) | 514, en unos 26 s |
 | Tests de aceptación (`pytest -m dataset`) | 14, en unos 4 min |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
@@ -53,7 +53,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 4 | Toda la carga se escribe en una sola transacción larga | Muchas importaciones grandes a la vez | Escribir por bloques mientras la carga aún no cuenta (solo cuentan las confirmadas) | E3 | Terminada |
 | 5 | Archivos originales en el disco local: API y trabajador en la misma máquina | Más de un servidor | Almacenamiento compatible con S3 (MinIO en local) | E10 | Pendiente |
 | 6 | Conexiones a la base de datos: 15 por proceso, PostgreSQL admite 100 | Más procesos de API y trabajadores | Pool configurable y compatibilidad con PgBouncer | E9 | Pendiente |
-| 7 | La API recibe la subida completa antes de validar su tamaño; unas 40 peticiones a la vez por proceso | Mucho tráfico o subidas abusivas | Cortar la subida al superar el límite y concurrencia configurable | E8 | Pendiente |
+| 7 | La API recibe la subida completa antes de validar su tamaño; unas 40 peticiones a la vez por proceso | Mucho tráfico o subidas abusivas | Cortar la subida al superar el límite y concurrencia configurable | E8 | Terminada |
 | 8 | Una carga de más de 15 minutos se da por caída y se reintenta mientras sigue en marcha | Archivos muy grandes o máquina lenta | Latido periódico del trabajador | E5 | Terminada |
 | 9 | Una empresa grande acapara los trabajadores | Clientes de tamaños muy distintos | Reparto por turnos y cuotas por empresa (D25) | E6 | Terminada |
 | 10 | El aislamiento entre empresas depende solo del código | Equipo y código más grandes | Seguridad a nivel de fila (RLS) de PostgreSQL | E11 | Pendiente |
@@ -70,6 +70,35 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 29 · 17/12/2026 · Etapa E, tarea E8: cortar las subidas demasiado grandes y concurrencia configurable
+
+**Commit:** este. La tarea E7 quedó en `609af56`.
+
+**Objetivo.** Que nadie pueda ocupar el servidor enviando un archivo enorme (punto 7). Antes, FastAPI recibía el formulario entero, a un archivo temporal, antes de que el endpoint comprobara el tamaño. También, que el número de peticiones a la vez por proceso se pueda ajustar.
+
+**Qué se hizo**
+- **`app/api/limits.py`:** un middleware ASGI limita cada petición al tamaño máximo de un archivo (50 MB, D16) más 1 MB de margen para el resto del formulario.
+  - Si `Content-Length` ya lo supera, responde 413 sin leer nada.
+  - Si no lo trae (envío por trozos), cuenta lo recibido y corta en cuanto se pasa.
+  - Un `Content-Length` que no es un número da 400.
+- **El endpoint de subida sigue comprobando el tamaño exacto del archivo,** con su mensaje de siempre.
+- **El corte es una `HTTPException`.** Así FastAPI no la convierte en «error al leer el formulario» (400) mientras lee el formulario.
+- **`API_THREADS` en `.env`:** cuántas peticiones atiende a la vez cada proceso de la API (los endpoints son síncronos, T10). Por defecto, 40, como antes. Para más, varios procesos con `uvicorn --workers N`.
+
+**Verificación**
+- 6 tests nuevos en `tests/api/test_body_limit.py`, que fallaron antes de implementar:
+  - un cuerpo dentro del límite pasa;
+  - uno que declara más se rechaza sin llegar al endpoint;
+  - un `Content-Length` inválido da 400;
+  - la aplicación usa el límite de archivo más el margen;
+  - el número de hilos se aplica al arrancar.
+- **El corte de un envío sin tamaño declarado se prueba llamando al middleware por ASGI.** El cliente de pruebas lee la petición entera antes de pasarla a la aplicación, así que no habría demostrado cuánto se lee. Con 10 KB enviados en trozos de 100 bytes y un límite de 1.000, la aplicación deja de pedir trozos al pasar el límite y responde 413.
+- **Con el servidor real** (uvicorn):
+  - una subida que anuncia 2 GB recibe 413 en 1 ms, tras 1 KB;
+  - una de 60 MB por trozos recibe 413. El cliente llegó a escribir los 60 MB porque por la red local va muy rápido, pero la aplicación deja de leer y de guardar al pasar el límite.
+  - Mi primer intento envió un formulario mal formado y recibió 400; lo repetí con uno válido.
+- Suite habitual: 514 tests.
 
 ### 28 · 17/12/2026 · Etapa E, tarea E7: paginación por cursor
 

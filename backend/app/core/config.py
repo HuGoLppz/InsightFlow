@@ -40,6 +40,10 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     log_format: Literal["json", "text"] = "text"
 
+    # Hilos para atender peticiones en cada proceso de la API (tarea E8). Más
+    # procesos: uvicorn --workers N.
+    api_threads: int = Field(40, ge=1)
+
     # D25: cuotas de importación por empresa (tarea E6).
     import_max_processing_per_company: int = Field(2, ge=1)
     import_max_unfinished_per_company: int = Field(10, ge=1)
