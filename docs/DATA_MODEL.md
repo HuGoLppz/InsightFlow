@@ -1,6 +1,6 @@
 # Modelo de datos
 
-**Versión:** 1.13 (migraciones `56d59407db06`, `66bb2b4083cc`, `18145a0c3b9f`, `ea558ac4ec6e`, `9b85c6e0aafc`, `c62714b8d6fa`, `3bfd708e7bd1`, `e2b898c81976`, `0af1b685c72e`, `615319379bb8` y `4de2bbca2c71`, tareas 2.2 a 2.7, 3.4, 3.6, E2, E4, E5, E7, E9 y E11). Desde `615319379bb8`, la propia base de datos trabaja en UTC (`ALTER DATABASE … SET TimeZone`), además de pedirlo cada conexión
+**Versión:** 1.14 (migraciones `56d59407db06`, `66bb2b4083cc`, `18145a0c3b9f`, `ea558ac4ec6e`, `9b85c6e0aafc`, `c62714b8d6fa`, `3bfd708e7bd1`, `e2b898c81976`, `0af1b685c72e`, `615319379bb8`, `4de2bbca2c71` y `174259237041`, tareas 2.2 a 2.7, 3.4, 3.6, E2, E4, E5, E7, E9, E11 y el login de la Etapa 6). Desde `615319379bb8`, la propia base de datos trabaja en UTC (`ALTER DATABASE … SET TimeZone`), además de pedirlo cada conexión
 **Fecha:** 17 de diciembre de 2026
 
 Describe las tablas de PostgreSQL y las reglas que garantiza la propia base de datos. El significado de cada campo de una línea de venta está en `docs/IMPORT_FORMAT.md` §1; aquí solo se indica cómo se guarda.
@@ -14,7 +14,7 @@ Describe las tablas de PostgreSQL y las reglas que garantiza la propia base de d
 ## 1. Tablas
 
 ```text
-companies ─┬─< company_memberships >── users
+companies ─┬─< company_memberships >── users ──< user_sessions
            ├─< import_profiles
            │        │ (opcional)
            └─< import_batches ─┬─< sales_lines ··> sales_buckets, sales_documents
@@ -42,8 +42,24 @@ Todas las tablas de negocio llevan `company_id`. Son las seis de `InsightFlow.md
 | `email` | `text` | No | Único. Se guarda en minúsculas y sin espacios; la base de datos rechaza otra forma |
 | `display_name` | `text` | No | |
 | `created_at` | `timestamptz` | No | |
+| `password_hash` | `text` | Sí | Hash Argon2id (T33), nunca la contraseña. Vacío: la cuenta no puede entrar hasta que se le dé una |
+| `failed_logins` | `integer` | No | Intentos fallidos seguidos; vuelve a 0 al entrar o al empezar la espera. Por defecto 0 |
+| `locked_until` | `timestamptz` | Sí | Tras 5 fallos seguidos, la cuenta no admite intentos hasta esta hora: 15 minutos (D33) |
 
-No hay contraseña: el prototipo no tiene login (D14). Se añadirá en la Etapa 6.
+Las cuentas se crean con `backend/scripts/users.py`; no hay registro (D33).
+
+### `user_sessions`: sesiones iniciadas (D33, T33)
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `uuid` | No | |
+| `user_id` | `uuid` | No | Borrar el usuario borra sus sesiones (`ON DELETE CASCADE`) |
+| `token_hash` | `text` | No | Único. SHA-256 en hexadecimal del token de la cookie: 64 caracteres (`CHECK`). El token no se guarda |
+| `created_at` | `timestamptz` | No | |
+| `last_seen_at` | `timestamptz` | No | Última actividad, escrita como mucho una vez por minuto. Sin uso durante 8 horas, la sesión caduca |
+| `expires_at` | `timestamptz` | No | Inicio más 7 días: la sesión caduca aunque se use |
+
+Ni `users` ni `user_sessions` pertenecen a una empresa: no llevan seguridad a nivel de fila. El login ocurre antes de entrar en ninguna empresa. Una sesión caducada se borra cuando alguien intenta usarla; las que nadie vuelve a usar se quedan en la tabla (pendiente: limpiarlas periódicamente).
 
 ### `company_memberships`: quién accede a qué empresa
 
@@ -192,6 +208,8 @@ Solo los que ya tienen una consulta que los justifica. Se añadirán más cuando
 | `import_batches (created_at)` solo en `queued` y `processing` (`ix_import_batches_queue`) | La cola: el trabajador busca la carga más antigua que espera trabajo. Parcial: no crece con el historial |
 | `import_batches (created_at)` solo en revertidas o descartadas sin `purged_at` (`ix_import_batches_purge`) | Lo que el trabajador tiene pendiente de borrar (tarea E4) |
 | `company_memberships (user_id)` | Empresas a las que tiene acceso un usuario |
+| `user_sessions (token_hash)` | Único: encontrar la sesión de una petición |
+| `user_sessions (user_id)` | Cerrar las sesiones de un usuario al cambiar o restablecer su contraseña |
 | `import_issues (import_batch_id, coalesce(source_row_number, 0), id)` (`ix_import_issues_page`) | Incidencias de una carga: primero las de toda la carga, después por fila, por páginas con cursor (tarea E7) |
 | `sales_buckets (company_id, bucket_start)` y `sales_documents (company_id, bucket_start)` | Indicadores de una empresa en un periodo (tarea E2) |
 
@@ -277,14 +295,14 @@ Las operaciones (`save_import`, `load_batch_issues` y `revert_batch`) no reciben
 | `manage_profiles` | `create_profile`, `update_profile` | `owner`, `admin` |
 | `manage_company` | `update_company` (nombre y zona horaria) | `owner`, `admin` |
 
-Así no se puede llamar al servicio con un `company_id` sin pasar por la comprobación (`InsightFlow.md` §5). La carga registra en `created_by` el usuario del acceso. Mientras no haya login (D14), el `user_id` será el del usuario de desarrollo; con login, saldrá de la sesión. Los tests de `tests/db/test_isolation.py` y `tests/db/test_access.py` comprueban el aislamiento y los permisos en el servicio, y `tests/api/test_isolation.py` en todos los endpoints de la API (tarea 3.7).
+Así no se puede llamar al servicio con un `company_id` sin pasar por la comprobación (`InsightFlow.md` §5). La carga registra en `created_by` el usuario del acceso. En la API, el `user_id` sale de la sesión iniciada (D33): sin sesión, la petición responde 401 antes de llegar al servicio. Los tests de `tests/db/test_isolation.py` y `tests/db/test_access.py` comprueban el aislamiento y los permisos en el servicio, y `tests/api/test_isolation.py` en todos los endpoints de la API (tarea 3.7).
 
 ---
 
 ## 5. Lo que no está, a propósito
 
 - **Tablas de documentos, clientes y productos:** `InsightFlow.md` §9 pide esperar a que un caso de uso lo justifique. Por ahora son columnas de texto en `sales_lines`. El análisis RFM de la Etapa 5 dirá si hace falta separarlas.
-- **Contraseñas y sesiones:** Etapa 6 (D14).
+- **Registro, invitaciones y recuperación de contraseña:** las cuentas las crea un script (D33).
 
 ---
 

@@ -2,30 +2,49 @@
 
 Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qué decisiones hay que tomar antes de seguir. Se reescribe al cerrar cada sesión; el historial detallado está en [`PROGRESS.md`](PROGRESS.md).
 
-**Actualizado:** 17 de diciembre de 2026, con el login hecho (Etapa 6).
+**Actualizado:** 17 de diciembre de 2026, al cerrar la sesión con el login hecho (Etapa 6, commit `11106dd`).
 
 ---
 
 ## 1. Dónde quedó todo
 
-- **Rama:** `master`. La Etapa 4 está en las entradas 36 a 38 de `PROGRESS.md`. **No hay nada subido** al repositorio remoto (sin push).
-- **Terminado:** las etapas 0 a 5 y la etapa E de escalabilidad. La aplicación se usa de principio a fin:
+- **Rama:** `master`. Último commit: `11106dd` («Etapa 6: login con usuario y contraseña»). **No hay nada subido** al repositorio remoto (sin push). Cada etapa está en el historial de `PROGRESS.md`: la 4 en las entradas 36 a 38, la 5 en las 39 a 43 y el login en la 44.
+- **Terminado:** las etapas 0 a 5 y la etapa E de escalabilidad, y el login de la Etapa 6. La aplicación se usa de principio a fin:
+  - entrar con email y contraseña, cambiar la contraseña y cerrar la sesión;
   - elegir o crear una empresa;
   - importar un archivo, revisarlo y confirmarlo;
   - ver el panel con sus indicadores, su evolución y de qué cargas salen los datos;
   - consultar el historial de cargas y revertir una;
   - ver el RFM y los 4 segmentos de clientes de un periodo, en «Clientes».
-- **Criterio de aceptación de la Etapa 4:** cumplido. Online Retail completo, importado y confirmado desde el navegador, da en el panel las cifras que validan los tests.
-- **Tests:**
-  - **Backend:** 748 en verde (`pytest`, unos 80 s).
-  - **Aceptación con Online Retail:** 15 en verde (`pytest -m dataset`, unos 6 min).
-  - **Frontend:** 107 en verde (`npm test`).
-- **Base de datos de trabajo:** migrada hasta `174259237041`, con el usuario de desarrollo y la «Empresa de demostración». **Para entrar** hay que poner `DEV_USER_PASSWORD` en `.env` (ver `.env.example`) y ejecutar `python scripts/seed_dev.py` desde `backend/`: el usuario de desarrollo aún no tiene contraseña. Desde el 17/12/2026 tiene Online Retail completo importado y confirmado, con el perfil «Online Retail (UCI)». Revertir esa carga (en «Cargas») quita los datos.
-- **En curso:** la Etapa 6. El login está hecho (entrada 44 de `PROGRESS.md`, D33). Sigue el apartado 3.
+- **Tests**, todos en verde con el commit `11106dd`:
+  - **Backend:** 748 (`pytest`, unos 80 s).
+  - **Aceptación con Online Retail:** 15 (`pytest -m dataset`, unos 5 min).
+  - **Frontend:** 107 (`npm test`), con lint y build sin avisos.
+- **Base de datos de trabajo:** migrada hasta `174259237041`. Tiene:
+  - el usuario de desarrollo (`dev@insightflow.local`);
+  - la «Empresa de demostración» (`01a280d6-a74c-7564-a445-086b369fa273`), con Online Retail completo importado y confirmado desde el 17/12/2026, con el perfil «Online Retail (UCI)». Revertir esa carga (en «Cargas») quita los datos;
+  - otra empresa, «Prueba», que no se creó en estas sesiones de trabajo. No se toca sin preguntar al usuario.
+- **Contraseña del usuario de desarrollo:** al cerrar la sesión del 17/12/2026 aún no la tenía. Si el login no lo acepta, ver «Antes de nada», en el apartado 2.
+- **En curso:** la Etapa 6. Lo siguiente se decide en el apartado 4.
+
+### Cómo retomar en una sesión nueva
+
+1. Lee esta hoja entera y [`AGENTS.md`](AGENTS.md); para el detalle de una tarea, su entrada en `PROGRESS.md` y sus decisiones en `DECISIONS.md`.
+2. Comprueba que el repositorio está como lo deja esta hoja: `git status` limpio y `git log -1` en `11106dd`, o en un commit posterior que tenga su entrada en `PROGRESS.md`.
+3. Arranca el entorno (apartado 2) y pasa `pytest` en `backend/` y `npm test` en `frontend/`. Si algo no está en verde, se arregla antes de seguir.
+4. Pregunta al usuario las decisiones del apartado 4 antes de empezar la tarea siguiente.
 
 ---
 
 ## 2. Arrancar el entorno
+
+Ningún proceso queda en marcha entre sesiones: la API, el trabajador y Vite se arrancan cada vez.
+
+**Antes de nada, una sola vez:** el usuario de desarrollo necesita contraseña para entrar.
+1. Pon `DEV_USER_PASSWORD=` con una contraseña en `.env`, que está fuera de Git; ver `.env.example`.
+2. Con el entorno activado, ejecuta `python scripts/seed_dev.py` desde `backend/`.
+
+Si ya la tiene, el script no la cambia.
 
 Desde la raíz del proyecto, en PowerShell y con Docker Desktop abierto:
 
@@ -33,8 +52,8 @@ Desde la raíz del proyecto, en PowerShell y con Docker Desktop abierto:
 docker compose up -d --wait               # PostgreSQL (5432) y S3 (8333)
 cd backend
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements-dev.txt       # solo si hay dependencias nuevas (la última: argon2-cffi)
-alembic upgrade head                      # solo si hay migraciones nuevas
+pip install -r requirements-dev.txt       # solo si hay dependencias nuevas (la última: argon2-cffi, ya instalada)
+alembic upgrade head                      # solo si hay migraciones nuevas (la última: 174259237041, ya aplicada)
 pytest                                    # comprobar que todo sigue en verde
 ```
 
@@ -44,7 +63,7 @@ Para usar la aplicación hacen falta tres terminales:
 |---|---|---|---|
 | 1 | `backend/`, con el entorno activado | `uvicorn app.main:app --reload` | API en http://127.0.0.1:8000; documentación en `/docs`, estado en `/health` |
 | 2 | `backend/`, con el entorno activado | `python -m app.worker` | Procesa las importaciones en cola, y borra en segundo plano lo revertido o descartado |
-| 3 | `frontend/` | `npm run dev` (la primera vez, antes `npm install`) | La aplicación en **http://localhost:5173** |
+| 3 | `frontend/` | `npm run dev` (la primera vez, antes `npm install`) | La aplicación en **http://localhost:5173**: entra con `dev@insightflow.local` y la contraseña de `DEV_USER_PASSWORD` |
 
 **Si algo falla al arrancar:**
 - **`docker compose` avisa de que falta `S3_SECRET_KEY`:** tu `.env` necesita las variables `S3_*` (ver `.env.example`). Ya se añadieron a tu `.env` el 17/12/2026.
@@ -103,8 +122,12 @@ El login está decidido (D33). Para seguir con la Etapa 6 hay que decidir antes,
 
 | # | Decisión | Comentario |
 |---|---|---|
-| 1 | Qué sigue | La recomendación es seguir con las pruebas de integración de punta a punta (entrar, importar, confirmar, ver el panel y «Clientes», y que un usuario no vea la empresa de otro), y después revisar la experiencia, documentar la arquitectura y preparar la demo. |
-| 2 | Herramienta de pruebas de punta a punta | Por ejemplo Playwright, que maneja un navegador real contra la API y la base de datos de tests. Es una dependencia nueva del frontend. |
+| 1 | Qué sigue | Recomendado: las pruebas de integración de punta a punta (tarea 2 de la Etapa 6). Después, revisar la experiencia, documentar la arquitectura y preparar la demo. |
+| 2 | Herramienta de pruebas de punta a punta | Recomendado: Playwright, que maneja un navegador real. Es una dependencia nueva del frontend; se justifica en `PROGRESS.md`. |
+| 3 | Contra qué corren | Recomendado: la API y el trabajador contra la base de datos de tests (`insightflow_test`), nunca contra la de trabajo. Hay que decidir cómo se arrancan: a mano o desde la propia prueba. |
+| 4 | Qué recorridos cubren | Propuesta: entrar con contraseña; importar el ejemplo del TPV, revisarlo y confirmarlo; ver el panel y «Clientes» con sus cifras; revertir la carga; y comprobar que un usuario de otra empresa no ve nada de ella. Online Retail completo tarda minutos: mejor con los ejemplos pequeños de `sample-data/examples/`. |
+
+Pendientes que se pueden hacer en cualquier momento, sin decisión previa: limpiar las sesiones caducadas desde el trabajador y borrar la rama ya integrada `importador-multiorigen` (apartado 3, «Pendientes conocidos»).
 
 ---
 
