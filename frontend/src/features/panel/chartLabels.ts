@@ -1,0 +1,24 @@
+/** Etiquetas de los periodos de los gráficos de evolución: «dic 2010», «Semana del 06/12/2010». */
+
+import { formatDate } from '../../format'
+import type { Granularity } from './period'
+
+// Las fechas de los periodos son días sin hora: se formatean en UTC para no
+// depender de la zona horaria del navegador.
+const monthShort = new Intl.DateTimeFormat('es-ES', { month: 'short', year: 'numeric', timeZone: 'UTC' })
+const monthLong = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+
+function utc(isoDate: string): Date {
+  return new Date(`${isoDate}T00:00:00Z`)
+}
+
+export function shortLabel(start: string, granularity: Granularity): string {
+  if (granularity === 'month') return monthShort.format(utc(start)).replace('.', '')
+  return formatDate(start).slice(0, 5)                 // dd/mm
+}
+
+export function longLabel(start: string, granularity: Granularity): string {
+  if (granularity === 'month') return monthLong.format(utc(start))
+  if (granularity === 'week') return `Semana del ${formatDate(start)}`
+  return formatDate(start)
+}

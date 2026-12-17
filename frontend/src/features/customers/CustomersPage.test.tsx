@@ -75,9 +75,39 @@ const customer = (ref: string, segment: number | null) => ({
   r_score: 5, f_score: 5, m_score: 5, segment,
 })
 
+const tenureGroup = (customers: number, share: string, net: string, netShare: string | null) =>
+  ({ customers, share_pct: share, net_sales: net, net_sales_share_pct: netShare })
+
+function newReturningBlock(overrides: Record<string, unknown> = {}) {
+  return {
+    currency: 'GBP', history_from: '2010-12-01', history_days: 9, short_history: true,
+    new: tenureGroup(3763, '88.3', '5199351.78', '65.1'), returning: tenureGroup(499, '11.7', '2781909.27', '34.9'),
+    ...overrides,
+  }
+}
+
+function newReturningFor(call: Call, blocks = [newReturningBlock()]) {
+  return json(200, {
+    timezone: 'Europe/Madrid',
+    date_from: call.url.searchParams.get('date_from'), date_to: call.url.searchParams.get('date_to'),
+    by_currency: blocks,
+    definitions: { new: 'Nuevo: su primera venta en esta moneda es del periodo (D37).' },
+  })
+}
+
+function newReturningEvolution(call: Call) {
+  const p = call.url.searchParams
+  return json(200, {
+    currency: p.get('currency'), granularity: p.get('granularity'),
+    points: [{ period_start: '2011-11-01', new_customers: 324, returning_customers: 1337 }],
+  })
+}
+
 function routes(extra: Record<string, (call: Call) => Response> = {}) {
   return {
     'GET /companies/c1/indicators/coverage': () => json(200, coverage),
+    'GET /companies/c1/new-customers': (call: Call) => newReturningFor(call),
+    'GET /companies/c1/new-customers/evolution': newReturningEvolution,
     'GET /companies/c1/rfm': (call: Call) => rfmFor(call),
     'GET /companies/c1/segments': (call: Call) => segmentsFor(call),
     'GET /companies/c1/segments/customers': () => json(200, {
@@ -268,5 +298,68 @@ describe('pantalla de clientes', () => {
 
     expect(await screen.findByRole('heading', { name: 'Aún no hay ventas confirmadas' })).toBeInTheDocument()
     expect(callsTo(fetch, 'GET /companies/c1/rfm')).toHaveLength(0)
+  })
+
+  describe('clientes nuevos y recurrentes (D37)', () => {
+    const section = () => screen.findByRole('region', { name: 'Clientes nuevos y recurrentes' })
+
+    it('separa los nuevos de los recurrentes, con sus ventas netas', async () => {
+      const fetch = fakeFetch(routes())
+      renderWithApi(<CustomersPage company={company} />, fetch)
+
+      const nuevos = within(await section()).getByRole('group', { name: 'Nuevos' })
+      expect(plain(nuevos.textContent)).toContain('3.763')
+      expect(plain(nuevos.textContent)).toContain('88,3 %')
+      expect(plain(nuevos.textContent)).toContain('5.199.351,78 GBP')
+      expect(plain(nuevos.textContent)).toContain('65,1 %')
+      const recurrentes = within(await section()).getByRole('group', { name: 'Recurrentes' })
+      expect(plain(recurrentes.textContent)).toContain('499')
+      expect(plain(recurrentes.textContent)).toContain('2.781.909,27 GBP')
+      const asked = callsTo(fetch, 'GET /companies/c1/new-customers')[0].url.searchParams
+      expect([asked.get('date_from'), asked.get('date_to')]).toEqual(['2010-12-10', '2011-12-09'])
+    })
+
+    it('dice desde cuándo hay datos y avisa si hay poca historia', async () => {
+      renderWithApi(<CustomersPage company={company} />, fakeFetch(routes()))
+
+      const text = plain((await section()).textContent)
+      expect(text).toContain('Hay ventas confirmadas en GBP desde el 01/12/2010')
+      expect(text).toContain('Antes del periodo solo hay 9 días de historia')
+    })
+
+    it('sin aviso si hay historia suficiente', async () => {
+      renderWithApi(<CustomersPage company={company} />, fakeFetch(routes({
+        'GET /companies/c1/new-customers': (call) => newReturningFor(call, [newReturningBlock({
+          history_days: 182, short_history: false })]),
+      })))
+
+      const text = plain((await section()).textContent)
+      expect(text).toContain('desde el 01/12/2010')
+      expect(text).not.toContain('Antes del periodo solo hay')
+    })
+
+    it('enseña la evolución por meses y cambia de agrupación', async () => {
+      const fetch = fakeFetch(routes())
+      renderWithApi(<CustomersPage company={company} />, fetch)
+
+      const table = await within(await section()).findByRole('table', { name: /Clientes nuevos y recurrentes por periodo/ })
+      expect(plain(table.textContent)).toContain('324')
+      expect(plain(table.textContent)).toContain('1.337')
+      const first = callsTo(fetch, 'GET /companies/c1/new-customers/evolution')[0].url.searchParams
+      expect([first.get('currency'), first.get('granularity')]).toEqual(['GBP', 'month'])
+
+      await userEvent.click(within(await section()).getByRole('button', { name: 'Semana' }))
+
+      await waitFor(() => expect(callsTo(fetch, 'GET /companies/c1/new-customers/evolution')
+        .at(-1)!.url.searchParams.get('granularity')).toBe('week'))
+    })
+
+    it('se ve aunque el RFM no esté disponible', async () => {
+      renderWithApi(<CustomersPage company={company} />, fakeFetch(routes({
+        'GET /companies/c1/rfm': (call) => rfmFor(call, [rfmBlock({ available: false, reason: 'poca cobertura' })]),
+      })))
+
+      expect(await section()).toBeInTheDocument()
+    })
   })
 })

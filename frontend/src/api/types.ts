@@ -48,6 +48,10 @@ export type ProductSales = Schemas['ProductSalesOut']
 export type ProductPage = Schemas['ProductPage']
 export type ProductEvolution = Schemas['ProductEvolutionOut']
 export type ProductOrder = Schemas['ProductOrder']
+export type NewReturning = Schemas['NewReturningOut']
+export type CurrencyNewReturning = Schemas['CurrencyNewReturningOut']
+export type CustomerGroup = Schemas['CustomerGroupOut']
+export type NewReturningEvolution = Schemas['NewReturningEvolutionOut']
 
 /**
  * El resumen de una carga (`Batch.summary`).

@@ -30,7 +30,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 5. RFM y Machine Learning | Terminada: cálculo RFM, cobertura de los identificadores, K-Means con 4 grupos descritos y la pantalla «Clientes» (entradas 39 a 43) |
 | 6. Endurecimiento y demostración | En curso: login (entrada 44), pruebas de punta a punta (45), linter (46), revisión de la experiencia (47), documento de arquitectura (48), limpieza de sesiones (49) y demostración con capturas (50). Falta publicar la demo |
 | Productos y países (añadido) | Terminado: API (entradas 51 y 52), pantallas «Países» y «Productos» (53 y 54), pruebas, capturas y documentos (55); D34 a D36 |
-| Clientes nuevos y recurrentes (añadido) | En curso: la API (entrada 56), D37 |
+| Clientes nuevos y recurrentes (añadido) | En curso: la API (entrada 56) y la sección en «Clientes» (57), D37 |
 
 **Indicadores**
 
@@ -38,7 +38,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 |---|---|
 | Tests de la suite habitual (`pytest`) | 852, en unos 2 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 127, en unos 10 s |
+| Tests del frontend (`npm test`, desde `frontend/`) | 132, en unos 10 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 12, en unos 35 s, con Chrome |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
@@ -80,6 +80,25 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 57 · 17/12/2026 · Clientes nuevos y recurrentes, tarea 2: la sección en «Clientes»
+
+**Commit:** este.
+
+**Qué se hizo**
+- **Sección «Clientes nuevos y recurrentes»** en cada moneda de «Clientes», debajo de la cobertura y encima de los segmentos, con el mismo periodo:
+  - una frase con qué es nuevo y qué es recurrente, y desde qué día hay ventas confirmadas en la moneda;
+  - con menos de 90 días de historia antes del periodo, el aviso de D37;
+  - dos cifras, «Nuevos» y «Recurrentes»: clientes y su %, ventas netas y su peso;
+  - la evolución en columnas apiladas, con leyenda en texto y su tabla; se agrupa por día, semana o mes, como en el panel.
+- **Sin depender del RFM:** la sección se ve aunque el RFM no esté disponible por la cobertura, como dice D37.
+- **Colores:** nuevos con el acento y recurrentes con `--ink-3`, tokens los dos. El color no va solo: hay leyenda y tabla.
+- **Etiquetas de los periodos:** pasan a `panel/chartLabels.ts` para que las usen los dos gráficos. El linter avisaba de que `EvolutionChart.tsx` exportaba funciones además del componente.
+
+**Verificación**
+- **Tests:** 5 nuevos en `CustomersPage.test.tsx`, 132 en total, con build y lint sin avisos.
+- **Mutaciones:** esconder el aviso y mostrar la sección solo con RFM hacen fallar un test cada una.
+- **En el navegador:** pendiente de la tarea 3, con Online Retail.
 
 ### 56 · 17/12/2026 · Clientes nuevos y recurrentes, tarea 1: la API
 

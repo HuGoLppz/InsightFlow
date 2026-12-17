@@ -13,7 +13,8 @@ import {
 } from 'recharts'
 import type { EvolutionSeries } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
-import { formatAmount, formatDate } from '../../format'
+import { formatAmount } from '../../format'
+import { longLabel, shortLabel } from './chartLabels'
 import { isPartial, type Granularity, type Period } from './period'
 
 const GRANULARITIES: { id: Granularity, label: string }[] = [
@@ -142,26 +143,7 @@ function ChartTooltip({ active, datum, granularity, currency }: {
   )
 }
 
-// Las fechas de los periodos son días sin hora: se formatean en UTC para no
-// depender de la zona horaria del navegador.
-const monthShort = new Intl.DateTimeFormat('es-ES', { month: 'short', year: 'numeric', timeZone: 'UTC' })
-const monthLong = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 const compact = new Intl.NumberFormat('es-ES', { notation: 'compact', maximumFractionDigits: 1 })
-
-function utc(isoDate: string): Date {
-  return new Date(`${isoDate}T00:00:00Z`)
-}
-
-function shortLabel(start: string, granularity: Granularity): string {
-  if (granularity === 'month') return monthShort.format(utc(start)).replace('.', '')
-  return formatDate(start).slice(0, 5)                 // dd/mm
-}
-
-function longLabel(start: string, granularity: Granularity): string {
-  if (granularity === 'month') return monthLong.format(utc(start))
-  if (granularity === 'week') return `Semana del ${formatDate(start)}`
-  return formatDate(start)
-}
 
 function compactAmount(value: number): string {
   return compact.format(value)

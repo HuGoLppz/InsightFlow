@@ -171,3 +171,54 @@
   font-weight: 600;
   color: var(--ink);
 }
+
+/* Clientes nuevos y recurrentes (D37): dos cifras y un gráfico apilado. */
+.tenure-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+@media (max-width: 560px) {
+  .tenure-grid { grid-template-columns: 1fr; }
+}
+
+.tenure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+}
+
+.tenure p {
+  margin: 0;
+}
+
+.chart .bar-new {
+  fill: var(--accent);
+}
+
+.chart .bar-returning {
+  fill: var(--ink-3);
+}
+
+.swatch-new {
+  background: var(--accent);
+}
+
+.swatch-returning {
+  background: var(--ink-3);
+}
+
+.chart-legend {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.chart-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}

@@ -9,7 +9,8 @@
 import type {
   Batch, BatchPage, Company, CompanyCreate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
   Profile, ProfileDefinition, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments,
-  Countries, CountryEvolution, ProductEvolution, ProductOrder, ProductPage, ProductSummary,
+  Countries, CountryEvolution, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder,
+  ProductPage, ProductSummary,
 } from './types'
 
 export class ApiError extends Error {
@@ -127,6 +128,14 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
                            page: { segment?: number, cursor?: string, limit?: number } = {}) =>
       request<SegmentedCustomerPage>('GET', `${company(companyId)}/segments/customers`, undefined,
                                      { date_from: period.from, date_to: period.to, currency, ...page }),
+    // Clientes nuevos y recurrentes (D37).
+    getNewReturning: (companyId: string, period: { from: string, to: string }) =>
+      request<NewReturning>('GET', `${company(companyId)}/new-customers`, undefined,
+                            { date_from: period.from, date_to: period.to }),
+    getNewReturningEvolution: (companyId: string, period: { from: string, to: string }, currency: string,
+                               granularity: string) =>
+      request<NewReturningEvolution>('GET', `${company(companyId)}/new-customers/evolution`, undefined,
+                                     { date_from: period.from, date_to: period.to, currency, granularity }),
 
     // Análisis geográfico y de productos (D34, D35 y D36). `country` es la `key` de un país.
     listCountries: (companyId: string, period: { from: string, to: string }) =>

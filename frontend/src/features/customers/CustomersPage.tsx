@@ -8,21 +8,31 @@
  */
 
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useApi } from '../../api/context'
-import type { Company, CurrencyRfm, ScoreGroup, SegmentGroup, SegmentOverall, Segments } from '../../api/types'
+import type {
+  Company, CurrencyNewReturning, CurrencyRfm, CustomerGroup, ScoreGroup, SegmentGroup, SegmentOverall, Segments,
+} from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import {
   formatAmount, formatDate, formatInteger, formatPercent, formatQuantity, formatScore,
 } from '../../format'
 import { NoSales } from '../panel/PanelPage'
-import type { Period } from '../panel/period'
+import { autoGranularity, type Granularity, type Period } from '../panel/period'
 import { PeriodBar } from '../panel/PeriodBar'
 import { usePeriod } from '../panel/usePeriod'
 import '../panel/Panel.css'
 import './Customers.css'
 
 const PAGE_SIZE = 50
+
+const NewReturningChart = lazy(() => import('./NewReturningChart').then((m) => ({ default: m.NewReturningChart })))
+
+const GRANULARITIES: { id: Granularity, label: string }[] = [
+  { id: 'day', label: 'Día' },
+  { id: 'week', label: 'Semana' },
+  { id: 'month', label: 'Mes' },
+]
 
 export function CustomersPage({ company }: { company: Company }) {
   const api = useApi()
@@ -58,12 +68,19 @@ function CustomersBody({ company, first, last }: { company: Company, first: stri
     queryFn: () => api.getRfm(company.id, period),
     placeholderData: keepPreviousData,
   })
+  // D37: nuevos y recurrentes, con el mismo periodo.
+  const newReturning = useQuery({
+    queryKey: ['new-customers', company.id, period.from, period.to],
+    queryFn: () => api.getNewReturning(company.id, period),
+    placeholderData: keepPreviousData,
+  })
   const blocks = rfm.data?.by_currency ?? []
 
   return (
     <div className="stack panel">
       <PeriodBar state={periodState} />
       <ErrorMessage error={rfm.error} />
+      <ErrorMessage error={newReturning.error} />
       {rfm.data && (
         <div className="stack customers" aria-busy={rfm.isFetching}>
           <p className="period-summary">
@@ -78,7 +95,8 @@ function CustomersBody({ company, first, last }: { company: Company, first: stri
             </div>
           )}
           {blocks.map((block) => (
-            <CurrencyBlock key={block.currency} company={company} period={period} block={block} />
+            <CurrencyBlock key={block.currency} company={company} period={period} block={block}
+                           tenure={newReturning.data?.by_currency.find((b) => b.currency === block.currency)} />
           ))}
         </div>
       )}
@@ -86,7 +104,9 @@ function CustomersBody({ company, first, last }: { company: Company, first: stri
   )
 }
 
-function CurrencyBlock({ company, period, block }: { company: Company, period: Period, block: CurrencyRfm }) {
+function CurrencyBlock({ company, period, block, tenure }: {
+  company: Company, period: Period, block: CurrencyRfm, tenure: CurrencyNewReturning | undefined,
+}) {
   const api = useApi()
   const headingId = `customers-${block.currency}`
   const segments = useQuery({
@@ -100,6 +120,7 @@ function CurrencyBlock({ company, period, block }: { company: Company, period: P
     <section aria-labelledby={headingId} className="currency-block">
       <h2 id={headingId}>Clientes en {block.currency}</h2>
       <Coverage block={block} />
+      {tenure && <NewReturningSection company={company} period={period} data={tenure} />}
       {block.available && (
         <>
           <ErrorMessage error={segments.error} />
@@ -111,6 +132,78 @@ function CurrencyBlock({ company, period, block }: { company: Company, period: P
         </>
       )}
     </section>
+  )
+}
+
+/** D37: clientes nuevos frente a recurrentes en el periodo, y su evolución. */
+function NewReturningSection({ company, period, data }: {
+  company: Company, period: Period, data: CurrencyNewReturning,
+}) {
+  const api = useApi()
+  const id = `new-returning-${data.currency}`
+  const [chosen, setChosen] = useState<Granularity | null>(null)
+  const granularity = chosen ?? autoGranularity(period)
+  const evolution = useQuery({
+    queryKey: ['new-customers-evolution', company.id, data.currency, period.from, period.to, granularity],
+    queryFn: () => api.getNewReturningEvolution(company.id, period, data.currency, granularity),
+    placeholderData: keepPreviousData,
+  })
+
+  return (
+    <section aria-labelledby={id} className="card stack-sm">
+      <div className="chart-head">
+        <div className="section-head">
+          <h3 id={id}>Clientes nuevos y recurrentes</h3>
+          <p className="muted small">
+            Nuevo: su primera compra en {data.currency} es de este periodo. Recurrente: ya había
+            comprado antes. Hay ventas confirmadas en {data.currency} desde el {formatDate(data.history_from)}.
+          </p>
+        </div>
+        <div className="segmented" role="group" aria-label="Agrupar por">
+          {GRANULARITIES.map(({ id: g, label }) => (
+            <button key={g} type="button" className="segmented-item" aria-pressed={granularity === g}
+                    onClick={() => setChosen(g)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {data.short_history && (
+        <div className="notice notice-warn">
+          Antes del periodo solo hay {formatInteger(data.history_days)}{' '}
+          {data.history_days === 1 ? 'día' : 'días'} de historia: muchos clientes recurrentes
+          pueden contar como nuevos, porque no se ven sus compras anteriores.
+        </div>
+      )}
+      <div className="tenure-grid">
+        <TenureGroup name="Nuevos" group={data.new} currency={data.currency} />
+        <TenureGroup name="Recurrentes" group={data.returning} currency={data.currency} />
+      </div>
+      <ErrorMessage error={evolution.error} />
+      {evolution.data && (
+        <Suspense fallback={<div className="chart-placeholder muted">Cargando el gráfico…</div>}>
+          <NewReturningChart evolution={evolution.data} period={period} granularity={granularity} />
+        </Suspense>
+      )}
+    </section>
+  )
+}
+
+function TenureGroup({ name, group, currency }: { name: string, group: CustomerGroup, currency: string }) {
+  return (
+    <div role="group" aria-label={name} className="tenure">
+      <span className="segment-name">{name}</span>
+      <p className="segment-size">
+        <strong className="num">{formatInteger(group.customers)}</strong>
+        <span className="muted"> clientes{group.share_pct !== null && ` · ${formatPercent(group.share_pct)}`}</span>
+      </p>
+      <p className="small">
+        {formatAmount(group.net_sales, currency)} de ventas netas
+        {group.net_sales_share_pct !== null && (
+          <span className="muted"> · {formatPercent(group.net_sales_share_pct)} del total</span>
+        )}
+      </p>
+    </div>
   )
 }
 
