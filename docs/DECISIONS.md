@@ -294,6 +294,18 @@ Además, cada indicador devuelve su definición (§7.1) y, si no está disponibl
 
 **Motivo:** el usuario lo eligió el 17/12/2026. Las tres medidas están muy sesgadas: en Online Retail el valor va de céntimos a 278.571 GBP y la mayoría de los clientes tiene 1 o 2 pedidos. Sin logaritmo, unos pocos clientes extremos decidirían los grupos. `InsightFlow.md` §7.5 pide preparar las variables, tratar las escalas, elegir el número de grupos de forma razonada y evaluar los resultados.
 
+### D31 · 2026-12-17 · Aprobada: 4 grupos de K-Means
+
+**Decisión:** la segmentación usa 4 grupos, con la preparación de D30.
+
+**Motivo:** el usuario aceptó la recomendación a la vista de `docs/SEGMENTATION.md` (Online Retail, 12 meses):
+- **Estabilidad:** 0,998 con 4 grupos, casi la misma que con 3 (0,995). Con 5 y con 8 grupos el resultado cambia según la semilla.
+- **Silueta:** 0,334 con 4 grupos y 0,340 con 3. La de 2 grupos es mejor, 0,431, pero 2 grupos solo separan a los clientes de una compra del resto.
+- **Codo:** el de la inercia está entre 3 y 4 grupos.
+- **Lo que separan 4 grupos y no 3:** los clientes que compraron hace mucho una sola vez, de los que han comprado hace poco y pocas veces.
+
+Las siluetas son moderadas: los grupos parten un continuo de clientes y no son grupos naturales bien separados. Hay que decirlo así al mostrarlos.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

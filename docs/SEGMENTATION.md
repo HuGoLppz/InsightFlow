@@ -1,10 +1,10 @@
 # Segmentación de clientes con K-Means: experimento
 
-Informe generado por `backend/scripts/segment_experiment.py` (tarea 5.3, decisión D30). No editar a mano: se reescribe al ejecutar el script.
+Informe generado por `backend/scripts/segment_experiment.py` (tareas 5.3 y 5.4, decisiones D30 y D31). No editar a mano: se reescribe al ejecutar el script.
 
 - **Empresa:** Empresa de demostración.
 - **Periodo:** del 10/12/2010 al 09/12/2011, en la zona horaria Europe/Madrid.
-- **Generado:** 17/12/2026 14:59 UTC, en 6,3 s.
+- **Generado:** 17/12/2026 15:40 UTC, en 8,0 s.
 - **Clientes:** los que entran en el RFM (D28 y D29): identificados, con alguna venta en el periodo y ventas netas positivas.
 - **Variables (D30):** log(1 + recencia en días), log(pedidos) y log(ventas netas), cada una con media 0 y desviación típica 1.
 - **K-Means:** scikit-learn, 10 puntos de partida por semilla. Los grupos salen de la semilla 0; la estabilidad compara esa semilla con las semillas 1, 2, 3, 4 (índice de Rand ajustado: 1 = mismos grupos).
@@ -23,6 +23,32 @@ Informe generado por `backend/scripts/segment_experiment.py` (tarea 5.3, decisi�
 | log(1 + recencia) | 3,763 | 1,368 | 0,000 | 5,900 |
 | log(pedidos) | 0,926 | 0,892 | 0,000 | 5,247 |
 | log(ventas netas) | 6,546 | 1,247 | 1,065 | 12,537 |
+
+### Segmentos elegidos: 4 grupos (D31)
+
+Silueta media 0,334 y estabilidad 0,998. Cada cifra es la mediana del grupo; entre paréntesis, la de todos los clientes.
+
+| Grupo | Clientes | Parte de las ventas netas | Última compra | Pedidos | Ventas netas por cliente (GBP) | Silueta |
+|---:|---:|---:|---|---|---|---:|
+| 1 | 1.531 (36,1 %) | 6,6 % | hace 172 días (49) | 1 (2) | 286,79 (651,47) | 0,404 |
+| 2 | 743 (17,5 %) | 4,0 % | hace 18 días (49) | 2 (2) | 375,42 (651,47) | 0,246 |
+| 3 | 1.248 (29,4 %) | 24,9 % | hace 50 días (49) | 4 (2) | 1.241,27 (651,47) | 0,319 |
+| 4 | 723 (17,0 %) | 64,5 % | hace 7 días (49) | 9 (2) | 3.348,48 (651,47) | 0,301 |
+
+Rango de cada medida en cada grupo (mínimo – máximo):
+
+- **Grupo 1:** última compra hace 30 – 364 días; 1 – 6 pedidos; 3,75 – 2.917,32 GBP.
+- **Grupo 2:** última compra hace 0 – 56 días; 1 – 7 pedidos; 2,90 – 3.861,00 GBP.
+- **Grupo 3:** última compra hace 7 – 315 días; 1 – 16 pedidos; 230,70 – 39.619,50 GBP.
+- **Grupo 4:** última compra hace 0 – 89 días; 3 – 190 pedidos; 707,07 – 278.571,62 GBP.
+
+#### Limitaciones
+
+- **Estructura:** la silueta media es 0,334. Entre 0,25 y 0,50 la estructura es débil: los clientes forman un continuo, y los grupos lo parten de forma razonable, pero no son grupos naturales bien separados. El grupo más difuso es el 2 (silueta 0,246): sus clientes están más cerca de los grupos vecinos que los de los demás.
+- **Clientes que no entran:** solo los identificados con alguna venta y ventas netas positivas. El 85,0 % de las ventas netas tiene cliente identificado (D29); 24 clientes sin ninguna venta y 17 con ventas netas 0 o negativas quedan fuera (D28).
+- **Periodo:** los grupos describen este periodo. Con otro periodo, la recencia, los pedidos y el valor cambian, y los grupos también.
+- **Moneda:** cada moneda se segmenta por separado (D24).
+- **Lo que no dicen:** los grupos agrupan por recencia, pedidos y valor; no explican por qué compra cada cliente ni predicen qué hará.
 
 ### Evaluación de 2 a 8 grupos
 

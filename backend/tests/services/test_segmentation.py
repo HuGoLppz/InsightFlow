@@ -10,10 +10,11 @@ from decimal import Decimal
 import numpy as np
 import pytest
 from sklearn.cluster import KMeans
-from sklearn.metrics import adjusted_rand_score
+from sklearn.metrics import adjusted_rand_score, silhouette_samples, silhouette_score
 
 from app.services.rfm import CustomerRfm
-from app.services.segmentation import SEEDS, evaluate, prepare, segment
+from app.services.segmentation import (GROUPS, SEEDS, describe, evaluate, prepare,
+                                      segment)
 
 
 def customer(ref, recency, frequency, monetary) -> CustomerRfm:
@@ -143,3 +144,79 @@ def test_a_group_count_must_be_below_the_number_of_customers():
     with pytest.raises(ValueError, match="grupos"):
         segment([customer("A", 1, 1, "10"), customer("B", 2, 2, "20"),
                  customer("C", 3, 3, "30")], k=3)
+
+
+# --- Descripción y evaluación de los segmentos (tarea 5.4, D31) ----------------------
+
+def test_the_chosen_segmentation_has_four_groups_by_default():
+    assert GROUPS == 4
+    assert describe(blobs(per_group=10)).k == 4
+
+
+def test_each_group_gives_its_net_sales_and_their_share():
+    customers = [customer("A", 1, 1, "10"), customer("B", 3, 2, "30"),
+                 customer("C", 400, 1, "5000"), customer("D", 500, 1, "7000")]
+
+    first, second = describe(customers, k=2).groups
+
+    assert (first.net_sales, first.net_sales_share) == (Decimal("40"), Decimal("0.3"))
+    assert (second.net_sales, second.net_sales_share) == (Decimal("12000"), Decimal("99.7"))
+
+
+def test_each_group_gives_the_mean_silhouette_of_its_customers():
+    customers = blobs()
+
+    result = describe(customers, k=3)
+
+    labels = [result.assignments[c.customer_ref] for c in customers]
+    samples = silhouette_samples(prepare(customers), labels)
+    for group in result.groups:
+        expected = np.mean([s for s, label in zip(samples, labels) if label == group.number])
+        assert group.silhouette == pytest.approx(expected, abs=1e-6)
+
+
+def test_every_customer_is_assigned_to_one_group():
+    customers = blobs(per_group=10)
+
+    result = describe(customers, k=3)
+
+    assert set(result.assignments) == {c.customer_ref for c in customers}
+    sizes = {g.number: g.customers for g in result.groups}
+    assert {n: list(result.assignments.values()).count(n) for n in sizes} == sizes
+    # Cada grupo claro de los datos cae entero en un solo segmento.
+    for blob in ("0", "1", "2"):
+        assert len({result.assignments[f"{blob}-{i}"] for i in range(10)}) == 1
+
+
+def test_the_description_gives_the_figures_of_all_customers_to_compare():
+    customers = [customer("A", 1, 1, "10"), customer("B", 3, 2, "30"),
+                 customer("C", 400, 1, "5000"), customer("D", 500, 1, "7000")]
+
+    result = describe(customers, k=2)
+
+    assert (result.customers, result.overall.recency.median, result.overall.frequency.median,
+            result.overall.monetary.median) == (4, Decimal("201.5"), Decimal("1.0"),
+                                                Decimal("2515.00"))
+
+
+def test_the_overall_figures_match_the_evaluation_of_that_group_count():
+    customers = blobs()
+
+    result = describe(customers, k=4)
+
+    (four,) = [r for r in evaluate(prepare(customers)) if r.k == 4]
+    assert (result.silhouette, result.stability) == (four.silhouette, four.stability)
+
+
+def test_with_many_customers_the_group_silhouette_uses_a_fixed_sample(monkeypatch):
+    monkeypatch.setattr("app.services.segmentation.SILHOUETTE_SAMPLE", 40)
+    customers = blobs()       # 90 clientes.
+
+    first, second = describe(customers, k=3), describe(customers, k=3)
+
+    assert first == second
+    assert all(-1 <= g.silhouette <= 1 for g in first.groups)
+    # La misma muestra que toma scikit-learn con esa semilla.
+    labels = [first.assignments[c.customer_ref] for c in customers]
+    expected = silhouette_score(prepare(customers), labels, sample_size=40, random_state=SEEDS[0])
+    assert first.silhouette == pytest.approx(expected, abs=1e-6)

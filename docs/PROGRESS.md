@@ -27,20 +27,20 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 3. API de importación y consulta | Terminada |
 | E. Escalabilidad (añadida) | Terminada: las 12 mejoras de la revisión (entradas 21 a 32) |
 | 4. Dashboard con React | Terminada: las tareas 4.1 a 4.6, con el diseño de la aplicación (entradas 36 a 38) |
-| 5. RFM y Machine Learning | En curso: cálculo RFM, cobertura de los identificadores y experimento de K-Means, en el backend (entradas 39 a 41) |
+| 5. RFM y Machine Learning | En curso: cálculo RFM, cobertura de los identificadores, K-Means con 4 grupos y su descripción, en el backend (entradas 39 a 42); falta mostrarlo en el dashboard |
 | 6. Endurecimiento y demostración | Pendiente |
 
 **Indicadores**
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 633, en unos 80 s |
+| Tests de la suite habitual (`pytest`) | 640, en unos 40 a 80 s |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
 | Tests del frontend (`npm test`, desde `frontend/`) | 81, en unos 6 s |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D30 de negocio y T1–T32 técnicas |
+| Decisiones registradas | D1–D31 de negocio y T1–T32 técnicas |
 | Tablas en la base de datos | 9, con 11 migraciones (la última, `4de2bbca2c71`) |
 | Endpoints de la API | 20, todos comprobados en `tests/api/test_isolation.py` |
 
@@ -76,6 +76,42 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 42 · 17/12/2026 · Etapa 5, tarea 5.4: 4 grupos, descritos y evaluados
+
+**Commit:** este.
+
+**Objetivo.** El usuario aceptó la recomendación de 4 grupos (D31) y pidió seguir: describir y evaluar los segmentos (`InsightFlow.md` §7.5).
+
+**Qué se hizo**
+- **`segmentation.describe`** (4 grupos por defecto) da:
+  - de cada grupo, la mediana, el mínimo y el máximo de cada medida, sus ventas netas, qué parte de las ventas netas suponen y su silueta media;
+  - las mismas cifras de todos los clientes juntos, para comparar;
+  - la silueta y la estabilidad del conjunto;
+  - el grupo de cada cliente, para poder consultar las medidas que lo explican.
+- **Una sola silueta:** la silueta de cada cliente se calcula una vez, con la misma muestra que toma `silhouette_score` de scikit-learn. De ahí salen la media del conjunto y la de cada grupo.
+- **`docs/SEGMENTATION.md`** tiene una sección nueva, «Segmentos elegidos». Cada grupo aparece frente a todos los clientes, con el rango de cada medida, y hay unas limitaciones que se escriben a partir de los datos: la lectura de la silueta, los clientes que quedan fuera, que los grupos dependen del periodo y de la moneda, y lo que los grupos no dicen.
+
+**Los 4 grupos con Online Retail** (12 meses; medianas, y entre paréntesis las de todos los clientes):
+
+| Grupo | Clientes | Parte de las ventas netas | Última compra | Pedidos | Ventas netas por cliente | Silueta |
+|---:|---:|---:|---|---|---|---:|
+| 1 | 36,1 % | 6,6 % | hace 172 días (49) | 1 (2) | 286,79 (651,47) GBP | 0,404 |
+| 2 | 17,5 % | 4,0 % | hace 18 días (49) | 2 (2) | 375,42 GBP | 0,246 |
+| 3 | 29,4 % | 24,9 % | hace 50 días (49) | 4 (2) | 1.241,27 GBP | 0,319 |
+| 4 | 17,0 % | 64,5 % | hace 7 días (49) | 9 (2) | 3.348,48 GBP | 0,301 |
+
+- El grupo 4 reúne al 17 % de los clientes y al 64,5 % de las ventas netas.
+- El grupo 2 es el más difuso: sus clientes están cerca de los grupos vecinos.
+
+**Verificación**
+- **Tests:** 7 nuevos. La silueta de cada grupo y la muestra se comparan con scikit-learn calculado aparte; se comprueba que cada cliente está en un solo grupo y que los grupos claros de los datos de prueba no se parten. Suite habitual: 640 en verde.
+- **Mutaciones:** 12 en el código nuevo. Sobrevivieron 2, las dos sobre qué clientes entran en la muestra de la silueta; se añadió la comparación con `silhouette_score` y ahora todas las detecta algún test.
+- **Las cifras de antes no cambian:** la evaluación de 2 a 8 grupos y sus tablas salen idénticas a las de la entrada 41 después de reorganizar el código.
+
+**Sin hacer:** mostrarlo en el dashboard (tarea 5.5), con una API para la segmentación.
+
+**Documentación:** `DECISIONS.md` (D31), `docs/SEGMENTATION.md` (regenerado) y `NEXT_STEPS.md`.
 
 ### 41 · 17/12/2026 · Etapa 5, tarea 5.3: experimento de K-Means
 

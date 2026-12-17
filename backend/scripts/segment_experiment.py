@@ -1,8 +1,9 @@
-"""Experimento de K-Means sobre los clientes del RFM (Etapa 5, tarea 5.3, D30).
+"""Experimento de K-Means sobre los clientes del RFM (Etapa 5, tareas 5.3 y 5.4, D30 y D31).
 
 Lee la base de datos sin escribir nada, como el usuario de desarrollo, y deja
-los resultados en un Markdown: la preparación de las variables, la evaluación
-de 2 a 8 grupos y la descripción de los grupos de cada número. No escribe
+los resultados en un Markdown: la preparación de las variables, los segmentos
+elegidos (D31) con sus limitaciones (tarea 5.4), la evaluación de 2 a 8 grupos
+y la descripción de los grupos de cada número. No escribe
 identificadores de cliente, solo cifras agregadas.
 
 Uso (desde backend/ con el entorno virtual activado):
@@ -111,7 +112,7 @@ def _add_months(day: date, months: int) -> date:
 def _header(company: str, tz: str, date_from: date, date_to: date, seconds: float) -> str:
     return f"""# Segmentación de clientes con K-Means: experimento
 
-Informe generado por `backend/scripts/segment_experiment.py` (tarea 5.3, decisión D30). No editar a mano: se reescribe al ejecutar el script.
+Informe generado por `backend/scripts/segment_experiment.py` (tareas 5.3 y 5.4, decisiones D30 y D31). No editar a mano: se reescribe al ejecutar el script.
 
 - **Empresa:** {company}.
 - **Periodo:** del {date_from:%d/%m/%Y} al {date_to:%d/%m/%Y}, en la zona horaria {tz}.
@@ -142,6 +143,8 @@ def _currency_section(block: rfm.CurrencyRfm, customers: list[rfm.CustomerRfm]) 
         lines.append(f"| {name} | {_f(column.mean())} | {_f(column.std())} | {_f(column.min())} "
                      f"| {_f(column.max())} |")
 
+    lines += _chosen_section(block, segmentation.describe(customers))
+
     evaluation = segmentation.evaluate(features)
     lines += ["", "### Evaluación de 2 a 8 grupos", "",
               "| Grupos | Inercia | Silueta | Estabilidad |", "|---:|---:|---:|---:|"]
@@ -157,6 +160,63 @@ def _currency_section(block: rfm.CurrencyRfm, customers: list[rfm.CustomerRfm]) 
                 f"| {g.number} | {_int(g.customers)} | {_es(g.share)} | {_spread(g.recency)} "
                 f"| {_spread(g.frequency)} | {_spread(g.monetary, money=True)} |")
     return "\n".join(lines) + "\n"
+
+
+def _chosen_section(block: rfm.CurrencyRfm, result: segmentation.Segmentation) -> list[str]:
+    """Los segmentos elegidos (D31): cada uno frente a todos los clientes, y las limitaciones."""
+    currency, everyone = block.currency, result.overall
+    lines = ["", f"### Segmentos elegidos: {result.k} grupos (D31)", "",
+             f"Silueta media {_f(result.silhouette)} y estabilidad {_f(result.stability)}. "
+             "Cada cifra es la mediana del grupo; entre paréntesis, la de todos los clientes.", "",
+             f"| Grupo | Clientes | Parte de las ventas netas | Última compra | Pedidos "
+             f"| Ventas netas por cliente ({currency}) | Silueta |", "|---:|---:|---:|---|---|---|---:|"]
+    for g in result.groups:
+        lines.append(
+            f"| {g.number} | {_int(g.customers)} ({_es(g.share)} %) "
+            f"| {_es(g.net_sales_share)} % | hace {_num(g.recency.median)} días "
+            f"({_num(everyone.recency.median)}) | {_num(g.frequency.median)} "
+            f"({_num(everyone.frequency.median)}) | {_money(g.monetary.median)} "
+            f"({_money(everyone.monetary.median)}) "
+            f"| {'—' if g.silhouette is None else _f(g.silhouette)} |")
+    lines += ["", "Rango de cada medida en cada grupo (mínimo – máximo):", ""]
+    for g in result.groups:
+        lines.append(f"- **Grupo {g.number}:** última compra hace {_num(g.recency.min)} – "
+                     f"{_num(g.recency.max)} días; {_num(g.frequency.min)} – "
+                     f"{_num(g.frequency.max)} pedidos; {_money(g.monetary.min)} – "
+                     f"{_money(g.monetary.max)} {currency}.")
+
+    weakest = min((g for g in result.groups if g.silhouette is not None),
+                  key=lambda g: g.silhouette)
+    lines += ["", "#### Limitaciones", "",
+              f"- **Estructura:** la silueta media es {_f(result.silhouette)}. "
+              f"{_structure(result.silhouette)} El grupo más difuso es el {weakest.number} "
+              f"(silueta {_f(weakest.silhouette)}): sus clientes están más cerca de los grupos "
+              "vecinos que los de los demás.",
+              f"- **Clientes que no entran:** solo los identificados con alguna venta y ventas "
+              f"netas positivas. El {_es(block.net_sales_with_customer_pct)} % de las ventas "
+              f"netas tiene cliente identificado (D29); {_int(block.excluded_without_sale)} "
+              f"clientes sin ninguna venta y {_int(block.excluded_without_positive_value)} con "
+              "ventas netas 0 o negativas quedan fuera (D28).",
+              "- **Periodo:** los grupos describen este periodo. Con otro periodo, la recencia, "
+              "los pedidos y el valor cambian, y los grupos también.",
+              "- **Moneda:** cada moneda se segmenta por separado (D24).",
+              "- **Lo que no dicen:** los grupos agrupan por recencia, pedidos y valor; no "
+              "explican por qué compra cada cliente ni predicen qué hará."]
+    return lines
+
+
+def _structure(silhouette: float) -> str:
+    """Lectura habitual de la silueta media (Kaufman y Rousseeuw)."""
+    if silhouette < 0.25:
+        return ("Por debajo de 0,25 no hay estructura apreciable: los grupos son una forma de "
+                "partir a los clientes, no grupos que existan en los datos.")
+    if silhouette < 0.5:
+        return ("Entre 0,25 y 0,50 la estructura es débil: los clientes forman un continuo, y "
+                "los grupos lo parten de forma razonable, pero no son grupos naturales bien "
+                "separados.")
+    if silhouette < 0.7:
+        return "Entre 0,50 y 0,70 la estructura es razonable: los grupos están separados."
+    return "Desde 0,70 la estructura es fuerte: los grupos están bien separados."
 
 
 def _spread(s: segmentation.Spread, money: bool = False) -> str:
