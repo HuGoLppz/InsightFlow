@@ -59,7 +59,7 @@ Instrucciones para cualquier persona o agente (Claude u otro) que trabaje en Ins
   Los mensajes van en español: un título corto y una lista de qué cambia y por qué.
 - **Comprobar antes de dar algo por terminado:**
   - la suite habitual entera, no solo los tests nuevos; si se toca el frontend, también `npm test`, `npm run build` y `npm run lint`;
-  - las pruebas de punta a punta (`npm run e2e`), si se toca un recorrido que cubren: login, importación, panel, «Clientes», «Países», «Productos», reversión o aislamiento;
+  - las pruebas de punta a punta (`npm run e2e`), si se toca un recorrido que cubren: login, importación, panel, «Clientes» (también nuevos y recurrentes), «Países», «Productos», reversión o aislamiento;
   - la suite de aceptación, si se toca la importación o los indicadores;
   - `alembic check`, si se toca el esquema;
   - la API arrancada, si se toca un endpoint.

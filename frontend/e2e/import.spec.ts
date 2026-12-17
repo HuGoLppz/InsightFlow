@@ -22,6 +22,10 @@
  *   19,6694 − 10,2479 − 30,7438 + 10,2479 + 10,2479 = −0,83 (2 − 1 − 3 + 1 + 1 = 0).
  *   Suman 1.199,42, y con el vale, 1.196,94: las ventas netas del panel.
  *   Solo en España: Taza 13,22 y Camiseta básica 19,6694 − 10,2479 = 9,42.
+ * Clientes nuevos y recurrentes (D37): los datos empiezan el 14/06/2025, dentro del
+ *   periodo, así que los 3 clientes con alguna venta son nuevos: C-001 (19,6694 + 1.187,0192),
+ *   C-005 (13,2231) y C-009 (10,2479 + 10,2479), 1.240,41 EUR. C-002 solo devuelve y
+ *   C-003 solo tiene el vale y un pedido pendiente: no entran.
  *
  * Los pasos dependen unos de otros (la carga que se confirma es la que se revierte),
  * así que van en orden y en la misma página.
@@ -88,6 +92,12 @@ test('«Clientes» muestra los clientes de la carga', async () => {
   await expect(page.getByRole('heading', { name: 'Clientes en EUR' })).toBeVisible()
   const customers = page.getByRole('table', { name: 'Clientes en EUR, por identificador' })
   await expect(customers.getByRole('cell', { name: 'C-001', exact: true })).toBeVisible()
+
+  const tenure = page.getByRole('region', { name: 'Clientes nuevos y recurrentes' })
+  await expect(tenure).toContainText('Los datos empiezan el 14/06/2025, dentro del periodo')
+  await expect(tenure.getByRole('group', { name: 'Nuevos' })).toContainText(/3\s*clientes · 100,0\s%/)
+  await expect(tenure.getByRole('group', { name: 'Nuevos' })).toContainText(/1\.240,41\sEUR/)
+  await expect(tenure.getByRole('group', { name: 'Recurrentes' })).toContainText(/0\s*clientes/)
 })
 
 test('«Países» reparte las ventas netas por país', async () => {

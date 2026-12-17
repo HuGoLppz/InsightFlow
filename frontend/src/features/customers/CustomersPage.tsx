@@ -170,9 +170,12 @@ function NewReturningSection({ company, period, data }: {
       </div>
       {data.short_history && (
         <div className="notice notice-warn">
-          Antes del periodo solo hay {formatInteger(data.history_days)}{' '}
-          {data.history_days === 1 ? 'día' : 'días'} de historia: muchos clientes recurrentes
-          pueden contar como nuevos, porque no se ven sus compras anteriores.
+          {data.history_days === 0
+            ? <>Los datos empiezan el {formatDate(data.history_from)}, dentro del periodo: no se ven
+                compras anteriores, así que todos los clientes cuentan como nuevos.</>
+            : <>Antes del periodo solo hay {formatInteger(data.history_days)}{' '}
+                {data.history_days === 1 ? 'día' : 'días'} de historia: muchos clientes recurrentes
+                pueden contar como nuevos, porque no se ven sus compras anteriores.</>}
         </div>
       )}
       <div className="tenure-grid">

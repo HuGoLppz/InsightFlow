@@ -104,6 +104,10 @@ El motor no sabe nada de Online Retail ni del TPV: un origen nuevo es un perfil 
 
 Las ventas por producto (D34, D35) y por país (D36) se calculan al pedirlas desde las líneas confirmadas (`app/services/analysis.py`, `products.py` y `geography.py`), no desde los totales precalculados: estos no guardan ni el producto ni el país. Con Online Retail, un año entero tarda de 0,1 a 1,3 s. Los productos no incluyen los descuentos y los países sí, así que los países suman las ventas netas del panel y los productos no: la pantalla dice cuánto queda fuera.
 
+### Clientes nuevos y recurrentes
+
+También se calculan al pedirlos, desde las líneas confirmadas (`app/services/new_customers.py`, D37). La primera venta de cada cliente se busca en toda la historia confirmada, no solo en el periodo, así que la consulta recorre todas las ventas con cliente de la empresa: unos 0,25 s con Online Retail. Si crece mucho, el paso natural es guardar la primera venta de cada cliente al confirmar una carga.
+
 ### RFM y segmentos
 
 El RFM y los segmentos de K-Means se calculan al pedirlos (D32), desde las líneas confirmadas con cliente. Con Online Retail tardan unos 4 s. Si se vuelve lento, el siguiente paso es guardarlos: es un pendiente conocido (`NEXT_STEPS.md`). La descripción y la evaluación de los segmentos está en [`SEGMENTATION.md`](SEGMENTATION.md).
@@ -156,7 +160,7 @@ flowchart LR
 | API | Endpoints con sesión real, aislamiento y contrato OpenAPI | `backend/tests/api/` | `pytest`: 777 en unos 2 min |
 | Pantallas | Componentes con la API simulada | `frontend/src/**/*.test.tsx` | `npm test`: 112 en unos 10 s |
 | Aceptación | Online Retail completo: 541.909 filas, cifras de referencia | `pytest -m dataset` | 15 en unos 6 min |
-| Punta a punta | La aplicación montada en Chrome: login, importar, panel, clientes, países, productos, revertir, aislamiento | `frontend/e2e/` (T34) | `npm run e2e`: 12 en unos 35 s |
+| Punta a punta | La aplicación montada en Chrome: login, importar, panel, clientes (con nuevos y recurrentes), países, productos, revertir, aislamiento | `frontend/e2e/` (T34) | `npm run e2e`: 12 en unos 35 s |
 
 Además, `pytest` ejecuta el linter (Ruff) y falla si encuentra nombres sin definir o importaciones sin usar.
 

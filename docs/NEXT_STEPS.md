@@ -2,13 +2,13 @@
 
 Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qué decisiones hay que tomar antes de seguir. Se reescribe al cerrar cada sesión; el historial detallado está en [`PROGRESS.md`](PROGRESS.md).
 
-**Actualizado:** 17 de diciembre de 2026. Están hechas las tareas 2 a 5 de la Etapa 6 (entradas 45 a 50 de `PROGRESS.md`) y el análisis de productos y de países (entradas 51 a 55, D34 a D36). De la Etapa 6 solo queda publicar la demo, que necesita decisiones del usuario.
+**Actualizado:** 17 de diciembre de 2026. Están hechas las tareas 2 a 5 de la Etapa 6 (entradas 45 a 50 de `PROGRESS.md`), el análisis de productos y de países (entradas 51 a 55, D34 a D36) y el de clientes nuevos y recurrentes (entradas 56 a 58, D37). De la Etapa 6 solo queda publicar la demo, que necesita decisiones del usuario.
 
 ---
 
 ## 1. Dónde quedó todo
 
-- **Rama:** `master`. Último commit: el de la entrada 55 («Análisis de productos y países, tarea 5: …»). **No hay nada subido** al repositorio remoto (sin push).
+- **Rama:** `master`. Último commit: el de la entrada 58 («Clientes nuevos y recurrentes, tarea 3: …»). Sin push: los commits desde «Análisis geográfico, tarea 1» solo están en local.
 - **Historial en `PROGRESS.md`:**
 
   | Qué | Entradas |
@@ -25,10 +25,12 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   | Productos y países: API | 51 y 52 |
   | Productos y países: pantallas | 53 y 54 |
   | Productos y países: pruebas, capturas y documentos | 55 |
+  | Clientes nuevos y recurrentes | 56 a 58 |
 - **Terminado:**
   - las etapas 0 a 5 y la etapa E de escalabilidad;
   - de la Etapa 6, todo salvo publicar la demo;
-  - el análisis de productos y de países de `InsightFlow.md` §7.2 y §7.3 (añadido).
+  - el análisis de productos y de países de `InsightFlow.md` §7.2 y §7.3 (añadido);
+  - los clientes nuevos y recurrentes de §7.4 (añadido).
 
   La aplicación se usa de principio a fin:
   - entrar, cambiar la contraseña y salir;
@@ -37,14 +39,14 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   - el panel con su evolución y de dónde salen los datos;
   - «Productos» (por ventas netas o unidades, con filtro por país) y «Países», cada uno con su evolución;
   - el historial de cargas y revertir una;
-  - el RFM y los segmentos en «Clientes».
+  - en «Clientes», los nuevos y recurrentes, el RFM y los segmentos.
 - **Tests**, todos en verde con el último commit:
-  - **Backend:** 829 (`pytest`, unos 2 min, con Ruff).
+  - **Backend:** 852 (`pytest`, unos 2 min, con Ruff).
   - **Aceptación con Online Retail:** 15 (`pytest -m dataset`, unos 6 min).
-  - **Frontend:** 127 (`npm test`), con lint y build sin avisos.
+  - **Frontend:** 133 (`npm test`), con lint y build sin avisos.
   - **Punta a punta:** 12 (`npm run e2e`, unos 35 s, en Chrome).
   - **Recorrido de las capturas:** `npm run demo:capturas`, unos 2 min, y rehace `docs/screenshots/`, ahora también `productos.png` y `paises.png`.
-- **Documentos:** D34 a D36 en `DECISIONS.md` (apartado «Análisis de productos y geográfico»); `ARCHITECTURE.md` y el README, con las pantallas, las direcciones y las capturas nuevas.
+- **Documentos:** D34 a D37 en `DECISIONS.md` (apartado «Análisis de productos y geográfico», con D37 al final); `ARCHITECTURE.md` y el README, con las pantallas, las direcciones y las capturas nuevas.
 - **Base de datos de trabajo:** sin cambios en esta sesión. Está migrada hasta `174259237041`. Tiene:
   - el usuario de desarrollo (`dev@insightflow.local`);
   - la «Empresa de demostración» (`01a280d6-a74c-7564-a445-086b369fa273`), con Online Retail confirmado;
@@ -54,7 +56,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
 ### Cómo retomar en una sesión nueva
 
 1. Lee esta hoja entera y [`AGENTS.md`](AGENTS.md); para el detalle, la entrada de `PROGRESS.md` y la decisión de `DECISIONS.md`.
-2. Comprueba que el repositorio está como lo deja esta hoja: `git status` limpio y `git log -1` en el commit de la entrada 55, o en uno posterior que tenga su entrada en `PROGRESS.md`.
+2. Comprueba que el repositorio está como lo deja esta hoja: `git status` limpio y `git log -1` en el commit de la entrada 58, o en uno posterior que tenga su entrada en `PROGRESS.md`.
 3. Arranca el entorno (apartado 2) y pasa `pytest` en `backend/`, y `npm test`, `npm run build` y `npm run e2e` en `frontend/` (nunca `pytest` y `npm run e2e` a la vez: el candado para al segundo). Si algo no está en verde, se arregla antes de seguir.
 4. Pregunta al usuario las decisiones del apartado 4.
 
@@ -123,7 +125,11 @@ Las cinco tareas están hechas (entradas 39 a 43 de `PROGRESS.md`, D28 a D32): e
 
 ### Análisis de productos y de países (añadido): terminado
 
-`InsightFlow.md` §7.2 y §7.3, en cinco tareas (entradas 51 a 55, D34 a D36): la API de países y la de productos, sus dos pantallas, y las pruebas de punta a punta, las capturas y los documentos. Fuera quedan el análisis de clientes nuevos frente a recurrentes (§7.4) y elegir la hoja de un Excel con varias (§6.1).
+`InsightFlow.md` §7.2 y §7.3, en cinco tareas (entradas 51 a 55, D34 a D36): la API de países y la de productos, sus dos pantallas, y las pruebas de punta a punta, las capturas y los documentos.
+
+### Clientes nuevos y recurrentes (añadido): terminado
+
+`InsightFlow.md` §7.4, en tres tareas (entradas 56 a 58, D37): la API, la sección en «Clientes» y las pruebas, las capturas y los documentos. De §7.4 falta «distribución de valor y actividad de clientes», y de §6.1, elegir la hoja de un Excel con varias.
 
 ### Pendientes conocidos
 
@@ -143,7 +149,8 @@ Las cinco tareas están hechas (entradas 39 a 43 de `PROGRESS.md`, D28 a D32): e
 | Las pruebas de punta a punta no corren en integración continua; faltan recorridos como cambiar la contraseña, descartar una carga o los roles sin permiso para importar | PROGRESS, entrada 45 | Cuando haya integración continua, o al tocar esos recorridos |
 | Un test del panel («muestra la variación con signo…») falló una vez con la máquina muy cargada. Causa probable: el gráfico se carga aparte y pasaba del segundo de espera; ahora se esperan 3 s | PROGRESS, entradas 47 y 53 | Si vuelve a fallar: buscar otra causa |
 | Productos y países se calculan desde las líneas, no desde los totales precalculados (hasta 1,3 s con Online Retail) | PROGRESS, entradas 51 y 52 | Si se vuelven lentos con más datos: totales precalculados por producto y por país |
-| Análisis de clientes nuevos frente a recurrentes y distribución del valor (`InsightFlow.md` §7.4); elegir la hoja de un Excel (§6.1) | Respuesta «qué falta», esta sesión | Cuando el usuario lo pida |
+| Distribución del valor y de la actividad de los clientes (`InsightFlow.md` §7.4); elegir la hoja de un Excel (§6.1) | Respuesta «qué falta», esta sesión | Cuando el usuario lo pida |
+| Nuevos y recurrentes busca la primera venta de cada cliente en toda la historia en cada petición (0,25 s con Online Retail) | PROGRESS, entrada 56; `ARCHITECTURE.md` | Si se vuelve lento: guardar la primera venta de cada cliente al confirmar |
 
 ---
 

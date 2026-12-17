@@ -30,7 +30,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 5. RFM y Machine Learning | Terminada: cálculo RFM, cobertura de los identificadores, K-Means con 4 grupos descritos y la pantalla «Clientes» (entradas 39 a 43) |
 | 6. Endurecimiento y demostración | En curso: login (entrada 44), pruebas de punta a punta (45), linter (46), revisión de la experiencia (47), documento de arquitectura (48), limpieza de sesiones (49) y demostración con capturas (50). Falta publicar la demo |
 | Productos y países (añadido) | Terminado: API (entradas 51 y 52), pantallas «Países» y «Productos» (53 y 54), pruebas, capturas y documentos (55); D34 a D36 |
-| Clientes nuevos y recurrentes (añadido) | En curso: la API (entrada 56) y la sección en «Clientes» (57), D37 |
+| Clientes nuevos y recurrentes (añadido) | Terminado: la API (entrada 56), la sección en «Clientes» (57), y las pruebas, la captura y los documentos (58); D37 |
 
 **Indicadores**
 
@@ -38,7 +38,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 |---|---|
 | Tests de la suite habitual (`pytest`) | 852, en unos 2 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 132, en unos 10 s |
+| Tests del frontend (`npm test`, desde `frontend/`) | 133, en unos 10 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 12, en unos 35 s, con Chrome |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
@@ -80,6 +80,22 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 58 · 17/12/2026 · Clientes nuevos y recurrentes, tarea 3: pruebas de punta a punta, capturas y documentos
+
+**Commit:** este.
+
+**Qué se hizo**
+- **Datos que empiezan dentro del periodo:** «solo hay 0 días de historia» se leía mal. Ahora dice «Los datos empiezan el …, dentro del periodo: … todos los clientes cuentan como nuevos». Es cierto por construcción: si no hay datos anteriores, ninguna primera venta es anterior al periodo. Con su test.
+- **Punta a punta:** en el paso de «Clientes» del recorrido del TPV, la sección dice que los datos empiezan el 14/06/2025. Hay 3 clientes nuevos (100,0 %) con 1.240,41 EUR y 0 recurrentes; las cuentas están en la cabecera de `e2e/import.spec.ts`. C-002 (solo una devolución) y C-003 (solo el vale y un pedido pendiente) no entran.
+- **Captura de «Clientes»:** ahora llega hasta los segmentos (2.300 px), con la sección nueva.
+- **Documentos:** el README (estado, captura, endpoints y estructura), `ARCHITECTURE.md` (pruebas y un apartado sobre el cálculo), `AGENTS.md` y `NEXT_STEPS.md`.
+
+**Verificación**
+- **Punta a punta:** 12 en verde. Al cambiar nuevo por recurrente en el backend falla el paso de «Clientes»; después se restauró el código.
+- **Captura revisada con Online Retail:** 3.763 nuevos y 499 recurrentes, el aviso de 9 días, y diciembre de 2010 todo nuevos. Son las mismas cifras de la consulta de la entrada 56.
+- **Suites:** backend 852, frontend 133 (con build y lint sin avisos) y punta a punta 12, en verde.
+- **Sin ejecutar:** la suite de aceptación con Online Retail (`pytest -m dataset`), porque no se tocó la importación ni los indicadores.
 
 ### 57 · 17/12/2026 · Clientes nuevos y recurrentes, tarea 2: la sección en «Clientes»
 

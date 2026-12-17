@@ -17,14 +17,15 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 | 5. RFM y Machine Learning | Terminada: RFM, cobertura de los identificadores, 4 segmentos de K-Means (`docs/SEGMENTATION.md`) y la pantalla «Clientes» |
 | 6. Endurecimiento y demo | En curso: login (D33), pruebas de punta a punta (T34), revisión de la experiencia, documento de arquitectura y demostración con capturas. Falta publicar la demo |
 | Análisis de productos y países (añadido) | Terminado: productos por ventas netas o unidades, ventas por país, la evolución de cada uno y el filtro por país (D34 a D36) |
+| Clientes nuevos y recurrentes (añadido) | Terminado: en «Clientes», cuántos son, sus ventas netas y su evolución, con aviso si hay poca historia (D37) |
 
 ## Capturas
 
 Con Online Retail, un conjunto de datos público, importado en una empresa de demostración. Se regeneran con `npm run demo:capturas` (apartado «Pruebas»).
 
-| Panel general | Clientes: RFM y segmentos |
+| Panel general | Clientes: nuevos y recurrentes, RFM y segmentos |
 |---|---|
-| ![Panel general: ventas netas, pedidos, unidades e importe medio de los últimos 12 meses, con su evolución por meses](docs/screenshots/panel.png) | ![Clientes: cobertura de los identificadores, 4 segmentos de K-Means y puntuaciones RFM](docs/screenshots/clientes.png) |
+| ![Panel general: ventas netas, pedidos, unidades e importe medio de los últimos 12 meses, con su evolución por meses](docs/screenshots/panel.png) | ![Clientes: cobertura de los identificadores, clientes nuevos y recurrentes con su evolución, 4 segmentos de K-Means y puntuaciones RFM](docs/screenshots/clientes.png) |
 
 | Productos | Países |
 |---|---|
@@ -103,7 +104,7 @@ Para importar un archivo:
    El historial (`GET /companies/{id}/imports`) y las incidencias se piden por páginas. Cada respuesta trae `items` y `next_cursor`; para la página siguiente se envía `?cursor=<next_cursor>`. Si `next_cursor` es `null`, no hay más.
 4. `POST …/confirm` para que cuente en los análisis, o `POST …/discard` para descartarla. Una carga confirmada se deshace con `POST …/revert`. Una empresa puede tener como mucho 10 importaciones sin terminar de procesar; la siguiente subida responde 429 (D25). Descartar y revertir son inmediatos; el trabajador borra después las líneas y el archivo (`purged_at` indica cuándo terminó).
 
-Los indicadores están en `GET /companies/{id}/indicators?date_from=…&date_to=…` y `GET …/indicators/evolution?…&granularity=day|week|month`. Cada indicador trae su definición y, si no se puede calcular de forma fiable, el motivo; con comparación, también la variación en % frente al periodo anterior (D26). `GET …/indicators/coverage` da el primer y el último día con ventas confirmadas (D27). El RFM de un periodo está en `GET /companies/{id}/rfm?date_from=…&date_to=…`, por moneda, y sus clientes, por páginas, en `GET …/rfm/customers?currency=…&date_from=…&date_to=…` (D28). Si menos de la mitad de las ventas netas tiene cliente identificado, el RFM no está disponible y se dice por qué (D29). Los 4 segmentos de K-Means de una moneda y un periodo, descritos y con sus limitaciones, están en `GET /companies/{id}/segments?currency=…&date_from=…&date_to=…`, y los clientes con su segmento en `GET …/segments/customers` (D31 y D32); se calculan en cada petición. Las ventas por producto están en `GET /companies/{id}/products?currency=…&date_from=…&date_to=…&order=net_sales|units`, por páginas, con lo que no incluyen en `GET …/products/summary` (D34, D35); las de cada país en `GET /companies/{id}/countries` (D36). Las dos aceptan `country=<clave del país>` donde tiene sentido, y cada una da la evolución de un producto o un país en `…/evolution`. Todo endpoint de datos exige una sesión iniciada (D33): sin ella responde 401. Se entra con `POST /auth/login`, que deja la sesión en una cookie `HttpOnly`; `POST /auth/logout` la cierra, `GET /auth/me` dice quién ha entrado y `POST /auth/password` cambia la contraseña (T33). En local se entra con el usuario de desarrollo: `DEV_USER_EMAIL` (por defecto, dev@insightflow.local) y `DEV_USER_PASSWORD` de `.env`, que pone `scripts/seed_dev.py`. No hay registro: las demás cuentas se crean con `python scripts/users.py crear <email> --empresa <id> --rol analyst`, que pide la contraseña sin mostrarla; `users.py clave <email>` la restablece y `users.py acceso` da acceso a otra empresa. El experimento de K-Means sobre el RFM se repite con `python scripts/segment_experiment.py --company <id>` desde `backend/`: lee la base de datos sin cambiar nada y reescribe `docs/SEGMENTATION.md` (D30).
+Los indicadores están en `GET /companies/{id}/indicators?date_from=…&date_to=…` y `GET …/indicators/evolution?…&granularity=day|week|month`. Cada indicador trae su definición y, si no se puede calcular de forma fiable, el motivo; con comparación, también la variación en % frente al periodo anterior (D26). `GET …/indicators/coverage` da el primer y el último día con ventas confirmadas (D27). El RFM de un periodo está en `GET /companies/{id}/rfm?date_from=…&date_to=…`, por moneda, y sus clientes, por páginas, en `GET …/rfm/customers?currency=…&date_from=…&date_to=…` (D28). Si menos de la mitad de las ventas netas tiene cliente identificado, el RFM no está disponible y se dice por qué (D29). Los 4 segmentos de K-Means de una moneda y un periodo, descritos y con sus limitaciones, están en `GET /companies/{id}/segments?currency=…&date_from=…&date_to=…`, y los clientes con su segmento en `GET …/segments/customers` (D31 y D32); se calculan en cada petición. Las ventas por producto están en `GET /companies/{id}/products?currency=…&date_from=…&date_to=…&order=net_sales|units`, por páginas, con lo que no incluyen en `GET …/products/summary` (D34, D35); las de cada país en `GET /companies/{id}/countries` (D36). Las dos aceptan `country=<clave del país>` donde tiene sentido, y cada una da la evolución de un producto o un país en `…/evolution`. Los clientes nuevos y recurrentes de un periodo, por moneda, están en `GET /companies/{id}/new-customers?date_from=…&date_to=…`, y su evolución en `GET …/new-customers/evolution?currency=…&granularity=…` (D37). Todo endpoint de datos exige una sesión iniciada (D33): sin ella responde 401. Se entra con `POST /auth/login`, que deja la sesión en una cookie `HttpOnly`; `POST /auth/logout` la cierra, `GET /auth/me` dice quién ha entrado y `POST /auth/password` cambia la contraseña (T33). En local se entra con el usuario de desarrollo: `DEV_USER_EMAIL` (por defecto, dev@insightflow.local) y `DEV_USER_PASSWORD` de `.env`, que pone `scripts/seed_dev.py`. No hay registro: las demás cuentas se crean con `python scripts/users.py crear <email> --empresa <id> --rol analyst`, que pide la contraseña sin mostrarla; `users.py clave <email>` la restablece y `users.py acceso` da acceso a otra empresa. El experimento de K-Means sobre el RFM se repite con `python scripts/segment_experiment.py --company <id>` desde `backend/`: lee la base de datos sin cambiar nada y reescribe `docs/SEGMENTATION.md` (D30).
 
 **4. Frontend.** Requisito: Node 22 o posterior. Desde la raíz, en una tercera terminal, con la API y el trabajador arrancados:
 
@@ -196,6 +197,7 @@ backend/
 ├── app/services/indicators.py # indicadores del panel general y su evolución (D24)
 ├── app/services/products.py # ventas por producto, sin descuentos, y su evolución (D34, D35)
 ├── app/services/geography.py # ventas por país y su evolución (D36)
+├── app/services/new_customers.py # clientes nuevos y recurrentes, y su evolución (D37)
 ├── app/services/rfm.py      # RFM: recencia, frecuencia y valor de cada cliente (D28)
 ├── app/services/segmentation.py # K-Means sobre el RFM: variables, evaluación, grupos y su descripción (D30 a D32)
 ├── app/services/auth.py     # login, sesiones y contraseñas (D33, T33)
@@ -227,7 +229,7 @@ frontend/                   # React + Vite + TypeScript (Etapa 4)
     ├── features/companies/ #   elegir o crear una empresa
     ├── features/layout/    #   barra lateral con la empresa y las secciones
     ├── features/panel/     #   panel general: periodos, indicadores, evolución y procedencia
-    ├── features/customers/ #   pantalla «Clientes»: cobertura, segmentos, puntuaciones RFM y lista
+    ├── features/customers/ #   pantalla «Clientes»: cobertura, nuevos y recurrentes, segmentos, puntuaciones RFM y lista
     ├── features/products/  #   pantalla «Productos»: lista, evolución y filtro por país
     ├── features/geography/ #   pantalla «Países»: ventas por país y su evolución
     ├── features/imports/   #   asistente de importación: perfil y subida

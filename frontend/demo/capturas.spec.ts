@@ -66,7 +66,11 @@ test('capturas de la demostración', async ({ page }) => {
   await page.getByRole('button', { name: 'Últimos 12 meses' }).click()
   await expect(page.getByRole('heading', { name: 'Segmentos' }).first()).toBeVisible()
   await expect(page.getByText('Calculando los segmentos…')).toHaveCount(0, { timeout: 60_000 })
-  await capture(page, 'clientes', 1900)   // Hasta las puntuaciones: la tabla de clientes es muy larga.
+  await expect(page.getByRole('region', { name: 'Clientes nuevos y recurrentes' }).getByRole('img')
+    .or(page.getByRole('region', { name: 'Clientes nuevos y recurrentes' }).locator('.recharts-surface'))
+    .first()).toBeAttached()
+  // Hasta los segmentos: debajo vienen las puntuaciones y la tabla de clientes, muy larga.
+  await capture(page, 'clientes', 2300)
 
   // Países y productos: abren con los últimos 12 meses.
   await goTo(page, 'Países')

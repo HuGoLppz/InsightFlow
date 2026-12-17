@@ -327,6 +327,17 @@ describe('pantalla de clientes', () => {
       expect(text).toContain('Antes del periodo solo hay 9 días de historia')
     })
 
+    it('si los datos empiezan dentro del periodo, lo dice así', async () => {
+      renderWithApi(<CustomersPage company={company} />, fakeFetch(routes({
+        'GET /companies/c1/new-customers': (call) => newReturningFor(call, [newReturningBlock({
+          history_from: '2011-01-04', history_days: 0 })]),
+      })))
+
+      const text = plain((await section()).textContent)
+      expect(text).toContain('Los datos empiezan el 04/01/2011, dentro del periodo')
+      expect(text).not.toContain('0 días')
+    })
+
     it('sin aviso si hay historia suficiente', async () => {
       renderWithApi(<CustomersPage company={company} />, fakeFetch(routes({
         'GET /companies/c1/new-customers': (call) => newReturningFor(call, [newReturningBlock({
