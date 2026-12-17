@@ -22,6 +22,7 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 - [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md): tablas de la base de datos y reglas que garantiza.
 - [`docs/DECISIONS.md`](docs/DECISIONS.md): registro de decisiones.
 - [`docs/PROGRESS.md`](docs/PROGRESS.md): registro de avances, con el estado actual y la bitácora de cada bloque de trabajo.
+- [`docs/AGENTS.md`](docs/AGENTS.md): convenciones de trabajo para personas y agentes: reglas, documentación, commits, comandos y estructura del código.
 - [`docs/NEXT_STEPS.md`](docs/NEXT_STEPS.md): para retomar el trabajo: cómo arrancar, qué queda y qué decisiones faltan.
 - [`docs/inspection/online_retail.md`](docs/inspection/online_retail.md): informe de la inspección inicial del dataset Online Retail (Etapa 0).
 

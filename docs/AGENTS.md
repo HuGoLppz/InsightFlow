@@ -1,0 +1,144 @@
+# Convenciones de trabajo
+
+Instrucciones para cualquier persona o agente (Claude u otro) que trabaje en InsightFlow. Se leen antes de empezar y se aplican siempre, salvo que el usuario diga otra cosa en la conversación.
+
+**Para empezar una sesión,** lee primero [`NEXT_STEPS.md`](NEXT_STEPS.md): dónde quedó todo, cómo arrancar el entorno y qué decisiones están abiertas. Las demás referencias:
+
+| Documento | Para qué |
+|---|---|
+| [`InsightFlow.md`](InsightFlow.md) | Qué se quiere construir, el alcance y el plan por etapas (§11) |
+| [`IMPORT_FORMAT.md`](IMPORT_FORMAT.md) | Modelo canónico y reglas de importación vigentes |
+| [`DATA_MODEL.md`](DATA_MODEL.md) | Tablas, restricciones y cómo cambiar el esquema |
+| [`DECISIONS.md`](DECISIONS.md) | Por qué se decidió cada regla: D de negocio, T técnicas |
+| [`PROGRESS.md`](PROGRESS.md) | Estado actual e historial de cada bloque de trabajo |
+
+---
+
+## 1. Reglas que no se saltan
+
+1. **No inventar reglas de negocio que cambien resultados** (`InsightFlow.md` §15). Si una cifra depende de una decisión no tomada, como qué cuenta como venta, cómo se redondea o qué se hace con un dato ambiguo:
+   - se pregunta al usuario con opciones y una recomendación;
+   - se registra la respuesta en `DECISIONS.md` antes de implementarla.
+2. **TDD.** Primero un test que falle por el motivo esperado; después el código mínimo para que pase. Un fallo se corrige reproduciéndolo antes con un test.
+   - **Si un test pasa a la primera,** se comprueba que de verdad vigila algo: se rompe a propósito el código, se ve fallar el test y se restaura.
+3. **Nada privado en Git** (§12 y §13):
+   - ni `.env`, ni contraseñas, tokens o claves;
+   - ni archivos de clientes ni datos personales reales.
+
+   Solo datos públicos (Online Retail) o sintéticos (`backend/sample-data/examples/`), y los de demostración, identificados como tales.
+4. **Los indicadores oficiales se calculan en el backend.** El frontend muestra, filtra y pide, pero no recalcula ni duplica reglas (§12).
+5. **El aislamiento entre empresas no se relaja nunca.** Ver el apartado 4.
+6. **Informar con honestidad:**
+   - lo que no se ha probado se dice;
+   - un test que falla se enseña, no se esconde;
+   - un cambio respecto a lo aprobado se explica.
+
+---
+
+## 2. Forma de trabajar
+
+- **Explorar antes de modificar** (`InsightFlow.md` §15): revisar el código y las pruebas existentes antes de cambiar nada.
+- **Explicar antes de introducir una biblioteca, un patrón o una abstracción:** qué problema resuelve y qué alternativa más sencilla hay. Se prioriza el código legible y explicable sobre la cantidad.
+- **Unidades pequeñas.** Cada etapa se divide en tareas con un resultado comprobable. Antes de una etapa nueva se propone el plan y las decisiones pendientes, y se espera la aprobación.
+- **Documentación al día, en el mismo commit que el código:**
+  - **`PROGRESS.md`, al terminar cada bloque:**
+    - actualizar «Estado actual», con los indicadores y el número de tests;
+    - añadir una entrada nueva al principio del «Historial» con el objetivo, qué se hizo, la verificación y los problemas encontrados;
+    - no reescribir las entradas anteriores.
+  - **`DECISIONS.md`:** cada decisión nueva, con su motivo.
+  - **`DATA_MODEL.md`, si cambia el esquema,** e **`IMPORT_FORMAT.md`, si cambian las reglas de importación.**
+  - **El README,** si cambia cómo se arranca o se usa algo.
+  - **`NEXT_STEPS.md`:** reescribirlo al cerrar la sesión.
+- **Git:**
+  - commits en `master`, uno por tarea, con los tests en verde;
+  - **sin push,** salvo que el usuario lo pida;
+  - pide permiso antes de cada commit, salvo que el usuario lo haya dado para un bloque entero de trabajo.
+
+  Los mensajes van en español: un título corto y una lista de qué cambia y por qué.
+- **Comprobar antes de dar algo por terminado:**
+  - la suite habitual entera, no solo los tests nuevos;
+  - la suite de aceptación, si se toca la importación o los indicadores;
+  - `alembic check`, si se toca el esquema;
+  - la API arrancada, si se toca un endpoint.
+
+  Contra la base de datos de trabajo, solo consultas que no dejen datos de prueba.
+- **Idioma:**
+  - con el usuario, en español;
+  - documentación, mensajes de error y comentarios, en español;
+  - identificadores del código (variables, funciones, tablas, columnas), en inglés.
+
+---
+
+## 3. Comandos
+
+Desde `backend/`, con el entorno activado (`.\.venv\Scripts\Activate.ps1`) y los contenedores levantados (`docker compose up -d --wait` desde la raíz):
+
+| Para | Comando |
+|---|---|
+| Suite habitual (unos 40 s) | `pytest` |
+| Solo lo que no necesita servicios | `pytest -m "not db and not s3 and not dataset"` |
+| Aceptación con Online Retail completo (unos 4 min) | `pytest -m dataset` |
+| Aplicar migraciones a la base de datos de trabajo | `alembic upgrade head` |
+| Crear una migración | `alembic revision --autogenerate -m "qué cambia"` |
+| Comprobar que los modelos y las migraciones coinciden | `alembic check` |
+| API | `uvicorn app.main:app --reload` |
+| Trabajador de la cola | `python -m app.worker` |
+| Usuario y empresa de desarrollo | `python scripts/seed_dev.py` |
+| Medir importación e indicadores | `python scripts/benchmark.py` |
+
+**Marcas de pytest:** `db` (PostgreSQL), `s3` (servidor S3) y `dataset` (Excel completo; excluida por defecto). Los tests reconstruyen su propia base de datos (`insightflow_test`) y no tocan la de trabajo.
+
+---
+
+## 4. Convenciones del código (backend)
+
+**Dónde va cada cosa**
+
+| Capa | Carpeta | Responsabilidad |
+|---|---|---|
+| API | `app/api/` | Rutas finas: validan la entrada, llaman a un servicio y dan forma a la respuesta. Sin reglas de negocio. |
+| Esquemas | `app/schemas/` | Modelos Pydantic de entrada y salida de la API. |
+| Servicios | `app/services/` | Reglas de negocio y consultas. La importación está en `app/services/imports/`. |
+| Modelos | `app/models/` | Tablas SQLAlchemy. Las restricciones que deben cumplirse siempre van en la base de datos (claves, `CHECK`), no solo en el código. |
+| Base de datos | `app/db/` | Motor, pool, seguridad a nivel de fila (`tenancy.py`). |
+
+**Empresas, permisos y aislamiento**
+- **Las operaciones de una empresa reciben un `CompanyAccess`, nunca un `company_id` suelto:**
+  - comprueban el permiso con `access.require(Permission.X)`, según los roles de D19;
+  - filtran siempre por `access.company_id`.
+- **En la API, la dependencia `CompanyAccessDep` comprueba que el usuario es miembro** y hace entrar la sesión en la empresa en PostgreSQL. Una empresa ajena responde 404, igual que una inexistente.
+- **Ruta nueva:** hay que clasificarla en `tests/api/test_isolation.py`; si no, falla el test de inventario.
+- **Tabla nueva con `company_id`:** necesita la política `company_isolation` en su migración; si no, falla `tests/db/test_row_level_security.py`.
+- **El trabajador y los scripts usan el rol propietario,** al que no se aplican las políticas, así que ahí el filtro por empresa depende del código.
+
+**Errores**
+- **Los servicios lanzan errores de dominio,** que se traducen a HTTP en un único sitio (`app/main.py`):
+  - `NotFound`: 404;
+  - `Conflict`: 409;
+  - `AccessDenied`: 403;
+  - `ImportRejected`: 422 (un límite superado o un archivo sin filas válidas);
+  - `TooManyImports`: 429;
+  - `InvalidCursor`: 422.
+- **Los mensajes son en español y para el usuario:** dicen qué pasa y qué hacer, sin trazas ni detalles internos.
+
+**Datos e importación**
+- **Importes en `Decimal`,** nunca `float`. **Nunca se suman importes de monedas distintas** (D24).
+- **Fechas con zona horaria.** Se guardan en UTC y se agrupan en la zona horaria de la empresa.
+- **Las reglas de importación salen del perfil.** No hay nada específico de Online Retail en el motor: un origen nuevo es un perfil nuevo.
+- **Solo cuentan en los análisis las cargas confirmadas.**
+- **Los archivos originales se manejan con la interfaz `Storage`** (`app/services/storage.py`), nunca con rutas directas. Así funcionan igual en disco y en S3.
+- **Esquema:** solo con migraciones de Alembic, generadas y revisadas a mano (`DATA_MODEL.md` §5). Una migración aplicada no se modifica: se crea otra.
+
+**Dependencias:** versiones fijadas en `requirements.txt` (producción) y `requirements-dev.txt` (tests). Una dependencia nueva se justifica en `PROGRESS.md`.
+
+---
+
+## 5. Entorno local
+
+- **Sistema:** Windows, con PowerShell como terminal principal. Python 3.14 en `backend/.venv`.
+- **Docker Compose (proyecto `insightflow`):**
+  - **PostgreSQL 18** en `localhost:5432`, con la base de datos de trabajo `insightflow` y la de tests `insightflow_test`;
+  - **SeaweedFS (S3)** en `localhost:8333`;
+  - **PgBouncer**, opcional, con `--profile pgbouncer`, en `localhost:6432`.
+- **Configuración:** en `.env`, fuera de Git. `.env.example` lista todas las variables con valores de ejemplo.
+- **Sin login hasta la Etapa 6:** la API actúa siempre como el usuario de desarrollo (D21).

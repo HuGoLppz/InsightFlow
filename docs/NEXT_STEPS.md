@@ -97,7 +97,6 @@ Habrá decisiones de negocio que tomar, como qué cuenta como cliente identifica
 | Borrar perfiles: uno ya usado no se puede borrar; ¿archivarlo? | PROGRESS, entrada 16 | Etapa 4, en la pantalla de perfiles |
 | Archivos distintos que se solapan en el tiempo, sin identificador de línea | `IMPORT_FORMAT.md` §2.6 | Cuando haya un caso real |
 | La API no tiene CORS configurado | Este documento | Tarea 4.1: un proxy de Vite en desarrollo, o CORS limitado al origen del frontend |
-| `docs/AGENTS.md` está vacío desde el primer commit | Este documento | Cuando quieras: podría recoger las convenciones del apartado 5 |
 | La rama `importador-multiorigen` ya está integrada en `master` | PROGRESS, «Estado actual» | Se puede borrar: `git branch -d importador-multiorigen` |
 
 ---
@@ -119,11 +118,8 @@ Habrá decisiones de negocio que tomar, como qué cuenta como cliente identifica
 
 ## 5. Cómo se trabaja en este proyecto
 
-Para cualquier persona o agente que retome el trabajo:
-
-- **Unidades pequeñas con TDD:** primero un test que falle, después el código.
-- **No se inventan reglas de negocio que cambien resultados** (`InsightFlow.md` §15.4): se pregunta y se registra en `DECISIONS.md` (D para negocio, T para técnicas).
-- **Al terminar cada bloque se actualiza `PROGRESS.md`:** el estado actual y una entrada nueva al principio del historial. Al cerrar la sesión se reescribe este archivo.
-- **Commits en `master` sin push,** salvo que se pida. Los mensajes van en español y describen qué cambia y por qué.
-- **Los indicadores oficiales se calculan en el backend.** El frontend no recalcula ni duplica reglas (`InsightFlow.md` §12).
-- **Nada privado en Git:** ni `.env`, ni contraseñas, ni datos personales reales. Solo datos públicos o sintéticos (§12 y §13).
+Las convenciones de trabajo están en [`AGENTS.md`](AGENTS.md):
+- las reglas que no se saltan;
+- cómo se documenta y se hacen los commits;
+- los comandos;
+- las convenciones del código y el entorno local.

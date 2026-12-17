@@ -7,6 +7,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 - `docs/DECISIONS.md`: por qué se decidió cada regla.
 - **Este archivo:** cómo ha avanzado el trabajo.
 - `docs/NEXT_STEPS.md`: para retomar el trabajo en la siguiente sesión.
+- `docs/AGENTS.md`: las convenciones de trabajo.
 
 **Cómo se mantiene:**
 - Al terminar cada bloque de trabajo se actualiza «Estado actual» y se añade una entrada al principio del «Historial», la más reciente primero.
@@ -71,6 +72,21 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 34 · 17/12/2026 · Convenciones de trabajo en AGENTS.md
+
+**Commit:** este.
+
+**Qué se hizo.** `docs/AGENTS.md`, que estaba vacío desde el primer commit, recoge ahora las convenciones con las que se ha trabajado hasta aquí:
+- **las reglas que no se saltan:** no inventar reglas de negocio, TDD, nada privado en Git, indicadores en el backend, aislamiento e informar con honestidad;
+- **la forma de trabajar:** qué documento se actualiza en cada caso, Git sin push y qué comprobar antes de dar algo por terminado;
+- **los comandos;**
+- **las convenciones del backend:** capas, `CompanyAccess`, la protección de rutas y tablas nuevas, los errores de dominio y su código HTTP, `Decimal` y monedas, `Storage` y migraciones;
+- **el entorno local.**
+
+Salen de `InsightFlow.md` §12, §13 y §15, de las decisiones registradas y de cómo está hecho el código. El apartado 5 de `NEXT_STEPS.md` ahora remite a este documento, y el README lo enlaza.
+
+Solo cambia documentación.
 
 ### 33 · 17/12/2026 · Hoja para retomar el trabajo
 
