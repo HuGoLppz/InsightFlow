@@ -95,7 +95,7 @@ describe('pantalla de países', () => {
 
     const rows = within(await table()).getAllByRole('row').slice(1)
     expect(within(rows[2]).getByRole('link', { name: 'Productos de Channel Islands' }))
-      .toHaveAttribute('href', '/empresas/c1/productos?pais=label%3AChannel+Islands&moneda=GBP')
+      .toHaveAttribute('href', '/empresas/c1/productos?pais=label%3AChannel+Islands')
   })
 
   it('separa las monedas y avisa de que no se suman (D24)', async () => {

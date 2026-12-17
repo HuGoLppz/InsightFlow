@@ -140,7 +140,7 @@ function CountryTable({ company, block, selected, onSelect }: {
         </thead>
         <tbody>
           {block.countries.map((c) => (
-            <CountryRow key={c.key} company={company} currency={block.currency} country={c}
+            <CountryRow key={c.key} company={company} country={c}
                         selected={c.key === selected} onSelect={onSelect} />
           ))}
         </tbody>
@@ -149,11 +149,11 @@ function CountryTable({ company, block, selected, onSelect }: {
   )
 }
 
-function CountryRow({ company, currency, country, selected, onSelect }: {
-  company: Company, currency: string, country: CountrySales, selected: boolean, onSelect: (key: string) => void,
+function CountryRow({ company, country, selected, onSelect }: {
+  company: Company, country: CountrySales, selected: boolean, onSelect: (key: string) => void,
 }) {
   const name = formatCountry(country)
-  const products = new URLSearchParams({ pais: country.key, moneda: currency })
+  const products = new URLSearchParams({ pais: country.key })
   return (
     <tr className={selected ? 'row-selected' : undefined}>
       <td>

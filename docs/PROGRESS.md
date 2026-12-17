@@ -36,7 +36,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 |---|---|
 | Tests de la suite habitual (`pytest`) | 829, en unos 2 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 119, en unos 10 s |
+| Tests del frontend (`npm test`, desde `frontend/`) | 127, en unos 10 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 10, en unos 30 s, con Chrome |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
@@ -78,6 +78,24 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 54 · 17/12/2026 · Análisis de productos, tarea 4: pantalla «Productos»
+
+**Commit:** este.
+
+**Qué se hizo**
+- **Pantalla «Productos»** (`/empresas/:id/productos`, en la barra lateral), con los datos de la tarea 2:
+  - abre con los últimos 12 meses;
+  - por moneda, una frase con lo que suman los productos y lo que la lista no incluye: los descuentos y, si las hay, las líneas sin código de producto (D34);
+  - la evolución del producto elegido (el primero, al abrir) y la lista, ordenada por ventas netas o por unidades, de 50 en 50 con «Ver más productos»;
+  - cada producto se ve con su nombre (D35), su código y cuántas descripciones tiene si son varias; las unidades salen «—» si alguna línea no las trae.
+- **Filtro por país:** va en la dirección (`?pais=<clave>`), así que el enlace «Productos» de cada país en la pantalla «Países» llega ya filtrado. El desplegable lista los países con ventas en el periodo, por nombre, y conserva el de la dirección aunque no tenga ventas en el periodo elegido. `countryFromKey` da el nombre de una clave sin pedirlo a la API.
+- **Enlace desde «Países»:** solo lleva el país. La moneda no hacía falta: «Productos» enseña todas las monedas.
+
+**Verificación**
+- **Tests:** 8 nuevos (7 de la pantalla y 1 del formato), 127 en total, con build y lint sin avisos.
+- **Mutaciones:** quitar el país de la petición de la lista y quitar la frase de las líneas sin producto hacen fallar un test cada una.
+- **En el navegador:** pendiente de la tarea 5.
 
 ### 53 · 17/12/2026 · Análisis geográfico, tarea 3: pantalla «Países»
 

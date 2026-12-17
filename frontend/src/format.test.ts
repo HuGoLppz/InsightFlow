@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { asSentence, formatAmount, formatBytes, formatCountry, formatDate, formatDateTime, formatInteger, formatPercent, formatPercentChange, formatQuantity, formatScore } from './format'
+import { asSentence, countryFromKey, formatAmount, formatBytes, formatCountry, formatDate, formatDateTime, formatInteger, formatPercent, formatPercentChange, formatQuantity, formatScore } from './format'
 
 // Intl separa el número y la moneda con un espacio duro; aquí se compara con uno normal.
 const plain = (text: string) => text.replace(/\u00a0/g, ' ')
@@ -103,5 +103,13 @@ describe('formatCountry', () => {
     expect(formatCountry({ country_code: 'GB', country_label: null })).toBe('Reino Unido')
     expect(formatCountry({ country_code: null, country_label: 'Channel Islands' })).toBe('Channel Islands')
     expect(formatCountry({ country_code: null, country_label: null })).toBe('Sin país')
+  })
+})
+
+describe('countryFromKey', () => {
+  it('reconstruye el país de su clave de la API (D36)', () => {
+    expect(formatCountry(countryFromKey('FR'))).toBe('Francia')
+    expect(formatCountry(countryFromKey('label:European Community'))).toBe('European Community')
+    expect(formatCountry(countryFromKey('none'))).toBe('Sin país')
   })
 })

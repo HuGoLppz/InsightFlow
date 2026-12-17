@@ -101,3 +101,10 @@ export function formatCountry(country: { country_code: string | null, country_la
   return country.country_label ?? 'Sin país'
 }
 
+
+/** El país de una clave de la API (D36): «FR», «label:<texto>» o «none». */
+export function countryFromKey(key: string): { country_code: string | null, country_label: string | null } {
+  if (key === 'none') return { country_code: null, country_label: null }
+  if (key.startsWith('label:')) return { country_code: null, country_label: key.slice('label:'.length) }
+  return { country_code: key, country_label: null }
+}
