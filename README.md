@@ -12,6 +12,7 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 | 1. Prototipo de importación en Python | Terminada: dos orígenes muy distintos (Online Retail y un TPV ficticio) con el mismo motor |
 | 2. Persistencia y multiempresa | Terminada: cargas por empresa con incidencias, reversión, permisos por rol y pruebas de aislamiento |
 | 3. API de importación y consulta | Terminada: empresas, perfiles, importación con revisión, indicadores y aislamiento probado en todos los endpoints |
+| E. Escalabilidad (añadida) | Terminada: totales precalculados, procesamiento por bloques, cola con turnos y cuotas, paginación por cursor, almacenamiento S3, PgBouncer y seguridad a nivel de fila |
 | 4–6. Dashboard, RFM y ML, demo | Pendientes |
 
 ## Documentación
@@ -21,6 +22,7 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 - [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md): tablas de la base de datos y reglas que garantiza.
 - [`docs/DECISIONS.md`](docs/DECISIONS.md): registro de decisiones.
 - [`docs/PROGRESS.md`](docs/PROGRESS.md): registro de avances, con el estado actual y la bitácora de cada bloque de trabajo.
+- [`docs/NEXT_STEPS.md`](docs/NEXT_STEPS.md): para retomar el trabajo: cómo arrancar, qué queda y qué decisiones faltan.
 - [`docs/inspection/online_retail.md`](docs/inspection/online_retail.md): informe de la inspección inicial del dataset Online Retail (Etapa 0).
 
 ## Puesta en marcha (Windows, PowerShell)

@@ -6,6 +6,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 - `docs/IMPORT_FORMAT.md`: las reglas vigentes de importación.
 - `docs/DECISIONS.md`: por qué se decidió cada regla.
 - **Este archivo:** cómo ha avanzado el trabajo.
+- `docs/NEXT_STEPS.md`: para retomar el trabajo en la siguiente sesión.
 
 **Cómo se mantiene:**
 - Al terminar cada bloque de trabajo se actualiza «Estado actual» y se añade una entrada al principio del «Historial», la más reciente primero.
@@ -24,7 +25,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 2. Persistencia y multiempresa | Terminada |
 | 3. API de importación y consulta | Terminada |
 | E. Escalabilidad (añadida) | Terminada: las 12 mejoras de la revisión (entradas 21 a 32) |
-| 4. Dashboard con React | Siguiente: falta planificarla |
+| 4. Dashboard con React | Siguiente: desglose propuesto y decisiones abiertas en `NEXT_STEPS.md` |
 | 5. RFM y Machine Learning | Pendiente |
 | 6. Endurecimiento y demostración | Pendiente |
 
@@ -70,6 +71,26 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 33 · 17/12/2026 · Hoja para retomar el trabajo
+
+**Commit:** este.
+
+**Qué se hizo.** Nuevo `docs/NEXT_STEPS.md`, para empezar la siguiente sesión sin releer el historial:
+- dónde quedó todo;
+- cómo arrancar el entorno, y qué hacer si algo falla al arrancar;
+- qué queda de las Etapas 4 a 6, con un desglose propuesto de la Etapa 4 (tareas 4.1 a 4.6) y su criterio de aceptación;
+- los pendientes conocidos;
+- las ocho decisiones que hacen falta antes de escribir el frontend;
+- las convenciones de trabajo del proyecto.
+
+El README enlaza el documento y recoge la etapa E en su tabla de estado.
+
+**Detectado al prepararlo**
+- **La API no tiene CORS configurado.** El frontend lo necesitará; anotado para la tarea 4.1.
+- **`docs/AGENTS.md` está vacío desde el primer commit.** No lo he tocado.
+
+Solo cambia documentación: ni código ni tests.
 
 ### 32 · 17/12/2026 · Etapa E, tarea E11: seguridad a nivel de fila en PostgreSQL. Fin de la etapa E
 
