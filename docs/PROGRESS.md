@@ -34,7 +34,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 781, en unos 110 s, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 801, en unos 2 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
 | Tests del frontend (`npm test`, desde `frontend/`) | 112, en unos 10 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 10, en unos 30 s, con Chrome |
@@ -78,6 +78,43 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 51 · 17/12/2026 · Análisis geográfico y de productos, tarea 1: ventas por país en la API
+
+**Commit:** este.
+
+**Objetivo.** Empezar los análisis de `InsightFlow.md` §7.2 y §7.3, que el plan por etapas no recogía y el usuario pidió al terminar la Etapa 6. Antes de escribir código se le preguntó lo que cambia cifras. Eligió las opciones recomendadas: D34 (productos sin descuentos), D35 (nombre de un producto) y D36 (países por código ISO y, si no, por el texto). Plan en cinco tareas, un commit cada una:
+1. países en la API (esta);
+2. productos en la API, con el filtro por país;
+3. pantalla «Países»;
+4. pantalla «Productos»;
+5. pruebas de punta a punta, capturas y documentación.
+
+**Qué se hizo**
+- **`app/services/geography.py`:**
+  - **`countries`:** ventas netas (D1), peso sobre el total, pedidos y clientes identificados de cada país, por moneda, de más a menos ventas;
+  - **`country_evolution`:** la serie de un país por día, semana o mes;
+  - **la clave de cada país:** el código ISO; `label:<texto>` sin código; `none` sin país. La usan la evolución y, en la tarea 2, el filtro de productos.
+- **`app/services/analysis.py`:** lo que compartirán países y productos: las líneas confirmadas del periodo en la zona de la empresa, el inicio de cada día, semana o mes, la serie con ceros y el porcentaje.
+- **API:**
+  - `GET /companies/{id}/countries` y `GET …/countries/evolution`;
+  - en el inventario de aislamiento (`test_isolation.py`): sin sesión, con otra empresa y sin filtrar datos ajenos;
+  - nombres en español de los campos nuevos en los 422: País, Producto y Orden;
+  - esquema OpenAPI y tipos del frontend regenerados;
+  - `check_points` y `or_422` de `api/indicators.py` pasan a ser públicos para reutilizarlos.
+
+**A diferencia del panel,** no hay totales precalculados por país: la consulta agrupa las líneas del periodo, como el RFM. Si se vuelve lenta, se puede precalcular.
+
+**Verificación**
+- **Tests:** 9 del cálculo y 5 de la API, nuevos, más 6 casos del inventario de aislamiento. Suite habitual: 801 en verde.
+- **Mutaciones:** 5, todas detectadas:
+  - contar envíos como ventas;
+  - contar clientes que solo anularon;
+  - juntar los países sin código ISO;
+  - dar pedidos sin documento;
+  - no ordenar.
+
+  La última no la detectaba ningún test: el orden en que PostgreSQL devolvía los grupos coincidía por casualidad con el esperado. Se añadió un test con un orden por ventas distinto del alfabético.
 
 ### 50 · 17/12/2026 · Etapa 6, tarea 5: datos de demostración y capturas
 

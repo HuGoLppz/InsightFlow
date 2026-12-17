@@ -103,7 +103,10 @@ def call(client, method, path, *, company, profile, batch):
         return client.request(method, url, json=TEMPLATE | {"name": "Perfil nuevo"})
     if path.endswith("/indicators/evolution"):
         return client.get(url, params=PERIOD | {"granularity": "day"})
-    if path.endswith("/indicators") or path.endswith("/rfm"):
+    if path.endswith("/countries/evolution"):
+        return client.get(url, params=PERIOD | {"currency": "GBP", "country": "GB",
+                                                "granularity": "day"})
+    if path.endswith("/indicators") or path.endswith("/rfm") or path.endswith("/countries"):
         return client.get(url, params=PERIOD)
     if path.endswith("/rfm/customers") or "/segments" in path:
         return client.get(url, params=PERIOD | {"currency": "GBP"})     # La moneda de B.
@@ -148,6 +151,8 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/rfm/customers"): None,
     ("GET", "/companies/{company_id}/segments"): None,
     ("GET", "/companies/{company_id}/segments/customers"): None,
+    ("GET", "/companies/{company_id}/countries"): None,
+    ("GET", "/companies/{company_id}/countries/evolution"): None,
 }
 
 # Rutas que apuntan a algo de la empresa además de a la empresa: un perfil o una carga.
@@ -166,6 +171,8 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/rfm/customers"),
     ("GET", "/companies/{company_id}/segments"),
     ("GET", "/companies/{company_id}/segments/customers"),
+    ("GET", "/companies/{company_id}/countries"),
+    ("GET", "/companies/{company_id}/countries/evolution"),
 }
 
 

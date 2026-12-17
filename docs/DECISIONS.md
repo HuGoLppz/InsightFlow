@@ -337,6 +337,39 @@ Las siluetas son moderadas: los grupos parten un continuo de clientes y no son g
 
 **Riesgo aceptado:** sin requisitos, una contraseña puede ser muy corta. Antes de un uso real habrá que fijar al menos una longitud mínima.
 
+## Análisis de productos y geográfico (InsightFlow.md §7.2 y §7.3)
+
+### D34 · 2026-12-17 · Aprobada: ventas netas de cada producto, sin descuentos
+
+**Decisión:**
+- **Ventas netas de un producto:** ventas + anulaciones + devoluciones de ese código de producto. Los descuentos (`discount`) no se reparten entre productos: no son de ninguno. Con Online Retail van con el código «D».
+- **Unidades de un producto:** las de D24, ventas menos anuladas y devueltas. No disponibles si alguna de esas líneas no tiene cantidad.
+- **Lo que queda fuera se dice:** por moneda, el total de descuentos del periodo y las ventas sin código de producto. Así se explica por qué la suma de los productos no coincide con las ventas netas del panel (D1).
+- **Alcance del primer corte:**
+  - la lista de productos, ordenada por ventas netas o por unidades, por páginas;
+  - la evolución de un producto por día, semana o mes;
+  - ver la lista de un solo país.
+
+  Siempre por moneda (D24), solo con cargas confirmadas y para un periodo en la zona horaria de la empresa, como el panel.
+
+**Motivo:** el usuario eligió la opción recomendada el 17/12/2026. Repartir un descuento entre los productos de su documento sería inventar una regla. Ponerlo como un «producto» más mezclaría conceptos en la lista.
+
+### D35 · 2026-12-17 · Aprobada: nombre de un producto, la descripción más frecuente
+
+**Decisión:** cada producto se muestra con la descripción que más líneas tiene en lo que se consulta: el periodo, la moneda y, si lo hay, el país. Si empatan, la de la línea más reciente; si aún empatan, la primera por orden alfabético, para que el resultado no cambie entre peticiones. Se indica cuántas descripciones distintas tiene.
+
+**Motivo:** el usuario eligió la opción recomendada el 17/12/2026. En Online Retail, 650 códigos tienen varias descripciones; las raras son erratas o notas como «damaged» (`IMPORT_FORMAT.md`, «Descripciones múltiples por código»). Elegir el nombre es una decisión de análisis, no de importación: se guardan todas.
+
+### D36 · 2026-12-17 · Aprobada: países, por código ISO y si no por el texto original
+
+**Decisión:**
+- **Agrupación:** por `country_code` (ISO 3166-1) cuando la línea lo tiene, así que `EIRE` e `Ireland` van juntos como `IE`. Sin código, cada texto original (`country_label`) es su propio grupo, marcado «sin código ISO». Las líneas sin país, en «Sin país».
+- **Ventas netas de un país:** las de D1, con descuentos. Un descuento es de un documento, y el documento tiene país. Así la suma de los países coincide con las ventas netas del panel.
+- **Por país:** ventas netas, su porcentaje del total de la moneda, pedidos (como «Pedidos» del panel) y clientes identificados con alguna venta.
+- **Alcance:** la lista de países de un periodo y la evolución de uno, por moneda.
+
+**Motivo:** el usuario eligió la opción recomendada el 17/12/2026. Online Retail trae «Unspecified», «European Community» y «Channel Islands», sin código ISO. Juntarlos en un «Otros» escondería que son cosas distintas. Contar los descuentos en el país es aplicar D1 tal cual: a diferencia de un producto, un país sí tiene descuentos propios.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

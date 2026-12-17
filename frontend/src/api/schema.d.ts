@@ -496,6 +496,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/countries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Countries
+         * @description Ventas netas, peso, pedidos y clientes de cada país del periodo, por moneda, de más a
+         *     menos ventas.
+         */
+        get: operations["list_countries_companies__company_id__countries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/countries/evolution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Evolution
+         * @description Ventas netas de un país (su `key` en la lista) por día, semana o mes.
+         */
+        get: operations["get_evolution_companies__company_id__countries_evolution_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -671,6 +712,55 @@ export interface components {
             /** Timezone */
             timezone?: string | null;
         };
+        /** CountriesOut */
+        CountriesOut: {
+            /** Timezone */
+            timezone: string;
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** By Currency */
+            by_currency: components["schemas"]["CurrencyCountriesOut"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+        };
+        /** CountryEvolutionOut */
+        CountryEvolutionOut: {
+            /** Currency */
+            currency: string;
+            /** Country */
+            country: string;
+            /** Granularity */
+            granularity: string;
+            /** Points */
+            points: components["schemas"]["SeriesPoint"][];
+        };
+        /** CountrySalesOut */
+        CountrySalesOut: {
+            /** Key */
+            key: string;
+            /** Country Code */
+            country_code: string | null;
+            /** Country Label */
+            country_label: string | null;
+            /** Net Sales */
+            net_sales: string;
+            /** Share Pct */
+            share_pct: string | null;
+            /** Orders */
+            orders: number | null;
+            /** Customers */
+            customers: number;
+        };
         /**
          * CoverageOut
          * @description Primer y último día con ventas netas confirmadas, en la zona de la empresa (D27).
@@ -682,6 +772,15 @@ export interface components {
             first_day: string | null;
             /** Last Day */
             last_day: string | null;
+        };
+        /** CurrencyCountriesOut */
+        CurrencyCountriesOut: {
+            /** Currency */
+            currency: string;
+            /** Net Sales */
+            net_sales: string;
+            /** Countries */
+            countries: components["schemas"]["CountrySalesOut"][];
         };
         /** CurrencyIndicatorsOut */
         CurrencyIndicatorsOut: {
@@ -1245,6 +1344,16 @@ export interface components {
             definitions: {
                 [key: string]: string;
             };
+        };
+        /** SeriesPoint */
+        SeriesPoint: {
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /** Net Sales */
+            net_sales: string;
         };
         /** SpreadOut */
         SpreadOut: {
@@ -2163,6 +2272,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SegmentedCustomerPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_countries_companies__company_id__countries_get: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CountriesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_evolution_companies__company_id__countries_evolution_get: {
+        parameters: {
+            query: {
+                currency: string;
+                country: string;
+                date_from: string;
+                date_to: string;
+                granularity?: components["schemas"]["Granularity"];
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CountryEvolutionOut"];
                 };
             };
             /** @description Validation Error */

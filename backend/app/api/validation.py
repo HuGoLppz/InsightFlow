@@ -41,6 +41,9 @@ FIELD_LABELS = {
     "level": "Nivel",
     "limit": "Límite",
     "cursor": "Página",
+    "country": "País",
+    "product_ref": "Producto",
+    "order": "Orden",
 }
 
 # Las partes de la petición, que no dicen nada al usuario.

@@ -20,7 +20,7 @@ MAX_POINTS = 1000
 @router.get("", response_model=SummaryOut)
 def get_summary(date_from: date, date_to: date, access: CompanyAccessDep, session: SessionDep):
     """Indicadores de un periodo (ambas fechas incluidas) y comparación con el anterior."""
-    result = _or_422(lambda: indicators.summary(session, access=access, date_from=date_from,
+    result = or_422(lambda: indicators.summary(session, access=access, date_from=date_from,
                                                 date_to=date_to))
     return SummaryOut(**asdict(result), definitions=DEFINITIONS)
 
@@ -37,12 +37,8 @@ def get_coverage(access: CompanyAccessDep, session: SessionDep):
 def get_evolution(date_from: date, date_to: date, access: CompanyAccessDep, session: SessionDep,
                   granularity: Granularity = Granularity.MONTH):
     """Ventas netas por día, semana o mes, en la zona horaria de la empresa."""
-    if date_to >= date_from and \
-            len(indicators.period_starts(date_from, date_to, granularity)) > MAX_POINTS:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
-                            f"el periodo tiene más de {MAX_POINTS} puntos con esta granularidad: "
-                            "agrupa por semana o por mes, o acorta el periodo")
-    series = _or_422(lambda: indicators.evolution(session, access=access, date_from=date_from,
+    check_points(date_from, date_to, granularity)
+    series = or_422(lambda: indicators.evolution(session, access=access, date_from=date_from,
                                                   date_to=date_to, granularity=granularity))
     return EvolutionOut(
         granularity=granularity.value, definition=DEFINITIONS["evolution"],
@@ -52,7 +48,17 @@ def get_evolution(date_from: date, date_to: date, access: CompanyAccessDep, sess
                 for s in series])
 
 
-def _or_422(compute):
+def check_points(date_from: date, date_to: date, granularity: Granularity) -> None:
+    """Una serie con más de MAX_POINTS puntos se rechaza con 422: no se lee y cuesta más."""
+    if date_to >= date_from and \
+            len(indicators.period_starts(date_from, date_to, granularity)) > MAX_POINTS:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
+                            f"el periodo tiene más de {MAX_POINTS} puntos con esta granularidad: "
+                            "agrupa por semana o por mes, o acorta el periodo")
+
+
+def or_422(compute):
+    """Un ValueError del servicio (periodo al revés, clave no válida…) es un 422."""
     try:
         return compute()
     except ValueError as exc:
