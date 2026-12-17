@@ -15,7 +15,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 ## Estado actual
 
-**Actualizado:** 16 de diciembre de 2026
+**Actualizado:** 17 de diciembre de 2026
 
 | Etapa (`InsightFlow.md` §11) | Estado |
 |---|---|
@@ -23,8 +23,8 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 1. Prototipo de importación en Python | Terminada: hito de §17 cumplido |
 | 2. Persistencia y multiempresa | Terminada |
 | 3. API de importación y consulta | Terminada |
-| E. Escalabilidad (añadida) | En curso: plan más abajo |
-| 4. Dashboard con React | Pendiente: se planificará al terminar la etapa E |
+| E. Escalabilidad (añadida) | Terminada: las 12 mejoras de la revisión (entradas 21 a 32) |
+| 4. Dashboard con React | Siguiente: falta planificarla |
 | 5. RFM y Machine Learning | Pendiente |
 | 6. Endurecimiento y demostración | Pendiente |
 
@@ -32,13 +32,13 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 533, en unos 32 s |
+| Tests de la suite habitual (`pytest`) | 556, en unos 40 s |
 | Tests de aceptación (`pytest -m dataset`) | 14, en unos 4 min |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D24 de negocio y T1–T12 técnicas |
-| Tablas en la base de datos | 9, con 10 migraciones (la última, `615319379bb8`) |
+| Decisiones registradas | D1–D25 de negocio y T1–T23 técnicas |
+| Tablas en la base de datos | 9, con 11 migraciones (la última, `4de2bbca2c71`) |
 | Endpoints de la API | 19, todos comprobados en `tests/api/test_isolation.py` |
 
 **Rama de trabajo:** `master` (sin push). El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3).
@@ -56,7 +56,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 7 | La API recibe la subida completa antes de validar su tamaño; unas 40 peticiones a la vez por proceso | Mucho tráfico o subidas abusivas | Cortar la subida al superar el límite y concurrencia configurable | E8 | Terminada |
 | 8 | Una carga de más de 15 minutos se da por caída y se reintenta mientras sigue en marcha | Archivos muy grandes o máquina lenta | Latido periódico del trabajador | E5 | Terminada |
 | 9 | Una empresa grande acapara los trabajadores | Clientes de tamaños muy distintos | Reparto por turnos y cuotas por empresa (D25) | E6 | Terminada |
-| 10 | El aislamiento entre empresas depende solo del código | Equipo y código más grandes | Seguridad a nivel de fila (RLS) de PostgreSQL | E11 | Pendiente |
+| 10 | El aislamiento entre empresas depende solo del código | Equipo y código más grandes | Seguridad a nivel de fila (RLS) de PostgreSQL | E11 | Terminada |
 | 11 | Paginación por desplazamiento, lenta en páginas lejanas | Historiales o incidencias muy largos | Paginación por cursor | E7 | Terminada |
 | 12 | Sin registros estructurados ni métricas | Desde el primer despliegue | Registros estructurados, tiempos por petición y estado de la cola | E1 | Terminada |
 
@@ -70,6 +70,41 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 32 · 17/12/2026 · Etapa E, tarea E11: seguridad a nivel de fila en PostgreSQL. Fin de la etapa E
+
+**Commit:** este. La tarea E10 quedó en `d361eef` y `53cfb38`.
+
+**Objetivo.** Que el aislamiento entre empresas no dependa solo de que cada consulta filtre por empresa (punto 10). Hasta ahora estaba probado ruta a ruta, pero un filtro olvidado en código nuevo habría filtrado datos de otra empresa.
+
+**Qué se hizo**
+- **Migración `4de2bbca2c71`.**
+  - **Un rol sin login, `insightflow_app`,** con permisos sobre todas las tablas salvo la de versiones de Alembic, también para las tablas futuras.
+  - **La política `company_isolation`** en las 8 tablas con datos de una empresa: ese rol solo ve y escribe filas cuya empresa es `app.company_id`. Sin empresa, `NULLIF(…)` da NULL y no ve nada, así que falla cerrado.
+  - **El rol es de todo el servidor,** compartido por la base de datos de trabajo y la de tests, así que se crea solo si no existe y la vuelta atrás no lo borra.
+- **`app/db/tenancy.py`.** `enter_company` y `leave_company` adoptan y dejan el rol y la empresa con órdenes locales a la transacción. Un evento las repite al empezar cada transacción, porque los servicios hacen commit a mitad de la petición. Son compatibles con PgBouncer en modo transacción.
+- **La API entra en la empresa** en la dependencia que comprueba el acceso, justo después de comprobarlo, y sale al terminar la petición.
+- **El trabajador y los scripts no entran en ninguna empresa:** atienden a todas, con el rol propietario de las tablas, al que las políticas no se aplican. Por eso no se usa `FORCE ROW LEVEL SECURITY`; además, PostgreSQL no admite `COPY` en tablas cuyas políticas se aplican a quien lo ejecuta, y el guardado de líneas lo usa.
+
+**Verificación**
+- **21 tests nuevos en `tests/db/test_row_level_security.py`,** que fallaron antes de implementar:
+  - dentro de una empresa, una consulta sin filtro solo ve esa empresa, en cada una de las 8 tablas;
+  - fuera, el propietario lo ve todo;
+  - el rol sin empresa no ve nada;
+  - no se pueden insertar, cambiar ni borrar filas de otra empresa;
+  - la empresa sigue tras un commit y termina al salir;
+  - el ORM también queda filtrado;
+  - toda tabla con `company_id` tiene su política.
+- **2 tests de la API que simulan el fallo que esta barrera evita.** Sustituyen la consulta de una carga y la del historial por versiones que olvidan el filtro por empresa.
+  - Con RLS, la carga de otra empresa da 404 y el historial sale vacío.
+  - Sin entrar en la empresa (test de control), el mismo fallo devuelve la carga ajena: la barrera es la que la detiene.
+- **La suite habitual entera (556 tests) pasa con RLS activa** en todas las peticiones de la API.
+- **La suite de aceptación con Online Retail completo pasa:** 14 tests en unos 4 min, con las mismas cifras de siempre.
+- **Toda la suite a través de PgBouncer en modo transacción:** 556 tests pasan, con las órdenes `SET LOCAL` de cada transacción.
+- **La API real contra la base de datos de trabajo,** solo con consultas: las rutas de la empresa de demostración responden 200 y una empresa inexistente, 404.
+- `alembic check` sin diferencias; migración aplicada a la base de datos de trabajo.
+
+**Etapa E terminada.** Las 12 mejoras de la revisión de escalabilidad (entrada 21) están hechas, una por commit, sin push.
 
 ### 31 · 17/12/2026 · Etapa E, tarea E10: archivos originales en S3
 

@@ -1,0 +1,127 @@
+"""Seguridad a nivel de fila en PostgreSQL (etapa E, tarea E11).
+
+Hasta ahora el aislamiento entre empresas dependía solo de que cada consulta
+filtrara por empresa (probado ruta a ruta en tests/api/test_isolation.py). Ahora
+la base de datos lo impone también: una petición de la API para una empresa
+trabaja con el rol `insightflow_app` y la empresa en `app.company_id`, y las
+políticas de cada tabla solo le dejan ver y escribir filas de esa empresa,
+aunque una consulta olvide el filtro.
+
+El trabajador y los scripts no entran en ninguna empresa: atienden a todas, con
+el rol propietario de las tablas, al que las políticas no se aplican.
+"""
+
+import pytest
+from sqlalchemy import inspect, select, text
+from sqlalchemy.exc import DBAPIError
+
+from app.db.tenancy import APP_ROLE, enter_company, leave_company
+from app.models import Company, ImportBatch, ImportIssue, SalesLine
+
+pytestmark = pytest.mark.db
+
+# Tablas con datos de una empresa y la columna que dice de cuál.
+TENANT_TABLES = {
+    "companies": "id",
+    "company_memberships": "company_id",
+    "import_profiles": "company_id",
+    "import_batches": "company_id",
+    "import_issues": "company_id",
+    "sales_lines": "company_id",
+    "sales_buckets": "company_id",
+    "sales_documents": "company_id",
+}
+
+
+@pytest.fixture
+def two_companies(db, make_company, make_profile, make_batch, make_line, access_to):
+    """Dos empresas con una fila en cada tabla."""
+    companies = []
+    for name in ("Empresa A", "Empresa B"):
+        company = make_company(name)
+        access_to(company)                                      # Miembro.
+        batch = make_batch(company, make_profile(company), content=name.encode())
+        make_line(batch, document_id=f"F-{name[-1]}")           # Totales y documentos.
+        db.add(ImportIssue(company_id=company.id, import_batch_id=batch.id, level="warning",
+                           code="x", message="incidencia", source_row_number=2))
+        db.flush()
+        companies.append(company)
+    return companies
+
+
+def count(db, table: str) -> int:
+    return db.execute(text(f"SELECT count(*) FROM {table}")).scalar()
+
+
+def company_ids(db, table: str) -> set:
+    column = TENANT_TABLES[table]
+    return set(db.execute(text(f"SELECT DISTINCT {column} FROM {table}")).scalars())
+
+
+@pytest.mark.parametrize("table", TENANT_TABLES)
+def test_inside_a_company_a_query_without_filter_only_sees_that_company(db, two_companies, table):
+    a, b = two_companies
+
+    enter_company(db, a.id)
+
+    assert company_ids(db, table) == {a.id}
+
+
+@pytest.mark.parametrize("table", TENANT_TABLES)
+def test_outside_any_company_the_owner_role_sees_everything(db, two_companies, table):
+    a, b = two_companies
+    assert {a.id, b.id} <= company_ids(db, table)
+
+
+def test_the_app_role_without_a_company_sees_nothing(db, two_companies):
+    # Si algo cambiara el rol sin decir la empresa, no se ve nada: falla cerrado.
+    db.execute(text(f"SET LOCAL ROLE {APP_ROLE}"))
+    assert {table: count(db, table) for table in TENANT_TABLES} == dict.fromkeys(TENANT_TABLES, 0)
+
+
+def test_inside_a_company_rows_of_another_cannot_be_written(db, two_companies):
+    a, b = two_companies
+    batch_b = db.scalars(select(ImportBatch).where(ImportBatch.company_id == b.id)).one()
+    enter_company(db, a.id)
+
+    with pytest.raises(DBAPIError, match="row-level security"):
+        with db.begin_nested():
+            db.execute(text("INSERT INTO import_issues (company_id, import_batch_id, level, code, "
+                            "message) VALUES (:c, :b, 'error', 'x', 'colada')"),
+                       {"c": b.id, "b": batch_b.id})
+
+    # Ni cambiar ni borrar: para la empresa A, esas filas no existen.
+    assert db.execute(text("UPDATE companies SET name = 'otra' WHERE id = :b"), {"b": b.id}).rowcount == 0
+    assert db.execute(text("DELETE FROM sales_lines WHERE company_id = :b"), {"b": b.id}).rowcount == 0
+
+
+def test_the_company_survives_a_commit_and_ends_when_leaving(db, two_companies):
+    a, b = two_companies
+    enter_company(db, a.id)
+    db.commit()                                     # Empieza otra transacción.
+    assert company_ids(db, "sales_lines") == {a.id}
+
+    leave_company(db)
+
+    assert company_ids(db, "sales_lines") >= {a.id, b.id}
+
+
+def test_the_orm_is_filtered_too(db, two_companies):
+    a, _ = two_companies
+    enter_company(db, a.id)
+    db.expire_all()
+    assert {c.id for c in db.scalars(select(Company))} == {a.id}
+    assert {line.company_id for line in db.scalars(select(SalesLine))} == {a.id}
+
+
+def test_every_table_with_company_data_has_its_policy(db):
+    """Una tabla nueva con `company_id` y sin política haría fallar este test."""
+    inspector = inspect(db.connection())
+    with_company = {t for t in inspector.get_table_names()
+                    if "company_id" in {c["name"] for c in inspector.get_columns(t)}}
+    assert with_company | {"companies"} == set(TENANT_TABLES)
+
+    protected = set(db.execute(text(
+        "SELECT c.relname FROM pg_class c JOIN pg_policy p ON p.polrelid = c.oid "
+        "WHERE c.relrowsecurity AND p.polname = 'company_isolation'")).scalars())
+    assert protected == set(TENANT_TABLES)

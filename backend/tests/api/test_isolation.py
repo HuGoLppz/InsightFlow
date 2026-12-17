@@ -217,3 +217,44 @@ def test_listings_of_a_show_nothing_of_b(client, db, dev_user, join, world, rout
     for secret in (world.b_profile.id, world.b_pending.id, world.b_confirmed.id,
                    "Perfil de B", "777.77"):
         assert str(secret) not in response.text
+
+
+# --- Segunda barrera: la base de datos (tarea E11) -----------------------------
+
+def _forgetful_get_batch(session, *, access, batch_id):
+    """get_batch con un fallo a propósito: no filtra por la empresa del acceso."""
+    from app.services.imports.persistence import BatchNotFound
+
+    batch = session.get(ImportBatch, batch_id, populate_existing=True)
+    if batch is None:
+        raise BatchNotFound(f"no existe la carga {batch_id} en esta empresa")
+    return batch
+
+
+def _forgetful_list_batches(session, *, access, limit=50, after=None):
+    from app.services.pagination import Page
+
+    return Page(items=list(session.scalars(select(ImportBatch))), next_cursor=None)
+
+
+def test_a_forgotten_company_filter_is_stopped_by_the_database(client, db, world, monkeypatch):
+    monkeypatch.setattr("app.services.imports.persistence.get_batch", _forgetful_get_batch)
+    monkeypatch.setattr("app.services.imports.persistence.list_batches", _forgetful_list_batches)
+
+    # Con la consulta sin filtro, solo la seguridad a nivel de fila separa las empresas.
+    one = client.get(f"/companies/{world.a.id}/imports/{world.b_confirmed.id}")
+    listed = client.get(f"/companies/{world.a.id}/imports").json()
+
+    assert one.status_code == 404
+    assert listed["items"] == []
+
+
+def test_without_row_level_security_the_forgotten_filter_would_leak(client, db, world, monkeypatch):
+    """Control del test anterior: sin entrar en la empresa, el fallo sí filtraría datos."""
+    monkeypatch.setattr("app.services.imports.persistence.get_batch", _forgetful_get_batch)
+    monkeypatch.setattr("app.api.deps.enter_company", lambda session, company_id: None)
+
+    response = client.get(f"/companies/{world.a.id}/imports/{world.b_confirmed.id}")
+
+    assert response.status_code == 200
+    assert response.json()["id"] == str(world.b_confirmed.id)

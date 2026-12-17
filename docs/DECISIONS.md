@@ -426,3 +426,16 @@ Los perfiles se reciben como el propio `ImportProfile` del importador: la API lo
 - En local se usa SeaweedFS, porque MinIO ya no publica imágenes de su edición comunitaria.
 
 **Motivo:** con varios servidores, todos tienen que ver los mismos archivos. S3 es el estándar que ofrecen todos los proveedores, y probarlo con un servidor real en local evita sorpresas al desplegar.
+
+### T23 · 2026-12-17 · Seguridad a nivel de fila como segunda barrera entre empresas
+
+**Decisión:**
+- Las peticiones de la API para una empresa trabajan con el rol `insightflow_app` y `app.company_id`, por transacción.
+- Las 8 tablas con datos de una empresa tienen RLS: ese rol solo ve y escribe filas de esa empresa.
+- El trabajador y los scripts usan el rol propietario, que no está sujeto a las políticas.
+
+**Motivo:** un filtro olvidado en una consulta nueva ya no expone datos de otra empresa. La base de datos lo impide aunque el código falle.
+
+**Contrapartidas:**
+- El trabajador sigue confiando en el código, porque necesita ver todas las empresas.
+- Una tabla nueva con datos de empresa necesita su política; un test lo exige.
