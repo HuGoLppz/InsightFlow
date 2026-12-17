@@ -21,6 +21,7 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 
 - [`docs/InsightFlow.md`](docs/InsightFlow.md): visión del producto, alcance y plan por etapas.
 - [`docs/IMPORT_FORMAT.md`](docs/IMPORT_FORMAT.md): modelo canónico, reglas de importación y perfiles de Online Retail y del TPV de ejemplo.
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): piezas, cómo viaja un archivo hasta el panel, aislamiento entre empresas, pruebas y despliegue, con diagramas.
 - [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md): tablas de la base de datos y reglas que garantiza.
 - [`docs/DECISIONS.md`](docs/DECISIONS.md): registro de decisiones.
 - [`docs/PROGRESS.md`](docs/PROGRESS.md): registro de avances, con el estado actual y la bitácora de cada bloque de trabajo.

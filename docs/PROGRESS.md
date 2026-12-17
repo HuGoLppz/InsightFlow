@@ -28,7 +28,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | E. Escalabilidad (añadida) | Terminada: las 12 mejoras de la revisión (entradas 21 a 32) |
 | 4. Dashboard con React | Terminada: las tareas 4.1 a 4.6, con el diseño de la aplicación (entradas 36 a 38) |
 | 5. RFM y Machine Learning | Terminada: cálculo RFM, cobertura de los identificadores, K-Means con 4 grupos descritos y la pantalla «Clientes» (entradas 39 a 43) |
-| 6. Endurecimiento y demostración | En curso: login (entrada 44), pruebas de punta a punta (45), linter (46) y revisión de la experiencia (47) |
+| 6. Endurecimiento y demostración | En curso: login (entrada 44), pruebas de punta a punta (45), linter (46), revisión de la experiencia (47) y documento de arquitectura (48) |
 
 **Indicadores**
 
@@ -78,6 +78,27 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 48 · 17/12/2026 · Etapa 6, tarea 4: documento de arquitectura
+
+**Commit:** este.
+
+**Objetivo.** Una vista de conjunto para quien llega al proyecto (`InsightFlow.md` §11, Etapa 6). El detalle ya estaba repartido: tablas en `DATA_MODEL.md`, reglas en `IMPORT_FORMAT.md` y motivos en `DECISIONS.md`. Faltaba cómo encajan las piezas.
+
+**Qué se hizo.** `docs/ARCHITECTURE.md`, con cuatro diagramas en Mermaid, que GitHub muestra sin instalar nada:
+1. las piezas: frontend, API, trabajador, PostgreSQL y almacenamiento;
+2. las capas del backend;
+3. la secuencia de una importación, del archivo al panel;
+4. el camino de una petición hasta las políticas de seguridad a nivel de fila.
+
+Añade también las pruebas por niveles y lo necesario para desplegar, con lo que queda por decidir: CORS si el frontend y la API van en orígenes distintos, y la limpieza de sesiones caducadas.
+
+**Verificación.**
+- Cada dato del documento se comprobó con el código: las rutas de `App.tsx`, los límites de la cola en `queue.py` y los números de pruebas de la entrada 47. También cada referencia (D14, D19, D20, D24 a D26, D29, D32, D33, T9, T26, T33, T34 y las tareas E2, E3, E5, E9 y E11).
+- Un dato estaba mal en el primer borrador y se corrigió: los totales precalculados van por tramos de 15 minutos en UTC, no por hora.
+- No cambia código.
+
+**Documentación:** enlaces en el README y en `AGENTS.md`, con la regla de mantenerlo al día.
 
 ### 47 · 17/12/2026 · Etapa 6, tarea 3: revisión de la experiencia de usuario
 

@@ -8,6 +8,7 @@ Instrucciones para cualquier persona o agente (Claude u otro) que trabaje en Ins
 |---|---|
 | [`InsightFlow.md`](InsightFlow.md) | Qué se quiere construir, el alcance y el plan por etapas (§11) |
 | [`IMPORT_FORMAT.md`](IMPORT_FORMAT.md) | Modelo canónico y reglas de importación vigentes |
+| [`ARCHITECTURE.md`](ARCHITECTURE.md) | Vista de conjunto: piezas, flujo de una importación, aislamiento, pruebas y despliegue |
 | [`DATA_MODEL.md`](DATA_MODEL.md) | Tablas, restricciones y cómo cambiar el esquema |
 | [`DECISIONS.md`](DECISIONS.md) | Por qué se decidió cada regla: D de negocio, T técnicas |
 | [`PROGRESS.md`](PROGRESS.md) | Estado actual e historial de cada bloque de trabajo |
@@ -47,6 +48,7 @@ Instrucciones para cualquier persona o agente (Claude u otro) que trabaje en Ins
     - no reescribir las entradas anteriores.
   - **`DECISIONS.md`:** cada decisión nueva, con su motivo.
   - **`DATA_MODEL.md`, si cambia el esquema,** e **`IMPORT_FORMAT.md`, si cambian las reglas de importación.**
+  - **`ARCHITECTURE.md`,** si cambian las piezas, el recorrido de una importación, el aislamiento o lo necesario para desplegar.
   - **El README,** si cambia cómo se arranca o se usa algo.
   - **`NEXT_STEPS.md`:** reescribirlo al cerrar la sesión.
 - **Git:**

@@ -1,0 +1,177 @@
+# Arquitectura
+
+Cómo está montado InsightFlow: qué piezas hay, cómo viaja un archivo de ventas hasta el panel y qué protege los datos de cada empresa. Es la vista de conjunto; el detalle está en otros documentos:
+
+| Para | Documento |
+|---|---|
+| Qué se quiere construir y por qué | [`InsightFlow.md`](InsightFlow.md) |
+| Tablas, restricciones e índices | [`DATA_MODEL.md`](DATA_MODEL.md) |
+| Reglas de importación | [`IMPORT_FORMAT.md`](IMPORT_FORMAT.md) |
+| Por qué se decidió cada cosa (D de negocio, T técnicas) | [`DECISIONS.md`](DECISIONS.md) |
+| Cómo se trabaja en el código | [`AGENTS.md`](AGENTS.md) |
+
+---
+
+## 1. Piezas
+
+```mermaid
+flowchart LR
+    U([Navegador]) -->|HTTPS| F[Frontend<br/>React + Vite]
+    F -->|/api, misma web| A[API<br/>FastAPI]
+    A --> DB[(PostgreSQL)]
+    A -->|archivo original| S[(Almacenamiento<br/>disco o S3)]
+    W[Trabajador<br/>python -m app.worker] --> DB
+    W -->|lee el archivo| S
+```
+
+| Pieza | Qué hace | Dónde |
+|---|---|---|
+| **Frontend** | Pantallas: login, empresas, importación, cargas, panel y clientes. No calcula indicadores: pide, muestra y da formato. | `frontend/src/` |
+| **API** | Recibe las peticiones, comprueba la sesión y el acceso a la empresa, y llama a los servicios. Guarda el archivo subido y deja la carga en cola: no la procesa. | `backend/app/api/` |
+| **Trabajador** | Toma las cargas en cola, las importa y las deja pendientes de revisar. También borra en segundo plano lo revertido o descartado. Se pueden arrancar varios. | `backend/app/worker.py` |
+| **PostgreSQL** | Los datos, los totales precalculados (con disparadores), la cola de cargas y la seguridad a nivel de fila. | Migraciones en `backend/migrations/` |
+| **Almacenamiento** | Los archivos originales tal como se subieron, en `{empresa}/{carga}/`. En disco o en un servicio compatible con S3, con la misma interfaz (`Storage`). | `backend/app/services/storage.py` |
+
+**Por qué un trabajador aparte (T9).** Importar Online Retail lleva unos 70 s. Dentro de una petición, el navegador esperaría todo ese tiempo y un corte de red perdería el trabajo. Con una cola en PostgreSQL (`FOR UPDATE SKIP LOCKED`) no hace falta otro servicio, como Redis: la API responde al momento y el trabajador procesa la carga aparte.
+
+**En local** (Docker Compose): PostgreSQL 18 en el puerto 5432 y SeaweedFS (S3) en el 8333. La API (8000), el trabajador y Vite (5173) se arrancan a mano: ver el [README](../README.md).
+
+---
+
+## 2. Backend por capas
+
+```mermaid
+flowchart TB
+    R[api/ — rutas finas] --> SC[schemas/ — entrada y salida, Pydantic]
+    R --> SV[services/ — reglas de negocio y consultas]
+    SV --> M[models/ — tablas, SQLAlchemy]
+    SV --> I[services/imports/ — motor de importación]
+    M --> DBL[db/ — motor, migraciones, empresa de la sesión]
+```
+
+- **Las rutas no tienen reglas:** validan, llaman a un servicio y dan forma a la respuesta.
+- **Errores del servicio:** los servicios lanzan errores de dominio (`NotFound`, `Conflict`, `AccessDenied`…) y `app/main.py` los traduce a HTTP en un único sitio.
+- **Errores de validación (422):** se reescriben en español en `app/api/validation.py`.
+- **Las restricciones que deben cumplirse siempre están en la base de datos** (claves, `CHECK`, disparadores), no solo en el código.
+
+---
+
+## 3. De un archivo al panel
+
+```mermaid
+sequenceDiagram
+    actor U as Usuario
+    participant API
+    participant DB as PostgreSQL
+    participant S as Almacenamiento
+    participant W as Trabajador
+
+    U->>API: Sube el archivo con un perfil
+    API->>S: Guarda el original
+    API->>DB: Carga «en cola»
+    API-->>U: 202, la página de la carga
+    W->>DB: Toma la carga (SKIP LOCKED, por turnos entre empresas)
+    W->>S: Lee el archivo por bloques
+    W->>DB: Líneas e incidencias, bloque a bloque
+    W->>DB: Carga «pendiente de revisar», con su resumen
+    U->>API: Revisa el resumen y las incidencias, y confirma
+    API->>DB: Carga «confirmada»
+    Note over DB: Los disparadores ya sumaron sus líneas<br/>a los totales por tramo y moneda
+    U->>API: Abre el panel
+    API->>DB: Indicadores desde los totales de las cargas confirmadas
+```
+
+**1. El perfil dice cómo leer el archivo** (`IMPORT_FORMAT.md`):
+- columnas, formatos de fecha y número, moneda e impuestos;
+- qué es una devolución o una anulación.
+
+El motor no sabe nada de Online Retail ni del TPV: un origen nuevo es un perfil nuevo, en JSON.
+
+**2. Nada cuenta hasta confirmarlo (D20).** Mientras se procesa y mientras espera revisión, sus líneas existen pero ningún análisis las ve. Así:
+- el procesamiento por bloques es todo o nada;
+- revertir o descartar solo cambia el estado al momento, y el trabajador borra las líneas después.
+
+**3. Totales precalculados (E2).** Al insertar líneas, un disparador por sentencia suma sus importes en `sales_buckets`, por carga, moneda y tramo de 15 minutos en UTC. Con tramos de 15 minutos, el día local de cualquier zona horaria es una suma exacta de tramos (`DATA_MODEL.md`). El panel suma esos totales en vez de recorrer cientos de miles de líneas. Las líneas no se modifican nunca: un `UPDATE` da error, porque dejaría los totales desfasados.
+
+**4. Monedas (D24).** Cada moneda va por su lado de principio a fin: nunca se suman importes de monedas distintas.
+
+**5. La cola es justa (D25):**
+- reparto por turnos entre empresas;
+- como mucho 2 cargas de una empresa procesándose a la vez, y 10 sin terminar;
+- un latido del trabajador distingue una carga lenta de una abandonada (E5).
+
+### RFM y segmentos
+
+El RFM y los segmentos de K-Means se calculan al pedirlos (D32), desde las líneas confirmadas con cliente. Con Online Retail tardan unos 4 s. Si se vuelve lento, el siguiente paso es guardarlos: es un pendiente conocido (`NEXT_STEPS.md`). La descripción y la evaluación de los segmentos está en [`SEGMENTATION.md`](SEGMENTATION.md).
+
+---
+
+## 4. Usuarios, empresas y aislamiento
+
+```mermaid
+flowchart LR
+    C[Cookie de sesión<br/>HttpOnly] --> GU[get_current_user<br/>sin sesión: 401]
+    GU --> GA[get_company_access<br/>¿es miembro? si no: 404]
+    GA --> RL[SET LOCAL ROLE insightflow_app<br/>+ app.company_id]
+    RL --> Q[Consultas del servicio<br/>filtradas por empresa]
+    Q --> P[(Políticas RLS de PostgreSQL<br/>solo filas de esa empresa)]
+```
+
+- **Sesión (D33, T33):**
+  - la contraseña se cifra con Argon2id;
+  - la sesión es un token aleatorio en una cookie `HttpOnly`, y en la base de datos solo se guarda su SHA-256;
+  - se puede cerrar de verdad: al salir, al cambiar la contraseña o al caducar.
+- **Acceso a una empresa (D14, D19):** cada operación recibe un `CompanyAccess` con el rol del usuario, nunca un identificador de empresa suelto. Una empresa ajena responde 404, igual que una que no existe, para no revelar cuáles hay.
+- **Dos barreras:**
+  - el código filtra siempre por empresa;
+  - la base de datos aplica políticas de seguridad a nivel de fila (E11): aunque una consulta olvide el filtro, PostgreSQL no devuelve filas de otra empresa.
+
+  El trabajador y los scripts usan el rol propietario, al que no se aplican las políticas: ahí el filtro depende del código.
+- **Comprobación continua:**
+  - `tests/api/test_isolation.py` exige que cada ruta esté clasificada, y prueba sin sesión y con una empresa ajena;
+  - `tests/db/test_row_level_security.py` exige la política en cada tabla con `company_id`;
+  - las pruebas de punta a punta lo repiten en el navegador.
+
+---
+
+## 5. Frontend
+
+- **Datos:** toda llamada pasa por `src/api/client.ts` y se usa con TanStack Query, que guarda en caché, reintenta y vuelve a pedir. Los tipos salen del esquema OpenAPI de la API (`src/api/schema.d.ts`), y un test del backend falla si el esquema publicado no está al día.
+- **Sin reglas de negocio:** la variación, los indicadores y los segmentos llegan calculados. El frontend formatea los importes desde texto, sin pasar por `Number`, en la zona horaria de la empresa.
+- **Direcciones** (`src/App.tsx`): `/` para elegir empresa; `/empresas/:id` para el panel, `…/clientes`, `…/importar`, `…/cargas` y `…/cargas/:carga`.
+- **Desarrollo:** Vite reenvía `/api` a la API, así que el navegador habla con un solo origen y no hace falta CORS (T26).
+
+---
+
+## 6. Pruebas
+
+| Nivel | Qué prueba | Dónde | Cuánto |
+|---|---|---|---|
+| Unidad | Motor de importación, formatos, traducción de errores | `backend/tests/services/`, `frontend/src/**/*.test.ts` | Segundos |
+| Base de datos | Servicios contra PostgreSQL de verdad, con las migraciones | `backend/tests/db/` | |
+| API | Endpoints con sesión real, aislamiento y contrato OpenAPI | `backend/tests/api/` | `pytest`: 777 en unos 2 min |
+| Pantallas | Componentes con la API simulada | `frontend/src/**/*.test.tsx` | `npm test`: 112 en unos 10 s |
+| Aceptación | Online Retail completo: 541.909 filas, cifras de referencia | `pytest -m dataset` | 15 en unos 6 min |
+| Punta a punta | La aplicación montada en Chrome: login, importar, panel, clientes, revertir, aislamiento | `frontend/e2e/` (T34) | `npm run e2e`: 10 en unos 30 s |
+
+Además, `pytest` ejecuta el linter (Ruff) y falla si encuentra nombres sin definir o importaciones sin usar.
+
+**Base de datos de las pruebas.** Todas las pruebas usan `insightflow_test`, nunca la de trabajo, y la reconstruyen con las migraciones al empezar. Un candado de PostgreSQL impide que `pytest` y las pruebas de punta a punta la usen a la vez.
+
+---
+
+## 7. Para desplegar
+
+Lo que hace falta, y lo que falta por decidir:
+
+- **Procesos:**
+  - la API (`uvicorn app.main:app`, con `--workers N` para más procesos);
+  - uno o varios trabajadores;
+  - el frontend compilado (`npm run build`), servido como archivos estáticos.
+- **Servicios:** PostgreSQL y un almacenamiento compatible con S3 (`STORAGE_BACKEND=s3`), para que la API y los trabajadores puedan estar en máquinas distintas.
+- **Conexiones:** cada proceso abre como mucho `DB_POOL_SIZE + DB_MAX_OVERFLOW` (5 + 10). Con muchos procesos: PgBouncer en modo transacción (`DB_PGBOUNCER=true`, E9).
+- **HTTPS y la cookie:** `COOKIE_SECURE=true`.
+- **Registros:** `LOG_FORMAT=json` para el agregador de registros. `GET /health` da el estado de la base de datos y de la cola.
+- **Pendiente:**
+  - si el frontend y la API van en orígenes distintos, hay que configurar CORS (T26);
+  - las sesiones caducadas que nadie vuelve a usar se acumulan en `user_sessions` hasta que se limpien.
