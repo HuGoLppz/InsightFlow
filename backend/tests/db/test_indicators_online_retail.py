@@ -31,7 +31,7 @@ def test_online_retail_indicators_match_the_figures_agreed_with_the_user(
         db, make_company, access_to, tmp_path):
     access = access_to(make_company("Online Retail"))
     save_import(db, access=access, path=DATASET, profile=load_builtin_profile("online_retail"),
-                storage_dir=tmp_path / "storage")
+                storage=tmp_path / "storage")
 
     (gbp,) = summary(db, access=access, **WHOLE).current.by_currency
 

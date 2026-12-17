@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Iterator
-from pathlib import Path
+from functools import lru_cache
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, status
@@ -15,6 +15,7 @@ from app.core.config import get_settings
 from app.db.engine import get_engine
 from app.models import User
 from app.services.access import AccessDenied, CompanyAccess, require_access
+from app.services.storage import Storage, storage_from_settings
 
 
 def get_session() -> Iterator[Session]:
@@ -61,9 +62,13 @@ def get_company_access(company_id: uuid.UUID, user: CurrentUser,
 CompanyAccessDep = Annotated[CompanyAccess, Depends(get_company_access)]
 
 
-def get_storage_dir() -> Path:
-    """Carpeta de los archivos originales de las cargas (D15). Los tests la sustituyen."""
-    return get_settings().storage_dir
+@lru_cache
+def get_storage() -> Storage:
+    """Dónde se guardan los archivos originales de las cargas (D15, tarea E10).
+
+    Uno por proceso: el cliente de S3 se reutiliza entre peticiones. Los tests lo
+    sustituyen por una carpeta temporal."""
+    return storage_from_settings(get_settings())
 
 
-StorageDirDep = Annotated[Path, Depends(get_storage_dir)]
+StorageDep = Annotated[Storage, Depends(get_storage)]

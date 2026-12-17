@@ -122,11 +122,11 @@ def main() -> None:
             batch_ids = []
             for copy in range(1, args.copies + 1):
                 batch = enqueue_import(session, access=access, path=DATASET, profile=profile,
-                                       storage_dir=storage_dir, allow_duplicate_file=True)
+                                       storage=storage_dir, allow_duplicate_file=True)
                 batch_ids.append(batch.id)
                 claim = claim_next_batch(session)
                 started = time.perf_counter()
-                status = process_batch(session, claim, storage_dir=storage_dir)
+                status = process_batch(session, claim, storage=storage_dir)
                 processed = time.perf_counter() - started
                 started = time.perf_counter()
                 confirm_batch(session, access=access, batch_id=batch.id)
@@ -184,7 +184,7 @@ def main() -> None:
             chunks, longest, started = 0, 0.0, time.perf_counter()
             while True:
                 chunk_started = time.perf_counter()
-                if purge_next(session, storage_dir=storage_dir) is None:
+                if purge_next(session, storage=storage_dir) is None:
                     break
                 chunks += 1
                 longest = max(longest, time.perf_counter() - chunk_started)

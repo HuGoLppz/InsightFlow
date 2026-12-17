@@ -7,7 +7,7 @@ deshace al terminar, igual que en los tests de base de datos.
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.deps import get_session, get_storage_dir
+from app.api.deps import get_session, get_storage
 from app.core.config import get_settings
 from app.main import create_app
 from app.models import CompanyMembership, Role, User
@@ -23,7 +23,7 @@ def storage(tmp_path):
 def client(db, storage):
     app = create_app()
     app.dependency_overrides[get_session] = lambda: db
-    app.dependency_overrides[get_storage_dir] = lambda: storage
+    app.dependency_overrides[get_storage] = lambda: storage
     with TestClient(app) as test_client:
         yield test_client
 

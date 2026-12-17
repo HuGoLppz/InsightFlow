@@ -34,7 +34,7 @@ def storage(tmp_path) -> Path:
 def import_file(access_to, db, storage):
     def run(company, path=TPV_CASES, profile="tpv_tienda"):
         return save_import(db, access=access_to(company), path=path,
-                           profile=load_builtin_profile(profile), storage_dir=storage).batch
+                           profile=load_builtin_profile(profile), storage=storage).batch
     return run
 
 
@@ -54,7 +54,7 @@ def test_reverting_deletes_the_lines_and_keeps_the_batch_as_history(access_to, d
     issues_before = load_batch_issues(db, access=access_to(company), batch_id=batch.id)
 
     revert_batch(db, access=access_to(company), batch_id=batch.id)
-    purge_all(db, storage_dir=storage)
+    purge_all(db, storage=storage)
 
     db.expire_all()
     stored = db.get(ImportBatch, batch.id)
@@ -72,7 +72,7 @@ def test_reverting_deletes_the_original_file(access_to, db, make_company, import
     assert original_file(storage, batch).exists()
 
     revert_batch(db, access=access_to(company), batch_id=batch.id)
-    purge_all(db, storage_dir=storage)
+    purge_all(db, storage=storage)
     assert not original_file(storage, batch).parent.exists()
 
 
@@ -83,7 +83,7 @@ def test_other_batches_are_untouched(access_to, db, make_company, import_file, s
     other_company = import_file(company_b)
 
     revert_batch(db, access=access_to(company_a), batch_id=to_revert.id)
-    purge_all(db, storage_dir=storage)
+    purge_all(db, storage=storage)
 
     for batch, lines in ((same_company, 13), (other_company, 9)):
         assert lines_of(db, batch) == lines

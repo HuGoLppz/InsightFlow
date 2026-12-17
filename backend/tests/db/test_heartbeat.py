@@ -27,7 +27,7 @@ TPV_CASES = Path(__file__).resolve().parents[2] / "sample-data" / "examples" / "
 @pytest.fixture
 def queued(db, access_to, make_company, tmp_path):
     return enqueue_import(db, access=access_to(make_company()), path=TPV_CASES,
-                          profile=load_builtin_profile("tpv_tienda"), storage_dir=tmp_path)
+                          profile=load_builtin_profile("tpv_tienda"), storage=tmp_path)
 
 
 def set_times(db, batch_id, *, started: str, heartbeat: str) -> None:

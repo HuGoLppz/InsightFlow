@@ -24,6 +24,27 @@ services:
       timeout: 3s
       retries: 15
 
+  # Almacenamiento compatible con S3 para los archivos originales (tarea E10). La
+  # aplicación lo usa con STORAGE_BACKEND=s3; los tests de S3 lo usan siempre.
+  # SeaweedFS (Apache 2.0): MinIO dejó de publicar imágenes de su edición comunitaria.
+  s3:
+    image: chrislusf/seaweedfs@sha256:bb05d66d2963b1cc48073190781c3dd29e2c4c88a2ae2986bf58e38c86d89c6e    # SeaweedFS 3.97
+    environment:
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?Falta S3_ACCESS_KEY en .env}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?Falta S3_SECRET_KEY en .env}
+    entrypoint: ["/bin/sh", "-c"]
+    # Un único usuario, con las credenciales de .env; sin él, SeaweedFS no pediría clave.
+    command:
+      - >-
+        printf '{"identities":[{"name":"insightflow","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}'
+        "$$S3_ACCESS_KEY" "$$S3_SECRET_KEY" > /tmp/s3.json &&
+        exec weed server -dir=/data -s3 -s3.port=8333 -s3.config=/tmp/s3.json -master.volumeSizeLimitMB=1024
+    ports:
+      # Solo accesible desde este equipo.
+      - "127.0.0.1:${S3_PORT:-8333}:8333"
+    volumes:
+      - s3data:/data
+
   # Opcional (tarea E9): PgBouncer en modo transacción delante de PostgreSQL, para
   # probar la aplicación como se desplegaría con muchos procesos. No arranca con
   # «docker compose up -d»; se pide con «docker compose --profile pgbouncer up -d».
@@ -47,3 +68,4 @@ services:
 
 volumes:
   pgdata:
+  s3data:

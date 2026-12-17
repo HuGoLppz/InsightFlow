@@ -30,8 +30,17 @@ class Settings(BaseSettings):
     postgres_host: str = "localhost"
     postgres_port: int = 5432
 
-    # D15: archivos originales de cada carga, en storage/{empresa}/{carga}/. Fuera de Git.
+    # D15: archivos originales de cada carga, en {empresa}/{carga}/. Por defecto en
+    # el disco, en storage/ (fuera de Git). Con STORAGE_BACKEND=s3, en un bucket
+    # compatible con S3 (tarea E10): la API y los trabajadores pueden estar en
+    # máquinas distintas.
+    storage_backend: Literal["local", "s3"] = "local"
     storage_dir: Path = ROOT_DIR / "storage"
+    s3_endpoint_url: str | None = None      # Vacío: AWS S3. En local: http://localhost:8333.
+    s3_bucket: str = "insightflow"
+    s3_access_key: str | None = None
+    s3_secret_key: SecretStr | None = None
+    s3_region: str = "us-east-1"
 
     # D21: hasta que haya login, la API actúa como este usuario. Lo crea scripts/seed_dev.py.
     dev_user_email: str = "dev@insightflow.local"

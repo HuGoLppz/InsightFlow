@@ -34,9 +34,9 @@ def two_companies(db, make_company, access_to, storage):
     access_a, access_b = access_to(company_a), access_to(company_b)
     profile = load_builtin_profile("tpv_tienda")
     batch_a = save_import(db, access=access_a, path=TPV_CASES, profile=profile,
-                          storage_dir=storage).batch
+                          storage=storage).batch
     batch_b = save_import(db, access=access_b, path=TPV_CASES, profile=profile,
-                          storage_dir=storage).batch
+                          storage=storage).batch
     return access_a, batch_a, access_b, batch_b
 
 
@@ -76,7 +76,7 @@ def test_a_company_cannot_import_with_a_profile_of_another(db, two_companies, ma
     profile_of_b = make_profile(company_of(db, batch_b))
     with pytest.raises(IntegrityError):
         save_import(db, access=access_a, path=TPV_CASES, profile=load_builtin_profile("tpv_tienda"),
-                    profile_id=profile_of_b.id, storage_dir=storage, allow_duplicate_file=True)
+                    profile_id=profile_of_b.id, storage=storage, allow_duplicate_file=True)
     assert_intact(db, storage, batch_b)
 
 
@@ -94,7 +94,7 @@ def test_roles_without_import_permission_cannot_import(db, make_company, access_
     company = make_company()
     with pytest.raises(AccessDenied, match="importar"):
         save_import(db, access=access_to(company, role), path=TPV_CASES,
-                    profile=load_builtin_profile("tpv_tienda"), storage_dir=storage)
+                    profile=load_builtin_profile("tpv_tienda"), storage=storage)
     assert db.scalar(select(func.count()).select_from(ImportBatch)) == 0
 
 

@@ -57,7 +57,7 @@ def owner(access_to, make_company):
 def enqueue(db, storage):
     def run(access, path=TPV_CASES, profile="tpv_tienda", **options):
         return enqueue_import(db, access=access, path=path, profile=load_builtin_profile(profile),
-                              storage_dir=storage, **options)
+                              storage=storage, **options)
     return run
 
 
@@ -68,7 +68,7 @@ def processed(db, storage, enqueue):
         batch = enqueue(access, **options)
         claim = claim_next_batch(db)
         assert claim.batch_id == batch.id
-        process_batch(db, claim, storage_dir=storage)
+        process_batch(db, claim, storage=storage)
         db.expire_all()
         return db.get(ImportBatch, batch.id)
     return run
@@ -205,7 +205,7 @@ def test_an_unreadable_file_fails_with_the_reason(db, owner, processed, tmp_path
 
 def test_a_file_over_the_row_limit_fails(db, owner, enqueue, storage):
     batch = enqueue(owner)
-    process_batch(db, claim_next_batch(db), storage_dir=storage, max_rows=10)
+    process_batch(db, claim_next_batch(db), storage=storage, max_rows=10)
 
     db.expire_all()
     stored = db.get(ImportBatch, batch.id)
@@ -217,17 +217,17 @@ def test_a_file_over_the_row_limit_fails(db, owner, enqueue, storage):
 def test_the_worker_processes_one_batch_per_call(db, owner, enqueue, storage):
     batch = enqueue(owner)
 
-    assert work_once(db, storage_dir=storage) == batch.id
+    assert work_once(db, storage=storage) == batch.id
     db.expire_all()
     assert db.get(ImportBatch, batch.id).status is BatchStatus.PENDING_REVIEW
-    assert work_once(db, storage_dir=storage) is None
+    assert work_once(db, storage=storage) is None
 
 
 def test_the_worker_logs_each_batch_with_its_context(db, owner, enqueue, storage, caplog):
     caplog.set_level(logging.INFO, logger="insightflow.worker")
     batch = enqueue(owner)
 
-    work_once(db, storage_dir=storage)
+    work_once(db, storage=storage)
 
     [entry] = [r for r in caplog.records if r.name == "insightflow.worker"]
     assert entry.batch_id == batch.id
@@ -271,7 +271,7 @@ def test_a_worker_that_lost_its_claim_does_not_overwrite_the_batch(db, owner, en
     make_stale(db, batch.id, attempts=1)
     claim_next_batch(db)        # Otro trabajador la reintenta: intento 2.
 
-    assert process_batch(db, first, storage_dir=storage) is None
+    assert process_batch(db, first, storage=storage) is None
     db.expire_all()
     stored = db.get(ImportBatch, batch.id)
     assert (stored.status, stored.attempts) == (BatchStatus.PROCESSING, 2)
@@ -288,10 +288,10 @@ def issues_of(db, batch) -> list[tuple]:
 
 def test_writing_in_small_chunks_gives_the_same_batch(db, owner, enqueue, storage):
     whole = enqueue(owner)
-    process_batch(db, claim_next_batch(db), storage_dir=storage)
+    process_batch(db, claim_next_batch(db), storage=storage)
     chunked = enqueue(owner, allow_duplicate_file=True)
 
-    assert process_batch(db, claim_next_batch(db), storage_dir=storage,
+    assert process_batch(db, claim_next_batch(db), storage=storage,
                          chunk_rows=2) is BatchStatus.PENDING_REVIEW
 
     db.expire_all()
@@ -310,7 +310,7 @@ def test_a_retry_first_removes_what_the_interrupted_attempt_wrote(db, owner, enq
     make_line(db.get(ImportBatch, batch.id), row=4)
     db.commit()
 
-    assert process_batch(db, claim, storage_dir=storage, chunk_rows=2) is BatchStatus.PENDING_REVIEW
+    assert process_batch(db, claim, storage=storage, chunk_rows=2) is BatchStatus.PENDING_REVIEW
     assert lines_of(db, batch) == TPV_VALID_LINES
 
 
@@ -330,7 +330,7 @@ def test_a_worker_that_loses_its_batch_midway_stops_writing(db, owner, enqueue, 
 
     monkeypatch.setattr(queue._BatchWriter, "lines", write_then_lose_the_batch)
 
-    assert process_batch(db, claim, storage_dir=storage, chunk_rows=2) is None
+    assert process_batch(db, claim, storage=storage, chunk_rows=2) is None
     assert len(chunks) == 1
     db.expire_all()
     assert db.get(ImportBatch, batch.id).attempts == 2
@@ -348,7 +348,7 @@ def test_an_error_midway_leaves_no_lines_or_issues(db, owner, enqueue, storage, 
 
     monkeypatch.setattr(pipeline, "transform_row", fail_on_the_sixth_row)
 
-    assert process_batch(db, claim_next_batch(db), storage_dir=storage,
+    assert process_batch(db, claim_next_batch(db), storage=storage,
                          chunk_rows=2) is BatchStatus.FAILED
     db.expire_all()
     stored = db.get(ImportBatch, batch.id)
@@ -359,7 +359,7 @@ def test_an_error_midway_leaves_no_lines_or_issues(db, owner, enqueue, storage, 
 
 def test_over_the_row_limit_nothing_is_kept(db, owner, enqueue, storage):
     batch = enqueue(owner)
-    process_batch(db, claim_next_batch(db), storage_dir=storage, max_rows=10, chunk_rows=2)
+    process_batch(db, claim_next_batch(db), storage=storage, max_rows=10, chunk_rows=2)
 
     db.expire_all()
     stored = db.get(ImportBatch, batch.id)
@@ -422,7 +422,7 @@ def test_discarding_deletes_lines_and_file_and_keeps_the_history(db, owner, proc
     batch = processed(owner)
 
     discarded = discard_batch(db, access=owner, batch_id=batch.id)
-    purge_all(db, storage_dir=storage)      # El borrado lo hace el trabajador (tarea E4).
+    purge_all(db, storage=storage)      # El borrado lo hace el trabajador (tarea E4).
 
     assert discarded.status is BatchStatus.DISCARDED
     assert discarded.discarded_at is not None
@@ -440,7 +440,7 @@ def test_queued_and_failed_batches_can_be_discarded(db, owner, enqueue, storage,
         bad = tmp_path / "no_es_un_csv.csv"
         bad.write_text("nada\n", encoding="utf-8")
         batch = enqueue(owner, path=bad)
-        process_batch(db, claim_next_batch(db), storage_dir=storage)
+        process_batch(db, claim_next_batch(db), storage=storage)
 
     discarded = discard_batch(db, access=owner, batch_id=batch.id)
 

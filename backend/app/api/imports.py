@@ -14,7 +14,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Form, HTTPException, Query, UploadFile, status
 
-from app.api.deps import CompanyAccessDep, SessionDep, StorageDirDep
+from app.api.deps import CompanyAccessDep, SessionDep, StorageDep
 from app.core.config import get_settings
 from app.schemas.imports import BatchOut, BatchPage, IssuePage
 from app.services import profiles
@@ -36,7 +36,7 @@ def upload_file(
     profile_id: Annotated[uuid.UUID, Form()],
     access: CompanyAccessDep,
     session: SessionDep,
-    storage_dir: StorageDirDep,
+    storage: StorageDep,
     allow_duplicate_file: Annotated[bool, Form()] = False,
 ):
     """Sube un archivo y deja la carga en cola, con un perfil de la empresa.
@@ -60,7 +60,7 @@ def upload_file(
         _copy_limited(file, path, MAX_FILE_BYTES)
         return queue.enqueue_import(
             session, access=access, path=path, profile=profile, profile_id=row.id,
-            storage_dir=storage_dir, original_filename=filename, max_bytes=MAX_FILE_BYTES,
+            storage=storage, original_filename=filename, max_bytes=MAX_FILE_BYTES,
             allow_duplicate_file=allow_duplicate_file,
             max_unfinished=get_settings().import_max_unfinished_per_company)
 

@@ -41,7 +41,7 @@ def test_online_retail_is_uploaded_at_once_processed_reviewed_and_confirmed(
     assert upload_seconds < 10, f"la subida tardó {upload_seconds:.1f} s"
     batch_id = response.json()["id"]
 
-    assert work_once(db, storage_dir=storage) is not None
+    assert work_once(db, storage=storage) is not None
     db.expire_all()
     batch = client.get(f"{url}/{batch_id}").json()
     issues = client.get(f"{url}/{batch_id}/issues", params={"limit": 1}).json()

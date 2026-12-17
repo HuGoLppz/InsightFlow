@@ -25,7 +25,6 @@ ningún otro trabajador la ha retomado.
 from __future__ import annotations
 
 import logging
-import shutil
 import threading
 import uuid
 from collections.abc import Callable
@@ -42,8 +41,9 @@ from app.models import BatchStatus, ImportBatch
 from app.services.access import CompanyAccess, Permission
 from app.services.imports.persistence import (
     MAX_FILE_BYTES, MAX_ROWS, STATUS_LABELS, BatchNotReady, check_file_size, check_not_imported,
-    delete_issues, delete_lines, insert_issues, insert_lines, locked_batch, new_batch,
-    store_original, stored_original, write_summary)
+    delete_issues, delete_lines, discard_stored, insert_issues, insert_lines, locked_batch,
+    new_batch, open_original, store_original, write_summary)
+from app.services.storage import Storage, as_storage
 from app.services.imports.canonical import CanonicalLine
 from app.services.imports.issues import Issue
 from app.services.imports.pipeline import (CHUNK_ROWS, SourceFormatError, TooManyRows,
@@ -88,7 +88,7 @@ def enqueue_import(
     access: CompanyAccess,
     path: Path | str,
     profile: ImportProfile,
-    storage_dir: Path,
+    storage: Storage | Path,
     profile_id: uuid.UUID | None = None,
     original_filename: str | None = None,
     max_bytes: int = MAX_FILE_BYTES,
@@ -106,7 +106,8 @@ def enqueue_import(
     path = Path(path)
     size = check_file_size(path, max_bytes)
 
-    batch_dir: Path | None = None
+    storage = as_storage(storage)
+    stored: str | None = None
     try:
         _check_quota(session, access.company_id, max_unfinished)
         sha256 = file_sha256(path)
@@ -115,12 +116,12 @@ def enqueue_import(
                           original_filename=original_filename, sha256=sha256, size=size)
         session.add(batch)
         session.flush()
-        batch_dir = store_original(storage_dir, batch, path)
+        stored = store_original(storage, batch, path)
         session.commit()
     except BaseException:
         session.rollback()
-        if batch_dir is not None:
-            shutil.rmtree(batch_dir, ignore_errors=True)
+        if stored is not None:
+            discard_stored(storage, stored)
         raise
     return batch
 
@@ -249,7 +250,7 @@ def _start(session: Session, batch: ImportBatch) -> ClaimedBatch:
     return ClaimedBatch(batch_id=batch.id, attempt=batch.attempts)
 
 
-def process_batch(session: Session, claim: ClaimedBatch, *, storage_dir: Path,
+def process_batch(session: Session, claim: ClaimedBatch, *, storage: Storage | Path,
                   max_rows: int = MAX_ROWS, chunk_rows: int = CHUNK_ROWS) -> BatchStatus | None:
     """Importa una carga tomada de la cola, por bloques. Hace commit.
 
@@ -262,8 +263,9 @@ def process_batch(session: Session, claim: ClaimedBatch, *, storage_dir: Path,
     try:
         _clear(session, claim)                      # Lo que dejó un intento anterior.
         profile = ImportProfile.model_validate(batch.profile_snapshot)
-        summary = stream_import(stored_original(storage_dir, batch), profile, _BatchWriter(session, claim, company_id),
-                                chunk_rows=chunk_rows, max_rows=max_rows)
+        with open_original(as_storage(storage), batch) as original:
+            summary = stream_import(original, profile, _BatchWriter(session, claim, company_id),
+                                    chunk_rows=chunk_rows, max_rows=max_rows)
     except _LostClaim:
         session.rollback()
         logger.warning("La carga %s ya no es de este trabajador (intento %s): deja de escribir",
@@ -271,6 +273,11 @@ def process_batch(session: Session, claim: ClaimedBatch, *, storage_dir: Path,
         return None
     except (SourceFormatError, ValidationError, TooManyRows) as exc:
         return _finish_failed(session, claim, str(exc))
+    except FileNotFoundError:
+        session.rollback()
+        logger.error("No está el archivo original de la carga %s", claim.batch_id)
+        return _finish_failed(session, claim, "no se encuentra el archivo original de la carga: "
+                                              "vuelve a importarlo")
     except Exception:
         session.rollback()
         logger.exception("Error inesperado al procesar la carga %s", claim.batch_id)

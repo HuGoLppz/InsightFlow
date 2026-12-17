@@ -53,7 +53,7 @@ def upload(client, company, profile_id):
 @pytest.fixture
 def run_worker(db, storage):
     def run():
-        while work_once(db, storage_dir=storage) is not None:
+        while work_once(db, storage=storage) is not None:
             pass
         db.expire_all()
     return run
@@ -214,7 +214,7 @@ def test_a_reviewed_batch_can_be_discarded(client, db, company, reviewed, storag
     assert response.json()["status"] == "discarded"
     assert response.json()["purged_at"] is None                 # Lo borra el trabajador.
     assert (storage / str(company.id) / batch_id).exists()
-    while work_once(db, storage_dir=storage) is not None:
+    while work_once(db, storage=storage) is not None:
         pass
     assert not (storage / str(company.id) / batch_id).exists()
     assert client.get(imports_url(company, batch_id)).json()["purged_at"] is not None

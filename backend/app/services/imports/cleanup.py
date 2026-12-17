@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 
 from app.models import BatchStatus, ImportBatch, SalesLine
 from app.services.imports.persistence import remove_original
+from app.services.storage import Storage
 
 PURGE_CHUNK_ROWS = 50_000
 UNDONE = (BatchStatus.REVERTED, BatchStatus.DISCARDED)
@@ -29,7 +30,7 @@ UNDONE = (BatchStatus.REVERTED, BatchStatus.DISCARDED)
 logger = logging.getLogger(__name__)
 
 
-def purge_next(session: Session, *, storage_dir: Path,
+def purge_next(session: Session, *, storage: Storage | Path,
                chunk_rows: int = PURGE_CHUNK_ROWS) -> uuid.UUID | None:
     """Borra un bloque de líneas de la carga pendiente más antigua. Hace commit.
 
@@ -62,17 +63,17 @@ def purge_next(session: Session, *, storage_dir: Path,
 
     if finished:
         # Después del commit: las filas se recuperan con un rollback, un archivo no.
-        remove_original(storage_dir, batch, action)
+        remove_original(storage, batch, action)
     logger.info("Carga %s %s: %s líneas borradas%s", batch_id, action, deleted,
                 ", terminada" if finished else "",
                 extra={"batch_id": batch_id, "lines_deleted": deleted, "purged": finished})
     return batch_id
 
 
-def purge_all(session: Session, *, storage_dir: Path,
+def purge_all(session: Session, *, storage: Storage | Path,
               chunk_rows: int = PURGE_CHUNK_ROWS) -> int:
     """Termina todo el borrado pendiente. Para scripts y tests; devuelve los bloques hechos."""
     done = 0
-    while purge_next(session, storage_dir=storage_dir, chunk_rows=chunk_rows) is not None:
+    while purge_next(session, storage=storage, chunk_rows=chunk_rows) is not None:
         done += 1
     return done

@@ -23,8 +23,9 @@ from __future__ import annotations
 import dataclasses
 import hashlib
 import logging
-import shutil
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -43,6 +44,7 @@ from app.services.imports.issues import Issue, Level
 from app.services.imports.pipeline import ImportResult, ImportSummary, file_sha256, run_import
 from app.services.imports.profile import ImportProfile
 from app.services.pagination import InvalidCursor, Page, decode_cursor, encode_cursor
+from app.services.storage import Storage, as_storage
 
 # D16
 MAX_FILE_BYTES = 50 * 1024 * 1024
@@ -106,7 +108,7 @@ def save_import(
     access: CompanyAccess,
     path: Path | str,
     profile: ImportProfile,
-    storage_dir: Path,
+    storage: Storage | Path,
     profile_id: uuid.UUID | None = None,
     original_filename: str | None = None,
     max_bytes: int = MAX_FILE_BYTES,
@@ -131,7 +133,8 @@ def save_import(
     path = Path(path)
     size = check_file_size(path, max_bytes)
 
-    batch_dir: Path | None = None
+    storage = as_storage(storage)
+    stored: str | None = None
     try:
         # Antes de leer el archivo: si ya está importado, el aviso es inmediato.
         sha256 = file_sha256(path)
@@ -148,13 +151,13 @@ def save_import(
         session.add(batch)
         session.flush()     # Asigna batch.id, que hace falta para la carpeta y las líneas.
 
-        batch_dir = store_original(storage_dir, batch, path)
+        stored = store_original(storage, batch, path)
         write_result(session, batch, result)
         session.commit()
     except BaseException:
         session.rollback()
-        if batch_dir is not None:
-            shutil.rmtree(batch_dir, ignore_errors=True)
+        if stored is not None:
+            discard_stored(storage, stored)
         raise
 
     return SavedImport(batch=batch, result=result)
@@ -209,25 +212,36 @@ def new_batch(access: CompanyAccess, *, profile: ImportProfile, profile_id: uuid
     )
 
 
-def batch_dir_of(storage_dir: Path, batch: ImportBatch) -> Path:
-    return storage_dir / str(batch.company_id) / str(batch.id)
+def batch_prefix(batch: ImportBatch) -> str:
+    """Dónde están los archivos de una carga en el almacenamiento: {empresa}/{carga}/."""
+    return f"{batch.company_id}/{batch.id}/"
 
 
-def store_original(storage_dir: Path, batch: ImportBatch, path: Path) -> Path:
-    """Copia el archivo original de la carga (D15) y devuelve su carpeta."""
-    batch_dir = batch_dir_of(storage_dir, batch)
-    batch_dir.mkdir(parents=True)
+def store_original(storage: Storage, batch: ImportBatch, path: Path) -> str:
+    """Copia el archivo original de la carga (D15) y devuelve su prefijo."""
+    prefix = batch_prefix(batch)
     # Nombre fijo: el nombre del usuario se guarda en la carga, nunca se usa como ruta.
-    shutil.copyfile(path, batch_dir / f"original{path.suffix.lower()}")
-    return batch_dir
+    storage.save(f"{prefix}original{path.suffix.lower()}", path)
+    return prefix
 
 
-def stored_original(storage_dir: Path, batch: ImportBatch) -> Path:
-    """La copia del archivo original de una carga."""
-    found = sorted(batch_dir_of(storage_dir, batch).glob("original*"))
+def discard_stored(storage: Storage, prefix: str) -> None:
+    """Deshace store_original cuando la operación falla. Sin errores: ya hay uno."""
+    try:
+        storage.delete_prefix(prefix)
+    except Exception:   # noqa: BLE001
+        logger.warning("No se pudo borrar %s tras un error", storage.where(prefix))
+
+
+@contextmanager
+def open_original(storage: Storage, batch: ImportBatch) -> Iterator[Path]:
+    """Una ruta local con el archivo original de una carga, mientras dura el bloque."""
+    found = [key for key in storage.keys(batch_prefix(batch))
+             if key.rsplit("/", 1)[-1].startswith("original")]
     if not found:
         raise FileNotFoundError(f"no está el archivo original de la carga {batch.id}")
-    return found[0]
+    with storage.local_copy(found[0]) as path:
+        yield path
 
 
 def write_result(session: Session, batch: ImportBatch, result: ImportResult,
@@ -275,20 +289,19 @@ def delete_issues(session: Session, batch: ImportBatch) -> int:
     ).rowcount
 
 
-def remove_original(storage_dir: Path, batch: ImportBatch, action: str) -> None:
+def remove_original(storage: Storage | Path, batch: ImportBatch, action: str) -> None:
     """Borra el archivo original después del commit.
 
     Las filas se pueden recuperar con un rollback, un archivo borrado no. Si el
-    borrado falla, la operación ya es correcta y queda un aviso.
+    borrado falla (disco o S3), la operación ya es correcta y queda un aviso.
     """
-    batch_dir = batch_dir_of(storage_dir, batch)
+    storage = as_storage(storage)
+    prefix = batch_prefix(batch)
     try:
-        shutil.rmtree(batch_dir)
-    except FileNotFoundError:
-        pass
-    except OSError as exc:
+        storage.delete_prefix(prefix)
+    except Exception as exc:    # noqa: BLE001 — OSError en disco, ClientError en S3.
         logger.warning("Carga %s %s, pero no se pudo borrar su archivo original en %s: %s",
-                       batch.id, action, batch_dir, exc)
+                       batch.id, action, storage.where(prefix), exc)
 
 
 def file_lock_key(company_id: uuid.UUID, sha256: str) -> int:

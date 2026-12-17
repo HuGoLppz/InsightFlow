@@ -45,7 +45,7 @@ def test_valid_lines_are_saved_in_one_batch_and_rows_with_errors_are_not(access_
     # D17: se guardan las filas válidas aunque el archivo tenga filas con error.
     company = make_company()
     saved = save_import(db, access=access_to(company), path=ONLINE_RETAIL_CASES,
-                        profile=load_builtin_profile("online_retail"), storage_dir=storage)
+                        profile=load_builtin_profile("online_retail"), storage=storage)
 
     summary = saved.result.summary
     assert summary.rows_read == 16
@@ -60,7 +60,7 @@ def test_saved_lines_are_exactly_the_canonical_lines(access_to, db, make_company
     # El perfil del TPV ejercita impuestos, descuentos, estados y signos forzados.
     company = make_company()
     saved = save_import(db, access=access_to(company), path=TPV_CASES,
-                        profile=load_builtin_profile("tpv_tienda"), storage_dir=storage)
+                        profile=load_builtin_profile("tpv_tienda"), storage=storage)
     db.expire_all()
 
     names = [f.name for f in dataclasses.fields(CanonicalLine)]
@@ -84,7 +84,7 @@ def test_the_batch_records_file_profile_and_summary(access_to, db, make_company,
     company = make_company()
     profile = load_builtin_profile("online_retail")
     saved = save_import(db, access=access_to(company), path=ONLINE_RETAIL_CASES,
-                        profile=profile, storage_dir=storage)
+                        profile=profile, storage=storage)
     db.expire_all()
     batch = db.get(ImportBatch, saved.batch.id)
 
@@ -104,7 +104,7 @@ def test_the_original_file_is_stored_under_company_and_batch(access_to, db, make
     # D15: storage/{empresa}/{carga}/
     company = make_company()
     saved = save_import(db, access=access_to(company), path=TPV_CASES,
-                        profile=load_builtin_profile("tpv_tienda"), storage_dir=storage)
+                        profile=load_builtin_profile("tpv_tienda"), storage=storage)
 
     stored = storage / str(company.id) / str(saved.batch.id) / "original.csv"
     assert stored_files(storage) == [stored]
@@ -117,7 +117,7 @@ def test_the_original_file_name_is_kept_when_importing_a_temporary_copy(access_t
     copy = tmp_path / "upload-1234.tmp.csv"
     copy.write_bytes(ONLINE_RETAIL_CASES.read_bytes())
     saved = save_import(db, access=access_to(make_company()), path=copy,
-                        profile=load_builtin_profile("online_retail"), storage_dir=storage,
+                        profile=load_builtin_profile("online_retail"), storage=storage,
                         original_filename="ventas_diciembre.csv")
     assert saved.batch.source_filename == "ventas_diciembre.csv"
 
@@ -133,7 +133,7 @@ def test_a_file_without_valid_rows_is_rejected_and_nothing_is_saved(access_to,
 
     with pytest.raises(ImportRejected, match="ninguna fila"):
         save_import(db, access=access_to(company), path=bad,
-                    profile=load_builtin_profile("online_retail"), storage_dir=storage)
+                    profile=load_builtin_profile("online_retail"), storage=storage)
     assert batches_of(db, company) == []
     assert stored_files(storage) == []
 
@@ -143,7 +143,7 @@ def test_files_over_the_size_limit_are_rejected_before_reading(access_to, db, ma
     company = make_company()
     with pytest.raises(ImportRejected, match="tamaño"):
         save_import(db, access=access_to(company), path=TPV_CASES,
-                    profile=load_builtin_profile("tpv_tienda"), storage_dir=storage,
+                    profile=load_builtin_profile("tpv_tienda"), storage=storage,
                     max_bytes=100)
     assert batches_of(db, company) == []
 
@@ -152,7 +152,7 @@ def test_files_over_the_row_limit_are_rejected(access_to, db, make_company, stor
     company = make_company()
     with pytest.raises(ImportRejected, match="filas"):
         save_import(db, access=access_to(company), path=TPV_CASES,
-                    profile=load_builtin_profile("tpv_tienda"), storage_dir=storage,
+                    profile=load_builtin_profile("tpv_tienda"), storage=storage,
                     max_rows=10)
     assert batches_of(db, company) == []
 
@@ -166,7 +166,7 @@ def test_a_profile_of_another_company_is_rejected_and_nothing_is_saved(access_to
     with pytest.raises(IntegrityError):
         save_import(db, access=access_to(company_a), path=ONLINE_RETAIL_CASES,
                     profile=load_builtin_profile("online_retail"), profile_id=profile_of_b.id,
-                    storage_dir=storage)
+                    storage=storage)
     assert batches_of(db, company_a) == []
     assert stored_files(storage) == []
 
@@ -184,7 +184,7 @@ def test_a_failure_after_storing_the_file_removes_it_and_undoes_the_batch(access
 
     with pytest.raises(RuntimeError, match="simulado"):
         save_import(db, access=access_to(company), path=TPV_CASES,
-                    profile=load_builtin_profile("tpv_tienda"), storage_dir=storage)
+                    profile=load_builtin_profile("tpv_tienda"), storage=storage)
     assert batches_of(db, company) == []
     assert stored_files(storage) == []
 
@@ -194,7 +194,7 @@ def test_a_failure_after_storing_the_file_removes_it_and_undoes_the_batch(access
 def test_every_issue_of_the_import_is_saved_with_the_batch(access_to, db, make_company, storage):
     company = make_company()
     saved = save_import(db, access=access_to(company), path=ONLINE_RETAIL_CASES,
-                        profile=load_builtin_profile("online_retail"), storage_dir=storage)
+                        profile=load_builtin_profile("online_retail"), storage=storage)
     db.expire_all()
 
     stored = load_batch_issues(db, access=access_to(company), batch_id=saved.batch.id)
@@ -205,7 +205,7 @@ def test_errors_are_kept_although_their_rows_are_not_saved(access_to, db, make_c
     # D17: las filas con error no son líneas, pero la carga recuerda por qué faltan.
     company = make_company()
     saved = save_import(db, access=access_to(company), path=ONLINE_RETAIL_CASES,
-                        profile=load_builtin_profile("online_retail"), storage_dir=storage)
+                        profile=load_builtin_profile("online_retail"), storage=storage)
 
     errors = load_batch_issues(db, access=access_to(company), batch_id=saved.batch.id,
                                level=Level.ERROR)
@@ -216,7 +216,7 @@ def test_errors_are_kept_although_their_rows_are_not_saved(access_to, db, make_c
 def test_issues_come_back_ordered_whole_batch_notes_first_then_by_row(access_to, db, make_company, storage):
     company = make_company()
     saved = save_import(db, access=access_to(company), path=TPV_CASES,
-                        profile=load_builtin_profile("tpv_tienda"), storage_dir=storage)
+                        profile=load_builtin_profile("tpv_tienda"), storage=storage)
 
     rows = [i.row for i in load_batch_issues(db, access=access_to(company), batch_id=saved.batch.id)]
     without_row = [r for r in rows if r is None]
@@ -226,7 +226,7 @@ def test_issues_come_back_ordered_whole_batch_notes_first_then_by_row(access_to,
 def test_issues_of_another_company_are_not_returned(access_to, db, make_company, storage):
     company_a, company_b = make_company("A"), make_company("B")
     saved_by_a = save_import(db, access=access_to(company_a), path=ONLINE_RETAIL_CASES,
-                             profile=load_builtin_profile("online_retail"), storage_dir=storage)
+                             profile=load_builtin_profile("online_retail"), storage=storage)
 
     assert load_batch_issues(db, access=access_to(company_b), batch_id=saved_by_a.batch.id) == []
 
@@ -237,11 +237,11 @@ def test_importing_the_same_file_again_is_stopped_with_a_warning(access_to, db, 
     company = make_company()
     profile = load_builtin_profile("tpv_tienda")
     first = save_import(db, access=access_to(company), path=TPV_CASES, profile=profile,
-                        storage_dir=storage)
+                        storage=storage)
 
     with pytest.raises(FileAlreadyImported) as stopped:
         save_import(db, access=access_to(company), path=TPV_CASES, profile=profile,
-                    storage_dir=storage)
+                    storage=storage)
 
     assert stopped.value.previous_batch_id == first.batch.id
     assert "tpv_tienda_cases.csv" in str(stopped.value)
@@ -253,20 +253,20 @@ def test_the_same_content_with_another_name_is_also_detected(access_to, db, make
     # La huella depende del contenido, no del nombre.
     company = make_company()
     profile = load_builtin_profile("tpv_tienda")
-    save_import(db, access=access_to(company), path=TPV_CASES, profile=profile, storage_dir=storage)
+    save_import(db, access=access_to(company), path=TPV_CASES, profile=profile, storage=storage)
     renamed = tmp_path / "otro_nombre.csv"
     renamed.write_bytes(TPV_CASES.read_bytes())
 
     with pytest.raises(FileAlreadyImported):
-        save_import(db, access=access_to(company), path=renamed, profile=profile, storage_dir=storage)
+        save_import(db, access=access_to(company), path=renamed, profile=profile, storage=storage)
 
 
 def test_a_repeated_file_can_be_imported_when_explicitly_confirmed(access_to, db, make_company, storage):
     company = make_company()
     profile = load_builtin_profile("tpv_tienda")
-    save_import(db, access=access_to(company), path=TPV_CASES, profile=profile, storage_dir=storage)
+    save_import(db, access=access_to(company), path=TPV_CASES, profile=profile, storage=storage)
 
-    save_import(db, access=access_to(company), path=TPV_CASES, profile=profile, storage_dir=storage,
+    save_import(db, access=access_to(company), path=TPV_CASES, profile=profile, storage=storage,
                 allow_duplicate_file=True)
     assert len(batches_of(db, company)) == 2
 
@@ -274,9 +274,9 @@ def test_a_repeated_file_can_be_imported_when_explicitly_confirmed(access_to, db
 def test_the_same_file_in_another_company_is_not_a_repetition(access_to, db, make_company, storage):
     profile = load_builtin_profile("tpv_tienda")
     company_a, company_b = make_company("A"), make_company("B")
-    save_import(db, access=access_to(company_a), path=TPV_CASES, profile=profile, storage_dir=storage)
+    save_import(db, access=access_to(company_a), path=TPV_CASES, profile=profile, storage=storage)
 
-    save_import(db, access=access_to(company_b), path=TPV_CASES, profile=profile, storage_dir=storage)
+    save_import(db, access=access_to(company_b), path=TPV_CASES, profile=profile, storage=storage)
     assert len(batches_of(db, company_b)) == 1
 
 
@@ -284,10 +284,10 @@ def test_a_reverted_batch_does_not_count_as_imported(access_to, db, make_company
     company = make_company()
     profile = load_builtin_profile("tpv_tienda")
     first = save_import(db, access=access_to(company), path=TPV_CASES, profile=profile,
-                        storage_dir=storage)
+                        storage=storage)
     revert_batch(db, access=access_to(company), batch_id=first.batch.id)
 
-    save_import(db, access=access_to(company), path=TPV_CASES, profile=profile, storage_dir=storage)
+    save_import(db, access=access_to(company), path=TPV_CASES, profile=profile, storage=storage)
     assert len(batches_of(db, company)) == 2
 
 

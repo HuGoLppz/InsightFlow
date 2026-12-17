@@ -146,3 +146,24 @@ def access_to(db):
         db.flush()
         return require_access(db, user_id=user.id, company_id=company.id)
     return give
+
+
+# --- Servidor compatible con S3 (tarea E10) -------------------------------------
+
+@pytest.fixture(scope="session")
+def s3_bucket():
+    """Un bucket propio para la sesión de tests, que se borra al terminar."""
+    from app.services.storage import S3Storage, s3_client
+
+    settings = get_settings()
+    client = s3_client(settings)
+    bucket = f"insightflow-test-{uuid.uuid4().hex[:12]}"
+    try:
+        client.create_bucket(Bucket=bucket)
+    except Exception as exc:        # noqa: BLE001 — cualquier fallo de conexión.
+        pytest.fail(f"El servidor S3 no responde en {settings.s3_endpoint_url}. Arráncalo con "
+                    f"«docker compose up -d» desde la raíz del proyecto.\n{exc}")
+    yield client, bucket
+    S3Storage(client, bucket).delete_prefix("")
+    client.delete_bucket(Bucket=bucket)
+

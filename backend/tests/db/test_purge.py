@@ -43,7 +43,7 @@ def owner(access_to, make_company):
 def confirmed(db, owner, storage):
     def make():
         return save_import(db, access=owner, path=TPV_CASES, profile=load_builtin_profile("tpv_tienda"),
-                           storage_dir=storage, allow_duplicate_file=True).batch
+                           storage=storage, allow_duplicate_file=True).batch
     return make
 
 
@@ -79,16 +79,16 @@ def test_the_lines_are_deleted_in_chunks_and_then_the_file(db, owner, confirmed,
     batch = confirmed()
     revert_batch(db, access=owner, batch_id=batch.id)
 
-    assert purge_next(db, storage_dir=storage, chunk_rows=4) == batch.id
+    assert purge_next(db, storage=storage, chunk_rows=4) == batch.id
     assert (lines_of(db, batch), stored(db, batch).purged_at) == (5, None)
     assert original_dir(storage, batch).exists()
-    assert purge_next(db, storage_dir=storage, chunk_rows=4) == batch.id
-    assert purge_next(db, storage_dir=storage, chunk_rows=4) == batch.id
+    assert purge_next(db, storage=storage, chunk_rows=4) == batch.id
+    assert purge_next(db, storage=storage, chunk_rows=4) == batch.id
 
     assert lines_of(db, batch) == 0
     assert stored(db, batch).purged_at is not None
     assert not original_dir(storage, batch).exists()
-    assert purge_next(db, storage_dir=storage, chunk_rows=4) is None
+    assert purge_next(db, storage=storage, chunk_rows=4) is None
 
 
 def test_the_history_is_kept(db, owner, confirmed, storage):
@@ -97,7 +97,7 @@ def test_the_history_is_kept(db, owner, confirmed, storage):
     issues_before = db.scalar(select(func.count()).where(ImportIssue.import_batch_id == batch.id))
     revert_batch(db, access=owner, batch_id=batch.id)
 
-    purge_all(db, storage_dir=storage)
+    purge_all(db, storage=storage)
 
     after = stored(db, batch)
     assert (after.status, after.summary) == (BatchStatus.REVERTED, summary_before)
@@ -107,16 +107,16 @@ def test_the_history_is_kept(db, owner, confirmed, storage):
 
 def test_discarded_batches_are_purged_too(db, owner, storage):
     queued = enqueue_import(db, access=owner, path=TPV_CASES,
-                            profile=load_builtin_profile("tpv_tienda"), storage_dir=storage)
+                            profile=load_builtin_profile("tpv_tienda"), storage=storage)
     reviewed = enqueue_import(db, access=owner, path=TPV_CASES,
-                              profile=load_builtin_profile("tpv_tienda"), storage_dir=storage,
+                              profile=load_builtin_profile("tpv_tienda"), storage=storage,
                               allow_duplicate_file=True)
-    process_batch(db, claim_next_batch(db), storage_dir=storage)       # La más antigua: queued.
-    process_batch(db, claim_next_batch(db), storage_dir=storage)
+    process_batch(db, claim_next_batch(db), storage=storage)       # La más antigua: queued.
+    process_batch(db, claim_next_batch(db), storage=storage)
     for batch in (queued, reviewed):
         discard_batch(db, access=owner, batch_id=batch.id)
 
-    purge_all(db, storage_dir=storage)
+    purge_all(db, storage=storage)
 
     for batch in (queued, reviewed):
         assert lines_of(db, batch) == 0
@@ -128,7 +128,7 @@ def test_other_batches_are_untouched(db, owner, confirmed, storage):
     kept, reverted = confirmed(), confirmed()
     revert_batch(db, access=owner, batch_id=reverted.id)
 
-    purge_all(db, storage_dir=storage)
+    purge_all(db, storage=storage)
 
     assert lines_of(db, kept) == TPV_VALID_LINES
     assert original_dir(storage, kept).exists()
@@ -142,10 +142,10 @@ def test_if_the_file_cannot_be_deleted_the_purge_ends_with_a_warning(db, owner, 
 
     def failing_rmtree(path, *args, **kwargs):
         raise PermissionError("archivo en uso")
-    monkeypatch.setattr("app.services.imports.persistence.shutil.rmtree", failing_rmtree)
+    monkeypatch.setattr("app.services.storage.shutil.rmtree", failing_rmtree)
 
     with caplog.at_level(logging.WARNING):
-        purge_all(db, storage_dir=storage)
+        purge_all(db, storage=storage)
 
     assert stored(db, batch).purged_at is not None
     assert lines_of(db, batch) == 0
@@ -157,11 +157,11 @@ def test_the_worker_imports_first_and_purges_when_there_is_nothing_to_import(db,
     reverted = confirmed()
     revert_batch(db, access=owner, batch_id=reverted.id)
     queued = enqueue_import(db, access=owner, path=TPV_CASES,
-                            profile=load_builtin_profile("tpv_tienda"), storage_dir=storage,
+                            profile=load_builtin_profile("tpv_tienda"), storage=storage,
                             allow_duplicate_file=True)
 
-    assert work_once(db, storage_dir=storage) == queued.id
-    assert work_once(db, storage_dir=storage) == reverted.id
-    assert work_once(db, storage_dir=storage) is None
+    assert work_once(db, storage=storage) == queued.id
+    assert work_once(db, storage=storage) == reverted.id
+    assert work_once(db, storage=storage) is None
     assert lines_of(db, reverted) == 0
 

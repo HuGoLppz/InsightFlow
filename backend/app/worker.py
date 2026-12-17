@@ -26,6 +26,7 @@ from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.db.engine import get_engine
 from app.services.imports.cleanup import purge_next
+from app.services.storage import Storage, storage_from_settings
 from app.services.imports.queue import (HEARTBEAT_EVERY, MAX_PROCESSING_PER_COMPANY,
                                         ClaimedBatch, Heartbeat, beat, claim_next_batch,
                                         process_batch)
@@ -33,7 +34,7 @@ from app.services.imports.queue import (HEARTBEAT_EVERY, MAX_PROCESSING_PER_COMP
 logger = logging.getLogger("insightflow.worker")
 
 
-def work_once(session: Session, *, storage_dir: Path,
+def work_once(session: Session, *, storage: Storage | Path,
               heartbeat_engine: Engine | None = None,
               max_processing: int = MAX_PROCESSING_PER_COMPANY) -> uuid.UUID | None:
     """Procesa la siguiente carga de la cola o, si no hay, borra un bloque de una revertida.
@@ -45,13 +46,13 @@ def work_once(session: Session, *, storage_dir: Path,
     """
     claim = claim_next_batch(session, max_processing=max_processing)
     if claim is None:
-        return purge_next(session, storage_dir=storage_dir)
+        return purge_next(session, storage=storage)
     started = time.perf_counter()
     if heartbeat_engine is None:
-        status = process_batch(session, claim, storage_dir=storage_dir)
+        status = process_batch(session, claim, storage=storage)
     else:
         with Heartbeat(_beater(heartbeat_engine, claim), every=HEARTBEAT_EVERY.total_seconds()):
-            status = process_batch(session, claim, storage_dir=storage_dir)
+            status = process_batch(session, claim, storage=storage)
     outcome = status.value if status else "taken_over"
     duration_s = round(time.perf_counter() - started, 1)
     logger.info("Carga %s (intento %s): %s en %s s", claim.batch_id, claim.attempt, outcome,
@@ -75,12 +76,12 @@ def main() -> None:
     settings = get_settings()
     configure_logging(level=settings.log_level, fmt=settings.log_format)
 
-    storage_dir = settings.storage_dir
-    logger.info("Trabajador en marcha. Archivos en %s. Ctrl+C para parar.", storage_dir)
+    storage = storage_from_settings(settings)
+    logger.info("Trabajador en marcha. Archivos en %s. Ctrl+C para parar.", storage.where(""))
     try:
         while True:
             with Session(get_engine()) as session:
-                if work_once(session, storage_dir=storage_dir, heartbeat_engine=get_engine(),
+                if work_once(session, storage=storage, heartbeat_engine=get_engine(),
                              max_processing=settings.import_max_processing_per_company) is None:
                     time.sleep(args.poll)
     except KeyboardInterrupt:

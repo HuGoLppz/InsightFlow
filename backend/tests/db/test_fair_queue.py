@@ -105,7 +105,7 @@ def test_a_company_cannot_have_more_than_ten_unfinished_imports(db, access_to, m
         path = tmp_path / f"ventas_{n}.csv"
         path.write_text(f"archivo {n}\n", encoding="utf-8")
         return enqueue_import(db, access=access, path=path, profile=profile,
-                              storage_dir=tmp_path / "storage")
+                              storage=tmp_path / "storage")
 
     batches = [upload(n) for n in range(MAX_UNFINISHED_PER_COMPANY)]
     claim_next_batch(db)                     # Procesándose también cuenta.
@@ -130,5 +130,5 @@ def test_the_quota_is_per_company(db, access_to, make_company, queue_for, tmp_pa
     path.write_text("archivo\n", encoding="utf-8")
 
     batch = enqueue_import(db, access=other, path=path, profile=load_builtin_profile("tpv_tienda"),
-                           storage_dir=tmp_path / "storage")
+                           storage=tmp_path / "storage")
     assert batch.status is BatchStatus.QUEUED

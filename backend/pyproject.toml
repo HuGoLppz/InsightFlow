@@ -7,4 +7,5 @@ addopts = "-m 'not dataset'"
 markers = [
     "dataset: pruebas de aceptación sobre el archivo Online Retail completo",
     "db: pruebas que necesitan PostgreSQL (docker compose up -d)",
+    "s3: pruebas que necesitan el servidor compatible con S3 (docker compose up -d)",
 ]
