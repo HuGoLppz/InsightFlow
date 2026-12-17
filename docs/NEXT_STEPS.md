@@ -2,38 +2,58 @@
 
 Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qué decisiones hay que tomar antes de seguir. Se reescribe al cerrar cada sesión; el historial detallado está en [`PROGRESS.md`](PROGRESS.md).
 
-**Actualizado:** 17 de diciembre de 2026, con las pruebas de punta a punta hechas (Etapa 6, tarea 2, entrada 45 de `PROGRESS.md`).
+**Actualizado:** 17 de diciembre de 2026, con las tareas 2 a 5 de la Etapa 6 hechas (entradas 45 a 50 de `PROGRESS.md`). Solo queda publicar la demo, que necesita decisiones del usuario.
 
 ---
 
 ## 1. Dónde quedó todo
 
-- **Rama:** `master`. Último commit: el de las pruebas de punta a punta («Etapa 6, tarea 2: …»). **No hay nada subido** al repositorio remoto (sin push). Cada etapa está en el historial de `PROGRESS.md`: la 4 en las entradas 36 a 38, la 5 en las 39 a 43, el login en la 44 y las pruebas de punta a punta en la 45.
-- **Terminado:** las etapas 0 a 5 y la etapa E de escalabilidad, y de la Etapa 6 el login y las pruebas de punta a punta. La aplicación se usa de principio a fin:
-  - entrar con email y contraseña, cambiar la contraseña y cerrar la sesión;
+- **Rama:** `master`. Último commit: el de la demostración («Etapa 6, tarea 5: …», entrada 50). **No hay nada subido** al repositorio remoto (sin push).
+- **Historial en `PROGRESS.md`:**
+
+  | Qué | Entradas |
+  |---|---|
+  | Etapa 4 | 36 a 38 |
+  | Etapa 5 | 39 a 43 |
+  | Etapa 6: login | 44 |
+  | Etapa 6: pruebas de punta a punta | 45 |
+  | Etapa 6: Ruff | 46 |
+  | Etapa 6: revisión de la experiencia | 47 |
+  | Etapa 6: arquitectura | 48 |
+  | Etapa 6: limpieza de sesiones | 49 |
+  | Etapa 6: demostración y capturas | 50 |
+- **Terminado:**
+  - las etapas 0 a 5 y la etapa E de escalabilidad;
+  - de la Etapa 6, todo salvo publicar la demo.
+
+  La aplicación se usa de principio a fin:
+  - entrar, cambiar la contraseña y salir;
   - elegir o crear una empresa;
-  - importar un archivo, revisarlo y confirmarlo;
-  - ver el panel con sus indicadores, su evolución y de qué cargas salen los datos;
-  - consultar el historial de cargas y revertir una;
-  - ver el RFM y los 4 segmentos de clientes de un periodo, en «Clientes».
+  - importar, revisar y confirmar un archivo;
+  - el panel con su evolución y de dónde salen los datos;
+  - el historial de cargas y revertir una;
+  - el RFM y los segmentos en «Clientes».
 - **Tests**, todos en verde con el último commit:
-  - **Backend:** 754 (`pytest`, unos 80 s).
-  - **Aceptación con Online Retail:** 15 (`pytest -m dataset`, unos 5 min).
-  - **Frontend:** 107 (`npm test`), con lint y build sin avisos.
+  - **Backend:** 781 (`pytest`, unos 2 min, con Ruff).
+  - **Aceptación con Online Retail:** 15 (`pytest -m dataset`, unos 6 min).
+  - **Frontend:** 112 (`npm test`), con lint y build sin avisos.
   - **Punta a punta:** 10 (`npm run e2e`, unos 30 s, en Chrome).
-- **Base de datos de trabajo:** migrada hasta `174259237041`. Tiene:
+  - **Recorrido de las capturas:** `npm run demo:capturas`, unos 2 min, y rehace `docs/screenshots/`.
+- **Documentos nuevos:**
+  - [`ARCHITECTURE.md`](ARCHITECTURE.md): vista de conjunto con diagramas;
+  - las capturas, en el README.
+- **Base de datos de trabajo:** sin cambios en esta sesión. Está migrada hasta `174259237041`. Tiene:
   - el usuario de desarrollo (`dev@insightflow.local`);
-  - la «Empresa de demostración» (`01a280d6-a74c-7564-a445-086b369fa273`), con Online Retail completo importado y confirmado desde el 17/12/2026, con el perfil «Online Retail (UCI)». Revertir esa carga (en «Cargas») quita los datos;
-  - otra empresa, «Prueba», que no se creó en estas sesiones de trabajo. No se toca sin preguntar al usuario.
-- **Contraseña del usuario de desarrollo:** al cerrar la sesión del 17/12/2026 aún no la tenía. Si el login no lo acepta, ver «Antes de nada», en el apartado 2.
-- **En curso:** la Etapa 6. Lo siguiente se decide en el apartado 4.
+  - la «Empresa de demostración» (`01a280d6-a74c-7564-a445-086b369fa273`), con Online Retail confirmado;
+  - otra empresa, «Prueba», que no se creó en estas sesiones. No se toca sin preguntar.
+- **Contraseña del usuario de desarrollo:** `DEV_USER_PASSWORD` sigue sin estar en `.env`. Si el login no la acepta, ver «Antes de nada», en el apartado 2.
 
 ### Cómo retomar en una sesión nueva
 
-1. Lee esta hoja entera y [`AGENTS.md`](AGENTS.md); para el detalle de una tarea, su entrada en `PROGRESS.md` y sus decisiones en `DECISIONS.md`.
-2. Comprueba que el repositorio está como lo deja esta hoja: `git status` limpio y `git log -1` en el commit de la entrada 45, o en uno posterior que tenga su entrada en `PROGRESS.md`.
-3. Arranca el entorno (apartado 2) y pasa `pytest` en `backend/`, y `npm test`, `npm run build` y `npm run e2e` en `frontend/`. Si algo no está en verde, se arregla antes de seguir.
-4. Pregunta al usuario las decisiones del apartado 4 antes de empezar la tarea siguiente.
+1. Lee esta hoja entera y [`AGENTS.md`](AGENTS.md); para el detalle, la entrada de `PROGRESS.md` y la decisión de `DECISIONS.md`.
+2. Comprueba que el repositorio está como lo deja esta hoja: `git status` limpio y `git log -1` en el commit de la entrada 50, o en uno posterior que tenga su entrada en `PROGRESS.md`.
+3. Arranca el entorno (apartado 2) y pasa `pytest` en `backend/`, y `npm test`, `npm run build` y `npm run e2e` en `frontend/` (nunca `pytest` y `npm run e2e` a la vez: el candado para al segundo). Si algo no está en verde, se arregla antes de seguir.
+4. Pregunta al usuario las decisiones del apartado 4.
 
 ---
 
@@ -93,41 +113,40 @@ Las cinco tareas están hechas (entradas 39 a 43 de `PROGRESS.md`, D28 a D32): e
 ### Etapa 6: endurecimiento y demostración
 
 1. Autenticación real: **hecho** (D33, entrada 44).
-2. Pruebas de integración: **hecho** (T34, entrada 45). Playwright, con cuatro recorridos: login, importar y confirmar, revertir y aislamiento entre empresas.
-3. Revisión de la experiencia de usuario.
-4. Documentación de la arquitectura.
-5. Datos de demostración, capturas y una demo pública sin información privada.
+2. Pruebas de integración: **hecho** (T34, entrada 45), y el linter Ruff (entrada 46).
+3. Revisión de la experiencia de usuario: **hecho** (entrada 47). Incluye los mensajes 422 en español y el candado de la base de datos de tests.
+4. Documentación de la arquitectura: **hecho** (entrada 48).
+5. Datos de demostración y capturas: **hecho** (T35, entrada 50). **Falta publicar una demo**: ver el apartado 4.
 
 ### Pendientes conocidos
 
 | Pendiente | Dónde se anotó | Cuándo encaja |
 |---|---|---|
+| «102,6 % de las ventas netas tiene cliente identificado» con el archivo del TPV: correcto según D29, porque la única línea sin cliente es una anulación que resta, pero confunde | PROGRESS, entrada 47 | Decisión del usuario (apartado 4) |
 | El resumen de una carga suma los importes por tipo sin separar monedas (contradice D24 con varias monedas). El frontend no los muestra en ese caso | PROGRESS, entrada 36 | Antes de importar archivos con varias monedas: corregirlo en `pipeline.py` |
 | El resumen de una carga no tiene forma fija en OpenAPI; el frontend escribe su tipo a mano | PROGRESS, entrada 36 | Al tocar el resumen: publicarlo con un esquema de Pydantic |
-| Los mensajes propios de Pydantic (422) salen en inglés; el prefijo «Value error, » ya se quita en el frontend | PROGRESS, entradas 15, 16 y 36 | Etapa 6 |
+| Algunas incidencias hablan del perfil por dentro («clasificada como «other»», «añádelo a status_values») | PROGRESS, entrada 47 | Cuando haya pantalla de perfiles |
 | Borrar perfiles: uno ya usado no se puede borrar; ¿archivarlo? | PROGRESS, entrada 16 | Cuando haya pantalla de perfiles |
 | Archivos distintos que se solapan en el tiempo, sin identificador de línea | `IMPORT_FORMAT.md` §2.6 | Cuando haya un caso real |
 | CORS para desplegar frontend y API en orígenes distintos | `DECISIONS.md`, T26 | Al desplegar |
 | Los permisos por rol están en la API (D19) y repetidos en `frontend/src/permissions.ts` | `DECISIONS.md`, T29; PROGRESS, entrada 38 | Si cambian los roles: publicar los permisos con la empresa en la API |
 | Asistente con vista previa del archivo y asignación de columnas a mano (`InsightFlow.md` §6.2) | PROGRESS, entrada 36 | Cuando haga falta un origen sin plantilla: necesita un endpoint que lea las columnas |
 | La segmentación se calcula en cada petición (unos 4 s con Online Retail) y la lista de clientes la repite | PROGRESS, entrada 43; D32 | Si se vuelve lenta: compartir el cálculo entre las dos peticiones o guardarlo |
-| Contraseñas sin requisitos (riesgo aceptado) y sin «He olvidado mi contraseña» | `DECISIONS.md`, D33 | Antes de un uso real: longitud mínima; recuperación por correo si hay registro |
+| Contraseñas sin requisitos (riesgo aceptado) y sin «He olvidado mi contraseña» | `DECISIONS.md`, D33 | Antes de un uso real, y antes de una demo pública: longitud mínima; recuperación por correo si hay registro |
 | Las pruebas de punta a punta no corren en integración continua; faltan recorridos como cambiar la contraseña, descartar una carga o los roles sin permiso para importar | PROGRESS, entrada 45 | Cuando haya integración continua, o al tocar esos recorridos |
-| No hay linter de Python: el `NameError` de la entrada 45 lo habría visto uno (por ejemplo, Ruff) | PROGRESS, entrada 45 | Cuando el usuario quiera: es una dependencia nueva de desarrollo |
+| Un test del panel («muestra la variación con signo…») falló una vez con la máquina muy cargada | PROGRESS, entrada 47 | Si vuelve a fallar: revisar sus tiempos de espera |
 
 ---
 
 ## 4. Decisiones abiertas
 
-Las pruebas de punta a punta están hechas (T34). Para seguir con la Etapa 6 hay que decidir antes, y lo decide el usuario (`AGENTS.md`, apartado 1):
+Lo que queda de la Etapa 6 lo decide el usuario (`AGENTS.md`, apartado 1):
 
 | # | Decisión | Comentario |
 |---|---|---|
-| 1 | Qué sigue | Recomendado: la revisión de la experiencia de usuario (tarea 3), con los mensajes 422 de Pydantic en español. Después, documentar la arquitectura y preparar la demo. |
-| 2 | Alcance de la revisión | Propuesta: recorrer cada pantalla con Online Retail y con una empresa vacía, y apuntar estados vacíos, mensajes y textos confusos antes de cambiar nada. |
-| 3 | ¿Linter de Python? | Recomendado: Ruff, solo con las reglas de errores (nombres sin definir, importaciones sin usar). Habría visto el fallo de la entrada 45. Es una dependencia nueva de desarrollo. |
-
-Los dos pendientes sin decisión (limpiar las sesiones caducadas y borrar la rama `importador-multiorigen`) quedaron hechos en la entrada 49.
+| 1 | ¿Subir el trabajo a GitHub (`git push` a `origin/master`)? | Todo está en local. Con el push, el README ya enseña las capturas y la arquitectura. Recomendado: sí, antes de publicar una demo. |
+| 2 | ¿Publicar una demo en internet? Dónde y cómo | Hace falta alojar la API, el trabajador, PostgreSQL y el frontend; algunas opciones cuestan dinero. Recomendado: una sola máquina con Docker Compose, con Online Retail precargado, y los visitantes con el rol `reader`, que no importa ni revierte. Los datos se restauran cada noche. Antes: HTTPS (`COOKIE_SECURE=true`) y una contraseña mínima (D33). Además, con una cuenta compartida, cualquier visitante puede cambiar su contraseña y dejar fuera a los demás: hay que impedirlo para esa cuenta o restaurarla cada poco. Ver `ARCHITECTURE.md`, apartado 7. |
+| 3 | La cobertura que pasa del 100 % (pendiente de arriba) | Opciones: dejarla y explicarla con una nota, o calcularla sobre las ventas sin restar anulaciones. Es una regla de negocio (D29): sin decisión, no se cambia. |
 
 ---
 

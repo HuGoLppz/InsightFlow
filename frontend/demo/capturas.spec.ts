@@ -1,0 +1,78 @@
+/**
+ * Recorrido de la demostración: importa Online Retail y guarda las capturas del
+ * README en docs/screenshots/. Ver demo.config.ts.
+ */
+
+import { expect, test, type Page } from '@playwright/test'
+import { existsSync, readFileSync } from 'node:fs'
+import path from 'node:path'
+
+const seed = JSON.parse(readFileSync(path.join(import.meta.dirname, 'seed.json'), 'utf-8'))
+const [user] = seed.users
+const ONLINE_RETAIL = path.resolve(
+  import.meta.dirname, '..', '..', 'backend', 'sample-data', 'raw', 'Online Retail.xlsx')
+const OUT = path.resolve(import.meta.dirname, '..', '..', 'docs', 'screenshots')
+
+/** Toda la página, o solo hasta `maxHeight` píxeles si es muy larga. */
+async function capture(page: Page, name: string, maxHeight?: number) {
+  await page.waitForLoadState('networkidle')
+  await expect(page.getByText(/^Cargando/)).toHaveCount(0)
+  const width = page.viewportSize()?.width ?? 1280
+  const height = await page.evaluate<number>('document.documentElement.scrollHeight')
+  await page.screenshot({
+    path: path.join(OUT, `${name}.png`),
+    fullPage: true,
+    clip: maxHeight ? { x: 0, y: 0, width, height: Math.min(height, maxHeight) } : undefined,
+  })
+}
+
+function goTo(page: Page, section: string) {
+  return page.getByRole('navigation', { name: 'Secciones' })
+    .getByRole('link', { name: section, exact: true }).click()
+}
+
+test('capturas de la demostración', async ({ page }) => {
+  test.skip(!existsSync(ONLINE_RETAIL),
+            'Falta backend/sample-data/raw/Online Retail.xlsx: ver backend/sample-data/README.md')
+
+  await page.goto('/')
+  await page.getByLabel('Email').fill(user.email)
+  await page.getByLabel('Contraseña').fill(seed.password)
+  await capture(page, 'login')
+  await page.getByRole('button', { name: 'Entrar' }).click()
+  await page.getByRole('link', { name: /Tienda de regalos/ }).click()
+  await expect(page.getByRole('heading', { name: 'Panel general' })).toBeVisible()
+
+  // Importar Online Retail y revisarlo.
+  await goTo(page, 'Importar')
+  await page.getByRole('button', { name: /Online Retail/ }).click()
+  await page.getByLabel('Archivo CSV o Excel').setInputFiles(ONLINE_RETAIL)
+  await page.getByRole('button', { name: 'Subir archivo' }).click()
+  await expect(page.getByText('Pendiente de revisar', { exact: true }))
+    .toBeVisible({ timeout: 10 * 60_000 })
+  await capture(page, 'revision', 1900)   // El resumen y las primeras incidencias.
+  await page.getByRole('button', { name: 'Confirmar la carga' }).click()
+  await expect(page.getByText('Confirmada', { exact: true }).first()).toBeVisible()
+
+  // El panel, los últimos 12 meses por meses.
+  await goTo(page, 'Panel general')
+  await page.getByRole('button', { name: 'Últimos 12 meses' }).click()
+  await page.getByRole('button', { name: 'Mes', exact: true }).click()
+  await expect(page.getByText('Ventas netas', { exact: true }).first()).toBeVisible()
+  await capture(page, 'panel')
+
+  // Clientes: RFM y segmentos del mismo periodo.
+  await goTo(page, 'Clientes')
+  await page.getByRole('button', { name: 'Últimos 12 meses' }).click()
+  await expect(page.getByRole('heading', { name: 'Segmentos' }).first()).toBeVisible()
+  await expect(page.getByText('Calculando los segmentos…')).toHaveCount(0, { timeout: 60_000 })
+  await capture(page, 'clientes', 1900)   // Hasta las puntuaciones: la tabla de clientes es muy larga.
+
+  await goTo(page, 'Cargas')
+  await capture(page, 'cargas')
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await goTo(page, 'Panel general')
+  await expect(page.getByText('Ventas netas', { exact: true }).first()).toBeVisible()
+  await capture(page, 'movil')
+})

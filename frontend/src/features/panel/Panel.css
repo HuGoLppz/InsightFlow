@@ -107,6 +107,7 @@
 }
 
 .kpi {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -134,8 +135,11 @@
   line-height: 1.15;
 }
 
+/* El tamaño sigue al ancho de la tarjeta (igual en las cuatro): una cifra de 12
+   caracteres, como 9.385.254,06, cabe en una línea con cuatro columnas a 1280 px
+   (entrada 50). Nunca más grande que antes. */
 .kpi-number {
-  font-size: var(--text-3xl);
+  font-size: clamp(var(--text-xl), 14cqi, var(--text-3xl));
   font-weight: 650;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;

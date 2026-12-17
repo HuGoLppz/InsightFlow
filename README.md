@@ -15,7 +15,21 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 | E. Escalabilidad (añadida) | Terminada: totales precalculados, procesamiento por bloques, cola con turnos y cuotas, paginación por cursor, almacenamiento S3, PgBouncer y seguridad a nivel de fila |
 | 4. Dashboard con React | Terminada: empresas, importación, historial de cargas, panel general con evolución y procedencia de los datos |
 | 5. RFM y Machine Learning | Terminada: RFM, cobertura de los identificadores, 4 segmentos de K-Means (`docs/SEGMENTATION.md`) y la pantalla «Clientes» |
-| 6. Endurecimiento y demo | En curso: login con usuario y contraseña (D33) y pruebas de punta a punta con Playwright (T34) |
+| 6. Endurecimiento y demo | En curso: login (D33), pruebas de punta a punta (T34), revisión de la experiencia, documento de arquitectura y demostración con capturas. Falta publicar la demo |
+
+## Capturas
+
+Con Online Retail, un conjunto de datos público, importado en una empresa de demostración. Se regeneran con `npm run demo:capturas` (apartado «Pruebas»).
+
+| Panel general | Clientes: RFM y segmentos |
+|---|---|
+| ![Panel general: ventas netas, pedidos, unidades e importe medio de los últimos 12 meses, con su evolución por meses](docs/screenshots/panel.png) | ![Clientes: cobertura de los identificadores, 4 segmentos de K-Means y puntuaciones RFM](docs/screenshots/clientes.png) |
+
+| Revisión de una carga antes de confirmarla | En el móvil |
+|---|---|
+| ![Resumen de la importación de Online Retail: filas, líneas por tipo e incidencias, pendiente de revisar](docs/screenshots/revision.png) | ![Panel general en una pantalla estrecha](docs/screenshots/movil.png) |
+
+Datos: Chen, D. (2015). *Online Retail* [Conjunto de datos]. UCI Machine Learning Repository. <https://doi.org/10.24432/C5BW33>. Licencia CC BY 4.0.
 
 ## Documentación
 
@@ -114,7 +128,7 @@ Desde `backend/`, con el entorno activado:
 ```powershell
 pytest                              # suite habitual (unos segundos; necesita la base de datos levantada)
 pytest -m "not db and not dataset"  # solo lo que no necesita base de datos
-pytest -m dataset                   # aceptación sobre el Excel completo (algo más de 1 min; necesita el archivo y la base de datos)
+pytest -m dataset                   # aceptación sobre el Excel completo (unos 6 min; necesita el archivo y la base de datos)
 ```
 
 Y el frontend, desde `frontend/`:
@@ -124,9 +138,12 @@ npm test           # tests de las pantallas, con la API simulada
 npm run build      # comprueba los tipos y compila
 npm run lint
 npm run e2e        # de punta a punta, en Chrome, con la API y el trabajador de verdad (unos 30 s)
+npm run demo:capturas  # importa Online Retail en una empresa de demostración y rehace docs/screenshots/ (unos 2 min)
 ```
 
-`npm run e2e` arranca por su cuenta la API (puerto 8001), el trabajador y un Vite (puerto 5174) sobre `insightflow_test`, que reconstruye al empezar: necesita los contenedores levantados y el entorno virtual del backend, y no se ejecuta a la vez que `pytest`. Los procesos de desarrollo (8000 y 5173) pueden seguir abiertos. Usa el Chrome instalado; sin Chrome, `$env:E2E_BROWSER_CHANNEL="msedge"`. Si una prueba falla, `npx playwright show-report e2e-report` enseña la traza y la captura.
+`npm run e2e` arranca por su cuenta la API (puerto 8001), el trabajador y un Vite (puerto 5174) sobre `insightflow_test`, que reconstruye al empezar: necesita los contenedores levantados y el entorno virtual del backend, y no se ejecuta a la vez que `pytest`: un candado lo impide y el segundo en llegar se para con un mensaje. Los procesos de desarrollo (8000 y 5173) pueden seguir abiertos. Usa el Chrome instalado; sin Chrome, `$env:E2E_BROWSER_CHANNEL="msedge"`. Si una prueba falla, `npx playwright show-report e2e-report` enseña la traza y la captura.
+
+`npm run demo:capturas` usa lo mismo, con la empresa de `frontend/demo/seed.json` (usuario `demo@insightflow.example`, contraseña `demo-insightflow`, que solo vale en `insightflow_test`). Necesita Online Retail descargado en `backend/sample-data/raw/` ([cómo](backend/sample-data/README.md)); sin él, se salta. Para explorar la demostración a mano: `python scripts/e2e_backend.py --seed ../frontend/demo/seed.json` desde `backend/`, y desde `frontend/`, `$env:API_PROXY_TARGET="http://127.0.0.1:8001"; npm run dev`. Se entra con ese usuario y se importa el Excel desde «Importar».
 
 Si la base de datos no está levantada, las pruebas marcadas como `db` fallan con un mensaje que lo indica. Usan siempre `insightflow_test`, nunca la base de datos de trabajo.
 

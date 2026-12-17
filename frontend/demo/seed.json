@@ -1,0 +1,15 @@
+{
+  "_comment": "Datos de la demostración (PROGRESS, entrada 50). Los crea backend/scripts/e2e_backend.py --seed ../frontend/demo/seed.json en la base de datos de tests, que se borra en cada ejecución: la contraseña solo vale ahí. Online Retail es un conjunto de datos público (UCI, CC BY 4.0).",
+  "password": "demo-insightflow",
+  "users": [
+    {
+      "email": "demo@insightflow.example",
+      "display_name": "Usuario de demostración",
+      "company": {
+        "id": "0193f2a0-0000-7000-8000-0000000de001",
+        "name": "Tienda de regalos (demo)",
+        "timezone": "Europe/London"
+      }
+    }
+  ]
+}

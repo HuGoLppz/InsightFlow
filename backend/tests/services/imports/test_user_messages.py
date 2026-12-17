@@ -60,3 +60,10 @@ def test_missing_columns_suggest_checking_the_profile():
     message = str(error.value)
     assert message.startswith("Faltan columnas en el archivo: Id línea, Ticket, Fecha")
     assert f"¿Es un archivo del tipo que espera el perfil «{TPV.name}»?" in message
+
+
+def test_counts_group_thousands_like_the_rest_of_the_screen():
+    messages = notes(lines_without_customer=135080, product_refs_uppercased=1031)
+
+    assert messages["lines_without_customer"].startswith("135.080 líneas sin cliente")
+    assert messages["product_refs_uppercased"].startswith("1.031 códigos de producto")

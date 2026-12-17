@@ -716,3 +716,20 @@ Si hay cargas pendientes de revisar, recuerda que no cuentan y enlaza a «Cargas
 **Motivo:** los tests de la API sustituyen la sesión y el almacenamiento, y los del frontend, la API. Ninguno prueba la aplicación montada. La primera ejecución lo demostró: subir un archivo fallaba con la API arrancada (entrada 45). Playwright espera solo a que los elementos aparezcan y busca por papel y nombre, como los tests del frontend.
 
 **Límite:** pytest y las pruebas de punta a punta comparten `insightflow_test` y la reconstruyen al empezar: no se ejecutan a la vez.
+
+### T35 · 2026-12-17 · Datos de demostración y capturas sobre la base de datos de tests
+
+**Decisión** (el usuario dejó elegir la mejor opción para el resto de la Etapa 6):
+- **Datos:** Online Retail, público (UCI, CC BY 4.0, citado en el README), en una empresa de demostración. No se usa el TPV ficticio: es demasiado pequeño para el RFM y los segmentos.
+- **Dónde:** en `insightflow_test`, con el lanzador de las pruebas de punta a punta (`scripts/e2e_backend.py --seed ../frontend/demo/seed.json`). La base de datos de trabajo no interviene.
+- **Capturas:** generadas por un recorrido de Playwright que está en Git (`npm run demo:capturas`) y guardadas en `docs/screenshots/`, para regenerarlas cuando cambie la interfaz.
+
+**Motivo:**
+- Reutiliza lo que ya funciona: el lanzador, el candado y Playwright.
+- Las capturas son reproducibles y no dependen del estado de ninguna base de datos personal.
+- Online Retail es el único conjunto de datos del proyecto que se puede mostrar y que tiene clientes suficientes.
+
+**Alternativas descartadas:**
+- **Capturas hechas a mano:** se quedan viejas sin avisar.
+- **Una base de datos de demostración aparte:** otro servicio, otra configuración, y nada que no dé ya la de tests.
+

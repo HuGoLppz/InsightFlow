@@ -28,13 +28,13 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | E. Escalabilidad (añadida) | Terminada: las 12 mejoras de la revisión (entradas 21 a 32) |
 | 4. Dashboard con React | Terminada: las tareas 4.1 a 4.6, con el diseño de la aplicación (entradas 36 a 38) |
 | 5. RFM y Machine Learning | Terminada: cálculo RFM, cobertura de los identificadores, K-Means con 4 grupos descritos y la pantalla «Clientes» (entradas 39 a 43) |
-| 6. Endurecimiento y demostración | En curso: login (entrada 44), pruebas de punta a punta (45), linter (46), revisión de la experiencia (47), documento de arquitectura (48) y limpieza de sesiones (49) |
+| 6. Endurecimiento y demostración | En curso: login (entrada 44), pruebas de punta a punta (45), linter (46), revisión de la experiencia (47), documento de arquitectura (48), limpieza de sesiones (49) y demostración con capturas (50). Falta publicar la demo |
 
 **Indicadores**
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 780, en unos 110 s, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 781, en unos 110 s, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
 | Tests del frontend (`npm test`, desde `frontend/`) | 112, en unos 10 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 10, en unos 30 s, con Chrome |
@@ -78,6 +78,38 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 50 · 17/12/2026 · Etapa 6, tarea 5: datos de demostración y capturas
+
+**Commit:** este.
+
+**Objetivo.** Que el proyecto se entienda en GitHub sin arrancarlo (`InsightFlow.md` §11, Etapa 6): datos de demostración y capturas, sin información privada. Publicar una demo en internet queda para el usuario (`NEXT_STEPS.md`, apartado 4).
+
+**Qué se hizo (T35)**
+- **Datos:** Online Retail completo, un conjunto de datos público (UCI, CC BY 4.0), importado en una empresa de demostración, «Tienda de regalos (demo)», en `Europe/London` como el perfil. El usuario `demo@insightflow.example` sale de `frontend/demo/seed.json`. Va a la base de datos de tests, que se reconstruye en cada ejecución. Nunca toca la de trabajo.
+- **Cómo se monta:** con el mismo lanzador que las pruebas de punta a punta. `scripts/e2e_backend.py` admite ahora `--seed` para elegir otro archivo de datos.
+- **Capturas:**
+  - `npm run demo:capturas` (`frontend/demo/`) importa el Excel desde el asistente, lo confirma y guarda en `docs/screenshots/` seis capturas: login, revisión, panel, «Clientes», cargas y móvil;
+  - tarda unos 2 minutos;
+  - si falta el Excel, se salta con un mensaje;
+  - las capturas de páginas muy largas se recortan, para no publicar la tabla de clientes entera.
+- **README:** un apartado «Capturas» con cuatro de ellas y la cita del conjunto de datos, comprobada en la página de UCI. La cita también está en `backend/sample-data/README.md`.
+
+**Problemas que enseñaron las capturas, corregidos**
+- **Panel:** con una cifra grande, como 9.385.254,06 GBP, el número se partía en dos líneas en su tarjeta a 1280 px. Ahora el tamaño de la cifra sigue al ancho de la tarjeta (`clamp` con unidades de contenedor), igual en las cuatro y nunca mayor que antes. No hay test automático: jsdom no calcula el diseño. Se comprobó en las capturas a 1280 y a 390 px.
+- **Mensajes de las incidencias:** decían «135080 líneas» y «1031 cancelaciones», mientras el resto de la pantalla agrupa los miles. Ahora «135.080» y «1.031», como `formatInteger`. Tiene un test nuevo, que fallaba antes del cambio.
+- **Revisión de la carga:** la primera captura se hizo mientras ponía «Cargando incidencias…». Ahora el recorrido espera a que no quede ningún «Cargando».
+
+**Verificación**
+- **Suite habitual:** 781 en verde.
+- **Aceptación con Online Retail:** 15 en verde.
+- **Frontend:** 112 en verde, con build y lint sin avisos.
+- **Punta a punta:** 10 en verde.
+- **El recorrido de las capturas:** tres veces en verde; se revisaron las seis imágenes.
+
+**Privacidad.** Solo hay datos públicos (Online Retail) y la cuenta inventada de la demostración, cuya contraseña solo vale en la base de datos de tests. Ni `.env` ni la base de datos de trabajo intervienen.
+
+**Documentación:** README (capturas y cómo regenerarlas; además, la duración real de la suite de aceptación, unos 6 min, y el candado de la base de datos de tests), `AGENTS.md` (duraciones), `DECISIONS.md` (T35) y `NEXT_STEPS.md`, reescrito al cerrar la sesión.
 
 ### 49 · 17/12/2026 · Etapa 6: el trabajador limpia las sesiones caducadas
 

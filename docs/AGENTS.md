@@ -78,9 +78,9 @@ Desde `backend/`, con el entorno activado (`.\.venv\Scripts\Activate.ps1`) y los
 
 | Para | Comando |
 |---|---|
-| Suite habitual (unos 40 s) | `pytest` |
+| Suite habitual (unos 2 min) | `pytest` |
 | Solo lo que no necesita servicios | `pytest -m "not db and not s3 and not dataset"` |
-| Aceptación con Online Retail completo (unos 4 min) | `pytest -m dataset` |
+| Aceptación con Online Retail completo (unos 6 min) | `pytest -m dataset` |
 | Aplicar migraciones a la base de datos de trabajo | `alembic upgrade head` |
 | Crear una migración | `alembic revision --autogenerate -m "qué cambia"` |
 | Comprobar que los modelos y las migraciones coinciden | `alembic check` |

@@ -602,8 +602,9 @@ class _Run:
 
 
 def _count(n: int, singular: str, plural: str) -> str:
-    """«1 fila vacía» o «3 filas vacías»: cada texto ya lleva sus concordancias."""
-    return f"{n} {singular if n == 1 else plural}"
+    """«1 fila vacía» o «3 filas vacías», con los miles agrupados como en el frontend
+    («1.031»). Cada texto ya lleva sus concordancias."""
+    return f"{n:,}".replace(",", ".") + f" {singular if n == 1 else plural}"
 
 
 def _summary_notes(summary: ImportSummary, profile: ImportProfile) -> list[Issue]:

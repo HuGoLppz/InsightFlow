@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "api:types": "npx --yes openapi-typescript@7.13.0 src/api/openapi.json -o src/api/schema.d.ts",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "demo:capturas": "playwright test --config demo/demo.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.2",

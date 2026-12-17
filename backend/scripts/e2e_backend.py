@@ -4,7 +4,8 @@ sobre la base de datos de tests.
 1. Toma el candado de la base de datos de tests (POSTGRES_TEST_DB) y la reconstruye
    con las migraciones. Si pytest la está usando, no sigue. Nunca toca la de
    trabajo: Settings no admite que las dos se llamen igual.
-2. Crea los usuarios y las empresas de frontend/e2e/seed.json.
+2. Crea los usuarios y las empresas de frontend/e2e/seed.json (o de --seed: la
+   demostración usa frontend/demo/seed.json).
 3. Arranca `uvicorn app.main:app` y `python -m app.worker` con USE_TEST_DATABASE=true
    y los archivos originales en storage/e2e/, que también se vacía.
 4. Espera hasta que lo paren (Ctrl+C, o Playwright al terminar) y para los dos.
@@ -14,7 +15,7 @@ mano. Comparte la base de datos con pytest: no se ejecutan las dos cosas a la ve
 
 Uso (desde backend/, con el entorno activado y los contenedores levantados):
 
-    python scripts/e2e_backend.py [--port 8001]
+    python scripts/e2e_backend.py [--port 8001] [--seed ../frontend/demo/seed.json]
 """
 
 import argparse
@@ -42,16 +43,19 @@ SEED_FILE = ROOT_DIR / "frontend" / "e2e" / "seed.json"
 STORAGE_DIR = ROOT_DIR / "storage" / "e2e"
 
 
-def prepare_database(engine: Engine) -> None:
+def prepare_database(engine: Engine, seed_file: Path = SEED_FILE) -> None:
     with engine.begin() as conn:
         rebuild(conn)
     with Session(engine) as session:
-        seed_e2e_data(session, json.loads(SEED_FILE.read_text(encoding="utf-8")))
+        seed_e2e_data(session, json.loads(seed_file.read_text(encoding="utf-8")))
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--port", type=int, default=8001, help="puerto de la API (8001 por defecto)")
+    parser.add_argument("--seed", type=Path, default=SEED_FILE,
+                        help="usuarios y empresas que crear (por defecto, frontend/e2e/seed.json; "
+                             "la demostración usa frontend/demo/seed.json)")
     args = parser.parse_args()
 
     settings = get_settings()
@@ -62,7 +66,7 @@ def main() -> None:
     if not claim_test_database(lock):
         sys.exit(f"pytest está usando la base de datos de tests ({settings.postgres_test_db}). "
                  "Espera a que termine.")
-    prepare_database(engine)
+    prepare_database(engine, args.seed)
     print(f"Pruebas de punta a punta: base de datos {settings.postgres_test_db}, reconstruida.",
           flush=True)
     shutil.rmtree(STORAGE_DIR, ignore_errors=True)

@@ -14,6 +14,8 @@ Archivos reales descargados. **No se suben al repositorio**: `.gitignore` excluy
 ### Online Retail (UCI)
 
 - Origen: <https://archive.ics.uci.edu/dataset/352/online+retail>
+- Cita: Chen, D. (2015). *Online Retail* [Conjunto de datos]. UCI Machine Learning Repository. <https://doi.org/10.24432/C5BW33>
+- Licencia: CC BY 4.0. Se puede usar y mostrar (capturas, demostración) citando la fuente.
 - Descarga: <https://archive.ics.uci.edu/static/public/352/online+retail.zip>
 - Archivo esperado: `raw/Online Retail.xlsx` (dentro del zip)
 - SHA-256: `43465a06f2ccf7c8b5bd2892bc7defb52f97487934fe93b16ae4c3936424676d`
