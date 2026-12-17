@@ -63,3 +63,14 @@ def test_original_files_are_stored_outside_the_code_by_default():
 
 def test_storage_dir_can_be_changed(tmp_path):
     assert make_settings(storage_dir=tmp_path).storage_dir == tmp_path
+
+
+def test_the_app_can_be_told_to_work_on_the_test_database():
+    # Lo usan las pruebas de punta a punta (T34): la API y el trabajador de verdad,
+    # sobre la base de datos de tests y nunca sobre la de trabajo.
+    settings = make_settings(use_test_database=True)
+    assert settings.database_url.database == "insightflow_test"
+
+
+def test_by_default_the_app_works_on_the_main_database():
+    assert make_settings().use_test_database is False

@@ -1,0 +1,24 @@
+{
+  "_comment": "Datos inventados de las pruebas de punta a punta (T34). Los crea backend/scripts/e2e_backend.py en la base de datos de tests y las pruebas los leen de aquí. La contraseña solo vale en esa base de datos, que se borra en cada ejecución.",
+  "password": "clave-de-las-pruebas-e2e",
+  "users": [
+    {
+      "email": "ana@tienda-centro.example",
+      "display_name": "Ana (pruebas)",
+      "company": {
+        "id": "0193f2a0-0000-7000-8000-00000000a001",
+        "name": "Tienda Centro (pruebas)",
+        "timezone": "Europe/Madrid"
+      }
+    },
+    {
+      "email": "bruno@otra-tienda.example",
+      "display_name": "Bruno (pruebas)",
+      "company": {
+        "id": "0193f2a0-0000-7000-8000-00000000b001",
+        "name": "Otra tienda (pruebas)",
+        "timezone": "Europe/Madrid"
+      }
+    }
+  ]
+}

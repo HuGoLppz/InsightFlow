@@ -29,6 +29,10 @@ class Settings(BaseSettings):
     postgres_test_db: str
     postgres_host: str = "localhost"
     postgres_port: int = 5432
+    # Solo para las pruebas de punta a punta (T34): la API y el trabajador trabajan
+    # sobre la base de datos de tests, la que las pruebas borran y vuelven a crear.
+    # Lo pone scripts/e2e_backend.py; nunca en .env.
+    use_test_database: bool = False
 
     # D15: archivos originales de cada carga, en {empresa}/{carga}/. Por defecto en
     # el disco, en storage/ (fuera de Git). Con STORAGE_BACKEND=s3, en un bucket
@@ -92,7 +96,8 @@ class Settings(BaseSettings):
 
     @property
     def database_url(self) -> URL:
-        return self._url(self.postgres_db)
+        """La base de datos con la que trabaja la aplicación."""
+        return self._url(self.postgres_test_db if self.use_test_database else self.postgres_db)
 
     @property
     def test_database_url(self) -> URL:

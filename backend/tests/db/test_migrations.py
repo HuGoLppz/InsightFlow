@@ -5,10 +5,8 @@ from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from sqlalchemy import inspect
 
-from app.db.migrations import downgrade, upgrade
+from app.db.migrations import downgrade, rebuild, upgrade
 from app.models import Base
-
-from tests.conftest import reset_schema
 
 pytestmark = pytest.mark.db
 
@@ -23,9 +21,7 @@ def user_tables(conn) -> set[str]:
 
 def test_migrations_build_and_remove_the_schema_from_scratch(engine):
     with engine.begin() as conn:
-        reset_schema(conn)
-
-        upgrade(conn)
+        rebuild(conn)
         assert user_tables(conn) == TABLES
 
         downgrade(conn)

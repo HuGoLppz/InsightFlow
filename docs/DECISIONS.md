@@ -691,3 +691,28 @@ Si hay cargas pendientes de revisar, recuerda que no cuentan y enlaza a «Cargas
 - **Peticiones desde otras webs:** con `SameSite=Lax`, el navegador no envía la cookie en un POST que viene de otra web. El frontend llama a la API desde el mismo origen (T26).
 
 **Motivo:** Argon2id es lo que recomienda OWASP para contraseñas. Guardar las sesiones en la base de datos, y no en un token firmado que se valida solo, permite cerrarlas de verdad: al salir, al cambiar la contraseña o al caducar. Es una dependencia nueva, justificada en `PROGRESS.md`.
+
+### T34 · 2026-12-17 · Elegida por el usuario: pruebas de punta a punta con Playwright
+
+**Decisión** (el usuario eligió las opciones recomendadas):
+- **Herramienta:** Playwright (`@playwright/test`), que maneja un navegador real. Por defecto usa el Chrome instalado en el equipo (`channel: 'chrome'`), sin descargar ningún navegador; `E2E_BROWSER_CHANNEL` lo cambia (`msedge`, o vacío para el Chromium de Playwright).
+- **Contra qué corren:** la API y el trabajador de verdad (`uvicorn app.main:app` y `python -m app.worker`, sin sustituir nada) sobre la base de datos de tests, `insightflow_test`. Nunca sobre la de trabajo.
+- **Cómo se arrancan:** desde la propia prueba. Playwright lanza `backend/scripts/e2e_backend.py`, que:
+  - reconstruye la base de datos de tests con las migraciones;
+  - crea los datos de `frontend/e2e/seed.json`;
+  - arranca la API (puerto 8001) y el trabajador.
+
+  También lanza un Vite aparte (puerto 5174) que reenvía `/api` a esa API. Los procesos de desarrollo (8000 y 5173) pueden seguir abiertos.
+- **Base de datos:** la opción `USE_TEST_DATABASE=true` hace que la aplicación trabaje sobre `POSTGRES_TEST_DB`. La pone el script; nunca va en `.env`. Así las dos bases de datos siguen teniendo nombres distintos, como exige `Settings`.
+- **Datos:** dos usuarios inventados, cada uno propietario de su empresa y sin acceso a la del otro. Los lee el backend para crearlos y Playwright para entrar, de un único archivo.
+- **Recorridos:**
+  - entrar, una contraseña equivocada y cerrar la sesión;
+  - importar el archivo ficticio del TPV, revisarlo y confirmarlo;
+  - ver sus cifras en el panel y en «Clientes»;
+  - revertirlo;
+  - el aislamiento entre empresas: en la lista, por la dirección y en la API.
+- **Cifras esperadas:** se calculan a mano desde el archivo y las definiciones (D1), no se copian de lo que responde la API.
+
+**Motivo:** los tests de la API sustituyen la sesión y el almacenamiento, y los del frontend, la API. Ninguno prueba la aplicación montada. La primera ejecución lo demostró: subir un archivo fallaba con la API arrancada (entrada 45). Playwright espera solo a que los elementos aparezcan y busca por papel y nombre, como los tests del frontend.
+
+**Límite:** pytest y las pruebas de punta a punta comparten `insightflow_test` y la reconstruyen al empezar: no se ejecutan a la vez.

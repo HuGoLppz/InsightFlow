@@ -8,7 +8,7 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import Connection
+from sqlalchemy import Connection, text
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 
@@ -27,3 +27,13 @@ def upgrade(connection: Connection, revision: str = "head") -> None:
 
 def downgrade(connection: Connection, revision: str = "base") -> None:
     command.downgrade(_config(connection), revision)
+
+
+def rebuild(connection: Connection) -> None:
+    """Borra todo el esquema y lo vuelve a crear con las migraciones.
+
+    Solo para la base de datos de tests: la usan pytest y las pruebas de punta a
+    punta (scripts/e2e_backend.py) al empezar."""
+    connection.execute(text("DROP SCHEMA public CASCADE"))
+    connection.execute(text("CREATE SCHEMA public"))
+    upgrade(connection)

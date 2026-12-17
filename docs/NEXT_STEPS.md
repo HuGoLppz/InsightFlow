@@ -2,24 +2,25 @@
 
 Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qué decisiones hay que tomar antes de seguir. Se reescribe al cerrar cada sesión; el historial detallado está en [`PROGRESS.md`](PROGRESS.md).
 
-**Actualizado:** 17 de diciembre de 2026, al cerrar la sesión con el login hecho (Etapa 6, commit `11106dd`).
+**Actualizado:** 17 de diciembre de 2026, con las pruebas de punta a punta hechas (Etapa 6, tarea 2, entrada 45 de `PROGRESS.md`).
 
 ---
 
 ## 1. Dónde quedó todo
 
-- **Rama:** `master`. Último commit: `11106dd` («Etapa 6: login con usuario y contraseña»). **No hay nada subido** al repositorio remoto (sin push). Cada etapa está en el historial de `PROGRESS.md`: la 4 en las entradas 36 a 38, la 5 en las 39 a 43 y el login en la 44.
-- **Terminado:** las etapas 0 a 5 y la etapa E de escalabilidad, y el login de la Etapa 6. La aplicación se usa de principio a fin:
+- **Rama:** `master`. Último commit: el de las pruebas de punta a punta («Etapa 6, tarea 2: …»). **No hay nada subido** al repositorio remoto (sin push). Cada etapa está en el historial de `PROGRESS.md`: la 4 en las entradas 36 a 38, la 5 en las 39 a 43, el login en la 44 y las pruebas de punta a punta en la 45.
+- **Terminado:** las etapas 0 a 5 y la etapa E de escalabilidad, y de la Etapa 6 el login y las pruebas de punta a punta. La aplicación se usa de principio a fin:
   - entrar con email y contraseña, cambiar la contraseña y cerrar la sesión;
   - elegir o crear una empresa;
   - importar un archivo, revisarlo y confirmarlo;
   - ver el panel con sus indicadores, su evolución y de qué cargas salen los datos;
   - consultar el historial de cargas y revertir una;
   - ver el RFM y los 4 segmentos de clientes de un periodo, en «Clientes».
-- **Tests**, todos en verde con el commit `11106dd`:
-  - **Backend:** 748 (`pytest`, unos 80 s).
+- **Tests**, todos en verde con el último commit:
+  - **Backend:** 754 (`pytest`, unos 80 s).
   - **Aceptación con Online Retail:** 15 (`pytest -m dataset`, unos 5 min).
   - **Frontend:** 107 (`npm test`), con lint y build sin avisos.
+  - **Punta a punta:** 10 (`npm run e2e`, unos 30 s, en Chrome).
 - **Base de datos de trabajo:** migrada hasta `174259237041`. Tiene:
   - el usuario de desarrollo (`dev@insightflow.local`);
   - la «Empresa de demostración» (`01a280d6-a74c-7564-a445-086b369fa273`), con Online Retail completo importado y confirmado desde el 17/12/2026, con el perfil «Online Retail (UCI)». Revertir esa carga (en «Cargas») quita los datos;
@@ -30,8 +31,8 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
 ### Cómo retomar en una sesión nueva
 
 1. Lee esta hoja entera y [`AGENTS.md`](AGENTS.md); para el detalle de una tarea, su entrada en `PROGRESS.md` y sus decisiones en `DECISIONS.md`.
-2. Comprueba que el repositorio está como lo deja esta hoja: `git status` limpio y `git log -1` en `11106dd`, o en un commit posterior que tenga su entrada en `PROGRESS.md`.
-3. Arranca el entorno (apartado 2) y pasa `pytest` en `backend/` y `npm test` en `frontend/`. Si algo no está en verde, se arregla antes de seguir.
+2. Comprueba que el repositorio está como lo deja esta hoja: `git status` limpio y `git log -1` en el commit de la entrada 45, o en uno posterior que tenga su entrada en `PROGRESS.md`.
+3. Arranca el entorno (apartado 2) y pasa `pytest` en `backend/`, y `npm test`, `npm run build` y `npm run e2e` en `frontend/`. Si algo no está en verde, se arregla antes de seguir.
 4. Pregunta al usuario las decisiones del apartado 4 antes de empezar la tarea siguiente.
 
 ---
@@ -92,7 +93,7 @@ Las cinco tareas están hechas (entradas 39 a 43 de `PROGRESS.md`, D28 a D32): e
 ### Etapa 6: endurecimiento y demostración
 
 1. Autenticación real: **hecho** (D33, entrada 44).
-2. Pruebas de integración.
+2. Pruebas de integración: **hecho** (T34, entrada 45). Playwright, con cuatro recorridos: login, importar y confirmar, revertir y aislamiento entre empresas.
 3. Revisión de la experiencia de usuario.
 4. Documentación de la arquitectura.
 5. Datos de demostración, capturas y una demo pública sin información privada.
@@ -113,19 +114,20 @@ Las cinco tareas están hechas (entradas 39 a 43 de `PROGRESS.md`, D28 a D32): e
 | Las sesiones caducadas que nadie vuelve a usar se quedan en `user_sessions` | PROGRESS, entrada 44 | Limpiarlas periódicamente, por ejemplo desde el trabajador |
 | Contraseñas sin requisitos (riesgo aceptado) y sin «He olvidado mi contraseña» | `DECISIONS.md`, D33 | Antes de un uso real: longitud mínima; recuperación por correo si hay registro |
 | La rama `importador-multiorigen` ya está integrada en `master` | PROGRESS, «Estado actual» | Se puede borrar: `git branch -d importador-multiorigen` |
+| Las pruebas de punta a punta no corren en integración continua; faltan recorridos como cambiar la contraseña, descartar una carga o los roles sin permiso para importar | PROGRESS, entrada 45 | Cuando haya integración continua, o al tocar esos recorridos |
+| No hay linter de Python: el `NameError` de la entrada 45 lo habría visto uno (por ejemplo, Ruff) | PROGRESS, entrada 45 | Cuando el usuario quiera: es una dependencia nueva de desarrollo |
 
 ---
 
 ## 4. Decisiones abiertas
 
-El login está decidido (D33). Para seguir con la Etapa 6 hay que decidir antes, y lo decide el usuario (`AGENTS.md`, apartado 1):
+Las pruebas de punta a punta están hechas (T34). Para seguir con la Etapa 6 hay que decidir antes, y lo decide el usuario (`AGENTS.md`, apartado 1):
 
 | # | Decisión | Comentario |
 |---|---|---|
-| 1 | Qué sigue | Recomendado: las pruebas de integración de punta a punta (tarea 2 de la Etapa 6). Después, revisar la experiencia, documentar la arquitectura y preparar la demo. |
-| 2 | Herramienta de pruebas de punta a punta | Recomendado: Playwright, que maneja un navegador real. Es una dependencia nueva del frontend; se justifica en `PROGRESS.md`. |
-| 3 | Contra qué corren | Recomendado: la API y el trabajador contra la base de datos de tests (`insightflow_test`), nunca contra la de trabajo. Hay que decidir cómo se arrancan: a mano o desde la propia prueba. |
-| 4 | Qué recorridos cubren | Propuesta: entrar con contraseña; importar el ejemplo del TPV, revisarlo y confirmarlo; ver el panel y «Clientes» con sus cifras; revertir la carga; y comprobar que un usuario de otra empresa no ve nada de ella. Online Retail completo tarda minutos: mejor con los ejemplos pequeños de `sample-data/examples/`. |
+| 1 | Qué sigue | Recomendado: la revisión de la experiencia de usuario (tarea 3), con los mensajes 422 de Pydantic en español. Después, documentar la arquitectura y preparar la demo. |
+| 2 | Alcance de la revisión | Propuesta: recorrer cada pantalla con Online Retail y con una empresa vacía, y apuntar estados vacíos, mensajes y textos confusos antes de cambiar nada. |
+| 3 | ¿Linter de Python? | Recomendado: Ruff, solo con las reglas de errores (nombres sin definir, importaciones sin usar). Habría visto el fallo de la entrada 45. Es una dependencia nueva de desarrollo. |
 
 Pendientes que se pueden hacer en cualquier momento, sin decisión previa: limpiar las sesiones caducadas desde el trabajador y borrar la rama ya integrada `importador-multiorigen` (apartado 3, «Pendientes conocidos»).
 

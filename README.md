@@ -15,7 +15,7 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 | E. Escalabilidad (añadida) | Terminada: totales precalculados, procesamiento por bloques, cola con turnos y cuotas, paginación por cursor, almacenamiento S3, PgBouncer y seguridad a nivel de fila |
 | 4. Dashboard con React | Terminada: empresas, importación, historial de cargas, panel general con evolución y procedencia de los datos |
 | 5. RFM y Machine Learning | Terminada: RFM, cobertura de los identificadores, 4 segmentos de K-Means (`docs/SEGMENTATION.md`) y la pantalla «Clientes» |
-| 6. Endurecimiento y demo | En curso: login con usuario y contraseña (D33) |
+| 6. Endurecimiento y demo | En curso: login con usuario y contraseña (D33) y pruebas de punta a punta con Playwright (T34) |
 
 ## Documentación
 
@@ -122,7 +122,10 @@ Y el frontend, desde `frontend/`:
 npm test           # tests de las pantallas, con la API simulada
 npm run build      # comprueba los tipos y compila
 npm run lint
+npm run e2e        # de punta a punta, en Chrome, con la API y el trabajador de verdad (unos 30 s)
 ```
+
+`npm run e2e` arranca por su cuenta la API (puerto 8001), el trabajador y un Vite (puerto 5174) sobre `insightflow_test`, que reconstruye al empezar: necesita los contenedores levantados y el entorno virtual del backend, y no se ejecuta a la vez que `pytest`. Los procesos de desarrollo (8000 y 5173) pueden seguir abiertos. Usa el Chrome instalado; sin Chrome, `$env:E2E_BROWSER_CHANNEL="msedge"`. Si una prueba falla, `npx playwright show-report e2e-report` enseña la traza y la captura.
 
 Si la base de datos no está levantada, las pruebas marcadas como `db` fallan con un mensaje que lo indica. Usan siempre `insightflow_test`, nunca la base de datos de trabajo.
 

@@ -28,23 +28,24 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | E. Escalabilidad (añadida) | Terminada: las 12 mejoras de la revisión (entradas 21 a 32) |
 | 4. Dashboard con React | Terminada: las tareas 4.1 a 4.6, con el diseño de la aplicación (entradas 36 a 38) |
 | 5. RFM y Machine Learning | Terminada: cálculo RFM, cobertura de los identificadores, K-Means con 4 grupos descritos y la pantalla «Clientes» (entradas 39 a 43) |
-| 6. Endurecimiento y demostración | En curso: login con usuario y contraseña (entrada 44) |
+| 6. Endurecimiento y demostración | En curso: login con usuario y contraseña (entrada 44) y pruebas de punta a punta con Playwright (entrada 45) |
 
 **Indicadores**
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 748, en unos 80 s |
+| Tests de la suite habitual (`pytest`) | 754, en unos 80 s |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
 | Tests del frontend (`npm test`, desde `frontend/`) | 107, en unos 7 s |
+| Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 10, en unos 30 s, con Chrome |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D33 de negocio y T1–T33 técnicas |
+| Decisiones registradas | D1–D33 de negocio y T1–T34 técnicas |
 | Tablas en la base de datos | 10, con 12 migraciones (la última, `174259237041`) |
 | Endpoints de la API | 26, todos comprobados en `tests/api/test_isolation.py` |
 
-**Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir antes de la siguiente tarea de la Etapa 6. El login quedó en el commit `11106dd`.
+**Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir antes de la siguiente tarea de la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45.
 
 **Rama de trabajo:** `master` (sin push). El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3).
 
@@ -78,6 +79,62 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 45 · 17/12/2026 · Etapa 6, tarea 2: pruebas de punta a punta con Playwright
+
+**Commit:** este.
+
+**Objetivo.** Probar la aplicación montada, en un navegador real, segunda tarea de la Etapa 6. El usuario eligió las opciones recomendadas (T34):
+- Playwright;
+- la API y el trabajador de verdad sobre la base de datos de tests, arrancados desde la propia prueba;
+- cuatro recorridos: login, importar y confirmar, revertir y aislamiento entre empresas.
+
+**Qué se hizo**
+- **Fallo encontrado y corregido:** el commit del login (`11106dd`) quitó `from app.core.config import get_settings` de `app/api/deps.py`, pero `get_storage()` lo seguía usando.
+  - **Consecuencia:** con la API arrancada, subir un archivo respondía 500 (`NameError`).
+  - **Por qué no se vio:** los tests de la API sustituyen `get_storage` por una carpeta temporal.
+  - **Ahora lo detectan:** `tests/api/test_deps.py`, que usa la versión real, y la prueba de importación de Playwright.
+- **Backend:**
+  - **Configuración:** opción `USE_TEST_DATABASE`, para que la aplicación trabaje sobre `POSTGRES_TEST_DB`.
+  - **Migraciones:** `app/db/migrations.rebuild()` borra y vuelve a crear el esquema con las migraciones. Lo usan pytest (antes estaba en `tests/conftest.py`) y las pruebas de punta a punta.
+  - **Datos de las pruebas:** `app/services/e2e_seed.py` crea los usuarios y las empresas de `frontend/e2e/seed.json`. Son dos cuentas inventadas, cada una propietaria de su empresa y con identificadores fijos.
+  - **Arranque:** `scripts/e2e_backend.py` reconstruye la base de datos de tests y crea esos datos. Después arranca `uvicorn` (puerto 8001) y el trabajador con `USE_TEST_DATABASE=true` y los archivos en `storage/e2e/`. Si uno de los dos se cae, para el otro.
+- **Frontend:**
+  - **Configuración:** `playwright.config.ts` arranca ese script y un Vite en el puerto 5174, con `API_PROXY_TARGET` apuntando a la API de pruebas. Las pruebas van una detrás de otra, porque comparten la base de datos. Usa el Chrome instalado (T34).
+  - **Pruebas,** en `e2e/`:
+    - `auth.spec.ts`: contraseña equivocada; entrar, ver la empresa, cookie `HttpOnly` y cerrar la sesión, que no vuelve al recargar.
+    - `import.spec.ts`: el panel vacío; importar `tpv_tienda_cases.csv` creando el perfil desde la plantilla; el resumen de la carga (16 leídas, 9 importadas, 2 con advertencias, 6 con errores, 1 copia); confirmar; las cifras del panel; «Clientes»; revertir, y el panel vuelve a estar vacío.
+    - `isolation.spec.ts`: el otro usuario no ve la empresa en su lista, no puede abrirla por su dirección y la API le responde 404.
+  - **Cambios para que convivan con Vitest:** `npm run e2e` nuevo; Vitest solo busca tests en `src/`; los archivos de Playwright están en `tsconfig.node.json`; `e2e-results/` y `e2e-report/`, fuera de Git.
+- **Cifras esperadas del panel,** calculadas a mano desde el archivo y D1, no copiadas de la API:
+  - ventas netas: 1.196,94 EUR;
+  - pedidos: 4;
+  - unidades: 3;
+  - importe medio por pedido: 299,23 EUR.
+
+  El cálculo está en la cabecera de `import.spec.ts`.
+- **`npm run build` volvía a fallar:** el último test de `Auth.test.tsx` de la entrada 44 devolvía una promesa donde el tipo solo admitía una respuesta. Lo comprobé en una copia limpia del commit `e38df00`. Corregido el tipo del test.
+- **Dependencia nueva:** `@playwright/test` 1.66, en las de desarrollo del frontend. Maneja un navegador real, espera solo a que aparezcan los elementos y arranca los servidores que necesita la prueba. La alternativa, Cypress, pesa más y maneja peor las cookies y las varias pestañas (T34).
+
+**Verificación**
+- **Tests:**
+  - **Backend:** 6 nuevos: el almacenamiento real, la opción de la base de datos y los datos de las pruebas. Suite habitual: 754 en verde.
+  - **Frontend:** 107 en verde, sin avisos de lint, y el build vuelve a funcionar.
+  - **Punta a punta:** 10 en verde en unos 30 s, ejecutadas tres veces seguidas desde cero. Al terminar no queda ningún proceso en marcha.
+- **Mutaciones:**
+  - **El fallo de `deps.py`:** con él de vuelta, la prueba de importación falla al subir el archivo, con el `NameError` en el registro de la API.
+  - **Ventas netas:** sin las devoluciones en los totales precalculados (migración `c62714b8d6fa`), la prueba del panel falla, porque no encuentra 1.196,94. Las pruebas reconstruyen la base de datos desde las migraciones, así que lo ven.
+  - **Una mutación que no se detecta, y no es un fallo:** quitar del frontend la actualización del panel al confirmar. Al volver al panel, TanStack Query pide de nuevo los datos porque los considera antiguos (`staleTime` 0). Solo se notaría con el panel abierto en otra pestaña.
+
+**Problemas encontrados**
+- **La descarga del navegador de Playwright no avanzaba:** se quedó en 0 bytes durante 9 minutos. Se usa el Chrome instalado. En otra máquina sin Chrome: `E2E_BROWSER_CHANNEL=msedge`, o descargar el Chromium de Playwright.
+- **Pytest y las pruebas de punta a punta comparten `insightflow_test`,** y las dos la reconstruyen al empezar: no se ejecutan a la vez.
+
+**Pendiente**
+- Ejecutarlas en integración continua, cuando la haya.
+- Más recorridos, si se necesitan: cambiar la contraseña, descartar una carga y los roles sin permiso para importar.
+
+**Documentación:** `DECISIONS.md` (T34), `AGENTS.md`, `NEXT_STEPS.md` y `README.md`.
 
 ### 44 · 17/12/2026 · Etapa 6: login con usuario y contraseña
 

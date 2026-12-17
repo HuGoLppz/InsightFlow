@@ -14,7 +14,7 @@ const notLoggedIn = () => json(401, { detail: 'Inicia sesión para continuar.' }
 const noSales = { timezone: 'Europe/Madrid', first_day: null, last_day: null }
 
 /** La API con la sesión de Ana abierta o cerrada; el login la abre. */
-function sessionApi({ loggedIn = false, extra = {} as Record<string, (call: Call) => Response> } = {}) {
+function sessionApi({ loggedIn = false, extra = {} as Record<string, (call: Call) => Response | Promise<Response>> } = {}) {
   let open = loggedIn
   return fakeFetch({
     'GET /auth/me': () => (open ? json(200, ana) : notLoggedIn()),

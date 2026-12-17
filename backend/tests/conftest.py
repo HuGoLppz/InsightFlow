@@ -13,22 +13,17 @@ from datetime import datetime, timezone
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import Engine, text
+from sqlalchemy import Engine
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.db.engine import create_db_engine
-from app.db.migrations import upgrade
+from app.db.migrations import rebuild
 from app.models import (Company, CompanyMembership, ImportBatch, ImportProfile, Role,
                         SalesLine, User)
 from app.services.access import CompanyAccess, require_access
 from app.services.imports.canonical import LineType
-
-
-def reset_schema(conn) -> None:
-    conn.execute(text("DROP SCHEMA public CASCADE"))
-    conn.execute(text("CREATE SCHEMA public"))
 
 
 @pytest.fixture(scope="session")
@@ -37,8 +32,7 @@ def engine() -> Engine:
     engine = create_db_engine(settings.test_database_url)
     try:
         with engine.begin() as conn:
-            reset_schema(conn)
-            upgrade(conn)
+            rebuild(conn)
     except OperationalError as exc:
         pytest.fail(f"PostgreSQL no responde en {settings.postgres_host}:{settings.postgres_port}. "
                     f"Arráncalo con «docker compose up -d» desde la raíz del proyecto.\n{exc}")

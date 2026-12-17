@@ -57,6 +57,7 @@ Instrucciones para cualquier persona o agente (Claude u otro) que trabaje en Ins
   Los mensajes van en español: un título corto y una lista de qué cambia y por qué.
 - **Comprobar antes de dar algo por terminado:**
   - la suite habitual entera, no solo los tests nuevos; si se toca el frontend, también `npm test`, `npm run build` y `npm run lint`;
+  - las pruebas de punta a punta (`npm run e2e`), si se toca un recorrido que cubren: login, importación, panel, «Clientes», reversión o aislamiento;
   - la suite de aceptación, si se toca la importación o los indicadores;
   - `alembic check`, si se toca el esquema;
   - la API arrancada, si se toca un endpoint.
@@ -97,6 +98,7 @@ Desde `backend/`, con el entorno activado (`.\.venv\Scripts\Activate.ps1`) y los
 | Tests (Vitest) | `npm test` |
 | Comprobar los tipos y compilar | `npm run build` |
 | Linter | `npm run lint` |
+| Pruebas de punta a punta (Playwright, unos 30 s) | `npm run e2e` (con los contenedores levantados; nunca a la vez que `pytest`) |
 | Regenerar los tipos de la API, si cambia un endpoint | `python scripts/export_openapi.py` (desde `backend/`) y después `npm run api:types` |
 
 ---
@@ -175,6 +177,7 @@ Desde `backend/`, con el entorno activado (`.\.venv\Scripts\Activate.ps1`) y los
 - **Permisos (T29):** lo que el rol no permite no se muestra, con `canImport(company.role)` de `src/permissions.ts`. Esa tabla repite la de D19 en `app/services/access.py`: si cambia una, cambia la otra.
 - **Gráficos (T30):** con Recharts, siempre con una tabla con los mismos datos. Los colores se ponen con clases que usan los tokens, no escritos en el código. El componente se carga con `lazy`, para no engordar el paquete principal.
 - **Acciones que no se deshacen:** se confirman con `ConfirmDialog`.
+- **Pruebas de punta a punta (T34):** en `e2e/`, con Playwright, contra la API y el trabajador de verdad sobre `insightflow_test`. Los usuarios y las empresas salen de `e2e/seed.json`, que también lee el backend para crearlos. Las cifras esperadas se calculan a mano desde el archivo, no se copian de la API.
 - **Dependencias:** fijadas en `package-lock.json`, justificadas en `PROGRESS.md`.
 
 ---
