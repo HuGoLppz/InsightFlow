@@ -105,7 +105,6 @@ class ImportBatch(Base):
                              ["import_profiles.id", "import_profiles.company_id"]),
         # Destino de la clave foránea compuesta de sales_lines.
         UniqueConstraint("id", "company_id"),
-        Index(None, "company_id", "created_at"),
         # Para saber si la empresa ya importó este archivo (D4).
         Index(None, "company_id", "source_sha256"),
         CheckConstraint("source_sha256 ~ '^[0-9a-f]{64}$'", name="source_sha256_hex"),
@@ -132,6 +131,8 @@ class ImportBatch(Base):
         # La cola: el trabajador busca por estado y antigüedad.
         Index("ix_import_batches_queue", "created_at",
               postgresql_where=text("status IN ('queued', 'processing')")),
+        # Historial de la empresa, la más reciente primero, por cursor (tarea E7).
+        Index("ix_import_batches_history", "company_id", "created_at", "id"),
         # Lo que el trabajador tiene pendiente de borrar (tarea E4).
         Index("ix_import_batches_purge", "created_at",
               postgresql_where=text("status IN ('reverted', 'discarded') AND purged_at IS NULL")),
@@ -206,7 +207,10 @@ class ImportIssue(Base):
         ForeignKeyConstraint(["import_batch_id", "company_id"],
                              ["import_batches.id", "import_batches.company_id"],
                              ondelete="CASCADE"),
-        Index(None, "import_batch_id", "source_row_number"),
+        # Orden y paginación por cursor de las incidencias (tarea E7): las de toda
+        # la carga, sin fila, primero.
+        Index("ix_import_issues_page", "import_batch_id",
+              text("coalesce(source_row_number, 0)"), "id"),
         CheckConstraint("source_row_number >= 1", name="source_row_number_positive"),
     )
 

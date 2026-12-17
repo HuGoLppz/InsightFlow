@@ -9,6 +9,8 @@ Mide:
 - confirmación: segundos;
 - indicadores: mediana de varias consultas del panel (resumen de todo el año y
   evolución mensual y diaria);
+- incidencias: la última página pedida con offset (como antes de la tarea E7) y
+  con cursor;
 - revertir la primera carga: lo que tarda la petición y lo que tarda después el
   trabajador en borrar sus líneas por bloques (tarea E4).
 
@@ -29,7 +31,7 @@ import uuid
 from datetime import date
 from pathlib import Path
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.orm import Session
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -42,6 +44,7 @@ from app.models import Company, CompanyMembership, Role, SalesLine, User  # noqa
 from app.services import indicators  # noqa: E402
 from app.services.access import require_access  # noqa: E402
 from app.services.imports.cleanup import purge_next  # noqa: E402
+from app.services.imports.persistence import page_batch_issues  # noqa: E402
 from app.services.imports.persistence import revert_batch  # noqa: E402
 from app.services.imports.profiles import load_builtin_profile  # noqa: E402
 from app.services.imports.queue import (claim_next_batch, confirm_batch,  # noqa: E402
@@ -151,6 +154,28 @@ def main() -> None:
             for name, query in queries.items():
                 query()     # La primera calienta la caché de PostgreSQL.
                 print(f"  {name}: {timed(query, args.repeat):.0f} ms")
+
+            # Última página de incidencias de la primera carga: offset frente a cursor.
+            page_size = 100
+            cursor = None
+            while True:
+                page = page_batch_issues(session, access=access, batch_id=batch_ids[0],
+                                         limit=page_size, after=cursor)
+                if page.next_cursor is None:
+                    break
+                cursor = page.next_cursor
+            total = session.scalar(text(
+                "SELECT count(*) FROM import_issues WHERE import_batch_id = :b"), {"b": batch_ids[0]})
+            last_offset = (total - 1) // page_size * page_size
+            by_offset = timed(lambda: session.execute(text(
+                "SELECT * FROM import_issues WHERE import_batch_id = :b "
+                "ORDER BY coalesce(source_row_number, 0), id LIMIT :n OFFSET :o"),
+                {"b": batch_ids[0], "n": page_size, "o": last_offset}).all(), args.repeat)
+            by_cursor = timed(lambda: page_batch_issues(
+                session, access=access, batch_id=batch_ids[0], limit=page_size, after=cursor),
+                args.repeat)
+            print(f"\nIncidencias, última página de {page_size} de {total}: offset "
+                  f"{by_offset:.1f} ms, cursor {by_cursor:.1f} ms")
 
             started = time.perf_counter()
             revert_batch(session, access=access, batch_id=batch_ids[0])

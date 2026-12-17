@@ -43,3 +43,10 @@ class IssueOut(BaseModel):
 class IssuePage(BaseModel):
     total: int           # Incidencias que cumplen el filtro, en todas las páginas.
     items: list[IssueOut]
+    # Para la página siguiente: se envía como `cursor`. Vacío si no hay más (tarea E7).
+    next_cursor: str | None
+
+
+class BatchPage(BaseModel):
+    items: list[BatchOut]
+    next_cursor: str | None

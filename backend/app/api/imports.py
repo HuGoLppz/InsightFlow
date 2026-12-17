@@ -16,7 +16,7 @@ from fastapi import APIRouter, Form, HTTPException, Query, UploadFile, status
 
 from app.api.deps import CompanyAccessDep, SessionDep, StorageDirDep
 from app.core.config import get_settings
-from app.schemas.imports import BatchOut, IssuePage
+from app.schemas.imports import BatchOut, BatchPage, IssuePage
 from app.services import profiles
 from app.services.access import Permission
 from app.services.imports import persistence, queue
@@ -65,12 +65,15 @@ def upload_file(
             max_unfinished=get_settings().import_max_unfinished_per_company)
 
 
-@router.get("", response_model=list[BatchOut])
+@router.get("", response_model=BatchPage)
 def list_batches(access: CompanyAccessDep, session: SessionDep,
                  limit: Annotated[int, Query(ge=1, le=200)] = 50,
-                 offset: Annotated[int, Query(ge=0)] = 0):
-    """Historial de cargas de la empresa, la más reciente primero."""
-    return persistence.list_batches(session, access=access, limit=limit, offset=offset)
+                 cursor: str | None = None):
+    """Historial de cargas de la empresa, la más reciente primero.
+
+    Por páginas: para la siguiente, se envía como `cursor` el `next_cursor` recibido."""
+    page = persistence.list_batches(session, access=access, limit=limit, after=cursor)
+    return BatchPage(items=page.items, next_cursor=page.next_cursor)
 
 
 @router.get("/{batch_id}", response_model=BatchOut)
@@ -83,13 +86,16 @@ def get_batch(batch_id: uuid.UUID, access: CompanyAccessDep, session: SessionDep
 def list_issues(batch_id: uuid.UUID, access: CompanyAccessDep, session: SessionDep,
                 level: Level | None = None,
                 limit: Annotated[int, Query(ge=1, le=1000)] = 100,
-                offset: Annotated[int, Query(ge=0)] = 0):
-    """Errores, advertencias y notas de la carga: primero los de toda la carga, después por fila."""
+                cursor: str | None = None):
+    """Errores, advertencias y notas de la carga: primero los de toda la carga, después por fila.
+
+    Por páginas, como el historial: `cursor` es el `next_cursor` de la página anterior."""
     persistence.get_batch(session, access=access, batch_id=batch_id)     # 404 si no es de la empresa.
+    page = persistence.page_batch_issues(session, access=access, batch_id=batch_id, level=level,
+                                         limit=limit, after=cursor)
     return IssuePage(
         total=persistence.count_batch_issues(session, access=access, batch_id=batch_id, level=level),
-        items=persistence.load_batch_issues(session, access=access, batch_id=batch_id, level=level,
-                                            limit=limit, offset=offset))
+        items=page.items, next_cursor=page.next_cursor)
 
 
 @router.post("/{batch_id}/confirm", response_model=BatchOut)

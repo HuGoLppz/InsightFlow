@@ -385,3 +385,13 @@ Los perfiles se reciben como el propio `ImportProfile` del importador: la API lo
 - No hace falta guardar a quién le tocó la última vez: el turno se deduce de lo que hay procesándose.
 - Sin el bloqueo, dos trabajadores que cuentan a la vez podrían ver 1 carga en marcha y tomar una cada uno, con lo que la empresa tendría 3.
 - Los bloqueos consultivos se liberan solos al terminar la transacción y no tocan ninguna fila.
+
+### T19 · 2026-12-17 · Paginación por cursor en vez de `offset`
+
+**Decisión:** el historial de cargas y las incidencias se paginan con un cursor opaco (`next_cursor`). Cada página empieza después del último elemento de la anterior, con un índice que incluye el desempate por `id`. Se elimina `offset` de la API.
+
+**Motivo:**
+- El coste no crece con la profundidad de la página.
+- Las páginas no se desplazan si llegan cargas nuevas.
+
+**Contrapartida:** no se puede saltar directamente a la página N. Para el historial y las incidencias basta con «siguiente»; las incidencias siguen dando el `total`.

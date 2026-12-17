@@ -32,7 +32,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import delete, func, select, text
+from sqlalchemy import delete, func, select, text, tuple_
 from sqlalchemy.orm import Session
 
 from app.models import ACTIVE_BATCH_STATUSES, BatchStatus, ImportBatch, ImportIssue, SalesLine
@@ -42,6 +42,7 @@ from app.services.imports.canonical import CanonicalLine
 from app.services.imports.issues import Issue, Level
 from app.services.imports.pipeline import ImportResult, ImportSummary, file_sha256, run_import
 from app.services.imports.profile import ImportProfile
+from app.services.pagination import InvalidCursor, Page, decode_cursor, encode_cursor
 
 # D16
 MAX_FILE_BYTES = 50 * 1024 * 1024
@@ -367,15 +368,25 @@ def get_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUID) -
 
 
 def list_batches(session: Session, *, access: CompanyAccess, limit: int = 50,
-                 offset: int = 0) -> list[ImportBatch]:
-    """Historial de cargas de la empresa, la más reciente primero."""
+                 after: str | None = None) -> Page[ImportBatch]:
+    """Historial de cargas de la empresa, la más reciente primero, por páginas (tarea E7).
+
+    `after` es el `next_cursor` de la página anterior.
+    """
     access.require(Permission.VIEW)
-    return list(session.scalars(
-        select(ImportBatch)
-        .where(ImportBatch.company_id == access.company_id)
-        .order_by(ImportBatch.created_at.desc(), ImportBatch.id.desc())
-        .limit(limit).offset(offset)
-        .execution_options(populate_existing=True)))
+    query = (select(ImportBatch)
+             .where(ImportBatch.company_id == access.company_id)
+             .order_by(ImportBatch.created_at.desc(), ImportBatch.id.desc())
+             .limit(limit + 1)
+             .execution_options(populate_existing=True))
+    if after is not None:
+        created_at, batch_id = _cursor_values(after, "batches", datetime.fromisoformat, uuid.UUID)
+        query = query.where(tuple_(ImportBatch.created_at, ImportBatch.id) < (created_at, batch_id))
+    batches = list(session.scalars(query))
+    more, batches = len(batches) > limit, batches[:limit]
+    last = batches[-1] if batches else None
+    return Page(items=batches, next_cursor=encode_cursor(
+        "batches", [last.created_at.isoformat(), str(last.id)]) if more else None)
 
 
 def _issues_query(access: CompanyAccess, batch_id: uuid.UUID, level: Level | None):
@@ -384,21 +395,49 @@ def _issues_query(access: CompanyAccess, batch_id: uuid.UUID, level: Level | Non
     return query if level is None else query.where(ImportIssue.level == level)
 
 
+# Las incidencias de toda la carga (sin fila) van primero: la fila 0 no existe.
+_ISSUE_ROW = func.coalesce(ImportIssue.source_row_number, 0)
+
+
 def load_batch_issues(session: Session, *, access: CompanyAccess, batch_id: uuid.UUID,
-                      level: Level | None = None, limit: int | None = None,
-                      offset: int = 0) -> list[Issue]:
-    """Incidencias de una carga: primero las de toda la carga, después por fila.
+                      level: Level | None = None) -> list[Issue]:
+    """Todas las incidencias de una carga: primero las de toda la carga, después por fila.
 
     Requiere el permiso de consultar. Filtra siempre por la empresa del acceso:
-    la carga de otra empresa no devuelve nada. `limit` y `offset` paginan.
+    la carga de otra empresa no devuelve nada. Para la API, page_batch_issues.
     """
+    return page_batch_issues(session, access=access, batch_id=batch_id, level=level,
+                             limit=None).items
+
+
+def page_batch_issues(session: Session, *, access: CompanyAccess, batch_id: uuid.UUID,
+                      level: Level | None = None, limit: int | None = 100,
+                      after: str | None = None) -> Page[Issue]:
+    """Una página de incidencias de la carga, en el orden de load_batch_issues (tarea E7)."""
     access.require(Permission.VIEW)
     query = (_issues_query(access, batch_id, level)
-             .order_by(ImportIssue.source_row_number.asc().nulls_first(), ImportIssue.id)
-             .limit(limit).offset(offset))
-    return [Issue(level=i.level, code=i.code, message=i.message, row=i.source_row_number,
-                  field=i.field)
-            for i in session.scalars(query)]
+             .order_by(_ISSUE_ROW, ImportIssue.id)
+             .limit(None if limit is None else limit + 1))
+    if after is not None:
+        row, issue_id = _cursor_values(after, "issues", int, int)
+        query = query.where(tuple_(_ISSUE_ROW, ImportIssue.id) > (row, issue_id))
+    rows = list(session.scalars(query))
+    more = limit is not None and len(rows) > limit
+    rows = rows[:limit] if limit is not None else rows
+    items = [Issue(level=i.level, code=i.code, message=i.message, row=i.source_row_number,
+                   field=i.field) for i in rows]
+    return Page(items=items, next_cursor=encode_cursor(
+        "issues", [rows[-1].source_row_number or 0, rows[-1].id]) if more else None)
+
+
+def _cursor_values(cursor: str, kind: str, *types) -> tuple:
+    values = decode_cursor(cursor, kind)
+    if len(values) != len(types):
+        raise InvalidCursor()
+    try:
+        return tuple(convert(value) for convert, value in zip(types, values))
+    except (TypeError, ValueError):
+        raise InvalidCursor() from None
 
 
 def count_batch_issues(session: Session, *, access: CompanyAccess, batch_id: uuid.UUID,

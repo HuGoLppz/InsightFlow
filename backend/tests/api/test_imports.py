@@ -146,7 +146,20 @@ def test_the_history_lists_the_newest_batch_first(client, company, upload):
 
     history = client.get(imports_url(company)).json()
 
-    assert [b["id"] for b in history] == [second["id"], first["id"]]
+    assert [b["id"] for b in history["items"]] == [second["id"], first["id"]]
+    assert history["next_cursor"] is None
+
+
+def test_the_history_is_paginated_with_a_cursor(client, company, upload):
+    ids = [upload(content=TPV_CASES.read_bytes() + b"\n" * n, filename=f"v{n}.csv").json()["id"]
+           for n in range(3)]
+
+    first = client.get(imports_url(company), params={"limit": 2}).json()
+    second = client.get(imports_url(company),
+                        params={"limit": 2, "cursor": first["next_cursor"]}).json()
+
+    assert [b["id"] for b in first["items"] + second["items"]] == ids[::-1]
+    assert second["next_cursor"] is None
 
 
 def test_issues_are_paginated_and_can_be_filtered_by_level(client, company, reviewed):
@@ -154,14 +167,24 @@ def test_issues_are_paginated_and_can_be_filtered_by_level(client, company, revi
     url = imports_url(company, batch_id, "issues")
 
     everything = client.get(url, params={"limit": 500}).json()
-    page = client.get(url, params={"limit": 2, "offset": 1}).json()
+    first = client.get(url, params={"limit": 2}).json()
+    second = client.get(url, params={"limit": 2, "cursor": first["next_cursor"]}).json()
     errors = client.get(url, params={"level": "error", "limit": 500}).json()
 
     assert everything["total"] == len(everything["items"]) > 3
-    assert page["total"] == everything["total"]
-    assert page["items"] == everything["items"][1:3]
+    assert everything["next_cursor"] is None
+    assert second["total"] == everything["total"]
+    assert first["items"] + second["items"] == everything["items"][:4]
     assert errors["total"] == len(errors["items"]) > 0
     assert {i["level"] for i in errors["items"]} == {"error"}
+
+
+def test_a_broken_cursor_is_a_validation_error(client, company, reviewed):
+    batch_id = reviewed()
+    for url in (imports_url(company), imports_url(company, batch_id, "issues")):
+        response = client.get(url, params={"cursor": "inventado"})
+        assert response.status_code == 422
+        assert "cursor" in response.json()["detail"]
 
 
 def test_the_page_size_is_limited(client, company, reviewed):
@@ -247,7 +270,7 @@ def test_a_batch_of_another_company_is_not_found(client, db, dev_user, company, 
                      client.post(imports_url(other, batch_id, "discard")),
                      client.post(imports_url(other, batch_id, "revert"))):
         assert response.status_code == 404
-    assert client.get(imports_url(other)).json() == []
+    assert client.get(imports_url(other)).json()["items"] == []
 
 
 def test_too_many_unfinished_imports_is_429(upload, monkeypatch):

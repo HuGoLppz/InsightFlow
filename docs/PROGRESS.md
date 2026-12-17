@@ -32,13 +32,13 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 498, en unos 24 s |
+| Tests de la suite habitual (`pytest`) | 508, en unos 26 s |
 | Tests de aceptación (`pytest -m dataset`) | 14, en unos 4 min |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
 | Decisiones registradas | D1–D24 de negocio y T1–T12 técnicas |
-| Tablas en la base de datos | 9, con 8 migraciones (la última, `e2b898c81976`) |
+| Tablas en la base de datos | 9, con 9 migraciones (la última, `0af1b685c72e`) |
 | Endpoints de la API | 19, todos comprobados en `tests/api/test_isolation.py` |
 
 **Rama de trabajo:** `master` (sin push). El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3).
@@ -57,7 +57,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 8 | Una carga de más de 15 minutos se da por caída y se reintenta mientras sigue en marcha | Archivos muy grandes o máquina lenta | Latido periódico del trabajador | E5 | Terminada |
 | 9 | Una empresa grande acapara los trabajadores | Clientes de tamaños muy distintos | Reparto por turnos y cuotas por empresa (D25) | E6 | Terminada |
 | 10 | El aislamiento entre empresas depende solo del código | Equipo y código más grandes | Seguridad a nivel de fila (RLS) de PostgreSQL | E11 | Pendiente |
-| 11 | Paginación por desplazamiento, lenta en páginas lejanas | Historiales o incidencias muy largos | Paginación por cursor | E7 | Pendiente |
+| 11 | Paginación por desplazamiento, lenta en páginas lejanas | Historiales o incidencias muy largos | Paginación por cursor | E7 | Terminada |
 | 12 | Sin registros estructurados ni métricas | Desde el primer despliegue | Registros estructurados, tiempos por petición y estado de la cola | E1 | Terminada |
 
 Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 → E8 → E9 → E10 → E11. Un commit en `master` por tarea, sin push (autorizado por el usuario).
@@ -70,6 +70,43 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 28 · 17/12/2026 · Etapa E, tarea E7: paginación por cursor
+
+**Commit:** este. La tarea E6 quedó en `a7570bc`.
+
+**Objetivo.** Que pedir una página lejana del historial o de las incidencias cueste lo mismo que pedir la primera (punto 11).
+
+**Qué se hizo**
+- **`app/services/pagination.py`:** un cursor opaco, base64 de un JSON con el tipo de listado y la clave del último elemento. Un cursor dañado o de otro listado lanza `InvalidCursor`, y la API responde 422 explicando que hay que empezar sin cursor. Manipular un cursor solo cambia dónde empieza la página, siempre dentro de la empresa del acceso.
+- **Historial de cargas:** se ordena por `(created_at, id)`, de la más reciente a la más antigua. `list_batches` devuelve una página con `next_cursor`.
+- **Incidencias:** primero las de toda la carga y después por fila, con el mismo orden que antes. La clave es `(coalesce(fila, 0), id)`, y `page_batch_issues` devuelve una página. `load_batch_issues` sigue devolviendo todas, para los usos internos.
+- **API:** `GET …/imports` y `GET …/issues` aceptan `cursor` en vez de `offset`, y devuelven `items` y `next_cursor`. El historial antes devolvía una lista y ahora devuelve un objeto; aún no hay frontend que dependa del formato anterior.
+- **Dos índices nuevos,** que sustituyen a los de orden anteriores: `import_batches (company_id, created_at, id)` e `import_issues (import_batch_id, coalesce(source_row_number, 0), id)`.
+- **Una carga nueva no desplaza las páginas ya pedidas.** Con `offset`, la página 2 repetía un elemento de la 1 si entretanto llegaba otro.
+
+**Resultado:**
+
+| Medida | `offset` | Cursor |
+|---|---|---|
+| Última página de las 6.668 incidencias de Online Retail | 2,6 ms | 2,9 ms |
+| Última página de 300.000 incidencias sintéticas | 23,2 ms | 1,4 ms |
+
+- Con el tamaño actual no hay diferencia; la mejora aparece con listas grandes.
+- `EXPLAIN` confirma que el cursor usa el índice nuevo con la comparación de fila como condición del índice.
+- La medida sintética se hizo en la base de datos de tests, dentro de una transacción que se deshizo al terminar.
+
+**Verificación**
+- 9 tests nuevos en `tests/db/test_pagination.py`, que fallaron antes de implementar:
+  - recorrer el historial por páginas;
+  - la última página no trae cursor;
+  - una carga nueva no desplaza la página siguiente;
+  - el orden de las incidencias, con y sin filtro de nivel;
+  - el cursor es opaco;
+  - un cursor dañado, de otro listado o con valores inválidos se rechaza.
+- 2 tests de la API (historial por cursor, cursor inválido es 422). Se adaptaron otros 3 al formato nuevo.
+- **Dos expectativas mal calculadas en mis tests,** corregidas: el orden de los errores de prueba y el formato de la lista vacía.
+- Suite habitual: 508 tests. `alembic check` sin diferencias; migración aplicada a la base de datos de trabajo.
 
 ### 27 · 17/12/2026 · Etapa E, tarea E6: turnos entre empresas y cuotas (D25)
 

@@ -18,6 +18,7 @@ from app.services.access import AccessDenied
 from app.services.errors import Conflict, NotFound
 from app.services.imports.persistence import FileAlreadyImported, ImportRejected
 from app.services.imports.queue import TooManyImports
+from app.services.pagination import InvalidCursor
 
 # Errores del servicio y la respuesta HTTP que les corresponde (app/services/errors.py).
 SERVICE_ERRORS = {
@@ -28,6 +29,7 @@ SERVICE_ERRORS = {
     ImportRejected: status.HTTP_422_UNPROCESSABLE_CONTENT,
     # La empresa tiene demasiadas importaciones sin terminar de procesar (D25).
     TooManyImports: status.HTTP_429_TOO_MANY_REQUESTS,
+    InvalidCursor: status.HTTP_422_UNPROCESSABLE_CONTENT,
 }
 
 

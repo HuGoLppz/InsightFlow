@@ -1,6 +1,6 @@
 # Modelo de datos
 
-**Versión:** 1.10 (migraciones `56d59407db06`, `66bb2b4083cc`, `18145a0c3b9f`, `ea558ac4ec6e`, `9b85c6e0aafc`, `c62714b8d6fa`, `3bfd708e7bd1` y `e2b898c81976`, tareas 2.2 a 2.7, 3.4, 3.6, E2, E4 y E5)
+**Versión:** 1.11 (migraciones `56d59407db06`, `66bb2b4083cc`, `18145a0c3b9f`, `ea558ac4ec6e`, `9b85c6e0aafc`, `c62714b8d6fa`, `3bfd708e7bd1`, `e2b898c81976` y `0af1b685c72e`, tareas 2.2 a 2.7, 3.4, 3.6, E2, E4, E5 y E7)
 **Fecha:** 17 de diciembre de 2026
 
 Describe las tablas de PostgreSQL y las reglas que garantiza la propia base de datos. El significado de cada campo de una línea de venta está en `docs/IMPORT_FORMAT.md` §1; aquí solo se indica cómo se guarda.
@@ -187,12 +187,12 @@ Solo los que ya tienen una consulta que los justifica. Se añadirán más cuando
 |---|---|
 | `sales_lines (company_id, transaction_date)` | Casi todos los análisis filtran por empresa y periodo |
 | `sales_lines (import_batch_id, source_row_number)` | Único; también sirve para leer o borrar las líneas de una carga |
-| `import_batches (company_id, created_at)` | Historial de cargas de una empresa |
+| `import_batches (company_id, created_at, id)` (`ix_import_batches_history`) | Historial de cargas de una empresa, por páginas con cursor (tarea E7) |
 | `import_batches (company_id, source_sha256)` | Saber si la empresa ya importó un archivo (D4) |
 | `import_batches (created_at)` solo en `queued` y `processing` (`ix_import_batches_queue`) | La cola: el trabajador busca la carga más antigua que espera trabajo. Parcial: no crece con el historial |
 | `import_batches (created_at)` solo en revertidas o descartadas sin `purged_at` (`ix_import_batches_purge`) | Lo que el trabajador tiene pendiente de borrar (tarea E4) |
 | `company_memberships (user_id)` | Empresas a las que tiene acceso un usuario |
-| `import_issues (import_batch_id, source_row_number)` | Incidencias de una carga, ordenadas por fila |
+| `import_issues (import_batch_id, coalesce(source_row_number, 0), id)` (`ix_import_issues_page`) | Incidencias de una carga: primero las de toda la carga, después por fila, por páginas con cursor (tarea E7) |
 | `sales_buckets (company_id, bucket_start)` y `sales_documents (company_id, bucket_start)` | Indicadores de una empresa en un periodo (tarea E2) |
 
 ---
