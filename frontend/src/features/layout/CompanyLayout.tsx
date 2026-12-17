@@ -10,6 +10,7 @@ import { BatchesIcon, BrandMark, CustomersIcon, ImportIcon, PanelIcon } from '..
 import { ROLE_LABELS } from '../../labels'
 import { canImport } from '../../permissions'
 import { SELECTED_COMPANY_KEY } from '../../selectedCompany'
+import { SessionMenu } from '../auth/SessionMenu'
 
 export function CompanyLayout({ companies }: { companies: Company[] }) {
   const { companyId } = useParams()
@@ -66,6 +67,8 @@ export function CompanyLayout({ companies }: { companies: Company[] }) {
             <NavLink to={`${base}/importar`} className="nav-link"><ImportIcon />Importar</NavLink>
           )}
         </nav>
+
+        <SessionMenu />
       </aside>
 
       <main className="main">

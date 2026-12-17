@@ -12,6 +12,7 @@ from app.core.config import get_settings
 from app.db.tenancy import leave_company
 from app.main import create_app
 from app.models import CompanyMembership, Role, User
+from app.services import auth
 
 
 @pytest.fixture
@@ -38,12 +39,19 @@ def client(db, storage):
         yield test_client
 
 
+DEV_PASSWORD = "contraseña-de-los-tests"
+
+
 @pytest.fixture
-def dev_user(db) -> User:
-    """El usuario de desarrollo de .env (D21), como lo crearía el script de arranque."""
-    user = User(email=get_settings().dev_user_email, display_name="Usuario de desarrollo")
-    db.add(user)
-    db.flush()
+def dev_user(db, client) -> User:
+    """El usuario de desarrollo de .env, con su sesión iniciada en `client` (D33).
+
+    Entra de verdad, por el endpoint de login: los tests de la API trabajan con una
+    sesión como la del navegador."""
+    user = auth.create_user(db, email=get_settings().dev_user_email,
+                            display_name="Usuario de desarrollo", password=DEV_PASSWORD)
+    response = client.post("/auth/login", json={"email": user.email, "password": DEV_PASSWORD})
+    assert response.status_code == 200, response.text
     return user
 
 

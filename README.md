@@ -15,7 +15,7 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 | E. Escalabilidad (añadida) | Terminada: totales precalculados, procesamiento por bloques, cola con turnos y cuotas, paginación por cursor, almacenamiento S3, PgBouncer y seguridad a nivel de fila |
 | 4. Dashboard con React | Terminada: empresas, importación, historial de cargas, panel general con evolución y procedencia de los datos |
 | 5. RFM y Machine Learning | Terminada: RFM, cobertura de los identificadores, 4 segmentos de K-Means (`docs/SEGMENTATION.md`) y la pantalla «Clientes» |
-| 6. Endurecimiento y demo | Pendiente |
+| 6. Endurecimiento y demo | En curso: login con usuario y contraseña (D33) |
 
 ## Documentación
 
@@ -53,7 +53,7 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
 alembic upgrade head           # crea las tablas en la base de datos de trabajo
-python scripts/seed_dev.py     # crea el usuario de desarrollo y una empresa de demostración
+python scripts/seed_dev.py     # crea el usuario de desarrollo (con DEV_USER_PASSWORD de .env) y una empresa
 ```
 
 Si PowerShell bloquea `Activate.ps1`, ejecuta una vez `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
@@ -83,7 +83,7 @@ Para importar un archivo:
    El historial (`GET /companies/{id}/imports`) y las incidencias se piden por páginas. Cada respuesta trae `items` y `next_cursor`; para la página siguiente se envía `?cursor=<next_cursor>`. Si `next_cursor` es `null`, no hay más.
 4. `POST …/confirm` para que cuente en los análisis, o `POST …/discard` para descartarla. Una carga confirmada se deshace con `POST …/revert`. Una empresa puede tener como mucho 10 importaciones sin terminar de procesar; la siguiente subida responde 429 (D25). Descartar y revertir son inmediatos; el trabajador borra después las líneas y el archivo (`purged_at` indica cuándo terminó).
 
-Los indicadores están en `GET /companies/{id}/indicators?date_from=…&date_to=…` y `GET …/indicators/evolution?…&granularity=day|week|month`. Cada indicador trae su definición y, si no se puede calcular de forma fiable, el motivo; con comparación, también la variación en % frente al periodo anterior (D26). `GET …/indicators/coverage` da el primer y el último día con ventas confirmadas (D27). El RFM de un periodo está en `GET /companies/{id}/rfm?date_from=…&date_to=…`, por moneda, y sus clientes, por páginas, en `GET …/rfm/customers?currency=…&date_from=…&date_to=…` (D28). Si menos de la mitad de las ventas netas tiene cliente identificado, el RFM no está disponible y se dice por qué (D29). Los 4 segmentos de K-Means de una moneda y un periodo, descritos y con sus limitaciones, están en `GET /companies/{id}/segments?currency=…&date_from=…&date_to=…`, y los clientes con su segmento en `GET …/segments/customers` (D31 y D32); se calculan en cada petición. Mientras no haya login, la API actúa siempre como el usuario de desarrollo (decisión D21); si no existe, responde 503 y explica cómo crearlo. `scripts/seed_dev.py` muestra el identificador de la empresa de demostración para probar `/companies/{id}`. El experimento de K-Means sobre el RFM se repite con `python scripts/segment_experiment.py --company <id>` desde `backend/`: lee la base de datos sin cambiar nada y reescribe `docs/SEGMENTATION.md` (D30).
+Los indicadores están en `GET /companies/{id}/indicators?date_from=…&date_to=…` y `GET …/indicators/evolution?…&granularity=day|week|month`. Cada indicador trae su definición y, si no se puede calcular de forma fiable, el motivo; con comparación, también la variación en % frente al periodo anterior (D26). `GET …/indicators/coverage` da el primer y el último día con ventas confirmadas (D27). El RFM de un periodo está en `GET /companies/{id}/rfm?date_from=…&date_to=…`, por moneda, y sus clientes, por páginas, en `GET …/rfm/customers?currency=…&date_from=…&date_to=…` (D28). Si menos de la mitad de las ventas netas tiene cliente identificado, el RFM no está disponible y se dice por qué (D29). Los 4 segmentos de K-Means de una moneda y un periodo, descritos y con sus limitaciones, están en `GET /companies/{id}/segments?currency=…&date_from=…&date_to=…`, y los clientes con su segmento en `GET …/segments/customers` (D31 y D32); se calculan en cada petición. Todo endpoint de datos exige una sesión iniciada (D33): sin ella responde 401. Se entra con `POST /auth/login`, que deja la sesión en una cookie `HttpOnly`; `POST /auth/logout` la cierra, `GET /auth/me` dice quién ha entrado y `POST /auth/password` cambia la contraseña (T33). En local se entra con el usuario de desarrollo: `DEV_USER_EMAIL` (por defecto, dev@insightflow.local) y `DEV_USER_PASSWORD` de `.env`, que pone `scripts/seed_dev.py`. No hay registro: las demás cuentas se crean con `python scripts/users.py crear <email> --empresa <id> --rol analyst`, que pide la contraseña sin mostrarla; `users.py clave <email>` la restablece y `users.py acceso` da acceso a otra empresa. El experimento de K-Means sobre el RFM se repite con `python scripts/segment_experiment.py --company <id>` desde `backend/`: lee la base de datos sin cambiar nada y reescribe `docs/SEGMENTATION.md` (D30).
 
 **4. Frontend.** Requisito: Node 22 o posterior. Desde la raíz, en una tercera terminal, con la API y el trabajador arrancados:
 
@@ -170,7 +170,9 @@ backend/
 ├── app/services/indicators.py # indicadores del panel general y su evolución (D24)
 ├── app/services/rfm.py      # RFM: recencia, frecuencia y valor de cada cliente (D28)
 ├── app/services/segmentation.py # K-Means sobre el RFM: variables, evaluación, grupos y su descripción (D30 a D32)
-├── app/services/dev_seed.py # usuario de desarrollo y empresa de demostración (D21)
+├── app/services/auth.py     # login, sesiones y contraseñas (D33, T33)
+├── app/services/user_admin.py # órdenes de scripts/users.py: crear cuentas, contraseñas y accesos
+├── app/services/dev_seed.py # usuario de desarrollo y empresa de demostración (D33)
 ├── migrations/             # migraciones de Alembic (configuración en alembic.ini)
 ├── app/services/imports/   # pipeline de importación
 │   ├── parsing.py          #   interpretación de valores (texto, números, fechas, horas)
@@ -193,6 +195,7 @@ frontend/                   # React + Vite + TypeScript (Etapa 4)
     ├── app.css             #   sistema visual: tokens y piezas compartidas (T27)
     ├── App.tsx             #   direcciones de la aplicación (T28)
     ├── api/                #   cliente de la API, tipos y esquema OpenAPI (generado desde el backend)
+    ├── features/auth/      #   login, sesión caducada, cerrar sesión y cambiar la contraseña
     ├── features/companies/ #   elegir o crear una empresa
     ├── features/layout/    #   barra lateral con la empresa y las secciones
     ├── features/panel/     #   panel general: periodos, indicadores, evolución y procedencia

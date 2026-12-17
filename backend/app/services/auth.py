@@ -1,0 +1,175 @@
+"""Login, sesiones y contraseñas (Etapa 6, D33 y T33).
+
+- Las contraseñas se guardan cifradas con Argon2id; nunca en claro.
+- Una sesión es un token aleatorio que va en una cookie. En la base de datos solo
+  se guarda su SHA-256: quien lea la tabla no puede usar las sesiones.
+- Una sesión se cierra tras 8 horas sin uso y, en cualquier caso, a los 7 días.
+- Tras 5 intentos fallidos seguidos, la cuenta espera 15 minutos. El error es el
+  mismo falle lo que falle, para no revelar qué cuentas existen.
+
+Las funciones hacen commit: cada una es una operación completa.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import secrets
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+
+from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHashError, VerificationError
+from sqlalchemy import delete, select
+from sqlalchemy.orm import Session
+
+from app.models import Company, CompanyMembership, Role, User, UserSession
+
+IDLE_TIMEOUT = timedelta(hours=8)
+MAX_AGE = timedelta(days=7)
+MAX_FAILURES = 5
+LOCKOUT = timedelta(minutes=15)
+TOUCH_EVERY = timedelta(minutes=1)      # La última actividad se escribe como mucho así de a menudo.
+
+_hasher = PasswordHasher()
+# Con un email que no existe se verifica contra este hash, para tardar lo mismo (T33).
+_DUMMY_HASH = _hasher.hash("insightflow-cuenta-inexistente")
+
+
+class LoginFailed(Exception):
+    """Email o contraseña incorrectos, o cuenta en espera: siempre el mismo mensaje."""
+
+    def __init__(self) -> None:
+        super().__init__("El email o la contraseña no son correctos.")
+
+
+class WrongPassword(Exception):
+    """La contraseña actual no es la correcta (al cambiarla)."""
+
+    def __init__(self) -> None:
+        super().__init__("La contraseña actual no es correcta.")
+
+
+@dataclass(frozen=True, slots=True)
+class LoginResult:
+    user: User
+    token: str      # Va en la cookie; no se guarda en ningún sitio.
+
+
+def normalize_email(email: str) -> str:
+    return email.strip().lower()
+
+
+# --- Cuentas (las crea el script, D33) -----------------------------------------------
+
+def create_user(session: Session, *, email: str, display_name: str, password: str) -> User:
+    email = normalize_email(email)
+    if session.scalar(select(User.id).where(User.email == email)) is not None:
+        raise ValueError(f"ya existe un usuario con el email «{email}»")
+    user = User(email=email, display_name=display_name.strip() or email,
+                password_hash=_hash(password))
+    session.add(user)
+    session.commit()
+    return user
+
+
+def set_password(session: Session, user: User, password: str) -> None:
+    """Pone una contraseña nueva sin pedir la actual (script) y cierra todas sus sesiones."""
+    user.password_hash = _hash(password)
+    user.failed_logins, user.locked_until = 0, None
+    session.execute(delete(UserSession).where(UserSession.user_id == user.id))
+    session.commit()
+
+
+def grant(session: Session, user: User, company: Company, role: Role) -> None:
+    """Da acceso a una empresa con un rol; si ya lo tenía, cambia el rol."""
+    membership = session.get(CompanyMembership, (company.id, user.id))
+    if membership is None:
+        session.add(CompanyMembership(company_id=company.id, user_id=user.id, role=role))
+    else:
+        membership.role = role
+    session.commit()
+
+
+# --- Login y sesiones -------------------------------------------------------------------
+
+def login(session: Session, *, email: str, password: str, now: datetime | None = None) -> LoginResult:
+    now = now or _now()
+    user = session.scalar(select(User).where(User.email == normalize_email(email)))
+    if user is None or user.password_hash is None:
+        _verify(_DUMMY_HASH, password)
+        raise LoginFailed()
+    if user.locked_until is not None and user.locked_until > now:
+        _verify(_DUMMY_HASH, password)          # Ni se mira la contraseña ni se alarga la espera.
+        raise LoginFailed()
+    if not _verify(user.password_hash, password):
+        user.failed_logins += 1
+        if user.failed_logins >= MAX_FAILURES:
+            user.failed_logins, user.locked_until = 0, now + LOCKOUT
+        session.commit()
+        raise LoginFailed()
+
+    user.failed_logins, user.locked_until = 0, None
+    if _hasher.check_needs_rehash(user.password_hash):
+        user.password_hash = _hasher.hash(password)
+    token = secrets.token_urlsafe(32)
+    session.add(UserSession(user_id=user.id, token_hash=_digest(token), last_seen_at=now,
+                            expires_at=now + MAX_AGE))
+    session.commit()
+    return LoginResult(user=user, token=token)
+
+
+def resolve(session: Session, token: str, now: datetime | None = None) -> User | None:
+    """El usuario de una sesión abierta, o None si no existe o ha caducado."""
+    if not token:
+        return None
+    now = now or _now()
+    stored = session.scalar(select(UserSession).where(UserSession.token_hash == _digest(token)))
+    if stored is None:
+        return None
+    if now >= stored.expires_at or now - stored.last_seen_at > IDLE_TIMEOUT:
+        session.delete(stored)
+        session.commit()
+        return None
+    if now - stored.last_seen_at >= TOUCH_EVERY:
+        stored.last_seen_at = now
+        session.commit()
+    return session.get(User, stored.user_id)
+
+
+def logout(session: Session, token: str) -> None:
+    """Cierra solo esta sesión (D33)."""
+    session.execute(delete(UserSession).where(UserSession.token_hash == _digest(token)))
+    session.commit()
+
+
+def change_password(session: Session, user: User, *, current: str, new: str, keep: str) -> None:
+    """Cambia la contraseña pidiendo la actual; cierra todas las sesiones salvo `keep`."""
+    if user.password_hash is None or not _verify(user.password_hash, current):
+        raise WrongPassword()
+    user.password_hash = _hash(new)
+    session.execute(delete(UserSession).where(UserSession.user_id == user.id,
+                                              UserSession.token_hash != _digest(keep)))
+    session.commit()
+
+
+# --- Detalles -----------------------------------------------------------------------------
+
+def _hash(password: str) -> str:
+    if not password:
+        raise ValueError("la contraseña no puede estar vacía")
+    return _hasher.hash(password)
+
+
+def _verify(password_hash: str, password: str) -> bool:
+    try:
+        return _hasher.verify(password_hash, password)
+    except (VerificationError, InvalidHashError):
+        return False
+
+
+def _digest(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)

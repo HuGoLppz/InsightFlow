@@ -1,0 +1,30 @@
+/** La sesión abierta (D33): quién ha entrado y cómo salir. La da AuthGate. */
+
+import type { QueryClient } from '@tanstack/react-query'
+import { createContext, useContext } from 'react'
+import type { CurrentUser } from '../../api/types'
+
+export type Session = {
+  user: CurrentUser
+  logout: () => void
+  loggingOut: boolean
+}
+
+export const SessionContext = createContext<Session | null>(null)
+
+/** La sesión abierta, o null fuera de AuthGate (en los tests de cada pantalla). */
+export function useSession(): Session | null {
+  return useContext(SessionContext)
+}
+
+/** Clave de la caché para el usuario de la sesión: null si no hay sesión. */
+export const ME = ['me'] as const
+
+/**
+ * Cambia de sesión: se olvida todo lo cargado con la anterior y queda `user`
+ * (null: sin sesión, al login). Así nada de un usuario se ve con la sesión de otro.
+ */
+export function endSession(queryClient: QueryClient, user: CurrentUser | null = null) {
+  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== ME[0] })
+  queryClient.setQueryData(ME, user)
+}

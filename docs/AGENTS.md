@@ -83,7 +83,8 @@ Desde `backend/`, con el entorno activado (`.\.venv\Scripts\Activate.ps1`) y los
 | Comprobar que los modelos y las migraciones coinciden | `alembic check` |
 | API | `uvicorn app.main:app --reload` |
 | Trabajador de la cola | `python -m app.worker` |
-| Usuario y empresa de desarrollo | `python scripts/seed_dev.py` |
+| Usuario y empresa de desarrollo | `python scripts/seed_dev.py` (contraseña: `DEV_USER_PASSWORD` de `.env`) |
+| Crear cuentas, restablecer contraseñas, dar acceso | `python scripts/users.py crear …`, `clave …` o `acceso …` |
 | Medir importación e indicadores | `python scripts/benchmark.py` |
 
 **Marcas de pytest:** `db` (PostgreSQL), `s3` (servidor S3) y `dataset` (Excel completo; excluida por defecto). Los tests reconstruyen su propia base de datos (`insightflow_test`) y no tocan la de trabajo.
@@ -186,4 +187,4 @@ Desde `backend/`, con el entorno activado (`.\.venv\Scripts\Activate.ps1`) y los
   - **SeaweedFS (S3)** en `localhost:8333`;
   - **PgBouncer**, opcional, con `--profile pgbouncer`, en `localhost:6432`.
 - **Configuración:** en `.env`, fuera de Git. `.env.example` lista todas las variables con valores de ejemplo.
-- **Sin login hasta la Etapa 6:** la API actúa siempre como el usuario de desarrollo (D21).
+- **Login (D33):** todo endpoint de datos exige sesión; los tests de la API entran con el usuario de desarrollo por `POST /auth/login` (fixture `dev_user`). Las cuentas se crean con `scripts/users.py`; no hay registro.

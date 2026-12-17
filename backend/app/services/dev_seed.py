@@ -1,8 +1,10 @@
-"""Datos de desarrollo (D21): el usuario como el que actúa la API y una empresa suya.
+"""Datos de desarrollo: el usuario de desarrollo y una empresa suya (D21 y D33).
 
-Mientras no haya login, la API necesita un usuario existente. Esta función lo
-crea, junto con una empresa de la que es propietario, y se puede ejecutar
-tantas veces como se quiera: la segunda vez no crea nada.
+Crea el usuario con la contraseña de .env, para entrar en la aplicación en local,
+y una empresa de la que es propietario. Se puede ejecutar tantas veces como se
+quiera: la segunda vez no crea nada. A un usuario sin contraseña (de antes del
+login) le pone la de .env; una que ya tiene no la cambia, por si se cambió en la
+aplicación.
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Company, CompanyMembership, Role, User
+from app.services import auth
 
 DEMO_COMPANY_NAME = "Empresa de demostración"
 
@@ -24,12 +27,13 @@ class DevSeed:
     company_id: uuid.UUID
 
 
-def seed_dev_data(session: Session, *, email: str) -> DevSeed:
-    user = session.scalar(select(User).where(User.email == email))
+def seed_dev_data(session: Session, *, email: str, password: str) -> DevSeed:
+    user = session.scalar(select(User).where(User.email == auth.normalize_email(email)))
     if user is None:
-        user = User(email=email, display_name="Usuario de desarrollo")
-        session.add(user)
-        session.flush()
+        user = auth.create_user(session, email=email, display_name="Usuario de desarrollo",
+                                password=password)
+    elif user.password_hash is None:
+        auth.set_password(session, user, password)
 
     company_id = session.scalar(
         select(Company.id)

@@ -2,7 +2,7 @@
 
 Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qué decisiones hay que tomar antes de seguir. Se reescribe al cerrar cada sesión; el historial detallado está en [`PROGRESS.md`](PROGRESS.md).
 
-**Actualizado:** 17 de diciembre de 2026, con la Etapa 5 terminada.
+**Actualizado:** 17 de diciembre de 2026, con el login hecho (Etapa 6).
 
 ---
 
@@ -17,11 +17,11 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   - ver el RFM y los 4 segmentos de clientes de un periodo, en «Clientes».
 - **Criterio de aceptación de la Etapa 4:** cumplido. Online Retail completo, importado y confirmado desde el navegador, da en el panel las cifras que validan los tests.
 - **Tests:**
-  - **Backend:** 664 en verde (`pytest`, de 45 a 80 s).
+  - **Backend:** 748 en verde (`pytest`, unos 80 s).
   - **Aceptación con Online Retail:** 15 en verde (`pytest -m dataset`, unos 6 min).
-  - **Frontend:** 96 en verde (`npm test`).
-- **Base de datos de trabajo:** migrada hasta `4de2bbca2c71`, con el usuario de desarrollo y la «Empresa de demostración». Desde el 17/12/2026 tiene Online Retail completo importado y confirmado, con el perfil «Online Retail (UCI)». Revertir esa carga (en «Cargas») quita los datos.
-- **Siguiente:** la Etapa 6, endurecimiento y demostración (apartado 3). La Etapa 5 está en las entradas 39 a 43 de `PROGRESS.md`.
+  - **Frontend:** 107 en verde (`npm test`).
+- **Base de datos de trabajo:** migrada hasta `174259237041`, con el usuario de desarrollo y la «Empresa de demostración». **Para entrar** hay que poner `DEV_USER_PASSWORD` en `.env` (ver `.env.example`) y ejecutar `python scripts/seed_dev.py` desde `backend/`: el usuario de desarrollo aún no tiene contraseña. Desde el 17/12/2026 tiene Online Retail completo importado y confirmado, con el perfil «Online Retail (UCI)». Revertir esa carga (en «Cargas») quita los datos.
+- **En curso:** la Etapa 6. El login está hecho (entrada 44 de `PROGRESS.md`, D33). Sigue el apartado 3.
 
 ---
 
@@ -33,7 +33,7 @@ Desde la raíz del proyecto, en PowerShell y con Docker Desktop abierto:
 docker compose up -d --wait               # PostgreSQL (5432) y S3 (8333)
 cd backend
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements-dev.txt       # solo si hay dependencias nuevas (la última: boto3)
+pip install -r requirements-dev.txt       # solo si hay dependencias nuevas (la última: argon2-cffi)
 alembic upgrade head                      # solo si hay migraciones nuevas
 pytest                                    # comprobar que todo sigue en verde
 ```
@@ -48,7 +48,8 @@ Para usar la aplicación hacen falta tres terminales:
 
 **Si algo falla al arrancar:**
 - **`docker compose` avisa de que falta `S3_SECRET_KEY`:** tu `.env` necesita las variables `S3_*` (ver `.env.example`). Ya se añadieron a tu `.env` el 17/12/2026.
-- **La API responde 503:** falta el usuario de desarrollo. Ejecuta `python scripts/seed_dev.py`.
+- **El login no acepta el usuario de desarrollo:** falta `DEV_USER_PASSWORD` en `.env`, o no se ha ejecutado `python scripts/seed_dev.py` después de ponerla. Si se cambió en la aplicación y se ha olvidado: `python scripts/users.py clave dev@insightflow.local`.
+- **El login parece funcionar pero vuelve a pedir la contraseña:** `COOKIE_SECURE=true` en local, sin HTTPS; déjalo en `false`.
 - **Los tests de S3 fallan con un error de conexión:** el contenedor `s3` no está levantado.
 - **El navegador no abre `127.0.0.1:5173`:** Vite escucha en `localhost`; usa `http://localhost:5173`.
 - **La aplicación dice que no puede conectar con la API:** la terminal 1 no está en marcha.
@@ -71,7 +72,7 @@ Las cinco tareas están hechas (entradas 39 a 43 de `PROGRESS.md`, D28 a D32): e
 
 ### Etapa 6: endurecimiento y demostración
 
-1. Autenticación real, que sustituye al usuario de desarrollo (D21).
+1. Autenticación real: **hecho** (D33, entrada 44).
 2. Pruebas de integración.
 3. Revisión de la experiencia de usuario.
 4. Documentación de la arquitectura.
@@ -90,18 +91,20 @@ Las cinco tareas están hechas (entradas 39 a 43 de `PROGRESS.md`, D28 a D32): e
 | Los permisos por rol están en la API (D19) y repetidos en `frontend/src/permissions.ts` | `DECISIONS.md`, T29; PROGRESS, entrada 38 | Si cambian los roles: publicar los permisos con la empresa en la API |
 | Asistente con vista previa del archivo y asignación de columnas a mano (`InsightFlow.md` §6.2) | PROGRESS, entrada 36 | Cuando haga falta un origen sin plantilla: necesita un endpoint que lea las columnas |
 | La segmentación se calcula en cada petición (unos 4 s con Online Retail) y la lista de clientes la repite | PROGRESS, entrada 43; D32 | Si se vuelve lenta: compartir el cálculo entre las dos peticiones o guardarlo |
+| Las sesiones caducadas que nadie vuelve a usar se quedan en `user_sessions` | PROGRESS, entrada 44 | Limpiarlas periódicamente, por ejemplo desde el trabajador |
+| Contraseñas sin requisitos (riesgo aceptado) y sin «He olvidado mi contraseña» | `DECISIONS.md`, D33 | Antes de un uso real: longitud mínima; recuperación por correo si hay registro |
 | La rama `importador-multiorigen` ya está integrada en `master` | PROGRESS, «Estado actual» | Se puede borrar: `git branch -d importador-multiorigen` |
 
 ---
 
 ## 4. Decisiones abiertas
 
-Las de la Etapa 5 están cerradas (D28 a D32). Para la Etapa 6 hay que decidir antes, y lo decide el usuario (`AGENTS.md`, apartado 1):
+El login está decidido (D33). Para seguir con la Etapa 6 hay que decidir antes, y lo decide el usuario (`AGENTS.md`, apartado 1):
 
 | # | Decisión | Comentario |
 |---|---|---|
-| 1 | Por dónde empieza la Etapa 6 | Autenticación real (sustituye al usuario de desarrollo, D21), pruebas de integración, revisión de la experiencia, documentación de la arquitectura o la demostración. |
-| 2 | Cómo se autentica | Usuario y contraseña propios, o un proveedor externo (OAuth). Cambia el modelo de usuarios y el despliegue. |
+| 1 | Qué sigue | La recomendación es seguir con las pruebas de integración de punta a punta (entrar, importar, confirmar, ver el panel y «Clientes», y que un usuario no vea la empresa de otro), y después revisar la experiencia, documentar la arquitectura y preparar la demo. |
+| 2 | Herramienta de pruebas de punta a punta | Por ejemplo Playwright, que maneja un navegador real contra la API y la base de datos de tests. Es una dependencia nueva del frontend. |
 
 ---
 

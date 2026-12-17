@@ -12,7 +12,7 @@ from tests.conftest import reset_schema
 
 pytestmark = pytest.mark.db
 
-TABLES = {"companies", "users", "company_memberships",
+TABLES = {"companies", "users", "company_memberships", "user_sessions",
           "import_profiles", "import_batches", "sales_lines", "import_issues",
           "sales_buckets", "sales_documents"}
 

@@ -8,6 +8,7 @@ import type { Company } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { BrandMark } from '../../components/icons'
 import { ROLE_LABELS } from '../../labels'
+import { SessionLine } from '../auth/SessionMenu'
 import './CompanyPicker.css'
 
 // La misma zona por defecto que la API (D24).
@@ -48,6 +49,7 @@ export function CompanyPicker({ companies, onCreated }: Props) {
       </section>
 
       <CreateCompanyForm onCreated={onCreated} />
+      <SessionLine />
     </main>
   )
 }

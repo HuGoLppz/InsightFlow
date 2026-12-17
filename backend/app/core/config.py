@@ -42,8 +42,14 @@ class Settings(BaseSettings):
     s3_secret_key: SecretStr | None = None
     s3_region: str = "us-east-1"
 
-    # D21: hasta que haya login, la API actúa como este usuario. Lo crea scripts/seed_dev.py.
+    # Usuario de desarrollo (D33): lo crea scripts/seed_dev.py con esta contraseña,
+    # para entrar en la aplicación en local. La contraseña va solo en .env.
     dev_user_email: str = "dev@insightflow.local"
+    dev_user_password: SecretStr | None = None
+
+    # La cookie de sesión solo viaja por HTTPS (T33). Obligatorio al desplegar con HTTPS;
+    # en local, sin HTTPS, tiene que ser false o el navegador no la enviaría.
+    cookie_secure: bool = False
 
     # Registros (tarea E1): "json" al desplegar, "text" para leerlos en desarrollo.
     log_level: str = "INFO"

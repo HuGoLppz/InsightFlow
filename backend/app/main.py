@@ -13,7 +13,7 @@ import anyio.to_thread
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
-from app.api import companies, health, imports, indicators, profiles, rfm, segments
+from app.api import auth, companies, health, imports, indicators, profiles, rfm, segments
 from app.api.limits import BodySizeLimitMiddleware
 from app.api.observability import RequestLogMiddleware
 from app.core.config import get_settings
@@ -59,6 +59,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     app.include_router(health.router)
+    app.include_router(auth.router)
     app.include_router(companies.router)
     app.include_router(profiles.router)
     app.include_router(imports.router)

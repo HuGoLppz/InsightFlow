@@ -10,6 +10,7 @@ import type { components } from './schema'
 type Schemas = components['schemas']
 
 export type Company = Schemas['CompanyOut']
+export type CurrentUser = Schemas['UserOut']
 export type CompanyCreate = Schemas['CompanyCreate']
 export type Role = Schemas['Role']
 export type ProfileSummary = Schemas['ProfileSummaryOut']

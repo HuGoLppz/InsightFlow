@@ -1,7 +1,8 @@
-"""Crea el usuario de desarrollo y su empresa de demostración (D21).
+"""Crea el usuario de desarrollo y su empresa de demostración (D21 y D33).
 
-La API actúa como ese usuario mientras no haya login. Se puede ejecutar varias
-veces: si ya existen, no crea nada.
+Con ese usuario se entra en la aplicación en local: su email y su contraseña son
+DEV_USER_EMAIL y DEV_USER_PASSWORD de .env. Se puede ejecutar varias veces: si ya
+existen, no crea nada; a un usuario sin contraseña le pone la de .env.
 
 Uso (desde backend/ con el entorno virtual activado y la base de datos migrada):
 
@@ -22,12 +23,16 @@ from app.services.dev_seed import seed_dev_data  # noqa: E402
 
 
 def main() -> None:
-    email = get_settings().dev_user_email
+    settings = get_settings()
+    if settings.dev_user_password is None or not settings.dev_user_password.get_secret_value():
+        sys.exit("Falta DEV_USER_PASSWORD en .env: es la contraseña con la que entrará el "
+                 "usuario de desarrollo (ver .env.example).")
     with Session(get_engine()) as session:
-        seed = seed_dev_data(session, email=email)
-    print(f"Usuario de desarrollo: {email}")
+        seed = seed_dev_data(session, email=settings.dev_user_email,
+                             password=settings.dev_user_password.get_secret_value())
+    print(f"Usuario de desarrollo: {settings.dev_user_email}, con la contraseña de DEV_USER_PASSWORD")
     print(f"Empresa de demostración: {seed.company_id}")
-    print(f"Prueba: http://127.0.0.1:8000/companies/{seed.company_id}")
+    print("Entra en http://localhost:5173 con ese email y esa contraseña.")
 
 
 if __name__ == "__main__":

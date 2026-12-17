@@ -7,14 +7,13 @@ from collections.abc import Iterator
 from functools import lru_cache
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
-from sqlalchemy import select
+from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
 from app.db.engine import get_engine
 from app.db.tenancy import enter_company
 from app.models import User
+from app.services import auth
 from app.services.access import AccessDenied, CompanyAccess, require_access
 from app.services.storage import Storage, storage_from_settings
 
@@ -28,19 +27,26 @@ def get_session() -> Iterator[Session]:
 SessionDep = Annotated[Session, Depends(get_session)]
 
 
-def get_current_user(session: SessionDep) -> User:
-    """El usuario que hace la petición.
+SESSION_COOKIE = "insightflow_session"
+NOT_LOGGED_IN = "Inicia sesión para continuar."
 
-    D21: hasta que haya login (Etapa 6), siempre es el usuario de desarrollo de
-    .env. Con login, esta función leerá la sesión y los endpoints no cambiarán.
+
+def get_session_token(request: Request) -> str:
+    """El token de la cookie de sesión (T33); vacío si no la hay."""
+    return request.cookies.get(SESSION_COOKIE, "")
+
+
+SessionTokenDep = Annotated[str, Depends(get_session_token)]
+
+
+def get_current_user(session: SessionDep, token: SessionTokenDep) -> User:
+    """El usuario de la sesión abierta en este navegador (D33). Sin sesión válida, 401.
+
+    Todos los endpoints de datos dependen de esta función: ninguno responde sin sesión.
     """
-    email = get_settings().dev_user_email
-    user = session.scalar(select(User).where(User.email == email))
+    user = auth.resolve(session, token)
     if user is None:
-        raise HTTPException(
-            status.HTTP_503_SERVICE_UNAVAILABLE,
-            f"No existe el usuario de desarrollo «{email}». "
-            "Créalo desde backend/ con «python scripts/seed_dev.py».")
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, NOT_LOGGED_IN)
     return user
 
 

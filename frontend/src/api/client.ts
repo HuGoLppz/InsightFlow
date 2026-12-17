@@ -7,7 +7,7 @@
  */
 
 import type {
-  Batch, BatchPage, Company, CompanyCreate, Coverage, Evolution, IndicatorSummary, IssueLevel, IssuePage,
+  Batch, BatchPage, Company, CompanyCreate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
   Profile, ProfileDefinition, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments,
 } from './types'
 
@@ -55,6 +55,8 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
         + '(desde backend/: «uvicorn app.main:app --reload»).')
     }
     if (!response.ok) throw await toApiError(response)
+    // 204: sin cuerpo (cerrar sesión, cambiar la contraseña).
+    if (response.status === 204) return undefined as T
     return (await response.json()) as T
   }
 
@@ -63,6 +65,15 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     `${company(companyId)}/imports/${encodeURIComponent(batchId)}`
 
   return {
+    // D33: la sesión va en una cookie HttpOnly que el navegador envía solo (mismo origen).
+    me: () => request<CurrentUser>('GET', '/auth/me'),
+    login: (email: string, password: string) =>
+      request<CurrentUser>('POST', '/auth/login', { json: { email, password } }),
+    logout: () => request<void>('POST', '/auth/logout'),
+    changePassword: (currentPassword: string, newPassword: string) =>
+      request<void>('POST', '/auth/password',
+                    { json: { current_password: currentPassword, new_password: newPassword } }),
+
     listCompanies: () => request<Company[]>('GET', '/companies'),
     getCompany: (companyId: string) => request<Company>('GET', company(companyId)),
     createCompany: (data: CompanyCreate) => request<Company>('POST', '/companies', { json: data }),

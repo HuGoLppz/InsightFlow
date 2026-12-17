@@ -6,6 +6,7 @@ import pytest
 from sqlalchemy import func, select
 
 from app.models import Company, CompanyMembership, Role, User
+from app.services import auth
 from app.services.dev_seed import seed_dev_data
 
 pytestmark = pytest.mark.db
@@ -50,17 +51,17 @@ def test_an_invalid_company_id_is_a_validation_error(client, dev_user):
     assert client.get("/companies/no-es-un-uuid").status_code == 422
 
 
-def test_without_the_dev_user_the_api_explains_how_to_create_it(client, make_company):
-    # D21: la API actúa como el usuario de .env; si no existe, lo dice en vez de fallar a ciegas.
+def test_without_a_session_the_api_asks_to_log_in(client, make_company):
+    # D33: ya no hay usuario de desarrollo implícito (D21); sin sesión, 401.
     response = client.get(f"/companies/{make_company().id}")
-    assert response.status_code == 503
-    assert "seed_dev" in response.json()["detail"]
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Inicia sesión para continuar."}
 
 
 # --- Datos de desarrollo -----------------------------------------------------
 
 def test_seed_creates_the_dev_user_and_a_demo_company_they_own(db):
-    result = seed_dev_data(db, email="dev@example.com")
+    result = seed_dev_data(db, email="dev@example.com", password="clave")
 
     user = db.scalar(select(User).where(User.email == "dev@example.com"))
     membership = db.get(CompanyMembership, (result.company_id, user.id))
@@ -69,9 +70,34 @@ def test_seed_creates_the_dev_user_and_a_demo_company_they_own(db):
 
 
 def test_seed_can_run_twice_without_duplicating_anything(db):
-    first = seed_dev_data(db, email="dev@example.com")
-    second = seed_dev_data(db, email="dev@example.com")
+    first = seed_dev_data(db, email="dev@example.com", password="clave")
+    second = seed_dev_data(db, email="dev@example.com", password="clave")
 
     assert second == first
     assert db.scalar(select(func.count()).select_from(User)) == 1
     assert db.scalar(select(func.count()).select_from(Company)) == 1
+
+
+def test_the_dev_user_can_log_in_with_the_password_of_env(db):
+    seed_dev_data(db, email="dev@example.com", password="clave")
+
+    assert auth.login(db, email="dev@example.com", password="clave").user.email == "dev@example.com"
+
+
+def test_seed_gives_a_password_to_a_dev_user_created_before_login(db, make_user):
+    make_user("dev@example.com")                     # Como en las bases de datos anteriores a D33.
+
+    seed_dev_data(db, email="dev@example.com", password="clave")
+
+    assert auth.login(db, email="dev@example.com", password="clave").user.email == "dev@example.com"
+
+
+def test_seed_does_not_overwrite_a_password_changed_in_the_app(db):
+    seed_dev_data(db, email="dev@example.com", password="clave")
+    user = db.scalar(select(User).where(User.email == "dev@example.com"))
+    token = auth.login(db, email="dev@example.com", password="clave").token
+    auth.change_password(db, user, current="clave", new="cambiada", keep=token)
+
+    seed_dev_data(db, email="dev@example.com", password="clave")
+
+    assert auth.login(db, email="dev@example.com", password="cambiada").user == user

@@ -116,7 +116,14 @@ GLOBAL_ROUTES = {
     ("GET", "/companies"),
     ("POST", "/companies"),
     ("GET", "/profile-templates"),
+    ("POST", "/auth/login"),
+    ("POST", "/auth/logout"),
+    ("GET", "/auth/me"),
+    ("POST", "/auth/password"),
 }
+
+# Las únicas que responden sin sesión (D33); /auth/logout, sin sesión, no hace nada.
+PUBLIC_ROUTES = {("GET", "/health"), ("POST", "/auth/login"), ("POST", "/auth/logout")}
 
 # Rutas de una empresa, con la carga sobre la que actúan si usan {batch_id}:
 # la que permitiría la operación si la empresa fuera la correcta.
@@ -183,7 +190,25 @@ def test_every_route_of_the_api_is_checked_here(client):
     assert routes >= GLOBAL_ROUTES | set(COMPANY_ROUTES), "una ruta de este archivo ya no existe"
 
 
-# --- 2. Un usuario ajeno a la empresa -------------------------------------------
+# --- 2. Sin sesión ---------------------------------------------------------------
+
+@pytest.mark.parametrize("route", sorted((GLOBAL_ROUTES - PUBLIC_ROUTES) | set(COMPANY_ROUTES)), ids=ids)
+def test_without_a_session_nothing_is_reachable(client, db, world, route):
+    before = state_of(db, world, world.b)
+    client.cookies.clear()
+
+    if route in COMPANY_ROUTES:
+        response = call(client, *route, company=world.b, profile=world.b_profile,
+                        batch=batch_for(world, route))
+    else:
+        response = client.request(route[0], route[1], json={"name": "Nueva"})
+
+    assert response.status_code == 401, response.text
+    assert response.json() == {"detail": "Inicia sesión para continuar."}
+    assert state_of(db, world, world.b) == before
+
+
+# --- 3. Un usuario ajeno a la empresa -------------------------------------------
 
 @pytest.mark.parametrize("route", sorted(COMPANY_ROUTES), ids=ids)
 def test_an_outsider_cannot_reach_anything_of_a_company(client, db, world, route):
@@ -201,7 +226,7 @@ def test_the_company_list_does_not_show_companies_of_others(client, world):
     assert [c["id"] for c in client.get("/companies").json()] == [str(world.a.id)]
 
 
-# --- 3. Miembro de las dos: lo de B no se alcanza por las rutas de A -------------
+# --- 4. Miembro de las dos: lo de B no se alcanza por las rutas de A -------------
 
 @pytest.mark.parametrize("route", sorted(NESTED_ROUTES), ids=ids)
 def test_a_member_of_both_cannot_reach_b_through_a(client, db, dev_user, join, world, route):
@@ -217,7 +242,7 @@ def test_a_member_of_both_cannot_reach_b_through_a(client, db, dev_user, join, w
     assert state_of(db, world, world.a) == before_a
 
 
-# --- 4. Los listados de A no muestran nada de B ----------------------------------
+# --- 5. Los listados de A no muestran nada de B ----------------------------------
 
 @pytest.mark.parametrize("route", sorted(LISTING_ROUTES), ids=ids)
 def test_listings_of_a_show_nothing_of_b(client, db, dev_user, join, world, route):

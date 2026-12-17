@@ -320,6 +320,23 @@ Las siluetas son moderadas: los grupos parten un continuo de clientes y no son g
 
 **Motivo:** el usuario eligió el 17/12/2026 una sola pantalla con los segmentos primero y el cálculo al pedirla. Calcular al pedirla hace que los segmentos coincidan siempre con el RFM que se ve, sea cual sea el periodo, y no necesita tablas ni trabajos nuevos.
 
+## Etapa 6: endurecimiento y demostración
+
+### D33 · 2026-12-17 · Aprobada: login con usuario y contraseña
+
+**Decisión:**
+- **Cuentas:** las crea un script de `backend/`, que también da acceso a una empresa con un rol. No hay registro abierto ni invitaciones, de momento.
+- **Sesión:** se cierra tras 8 horas sin usar la aplicación y, en cualquier caso, a los 7 días de iniciarla.
+- **Intentos fallidos:** tras 5 fallos seguidos, la cuenta no admite intentos durante 15 minutos. El mensaje de error es el mismo si el email no existe, si la contraseña es incorrecta o si la cuenta está en espera, para no revelar qué cuentas existen.
+- **Contraseña:** sin requisitos de momento, salvo que no puede estar vacía.
+- **Cambiar la contraseña:** desde la barra lateral, pidiendo la actual. Al cambiarla se cierran las demás sesiones del usuario. No hay «He olvidado mi contraseña»: la restablece el script.
+- **Cerrar sesión:** cierra solo la sesión de este navegador.
+- **Sin modo sin login:** sustituye a D21. También en local hay que entrar. El script de desarrollo crea el usuario de desarrollo con la contraseña que se pone en `.env`.
+
+**Motivo:** el usuario lo eligió el 17/12/2026, al empezar la Etapa 6. Crear las cuentas por script evita que, en una demo pública, cualquiera pueda abrirse una cuenta y subir archivos. Quitar el modo sin login evita un camino para saltarse el login que habría que vigilar en cada despliegue.
+
+**Riesgo aceptado:** sin requisitos, una contraseña puede ser muy corta. Antes de un uso real habrá que fijar al menos una longitud mínima.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`
@@ -662,3 +679,15 @@ Si hay cargas pendientes de revisar, recuerda que no cuentan y enlaza a «Cargas
 **Decisión:** el backend usa scikit-learn (1.10, fijada en `requirements.txt`) para K-Means, el escalado, la silueta y el índice de Rand ajustado. numpy ya llegaba con pandas; scikit-learn añade scipy, joblib y threadpoolctl.
 
 **Motivo:** el usuario la eligió frente a escribir K-Means con numpy. Son implementaciones probadas y conocidas, y el código propio se queda en preparar las variables y evaluar los resultados.
+
+### T33 · 2026-12-17 · Contraseñas con Argon2 y sesiones guardadas en la base de datos
+
+**Decisión:**
+- **Contraseñas:** se cifran con Argon2id (librería `argon2-cffi`, con sus parámetros por defecto). Si cambian esos parámetros, el hash se rehace en el siguiente login correcto.
+- **Sesión:** al entrar se genera un token aleatorio de 256 bits. Va en la cookie `insightflow_session` (`HttpOnly`, `SameSite=Lax`, `Path=/`, y `Secure` si `COOKIE_SECURE=true`, obligatorio con HTTPS). En la tabla `user_sessions` solo se guarda su SHA-256, con la última actividad y la caducidad, así que quien lea la base de datos no puede usar las sesiones.
+- **Última actividad:** se actualiza como mucho una vez por minuto, para no escribir en cada petición.
+- **Intentos fallidos:** se cuentan en la propia fila del usuario. Con un email que no existe se calcula igualmente un hash, para que el tiempo de respuesta no revele si la cuenta existe.
+- **Sin sesión válida:** cualquier endpoint de datos responde 401.
+- **Peticiones desde otras webs:** con `SameSite=Lax`, el navegador no envía la cookie en un POST que viene de otra web. El frontend llama a la API desde el mismo origen (T26).
+
+**Motivo:** Argon2id es lo que recomienda OWASP para contraseñas. Guardar las sesiones en la base de datos, y no en un token firmado que se valida solo, permite cerrarlas de verdad: al salir, al cambiar la contraseña o al caducar. Es una dependencia nueva, justificada en `PROGRESS.md`.

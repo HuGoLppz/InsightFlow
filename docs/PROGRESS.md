@@ -28,21 +28,21 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | E. Escalabilidad (añadida) | Terminada: las 12 mejoras de la revisión (entradas 21 a 32) |
 | 4. Dashboard con React | Terminada: las tareas 4.1 a 4.6, con el diseño de la aplicación (entradas 36 a 38) |
 | 5. RFM y Machine Learning | Terminada: cálculo RFM, cobertura de los identificadores, K-Means con 4 grupos descritos y la pantalla «Clientes» (entradas 39 a 43) |
-| 6. Endurecimiento y demostración | Pendiente |
+| 6. Endurecimiento y demostración | En curso: login con usuario y contraseña (entrada 44) |
 
 **Indicadores**
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 664, en unos 45 a 80 s |
+| Tests de la suite habitual (`pytest`) | 748, en unos 80 s |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 96, en unos 7 s |
+| Tests del frontend (`npm test`, desde `frontend/`) | 107, en unos 7 s |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D32 de negocio y T1–T32 técnicas |
-| Tablas en la base de datos | 9, con 11 migraciones (la última, `4de2bbca2c71`) |
-| Endpoints de la API | 22, todos comprobados en `tests/api/test_isolation.py` |
+| Decisiones registradas | D1–D33 de negocio y T1–T33 técnicas |
+| Tablas en la base de datos | 10, con 12 migraciones (la última, `174259237041`) |
+| Endpoints de la API | 26, todos comprobados en `tests/api/test_isolation.py` |
 
 **Rama de trabajo:** `master` (sin push). El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3).
 
@@ -76,6 +76,52 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 44 · 17/12/2026 · Etapa 6: login con usuario y contraseña
+
+**Commit:** este.
+
+**Objetivo.** Sustituir el usuario de desarrollo fijo (D21) por un login real, primera tarea de la Etapa 6. El usuario eligió empezar por aquí y con usuario y contraseña propios, y decidió las reglas (D33). Las decisiones técnicas están en T33.
+
+**Qué se hizo**
+- **Base de datos:** migración `174259237041`. El usuario guarda el hash de su contraseña, los intentos fallidos seguidos y hasta cuándo espera. La tabla `user_sessions` guarda las sesiones: el SHA-256 del token, la última actividad y la caducidad.
+- **Servicio `auth`:**
+  - contraseñas con Argon2id;
+  - sesiones de 8 h sin uso y 7 días como máximo; la última actividad se escribe como mucho una vez por minuto;
+  - espera de 15 minutos tras 5 fallos, con el mismo error falle lo que falle;
+  - cerrar solo la sesión actual; cambiar la contraseña cierra las demás.
+- **API:** `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` y `POST /auth/password`. La sesión va en la cookie `insightflow_session` (`HttpOnly`, `SameSite=Lax` y `Secure` con `COOKIE_SECURE`). `get_current_user` lee la sesión: sin ella, todo endpoint de datos responde 401.
+- **Cuentas:** `scripts/users.py` crea cuentas (`crear`), restablece la contraseña cerrando sus sesiones (`clave`) y da acceso a una empresa (`acceso`). Pide la contraseña dos veces sin mostrarla. `scripts/seed_dev.py` pone `DEV_USER_PASSWORD` de `.env` al usuario de desarrollo si no tiene contraseña; si ya la tiene, no la cambia.
+- **Frontend:**
+  - `AuthGate` pregunta al abrir quién ha entrado y, sin sesión, muestra el login.
+  - Si cualquier petición responde 401 (la sesión caducó), se olvida todo lo cargado y se vuelve al login.
+  - La barra lateral muestra quién ha entrado y permite cambiar la contraseña (en una ventana) y cerrar la sesión. La pantalla de elegir empresa también permite cerrarla.
+  - Al cerrar sesión se olvida la empresa recordada.
+- **Tests de la API:** la fixture `dev_user` entra de verdad, por `POST /auth/login`. La prueba de aislamiento comprueba además que, sin sesión, las 25 rutas que lo requieren responden 401 y no cambian nada.
+- **Dependencia nueva:** `argon2-cffi` 25.1, para cifrar las contraseñas con Argon2id, lo que recomienda OWASP. La biblioteca estándar de Python no lo incluye, y escribirlo a mano no es seguro.
+
+**Verificación**
+- **Tests:**
+  - **Backend:** 84 nuevos: el servicio, la API, el script de usuarios, el usuario de desarrollo y la prueba de aislamiento sin sesión. Suite habitual: 748 en verde.
+  - **Frontend:** 11 nuevos; 107 en verde, sin avisos de lint, y el build funciona.
+- **Mutaciones:**
+  - **Backend:** rompí a propósito 29 partes. Al principio pasaban desapercibidas 4:
+    - el recuento de fallos que no vuelve a cero al acabar la espera;
+    - restablecer la contraseña sin quitar la espera;
+    - la segunda pregunta de la contraseña al restablecerla;
+    - el cálculo de un hash falso con la cuenta en espera.
+
+    Añadí tests para las tres primeras. La cuarta solo cambia el tiempo de respuesta, no el resultado, así que un test de comportamiento no puede verla.
+  - **Frontend:** rompí a propósito 9 partes. Pasaba desapercibida una, olvidar la caché al cerrar sesión; reforcé el test y ahora la detecta.
+- **Aceptación con Online Retail:** las 15 en verde (`pytest -m dataset`, unos 5 min), con el usuario de los tests entrando por el login.
+- **Base de datos de trabajo:** migrada a `174259237041` y la API reiniciada. Sin sesión, responde 401. La pantalla de login revisada en el navegador.
+
+**Pendiente**
+- **Contraseña del usuario de desarrollo:** falta poner `DEV_USER_PASSWORD` en `.env` y ejecutar `python scripts/seed_dev.py` para poder entrar en local.
+- **Sesiones caducadas:** se borran cuando alguien intenta usarlas; las que nadie vuelve a usar se quedan en la tabla. Habrá que limpiarlas periódicamente, por ejemplo desde el trabajador.
+- **Requisitos de la contraseña:** sin requisitos de momento (riesgo aceptado en D33); antes de un uso real, al menos una longitud mínima.
+
+**Documentación:** `DECISIONS.md` (D33 y T33), `NEXT_STEPS.md`, `README.md`, `AGENTS.md` y `.env.example`.
 
 ### 43 · 17/12/2026 · Etapa 5, tarea 5.5: pantalla «Clientes» con el RFM y los segmentos
 

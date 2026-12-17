@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, Text
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .base import Base, created_at, text_enum, uuid_pk
@@ -38,13 +38,18 @@ class Company(Base):
 
 
 class User(Base):
-    """Usuario de la aplicación. Sin contraseña hasta que exista login (D14)."""
+    """Usuario de la aplicación. Entra con su email y su contraseña (D33)."""
     __tablename__ = "users"
 
     id: Mapped[uuid.UUID] = uuid_pk()
     email: Mapped[str] = mapped_column(Text, unique=True)
     display_name: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = created_at()
+    # Hash Argon2id (T33). Vacío: la cuenta no puede entrar hasta que se le dé una.
+    password_hash: Mapped[str | None] = mapped_column(Text)
+    # Intentos fallidos seguidos; al quinto, la cuenta espera 15 minutos (D33).
+    failed_logins: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (
         # Se guarda normalizado: «Ana@x.com» y «ana@x.com» no pueden ser dos usuarios.
@@ -67,4 +72,21 @@ class CompanyMembership(Base):
     __table_args__ = (
         # Para responder rápido a «¿a qué empresas tiene acceso este usuario?».
         Index(None, "user_id"),
+    )
+
+
+class UserSession(Base):
+    """Una sesión iniciada (T33). Del token solo se guarda su SHA-256."""
+    __tablename__ = "user_sessions"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    token_hash: Mapped[str] = mapped_column(Text, unique=True)
+    created_at: Mapped[datetime] = created_at()
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))   # Máximo: 7 días (D33).
+
+    __table_args__ = (
+        CheckConstraint("length(token_hash) = 64", name="token_hash_is_sha256"),
     )
