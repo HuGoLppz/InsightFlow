@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy import text
 
-from app.models import BatchStatus, ImportBatch
+from app.models import ImportBatch
 from app.services.imports.profiles import load_builtin_profile
 from app.services.imports.queue import (STALE_AFTER, Heartbeat, beat, claim_next_batch,
                                         enqueue_import)

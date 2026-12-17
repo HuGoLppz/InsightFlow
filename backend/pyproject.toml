@@ -9,3 +9,12 @@ markers = [
     "db: pruebas que necesitan PostgreSQL (docker compose up -d)",
     "s3: pruebas que necesitan el servidor compatible con S3 (docker compose up -d)",
 ]
+
+# Linter (entrada 46): solo las reglas que detectan errores, no el estilo.
+# F: Pyflakes (nombres sin definir, importaciones sin usar…); E9: errores de sintaxis.
+[tool.ruff]
+target-version = "py314"
+extend-exclude = ["migrations/versions"]
+
+[tool.ruff.lint]
+select = ["F", "E9"]

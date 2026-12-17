@@ -14,7 +14,7 @@ Después de cada petición rechazada se comprueba que B sigue exactamente igual.
 """
 
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 

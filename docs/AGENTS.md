@@ -87,6 +87,7 @@ Desde `backend/`, con el entorno activado (`.\.venv\Scripts\Activate.ps1`) y los
 | Usuario y empresa de desarrollo | `python scripts/seed_dev.py` (contraseña: `DEV_USER_PASSWORD` de `.env`) |
 | Crear cuentas, restablecer contraseñas, dar acceso | `python scripts/users.py crear …`, `clave …` o `acceso …` |
 | Medir importación e indicadores | `python scripts/benchmark.py` |
+| Linter (también lo ejecuta `pytest`, en `tests/test_lint.py`) | `ruff check .` (`--fix` corrige lo que puede) |
 
 **Marcas de pytest:** `db` (PostgreSQL), `s3` (servidor S3) y `dataset` (Excel completo; excluida por defecto). Los tests reconstruyen su propia base de datos (`insightflow_test`) y no tocan la de trabajo.
 

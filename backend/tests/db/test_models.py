@@ -13,7 +13,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.models import (Company, CompanyMembership, ImportBatch, ImportIssue, ImportProfile,
                         Role, SalesLine)
-from app.services.imports.canonical import LineStatus, LineType
+from app.services.imports.canonical import LineType
 from app.services.imports.issues import Level
 from app.services.imports.profiles import load_builtin_profile
 

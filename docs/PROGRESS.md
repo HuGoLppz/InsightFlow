@@ -34,7 +34,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 754, en unos 80 s |
+| Tests de la suite habitual (`pytest`) | 755, en unos 80 s, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
 | Tests del frontend (`npm test`, desde `frontend/`) | 107, en unos 7 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 10, en unos 30 s, con Chrome |
@@ -79,6 +79,28 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 46 · 17/12/2026 · Etapa 6: linter de Python (Ruff)
+
+**Commit:** este.
+
+**Objetivo.** Que un nombre sin definir no vuelva a llegar a `master`, como el de la entrada 45. El usuario dejó elegir la mejor opción para el resto de la Etapa 6; era la recomendada en `NEXT_STEPS.md`.
+
+**Qué se hizo**
+- **Configuración** (`backend/pyproject.toml`): Ruff solo con las reglas que detectan errores, no el estilo:
+  - `F` (Pyflakes): nombres sin definir, importaciones y variables sin usar…
+  - `E9`: errores de sintaxis.
+
+  Las migraciones ya aplicadas quedan fuera: no se modifican (`DATA_MODEL.md` §5).
+- **Parte de la suite habitual:** `tests/test_lint.py` ejecuta Ruff, así que `pytest` falla si encuentra algo y no hay que acordarse de lanzarlo.
+- **Encontró 4 importaciones sin usar,** quitadas: `shutil` en `app/api/imports.py` y tres en los tests. Ningún error más.
+- **Dependencia nueva:** `ruff` 0.17.8, en `requirements-dev.txt`. Es un único ejecutable, rápido (0,2 s en todo el backend) y sin configuración que mantener. La alternativa, `pyflakes`, detecta lo mismo pero es más lenta y no corrige nada.
+
+**Verificación**
+- **Mutación:** con el fallo de `deps.py` de vuelta, `tests/test_lint.py` falla con `F821 Undefined name get_settings`.
+- **Suite habitual:** 755 en verde.
+
+**Documentación:** `AGENTS.md` (comandos y dependencias).
 
 ### 45 · 17/12/2026 · Etapa 6, tarea 2: pruebas de punta a punta con Playwright
 

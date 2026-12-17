@@ -6,7 +6,6 @@ consulta su estado, revisa el resumen y las incidencias, y la confirma o la
 descarta.
 """
 
-import shutil
 import tempfile
 import uuid
 from pathlib import Path, PureWindowsPath
