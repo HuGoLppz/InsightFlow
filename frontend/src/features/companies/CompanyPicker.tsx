@@ -2,36 +2,52 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
+import { BrandMark } from '../../components/icons'
 import { ROLE_LABELS } from '../../labels'
+import './CompanyPicker.css'
 
 // La misma zona por defecto que la API (D24).
 const DEFAULT_TIMEZONE = 'Europe/Madrid'
 
 type Props = {
   companies: Company[]
-  onSelect: (company: Company) => void
+  onCreated: (company: Company) => void
 }
 
-export function CompanyPicker({ companies, onSelect }: Props) {
+export function CompanyPicker({ companies, onCreated }: Props) {
   return (
-    <main>
-      <h1>Elige una empresa</h1>
-      {companies.length === 0
-        ? <p>Todavía no tienes ninguna empresa. Crea la primera.</p>
-        : (
-          <ul>
-            {companies.map((company) => (
-              <li key={company.id}>
-                <button type="button" onClick={() => onSelect(company)}>{company.name}</button>
-                {' '}({ROLE_LABELS[company.role]})
-              </li>
-            ))}
-          </ul>
-        )}
-      <CreateCompanyForm onCreated={onSelect} />
+    <main className="picker">
+      <div className="picker-brand"><BrandMark /><span>InsightFlow</span></div>
+
+      <section className="card picker-card" aria-labelledby="picker-title">
+        <h1 id="picker-title">Elige una empresa</h1>
+        {companies.length === 0
+          ? <p className="muted">Todavía no tienes ninguna empresa. Crea la primera.</p>
+          : (
+            <ul className="company-list">
+              {companies.map((company) => (
+                <li key={company.id}>
+                  <Link to={`/empresas/${company.id}`} className="company-link">
+                    <span className="company-initial" aria-hidden="true">
+                      {company.name.trim().charAt(0).toUpperCase()}
+                    </span>
+                    <span className="company-text">
+                      <span className="company-name">{company.name}</span>
+                      <span className="muted small">{company.timezone}</span>
+                    </span>
+                    <span className="badge">{ROLE_LABELS[company.role]}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+      </section>
+
+      <CreateCompanyForm onCreated={onCreated} />
     </main>
   )
 }
@@ -58,22 +74,26 @@ function CreateCompanyForm({ onCreated }: { onCreated: (company: Company) => voi
   }
 
   return (
-    <section aria-labelledby="create-company">
-      <h2 id="create-company">Crear una empresa</h2>
-      <form onSubmit={submit}>
-        <p>
-          <label htmlFor="company-name">Nombre</label>{' '}
-          <input id="company-name" value={name} onChange={(e) => setName(e.target.value)}
-                 required maxLength={200} />
-        </p>
-        <p>
-          <label htmlFor="company-timezone">Zona horaria (nombre IANA)</label>{' '}
-          <input id="company-timezone" value={timezone} onChange={(e) => setTimezone(e.target.value)}
-                 required />
-          {' '}Los indicadores agrupan las ventas por día, semana y mes en esta zona.
-        </p>
+    <section className="card picker-card" aria-labelledby="create-company">
+      <h2 id="create-company" className="card-title">Crear una empresa</h2>
+      <form onSubmit={submit} className="stack">
+        <div className="field">
+          <label htmlFor="company-name">Nombre</label>
+          <input id="company-name" className="input" value={name}
+                 onChange={(e) => setName(e.target.value)} required maxLength={200} />
+        </div>
+        <div className="field">
+          <label htmlFor="company-timezone">Zona horaria (nombre IANA)</label>
+          <input id="company-timezone" className="input" value={timezone}
+                 onChange={(e) => setTimezone(e.target.value)} required />
+          <span className="field-hint">
+            Los indicadores agrupan las ventas por día, semana y mes en esta zona.
+          </span>
+        </div>
         <ErrorMessage error={create.error} />
-        <button type="submit" disabled={create.isPending}>Crear empresa</button>
+        <div>
+          <button type="submit" className="btn btn-primary" disabled={create.isPending}>Crear empresa</button>
+        </div>
       </form>
     </section>
   )

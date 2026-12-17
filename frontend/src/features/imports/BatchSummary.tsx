@@ -20,9 +20,9 @@ export function BatchSummary({ summary, timeZone }: Props) {
   const lineTypes = Object.entries(summary.line_type_counts)
 
   return (
-    <section aria-labelledby="batch-summary">
-      <h4 id="batch-summary">Resumen</h4>
-      <p>
+    <section aria-labelledby="batch-summary" className="card stack">
+      <h2 id="batch-summary">Resumen</h2>
+      <p className="muted">
         Periodo:{' '}
         {summary.first_transaction && summary.last_transaction
           ? `${formatDateTime(summary.first_transaction, timeZone)} – ${formatDateTime(summary.last_transaction, timeZone)}`
@@ -31,57 +31,66 @@ export function BatchSummary({ summary, timeZone }: Props) {
         {' '}Monedas: {summary.currencies.join(', ') || '—'}.
       </p>
 
-      <table>
-        <caption>Filas del archivo</caption>
-        <thead>
-          <tr>
-            <th scope="col">Leídas</th>
-            <th scope="col">Importadas</th>
-            <th scope="col">Con advertencias</th>
-            <th scope="col">Con errores (no importadas)</th>
-            <th scope="col">Descartadas: vacías</th>
-            <th scope="col">Descartadas: copias con el mismo identificador</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>{formatInteger(summary.rows_read)}</td>
-            <td>{formatInteger(summary.rows_imported)}</td>
-            <td>{formatInteger(summary.rows_with_warnings)}</td>
-            <td>{formatInteger(summary.rows_with_errors)}</td>
-            <td>{formatInteger(summary.rows_empty)}</td>
-            <td>{formatInteger(summary.rows_duplicate_line_id)}</td>
-          </tr>
-        </tbody>
-      </table>
-
-      <table>
-        <caption>Líneas por tipo</caption>
-        <thead>
-          <tr>
-            <th scope="col">Tipo</th>
-            <th scope="col">Líneas</th>
-            {currency && <th scope="col">Importe</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {lineTypes.map(([lineType, count]) => (
-            <tr key={lineType}>
-              <td>{lineTypeLabel(lineType)}</td>
-              <td>{formatInteger(count)}</td>
-              {currency && <td>{formatAmount(summary.amount_by_line_type[lineType] ?? '0', currency)}</td>}
+      <div className="table-wrap">
+        <table className="table">
+          <caption>Filas del archivo</caption>
+          <thead>
+            <tr>
+              <th scope="col" className="num">Leídas</th>
+              <th scope="col" className="num">Importadas</th>
+              <th scope="col" className="num">Con advertencias</th>
+              <th scope="col" className="num">Con errores (no importadas)</th>
+              <th scope="col" className="num">Descartadas: vacías</th>
+              <th scope="col" className="num">Descartadas: copias con el mismo identificador</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-      {summary.currencies.length > 1 && (
-        <p>
-          Los importes por tipo no se muestran: el archivo tiene varias monedas, y los importes de
-          monedas distintas no se suman.
-        </p>
-      )}
+          </thead>
+          <tbody>
+            <tr>
+              <td className="num">{formatInteger(summary.rows_read)}</td>
+              <td className="num">{formatInteger(summary.rows_imported)}</td>
+              <td className="num">{formatInteger(summary.rows_with_warnings)}</td>
+              <td className="num">{formatInteger(summary.rows_with_errors)}</td>
+              <td className="num">{formatInteger(summary.rows_empty)}</td>
+              <td className="num">{formatInteger(summary.rows_duplicate_line_id)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
-      <dl>
+      <div className="summary-columns">
+        <div className="stack">
+          <div className="table-wrap">
+            <table className="table">
+              <caption>Líneas por tipo</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Tipo</th>
+                  <th scope="col" className="num">Líneas</th>
+                  {currency && <th scope="col" className="num">Importe</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {lineTypes.map(([lineType, count]) => (
+                  <tr key={lineType}>
+                    <td>{lineTypeLabel(lineType)}</td>
+                    <td className="num">{formatInteger(count)}</td>
+                    {currency && (
+                      <td className="num">{formatAmount(summary.amount_by_line_type[lineType] ?? '0', currency)}</td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {summary.currencies.length > 1 && (
+            <p className="notice">
+              Los importes por tipo no se muestran: el archivo tiene varias monedas, y los importes de
+              monedas distintas no se suman.
+            </p>
+          )}
+        </div>
+
+      <dl className="facts">
         <dt>Líneas sin cliente</dt>
         <dd>{formatInteger(summary.lines_without_customer)}</dd>
         <dt>Posibles duplicados</dt>
@@ -93,6 +102,7 @@ export function BatchSummary({ summary, timeZone }: Props) {
         <dt>Líneas con el signo corregido por el perfil</dt>
         <dd>{formatInteger(summary.lines_with_forced_sign)}</dd>
       </dl>
+      </div>
     </section>
   )
 }

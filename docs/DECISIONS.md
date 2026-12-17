@@ -204,6 +204,36 @@ Además, cada indicador devuelve su definición (§7.1) y, si no está disponibl
 
 **Motivo:** que una empresa grande no deje a las demás esperando (`InsightFlow.md` §5). Valores propuestos por el asistente y aprobados por el usuario el 16/12/2026; están en la configuración y se pueden cambiar (`IMPORT_MAX_PROCESSING_PER_COMPANY` e `IMPORT_MAX_UNFINISHED_PER_COMPANY` en `.env`). Implementada en la tarea E6 (T18).
 
+## Etapa 4: dashboard con React
+
+### D26 · 2026-12-17 · Aprobada: variación frente al periodo anterior
+
+**Decisión:** la API devuelve, por moneda, la variación en % de los cuatro indicadores del panel (ventas netas, pedidos, unidades e importe medio) frente al periodo anterior de D24.
+- **Fórmula:** (actual − anterior) / anterior × 100.
+- **No disponible, con su motivo,** si:
+  - el valor anterior es 0 o negativo;
+  - el indicador no está disponible en alguno de los dos periodos;
+  - la moneda no tiene datos en el periodo anterior.
+- **Sin comparación** (D24, regla 6), no hay variaciones.
+- **Redondeo:** la API la da sin redondear; se redondea a un decimal solo al mostrarla (como D7).
+
+**Motivo:** propuesta por el asistente y aprobada por el usuario el 17/12/2026. Con un valor anterior negativo (más devoluciones que ventas), el porcentaje cambiaría de signo y engañaría. Calcularla en la API mantiene la regla de que las cifras oficiales salen del backend (`InsightFlow.md` §12).
+
+### D27 · 2026-12-17 · Aprobada: periodo del panel general
+
+**Decisión:**
+- **Al abrir el panel:** los 30 días que terminan en el último día con ventas confirmadas de la empresa, frente a los 30 anteriores.
+  - Ese día y el primero salen de un endpoint nuevo, en la zona horaria de la empresa.
+  - Cuentan las líneas de ventas netas (D1) de cargas confirmadas.
+- **Atajos,** contados también hasta el último día con ventas:
+  - últimos 30 días;
+  - últimos 3 meses y últimos 12 meses: desde el día siguiente al mismo día de 3 o 12 meses antes;
+  - todo: del primer al último día con ventas.
+- **Periodo a medida:** dos campos de fecha.
+- **Sin ventas confirmadas,** el panel no pide indicadores: invita a importar.
+
+**Motivo:** propuesta por el asistente y aprobada por el usuario el 17/12/2026. Los datos pueden ser antiguos (Online Retail termina en diciembre de 2011): un periodo contado desde hoy saldría vacío. Treinta días siempre es un periodo completo; el mes natural de la última venta podría tener solo unos días.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`
@@ -448,7 +478,7 @@ Los perfiles se reciben como el propio `ImportProfile` del importador: la API lo
 - **Cliente propio sobre `fetch`,** una función por endpoint, sin biblioteca. Recibe `fetch` como parámetro para que los tests lo sustituyan.
 - **Vitest y Testing Library** para los tests; buscan los elementos por su papel y su texto, como los ve el usuario.
 - **Formatos de España** con `Intl`: `1.234,56`, `dd/mm/aaaa`, siempre con el código de la moneda y la hora en la zona de la empresa. Los importes se formatean desde el texto exacto que da la API, sin pasar por coma flotante (D7).
-- **Sin diseño todavía:** HTML semántico sin estilos. Las decisiones 3 (estilos) y 4 (aspecto) siguen abiertas, por petición del usuario.
+- **Sin diseño todavía:** HTML semántico sin estilos. Las decisiones 3 (estilos) y 4 (aspecto) quedaron abiertas, por petición del usuario; se cerraron después en T27.
 
 **Motivo:** TypeScript detecta al compilar los usos de la API que no coinciden con su contrato (T25). TanStack Query evita escribir a mano la caché, los reintentos y la consulta periódica. El cliente propio son unas 100 líneas fáciles de leer; `openapi-fetch` complicaba los tests con subidas de archivos.
 
@@ -470,3 +500,33 @@ Los perfiles se reciben como el propio `ImportProfile` del importador: la API lo
 **Decisión:** en desarrollo, el navegador solo habla con Vite. Las rutas `/api/...` se reenvían a la API en el puerto 8000 sin el prefijo. La dirección base se puede cambiar con `VITE_API_URL`.
 
 **Motivo:** la API no necesita CORS mientras frontend y API se sirvan desde el mismo origen. Abrir CORS es una decisión de despliegue, y se tomará al desplegar.
+
+### T27 · 2026-12-17 · Elegida por el usuario: sistema visual del frontend
+
+**Decisión** (decisiones 3 y 4 de `NEXT_STEPS.md` §4; el usuario eligió cada punto el 17/12/2026):
+- **Aspecto sobrio y claro:** fondo gris muy claro, superficies blancas, un solo color de acento azul (`#1d4ed8`). Sin violeta.
+- **CSS propio sin dependencias:**
+  - `src/app.css` guarda los tokens (colores, tipografía, espacios, radios) y las piezas compartidas: botones, campos, tarjetas, tablas, avisos y etiquetas;
+  - cada pantalla tiene su hoja junto a su componente (`Layout.css`, `Panel.css`, `Import.css`, `CompanyPicker.css`).
+- **Tipografía Inter,** servida desde el propio proyecto (`@fontsource-variable/inter`), sin Google Fonts. Cifras grandes con dígitos proporcionales; columnas de tablas con dígitos de ancho fijo.
+- **Barra lateral** con la empresa (nombre, rol, zona horaria y «Cambiar de empresa») y las secciones. Por debajo de 900 px pasa a una barra arriba.
+- **Accesibilidad:**
+  - textos con contraste de al menos 4,5:1;
+  - foco del teclado siempre visible;
+  - los estados y las variaciones llevan texto o flecha además del color;
+  - objetivos de 44 px en pantallas táctiles;
+  - sin movimiento si el usuario lo pide (`prefers-reduced-motion`).
+- **Tarjetas de indicadores:** nombre, cifra, variación con flecha y la cifra anterior, y «¿Cómo se calcula?» con la definición de la API. La rejilla pasa de 4 a 2 y a 1 columna según el ancho de su bloque (consultas de contenedor).
+
+**Motivo:** es una herramienta de trabajo con cifras: el color se reserva para lo que cambia (la sección activa, si un indicador sube o baja). El CSS propio es lo que pide `InsightFlow.md` §8 y se explica sin conocer ninguna biblioteca.
+
+### T28 · 2026-12-17 · Elegida por el usuario: direcciones con React Router
+
+**Decisión:** cada pantalla tiene su dirección:
+- `/`: elegir o crear una empresa. Si hay una empresa recordada, lleva a ella.
+- `/empresas/:id`: panel general.
+- `/empresas/:id/importar`: asistente de importación.
+
+La dirección de una empresa que no es del usuario muestra un aviso y un enlace a la lista; si era la recordada, se olvida. La empresa recordada sigue siendo solo una comodidad: la API comprueba el acceso en cada petición.
+
+**Motivo:** las direcciones se pueden guardar o compartir y el botón «atrás» del navegador funciona. React Router es la opción habitual y se usa en su modo declarativo (`BrowserRouter`, `Routes`), sin cargadores de datos: los datos siguen en TanStack Query.

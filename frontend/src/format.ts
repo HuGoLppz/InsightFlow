@@ -27,6 +27,29 @@ export function formatAmount(value: string, currency?: string): string {
   return format.format(value as Intl.StringNumericLiteral)
 }
 
+// Una cantidad: sin decimales si no los tiene (5.318.951), con hasta dos si los tiene (12,5).
+const quantityFormat = new Intl.NumberFormat(LOCALE, { useGrouping: 'always', maximumFractionDigits: 2 })
+
+export function formatQuantity(value: string | number): string {
+  return quantityFormat.format(value as Intl.StringNumericLiteral)
+}
+
+// D26: la variación llega sin redondear y se redondea aquí, a un decimal y con signo.
+// Una que se redondea a cero se muestra sin signo.
+const changeFormat = new Intl.NumberFormat(LOCALE, {
+  useGrouping: 'always', minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'exceptZero',
+})
+
+export function formatPercentChange(value: string | number): string {
+  return `${changeFormat.format(value as Intl.StringNumericLiteral)}\u00a0%`
+}
+
+/** Una fecha sin hora (2011-12-09), tal cual, sin pasar por ninguna zona horaria. */
+export function formatDate(isoDate: string): string {
+  const [year, month, day] = isoDate.split('-')
+  return `${day}/${month}/${year}`
+}
+
 /** Fecha y hora en la zona horaria de la empresa: 01/12/2010, 09:26. */
 export function formatDateTime(iso: string, timeZone: string): string {
   return new Intl.DateTimeFormat(LOCALE, {

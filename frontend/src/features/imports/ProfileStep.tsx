@@ -21,7 +21,7 @@ export function ProfileStep({ company, onChosen }: Props) {
   })
   const templates = useQuery({ queryKey: ['profile-templates'], queryFn: api.listProfileTemplates })
 
-  if (profiles.isPending || templates.isPending) return <p>Cargando perfiles…</p>
+  if (profiles.isPending || templates.isPending) return <p className="muted">Cargando perfiles…</p>
   if (profiles.isError) return <ErrorMessage error={profiles.error} />
   if (templates.isError) return <ErrorMessage error={templates.error} />
 
@@ -31,14 +31,18 @@ export function ProfileStep({ company, onChosen }: Props) {
   const available = templates.data.filter((t) => !usedNames.has(t.definition.name))
 
   return (
-    <>
-      <h3>Paso 1: perfil de importación</h3>
-      <p>El perfil dice cómo leer el archivo: columnas, formatos, moneda y qué es una devolución.</p>
+    <div className="card stack">
+      <div>
+        <h2>Perfil de importación</h2>
+        <p className="muted">
+          El perfil dice cómo leer el archivo: columnas, formatos, moneda y qué es una devolución.
+        </p>
+      </div>
       {profiles.data.length === 0
-        ? <p>La empresa aún no tiene perfiles. Crea uno desde una plantilla.</p>
+        ? <p className="notice">La empresa aún no tiene perfiles. Crea uno desde una plantilla.</p>
         : <ChooseProfileForm profiles={profiles.data} onChosen={onChosen} />}
       <CreateFromTemplate company={company} templates={available} onCreated={onChosen} />
-    </>
+    </div>
   )
 }
 
@@ -54,20 +58,20 @@ function ChooseProfileForm({ profiles, onChosen }: {
   }
 
   return (
-    <form onSubmit={submit}>
-      <fieldset>
-        <legend>Perfiles de la empresa</legend>
+    <form onSubmit={submit} className="stack">
+      <fieldset className="choice-list">
+        <legend className="field-label">Perfiles de la empresa</legend>
         {profiles.map((profile) => (
-          <p key={profile.id}>
-            <label>
-              <input type="radio" name="profile" value={profile.id}
-                     checked={chosenId === profile.id} onChange={() => setChosenId(profile.id)} />
-              {' '}{profile.name}
-            </label>
-          </p>
+          <label key={profile.id} className="choice">
+            <input type="radio" name="profile" value={profile.id}
+                   checked={chosenId === profile.id} onChange={() => setChosenId(profile.id)} />
+            <span>{profile.name}</span>
+          </label>
         ))}
       </fieldset>
-      <button type="submit" disabled={!chosen}>Usar este perfil</button>
+      <div>
+        <button type="submit" className="btn btn-primary" disabled={!chosen}>Usar este perfil</button>
+      </div>
     </form>
   )
 }
@@ -89,18 +93,23 @@ function CreateFromTemplate({ company, templates, onCreated }: {
   })
 
   return (
-    <section aria-labelledby="profile-templates">
-      <h4 id="profile-templates">Crear un perfil desde una plantilla</h4>
+    <section aria-labelledby="profile-templates" className="stack templates">
+      <h3 id="profile-templates">Crear un perfil desde una plantilla</h3>
       {templates.length === 0
-        ? <p>La empresa ya tiene un perfil de cada plantilla incluida.</p>
+        ? <p className="muted">La empresa ya tiene un perfil de cada plantilla incluida.</p>
         : (
-          <ul>
+          <ul className="template-list">
             {templates.map((template) => (
-              <li key={template.key}>
-                <button type="button" disabled={create.isPending} onClick={() => create.mutate(template)}>
+              <li key={template.key} className="template-item">
+                <span className="template-text">
+                  <span className="template-name">{template.definition.name}</span>
+                  {template.definition.source_system
+                    && <span className="muted small">{template.definition.source_system}</span>}
+                </span>
+                <button type="button" className="btn btn-secondary btn-sm" disabled={create.isPending}
+                        onClick={() => create.mutate(template)}>
                   Crear el perfil «{template.definition.name}»
                 </button>
-                {template.definition.source_system && <> ({template.definition.source_system})</>}
               </li>
             ))}
           </ul>

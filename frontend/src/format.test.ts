@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { formatAmount, formatBytes, formatDateTime, formatInteger } from './format'
+import {
+  formatAmount, formatBytes, formatDate, formatDateTime, formatInteger, formatPercentChange, formatQuantity,
+} from './format'
 
 // Intl separa el número y la moneda con un espacio duro; aquí se compara con uno normal.
 const plain = (text: string) => text.replace(/\u00a0/g, ' ')
@@ -34,6 +36,35 @@ describe('formatDateTime', () => {
     // 08:26 UTC son las 09:26 en Madrid en invierno.
     expect(formatDateTime('2010-12-01T08:26:00+00:00', 'Europe/Madrid')).toBe('01/12/2010, 09:26')
     expect(formatDateTime('2010-12-01T08:26:00+00:00', 'Europe/London')).toBe('01/12/2010, 08:26')
+  })
+})
+
+describe('formatPercentChange', () => {
+  it('redondea a un decimal y siempre lleva signo (D26)', () => {
+    expect(plain(formatPercentChange('12.34'))).toBe('+12,3 %')
+    expect(plain(formatPercentChange('-4'))).toBe('-4,0 %')
+    expect(plain(formatPercentChange('33.33333333333333333333333333'))).toBe('+33,3 %')
+    expect(plain(formatPercentChange('1250'))).toBe('+1.250,0 %')
+  })
+
+  it('una variación que se redondea a cero no lleva signo', () => {
+    expect(plain(formatPercentChange('0'))).toBe('0,0 %')
+    expect(plain(formatPercentChange('-0.04'))).toBe('0,0 %')
+  })
+})
+
+describe('formatQuantity', () => {
+  it('muestra decimales solo si los hay', () => {
+    expect(formatQuantity('5318951')).toBe('5.318.951')
+    expect(formatQuantity('5318951.0000')).toBe('5.318.951')
+    expect(formatQuantity('12.5')).toBe('12,5')
+    expect(formatQuantity(19776)).toBe('19.776')
+  })
+})
+
+describe('formatDate', () => {
+  it('una fecha sin hora, tal cual: dd/mm/aaaa', () => {
+    expect(formatDate('2011-12-09')).toBe('09/12/2011')
   })
 })
 

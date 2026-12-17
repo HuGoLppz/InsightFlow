@@ -22,6 +22,10 @@ export type BatchPage = Schemas['BatchPage']
 export type Issue = Schemas['IssueOut']
 export type IssueLevel = Schemas['Level']
 export type IssuePage = Schemas['IssuePage']
+export type Coverage = Schemas['CoverageOut']
+export type IndicatorSummary = Schemas['SummaryOut']
+export type CurrencyIndicators = Schemas['CurrencyIndicatorsOut']
+export type Indicator = Schemas['IndicatorOut']
 
 /**
  * El resumen de una carga (`Batch.summary`).

@@ -287,6 +287,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/indicators/coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Coverage
+         * @description Primer y último día con ventas confirmadas: el periodo con el que abre el panel (D27).
+         *
+         *     Vacíos si la empresa aún no tiene ventas confirmadas.
+         */
+        get: operations["get_coverage_companies__company_id__indicators_coverage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/indicators/evolution": {
         parameters: {
             query?: never;
@@ -481,6 +503,18 @@ export interface components {
             name?: string | null;
             /** Timezone */
             timezone?: string | null;
+        };
+        /**
+         * CoverageOut
+         * @description Primer y último día con ventas netas confirmadas, en la zona de la empresa (D27).
+         */
+        CoverageOut: {
+            /** Timezone */
+            timezone: string;
+            /** First Day */
+            first_day: string | null;
+            /** Last Day */
+            last_day: string | null;
         };
         /** CurrencyIndicatorsOut */
         CurrencyIndicatorsOut: {
@@ -849,6 +883,8 @@ export interface components {
             previous: components["schemas"]["PeriodIndicatorsOut"] | null;
             /** Comparison Unavailable Reason */
             comparison_unavailable_reason: string | null;
+            /** Changes */
+            changes: components["schemas"]["CurrencyIndicatorsOut"][] | null;
             /** Definitions */
             definitions: {
                 [key: string]: string;
@@ -1423,6 +1459,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SummaryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_coverage_companies__company_id__indicators_coverage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoverageOut"];
                 };
             };
             /** @description Validation Error */

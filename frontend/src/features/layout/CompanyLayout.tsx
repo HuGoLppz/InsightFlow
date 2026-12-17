@@ -1,0 +1,73 @@
+/**
+ * La estructura de las pantallas de una empresa: barra lateral con la empresa y
+ * las secciones, y la sección activa a la derecha.
+ */
+
+import { useEffect } from 'react'
+import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router'
+import type { Company } from '../../api/types'
+import { BrandMark, ImportIcon, PanelIcon } from '../../components/icons'
+import { ROLE_LABELS } from '../../labels'
+import { SELECTED_COMPANY_KEY } from '../../selectedCompany'
+
+export function CompanyLayout({ companies }: { companies: Company[] }) {
+  const { companyId } = useParams()
+  const navigate = useNavigate()
+  const company = companies.find((c) => c.id === companyId)
+
+  // Se recuerda la empresa abierta; una que no es suya se olvida.
+  useEffect(() => {
+    if (company) localStorage.setItem(SELECTED_COMPANY_KEY, company.id)
+    else if (localStorage.getItem(SELECTED_COMPANY_KEY) === companyId) {
+      localStorage.removeItem(SELECTED_COMPANY_KEY)
+    }
+  }, [company, companyId])
+
+  if (!company) {
+    return (
+      <div className="screen-message">
+        <p>Esta empresa no existe o no tienes acceso a ella.</p>
+        <Link to="/">Elegir otra empresa</Link>
+      </div>
+    )
+  }
+
+  function changeCompany() {
+    localStorage.removeItem(SELECTED_COMPANY_KEY)
+    navigate('/')
+  }
+
+  const base = `/empresas/${company.id}`
+  return (
+    <div className="app">
+      <aside className="sidebar">
+        <Link to={base} className="brand" aria-label="InsightFlow, panel general">
+          <BrandMark />
+          <span>InsightFlow</span>
+        </Link>
+
+        <div className="sidebar-company">
+          <span className="sidebar-label">Empresa</span>
+          <strong className="sidebar-company-name">{company.name}</strong>
+          <span className="muted small">
+            {ROLE_LABELS[company.role]} · {company.timezone}
+          </span>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={changeCompany}>
+            Cambiar de empresa
+          </button>
+        </div>
+
+        <nav aria-label="Secciones" className="sidebar-nav">
+          <NavLink to={base} end className="nav-link"><PanelIcon />Panel general</NavLink>
+          <NavLink to={`${base}/importar`} className="nav-link"><ImportIcon />Importar</NavLink>
+        </nav>
+      </aside>
+
+      <main className="main">
+        <div className="main-inner">
+          <Outlet context={company} />
+        </div>
+      </main>
+    </div>
+  )
+}

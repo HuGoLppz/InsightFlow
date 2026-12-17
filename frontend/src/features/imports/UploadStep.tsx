@@ -36,28 +36,40 @@ export function UploadStep({ company, profile, onUploaded, onChangeProfile }: Pr
   }
 
   return (
-    <>
-      <h3>Paso 2: archivo</h3>
-      <p>
-        Perfil: {profile.name}{' '}
-        <button type="button" onClick={onChangeProfile}>Cambiar de perfil</button>
-      </p>
-      <form onSubmit={submit}>
-        <p>
-          <label htmlFor="import-file">Archivo CSV o Excel</label>{' '}
+    <div className="card stack">
+      <div className="row step-head">
+        <h2>Archivo de ventas</h2>
+        <span className="profile-chip">
+          <span>Perfil: {profile.name}</span>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onChangeProfile}>
+            Cambiar de perfil
+          </button>
+        </span>
+      </div>
+      <form onSubmit={submit} className="stack">
+        <div className="field">
+          <label htmlFor="import-file">Archivo CSV o Excel</label>
           {/* Sin `required`: el botón ya está desactivado hasta elegir un archivo. */}
-          <input id="import-file" type="file" accept=".csv,.xlsx"
+          <input id="import-file" type="file" accept=".csv,.xlsx" className="input file-input"
                  onChange={(e) => { setFile(e.target.files?.[0] ?? null); upload.reset() }} />
-        </p>
-        <button type="submit" disabled={!file || upload.isPending}>Subir archivo</button>
-        {upload.isPending && <p>Subiendo el archivo…</p>}
+          <span className="field-hint">El archivo se guarda tal cual y se procesa en segundo plano.</span>
+        </div>
+        <div className="row">
+          <button type="submit" className="btn btn-primary" disabled={!file || upload.isPending}>
+            Subir archivo
+          </button>
+          {upload.isPending && <span className="muted">Subiendo el archivo…</span>}
+        </div>
       </form>
       <ErrorMessage error={upload.error} />
       {alreadyImported && (
-        <button type="button" disabled={upload.isPending} onClick={() => upload.mutate(true)}>
-          Importarlo de todas formas
-        </button>
+        <div>
+          <button type="button" className="btn btn-secondary" disabled={upload.isPending}
+                  onClick={() => upload.mutate(true)}>
+            Importarlo de todas formas
+          </button>
+        </div>
       )}
-    </>
+    </div>
   )
 }

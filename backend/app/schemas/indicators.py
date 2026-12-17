@@ -41,7 +41,18 @@ class SummaryOut(BaseModel):
     current: PeriodIndicatorsOut
     previous: PeriodIndicatorsOut | None
     comparison_unavailable_reason: str | None
+    # Variación en % de cada indicador, por moneda (D26). Vacía sin comparación.
+    changes: list[CurrencyIndicatorsOut] | None
     definitions: dict[str, str]
+
+
+class CoverageOut(BaseModel):
+    """Primer y último día con ventas netas confirmadas, en la zona de la empresa (D27)."""
+    model_config = ConfigDict(from_attributes=True)
+
+    timezone: str
+    first_day: date | None
+    last_day: date | None
 
 
 class EvolutionPoint(BaseModel):

@@ -1,6 +1,9 @@
+import '@fontsource-variable/inter'
+import './app.css'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { BrowserRouter } from 'react-router'
 import { ApiProvider } from './api/ApiContext'
 import { createApi } from './api/client'
 import App from './App'
@@ -13,7 +16,9 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <ApiProvider api={api}>
-        <App />
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
       </ApiProvider>
     </QueryClientProvider>
   </StrictMode>,

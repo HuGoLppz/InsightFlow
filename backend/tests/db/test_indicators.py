@@ -12,7 +12,7 @@ import pytest
 
 from app.models import BatchStatus, Role
 from app.services.imports.canonical import LineType
-from app.services.indicators import Granularity, evolution, summary
+from app.services.indicators import Granularity, coverage, evolution, summary
 
 pytestmark = pytest.mark.db
 
@@ -257,3 +257,140 @@ def test_every_role_can_see_the_indicators(db, company, batch, line, access_to):
 def test_the_period_cannot_end_before_it_starts(db, owner):
     with pytest.raises(ValueError, match="anterior"):
         summary(db, access=owner, date_from=date(2026, 3, 31), date_to=date(2026, 3, 1))
+
+
+# --- Variación frente al periodo anterior (D26) --------------------------------
+
+def changes_of(result, currency="EUR"):
+    (block,) = [c for c in result.changes if c.currency == currency]
+    return block
+
+
+def test_the_change_is_the_difference_over_the_previous_value(db, owner, company, batch, line):
+    b = batch(company)
+    line(b, at(2026, 1, 15), "1.00", doc="F-0")              # Inicio de los datos: fuera de los dos.
+    line(b, at(2026, 2, 10), "40.00", doc="F-1", qty="2")    # Periodo anterior.
+    line(b, at(2026, 3, 2), "100.00", doc="F-2", qty="3")    # Marzo.
+    line(b, at(2026, 3, 3), "50.00", doc="F-3", qty="1")
+
+    change = changes_of(march(db, owner))
+
+    # Marzo: 150 de ventas, 2 pedidos, 4 unidades, 75 de media. Antes: 40, 1, 2, 40.
+    assert change.net_sales.value == Decimal("275")          # (150 - 40) / 40
+    assert change.orders.value == Decimal("100")
+    assert change.units.value == Decimal("100")
+    assert change.average_order_value.value == Decimal("87.5")
+    assert change.net_sales.available and change.net_sales.reason is None
+
+
+def test_the_change_is_not_rounded(db, owner, company, batch, line):
+    b = batch(company)
+    line(b, at(2026, 1, 15), "1.00", doc="F-0")
+    line(b, at(2026, 2, 10), "30.00", doc="F-1")
+    line(b, at(2026, 3, 2), "40.00", doc="F-2")
+
+    change = changes_of(march(db, owner))
+
+    assert change.net_sales.value == Decimal(10) / Decimal(30) * 100   # 33,333…; se redondea al mostrar.
+
+
+def test_no_change_when_the_previous_value_is_zero(db, owner, company, batch, line):
+    b = batch(company)
+    line(b, at(2026, 1, 15), "1.00", doc="F-0")
+    line(b, at(2026, 2, 10), "10.00", doc="F-1", qty="1")    # Venta y devolución: 0 netos.
+    line(b, at(2026, 2, 11), "-10.00", doc="F-1", qty="-1", line_type=LineType.RETURN)
+    line(b, at(2026, 3, 2), "100.00", doc="F-2", qty="1")
+
+    change = changes_of(march(db, owner))
+
+    for indicator in (change.net_sales, change.units, change.average_order_value):
+        assert not indicator.available and indicator.value is None
+        assert "0" in indicator.reason
+    assert change.orders.value == Decimal("0")              # 1 pedido antes y 1 ahora.
+
+
+def test_no_change_when_the_previous_value_is_negative(db, owner, company, batch, line):
+    b = batch(company)
+    line(b, at(2026, 1, 15), "1.00", doc="F-0")
+    line(b, at(2026, 2, 10), "10.00", doc="F-1")
+    line(b, at(2026, 2, 11), "-30.00", doc="F-9", qty="-3", line_type=LineType.RETURN)
+    line(b, at(2026, 3, 2), "100.00", doc="F-2")
+
+    change = changes_of(march(db, owner))
+
+    assert not change.net_sales.available
+    assert "negativo" in change.net_sales.reason
+
+
+def test_no_change_when_the_indicator_is_unavailable_in_a_period(db, owner, company, batch, line):
+    b = batch(company)
+    line(b, at(2026, 1, 15), "1.00", doc="F-0")
+    line(b, at(2026, 2, 10), "40.00", doc=None)              # Sin documento: no hay pedidos fiables.
+    line(b, at(2026, 3, 2), "100.00", doc="F-2")
+
+    change = changes_of(march(db, owner))
+
+    assert not change.orders.available and not change.average_order_value.available
+    assert "disponible" in change.orders.reason
+    assert change.net_sales.value == Decimal("150")
+
+
+def test_no_change_for_a_currency_without_data_in_the_previous_period(db, owner, company, batch, line):
+    b = batch(company)
+    line(b, at(2026, 1, 15), "1.00", doc="F-0")
+    line(b, at(2026, 2, 10), "40.00", doc="F-1")
+    line(b, at(2026, 3, 2), "100.00", doc="F-2")
+    line(b, at(2026, 3, 3), "70.00", doc="F-3", currency="GBP")
+
+    result = march(db, owner)
+
+    gbp = changes_of(result, "GBP")
+    assert not gbp.net_sales.available and "GBP" in gbp.net_sales.reason
+    assert changes_of(result, "EUR").net_sales.value == Decimal("150")
+    assert [c.currency for c in result.changes] == [c.currency for c in result.current.by_currency]
+
+
+def test_no_changes_without_comparison(db, owner, company, batch, line):
+    b = batch(company)
+    line(b, at(2026, 3, 2), "100.00")                        # Los datos empiezan en marzo.
+
+    result = march(db, owner)
+
+    assert result.previous is None and result.changes is None
+
+
+# --- Días con ventas (D27) -----------------------------------------------------
+
+def test_without_confirmed_sales_there_are_no_days(db, owner, company, batch, line):
+    line(batch(company, BatchStatus.PENDING_REVIEW), at(2026, 3, 2), "100.00")
+
+    result = coverage(db, access=owner)
+
+    assert (result.first_day, result.last_day) == (None, None)
+    assert result.timezone == "Europe/Madrid"
+
+
+def test_the_days_with_sales_are_local_days_of_the_company(db, owner, company, batch, line):
+    b = batch(company)
+    line(b, at(2026, 1, 15, 0, 30), "10.00")      # 14/01 a las 23:30 en UTC.
+    line(b, at(2026, 3, 31, 23, 50), "20.00")     # 31/03 a las 21:50 en UTC.
+    line(b, at(2026, 2, 1), "5.00")
+
+    result = coverage(db, access=owner)
+
+    assert (result.first_day, result.last_day) == (date(2026, 1, 15), date(2026, 3, 31))
+
+
+def test_the_days_count_only_net_sales_of_confirmed_batches_of_the_company(
+        db, owner, company, batch, line, make_company):
+    b = batch(company)
+    line(b, at(2026, 2, 1), "10.00")
+    line(b, at(2026, 2, 20), "-4.00", line_type=LineType.RETURN)          # Cuenta (D1).
+    line(b, at(2026, 1, 5), "7.00", line_type=LineType.SHIPPING)          # No es venta neta.
+    line(b, at(2026, 4, 9), "7.00", line_type=LineType.SHIPPING)
+    line(batch(company, BatchStatus.PENDING_REVIEW), at(2026, 5, 1), "99.00")
+    line(batch(make_company("Otra")), at(2026, 6, 1), "99.00")
+
+    result = coverage(db, access=owner)
+
+    assert (result.first_day, result.last_day) == (date(2026, 2, 1), date(2026, 2, 20))

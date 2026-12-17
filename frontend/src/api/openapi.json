@@ -928,6 +928,50 @@
         }
       }
     },
+    "/companies/{company_id}/indicators/coverage": {
+      "get": {
+        "tags": [
+          "indicadores"
+        ],
+        "summary": "Get Coverage",
+        "description": "Primer y último día con ventas confirmadas: el periodo con el que abre el panel (D27).\n\nVacíos si la empresa aún no tiene ventas confirmadas.",
+        "operationId": "get_coverage_companies__company_id__indicators_coverage_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoverageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/companies/{company_id}/indicators/evolution": {
       "get": {
         "tags": [
@@ -1554,6 +1598,46 @@
         },
         "type": "object",
         "title": "CompanyUpdate"
+      },
+      "CoverageOut": {
+        "properties": {
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "first_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Day"
+          },
+          "last_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "timezone",
+          "first_day",
+          "last_day"
+        ],
+        "title": "CoverageOut",
+        "description": "Primer y último día con ventas netas confirmadas, en la zona de la empresa (D27)."
       },
       "CurrencyIndicatorsOut": {
         "properties": {
@@ -2481,6 +2565,20 @@
             ],
             "title": "Comparison Unavailable Reason"
           },
+          "changes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CurrencyIndicatorsOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changes"
+          },
           "definitions": {
             "additionalProperties": {
               "type": "string"
@@ -2495,6 +2593,7 @@
           "current",
           "previous",
           "comparison_unavailable_reason",
+          "changes",
           "definitions"
         ],
         "title": "SummaryOut"

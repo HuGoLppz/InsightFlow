@@ -19,6 +19,17 @@ const IN_PROGRESS: BatchStatus[] = ['queued', 'processing']
 const DISCARDABLE: BatchStatus[] = ['queued', 'pending_review', 'failed']
 const FINISHED: BatchStatus[] = ['confirmed', 'discarded', 'reverted']
 
+// El color acompaña al nombre del estado, nunca lo sustituye.
+const STATUS_BADGE: Record<BatchStatus, string> = {
+  queued: 'badge-info',
+  processing: 'badge-info',
+  pending_review: 'badge-warn',
+  confirmed: 'badge-good',
+  discarded: '',
+  failed: 'badge-bad',
+  reverted: '',
+}
+
 type Props = {
   company: Company
   batchId: string
@@ -46,7 +57,7 @@ export function BatchReview({ company, batchId, pollMs, onImportAnother }: Props
   const discard = useMutation({ mutationFn: () => api.discardBatch(company.id, batchId), onSuccess: onDecided })
   const deciding = confirm.isPending || discard.isPending
 
-  if (batch.isPending) return <p>Cargando la carga…</p>
+  if (batch.isPending) return <p className="muted">Cargando la carga…</p>
   if (batch.isError) return <ErrorMessage error={batch.error} />
 
   const { status } = batch.data
@@ -54,49 +65,63 @@ export function BatchReview({ company, batchId, pollMs, onImportAnother }: Props
   const summary = batch.data.summary as ImportSummary | null
 
   return (
-    <>
-      <h3>Paso 3: revisión de la carga</h3>
-      <p>
-        Archivo: {batch.data.source_filename} ({formatBytes(batch.data.source_size_bytes)}).
-        {' '}Estado: <strong>{BATCH_STATUS_LABELS[status]}</strong>.
-      </p>
+    <div className="stack">
+      <div className="card stack">
+        <div className="row step-head">
+          <div>
+            <h2>Revisión de la carga</h2>
+            <p className="muted small">
+              {batch.data.source_filename} · {formatBytes(batch.data.source_size_bytes)}
+            </p>
+          </div>
+          <span className={`badge ${STATUS_BADGE[status]}`}>
+            {IN_PROGRESS.includes(status) && <span className="spinner" aria-hidden="true" />}
+            {BATCH_STATUS_LABELS[status]}
+          </span>
+        </div>
 
-      {status === 'queued' && (
-        <p>
-          Esperando a que el trabajador la procese. Si no avanza, comprueba que está en marcha
-          (desde backend/: «python -m app.worker»).
-        </p>
-      )}
-      {status === 'processing' && <p>El trabajador está leyendo el archivo…</p>}
-      {status === 'pending_review' && (
-        <p>Revisa el resumen y las incidencias. Mientras no la confirmes, no cuenta en los análisis.</p>
-      )}
-      {status === 'failed' && <p>La carga falló: {batch.data.failure_reason}</p>}
-      {status === 'confirmed' && <p>Carga confirmada: sus líneas ya cuentan en los análisis.</p>}
-      {status === 'discarded' && (
-        <p>Carga descartada: no cuenta en los análisis, y sus líneas y su archivo se borrarán.</p>
-      )}
-      {status === 'reverted' && <p>Carga revertida: sus líneas ya no cuentan en los análisis.</p>}
-
-      {(status === 'pending_review' || DISCARDABLE.includes(status)) && (
-        <p>
-          {status === 'pending_review' && (
-            <button type="button" disabled={deciding} onClick={() => confirm.mutate()}>
-              Confirmar la carga
-            </button>
-          )}{' '}
-          {DISCARDABLE.includes(status) && (
-            <button type="button" disabled={deciding} onClick={() => discard.mutate()}>
-              Descartar la carga
-            </button>
+        <div className={status === 'failed' ? 'alert' : 'notice'}>
+          {status === 'queued' && (
+            <p>
+              Esperando a que el trabajador la procese. Si no avanza, comprueba que está en marcha
+              (desde backend/: «python -m app.worker»).
+            </p>
           )}
-        </p>
-      )}
-      <ErrorMessage error={confirm.error ?? discard.error} />
+          {status === 'processing' && <p>El trabajador está leyendo el archivo…</p>}
+          {status === 'pending_review' && (
+            <p>Revisa el resumen y las incidencias. Mientras no la confirmes, no cuenta en los análisis.</p>
+          )}
+          {status === 'failed' && <p>La carga falló: {batch.data.failure_reason}</p>}
+          {status === 'confirmed' && <p>Carga confirmada: sus líneas ya cuentan en los análisis.</p>}
+          {status === 'discarded' && (
+            <p>Carga descartada: no cuenta en los análisis, y sus líneas y su archivo se borrarán.</p>
+          )}
+          {status === 'reverted' && <p>Carga revertida: sus líneas ya no cuentan en los análisis.</p>}
+        </div>
 
-      {FINISHED.includes(status) && (
-        <button type="button" onClick={onImportAnother}>Importar otro archivo</button>
-      )}
+        {(DISCARDABLE.includes(status) || FINISHED.includes(status)) && (
+          <div className="row">
+            {status === 'pending_review' && (
+              <button type="button" className="btn btn-primary" disabled={deciding}
+                      onClick={() => confirm.mutate()}>
+                Confirmar la carga
+              </button>
+            )}
+            {DISCARDABLE.includes(status) && (
+              <button type="button" className="btn btn-danger" disabled={deciding}
+                      onClick={() => discard.mutate()}>
+                Descartar la carga
+              </button>
+            )}
+            {FINISHED.includes(status) && (
+              <button type="button" className="btn btn-secondary" onClick={onImportAnother}>
+                Importar otro archivo
+              </button>
+            )}
+          </div>
+        )}
+        <ErrorMessage error={confirm.error ?? discard.error} />
+      </div>
 
       {summary && (
         <>
@@ -104,6 +129,6 @@ export function BatchReview({ company, batchId, pollMs, onImportAnother }: Props
           <IssueList companyId={company.id} batchId={batchId} />
         </>
       )}
-    </>
+    </div>
   )
 }

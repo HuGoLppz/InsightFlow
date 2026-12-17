@@ -73,3 +73,35 @@ def test_the_indicators_of_another_company_are_not_found(client, dev_user, make_
     response = client.get(f"/companies/{make_company('Ajena').id}/indicators",
                           params={"date_from": "2026-03-01", "date_to": "2026-03-31"})
     assert response.status_code == 404
+
+
+def test_the_days_with_sales_say_where_the_panel_can_start(client, company):
+    response = client.get(f"/companies/{company.id}/indicators/coverage")
+
+    assert response.status_code == 200
+    assert response.json() == {"timezone": "Europe/Madrid", "first_day": "2026-03-02",
+                               "last_day": "2026-03-16"}
+
+
+def test_the_summary_gives_the_change_against_the_previous_period(client, company):
+    # Del 10 al 16 de marzo frente al 3 al 9 (los datos empiezan el 2: hay comparación).
+    # Antes: 50 netos, 1 pedido, 1 unidad. Ahora: la devolución de -30 y 0 pedidos; el
+    # fixture le da cantidad 1, así que las unidades son 1 en los dos periodos.
+    response = client.get(f"/companies/{company.id}/indicators",
+                          params={"date_from": "2026-03-10", "date_to": "2026-03-16"})
+
+    assert response.status_code == 200
+    (eur,) = response.json()["changes"]
+    assert eur["currency"] == "EUR"
+    assert Decimal(eur["net_sales"]["value"]) == Decimal("-160")      # (-30 - 50) / 50
+    assert Decimal(eur["orders"]["value"]) == Decimal("-100")
+    assert Decimal(eur["units"]["value"]) == Decimal("0")
+    assert eur["average_order_value"]["available"] is False           # Ahora no hay pedidos.
+    assert eur["average_order_value"]["reason"]
+
+
+def test_without_comparison_there_are_no_changes(client, company):
+    response = client.get(f"/companies/{company.id}/indicators",
+                          params={"date_from": "2026-03-01", "date_to": "2026-03-31"})
+
+    assert response.json()["changes"] is None

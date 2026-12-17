@@ -7,8 +7,8 @@
  */
 
 import type {
-  Batch, BatchPage, Company, CompanyCreate, IssueLevel, IssuePage, Profile,
-  ProfileDefinition, ProfileSummary, ProfileTemplate,
+  Batch, BatchPage, Company, CompanyCreate, Coverage, IndicatorSummary, IssueLevel, IssuePage,
+  Profile, ProfileDefinition, ProfileSummary, ProfileTemplate,
 } from './types'
 
 export class ApiError extends Error {
@@ -93,6 +93,12 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       request<Batch>('POST', `${batch(companyId, batchId)}/confirm`),
     discardBatch: (companyId: string, batchId: string) =>
       request<Batch>('POST', `${batch(companyId, batchId)}/discard`),
+
+    getCoverage: (companyId: string) =>
+      request<Coverage>('GET', `${company(companyId)}/indicators/coverage`),
+    getIndicators: (companyId: string, period: { from: string, to: string }) =>
+      request<IndicatorSummary>('GET', `${company(companyId)}/indicators`, undefined,
+                                { date_from: period.from, date_to: period.to }),
   }
 }
 

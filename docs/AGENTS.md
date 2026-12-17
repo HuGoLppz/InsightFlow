@@ -150,8 +150,10 @@ Desde `backend/`, con el entorno activado (`.\.venv\Scripts\Activate.ps1`) y los
 | Carpeta | Responsabilidad |
 |---|---|
 | `src/api/` | Cliente de la API (`client.ts`), tipos (`types.ts`) y el esquema OpenAPI con los tipos generados (`openapi.json`, `schema.d.ts`: no se editan a mano). |
-| `src/features/<funcionalidad>/` | Pantallas y sus componentes, con sus tests al lado (`*.test.tsx`). |
-| `src/components/` | Piezas compartidas entre funcionalidades. |
+| `src/features/<funcionalidad>/` | Pantallas y sus componentes, con sus tests (`*.test.tsx`) y su hoja de estilos (`*.css`) al lado. |
+| `src/components/` | Piezas compartidas entre funcionalidades, como los iconos (`icons.tsx`). |
+| `src/app.css` | Sistema visual (T27): tokens y piezas compartidas (`.btn`, `.input`, `.card`, `.table`, `.badge`, `.alert`). |
+| `src/App.tsx` | Direcciones de la aplicación (T28). |
 | `src/format.ts`, `src/labels.ts` | Formatos de España y nombres en español de los valores de la API. |
 | `src/test/` | `fetch` falso, datos de prueba y renderizado con la API para los tests. |
 
@@ -162,7 +164,13 @@ Desde `backend/`, con el entorno activado (`.\.venv\Scripts\Activate.ps1`) y los
 - **Importes:** llegan como texto y se formatean con `formatAmount` desde ese texto, nunca con `Number()`. Siempre con su moneda, y nunca juntos importes de monedas distintas (D24).
 - **Fechas:** se muestran en la zona horaria de la empresa (`company.timezone`).
 - **Tests:** con el `fetch` falso de `src/test/fakeApi.ts` y `renderWithApi`. Buscan los elementos como el usuario: por papel, etiqueta y texto.
-- **Sin estilos por ahora:** HTML semántico (formularios con `label`, tablas con `caption`, errores con `role="alert"`). Los estilos y el aspecto están por decidir (`NEXT_STEPS.md`).
+- **HTML semántico primero:** formularios con `label`, tablas con `caption`, errores con `role="alert"`, estados con su texto. Los tests dependen de ello.
+- **Estilos (T27):**
+  - CSS propio con los tokens de `app.css` (`var(--accent)`, `var(--space-4)`…), nunca colores ni medidas sueltos;
+  - las piezas compartidas van en `app.css`; lo de una pantalla, en su hoja;
+  - el color nunca va solo: un estado o una variación llevan también texto o flecha;
+  - sin violeta; un solo acento azul.
+- **Pantalla nueva:** su ruta en `App.tsx` y, si es de una empresa, su enlace en la barra lateral (`CompanyLayout.tsx`). Los tests que necesitan una dirección la pasan a `renderWithApi(…, { route })`.
 - **Dependencias:** fijadas en `package-lock.json`, justificadas en `PROGRESS.md`.
 
 ---

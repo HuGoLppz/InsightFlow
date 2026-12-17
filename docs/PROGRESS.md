@@ -26,7 +26,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 2. Persistencia y multiempresa | Terminada |
 | 3. API de importación y consulta | Terminada |
 | E. Escalabilidad (añadida) | Terminada: las 12 mejoras de la revisión (entradas 21 a 32) |
-| 4. Dashboard con React | En curso: tareas 4.1 y 4.2 terminadas, sin diseño (entrada 36); siguen 4.3 a 4.6 |
+| 4. Dashboard con React | En curso: 4.1, 4.2 y 4.4 terminadas, con el diseño de la aplicación (entradas 36 y 37); siguen 4.3, 4.5 y 4.6 |
 | 5. RFM y Machine Learning | Pendiente |
 | 6. Endurecimiento y demostración | Pendiente |
 
@@ -34,15 +34,15 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 558, en unos 60 s |
+| Tests de la suite habitual (`pytest`) | 573, en unos 35 s |
 | Tests de aceptación (`pytest -m dataset`) | 14, en unos 4 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 39, en unos 7 s |
+| Tests del frontend (`npm test`, desde `frontend/`) | 61, en unos 6 s |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D25 de negocio y T1–T26 técnicas |
+| Decisiones registradas | D1–D27 de negocio y T1–T28 técnicas |
 | Tablas en la base de datos | 9, con 11 migraciones (la última, `4de2bbca2c71`) |
-| Endpoints de la API | 19, todos comprobados en `tests/api/test_isolation.py` |
+| Endpoints de la API | 20, todos comprobados en `tests/api/test_isolation.py` |
 
 **Rama de trabajo:** `master` (sin push). El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3).
 
@@ -75,6 +75,70 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 37 · 17/12/2026 · Etapa 4: diseño de la aplicación y tarea 4.4, panel general
+
+**Commit:** este.
+
+**Objetivo.** El usuario pidió el diseño del dashboard y que se le preguntara cada duda. Eligió:
+- **alcance:** el sistema visual y la estructura, aplicados a las pantallas que ya había, y el panel general (4.4) ya diseñado;
+- **aspecto:** sobrio y claro, acento azul, tipografía Inter, CSS propio y barra lateral (T27);
+- **direcciones propias** con React Router (T28);
+- **reglas del panel:** la variación en % calculada en la API (D26) y el periodo inicial de los 30 días que terminan en la última venta, con atajos y fechas a medida (D27).
+
+El skill de diseño invocado (`design-taste-frontend`) está pensado para webs de empresa (portada, fotografías, efectos). Solo se tomaron sus ideas de sistema: tokens, respuesta al puntero, foco visible, contraste y sin violeta. Para las tarjetas de indicadores se siguió la guía de `dataviz` (cifra, variación frente a un periodo con nombre, color según si subir es bueno, nunca solo color).
+
+**Qué se hizo**
+- **Backend:**
+  - `summary` devuelve `changes`: por moneda, la variación de los cuatro indicadores según D26, sin redondear, o el motivo de que no esté disponible;
+  - `GET /companies/{id}/indicators/coverage` (nuevo): primer y último día con ventas confirmadas, en la zona de la empresa. Cuentan las líneas de ventas netas de `sales_buckets`;
+  - el endpoint nuevo está en las dos listas de `test_isolation.py`; esquema OpenAPI y tipos regenerados.
+- **Sistema visual** (`src/app.css`, T27): tokens de color, tipografía, espacios y radios; botones principal, secundario, de peligro y discreto; campos; tarjetas; tablas; avisos; etiquetas de estado. Foco visible, 44 px en pantallas táctiles y sin movimiento si se pide.
+- **Estructura** (`features/layout/`): barra lateral con la marca, la empresa (nombre, rol, zona y «Cambiar de empresa») y las secciones «Panel general» e «Importar». Por debajo de 900 px pasa arriba.
+- **Direcciones** (`App.tsx`, T28): `/`, `/empresas/:id` y `/empresas/:id/importar`. Una empresa ajena muestra un aviso; la recordada lleva directamente a su panel.
+- **Panel general, 4.4** (`features/panel/`):
+  - atajos «Últimos 30 días», «Últimos 3 meses», «Últimos 12 meses» y «Todo», y dos fechas a medida (`period.ts`, D27);
+  - el periodo y el que se compara, o el motivo de que no haya comparación;
+  - por moneda, un bloque con cuatro tarjetas: cifra, variación con flecha y texto («Sube», «Baja»), la cifra anterior y «¿Cómo se calcula?» con la definición de la API. Un indicador no disponible muestra el motivo;
+  - con varias monedas, un bloque por moneda y un aviso de que no se suman (D24);
+  - sin ventas confirmadas, invita a importar;
+  - al cambiar de periodo, las cifras anteriores siguen a la vista, atenuadas, hasta que llegan las nuevas.
+- **Pantallas anteriores con el diseño:** la lista de empresas como filas con inicial y rol; el asistente con indicador de pasos, perfiles como opciones que se pulsan enteras, la etiqueta de estado de la carga en color y con su nombre, y tablas con las cifras alineadas.
+- **Formatos nuevos** (`format.ts`): `formatPercentChange` (+12,3 %, un decimal, sin signo si se redondea a cero), `formatQuantity` y `formatDate` (`dd/mm/aaaa` sin pasar por zonas horarias).
+
+**Dependencias nuevas** (fijadas en `frontend/package-lock.json`):
+- `react-router` 8 (T28);
+- `@fontsource-variable/inter`: la fuente Inter servida desde el proyecto (T27).
+
+**Verificación**
+- **Backend:** 573 tests en verde, 15 más:
+  - 10 del servicio: las variaciones, cada caso sin variación y `coverage`;
+  - 3 de la API;
+  - las 2 entradas nuevas de aislamiento.
+  Cuatro mutaciones (los casos del anterior negativo y cero, el filtro de ventas netas y la conversión a la zona de la empresa) las detectó cada una un test.
+- **Aceptación:** `test_indicators_online_retail.py` (`pytest -m dataset`) en verde.
+- **Frontend:** 61 tests en verde, 22 más (periodos, formatos, panel, direcciones y barra lateral). Diez mutaciones del código nuevo las detectó cada una algún test: el periodo inicial, el panel sin ventas, el periodo a medida, las variaciones por moneda, el texto de la dirección, el motivo de un indicador no disponible, la moneda junto a la cifra, la sección activa, olvidar la empresa ajena y recordar la abierta.
+- **`npm run build` y `npm run lint`:** sin errores ni avisos.
+- **Criterio de aceptación de la etapa, cumplido en Chrome real** (sin ventana, con `playwright-core` fuera del proyecto), contra la API, el trabajador y Vite sobre `insightflow_test`, que la suite reconstruye después:
+  - se subió `Online Retail.xlsx` completo desde el navegador; el trabajador lo procesó en 50 s (541.909 filas, 6.668 incidencias) y se confirmó;
+  - con «Todo», el panel muestra **9.787.012,66 GBP de ventas netas, 19.776 pedidos, 5.318.951 unidades y 494,89 GBP de importe medio**, las cifras de la entrada 19;
+  - al abrir, el panel usa del 10/11/2011 al 09/12/2011 frente al 11/10/2011–09/11/2011: ventas netas +26,2 %, importe medio −2,4 %;
+  - el botón «atrás» vuelve del asistente al panel;
+  - capturas a 1440, 1024, 820 y 390 px: sin desbordamiento horizontal y sin errores ni avisos en la consola.
+
+**Problemas encontrados**
+- **En tablet, la barra superior quedaba con un hueco grande:** la fila de la rejilla se estiraba hasta el alto de la ventana. Se fijaron las filas a «lo que ocupe la barra» y «el resto».
+- **Una cifra anterior larga bajaba de línea solo en algunas tarjetas.** Ahora va siempre debajo de la variación.
+
+**Sin probar**
+- Otros navegadores además de Chrome.
+- Lectores de pantalla reales: la estructura se comprobó con los tests, que buscan por papel y nombre.
+
+**Documentación:**
+- `DECISIONS.md`: D26, D27, T27 y T28; T24 remite a T27;
+- `README.md`: pantallas, el endpoint nuevo y la estructura del frontend;
+- `AGENTS.md`: reglas de estilos y de pantallas nuevas;
+- `NEXT_STEPS.md`: reescrito.
 
 ### 36 · 17/12/2026 · Etapa 4, tareas 4.1 y 4.2: frontend, selección de empresa y asistente de importación, sin diseño
 

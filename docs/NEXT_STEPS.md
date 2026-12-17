@@ -2,22 +2,23 @@
 
 Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qué decisiones hay que tomar antes de seguir. Se reescribe al cerrar cada sesión; el historial detallado está en [`PROGRESS.md`](PROGRESS.md).
 
-**Actualizado:** 17 de diciembre de 2026, al terminar las tareas 4.1 y 4.2.
+**Actualizado:** 17 de diciembre de 2026, al terminar el diseño de la aplicación y la tarea 4.4.
 
 ---
 
 ## 1. Dónde quedó todo
 
-- **Rama:** `master`. Las tareas 4.1 y 4.2 están en la entrada 36 de `PROGRESS.md`. **No hay nada subido** al repositorio remoto (sin push).
+- **Rama:** `master`. Las tareas 4.1 y 4.2 están en la entrada 36 de `PROGRESS.md`; el diseño y la 4.4, en la 37. **No hay nada subido** al repositorio remoto (sin push).
 - **Terminado:**
   - Etapas 0 a 3 y la etapa E de escalabilidad;
-  - de la Etapa 4, el proyecto `frontend/`, la selección de empresa y el asistente de importación, **todavía sin diseño**.
+  - de la Etapa 4: el proyecto `frontend/` con su sistema visual (T27) y sus direcciones (T28), la selección de empresa, el asistente de importación y el panel general.
+- **Criterio de aceptación de la etapa:** cumplido. Online Retail completo, importado y confirmado desde el navegador, da en el panel las cifras que validan los tests.
 - **Tests:**
-  - **Backend:** 558 en verde (`pytest`, unos 60 s).
+  - **Backend:** 573 en verde (`pytest`, unos 35 s).
   - **Aceptación con Online Retail:** 14 en verde (`pytest -m dataset`, unos 4 min).
-  - **Frontend:** 39 en verde (`npm test`).
-- **Base de datos de trabajo:** migrada hasta `4de2bbca2c71`, con el usuario de desarrollo y la «Empresa de demostración», sin ventas.
-- **Siguiente:** tareas 4.3 a 4.6 (apartado 3), y decidir cuándo se diseña la interfaz.
+  - **Frontend:** 61 en verde (`npm test`).
+- **Base de datos de trabajo:** migrada hasta `4de2bbca2c71`, con el usuario de desarrollo y la «Empresa de demostración», sin ventas. Para ver el panel con datos, importa Online Retail desde la aplicación (unos 50 s).
+- **Siguiente:** tareas 4.3, 4.5 y 4.6 (apartado 3). La 4.5 necesita antes elegir la librería de gráficos (apartado 4).
 
 ---
 
@@ -60,16 +61,16 @@ Para usar la aplicación hacen falta tres terminales:
 
 | Tarea | Contenido | Usa de la API | Estado |
 |---|---|---|---|
-| 4.1 | Proyecto con Vite, conexión con la API y selección de empresa | `GET/POST /companies` | Terminada, sin diseño |
-| 4.2 | Asistente de importación con las plantillas incluidas | `/profile-templates`, `/profiles`, `/imports`, `…/confirm`, `…/discard` | Terminada, sin diseño |
+| 4.1 | Proyecto con Vite, conexión con la API y selección de empresa | `GET/POST /companies` | Terminada, con diseño |
+| 4.2 | Asistente de importación con las plantillas incluidas | `/profile-templates`, `/profiles`, `/imports`, `…/confirm`, `…/discard` | Terminada, con diseño |
 | 4.3 | Historial de cargas e incidencias paginadas, y revertir | `GET …/imports`, `…/issues`, `…/revert` | Pendiente |
-| 4.4 | Panel general: ventas netas, pedidos, unidades e importe medio, con la comparación con el periodo anterior | `GET …/indicators` | Pendiente |
-| 4.5 | Evolución por día, semana o mes, y filtros de periodo | `GET …/indicators/evolution` | Pendiente |
+| 4.4 | Panel general: ventas netas, pedidos, unidades e importe medio, con la comparación con el periodo anterior | `GET …/indicators`, `…/indicators/coverage` | Terminada (D26, D27) |
+| 4.5 | Evolución por día, semana o mes, debajo de las tarjetas del panel y con su mismo periodo | `GET …/indicators/evolution` | Pendiente |
 | 4.6 | Calidad y procedencia: de qué cargas salen los datos, incidencias y por qué un indicador no está disponible | Resúmenes de carga y motivos de los indicadores | Pendiente |
 
-**Lo más corto para algo utilizable de principio a fin es la 4.4**: con ella ya se importa y se ve el panel.
+**Recomendado a continuación: la 4.3** (historial de cargas y revertir). No necesita ninguna decisión nueva, usa endpoints que ya existen y completa el ciclo de una carga en la interfaz. Cada sección nueva lleva su ruta en `App.tsx` y su enlace en la barra lateral (`AGENTS.md` §4b).
 
-**Criterio de aceptación de la etapa (propuesto):** importar Online Retail desde el navegador, confirmarlo y ver en el panel las mismas cifras que ya validan los tests: 9.787.012,66 de ventas netas, 19.776 pedidos, 5.318.951 unidades y 494,89 de importe medio. La importación desde el navegador ya funciona con el archivo de casos; falta probarla con el Excel completo.
+**Criterio de aceptación de la etapa:** cumplido el 17/12/2026 (entrada 37). Online Retail importado y confirmado desde el navegador da en el panel 9.787.012,66 GBP de ventas netas, 19.776 pedidos, 5.318.951 unidades y 494,89 GBP de importe medio.
 
 **Fuera del primer corte de la 4.2:** el asistente de §6.2 con vista previa del archivo y asignación de columnas a mano. Necesita antes un endpoint que lea las columnas y unas filas de muestra del archivo subido, que no existe.
 
@@ -109,12 +110,10 @@ Habrá decisiones de negocio que tomar, como qué cuenta como cliente identifica
 
 | # | Decisión | Opciones | Comentario |
 |---|---|---|---|
-| 1 | Estilos y componentes | CSS propio, Tailwind o una librería de componentes | Aplazada por el usuario: hasta ahora, HTML sin estilos. |
-| 2 | Diseño visual | Sobrio y de herramienta de trabajo, o más vistoso | Aplazada por el usuario. Conviene decidirla antes de la 4.4, que es la pantalla más visual. |
-| 3 | Librería de gráficos | Recharts (recomendada), Chart.js, ECharts | Hace falta en la 4.5. |
-| 4 | Navegación entre pantallas | Estado de React (como ahora) o un enrutador (React Router) | Con el historial (4.3) y el panel (4.4) habrá varias pantallas; un enrutador da direcciones propias y el botón «atrás». |
+| 1 | Librería de gráficos | Recharts (recomendada), Chart.js, ECharts, o SVG propio | Hace falta en la 4.5. Tiene que usar los tokens de `app.css` (acento azul, tintas de texto) y ofrecer la tabla con los mismos datos. |
+| 2 | Granularidad por defecto de la evolución | Día, semana o mes según la duración del periodo, o la elige el usuario | Hace falta en la 4.5. |
 
-Las demás decisiones de la Etapa 4 (TypeScript, TanStack Query, formatos, ubicación) se aplicaron como se recomendaron: `DECISIONS.md` T24 a T26.
+Ya cerradas: estilos y aspecto (T27), navegación con React Router (T28), variación (D26) y periodo del panel (D27). Las demás de la Etapa 4 están en T24 a T26.
 
 ---
 

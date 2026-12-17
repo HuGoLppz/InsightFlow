@@ -15,6 +15,7 @@ import type { Company } from '../../api/types'
 import { BatchReview } from './BatchReview'
 import { ProfileStep, type ChosenProfile } from './ProfileStep'
 import { UploadStep } from './UploadStep'
+import './Import.css'
 
 type Step =
   | { kind: 'profile' }
@@ -31,8 +32,8 @@ export function ImportWizard({ company, pollMs = 1500 }: Props) {
   const [step, setStep] = useState<Step>({ kind: 'profile' })
 
   return (
-    <section aria-labelledby="import-wizard">
-      <h2 id="import-wizard">Importar un archivo de ventas</h2>
+    <div className="wizard">
+      <Steps current={step.kind} />
       {step.kind === 'profile' && (
         <ProfileStep company={company} onChosen={(profile) => setStep({ kind: 'upload', profile })} />
       )}
@@ -52,6 +53,27 @@ export function ImportWizard({ company, pollMs = 1500 }: Props) {
           onImportAnother={() => setStep({ kind: 'upload', profile: step.profile })}
         />
       )}
-    </section>
+    </div>
+  )
+}
+
+const STEPS: { kind: Step['kind'], label: string }[] = [
+  { kind: 'profile', label: 'Perfil' },
+  { kind: 'upload', label: 'Archivo' },
+  { kind: 'review', label: 'Revisión' },
+]
+
+function Steps({ current }: { current: Step['kind'] }) {
+  const currentIndex = STEPS.findIndex((s) => s.kind === current)
+  return (
+    <ol className="steps" aria-label="Pasos">
+      {STEPS.map((s, index) => (
+        <li key={s.kind} aria-current={index === currentIndex ? 'step' : undefined}
+            className={index < currentIndex ? 'step step-done' : 'step'}>
+          <span className="step-number" aria-hidden="true">{index + 1}</span>
+          {s.label}
+        </li>
+      ))}
+    </ol>
   )
 }

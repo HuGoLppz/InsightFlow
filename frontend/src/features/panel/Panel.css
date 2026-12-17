@@ -1,0 +1,231 @@
+/* Panel general: barra de periodo y tarjetas de indicadores. */
+
+.period-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Atajos: un grupo de botones pegados; el elegido, en blanco y con sombra. */
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+}
+
+.segmented-item {
+  min-height: 30px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 550;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease), color 120ms var(--ease), transform 120ms var(--ease);
+}
+
+.segmented-item:hover {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.segmented-item:active {
+  transform: scale(0.97);
+}
+
+.segmented-item[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.12);
+}
+
+.period-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.period-form .input {
+  width: 160px;
+}
+
+.period-summary {
+  font-size: var(--text-md);
+}
+
+.panel-summary[aria-busy='true'] .kpi-grid {
+  opacity: 0.6;
+  transition: opacity 200ms var(--ease);
+}
+
+.currency-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.currency-block + .currency-block {
+  margin-top: var(--space-4);
+}
+
+/* La rejilla se adapta al ancho de su bloque: 4, 2 o 1 columnas. */
+.currency-block {
+  container-type: inline-size;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+@container (max-width: 900px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 440px) {
+  .kpi-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.kpi-label {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  font-weight: 550;
+}
+
+/* Cifras grandes con dígitos proporcionales; la moneda, más pequeña al lado. */
+.kpi-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-1);
+  color: var(--ink);
+  line-height: 1.15;
+}
+
+.kpi-number {
+  font-size: var(--text-3xl);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.kpi-unit {
+  color: var(--ink-3);
+  font-size: var(--text-md);
+  font-weight: 550;
+}
+
+.kpi-value-missing {
+  color: var(--ink-3);
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+
+.kpi-reason {
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+/* La variación y, debajo, la cifra anterior: igual en todas las tarjetas. */
+.kpi-change {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px var(--space-2) 1px 6px;
+  border-radius: 999px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.delta-up {
+  background: var(--good-soft);
+  color: var(--good-ink);
+}
+
+.delta-down {
+  background: var(--bad-soft);
+  color: var(--bad-ink);
+}
+
+.delta-flat {
+  background: var(--neutral-soft);
+  color: var(--ink-2);
+}
+
+.kpi-previous {
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.kpi-definition {
+  margin-top: auto;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+
+.kpi-definition summary {
+  width: fit-content;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  color: var(--ink-3);
+  transition: color 120ms var(--ease);
+}
+
+.kpi-definition summary:hover {
+  color: var(--accent);
+}
+
+.kpi-definition p {
+  margin-top: var(--space-1);
+  color: var(--ink-2);
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  max-width: 560px;
+}

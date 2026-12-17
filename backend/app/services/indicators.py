@@ -51,6 +51,8 @@ DEFINITIONS = {
                  "de la empresa.",
     "comparison": "El periodo inmediatamente anterior, de la misma duración. Solo si los datos "
                   "de la empresa lo cubren entero.",
+    "change": "(actual − anterior) / anterior × 100. No disponible si el valor anterior es 0 o "
+              "negativo (D26).",
 }
 
 
@@ -88,11 +90,31 @@ class PeriodIndicators:
 
 
 @dataclass(frozen=True, slots=True)
+class CurrencyChanges:
+    """Variación en % de cada indicador frente al periodo anterior (D26)."""
+    currency: str
+    net_sales: Indicator
+    orders: Indicator
+    units: Indicator
+    average_order_value: Indicator
+
+
+@dataclass(frozen=True, slots=True)
 class IndicatorSummary:
     timezone: str
     current: PeriodIndicators
     previous: PeriodIndicators | None
     comparison_unavailable_reason: str | None
+    # Una por moneda del periodo actual, en su orden. Vacía si no hay comparación.
+    changes: list[CurrencyChanges] | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Coverage:
+    """Primer y último día con ventas netas confirmadas, en la zona de la empresa (D27)."""
+    timezone: str
+    first_day: date | None
+    last_day: date | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -120,7 +142,24 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date,
             tz.key, current, None,
             f"los datos empiezan el {first_day}: no cubren el periodo anterior "
             f"({prev_from:%d/%m/%Y} - {prev_to:%d/%m/%Y}) completo")
-    return IndicatorSummary(tz.key, current, _period(session, access, tz, prev_from, prev_to), None)
+    previous = _period(session, access, tz, prev_from, prev_to)
+    return IndicatorSummary(tz.key, current, previous, None, _changes(current, previous))
+
+
+def coverage(session: Session, *, access: CompanyAccess) -> Coverage:
+    """Entre qué días hay ventas netas (D1) confirmadas: el panel empieza por ahí (D27).
+
+    Un tramo de 15 minutos cae entero dentro de un día local, así que el día de
+    su inicio es el de sus líneas.
+    """
+    tz = _company_timezone(session, access)
+    first, last = session.execute(
+        _counted(SalesBucket, access).where(SalesBucket.net_line_count > 0)
+        .with_only_columns(func.min(SalesBucket.bucket_start),
+                           func.max(SalesBucket.bucket_start))).one()
+    if first is None:
+        return Coverage(tz.key, None, None)
+    return Coverage(tz.key, first.astimezone(tz).date(), last.astimezone(tz).date())
 
 
 def evolution(session: Session, *, access: CompanyAccess, date_from: date, date_to: date,
@@ -163,6 +202,34 @@ def period_starts(date_from: date, date_to: date, granularity: Granularity) -> l
 
 
 # --- Detalles -------------------------------------------------------------------
+
+_INDICATORS = ("net_sales", "orders", "units", "average_order_value")
+
+
+def _changes(current: PeriodIndicators, previous: PeriodIndicators) -> list[CurrencyChanges]:
+    before = {block.currency: block for block in previous.by_currency}
+    changes = []
+    for block in current.by_currency:
+        prev = before.get(block.currency)
+        if prev is None:
+            missing = Indicator.unavailable(
+                f"no hay datos en {block.currency} en el periodo anterior")
+            changes.append(CurrencyChanges(block.currency, *[missing] * len(_INDICATORS)))
+        else:
+            changes.append(CurrencyChanges(block.currency, *[
+                _change(getattr(block, name), getattr(prev, name)) for name in _INDICATORS]))
+    return changes
+
+
+def _change(now: Indicator, before: Indicator) -> Indicator:
+    """D26: sin redondear; se redondea al mostrar."""
+    if not (now.available and before.available):
+        return Indicator.unavailable("el indicador no está disponible en alguno de los dos periodos")
+    if before.value == 0:
+        return Indicator.unavailable("el periodo anterior es 0: no se puede calcular un porcentaje")
+    if before.value < 0:
+        return Indicator.unavailable("el periodo anterior es negativo: el porcentaje engañaría")
+    return Indicator((Decimal(now.value) - Decimal(before.value)) / Decimal(before.value) * 100)
 
 def _period(session: Session, access: CompanyAccess, tz: ZoneInfo, date_from: date,
             date_to: date) -> PeriodIndicators:

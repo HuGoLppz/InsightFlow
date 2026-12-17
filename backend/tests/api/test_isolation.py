@@ -132,6 +132,7 @@ COMPANY_ROUTES = {
     ("POST", "/companies/{company_id}/imports/{batch_id}/revert"): "confirmed",
     ("GET", "/companies/{company_id}/indicators"): None,
     ("GET", "/companies/{company_id}/indicators/evolution"): None,
+    ("GET", "/companies/{company_id}/indicators/coverage"): None,
 }
 
 # Rutas que apuntan a algo de la empresa además de a la empresa: un perfil o una carga.
@@ -145,6 +146,7 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/imports"),
     ("GET", "/companies/{company_id}/indicators"),
     ("GET", "/companies/{company_id}/indicators/evolution"),
+    ("GET", "/companies/{company_id}/indicators/coverage"),
 }
 
 

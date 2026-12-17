@@ -6,7 +6,8 @@ from datetime import date
 from fastapi import APIRouter, HTTPException, status
 
 from app.api.deps import CompanyAccessDep, SessionDep
-from app.schemas.indicators import EvolutionOut, EvolutionPoint, EvolutionSeriesOut, SummaryOut
+from app.schemas.indicators import (CoverageOut, EvolutionOut, EvolutionPoint,
+                                    EvolutionSeriesOut, SummaryOut)
 from app.services import indicators
 from app.services.indicators import DEFINITIONS, Granularity
 
@@ -22,6 +23,14 @@ def get_summary(date_from: date, date_to: date, access: CompanyAccessDep, sessio
     result = _or_422(lambda: indicators.summary(session, access=access, date_from=date_from,
                                                 date_to=date_to))
     return SummaryOut(**asdict(result), definitions=DEFINITIONS)
+
+
+@router.get("/coverage", response_model=CoverageOut)
+def get_coverage(access: CompanyAccessDep, session: SessionDep):
+    """Primer y último día con ventas confirmadas: el periodo con el que abre el panel (D27).
+
+    Vacíos si la empresa aún no tiene ventas confirmadas."""
+    return indicators.coverage(session, access=access)
 
 
 @router.get("/evolution", response_model=EvolutionOut)

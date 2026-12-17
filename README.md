@@ -13,7 +13,7 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 | 2. Persistencia y multiempresa | Terminada: cargas por empresa con incidencias, reversión, permisos por rol y pruebas de aislamiento |
 | 3. API de importación y consulta | Terminada: empresas, perfiles, importación con revisión, indicadores y aislamiento probado en todos los endpoints |
 | E. Escalabilidad (añadida) | Terminada: totales precalculados, procesamiento por bloques, cola con turnos y cuotas, paginación por cursor, almacenamiento S3, PgBouncer y seguridad a nivel de fila |
-| 4. Dashboard con React | En curso: selección de empresa y asistente de importación, todavía sin diseño |
+| 4. Dashboard con React | En curso: selección de empresa, asistente de importación y panel general, con su diseño |
 | 5–6. RFM y ML, demo | Pendientes |
 
 ## Documentación
@@ -82,7 +82,7 @@ Para importar un archivo:
    El historial (`GET /companies/{id}/imports`) y las incidencias se piden por páginas. Cada respuesta trae `items` y `next_cursor`; para la página siguiente se envía `?cursor=<next_cursor>`. Si `next_cursor` es `null`, no hay más.
 4. `POST …/confirm` para que cuente en los análisis, o `POST …/discard` para descartarla. Una carga confirmada se deshace con `POST …/revert`. Una empresa puede tener como mucho 10 importaciones sin terminar de procesar; la siguiente subida responde 429 (D25). Descartar y revertir son inmediatos; el trabajador borra después las líneas y el archivo (`purged_at` indica cuándo terminó).
 
-Los indicadores están en `GET /companies/{id}/indicators?date_from=…&date_to=…` y `GET …/indicators/evolution?…&granularity=day|week|month`. Cada indicador trae su definición y, si no se puede calcular de forma fiable, el motivo. Mientras no haya login, la API actúa siempre como el usuario de desarrollo (decisión D21); si no existe, responde 503 y explica cómo crearlo. `scripts/seed_dev.py` muestra el identificador de la empresa de demostración para probar `/companies/{id}`.
+Los indicadores están en `GET /companies/{id}/indicators?date_from=…&date_to=…` y `GET …/indicators/evolution?…&granularity=day|week|month`. Cada indicador trae su definición y, si no se puede calcular de forma fiable, el motivo; con comparación, también la variación en % frente al periodo anterior (D26). `GET …/indicators/coverage` da el primer y el último día con ventas confirmadas (D27). Mientras no haya login, la API actúa siempre como el usuario de desarrollo (decisión D21); si no existe, responde 503 y explica cómo crearlo. `scripts/seed_dev.py` muestra el identificador de la empresa de demostración para probar `/companies/{id}`.
 
 **4. Frontend.** Requisito: Node 22 o posterior. Desde la raíz, en una tercera terminal, con la API y el trabajador arrancados:
 
@@ -92,9 +92,10 @@ npm install        # la primera vez, o si cambian las dependencias
 npm run dev        # http://localhost:5173
 ```
 
-Vite reenvía las peticiones a `/api` hacia la API en el puerto 8000, así que la API no necesita CORS. Abre `http://localhost:5173`; `127.0.0.1:5173` no responde, porque Vite escucha en `localhost`. Por ahora hay dos pantallas, sin estilos:
-- elegir o crear una empresa;
-- importar un archivo con un perfil creado desde una plantilla, revisar el resumen y las incidencias, y confirmarlo o descartarlo.
+Vite reenvía las peticiones a `/api` hacia la API en el puerto 8000, así que la API no necesita CORS. Abre `http://localhost:5173`; `127.0.0.1:5173` no responde, porque Vite escucha en `localhost`. Pantallas:
+- `/`: elegir o crear una empresa (lleva a la última abierta);
+- `/empresas/<id>`: panel general, con ventas netas, pedidos, unidades e importe medio por moneda, la variación frente al periodo anterior y atajos de periodo;
+- `/empresas/<id>/importar`: importar un archivo con un perfil creado desde una plantilla, revisar el resumen y las incidencias, y confirmarlo o descartarlo.
 
 Si cambia un endpoint, regenera los tipos del frontend: `python scripts/export_openapi.py` desde `backend/` y `npm run api:types` desde `frontend/`. Un test del backend falla si se olvida.
 
@@ -182,10 +183,14 @@ backend/
 frontend/                   # React + Vite + TypeScript (Etapa 4)
 ├── vite.config.ts          # proxy /api -> API en el puerto 8000, y configuración de los tests
 └── src/
+    ├── app.css             #   sistema visual: tokens y piezas compartidas (T27)
+    ├── App.tsx             #   direcciones de la aplicación (T28)
     ├── api/                #   cliente de la API, tipos y esquema OpenAPI (generado desde el backend)
     ├── features/companies/ #   elegir o crear una empresa
+    ├── features/layout/    #   barra lateral con la empresa y las secciones
+    ├── features/panel/     #   panel general: periodos y tarjetas de indicadores
     ├── features/imports/   #   asistente de importación: perfil, subida, revisión
-    ├── format.ts           #   números, importes y fechas en formato de España
+    ├── format.ts           #   números, importes, porcentajes y fechas en formato de España
     └── test/               #   fetch falso y datos de prueba
 docs/                       # producto, formato de importación y decisiones
 ```
