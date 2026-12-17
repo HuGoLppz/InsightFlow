@@ -30,9 +30,11 @@ Requisitos: Python 3.14 (la versión con la que se ha probado), Git y Docker Des
 **1. Base de datos.** Desde la raíz del proyecto, con Docker Desktop abierto:
 
 ```powershell
-Copy-Item .env.example .env    # y cambia POSTGRES_PASSWORD en .env
-docker compose up -d --wait    # PostgreSQL 18 en localhost:5432
+Copy-Item .env.example .env    # y cambia POSTGRES_PASSWORD y S3_SECRET_KEY en .env
+docker compose up -d --wait    # PostgreSQL 18 en localhost:5432 y S3 en localhost:8333
 ```
+
+El servicio `s3` (SeaweedFS, compatible con S3) guarda los archivos originales cuando `STORAGE_BACKEND=s3`; por defecto se guardan en `storage/`. Los tests de S3 lo usan siempre.
 
 La primera vez crea dos bases de datos: `insightflow` para trabajar e `insightflow_test` para los tests. `.env` está fuera de Git. Los datos se guardan en un volumen de Docker: `docker compose down` para el contenedor y los conserva; `docker compose down -v` los borra.
 

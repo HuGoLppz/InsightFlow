@@ -32,7 +32,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 519, en unos 27 s |
+| Tests de la suite habitual (`pytest`) | 533, en unos 32 s |
 | Tests de aceptación (`pytest -m dataset`) | 14, en unos 4 min |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
@@ -51,7 +51,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 2 | El trabajador carga el archivo entero en memoria | Varios trabajadores por máquina o archivos más grandes | Leer y procesar por bloques | E3 | Terminada |
 | 3 | Revertir o descartar borra cientos de miles de líneas en la misma petición | Cargas grandes revertidas a menudo | Cambiar el estado al momento y borrar por bloques en segundo plano | E4 | Terminada |
 | 4 | Toda la carga se escribe en una sola transacción larga | Muchas importaciones grandes a la vez | Escribir por bloques mientras la carga aún no cuenta (solo cuentan las confirmadas) | E3 | Terminada |
-| 5 | Archivos originales en el disco local: API y trabajador en la misma máquina | Más de un servidor | Almacenamiento compatible con S3 (MinIO en local) | E10 | Pendiente |
+| 5 | Archivos originales en el disco local: API y trabajador en la misma máquina | Más de un servidor | Almacenamiento compatible con S3 (MinIO en local) | E10 | Terminada |
 | 6 | Conexiones a la base de datos: 15 por proceso, PostgreSQL admite 100 | Más procesos de API y trabajadores | Pool configurable y compatibilidad con PgBouncer | E9 | Terminada |
 | 7 | La API recibe la subida completa antes de validar su tamaño; unas 40 peticiones a la vez por proceso | Mucho tráfico o subidas abusivas | Cortar la subida al superar el límite y concurrencia configurable | E8 | Terminada |
 | 8 | Una carga de más de 15 minutos se da por caída y se reintenta mientras sigue en marcha | Archivos muy grandes o máquina lenta | Latido periódico del trabajador | E5 | Terminada |
@@ -70,6 +70,45 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 31 · 17/12/2026 · Etapa E, tarea E10: archivos originales en S3
+
+**Commits:** `d361eef` (código) y este (documentación: el script que la escribía falló y el commit se hizo sin ella). La tarea E9 quedó en `401bb43`.
+
+**Objetivo.** Que la API y los trabajadores puedan estar en máquinas distintas (punto 5). Hasta ahora, los archivos originales estaban en una carpeta del disco que los dos tenían que ver.
+
+**Cambio respecto a lo que aprobaste: SeaweedFS en vez de MinIO.**
+- Elegiste MinIO en Docker, pero MinIO ya no publica imágenes de su edición comunitaria: `minio/minio` no existe en Docker Hub, y `quay.io/minio/minio` pide autenticación.
+- Usé **SeaweedFS 3.97**: compatible con S3 y con licencia Apache 2.0. Ya estaba descargado en este equipo y la imagen queda fijada por su huella.
+- **El código de la aplicación no depende del servidor:** habla S3 con `boto3`, así que sirve igual con AWS S3, MinIO u otro compatible.
+
+**Qué se hizo**
+- **`app/services/storage.py`:** una interfaz con dos implementaciones.
+  - **Operaciones:** guardar, listar, obtener una copia local para leer y borrar un prefijo.
+  - **`LocalStorage`:** la carpeta de siempre; es la opción por defecto.
+  - **`S3Storage`:** un bucket, con direcciones del tipo `endpoint/bucket/clave`. Para leer, el trabajador descarga el archivo a una carpeta temporal que se borra al terminar, porque pandas y openpyxl necesitan un archivo.
+- **`STORAGE_BACKEND=local|s3`** y las variables `S3_*` en `.env`.
+- **La API y el trabajador construyen el almacenamiento a partir de la configuración,** uno por proceso.
+- **Las funciones que recibían `storage_dir` ahora reciben `storage`.** Una ruta sigue valiendo, como carpeta local.
+- **Servicio `s3` en `docker-compose.yml`.** Pide la clave de `.env`; un test comprueba que rechaza una clave incorrecta, para no probar sin autenticación sin darme cuenta.
+- **En tu `.env` añadí** `S3_ENDPOINT_URL`, `S3_ACCESS_KEY` y una `S3_SECRET_KEY` aleatoria generada aquí. No toqué nada de lo que ya había. Sin esas variables, `docker compose up` avisa de que faltan.
+- **Si falta el archivo original de una carga,** esta queda fallida con un motivo claro. Antes salía «error inesperado».
+- `boto3==1.45.2` en `requirements.txt`.
+
+**Verificación**
+- **6 tests de contrato que se ejecutan contra los dos almacenamientos (12 casos),** y fallaron antes de implementar:
+  - guardar y volver a leer;
+  - listar un prefijo;
+  - borrar solo una carga;
+  - un archivo que falta;
+  - dónde está una carga;
+  - una ruta equivale al disco local.
+- **El bucket de los tests es propio de cada sesión** y se borra al terminar.
+- **Un recorrido completo con S3:** subir, procesar, confirmar (9 líneas), revertir y borrar. El archivo va y vuelve del servidor, y al final el bucket queda vacío.
+- **El test del archivo que falta** pasaba sin cambios, pero con el motivo genérico. Le exigí un motivo claro, falló, y después lo implementé.
+- **La suite habitual se adaptó con un cambio mecánico de nombre** (`storage_dir=` → `storage=`). Ese cambio tocó por error un test de configuración, donde `storage_dir` sí es el nombre del ajuste; lo deshice.
+- Suite habitual: 533 tests.
+- **Lo que no probé:** la API con `STORAGE_BACKEND=s3` contra tu base de datos de trabajo, para no dejar cargas de prueba en ella. La API usa las mismas funciones del servicio que el recorrido probado.
 
 ### 30 · 17/12/2026 · Etapa E, tarea E9: pool de conexiones configurable y PgBouncer
 

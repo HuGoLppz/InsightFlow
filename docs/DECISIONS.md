@@ -108,7 +108,7 @@ Resuelven tres cuestiones de `InsightFlow.md` §16 que bloqueaban la Etapa 2.
 
 **Decisión:** cada archivo importado se guarda en una carpeta local fuera de Git, organizada por empresa y carga (`storage/{empresa}/{carga}/`), junto con su huella SHA-256. Se conserva mientras exista la carga; se borra al revertirla o eliminarla.
 
-**Motivo:** permite reprocesar una carga si cambia el perfil y rastrear cualquier resultado hasta su archivo de origen (`InsightFlow.md` §12). Una carpeta local basta para el prototipo; un almacenamiento externo se decidirá al desplegar.
+**Motivo:** permite reprocesar una carga si cambia el perfil y rastrear cualquier resultado hasta su archivo de origen (`InsightFlow.md` §12). Una carpeta local basta para el prototipo; un almacenamiento externo se decidirá al desplegar. *Ampliada el 17/12/2026 (T22):* además de la carpeta local, un bucket compatible con S3, con la misma organización.
 
 ### D16 · 2026-12-16 · Aprobada: límites de importación
 
@@ -417,3 +417,12 @@ Los perfiles se reciben como el propio `ImportProfile` del importador: la API lo
 - PostgreSQL admite 100 conexiones. Cada conexión cuesta memoria en el servidor aunque esté ociosa.
 - El modo transacción reparte pocas conexiones reales entre muchos clientes.
 - El modo PgBouncer no hace falta con PgBouncer 1.26, que gestiona las sentencias preparadas. Sí hace falta con versiones anteriores, con otros intermediarios o con `max_prepared_statements = 0`; se comprobó provocando el fallo.
+
+### T22 · 2026-12-17 · Almacenamiento de archivos intercambiable: disco o S3
+
+**Decisión:**
+- Los archivos originales se guardan a través de una interfaz con dos implementaciones, la carpeta local (por defecto) y un bucket compatible con S3 (`STORAGE_BACKEND=s3`).
+- Las claves son `{empresa}/{carga}/original.ext`, igual que las carpetas.
+- En local se usa SeaweedFS, porque MinIO ya no publica imágenes de su edición comunitaria.
+
+**Motivo:** con varios servidores, todos tienen que ver los mismos archivos. S3 es el estándar que ofrecen todos los proveedores, y probarlo con un servidor real en local evita sorpresas al desplegar.

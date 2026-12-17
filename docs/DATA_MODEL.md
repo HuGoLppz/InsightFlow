@@ -211,7 +211,7 @@ Hay dos formas, con los mismos pasos:
 3. Lo importa con el pipeline de `IMPORT_FORMAT.md`.
 4. Lo rechaza si tiene más de 1.000.000 de filas (D16) o si no tiene ninguna fila válida (D17). En ambos casos no se guarda nada.
 5. Crea la carga (`import_batches`), ya `confirmed`, con la copia del perfil, la huella, el tamaño y el resumen. Los importes del resumen se guardan como texto para no perder precisión en JSON.
-6. Copia el archivo original a `storage/{empresa}/{carga}/original.csv` o `.xlsx` (D15). El nombre que dio el usuario se guarda en la carga y nunca se usa como ruta.
+6. Copia el archivo original a `{empresa}/{carga}/original.csv` o `.xlsx` (D15): en la carpeta `storage/` o, con `STORAGE_BACKEND=s3`, en el bucket de S3 (tarea E10). El nombre que dio el usuario se guarda en la carga y nunca se usa como ruta.
 7. Inserta las líneas válidas y todas las incidencias con `COPY` (T6) y hace commit.
 
 **Importaciones simultáneas del mismo archivo.** Antes de comprobar si el archivo ya existe, `save_import` toma un bloqueo de PostgreSQL (`pg_advisory_xact_lock`) por empresa y huella (T7). Si llegan dos peticiones a la vez, por ejemplo por un doble clic, la segunda espera a que termine la primera y entonces ve su carga. El bloqueo se libera solo al terminar la transacción y no afecta a otras empresas ni a otros archivos.
