@@ -34,7 +34,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 801, en unos 2 min, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 829, en unos 2 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
 | Tests del frontend (`npm test`, desde `frontend/`) | 112, en unos 10 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 10, en unos 30 s, con Chrome |
@@ -78,6 +78,52 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 52 · 17/12/2026 · Análisis de productos, tarea 2: productos en la API
+
+**Commit:** este.
+
+**Qué se hizo**
+- **`app/services/products.py`:**
+  - **`summary`:** por moneda, cuántos productos hay y cuánto suman. También lo que queda fuera de la lista: los descuentos (D34) y las ventas sin código de producto.
+  - **`ranking`:** los productos de una moneda, de más a menos ventas netas o unidades, por páginas con cursor. Los empates van por código y los productos sin unidades, al final.
+  - **`product_evolution`:** la serie de un producto.
+- **Filtro por país:** los tres admiten `country`, la clave de un país de la tarea 1.
+- **Nombre de cada producto (D35):** la descripción más frecuente, después la más reciente y después la alfabética, con cuántas descripciones distintas tiene.
+- **Cursor:** solo vale para su listado. La moneda, el orden y el país van dentro, así que un cursor de «por ventas» no sirve para «por unidades».
+- **API:**
+  - `GET /companies/{id}/products`, `…/products/summary` y `…/products/evolution`;
+  - en el inventario de aislamiento;
+  - OpenAPI y tipos regenerados.
+
+**Cifras con Online Retail** (consultas de solo lectura sobre la base de datos de trabajo, del 01/12/2010 al 09/12/2011):
+- **Los países suman 9.787.012,66 GBP:** las ventas netas del panel (D1).
+- **Productos y descuentos dan la misma cifra:** 3.813 productos suman 9.792.708,88, y los descuentos, −5.696,22.
+- **Los primeros productos:** «REGENCY CAKESTAND 3 TIER» (164.762,19) y «WHITE HANGING HEART T-LIGHT HOLDER» (99.846,98, con 2 descripciones).
+- **Tiempos:**
+  - la lista de países, 1,3 s;
+  - el resumen de productos, 0,7 s;
+  - una página de productos, 0,4 s;
+  - una serie, 0,1 a 0,2 s.
+
+  Si se vuelve lento, se puede precalcular, como los totales del panel.
+
+**Verificación**
+- **Tests:** 11 del cálculo y 8 de la API, nuevos, más 9 casos del inventario de aislamiento. Suite habitual: 829 en verde.
+- **Mutaciones:** 8, todas detectadas al final:
+  - contar los descuentos en los productos;
+  - quitar cualquiera de los desempates del nombre;
+  - dar unidades con cantidades vacías;
+  - repetir el último producto al pasar de página;
+  - aceptar un cursor de otro listado;
+  - olvidar el filtro por país;
+  - contar los descuentos sin código entre las ventas sin producto.
+
+  Dos no las detectaba ningún test a la primera, porque los tests estaban mal planteados:
+  - en el desempate del nombre, la descripción más reciente también era la primera alfabética;
+  - las líneas sin código del test eran todas ventas.
+
+  Se corrigieron los dos tests.
 
 ### 51 · 17/12/2026 · Análisis geográfico y de productos, tarea 1: ventas por país en la API
 

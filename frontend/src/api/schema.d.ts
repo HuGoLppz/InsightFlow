@@ -537,6 +537,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Products
+         * @description Los productos de una moneda, de más a menos ventas netas o unidades.
+         *
+         *     Por páginas: para la siguiente, se envía como `cursor` el `next_cursor` recibido.
+         */
+        get: operations["list_products_companies__company_id__products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/products/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Summary
+         * @description Por moneda: cuántos productos hay, cuánto suman y lo que queda fuera de la lista
+         *     (descuentos y ventas sin código de producto).
+         */
+        get: operations["get_summary_companies__company_id__products_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/products/evolution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Evolution
+         * @description Ventas netas de un producto por día, semana o mes.
+         */
+        get: operations["get_evolution_companies__company_id__products_evolution_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -790,6 +853,21 @@ export interface components {
             orders: components["schemas"]["IndicatorOut"];
             units: components["schemas"]["IndicatorOut"];
             average_order_value: components["schemas"]["IndicatorOut"];
+        };
+        /** CurrencyProductsOut */
+        CurrencyProductsOut: {
+            /** Currency */
+            currency: string;
+            /** Products */
+            products: number;
+            /** Net Sales */
+            net_sales: string;
+            /** Discounts */
+            discounts: string;
+            /** Lines Without Product */
+            lines_without_product: number;
+            /** Net Sales Without Product */
+            net_sales_without_product: string;
         };
         /** CurrencyRfmOut */
         CurrencyRfmOut: {
@@ -1204,6 +1282,67 @@ export interface components {
             date_to: string;
             /** By Currency */
             by_currency: components["schemas"]["CurrencyIndicatorsOut"][];
+        };
+        /** ProductEvolutionOut */
+        ProductEvolutionOut: {
+            /** Currency */
+            currency: string;
+            /** Product Ref */
+            product_ref: string;
+            /** Country */
+            country: string | null;
+            /** Granularity */
+            granularity: string;
+            /** Points */
+            points: components["schemas"]["SeriesPoint"][];
+        };
+        /**
+         * ProductOrder
+         * @enum {string}
+         */
+        ProductOrder: "net_sales" | "units";
+        /** ProductPage */
+        ProductPage: {
+            /** Items */
+            items: components["schemas"]["ProductSalesOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ProductSalesOut */
+        ProductSalesOut: {
+            /** Product Ref */
+            product_ref: string;
+            /** Product Name */
+            product_name: string | null;
+            /** Names */
+            names: number;
+            /** Net Sales */
+            net_sales: string;
+            /** Units */
+            units: string | null;
+        };
+        /** ProductSummaryOut */
+        ProductSummaryOut: {
+            /** Timezone */
+            timezone: string;
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Country */
+            country: string | null;
+            /** By Currency */
+            by_currency: components["schemas"]["CurrencyProductsOut"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
         };
         /** ProfileOut */
         ProfileOut: {
@@ -2343,6 +2482,118 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CountryEvolutionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_products_companies__company_id__products_get: {
+        parameters: {
+            query: {
+                currency: string;
+                date_from: string;
+                date_to: string;
+                order?: components["schemas"]["ProductOrder"];
+                country?: string | null;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_summary_companies__company_id__products_summary_get: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+                country?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductSummaryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_evolution_companies__company_id__products_evolution_get: {
+        parameters: {
+            query: {
+                currency: string;
+                product_ref: string;
+                date_from: string;
+                date_to: string;
+                granularity?: components["schemas"]["Granularity"];
+                country?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductEvolutionOut"];
                 };
             };
             /** @description Validation Error */
