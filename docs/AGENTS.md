@@ -59,7 +59,7 @@ Instrucciones para cualquier persona o agente (Claude u otro) que trabaje en Ins
   Los mensajes van en español: un título corto y una lista de qué cambia y por qué.
 - **Comprobar antes de dar algo por terminado:**
   - la suite habitual entera, no solo los tests nuevos; si se toca el frontend, también `npm test`, `npm run build` y `npm run lint`;
-  - las pruebas de punta a punta (`npm run e2e`), si se toca un recorrido que cubren: login, importación, panel, «Clientes», reversión o aislamiento;
+  - las pruebas de punta a punta (`npm run e2e`), si se toca un recorrido que cubren: login, importación, panel, «Clientes», «Países», «Productos», reversión o aislamiento;
   - la suite de aceptación, si se toca la importación o los indicadores;
   - `alembic check`, si se toca el esquema;
   - la API arrancada, si se toca un endpoint.
@@ -101,7 +101,7 @@ Desde `backend/`, con el entorno activado (`.\.venv\Scripts\Activate.ps1`) y los
 | Tests (Vitest) | `npm test` |
 | Comprobar los tipos y compilar | `npm run build` |
 | Linter | `npm run lint` |
-| Pruebas de punta a punta (Playwright, unos 30 s) | `npm run e2e` (con los contenedores levantados; nunca a la vez que `pytest`) |
+| Pruebas de punta a punta (Playwright, unos 35 s) | `npm run e2e` (con los contenedores levantados; nunca a la vez que `pytest`) |
 | Regenerar los tipos de la API, si cambia un endpoint | `python scripts/export_openapi.py` (desde `backend/`) y después `npm run api:types` |
 
 ---

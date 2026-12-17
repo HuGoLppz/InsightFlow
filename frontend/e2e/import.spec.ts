@@ -13,6 +13,16 @@
  *   Unidades: vendidas 2 + 1 + 2 + 1 + 1 = 7, menos 3 anuladas y 1 devuelta = 3
  *   Importe medio por pedido: 1.196,9365 / 4 = 299,23 EUR
  *
+ * Por país (D36, con los descuentos, como el panel):
+ *   Francia 1.187,02 (99,2 %); España 19,6694 + 13,2231 − 10,2479 − 2,4793 = 20,17;
+ *   Reino Unido 10,25 y Narnia (sin código ISO) 10,25, que empatan y van por su clave;
+ *   Portugal −30,74 (la anulación).
+ * Por producto (D34, sin el vale de descuento de −2,48):
+ *   Libro de arte 1.187,02 (1 unidad); Taza 13,22 (2); Camiseta básica
+ *   19,6694 − 10,2479 − 30,7438 + 10,2479 + 10,2479 = −0,83 (2 − 1 − 3 + 1 + 1 = 0).
+ *   Suman 1.199,42, y con el vale, 1.196,94: las ventas netas del panel.
+ *   Solo en España: Taza 13,22 y Camiseta básica 19,6694 − 10,2479 = 9,42.
+ *
  * Los pasos dependen unos de otros (la carga que se confirma es la que se revierte),
  * así que van en orden y en la misma página.
  */
@@ -78,6 +88,38 @@ test('«Clientes» muestra los clientes de la carga', async () => {
   await expect(page.getByRole('heading', { name: 'Clientes en EUR' })).toBeVisible()
   const customers = page.getByRole('table', { name: 'Clientes en EUR, por identificador' })
   await expect(customers.getByRole('cell', { name: 'C-001', exact: true })).toBeVisible()
+})
+
+test('«Países» reparte las ventas netas por país', async () => {
+  await goTo('Países')
+
+  const table = page.getByRole('table', { name: /Países con ventas en EUR/ })
+  await expect(table.locator('tbody td:first-child')).toHaveText([
+    /^Francia/, /^España/, /^Reino Unido/, /^Narnia\s*sin código ISO/, /^Portugal/,
+  ])
+  await expect(table.getByRole('row', { name: /Francia/ })).toContainText(/1\.187,02.*99,2/)
+  await expect(table.getByRole('row', { name: /España/ })).toContainText('20,17')
+  await expect(table.getByRole('row', { name: /Portugal/ })).toContainText('30,74')
+  await expect(page.getByRole('heading', { name: 'Evolución de las ventas netas: Francia' })).toBeVisible()
+})
+
+test('«Productos» de un país, y de todos por unidades', async () => {
+  const products = page.getByRole('table', { name: /Productos en EUR/ }).getByRole('button')
+
+  await page.getByRole('link', { name: 'Productos de España' }).click()
+  await expect(page.getByLabel('País')).toHaveValue('ES')
+  await expect(products).toHaveText(['Taza', 'Camiseta básica'])
+  await expect(page.getByRole('table', { name: /Productos en EUR/ }).getByRole('row', { name: /Camiseta/ }))
+    .toContainText('9,42')
+
+  await page.getByLabel('País').selectOption({ label: 'Todos los países' })
+  await expect(products).toHaveText(['Libro de arte', 'Taza', 'Camiseta básica'])
+  const block = page.getByRole('region', { name: 'Productos en EUR' })
+  await expect(block).toContainText(/3 productos con 1\.199,42\sEUR de ventas netas/)
+  await expect(block).toContainText(/-2,48\sEUR/)
+
+  await page.getByRole('button', { name: 'Unidades' }).click()
+  await expect(products).toHaveText(['Taza', 'Libro de arte', 'Camiseta básica'])
 })
 
 test('al revertirla, sus ventas dejan de contar en el panel', async () => {

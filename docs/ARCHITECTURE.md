@@ -26,7 +26,7 @@ flowchart LR
 
 | Pieza | Qué hace | Dónde |
 |---|---|---|
-| **Frontend** | Pantallas: login, empresas, importación, cargas, panel y clientes. No calcula indicadores: pide, muestra y da formato. | `frontend/src/` |
+| **Frontend** | Pantallas: login, empresas, importación, cargas, panel, productos, países y clientes. No calcula indicadores: pide, muestra y da formato. | `frontend/src/` |
 | **API** | Recibe las peticiones, comprueba la sesión y el acceso a la empresa, y llama a los servicios. Guarda el archivo subido y deja la carga en cola: no la procesa. | `backend/app/api/` |
 | **Trabajador** | Toma las cargas en cola, las importa y las deja pendientes de revisar. También borra en segundo plano lo revertido o descartado y, cada hora, las sesiones caducadas. Se pueden arrancar varios. | `backend/app/worker.py` |
 | **PostgreSQL** | Los datos, los totales precalculados (con disparadores), la cola de cargas y la seguridad a nivel de fila. | Migraciones en `backend/migrations/` |
@@ -100,6 +100,10 @@ El motor no sabe nada de Online Retail ni del TPV: un origen nuevo es un perfil 
 - como mucho 2 cargas de una empresa procesándose a la vez, y 10 sin terminar;
 - un latido del trabajador distingue una carga lenta de una abandonada (E5).
 
+### Productos y países
+
+Las ventas por producto (D34, D35) y por país (D36) se calculan al pedirlas desde las líneas confirmadas (`app/services/analysis.py`, `products.py` y `geography.py`), no desde los totales precalculados: estos no guardan ni el producto ni el país. Con Online Retail, un año entero tarda de 0,1 a 1,3 s. Los productos no incluyen los descuentos y los países sí, así que los países suman las ventas netas del panel y los productos no: la pantalla dice cuánto queda fuera.
+
 ### RFM y segmentos
 
 El RFM y los segmentos de K-Means se calculan al pedirlos (D32), desde las líneas confirmadas con cliente. Con Online Retail tardan unos 4 s. Si se vuelve lento, el siguiente paso es guardarlos: es un pendiente conocido (`NEXT_STEPS.md`). La descripción y la evaluación de los segmentos está en [`SEGMENTATION.md`](SEGMENTATION.md).
@@ -138,7 +142,7 @@ flowchart LR
 
 - **Datos:** toda llamada pasa por `src/api/client.ts` y se usa con TanStack Query, que guarda en caché, reintenta y vuelve a pedir. Los tipos salen del esquema OpenAPI de la API (`src/api/schema.d.ts`), y un test del backend falla si el esquema publicado no está al día.
 - **Sin reglas de negocio:** la variación, los indicadores y los segmentos llegan calculados. El frontend formatea los importes desde texto, sin pasar por `Number`, en la zona horaria de la empresa.
-- **Direcciones** (`src/App.tsx`): `/` para elegir empresa; `/empresas/:id` para el panel, `…/clientes`, `…/importar`, `…/cargas` y `…/cargas/:carga`.
+- **Direcciones** (`src/App.tsx`): `/` para elegir empresa; `/empresas/:id` para el panel, `…/productos` (con `?pais=` para filtrar), `…/paises`, `…/clientes`, `…/importar`, `…/cargas` y `…/cargas/:carga`.
 - **Desarrollo:** Vite reenvía `/api` a la API, así que el navegador habla con un solo origen y no hace falta CORS (T26).
 
 ---
@@ -152,7 +156,7 @@ flowchart LR
 | API | Endpoints con sesión real, aislamiento y contrato OpenAPI | `backend/tests/api/` | `pytest`: 777 en unos 2 min |
 | Pantallas | Componentes con la API simulada | `frontend/src/**/*.test.tsx` | `npm test`: 112 en unos 10 s |
 | Aceptación | Online Retail completo: 541.909 filas, cifras de referencia | `pytest -m dataset` | 15 en unos 6 min |
-| Punta a punta | La aplicación montada en Chrome: login, importar, panel, clientes, revertir, aislamiento | `frontend/e2e/` (T34) | `npm run e2e`: 10 en unos 30 s |
+| Punta a punta | La aplicación montada en Chrome: login, importar, panel, clientes, países, productos, revertir, aislamiento | `frontend/e2e/` (T34) | `npm run e2e`: 12 en unos 35 s |
 
 Además, `pytest` ejecuta el linter (Ruff) y falla si encuentra nombres sin definir o importaciones sin usar.
 

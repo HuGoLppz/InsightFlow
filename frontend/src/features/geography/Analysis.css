@@ -37,8 +37,14 @@
   gap: var(--space-2);
 }
 
+/* Son `span` (van dentro de una celda): sin `display: block` no tendrían ni ancho ni alto. */
 .share-cell .share-track {
+  display: block;
   width: 80px;
+}
+
+.share-cell .share-fill {
+  display: block;
 }
 
 .definitions summary {

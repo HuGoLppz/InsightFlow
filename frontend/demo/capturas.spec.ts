@@ -68,6 +68,14 @@ test('capturas de la demostración', async ({ page }) => {
   await expect(page.getByText('Calculando los segmentos…')).toHaveCount(0, { timeout: 60_000 })
   await capture(page, 'clientes', 1900)   // Hasta las puntuaciones: la tabla de clientes es muy larga.
 
+  // Países y productos: abren con los últimos 12 meses.
+  await goTo(page, 'Países')
+  await expect(page.getByRole('heading', { name: /Evolución de las ventas netas: Reino Unido/ })).toBeVisible()
+  await capture(page, 'paises', 1900)
+  await goTo(page, 'Productos')
+  await expect(page.getByRole('button', { name: /Ver la evolución de/ }).first()).toBeVisible()
+  await capture(page, 'productos', 1900)
+
   await goTo(page, 'Cargas')
   await capture(page, 'cargas')
 

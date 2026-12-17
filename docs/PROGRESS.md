@@ -29,6 +29,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 4. Dashboard con React | Terminada: las tareas 4.1 a 4.6, con el diseño de la aplicación (entradas 36 a 38) |
 | 5. RFM y Machine Learning | Terminada: cálculo RFM, cobertura de los identificadores, K-Means con 4 grupos descritos y la pantalla «Clientes» (entradas 39 a 43) |
 | 6. Endurecimiento y demostración | En curso: login (entrada 44), pruebas de punta a punta (45), linter (46), revisión de la experiencia (47), documento de arquitectura (48), limpieza de sesiones (49) y demostración con capturas (50). Falta publicar la demo |
+| Productos y países (añadido) | Terminado: API (entradas 51 y 52), pantallas «Países» y «Productos» (53 y 54), pruebas, capturas y documentos (55); D34 a D36 |
 
 **Indicadores**
 
@@ -37,15 +38,15 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Tests de la suite habitual (`pytest`) | 829, en unos 2 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
 | Tests del frontend (`npm test`, desde `frontend/`) | 127, en unos 10 s |
-| Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 10, en unos 30 s, con Chrome |
+| Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 12, en unos 35 s, con Chrome |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D33 de negocio y T1–T34 técnicas |
+| Decisiones registradas | D1–D36 de negocio y T1–T35 técnicas |
 | Tablas en la base de datos | 10, con 12 migraciones (la última, `174259237041`) |
-| Endpoints de la API | 26, todos comprobados en `tests/api/test_isolation.py` |
+| Endpoints de la API | 31, todos comprobados en `tests/api/test_isolation.py` |
 
-**Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir antes de la siguiente tarea de la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45.
+**Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir para cerrar la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45; el análisis de productos y países, en las entradas 51 a 55.
 
 **Rama de trabajo:** `master` (sin push). El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
 
@@ -78,6 +79,23 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 55 · 17/12/2026 · Productos y países, tarea 5: pruebas de punta a punta, capturas y documentos
+
+**Commit:** este.
+
+**Qué se hizo**
+- **Pruebas de punta a punta:** dos pasos nuevos en el recorrido del TPV, entre «Clientes» y revertir. Las cifras esperadas se calcularon a mano desde el archivo y están en la cabecera de `e2e/import.spec.ts`:
+  - **«Países»:** el orden (Francia, España, Reino Unido, Narnia «sin código ISO», Portugal), 1.187,02 y 99,2 % de Francia, 20,17 de España y −30,74 de Portugal, la anulación. Reino Unido y Narnia empatan en 10,25 y van por su clave (D36);
+  - **«Productos»:** desde el enlace de España, Taza y Camiseta básica (9,42). Con todos los países, el orden por ventas netas y por unidades, y la frase «3 productos con 1.199,42 EUR… descuentos (−2,48 EUR)». 1.199,42 − 2,48 = 1.196,94, las ventas netas del panel.
+- **Capturas:** `productos.png` y `paises.png`, con Online Retail, en `npm run demo:capturas` y en el README.
+- **Error visual corregido:** las barras de peso de «Países» salían vacías. Son `span` dentro de una celda y, sin `display: block`, no tenían ni ancho ni alto. Ningún test lo veía: se encontró al revisar la captura, y se comprobó en la captura nueva.
+- **Documentos:** `ARCHITECTURE.md` (pantallas, direcciones, pruebas y un apartado «Productos y países»), README (estado, capturas, endpoints, estructura y pruebas), `AGENTS.md` (recorridos de punta a punta) y `NEXT_STEPS.md`, reescrito.
+
+**Verificación**
+- **Punta a punta:** 12 en verde. Con los descuentos contados por producto a propósito (`PRODUCT_TYPES = NET_SALES_TYPES`), falla el paso de «Productos», porque el vale sale como un producto; después se restauró el código.
+- **Capturas:** el recorrido pasó dos veces, antes y después de corregir las barras, y se revisaron las dos imágenes. Con Online Retail en GBP, los últimos 12 meses: 37 países, 9.385.254,06 GBP, Reino Unido 84,5 %; 3.771 productos, 9.390.345,37 GBP, y descuentos −5.091,31 GBP. 9.390.345,37 − 5.091,31 = 9.385.254,06: cuadran entre sí.
+- **Suites:** backend 829 (unos 2 min), aceptación con Online Retail 15 (unos 6 min), frontend 127 con build y lint sin avisos, y punta a punta 12; todas en verde con el código de este commit.
 
 ### 54 · 17/12/2026 · Análisis de productos, tarea 4: pantalla «Productos»
 
