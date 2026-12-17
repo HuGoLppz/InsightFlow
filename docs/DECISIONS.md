@@ -273,6 +273,27 @@ Además, cada indicador devuelve su definición (§7.1) y, si no está disponibl
 
 **Motivo:** el usuario eligió el 17/12/2026 comprobar solo la cobertura, en el RFM y con el umbral del 50 %. `InsightFlow.md` §7.5 pide que el RFM no esté disponible sin identificadores fiables: con menos de la mitad de las ventas identificadas, las puntuaciones describirían a una minoría de la empresa. Comprobarlo en el RFM, y no en cada carga, cubre el periodo entero aunque venga de varias cargas. En Online Retail, en los 12 meses que terminan en la última venta, alrededor del 85 % de las ventas netas tiene cliente.
 
+### D30 · 2026-12-17 · Aprobada: preparación de variables y elección de grupos de K-Means
+
+**Decisión:**
+- **Clientes:** los que entran en el RFM (D28 y D29) de un periodo y una moneda. Si el RFM no está disponible, no hay segmentación.
+- **Variables:** las tres medidas del RFM, no sus puntuaciones:
+  - log(1 + recencia en días);
+  - log(frecuencia);
+  - log(valor).
+  
+  El logaritmo es posible porque la frecuencia es al menos 1 y el valor es positivo. Después, cada variable se estandariza con media 0 y desviación típica 1 entre los clientes del periodo, para que las tres pesen lo mismo.
+- **Número de grupos:** se evalúan de 2 a 8. Para cada uno se calculan:
+  - la inercia, para el método del codo;
+  - la silueta media;
+  - la estabilidad: el índice de Rand ajustado entre los grupos que salen con semillas distintas.
+
+  El número lo elige el usuario a la vista de esos resultados, y se registra como otra decisión.
+- **Reproducibilidad:** semillas fijas y documentadas. Los grupos se numeran por su valor mediano, de menor a mayor, para que el mismo cálculo dé siempre los mismos números.
+- **Forma:** de momento, un experimento. Hay un módulo con tests y un script que escribe los resultados en `docs/SEGMENTATION.md`; no hay API ni pantalla.
+
+**Motivo:** el usuario lo eligió el 17/12/2026. Las tres medidas están muy sesgadas: en Online Retail el valor va de céntimos a 278.571 GBP y la mayoría de los clientes tiene 1 o 2 pedidos. Sin logaritmo, unos pocos clientes extremos decidirían los grupos. `InsightFlow.md` §7.5 pide preparar las variables, tratar las escalas, elegir el número de grupos de forma razonada y evaluar los resultados.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`
@@ -609,3 +630,9 @@ La dirección de una empresa que no es del usuario muestra un aviso y un enlace 
 Si hay cargas pendientes de revisar, recuerda que no cuentan y enlaza a «Cargas». Los motivos de un indicador no disponible siguen en su tarjeta.
 
 **Motivo:** el usuario lo eligió el 17/12/2026. `InsightFlow.md` §11 pide mostrar la calidad y la procedencia de los datos. Junto a las cifras se ve de qué archivos salen y con qué avisos, sin cambiar de pantalla. Solo se muestra lo que ya calcula el importador: no se recalcula nada.
+
+### T32 · 2026-12-17 · scikit-learn para K-Means
+
+**Decisión:** el backend usa scikit-learn (1.10, fijada en `requirements.txt`) para K-Means, el escalado, la silueta y el índice de Rand ajustado. numpy ya llegaba con pandas; scikit-learn añade scipy, joblib y threadpoolctl.
+
+**Motivo:** el usuario la eligió frente a escribir K-Means con numpy. Son implementaciones probadas y conocidas, y el código propio se queda en preparar las variables y evaluar los resultados.

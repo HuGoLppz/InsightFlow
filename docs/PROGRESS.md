@@ -27,20 +27,20 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 3. API de importación y consulta | Terminada |
 | E. Escalabilidad (añadida) | Terminada: las 12 mejoras de la revisión (entradas 21 a 32) |
 | 4. Dashboard con React | Terminada: las tareas 4.1 a 4.6, con el diseño de la aplicación (entradas 36 a 38) |
-| 5. RFM y Machine Learning | En curso: cálculo RFM y cobertura de los identificadores de cliente, en el backend (entradas 39 y 40) |
+| 5. RFM y Machine Learning | En curso: cálculo RFM, cobertura de los identificadores y experimento de K-Means, en el backend (entradas 39 a 41) |
 | 6. Endurecimiento y demostración | Pendiente |
 
 **Indicadores**
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 621, en unos 80 s |
+| Tests de la suite habitual (`pytest`) | 633, en unos 80 s |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
 | Tests del frontend (`npm test`, desde `frontend/`) | 81, en unos 6 s |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D29 de negocio y T1–T31 técnicas |
+| Decisiones registradas | D1–D30 de negocio y T1–T32 técnicas |
 | Tablas en la base de datos | 9, con 11 migraciones (la última, `4de2bbca2c71`) |
 | Endpoints de la API | 20, todos comprobados en `tests/api/test_isolation.py` |
 
@@ -76,6 +76,57 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 41 · 17/12/2026 · Etapa 5, tarea 5.3: experimento de K-Means
+
+**Commit:** este.
+
+**Objetivo.** El usuario pidió probar K-Means con variables preparadas y escaladas. Antes eligió (D30 y T32):
+- un experimento reproducible, sin API ni pantalla todavía;
+- logaritmo y estandarización de las tres medidas del RFM;
+- evaluar de 2 a 8 grupos con inercia, silueta y estabilidad, y elegir él el número a la vista de los resultados;
+- scikit-learn.
+
+**Qué se hizo**
+- **`app/services/segmentation.py`:**
+  - `prepare`: log(1 + recencia), log(pedidos) y log(ventas netas), estandarizadas;
+  - `evaluate`: para cada número de grupos, la inercia, la silueta y la estabilidad. La estabilidad es el índice de Rand ajustado medio entre la semilla 0 y las semillas 1 a 4;
+  - `segment`: los grupos de un número dado, numerados por su valor mediano y descritos con la mediana, el mínimo y el máximo de cada medida;
+  - `load_customers`: todos los clientes del RFM, recorriendo sus páginas.
+- **`scripts/segment_experiment.py`:** lee la base de datos sin escribir nada y deja el informe en `docs/SEGMENTATION.md`. El informe no lleva identificadores de cliente.
+- **Dependencia nueva:** `scikit-learn` 1.10.0, en `requirements.txt` (T32). Trae scipy, joblib y threadpoolctl; numpy ya llegaba con pandas.
+
+**Resultados con Online Retail** (`docs/SEGMENTATION.md`): 4.245 clientes, en los 12 meses que terminan en la última venta.
+
+| Grupos | Silueta | Estabilidad |
+|---:|---:|---:|
+| 2 | 0,431 | 1,000 |
+| 3 | 0,340 | 0,995 |
+| 4 | 0,334 | 0,998 |
+| 5 | 0,307 | 0,847 |
+| 6 | 0,311 | 0,989 |
+| 7 | 0,309 | 0,991 |
+| 8 | 0,290 | 0,785 |
+
+- **Inercia:** baja 1.498 de 2 a 3 grupos, 902 de 3 a 4 y menos de 570 en cada paso siguiente. El codo está entre 3 y 4.
+- **Silueta:** la mejor es la de 2 grupos, pero 2 grupos solo separan a los clientes de una compra de los demás.
+- **Estabilidad:** 5 y 8 grupos cambian según la semilla; los demás números se repiten casi igual.
+- **Lectura:** las siluetas de 0,29 a 0,43 indican una estructura moderada. Los clientes forman un continuo, y los grupos son una partición razonable de ese continuo, no grupos naturales bien separados. Hay que decirlo así cuando se muestren.
+- **Pendiente:** el usuario elige el número de grupos, que quedará registrado como decisión.
+
+**Verificación**
+- **Tests:** 11 sin base de datos (preparación, evaluación, grupos, reproducibilidad) y 1 con base de datos (leer todas las páginas). Suite habitual: 633 en verde.
+- **Comprobaciones de los tests:**
+  - con tres grupos claros, la mejor silueta es la de 3 grupos, con estabilidad 1;
+  - con datos sin estructura, la estabilidad coincide con el cálculo directo con scikit-learn y baja de 0,95.
+- **Mutaciones:** 16 en el módulo. Sobrevivió 1, la que comparaba cada semilla también consigo misma; se añadió el test con datos sin estructura y ahora todas las detecta algún test.
+- **Reproducible:** dos ejecuciones dan un informe idéntico, salvo la línea de la fecha.
+- **Tiempo:** 6 s para los 4.245 clientes, con el RFM incluido.
+
+**Problemas encontrados**
+- El usuario de desarrollo tiene dos empresas en la base de datos de trabajo: la de demostración y «Prueba», que no creó este trabajo. El script pide `--company` cuando hay más de una.
+
+**Documentación:** `DECISIONS.md` (D30 y T32), `docs/SEGMENTATION.md` (generado), `NEXT_STEPS.md` y `README.md`.
 
 ### 40 · 17/12/2026 · Etapa 5, tarea 5.2: cobertura de los identificadores de cliente
 

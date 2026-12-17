@@ -2,7 +2,7 @@
 
 Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qué decisiones hay que tomar antes de seguir. Se reescribe al cerrar cada sesión; el historial detallado está en [`PROGRESS.md`](PROGRESS.md).
 
-**Actualizado:** 17 de diciembre de 2026, con el cálculo RFM y la cobertura de los identificadores hechos.
+**Actualizado:** 17 de diciembre de 2026, con el experimento de K-Means hecho.
 
 ---
 
@@ -16,11 +16,11 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   - consultar el historial de cargas y revertir una.
 - **Criterio de aceptación de la Etapa 4:** cumplido. Online Retail completo, importado y confirmado desde el navegador, da en el panel las cifras que validan los tests.
 - **Tests:**
-  - **Backend:** 621 en verde (`pytest`, unos 80 s).
+  - **Backend:** 633 en verde (`pytest`, unos 80 s).
   - **Aceptación con Online Retail:** 15 en verde (`pytest -m dataset`, unos 6 min).
   - **Frontend:** 81 en verde (`npm test`).
 - **Base de datos de trabajo:** migrada hasta `4de2bbca2c71`, con el usuario de desarrollo y la «Empresa de demostración». Desde el 17/12/2026 tiene Online Retail completo importado y confirmado, con el perfil «Online Retail (UCI)». Revertir esa carga (en «Cargas») quita los datos.
-- **En curso:** la Etapa 5. El cálculo RFM y la cobertura de los identificadores de cliente están hechos en el backend (entradas 39 y 40 de `PROGRESS.md`); sigue la pantalla del RFM o K-Means (apartados 3 y 4).
+- **En curso:** la Etapa 5. El cálculo RFM, la cobertura de los identificadores de cliente y el experimento de K-Means están hechos en el backend (entradas 39 a 41 de `PROGRESS.md`). Sigue elegir el número de grupos y, después, describir los segmentos o hacer la pantalla (apartados 3 y 4).
 
 ---
 
@@ -67,7 +67,7 @@ Las seis tareas están hechas (entradas 36 a 38 de `PROGRESS.md`). Fuera del pri
 
 1. Cálculo RFM: **hecho** en el backend (D28, entrada 39 de `PROGRESS.md`). Falta su pantalla, que va con la 5.
 2. Calidad de los identificadores de cliente: **hecho**, solo la cobertura (D29, entrada 40).
-3. K-Means con variables escaladas.
+3. K-Means con variables escaladas: **experimento hecho** (D30, entrada 41, `docs/SEGMENTATION.md`). Falta que el usuario elija el número de grupos.
 4. Segmentos explicados.
 5. Mostrarlos en el dashboard.
 
@@ -98,12 +98,12 @@ Las seis tareas están hechas (entradas 36 a 38 de `PROGRESS.md`). Fuera del pri
 
 ## 4. Decisiones abiertas
 
-Las reglas del RFM y de la cobertura de los identificadores están cerradas en D28 y D29. Quedan, y las decide el usuario (`AGENTS.md`, apartado 1):
+Las reglas del RFM, de la cobertura y de la preparación de K-Means están cerradas en D28 a D30. Quedan, y las decide el usuario (`AGENTS.md`, apartado 1):
 
 | # | Decisión | Comentario |
 |---|---|---|
 | 1 | Pantalla del RFM (5.5) | Qué muestra primero: el reparto de puntuaciones, la lista de clientes, o los dos. Periodo por defecto: los 12 meses que terminan en la última venta, como dice D28. |
-| 2 | Variables y número de grupos de K-Means (5.3) | `InsightFlow.md` §7.5 pide una elección razonada y no poner nombres comerciales a los grupos. |
+| 2 | Número de grupos de K-Means | Resultados en `docs/SEGMENTATION.md`. 3 y 4 grupos son estables (≥ 0,995) y tienen casi la misma silueta (0,340 y 0,334); el codo de la inercia está entre los dos. 5 y 8 grupos son inestables. |
 
 ---
 

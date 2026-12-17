@@ -1,0 +1,145 @@
+"""Segmentación de clientes con K-Means (Etapa 5, tarea 5.3, D30).
+
+Sin base de datos: los clientes se construyen a mano.
+"""
+
+import math
+from datetime import date
+from decimal import Decimal
+
+import numpy as np
+import pytest
+from sklearn.cluster import KMeans
+from sklearn.metrics import adjusted_rand_score
+
+from app.services.rfm import CustomerRfm
+from app.services.segmentation import SEEDS, evaluate, prepare, segment
+
+
+def customer(ref, recency, frequency, monetary) -> CustomerRfm:
+    return CustomerRfm(customer_ref=ref, last_purchase=date(2026, 3, 31), recency_days=recency,
+                       frequency=frequency, monetary=Decimal(monetary), r_score=1, f_score=1,
+                       m_score=1)
+
+
+def blobs(per_group=30) -> list[CustomerRfm]:
+    """Tres grupos muy separados, con un poco de variación dentro de cada uno."""
+    rng = np.random.default_rng(7)
+    groups = [(300, 1, "20"), (60, 5, "800"), (2, 40, "25000")]
+    return [customer(f"{g}-{i}", max(0, round(r * rng.uniform(0.9, 1.1))),
+                     max(1, round(f * rng.uniform(0.9, 1.1))),
+                     str(round(float(m) * rng.uniform(0.9, 1.1), 2)))
+            for g, (r, f, m) in enumerate(groups) for i in range(per_group)]
+
+
+# --- Preparación de las variables ----------------------------------------------
+
+def test_variables_are_logged_and_standardized():
+    customers = [customer("A", 0, 1, "10"), customer("B", 9, 2, "100"),
+                 customer("C", 99, 8, "1000")]
+
+    features = prepare(customers)
+
+    raw = np.array([[math.log(1 + 0), math.log(1), math.log(10)],
+                    [math.log(1 + 9), math.log(2), math.log(100)],
+                    [math.log(1 + 99), math.log(8), math.log(1000)]])
+    expected = (raw - raw.mean(axis=0)) / raw.std(axis=0)
+    assert features.shape == (3, 3)
+    np.testing.assert_allclose(features, expected)
+    np.testing.assert_allclose(features.mean(axis=0), 0, atol=1e-12)
+    np.testing.assert_allclose(features.std(axis=0), 1)
+
+
+def test_a_variable_without_variation_becomes_zero():
+    features = prepare([customer("A", 5, 1, "10"), customer("B", 5, 3, "90")])
+
+    np.testing.assert_array_equal(features[:, 0], [0, 0])
+    assert not np.isnan(features).any()
+
+
+# --- Evaluación del número de grupos ---------------------------------------------
+
+def test_the_evaluation_finds_three_clear_groups():
+    results = evaluate(prepare(blobs()))
+
+    assert [r.k for r in results] == [2, 3, 4, 5, 6, 7, 8]
+    best = max(results, key=lambda r: r.silhouette)
+    assert best.k == 3
+    assert best.silhouette > 0.8
+    assert best.stability == pytest.approx(1.0)
+    inertias = [r.inertia for r in results]
+    assert inertias == sorted(inertias, reverse=True)       # Más grupos, menos inercia.
+
+
+def test_stability_compares_the_first_seed_with_each_of_the_others():
+    """Sin estructura, las semillas no coinciden: la estabilidad baja de 1."""
+    features = np.random.default_rng(3).uniform(size=(200, 3))
+
+    (five,) = [r for r in evaluate(features) if r.k == 5]
+
+    runs = [KMeans(n_clusters=5, n_init=10, random_state=seed).fit(features).labels_
+            for seed in SEEDS]
+    expected = np.mean([adjusted_rand_score(runs[0], other) for other in runs[1:]])
+    assert five.stability == pytest.approx(expected, abs=1e-6)
+    assert five.stability < 0.95
+
+
+def test_the_evaluation_is_reproducible():
+    features = prepare(blobs())
+
+    assert evaluate(features) == evaluate(features)
+
+
+def test_only_group_counts_below_the_number_of_customers_are_evaluated():
+    features = prepare(blobs(per_group=2))      # 6 clientes.
+
+    assert [r.k for r in evaluate(features)] == [2, 3, 4, 5]
+
+
+def test_too_few_customers_cannot_be_segmented():
+    with pytest.raises(ValueError, match="al menos 3 clientes"):
+        evaluate(prepare([customer("A", 1, 1, "10"), customer("B", 2, 2, "20")]))
+
+
+# --- Grupos ---------------------------------------------------------------------
+
+def test_groups_are_numbered_by_median_value_and_described():
+    customers = blobs(per_group=10)
+
+    groups = segment(customers, k=3)
+
+    assert [g.number for g in groups] == [1, 2, 3]
+    assert [g.customers for g in groups] == [10, 10, 10]
+    assert [g.share for g in groups] == [Decimal("33.3")] * 3
+    low, middle, high = groups
+    assert low.monetary.median < middle.monetary.median < high.monetary.median
+    # El grupo de menos valor es el de los clientes de hace unos 300 días y 1 pedido.
+    assert 270 <= low.recency.median <= 330 and low.frequency.median == 1
+    assert high.recency.min >= 0 and high.frequency.median >= 36
+
+
+def test_a_group_description_gives_median_min_and_max():
+    customers = [customer("A", 1, 1, "10"), customer("B", 3, 2, "30"),
+                 customer("C", 400, 1, "5000"), customer("D", 500, 1, "7000")]
+
+    groups = segment(customers, k=2)
+
+    first, second = groups
+    assert first.customers == 2 and second.customers == 2
+    assert (first.recency.median, first.recency.min, first.recency.max) == (2, 1, 3)
+    assert (first.monetary.median, first.monetary.min, first.monetary.max) == (
+        Decimal("20.00"), Decimal("10"), Decimal("30"))
+    assert (second.recency.median, second.frequency.median) == (450, 1)
+    assert second.monetary.median == Decimal("6000.00")
+
+
+def test_the_same_data_gives_the_same_groups():
+    customers = blobs()
+
+    assert segment(customers, k=4) == segment(customers, k=4)
+
+
+def test_a_group_count_must_be_below_the_number_of_customers():
+    with pytest.raises(ValueError, match="grupos"):
+        segment([customer("A", 1, 1, "10"), customer("B", 2, 2, "20"),
+                 customer("C", 3, 3, "30")], k=3)
