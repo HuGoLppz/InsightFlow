@@ -32,11 +32,13 @@ from decimal import Decimal
 from enum import Enum
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import delete, func, select, text, tuple_
 from sqlalchemy.orm import Session
 
-from app.models import ACTIVE_BATCH_STATUSES, BatchStatus, ImportBatch, ImportIssue, SalesLine
+from app.models import (ACTIVE_BATCH_STATUSES, BatchStatus, Company, ImportBatch, ImportIssue,
+                        SalesLine)
 from app.services.access import CompanyAccess, Permission
 from app.services.errors import Conflict, NotFound
 from app.services.imports.canonical import CanonicalLine
@@ -66,12 +68,15 @@ class FileAlreadyImported(ImportRejected):
     `allow_duplicate_file=True`.
     """
 
-    def __init__(self, previous: ImportBatch) -> None:
+    def __init__(self, previous: ImportBatch, timezone_name: str) -> None:
         self.previous_batch_id = previous.id
-        when = previous.created_at.astimezone(timezone.utc).strftime("%d/%m/%Y a las %H:%M UTC")
+        # En la hora de la empresa, como el resto de la aplicación. El identificador de
+        # la carga va aparte (previous_batch_id): el frontend la enlaza (entrada 47).
+        when = previous.created_at.astimezone(ZoneInfo(timezone_name)).strftime(
+            "%d/%m/%Y a las %H:%M")
         super().__init__(
-            f"este archivo ya se importó el {when} como «{previous.source_filename}» "
-            f"(carga {previous.id}). Si quieres importarlo otra vez, confírmalo")
+            f"Este archivo ya se importó el {when} como «{previous.source_filename}». "
+            f"Si quieres importarlo otra vez, confírmalo.")
 
 
 class BatchNotFound(NotFound):
@@ -185,7 +190,7 @@ def check_not_imported(session: Session, company_id: uuid.UUID, sha256: str,
     if not allow_duplicate_file:
         previous = _active_batch_with_file(session, company_id, sha256)
         if previous is not None:
-            raise FileAlreadyImported(previous)
+            raise FileAlreadyImported(previous, session.get(Company, company_id).timezone)
 
 
 def check_result(result: ImportResult, max_rows: int) -> None:

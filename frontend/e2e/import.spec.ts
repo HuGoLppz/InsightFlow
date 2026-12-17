@@ -50,9 +50,12 @@ test('importa el archivo del TPV y lo deja pendiente de revisar', async () => {
 
   // El trabajador la procesa en segundo plano; la página consulta su estado.
   await expect(page.getByText('Pendiente de revisar', { exact: true })).toBeVisible({ timeout: 30_000 })
-  const rows = page.getByRole('table', { name: 'Filas del archivo' }).getByRole('row').nth(1)
-  // Leídas, importadas, con advertencias, con errores, vacías, copias.
-  await expect(rows.getByRole('cell')).toHaveText(['16', '9', '2', '6', '0', '1'])
+  const rows = page.getByRole('table', { name: 'Filas del archivo' })
+  // Una fila por concepto: su cabecera y su cifra.
+  await expect(rows.getByRole('row')).toHaveText([
+    'Leídas16', 'Importadas9', 'Con advertencias (importadas)2', 'Con errores (no importadas)6',
+    'Descartadas: vacías0', 'Descartadas: copias con el mismo identificador de línea1',
+  ])
 })
 
 test('al confirmarla, el panel muestra sus cifras', async () => {

@@ -28,15 +28,15 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | E. Escalabilidad (añadida) | Terminada: las 12 mejoras de la revisión (entradas 21 a 32) |
 | 4. Dashboard con React | Terminada: las tareas 4.1 a 4.6, con el diseño de la aplicación (entradas 36 a 38) |
 | 5. RFM y Machine Learning | Terminada: cálculo RFM, cobertura de los identificadores, K-Means con 4 grupos descritos y la pantalla «Clientes» (entradas 39 a 43) |
-| 6. Endurecimiento y demostración | En curso: login con usuario y contraseña (entrada 44) y pruebas de punta a punta con Playwright (entrada 45) |
+| 6. Endurecimiento y demostración | En curso: login (entrada 44), pruebas de punta a punta (45), linter (46) y revisión de la experiencia (47) |
 
 **Indicadores**
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 755, en unos 80 s, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 777, en unos 110 s, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 107, en unos 7 s |
+| Tests del frontend (`npm test`, desde `frontend/`) | 112, en unos 10 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 10, en unos 30 s, con Chrome |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
@@ -69,7 +69,6 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 → E8 → E9 → E10 → E11. Un commit en `master` por tarea, sin push (autorizado por el usuario).
 
 **Pendientes conocidos** (anotados en las entradas que se indican):
-- Los errores de validación (422) que genera Pydantic están en inglés y llevan el prefijo «Value error, » (entradas 15 y 16). El frontend ya quita el prefijo; los mensajes propios de Pydantic siguen en inglés (entrada 36).
 - Borrar perfiles: un perfil ya usado no se puede borrar; habrá que decidir si se archivan (entrada 16).
 - Archivos distintos que se solapan en el tiempo, sin identificador de línea (`IMPORT_FORMAT.md` §2.6).
 - El resumen de una carga suma los importes por tipo de línea sin separar monedas (entrada 36). El frontend no los muestra cuando hay varias.
@@ -79,6 +78,55 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 47 · 17/12/2026 · Etapa 6, tarea 3: revisión de la experiencia de usuario
+
+**Commit:** este.
+
+**Objetivo.** Recorrer la aplicación como la usaría alguien y corregir lo que confunde, sin cambiar ninguna cifra ni regla (`AGENTS.md`, apartado 1). El usuario dejó elegir el alcance; se recorrió cada pantalla en tres situaciones:
+- una empresa vacía;
+- con el archivo del TPV;
+- con Online Retail completo.
+
+**Cómo se revisó.** Un recorrido de Playwright, fuera de Git, contra el backend de las pruebas de punta a punta. Hace capturas de cada pantalla, también con errores provocados: zona horaria mala, nombre en blanco, archivo que no es del perfil y el mismo archivo dos veces. Se revisaron las capturas una a una.
+
+**Qué se encontró y qué se hizo**
+
+| # | Problema | Arreglo |
+|---|---|---|
+| 1 | Los errores de validación (422) salían en inglés («String should have at least 1 character») y sin decir qué campo | `app/api/validation.py` los reescribe en español: «Nombre: no puede estar en blanco.», «Falta «Nombre».» y quita «Value error, » de los propios. Mantiene la forma de FastAPI (`loc`, `type`, `msg`): el contrato OpenAPI no cambia. Un tipo de error desconocido da «campo: el valor no es válido.», nunca inglés. |
+| 2 | En «Clientes», una puntuación sin clientes mostraba «NaN días», «NaN pedidos», «NaN – NaN EUR» | Muestra solo el 0: la API da `min` y `max` vacíos y el frontend los formateaba igual. |
+| 3 | La tabla «Filas del archivo» no cabía a 1280 px: la última columna y su cifra quedaban cortadas | Una fila por concepto, en la columna izquierda del resumen. |
+| 4 | El aviso de archivo repetido daba la hora en UTC y el identificador interno de la carga | La hora de la empresa, sin identificador, y un enlace «Ver la carga anterior». |
+| 5 | Las notas de la carga decían «1 filas», «1 líneas», «1 códigos» y citaban decisiones internas («(D13)», «(D5)») | Singular y plural, terminadas en punto y sin referencias internas. |
+| 6 | Muchos mensajes de la API empiezan en minúscula, porque también se usan detrás de dos puntos | El frontend pone la primera letra en mayúscula al mostrarlos (`asSentence`), en los errores y en las incidencias. Solo cambia esa letra. |
+| 7 | Una carga fallida por columnas que faltan no orientaba, y solo ofrecía descartarla | El mensaje pregunta si el archivo es del tipo que espera el perfil, y se ofrece «Importar otro archivo». |
+| 8 | «Procesando» no decía nada durante minutos con un archivo grande | Avisa de que puede tardar y de que se puede salir: la carga sigue en segundo plano. |
+| 9 | «Importar» en el menú, estando ya en el asistente, no volvía al primer paso | Cada llegada a la dirección empieza de cero. |
+| 10 | «Sin comparación: los datos empiezan el X: no cubren el periodo anterior (…) completo», con dos veces dos puntos | «…los datos empiezan el X y no cubren entero el periodo anterior (…)». |
+| 11 | El estado vacío de «Clientes» decía «El panel se llena…» | «Las cifras aparecen cuando…», que vale para las dos pantallas. |
+
+**Problema encontrado al revisar: pytest y las pruebas de punta a punta a la vez.** Lancé `pytest` mientras el recorrido importaba Online Retail. `pytest` reconstruyó `insightflow_test` debajo de la API y el trabajador, el trabajador perdió las tablas y el script lo paró todo. Era el límite apuntado en T34, pero dependía de acordarse. Ahora hay un candado de PostgreSQL (`pg_try_advisory_lock`), `claim_test_database` en `app/db/migrations.py`:
+- `pytest` lo toma toda la sesión y `scripts/e2e_backend.py` mientras está en marcha;
+- el segundo en llegar se para con un mensaje que lo explica, sin tocar la base de datos;
+- si el proceso muere, PostgreSQL suelta el candado solo.
+
+**Lo que no se cambió**
+- **«102,6 % de las ventas netas tiene cliente identificado»** con el archivo del TPV. Es correcto según D29: la única línea sin cliente es una anulación, que resta, así que las ventas con cliente superan el total. Pero confunde. Cambiar cómo se calcula o se presenta la cobertura es una regla de negocio: queda como pregunta para el usuario (`NEXT_STEPS.md`).
+- **Mensajes técnicos de algunas incidencias,** como «línea clasificada como «other»» o «añádelo a status_values». Hablan del perfil por dentro, útiles para quien lo configura. Tendría sentido cambiarlos cuando haya una pantalla para editar perfiles.
+- **Las incidencias ya guardadas** conservan el texto con el que se crearon: los cambios 5 y 7 valen para las cargas nuevas.
+
+**Verificación**
+- **Tests:**
+  - **Backend:** 22 nuevos: los mensajes 422, las notas, las columnas que faltan, el archivo repetido, la comparación y el candado. Suite habitual: 777 en verde.
+  - **Aceptación con Online Retail:** las 15 en verde.
+  - **Frontend:** 5 nuevos y 6 cambiados, por los textos que cambian a propósito; 112 en verde, con build y lint sin avisos.
+  - **Punta a punta:** 10 en verde, con la tabla del resumen en vertical.
+- **El candado,** comprobado en los dos sentidos con los procesos de verdad. Con el backend de las pruebas en marcha, `pytest` se para y la API sigue respondiendo. Con `pytest` en marcha, el script no arranca.
+- **Un test intermitente:** «muestra la variación con signo frente al periodo anterior» del panel falló una vez mientras Online Retail se importaba en segundo plano, con la máquina cargada. Solo pasó tres veces de tres, y la suite entera, dos veces. Parece un tiempo de espera; si vuelve a fallar, habrá que mirarlo.
+- **El recorrido de capturas, repetido después de los arreglos** (ver «Problemas encontrados»).
+
+**Documentación:** `AGENTS.md` (nombres de campo en español y candado de la base de datos de tests) y `NEXT_STEPS.md`.
 
 ### 46 · 17/12/2026 · Etapa 6: linter de Python (Ruff)
 

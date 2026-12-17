@@ -37,3 +37,18 @@ def rebuild(connection: Connection) -> None:
     connection.execute(text("DROP SCHEMA public CASCADE"))
     connection.execute(text("CREATE SCHEMA public"))
     upgrade(connection)
+
+
+# Candado de la base de datos de tests (entrada 47): pytest y las pruebas de punta a
+# punta la reconstruyen al empezar, así que no pueden usarla a la vez. Es un candado
+# de sesión de PostgreSQL: dura mientras la conexión que lo tomó siga abierta, y se
+# suelta solo si el proceso muere.
+TEST_DATABASE_LOCK = 7_340_045_431
+
+
+def claim_test_database(connection: Connection) -> bool:
+    """Toma el candado de la base de datos de tests; False si otro proceso lo tiene."""
+    claimed = connection.execute(text("SELECT pg_try_advisory_lock(:key)"),
+                                 {"key": TEST_DATABASE_LOCK}).scalar_one()
+    connection.commit()     # El candado es de la sesión: sigue tras cerrar la transacción.
+    return bool(claimed)

@@ -80,3 +80,12 @@ export function formatPercent(value: string | number): string {
 export function formatScore(value: number): string {
   return value.toLocaleString(LOCALE, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
 }
+
+/**
+ * Un mensaje de la API como frase: con la primera letra en mayúscula. Muchos
+ * mensajes del backend empiezan en minúscula porque también se usan detrás de
+ * dos puntos (entrada 47). Solo cambia esa letra.
+ */
+export function asSentence(text: string): string {
+  return text.charAt(0).toLocaleUpperCase('es-ES') + text.slice(1)
+}

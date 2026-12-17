@@ -101,7 +101,7 @@ describe('selección de empresa', () => {
   it('muestra el error de la API al crear una empresa', async () => {
     const fetch = fakeFetch({
       'GET /companies': () => json(200, []),
-      'POST /companies': () => json(422, { detail: [{ msg: 'Value error, zona horaria desconocida: Marte' }] }),
+      'POST /companies': () => json(422, { detail: [{ msg: 'Zona horaria desconocida: Marte.' }] }),
     })
     renderWithApi(<App />, fetch)
 
@@ -110,7 +110,7 @@ describe('selección de empresa', () => {
     await userEvent.type(screen.getByLabelText(/Zona horaria/), 'Marte')
     await userEvent.click(screen.getByRole('button', { name: 'Crear empresa' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('zona horaria desconocida: Marte')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Zona horaria desconocida: Marte.')
   })
 
   it('explica por qué no puede cargar las empresas', async () => {

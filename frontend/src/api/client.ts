@@ -141,10 +141,10 @@ async function toApiError(response: Response): Promise<ApiError> {
   const detail = body?.detail
   if (typeof detail === 'string') return new ApiError(response.status, detail, body)
   if (Array.isArray(detail)) {
-    // Errores de validación de FastAPI. Pydantic antepone «Value error, » a los
-    // mensajes propios; se quita (pendiente conocido, PROGRESS entradas 15 y 16).
-    const messages = detail.map((d: { msg?: string }) => (d.msg ?? '').replace(/^Value error, /, ''))
-    return new ApiError(response.status, messages.join('. '), body)
+    // Errores de validación de FastAPI: la API ya los da en español y como frases
+    // terminadas en punto (app/api/validation.py, PROGRESS entrada 47).
+    const messages = detail.map((d: { msg?: string }) => d.msg ?? '')
+    return new ApiError(response.status, messages.join(' '), body)
   }
   if (response.status >= 500) {
     return new ApiError(response.status, `La API no responde (error ${response.status}). `

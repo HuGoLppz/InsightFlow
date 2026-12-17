@@ -94,7 +94,7 @@ def test_an_unknown_time_zone_is_rejected(client, dev_user):
                     lambda: client.patch(f"/companies/{company['id']}", json={"timezone": "Marte/Olimpo"})):
         response = request()
         assert response.status_code == 422
-        assert "zona horaria" in response.json()["detail"][0]["msg"]
+        assert "Zona horaria desconocida" in response.json()["detail"][0]["msg"]
 
 
 @pytest.mark.parametrize("role", [Role.ANALYST, Role.READER])

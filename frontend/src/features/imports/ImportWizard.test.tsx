@@ -8,6 +8,7 @@ import { batch, company, issue, profile, profileSummary, summary, template } fro
 import { Route, Routes } from 'react-router'
 import type { FakeFetch } from '../../test/fakeApi'
 import { renderWithApi } from '../../test/render'
+import App from '../../App'
 import { BatchPage } from '../batches/BatchPage'
 import { ImportWizard } from './ImportWizard'
 
@@ -126,6 +127,8 @@ describe('paso 2: subir el archivo', () => {
 
     await chooseProfileAndUpload()
     expect(await screen.findByRole('alert')).toHaveTextContent('Este archivo ya se importó')
+    expect(screen.getByRole('link', { name: 'Ver la carga anterior' }))
+      .toHaveAttribute('href', '/empresas/c1/cargas/b0')
     await userEvent.click(screen.getByRole('button', { name: 'Importarlo de todas formas' }))
 
     expect(await screen.findByText(/En cola/)).toBeInTheDocument()
@@ -143,6 +146,23 @@ describe('paso 2: subir el archivo', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('10 importaciones sin terminar')
     expect(screen.queryByRole('button', { name: 'Importarlo de todas formas' })).not.toBeInTheDocument()
+  })
+})
+
+describe('volver a empezar (entrada 47)', () => {
+  it('«Importar» en el menú vuelve al primer paso aunque ya se esté en el asistente', async () => {
+    const fetch = fakeFetch({ ...withProfile, 'GET /companies': () => json(200, [company]) })
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/importar' })
+
+    await userEvent.click(await screen.findByRole('radio', { name: /Online Retail/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Usar este perfil' }))
+    expect(await screen.findByLabelText('Archivo CSV o Excel')).toBeInTheDocument()
+
+    const menu = screen.getByRole('navigation', { name: 'Secciones' })
+    await userEvent.click(within(menu).getByRole('link', { name: 'Importar' }))
+
+    expect(await screen.findByRole('button', { name: 'Usar este perfil' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Archivo CSV o Excel')).not.toBeInTheDocument()
   })
 })
 
@@ -165,9 +185,16 @@ describe('pasos 3 y 4: seguir, revisar y decidir', () => {
     await chooseProfileAndUpload()
 
     expect(await screen.findByText(/Pendiente de revisar/)).toBeInTheDocument()
+    // Una fila por concepto, con su cifra al lado: cabe en cualquier ancho (entrada 47).
     const rows = screen.getByRole('table', { name: 'Filas del archivo' })
-    expect(within(rows).getByRole('cell', { name: '1.234' })).toBeInTheDocument()   // leídas
-    expect(within(rows).getByRole('cell', { name: '1.200' })).toBeInTheDocument()   // importadas
+    const count = (concept: string) =>
+      within(within(rows).getByRole('rowheader', { name: concept }).closest('tr')!).getByRole('cell')
+    expect(count('Leídas')).toHaveTextContent('1.234')
+    expect(count('Importadas')).toHaveTextContent('1.200')
+    expect(count('Con advertencias (importadas)')).toHaveTextContent('15')
+    expect(count('Con errores (no importadas)')).toHaveTextContent('30')
+    expect(count('Descartadas: vacías')).toHaveTextContent('3')
+    expect(count('Descartadas: copias con el mismo identificador de línea')).toHaveTextContent('1')
     expect(screen.getByText(/01\/12\/2010, 09:26/)).toBeInTheDocument()             // hora de Madrid
     const types = screen.getByRole('table', { name: 'Líneas por tipo' })
     expect(within(types).getByRole('row', { name: /Ventas 1.150 10.500,50\sEUR/ })).toBeInTheDocument()
@@ -280,7 +307,7 @@ describe('incidencias', () => {
       'POST /companies/c1/imports': () => json(202, batch('pending_review')),
       'GET /companies/c1/imports/b1': () => json(200, batch('pending_review')),
       'GET /companies/c1/imports/b1/issues': ({ url }) => (url.searchParams.get('level') === 'warning'
-        ? json(200, { total: 1, items: [issue(7, 'País no reconocido', 'warning')], next_cursor: null })
+        ? json(200, { total: 1, items: [issue(7, 'país no reconocido', 'warning')], next_cursor: null })
         : json(200, { total: 1, items: [issue(4, 'Fecha vacía')], next_cursor: null })),
     })
     renderWizard(fetch)

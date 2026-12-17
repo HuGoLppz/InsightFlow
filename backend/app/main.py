@@ -11,11 +11,13 @@ from contextlib import asynccontextmanager
 
 import anyio.to_thread
 from fastapi import FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.api import auth, companies, health, imports, indicators, profiles, rfm, segments
 from app.api.limits import BodySizeLimitMiddleware
 from app.api.observability import RequestLogMiddleware
+from app.api.validation import validation_error_in_spanish
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.services.access import AccessDenied
@@ -69,6 +71,8 @@ def create_app() -> FastAPI:
     for error, status_code in SERVICE_ERRORS.items():
         app.add_exception_handler(error, _responds_with(status_code))
     app.add_exception_handler(FileAlreadyImported, _file_already_imported)
+    # Peticiones mal formadas: los mensajes de Pydantic, en español (entrada 47).
+    app.add_exception_handler(RequestValidationError, validation_error_in_spanish)
     app.add_middleware(BodySizeLimitMiddleware, max_bytes=MAX_FILE_BYTES + BODY_MARGIN_BYTES)
     app.add_middleware(RequestLogMiddleware)        # El último añadido es el más externo.
     return app

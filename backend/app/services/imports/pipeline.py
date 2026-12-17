@@ -144,8 +144,9 @@ def _check_columns(columns: list, profile: ImportProfile) -> None:
         hint = ""
         if len(columns) == 1:
             hint = " Solo se ha encontrado una columna: revisa el separador (csv_delimiter) del perfil."
-        raise SourceFormatError(f"faltan columnas en el archivo: {', '.join(missing)}. "
-                                f"Columnas encontradas: {found}.{hint}")
+        raise SourceFormatError(f"Faltan columnas en el archivo: {', '.join(missing)}. "
+                                f"Columnas encontradas: {found}.{hint} ¿Es un archivo del tipo "
+                                f"que espera el perfil «{profile.name}»?")
 
 
 # --------------------------------------------------------------------------
@@ -600,31 +601,51 @@ class _Run:
         return summary
 
 
+def _count(n: int, singular: str, plural: str) -> str:
+    """«1 fila vacía» o «3 filas vacías»: cada texto ya lleva sus concordancias."""
+    return f"{n} {singular if n == 1 else plural}"
+
+
 def _summary_notes(summary: ImportSummary, profile: ImportProfile) -> list[Issue]:
+    """Las notas de toda la carga, para el usuario (entrada 47): en singular o plural,
+    terminadas en punto y sin citar las decisiones internas (D…)."""
     notes = []
 
     def note(code: str, message: str) -> None:
-        notes.append(Issue(Level.INFO, code, message))
+        notes.append(Issue(Level.INFO, code, message + "."))
 
     if summary.rows_empty:
-        note("empty_rows", f"{summary.rows_empty} filas completamente vacías descartadas")
+        note("empty_rows", _count(summary.rows_empty, "fila completamente vacía descartada",
+                                  "filas completamente vacías descartadas"))
     if summary.rows_duplicate_line_id:
-        note("duplicate_line_ids", f"{summary.rows_duplicate_line_id} filas descartadas por ser copias exactas "
-             "de otra con el mismo identificador de línea (D13)")
+        note("duplicate_line_ids", _count(
+            summary.rows_duplicate_line_id,
+            "fila descartada por ser copia exacta de otra con el mismo identificador de línea",
+            "filas descartadas por ser copias exactas de otra con el mismo identificador de línea"))
     if summary.lines_without_customer:
-        note("lines_without_customer", f"{summary.lines_without_customer} líneas sin cliente: "
-             "se importan, pero no participan en los análisis por cliente ni en RFM")
+        note("lines_without_customer", _count(
+            summary.lines_without_customer,
+            "línea sin cliente: se importa, pero no participa en los análisis por cliente ni en RFM",
+            "líneas sin cliente: se importan, pero no participan en los análisis por cliente ni en RFM"))
     if summary.lines_with_forced_sign:
-        note("forced_sign", f"{summary.lines_with_forced_sign} líneas con el signo cambiado por una regla "
-             "del perfil (por ejemplo, devoluciones exportadas en positivo)")
+        note("forced_sign", _count(
+            summary.lines_with_forced_sign,
+            "línea con el signo cambiado por una regla del perfil",
+            "líneas con el signo cambiado por una regla del perfil")
+            + " (por ejemplo, devoluciones exportadas en positivo)")
     if summary.product_refs_uppercased:
-        note("product_refs_uppercased", f"{summary.product_refs_uppercased} códigos de producto "
-             "pasados a mayúsculas para unificarlos (D5)")
+        note("product_refs_uppercased", _count(
+            summary.product_refs_uppercased,
+            "código de producto pasado a mayúsculas para unificarlo",
+            "códigos de producto pasados a mayúsculas para unificarlos"))
     if summary.cancellations_without_prior_sale:
-        note("cancellations_without_prior_sale", f"{summary.cancellations_without_prior_sale} "
-             "cancelaciones sin una venta previa del mismo cliente y producto en el archivo; "
-             "restan en su propia fecha (D3)")
+        note("cancellations_without_prior_sale", _count(
+            summary.cancellations_without_prior_sale,
+            "cancelación sin una venta previa del mismo cliente y producto en el archivo: "
+            "resta en su propia fecha",
+            "cancelaciones sin una venta previa del mismo cliente y producto en el archivo: "
+            "restan en su propia fecha"))
     if profile.tax_mode == "unknown":
         note("tax_mode_unknown", "el perfil no indica si los importes incluyen impuestos: "
-             "se guardan tal como vienen (D10)")
+             "se guardan tal como vienen")
     return notes

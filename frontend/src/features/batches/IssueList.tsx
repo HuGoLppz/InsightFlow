@@ -8,7 +8,7 @@ import { useState } from 'react'
 import { useApi } from '../../api/context'
 import type { IssueLevel } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
-import { formatInteger } from '../../format'
+import { asSentence, formatInteger } from '../../format'
 import { LEVEL_LABELS } from '../../labels'
 
 const LEVEL_BADGE: Record<IssueLevel, string> = {
@@ -79,7 +79,7 @@ export function IssueList({ companyId, batchId }: { companyId: string, batchId: 
                   <td><span className={`badge ${LEVEL_BADGE[issue.level]}`}>{LEVEL_LABELS[issue.level]}</span></td>
                   <td className="num">{issue.row ?? 'Toda la carga'}</td>
                   <td><code>{issue.field ?? '—'}</code></td>
-                  <td>{issue.message}</td>
+                  <td>{asSentence(issue.message)}</td>
                 </tr>
               ))}
             </tbody>

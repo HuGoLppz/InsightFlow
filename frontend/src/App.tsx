@@ -15,7 +15,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { Link, Navigate, Route, Routes, useNavigate, useOutletContext } from 'react-router'
+import { Link, Navigate, Route, Routes, useLocation, useNavigate, useOutletContext } from 'react-router'
 import { useApi } from './api/context'
 import type { Company } from './api/types'
 import { ErrorMessage } from './components/ErrorMessage'
@@ -87,6 +87,8 @@ function CustomersRoute() {
 
 function ImportRoute() {
   const company = useOutletContext<Company>()
+  // Cada llegada a la dirección (también desde el menú estando ya aquí) empieza de cero.
+  const { key } = useLocation()
   return (
     <>
       <header className="page-header">
@@ -96,7 +98,7 @@ function ImportRoute() {
         </p>
       </header>
       {canImport(company.role)
-        ? <ImportWizard company={company} />
+        ? <ImportWizard key={key} company={company} />
         : (
           <p className="notice">
             Tu rol ({ROLE_LABELS[company.role]}) no permite importar archivos. Pide a un

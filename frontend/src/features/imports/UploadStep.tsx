@@ -2,6 +2,7 @@
 
 import { useMutation } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { useApi } from '../../api/context'
 import { ApiError } from '../../api/client'
 import type { Company } from '../../api/types'
@@ -27,8 +28,10 @@ export function UploadStep({ company, profile, onUploaded, onChangeProfile }: Pr
 
   // D4: el mismo archivo ya está en otra carga activa. No es un error del archivo;
   // el usuario decide si lo importa otra vez.
-  const alreadyImported = upload.error instanceof ApiError
-    && upload.error.status === 409 && Boolean(upload.error.body?.previous_batch_id)
+  const previousBatchId = upload.error instanceof ApiError && upload.error.status === 409
+    ? upload.error.body?.previous_batch_id as string | undefined
+    : undefined
+  const alreadyImported = Boolean(previousBatchId)
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -63,11 +66,12 @@ export function UploadStep({ company, profile, onUploaded, onChangeProfile }: Pr
       </form>
       <ErrorMessage error={upload.error} />
       {alreadyImported && (
-        <div>
+        <div className="row">
           <button type="button" className="btn btn-secondary" disabled={upload.isPending}
                   onClick={() => upload.mutate(true)}>
             Importarlo de todas formas
           </button>
+          <Link to={`/empresas/${company.id}/cargas/${previousBatchId}`}>Ver la carga anterior</Link>
         </div>
       )}
     </div>

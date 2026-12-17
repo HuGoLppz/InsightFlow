@@ -1,7 +1,9 @@
 """Endpoints de importación (tarea 3.5, T9, D20, D23)."""
 
 import uuid
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -119,6 +121,18 @@ def test_uploading_the_same_file_again_is_a_conflict_that_names_the_previous_bat
     assert response.status_code == 409
     assert response.json()["previous_batch_id"] == first["id"]
     assert "ya se importó" in response.json()["detail"]
+
+
+def test_the_repeated_file_message_uses_the_company_time_and_no_internal_id(upload):
+    # Revisión de la experiencia (entrada 47): la hora de la empresa, no UTC, y sin el
+    # identificador de la carga, que el frontend enlaza con previous_batch_id.
+    first = upload().json()
+
+    detail = upload(filename="otro_nombre.csv").json()["detail"]
+
+    created = datetime.fromisoformat(first["created_at"]).astimezone(ZoneInfo("Europe/Madrid"))
+    assert detail == (f"Este archivo ya se importó el {created:%d/%m/%Y} a las {created:%H:%M} "
+                      f"como «ventas_diciembre.csv». Si quieres importarlo otra vez, confírmalo.")
 
 
 def test_a_repeated_file_is_accepted_when_explicitly_confirmed(upload):

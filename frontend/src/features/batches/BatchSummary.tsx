@@ -7,6 +7,15 @@ import type { ImportSummary } from '../../api/types'
 import { formatAmount, formatDateTime, formatInteger } from '../../format'
 import { lineTypeLabel } from '../../labels'
 
+const ROW_COUNTS: [string, keyof ImportSummary & `rows_${string}`][] = [
+  ['Leídas', 'rows_read'],
+  ['Importadas', 'rows_imported'],
+  ['Con advertencias (importadas)', 'rows_with_warnings'],
+  ['Con errores (no importadas)', 'rows_with_errors'],
+  ['Descartadas: vacías', 'rows_empty'],
+  ['Descartadas: copias con el mismo identificador de línea', 'rows_duplicate_line_id'],
+]
+
 type Props = {
   summary: ImportSummary
   /** La zona horaria de la empresa: las fechas llegan en UTC. */
@@ -31,34 +40,22 @@ export function BatchSummary({ summary, timeZone }: Props) {
         {' '}Monedas: {summary.currencies.join(', ') || '—'}.
       </p>
 
-      <div className="table-wrap">
-        <table className="table">
-          <caption>Filas del archivo</caption>
-          <thead>
-            <tr>
-              <th scope="col" className="num">Leídas</th>
-              <th scope="col" className="num">Importadas</th>
-              <th scope="col" className="num">Con advertencias</th>
-              <th scope="col" className="num">Con errores (no importadas)</th>
-              <th scope="col" className="num">Descartadas: vacías</th>
-              <th scope="col" className="num">Descartadas: copias con el mismo identificador</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td className="num">{formatInteger(summary.rows_read)}</td>
-              <td className="num">{formatInteger(summary.rows_imported)}</td>
-              <td className="num">{formatInteger(summary.rows_with_warnings)}</td>
-              <td className="num">{formatInteger(summary.rows_with_errors)}</td>
-              <td className="num">{formatInteger(summary.rows_empty)}</td>
-              <td className="num">{formatInteger(summary.rows_duplicate_line_id)}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
       <div className="summary-columns">
         <div className="stack">
+          {/* Una fila por concepto: con seis columnas, la tabla no cabía (entrada 47). */}
+          <div className="table-wrap">
+            <table className="table">
+              <caption>Filas del archivo</caption>
+              <tbody>
+                {ROW_COUNTS.map(([label, key]) => (
+                  <tr key={key}>
+                    <th scope="row">{label}</th>
+                    <td className="num">{formatInteger(summary[key])}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <div className="table-wrap">
             <table className="table">
               <caption>Líneas por tipo</caption>

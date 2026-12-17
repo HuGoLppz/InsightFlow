@@ -165,6 +165,24 @@ describe('pantalla de clientes', () => {
     expect(plain(one.textContent)).toContain('· 1 pedido')
   })
 
+  it('una puntuación sin clientes no muestra rango (la API lo da vacío)', async () => {
+    // Con pocos clientes, alguna puntuación se queda sin ninguno: min y max llegan a null.
+    const empty = { score: 5, customers: 0, min: null, max: null }
+    const block = rfmBlock({
+      recency: [empty, ...rfmBlock().recency.slice(0, 4).map((g, i) => ({ ...g, score: i + 1 }))],
+      frequency: [{ ...empty }, ...rfmBlock().frequency.slice(0, 4).map((g, i) => ({ ...g, score: i + 1 }))],
+      monetary: [{ ...empty }, ...rfmBlock().monetary.slice(0, 4).map((g, i) => ({ ...g, score: i + 1 }))],
+    })
+    const fetch = fakeFetch(routes({ 'GET /companies/c1/rfm': (call) => rfmFor(call, [block]) }))
+    renderWithApi(<CustomersPage company={company} />, fetch)
+
+    const table = await screen.findByRole('table', { name: /Puntuaciones/ })
+    const five = within(table).getAllByRole('row')
+      .find((r) => within(r).queryByRole('rowheader', { name: '5' }))!
+    expect(plain(five.textContent)).not.toContain('NaN')
+    expect(within(five).getAllByRole('cell').map((c) => plain(c.textContent))).toEqual(['0', '0', '0'])
+  })
+
   it('lista los clientes con su segmento, filtra por segmento y pide más páginas', async () => {
     const fetch = fakeFetch(routes({
       'GET /companies/c1/segments/customers': (call) => json(200, call.url.searchParams.get('cursor')

@@ -51,7 +51,7 @@ export function NoSales({ company }: { company: Company }) {
     <div className="card empty-state">
       <h2>Aún no hay ventas confirmadas</h2>
       <p className="muted">
-        El panel se llena cuando se importa un archivo de ventas, se revisa la carga y se confirma.
+        Las cifras aparecen cuando se importa un archivo de ventas, se revisa la carga y se confirma.
       </p>
       {canImport(company.role)
         ? <Link to={`/empresas/${company.id}/importar`} className="btn btn-primary">Importar un archivo</Link>

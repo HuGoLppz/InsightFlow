@@ -1,8 +1,9 @@
 """Backend de las pruebas de punta a punta (T34): la API y el trabajador de verdad,
 sobre la base de datos de tests.
 
-1. Reconstruye la base de datos de tests (POSTGRES_TEST_DB) con las migraciones.
-   Nunca toca la de trabajo: Settings no admite que las dos se llamen igual.
+1. Toma el candado de la base de datos de tests (POSTGRES_TEST_DB) y la reconstruye
+   con las migraciones. Si pytest la está usando, no sigue. Nunca toca la de
+   trabajo: Settings no admite que las dos se llamen igual.
 2. Crea los usuarios y las empresas de frontend/e2e/seed.json.
 3. Arranca `uvicorn app.main:app` y `python -m app.worker` con USE_TEST_DATABASE=true
    y los archivos originales en storage/e2e/, que también se vacía.
@@ -25,6 +26,7 @@ import sys
 import time
 from pathlib import Path
 
+from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -33,22 +35,18 @@ sys.path.insert(0, str(BACKEND_DIR))
 
 from app.core.config import get_settings  # noqa: E402
 from app.db.engine import create_db_engine  # noqa: E402
-from app.db.migrations import rebuild  # noqa: E402
+from app.db.migrations import claim_test_database, rebuild  # noqa: E402
 from app.services.e2e_seed import seed_e2e_data  # noqa: E402
 
 SEED_FILE = ROOT_DIR / "frontend" / "e2e" / "seed.json"
 STORAGE_DIR = ROOT_DIR / "storage" / "e2e"
 
 
-def prepare_database() -> None:
-    engine = create_db_engine(get_settings().test_database_url)
-    try:
-        with engine.begin() as conn:
-            rebuild(conn)
-        with Session(engine) as session:
-            seed_e2e_data(session, json.loads(SEED_FILE.read_text(encoding="utf-8")))
-    finally:
-        engine.dispose()
+def prepare_database(engine: Engine) -> None:
+    with engine.begin() as conn:
+        rebuild(conn)
+    with Session(engine) as session:
+        seed_e2e_data(session, json.loads(SEED_FILE.read_text(encoding="utf-8")))
 
 
 def main() -> None:
@@ -57,9 +55,16 @@ def main() -> None:
     args = parser.parse_args()
 
     settings = get_settings()
+    engine = create_db_engine(settings.test_database_url)
+    # El candado se queda con esta conexión mientras dure: pytest no puede reconstruir la
+    # base de datos debajo de la API y el trabajador (ni al revés).
+    lock = engine.connect()
+    if not claim_test_database(lock):
+        sys.exit(f"pytest está usando la base de datos de tests ({settings.postgres_test_db}). "
+                 "Espera a que termine.")
+    prepare_database(engine)
     print(f"Pruebas de punta a punta: base de datos {settings.postgres_test_db}, reconstruida.",
           flush=True)
-    prepare_database()
     shutil.rmtree(STORAGE_DIR, ignore_errors=True)
     STORAGE_DIR.mkdir(parents=True)
 
@@ -91,6 +96,8 @@ def main() -> None:
                 process.terminate()
         for process in processes:
             process.wait(timeout=10)
+        lock.close()
+        engine.dispose()
 
 
 if __name__ == "__main__":

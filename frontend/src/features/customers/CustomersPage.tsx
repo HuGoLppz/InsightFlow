@@ -237,9 +237,12 @@ function range(group: ScoreGroup, one: string, many: string): string {
 
 function ScoreTable({ block }: { block: CurrencyRfm }) {
   const byScore = (groups: ScoreGroup[], score: number) => groups.find((g) => g.score === score)
-  const cell = (group: ScoreGroup | undefined, range: (g: ScoreGroup) => string) => group
-    ? <>{formatInteger(group.customers)} <span className="muted small">· {range(group)}</span></>
-    : '—'
+  // Una puntuación sin clientes no tiene rango: la API da min y max vacíos.
+  const cell = (group: ScoreGroup | undefined, range: (g: ScoreGroup) => string) => {
+    if (!group) return '—'
+    if (group.min === null || group.max === null) return formatInteger(group.customers)
+    return <>{formatInteger(group.customers)} <span className="muted small">· {range(group)}</span></>
+  }
   return (
     <div className="table-wrap">
       <table className="table">

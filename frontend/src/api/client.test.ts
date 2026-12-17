@@ -62,12 +62,12 @@ describe('errores', () => {
     expect(error).toMatchObject({ status: 404, message: 'Empresa no encontrada' })
   })
 
-  it('une los errores de validación sin el prefijo «Value error, »', async () => {
+  it('une los errores de validación, que la API ya da en español y como frases', async () => {
     const fetch = fakeFetch({
       'POST /companies': () => json(422, {
         detail: [
-          { loc: ['body', 'timezone'], msg: 'Value error, zona horaria desconocida: Marte', type: 'value_error' },
-          { loc: ['body', 'name'], msg: 'String should have at least 1 character', type: 'string_too_short' },
+          { loc: ['body', 'timezone'], msg: 'Zona horaria desconocida: Marte.', type: 'value_error' },
+          { loc: ['body', 'name'], msg: 'Nombre: no puede estar en blanco.', type: 'string_too_short' },
         ],
       }),
     })
@@ -76,7 +76,7 @@ describe('errores', () => {
     const error = await api.createCompany({ name: '', timezone: 'Marte' }).catch((e: unknown) => e)
 
     expect((error as ApiError).message).toBe(
-      'zona horaria desconocida: Marte. String should have at least 1 character')
+      'Zona horaria desconocida: Marte. Nombre: no puede estar en blanco.')
   })
 
   it('conserva el resto del cuerpo del error, como la carga anterior de un archivo repetido', async () => {

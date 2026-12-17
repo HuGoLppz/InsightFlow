@@ -111,8 +111,28 @@ describe('página de una carga', () => {
     }))
     renderWithApi(<App />, fetch, { route: '/empresas/c1/cargas/b1' })
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('carga no encontrada')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Carga no encontrada')
     expect(screen.getByRole('link', { name: '← Cargas' })).toHaveAttribute('href', '/empresas/c1/cargas')
+  })
+})
+
+describe('página de una carga (revisión de la experiencia, entrada 47)', () => {
+  it('una carga fallida ofrece importar otro archivo con el mismo perfil', async () => {
+    const failed = batch('failed', { failure_reason: 'faltan columnas en el archivo: Fecha.' })
+    const fetch = fakeFetch(routes([company], { 'GET /companies/c1/imports/b1': () => json(200, failed) }))
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/cargas/b1' })
+
+    expect(await screen.findByText(/faltan columnas/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Importar otro archivo' }))
+      .toHaveAttribute('href', '/empresas/c1/importar')
+  })
+
+  it('mientras se procesa, avisa de que puede tardar y de que se puede salir', async () => {
+    const fetch = fakeFetch(routes([company], { 'GET /companies/c1/imports/b1': () => json(200, batch('processing')) }))
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/cargas/b1' })
+
+    expect(await screen.findByText(/puede tardar unos minutos/)).toBeInTheDocument()
+    expect(screen.getByText(/sigue en segundo plano/)).toBeInTheDocument()
   })
 })
 

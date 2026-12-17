@@ -51,6 +51,8 @@ export function BatchReview({ company, batch }: Props) {
   // La API publica el resumen sin forma fija; su forma está en ImportSummary.
   const summary = batch.summary as ImportSummary | null
   const actions = allowed && (DISCARDABLE.includes(status) || status === 'confirmed')
+  // Tras una carga terminada o fallida se ofrece importar otro archivo con el mismo perfil.
+  const canImportAnother = FINISHED.includes(status) || status === 'failed'
 
   return (
     <div className="stack">
@@ -75,7 +77,12 @@ export function BatchReview({ company, batch }: Props) {
               (desde backend/: «python -m app.worker»).
             </p>
           )}
-          {status === 'processing' && <p>El trabajador está leyendo el archivo…</p>}
+          {status === 'processing' && (
+            <p>
+              El trabajador está leyendo el archivo. Con archivos grandes puede tardar unos minutos;
+              puedes salir de esta página, la carga sigue en segundo plano.
+            </p>
+          )}
           {status === 'pending_review' && (
             <p>Revisa el resumen y las incidencias. Mientras no la confirmes, no cuenta en los análisis.</p>
           )}
@@ -87,7 +94,7 @@ export function BatchReview({ company, batch }: Props) {
           {status === 'reverted' && <p>Carga revertida: sus líneas ya no cuentan en los análisis.</p>}
         </div>
 
-        {(actions || (allowed && FINISHED.includes(status))) && (
+        {(actions || (allowed && canImportAnother)) && (
           <div className="row">
             {allowed && status === 'pending_review' && (
               <button type="button" className="btn btn-primary" disabled={deciding}
@@ -106,7 +113,7 @@ export function BatchReview({ company, batch }: Props) {
                 Revertir la carga
               </button>
             )}
-            {allowed && FINISHED.includes(status) && (
+            {allowed && canImportAnother && (
               <Link to={`/empresas/${company.id}/importar`} state={{ profileId: batch.profile_id }}
                     className="btn btn-secondary">
                 Importar otro archivo

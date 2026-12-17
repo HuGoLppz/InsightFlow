@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  formatAmount, formatBytes, formatDate, formatDateTime, formatInteger, formatPercent, formatPercentChange,
-  formatQuantity, formatScore,
-} from './format'
+import { asSentence, formatAmount, formatBytes, formatDate, formatDateTime, formatInteger, formatPercent, formatPercentChange, formatQuantity, formatScore } from './format'
 
 // Intl separa el número y la moneda con un espacio duro; aquí se compara con uno normal.
 const plain = (text: string) => text.replace(/\u00a0/g, ' ')
@@ -88,5 +85,14 @@ describe('porcentajes y medidas de 0 a 1', () => {
     expect(formatScore(0.334)).toBe('0,334')
     expect(formatScore(0.3)).toBe('0,300')
     expect(formatScore(-0.05)).toBe('-0,050')
+  })
+})
+
+describe('asSentence', () => {
+  it('empieza con mayúscula sin tocar el resto (entrada 47)', () => {
+    expect(asSentence('carga no encontrada')).toBe('Carga no encontrada')
+    expect(asSentence('«Narnia» no reconocido')).toBe('«Narnia» no reconocido')
+    expect(asSentence('el país ES')).toBe('El país ES')
+    expect(asSentence('')).toBe('')
   })
 })

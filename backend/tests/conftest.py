@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.db.engine import create_db_engine
-from app.db.migrations import rebuild
+from app.db.migrations import claim_test_database, rebuild
 from app.models import (Company, CompanyMembership, ImportBatch, ImportProfile, Role,
                         SalesLine, User)
 from app.services.access import CompanyAccess, require_access
@@ -31,12 +31,20 @@ def engine() -> Engine:
     settings = get_settings()
     engine = create_db_engine(settings.test_database_url)
     try:
-        with engine.begin() as conn:
-            rebuild(conn)
+        # El candado se queda con esta conexión toda la sesión: mientras, las pruebas de
+        # punta a punta no pueden reconstruir la base de datos (ni al revés).
+        lock = engine.connect()
     except OperationalError as exc:
         pytest.fail(f"PostgreSQL no responde en {settings.postgres_host}:{settings.postgres_port}. "
                     f"Arráncalo con «docker compose up -d» desde la raíz del proyecto.\n{exc}")
+    if not claim_test_database(lock):
+        lock.close()
+        pytest.fail("Las pruebas de punta a punta (npm run e2e) están usando la base de datos de "
+                    f"tests ({settings.postgres_test_db}). Espera a que terminen o páralas.")
+    with engine.begin() as conn:
+        rebuild(conn)
     yield engine
+    lock.close()
     engine.dispose()
 
 

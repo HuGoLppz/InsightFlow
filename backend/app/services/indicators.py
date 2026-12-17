@@ -140,8 +140,8 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date,
         first_day = first.astimezone(tz).strftime("%d/%m/%Y")
         return IndicatorSummary(
             tz.key, current, None,
-            f"los datos empiezan el {first_day}: no cubren el periodo anterior "
-            f"({prev_from:%d/%m/%Y} - {prev_to:%d/%m/%Y}) completo")
+            f"los datos empiezan el {first_day} y no cubren entero el periodo anterior "
+            f"({prev_from:%d/%m/%Y} – {prev_to:%d/%m/%Y})")
     previous = _period(session, access, tz, prev_from, prev_to)
     return IndicatorSummary(tz.key, current, previous, None, _changes(current, previous))
 

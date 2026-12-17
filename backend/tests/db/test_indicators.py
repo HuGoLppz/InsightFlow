@@ -203,7 +203,9 @@ def test_no_comparison_when_the_data_do_not_cover_the_previous_period(db, owner,
     result = march(db, owner)
 
     assert result.previous is None
-    assert "10/02/2026" in result.comparison_unavailable_reason
+    assert result.comparison_unavailable_reason == (
+        "los datos empiezan el 10/02/2026 y no cubren entero el periodo anterior "
+        "(29/01/2026 – 28/02/2026)")
 
 
 # --- Evolución ---------------------------------------------------------------

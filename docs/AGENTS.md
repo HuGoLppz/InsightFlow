@@ -89,7 +89,7 @@ Desde `backend/`, con el entorno activado (`.\.venv\Scripts\Activate.ps1`) y los
 | Medir importación e indicadores | `python scripts/benchmark.py` |
 | Linter (también lo ejecuta `pytest`, en `tests/test_lint.py`) | `ruff check .` (`--fix` corrige lo que puede) |
 
-**Marcas de pytest:** `db` (PostgreSQL), `s3` (servidor S3) y `dataset` (Excel completo; excluida por defecto). Los tests reconstruyen su propia base de datos (`insightflow_test`) y no tocan la de trabajo.
+**Marcas de pytest:** `db` (PostgreSQL), `s3` (servidor S3) y `dataset` (Excel completo; excluida por defecto). Los tests reconstruyen su propia base de datos (`insightflow_test`) y no tocan la de trabajo. `pytest` y `npm run e2e` comparten esa base de datos: un candado de PostgreSQL impide usarla a la vez, y el segundo en llegar se para con un mensaje.
 
 **Frontend.** Desde `frontend/` (Node 22 o posterior; la primera vez, `npm install`):
 
@@ -134,6 +134,7 @@ Desde `backend/`, con el entorno activado (`.\.venv\Scripts\Activate.ps1`) y los
   - `TooManyImports`: 429;
   - `InvalidCursor`: 422.
 - **Los mensajes son en español y para el usuario:** dicen qué pasa y qué hacer, sin trazas ni detalles internos.
+- **Errores de validación (422):** los reescribe en español `app/api/validation.py`. Un campo nuevo de la API necesita su nombre en pantalla en `FIELD_LABELS`; si no, el mensaje muestra su nombre interno.
 
 **Datos e importación**
 - **Importes en `Decimal`,** nunca `float`. **Nunca se suman importes de monedas distintas** (D24).
