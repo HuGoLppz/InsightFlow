@@ -1982,6 +1982,152 @@
           }
         }
       }
+    },
+    "/companies/{company_id}/new-customers": {
+      "get": {
+        "tags": [
+          "clientes"
+        ],
+        "summary": "Get Summary",
+        "description": "Clientes nuevos y recurrentes del periodo, por moneda, con desde cuándo hay historia.",
+        "operationId": "get_summary_companies__company_id__new_customers_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewReturningOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/new-customers/evolution": {
+      "get": {
+        "tags": [
+          "clientes"
+        ],
+        "summary": "Get Evolution",
+        "description": "Clientes nuevos y recurrentes de una moneda por día, semana o mes.",
+        "operationId": "get_evolution_companies__company_id__new_customers_evolution_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "granularity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Granularity",
+              "default": "month"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewReturningEvolutionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2775,6 +2921,43 @@
         ],
         "title": "CurrencyIndicatorsOut"
       },
+      "CurrencyNewReturningOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "history_from": {
+            "type": "string",
+            "format": "date",
+            "title": "History From"
+          },
+          "history_days": {
+            "type": "integer",
+            "title": "History Days"
+          },
+          "short_history": {
+            "type": "boolean",
+            "title": "Short History"
+          },
+          "new": {
+            "$ref": "#/components/schemas/CustomerGroupOut"
+          },
+          "returning": {
+            "$ref": "#/components/schemas/CustomerGroupOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "history_from",
+          "history_days",
+          "short_history",
+          "new",
+          "returning"
+        ],
+        "title": "CurrencyNewReturningOut"
+      },
       "CurrencyProductsOut": {
         "properties": {
           "currency": {
@@ -2920,6 +3103,48 @@
           "monetary"
         ],
         "title": "CurrencyRfmOut"
+      },
+      "CustomerGroupOut": {
+        "properties": {
+          "customers": {
+            "type": "integer",
+            "title": "Customers"
+          },
+          "share_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Pct"
+          },
+          "net_sales": {
+            "type": "string",
+            "title": "Net Sales"
+          },
+          "net_sales_share_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Sales Share Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "customers",
+          "share_pct",
+          "net_sales",
+          "net_sales_share_pct"
+        ],
+        "title": "CustomerGroupOut"
       },
       "CustomerRfmOut": {
         "properties": {
@@ -3841,6 +4066,97 @@
           "password"
         ],
         "title": "LoginIn"
+      },
+      "NewReturningEvolutionOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "granularity": {
+            "type": "string",
+            "title": "Granularity"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/NewReturningPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "granularity",
+          "points"
+        ],
+        "title": "NewReturningEvolutionOut"
+      },
+      "NewReturningOut": {
+        "properties": {
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "date_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Date From"
+          },
+          "date_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Date To"
+          },
+          "by_currency": {
+            "items": {
+              "$ref": "#/components/schemas/CurrencyNewReturningOut"
+            },
+            "type": "array",
+            "title": "By Currency"
+          },
+          "definitions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Definitions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "timezone",
+          "date_from",
+          "date_to",
+          "by_currency",
+          "definitions"
+        ],
+        "title": "NewReturningOut"
+      },
+      "NewReturningPoint": {
+        "properties": {
+          "period_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Period Start"
+          },
+          "new_customers": {
+            "type": "integer",
+            "title": "New Customers"
+          },
+          "returning_customers": {
+            "type": "integer",
+            "title": "Returning Customers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period_start",
+          "new_customers",
+          "returning_customers"
+        ],
+        "title": "NewReturningPoint"
       },
       "OverallOut": {
         "properties": {

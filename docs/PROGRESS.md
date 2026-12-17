@@ -30,21 +30,22 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 5. RFM y Machine Learning | Terminada: cálculo RFM, cobertura de los identificadores, K-Means con 4 grupos descritos y la pantalla «Clientes» (entradas 39 a 43) |
 | 6. Endurecimiento y demostración | En curso: login (entrada 44), pruebas de punta a punta (45), linter (46), revisión de la experiencia (47), documento de arquitectura (48), limpieza de sesiones (49) y demostración con capturas (50). Falta publicar la demo |
 | Productos y países (añadido) | Terminado: API (entradas 51 y 52), pantallas «Países» y «Productos» (53 y 54), pruebas, capturas y documentos (55); D34 a D36 |
+| Clientes nuevos y recurrentes (añadido) | En curso: la API (entrada 56), D37 |
 
 **Indicadores**
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 829, en unos 2 min, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 852, en unos 2 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
 | Tests del frontend (`npm test`, desde `frontend/`) | 127, en unos 10 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 12, en unos 35 s, con Chrome |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D36 de negocio y T1–T35 técnicas |
+| Decisiones registradas | D1–D37 de negocio y T1–T35 técnicas |
 | Tablas en la base de datos | 10, con 12 migraciones (la última, `174259237041`) |
-| Endpoints de la API | 31, todos comprobados en `tests/api/test_isolation.py` |
+| Endpoints de la API | 33, todos comprobados en `tests/api/test_isolation.py` |
 
 **Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir para cerrar la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45; el análisis de productos y países, en las entradas 51 a 55.
 
@@ -79,6 +80,41 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 56 · 17/12/2026 · Clientes nuevos y recurrentes, tarea 1: la API
+
+**Objetivo:** el análisis de clientes nuevos frente a recurrentes de `InsightFlow.md` §7.4. Plan en tres tareas, una por commit: la API, la sección en «Clientes» y las pruebas de punta a punta con las capturas y los documentos.
+
+**Decisión:** D37. El usuario eligió las opciones recomendadas:
+- **nuevo:** su primera venta de toda la historia confirmada cae en el periodo;
+- **recurrente:** ya había comprado antes;
+- **historia anterior:** siempre se dice desde cuándo hay datos, y se avisa si hay menos de 90 días;
+- **contenido:** resumen y evolución, en una sección de «Clientes».
+
+No se preguntaron, y están marcadas así en D37: cómo cuentan las semanas y los meses cortados en la evolución (desde su inicio de calendario, como el panel), y que la sección no se bloquee por la cobertura (D29).
+
+**Qué se hizo**
+- **`app/services/new_customers.py`:**
+  - **`summary`:** por moneda, clientes nuevos y recurrentes (cuántos y su %), sus ventas netas (D1) y su peso. También el primer día con datos de la moneda, los días de historia antes del periodo y si son menos de 90;
+  - **`evolution`:** cuántos nuevos y recurrentes hay en cada día, semana o mes.
+  - **Cálculo:** la primera venta de cada cliente se busca en todas las cargas confirmadas, sin límite de fechas, en una subconsulta que se une a los clientes del periodo.
+- **Endpoints:** `GET /companies/{id}/new-customers` y `GET …/new-customers/evolution`, clasificados en `tests/api/test_isolation.py`. OpenAPI y tipos del frontend regenerados.
+
+**Verificación**
+- **Tests:** 16 nuevos, 13 del cálculo y 3 de la API, más los casos del inventario de aislamiento para las dos rutas: 852 en total, en verde.
+- **Mutaciones:** pasaron a la primera, así que se rompió el código siete veces, y cada una hizo fallar al menos un test. Las siete:
+  - `>` en vez de `>=`;
+  - no exigir una venta en el periodo;
+  - comparar la evolución con el inicio del periodo;
+  - la historia solo con ventas;
+  - días en UTC;
+  - el aviso con `<=`;
+  - no separar monedas en la primera venta.
+- **Con Online Retail** (base de datos de trabajo, solo lectura):
+  - **últimos 12 meses:** 3.763 nuevos y 499 recurrentes, con solo 9 días de historia, así que salta el aviso;
+  - **desde el 01/06/2011:** 1.619 nuevos y 1.923 recurrentes, con 182 días de historia;
+  - **cuadre con el RFM:** 3.763 + 499 = 4.262, los 4.245 clientes del RFM más los 17 que excluye por valor 0 o negativo;
+  - **tiempos:** cada consulta tarda unos 0,25 s.
 
 ### 55 · 17/12/2026 · Productos y países, tarea 5: pruebas de punta a punta, capturas y documentos
 

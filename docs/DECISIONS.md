@@ -370,6 +370,32 @@ Las siluetas son moderadas: los grupos parten un continuo de clientes y no son g
 
 **Motivo:** el usuario eligió la opción recomendada el 17/12/2026. Online Retail trae «Unspecified», «European Community» y «Channel Islands», sin código ISO. Juntarlos en un «Otros» escondería que son cosas distintas. Contar los descuentos en el país es aplicar D1 tal cual: a diferencia de un producto, un país sí tiene descuentos propios.
 
+### D37 · 2026-12-17 · Aprobada: clientes nuevos y recurrentes
+
+**Decisión:**
+- **Quién entra:** los clientes identificados (`customer_ref`) con al menos una venta (`sale`) en el periodo. Por moneda (D24) y solo con cargas confirmadas (D23).
+- **Nuevo o recurrente:**
+  - **nuevo:** su primera venta en esa moneda, en toda la historia confirmada, cae en el periodo;
+  - **recurrente:** ya tenía una venta antes de que empezara el periodo.
+
+  Las fechas son días en la zona horaria de la empresa.
+- **Resumen del periodo, para cada grupo:**
+  - cuántos clientes y qué porcentaje son;
+  - sus ventas netas del periodo (D1, todas sus líneas: también devoluciones y descuentos);
+  - su peso sobre las ventas netas de los dos grupos juntos, para que los dos pesos sumen 100 %. Sin peso si esa suma es 0 o negativa.
+- **Evolución:** por día, semana o mes. En cada punto, de los clientes con alguna venta en ese día, semana o mes:
+  - es **nuevo** quien hizo su primera venta en él;
+  - es **recurrente** quien ya había comprado antes de que empezara.
+
+  Las semanas y los meses que el periodo corta por un extremo se cuentan desde su inicio de calendario, como en el panel.
+- **Historia anterior:**
+  - siempre se dice desde qué día hay ventas confirmadas en esa moneda;
+  - si antes del periodo hay menos de 90 días de historia, además se avisa de que muchos recurrentes pueden contar como nuevos.
+- **Dónde:** una sección de «Clientes», encima del RFM y con su mismo periodo.
+- **Cobertura:** no se bloquea por la cobertura de los identificadores (D29); la sección va en el mismo bloque de la moneda, debajo de la cobertura, que se ve antes.
+
+**Motivo:** el usuario eligió las opciones recomendadas el 17/12/2026. «Primera compra en el periodo» es la definición habitual y no depende de lo largo que sea el periodo; tener más de un pedido ya lo mide la frecuencia del RFM. Nadie sabe qué compró un cliente antes de la primera fecha con datos: en Online Retail los datos empiezan el 01/12/2010, así que, en los primeros meses, casi todos parecen nuevos. Por eso se avisa. Las dos últimas reglas de la evolución (semanas y meses cortados) y la de la cobertura no se preguntaron: son de presentación, se eligieron para que coincidan con el panel y con el RFM, y se pueden cambiar.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

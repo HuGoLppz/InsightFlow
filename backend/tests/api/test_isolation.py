@@ -110,6 +110,10 @@ def call(client, method, path, *, company, profile, batch):
         return client.get(url, params=PERIOD | {"currency": "GBP"})
     if path.endswith("/products/summary"):
         return client.get(url, params=PERIOD)
+    if path.endswith("/new-customers/evolution"):
+        return client.get(url, params=PERIOD | {"currency": "GBP", "granularity": "day"})
+    if path.endswith("/new-customers"):
+        return client.get(url, params=PERIOD)
     if path.endswith("/countries/evolution"):
         return client.get(url, params=PERIOD | {"currency": "GBP", "country": "GB",
                                                 "granularity": "day"})
@@ -163,6 +167,8 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/products"): None,
     ("GET", "/companies/{company_id}/products/summary"): None,
     ("GET", "/companies/{company_id}/products/evolution"): None,
+    ("GET", "/companies/{company_id}/new-customers"): None,
+    ("GET", "/companies/{company_id}/new-customers/evolution"): None,
 }
 
 # Rutas que apuntan a algo de la empresa además de a la empresa: un perfil o una carga.
@@ -186,6 +192,8 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/products"),
     ("GET", "/companies/{company_id}/products/summary"),
     ("GET", "/companies/{company_id}/products/evolution"),
+    ("GET", "/companies/{company_id}/new-customers"),
+    ("GET", "/companies/{company_id}/new-customers/evolution"),
 }
 
 

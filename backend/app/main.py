@@ -14,8 +14,8 @@ from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from app.api import (auth, companies, geography, health, imports, indicators, products,
-                     profiles, rfm, segments)
+from app.api import (auth, companies, geography, health, imports, indicators, new_customers,
+                     products, profiles, rfm, segments)
 from app.api.limits import BodySizeLimitMiddleware
 from app.api.observability import RequestLogMiddleware
 from app.api.validation import validation_error_in_spanish
@@ -71,6 +71,7 @@ def create_app() -> FastAPI:
     app.include_router(segments.router)
     app.include_router(geography.router)
     app.include_router(products.router)
+    app.include_router(new_customers.router)
     for error, status_code in SERVICE_ERRORS.items():
         app.add_exception_handler(error, _responds_with(status_code))
     app.add_exception_handler(FileAlreadyImported, _file_already_imported)
