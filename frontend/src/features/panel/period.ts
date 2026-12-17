@@ -16,6 +16,30 @@ export const PRESETS: { id: Preset, label: string }[] = [
   { id: 'all', label: 'Todo' },
 ]
 
+export type Granularity = 'day' | 'week' | 'month'
+
+/** T30: hasta 31 días, por día; hasta 183, por semana; más largo, por mes. */
+export function autoGranularity(period: Period): Granularity {
+  const days = daysBetween(period.from, period.to) + 1
+  if (days <= 31) return 'day'
+  if (days <= 183) return 'week'
+  return 'month'
+}
+
+/**
+ * Si la semana (de lunes a domingo) o el mes que empieza en `start` se sale del
+ * periodo: entonces su columna solo suma una parte de él.
+ */
+export function isPartial(start: string, granularity: Granularity, period: Period): boolean {
+  if (granularity === 'day') return false
+  const end = granularity === 'week' ? addDays(start, 6) : addDays(addMonths(start, 1), -1)
+  return start < period.from || end > period.to
+}
+
+function daysBetween(from: string, to: string): number {
+  return Math.round((parse(to).getTime() - parse(from).getTime()) / 86_400_000)
+}
+
 export function presetPeriod(preset: Preset, coverage: { first: string, last: string }): Period {
   const last = coverage.last
   switch (preset) {

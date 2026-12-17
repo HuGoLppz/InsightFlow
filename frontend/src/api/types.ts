@@ -26,6 +26,8 @@ export type Coverage = Schemas['CoverageOut']
 export type IndicatorSummary = Schemas['SummaryOut']
 export type CurrencyIndicators = Schemas['CurrencyIndicatorsOut']
 export type Indicator = Schemas['IndicatorOut']
+export type Evolution = Schemas['EvolutionOut']
+export type EvolutionSeries = Schemas['EvolutionSeriesOut']
 
 /**
  * El resumen de una carga (`Batch.summary`).

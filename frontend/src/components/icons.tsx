@@ -22,6 +22,10 @@ export function ImportIcon() {
   return <Icon><path d="M12 15V4" /><path d="M7.5 8.5 12 4l4.5 4.5" /><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" /></Icon>
 }
 
+export function BatchesIcon() {
+  return <Icon><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h10" /></Icon>
+}
+
 export function ArrowUpIcon() {
   return <Icon size={14}><path d="M12 19V5" /><path d="m6 11 6-6 6 6" /></Icon>
 }

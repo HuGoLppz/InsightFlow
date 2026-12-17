@@ -13,7 +13,7 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 | 2. Persistencia y multiempresa | Terminada: cargas por empresa con incidencias, reversión, permisos por rol y pruebas de aislamiento |
 | 3. API de importación y consulta | Terminada: empresas, perfiles, importación con revisión, indicadores y aislamiento probado en todos los endpoints |
 | E. Escalabilidad (añadida) | Terminada: totales precalculados, procesamiento por bloques, cola con turnos y cuotas, paginación por cursor, almacenamiento S3, PgBouncer y seguridad a nivel de fila |
-| 4. Dashboard con React | En curso: selección de empresa, asistente de importación y panel general, con su diseño |
+| 4. Dashboard con React | Terminada: empresas, importación, historial de cargas, panel general con evolución y procedencia de los datos |
 | 5–6. RFM y ML, demo | Pendientes |
 
 ## Documentación
@@ -95,7 +95,11 @@ npm run dev        # http://localhost:5173
 Vite reenvía las peticiones a `/api` hacia la API en el puerto 8000, así que la API no necesita CORS. Abre `http://localhost:5173`; `127.0.0.1:5173` no responde, porque Vite escucha en `localhost`. Pantallas:
 - `/`: elegir o crear una empresa (lleva a la última abierta);
 - `/empresas/<id>`: panel general, con ventas netas, pedidos, unidades e importe medio por moneda, la variación frente al periodo anterior y atajos de periodo;
-- `/empresas/<id>/importar`: importar un archivo con un perfil creado desde una plantilla, revisar el resumen y las incidencias, y confirmarlo o descartarlo.
+- `/empresas/<id>`: además, la evolución de las ventas netas por día, semana o mes, y de qué cargas salen los datos;
+- `/empresas/<id>/importar`: importar un archivo con un perfil creado desde una plantilla;
+- `/empresas/<id>/cargas`: el historial de cargas. Cada carga tiene su página, con su resumen y sus incidencias, para confirmarla, descartarla o revertirla.
+
+Un lector o un analista no ve lo que su rol no permite: importar, confirmar, descartar ni revertir.
 
 Si cambia un endpoint, regenera los tipos del frontend: `python scripts/export_openapi.py` desde `backend/` y `npm run api:types` desde `frontend/`. Un test del backend falla si se olvida.
 
@@ -188,8 +192,10 @@ frontend/                   # React + Vite + TypeScript (Etapa 4)
     ├── api/                #   cliente de la API, tipos y esquema OpenAPI (generado desde el backend)
     ├── features/companies/ #   elegir o crear una empresa
     ├── features/layout/    #   barra lateral con la empresa y las secciones
-    ├── features/panel/     #   panel general: periodos y tarjetas de indicadores
-    ├── features/imports/   #   asistente de importación: perfil, subida, revisión
+    ├── features/panel/     #   panel general: periodos, indicadores, evolución y procedencia
+    ├── features/imports/   #   asistente de importación: perfil y subida
+    ├── features/batches/   #   historial de cargas y página de cada carga: revisión y revertir
+    ├── permissions.ts      #   qué deja hacer cada rol, para no mostrar botones inútiles (T29)
     ├── format.ts           #   números, importes, porcentajes y fechas en formato de España
     └── test/               #   fetch falso y datos de prueba
 docs/                       # producto, formato de importación y decisiones

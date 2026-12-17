@@ -5,10 +5,24 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { callsTo, fakeFetch, json } from '../../test/fakeApi'
 import { batch, company, issue, profile, profileSummary, summary, template } from '../../test/fixtures'
+import { Route, Routes } from 'react-router'
+import type { FakeFetch } from '../../test/fakeApi'
 import { renderWithApi } from '../../test/render'
+import { BatchPage } from '../batches/BatchPage'
 import { ImportWizard } from './ImportWizard'
 
 const POLL_MS = 5
+
+/** El asistente y la página de la carga, a la que lleva al subir el archivo (T29). */
+function renderWizard(fetch: FakeFetch) {
+  return renderWithApi(
+    <Routes>
+      <Route path="/empresas/:companyId/importar" element={<ImportWizard company={company} />} />
+      <Route path="/empresas/:companyId/cargas/:batchId"
+             element={<BatchPage company={company} pollMs={POLL_MS} />} />
+    </Routes>,
+    fetch, { route: '/empresas/c1/importar' })
+}
 const file = () => new File(['Fecha,Importe\n'], 'ventas.csv', { type: 'text/csv' })
 
 const templates = [template('online_retail', 'Online Retail (UCI)'),
@@ -30,7 +44,7 @@ async function chooseProfileAndUpload() {
 describe('paso 1: perfil', () => {
   it('usa un perfil de la empresa', async () => {
     const fetch = fakeFetch(withProfile)
-    renderWithApi(<ImportWizard company={company} pollMs={POLL_MS} />, fetch)
+    renderWizard(fetch)
 
     await userEvent.click(await screen.findByRole('radio', { name: /Online Retail \(UCI\)/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Usar este perfil' }))
@@ -41,7 +55,7 @@ describe('paso 1: perfil', () => {
 
   it('solo ofrece las plantillas que la empresa aún no tiene como perfil', async () => {
     const fetch = fakeFetch(withProfile)
-    renderWithApi(<ImportWizard company={company} pollMs={POLL_MS} />, fetch)
+    renderWizard(fetch)
 
     const offered = await screen.findByRole('region', { name: 'Crear un perfil desde una plantilla' })
     expect(within(offered).getByRole('button', { name: /TPV de tienda/ })).toBeInTheDocument()
@@ -58,7 +72,7 @@ describe('paso 1: perfil', () => {
         return json(201, profile('p2', 'Ejemplo ficticio: TPV de tienda'))
       },
     })
-    renderWithApi(<ImportWizard company={company} pollMs={POLL_MS} />, fetch)
+    renderWizard(fetch)
 
     expect(await screen.findByText(/La empresa aún no tiene perfiles/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /TPV de tienda/ }))
@@ -73,7 +87,7 @@ describe('paso 1: perfil', () => {
       'GET /profile-templates': () => json(200, templates),
       'POST /companies/c1/profiles': () => json(403, { detail: 'Tu rol no permite gestionar perfiles' }),
     })
-    renderWithApi(<ImportWizard company={company} pollMs={POLL_MS} />, fetch)
+    renderWizard(fetch)
 
     await userEvent.click(await screen.findByRole('button', { name: /TPV de tienda/ }))
 
@@ -88,7 +102,7 @@ describe('paso 2: subir el archivo', () => {
       'POST /companies/c1/imports': () => json(202, batch('queued')),
       'GET /companies/c1/imports/b1': () => json(200, batch('queued')),
     })
-    renderWithApi(<ImportWizard company={company} pollMs={POLL_MS} />, fetch)
+    renderWizard(fetch)
 
     await chooseProfileAndUpload()
 
@@ -108,7 +122,7 @@ describe('paso 2: subir el archivo', () => {
         : json(202, batch('queued'))),
       'GET /companies/c1/imports/b1': () => json(200, batch('queued')),
     })
-    renderWithApi(<ImportWizard company={company} pollMs={POLL_MS} />, fetch)
+    renderWizard(fetch)
 
     await chooseProfileAndUpload()
     expect(await screen.findByRole('alert')).toHaveTextContent('Este archivo ya se importó')
@@ -123,7 +137,7 @@ describe('paso 2: subir el archivo', () => {
       ...withProfile,
       'POST /companies/c1/imports': () => json(429, { detail: 'La empresa tiene 10 importaciones sin terminar' }),
     })
-    renderWithApi(<ImportWizard company={company} pollMs={POLL_MS} />, fetch)
+    renderWizard(fetch)
 
     await chooseProfileAndUpload()
 
@@ -146,7 +160,7 @@ describe('pasos 3 y 4: seguir, revisar y decidir', () => {
 
   it('consulta el estado hasta que la carga se procesa y muestra el resumen', async () => {
     const fetch = fakeFetch(processedRoutes([batch('queued'), batch('processing'), batch('pending_review')]))
-    renderWithApi(<ImportWizard company={company} pollMs={POLL_MS} />, fetch)
+    renderWizard(fetch)
 
     await chooseProfileAndUpload()
 
@@ -163,7 +177,7 @@ describe('pasos 3 y 4: seguir, revisar y decidir', () => {
   it('no muestra importes por tipo si el archivo tiene varias monedas (D24)', async () => {
     const mixed = batch('pending_review', { summary: summary({ currencies: ['EUR', 'GBP'] }) })
     const fetch = fakeFetch(processedRoutes([mixed]))
-    renderWithApi(<ImportWizard company={company} pollMs={POLL_MS} />, fetch)
+    renderWizard(fetch)
 
     await chooseProfileAndUpload()
 
@@ -176,7 +190,7 @@ describe('pasos 3 y 4: seguir, revisar y decidir', () => {
     const fetch = fakeFetch(processedRoutes([batch('pending_review')], {
       'POST /companies/c1/imports/b1/confirm': () => json(200, batch('confirmed')),
     }))
-    renderWithApi(<ImportWizard company={company} pollMs={POLL_MS} />, fetch)
+    renderWizard(fetch)
 
     await chooseProfileAndUpload()
     await userEvent.click(await screen.findByRole('button', { name: 'Confirmar la carga' }))
@@ -189,7 +203,7 @@ describe('pasos 3 y 4: seguir, revisar y decidir', () => {
     const fetch = fakeFetch(processedRoutes([batch('pending_review')], {
       'POST /companies/c1/imports/b1/discard': () => json(200, batch('discarded')),
     }))
-    renderWithApi(<ImportWizard company={company} pollMs={POLL_MS} />, fetch)
+    renderWizard(fetch)
 
     await chooseProfileAndUpload()
     await userEvent.click(await screen.findByRole('button', { name: 'Descartar la carga' }))
@@ -201,7 +215,7 @@ describe('pasos 3 y 4: seguir, revisar y decidir', () => {
     const fetch = fakeFetch(processedRoutes([batch('pending_review')], {
       'POST /companies/c1/imports/b1/confirm': () => json(409, { detail: 'La carga ya no está pendiente' }),
     }))
-    renderWithApi(<ImportWizard company={company} pollMs={POLL_MS} />, fetch)
+    renderWizard(fetch)
 
     await chooseProfileAndUpload()
     await userEvent.click(await screen.findByRole('button', { name: 'Confirmar la carga' }))
@@ -212,7 +226,7 @@ describe('pasos 3 y 4: seguir, revisar y decidir', () => {
   it('explica por qué falló y permite descartarla', async () => {
     const failed = batch('failed', { failure_reason: 'El archivo no tiene ninguna fila válida' })
     const fetch = fakeFetch(processedRoutes([failed]))
-    renderWithApi(<ImportWizard company={company} pollMs={POLL_MS} />, fetch)
+    renderWizard(fetch)
 
     await chooseProfileAndUpload()
 
@@ -221,17 +235,18 @@ describe('pasos 3 y 4: seguir, revisar y decidir', () => {
     expect(screen.queryByRole('button', { name: 'Confirmar la carga' })).not.toBeInTheDocument()
   })
 
-  it('después de terminar, permite importar otro archivo', async () => {
+  it('después de terminar, permite importar otro archivo con el mismo perfil ya elegido', async () => {
     const fetch = fakeFetch(processedRoutes([batch('pending_review')], {
       'POST /companies/c1/imports/b1/confirm': () => json(200, batch('confirmed')),
     }))
-    renderWithApi(<ImportWizard company={company} pollMs={POLL_MS} />, fetch)
+    renderWizard(fetch)
 
     await chooseProfileAndUpload()
     await userEvent.click(await screen.findByRole('button', { name: 'Confirmar la carga' }))
-    await userEvent.click(await screen.findByRole('button', { name: 'Importar otro archivo' }))
+    await userEvent.click(await screen.findByRole('link', { name: 'Importar otro archivo' }))
 
-    expect(await screen.findByLabelText('Archivo CSV o Excel')).toBeInTheDocument()
+    expect(await screen.findByRole('radio', { name: /Online Retail \(UCI\)/ })).toBeChecked()
+    expect(screen.getByRole('button', { name: 'Usar este perfil' })).toBeEnabled()
   })
 })
 
@@ -245,7 +260,7 @@ describe('incidencias', () => {
         ? json(200, { total: 2, items: [issue(9, 'Importe no numérico')], next_cursor: null })
         : json(200, { total: 2, items: [issue(4, 'Fecha vacía')], next_cursor: 'next' })),
     })
-    renderWithApi(<ImportWizard company={company} pollMs={POLL_MS} />, fetch)
+    renderWizard(fetch)
 
     await chooseProfileAndUpload()
 
@@ -268,7 +283,7 @@ describe('incidencias', () => {
         ? json(200, { total: 1, items: [issue(7, 'País no reconocido', 'warning')], next_cursor: null })
         : json(200, { total: 1, items: [issue(4, 'Fecha vacía')], next_cursor: null })),
     })
-    renderWithApi(<ImportWizard company={company} pollMs={POLL_MS} />, fetch)
+    renderWizard(fetch)
 
     await chooseProfileAndUpload()
     await screen.findByText('Fecha vacía')

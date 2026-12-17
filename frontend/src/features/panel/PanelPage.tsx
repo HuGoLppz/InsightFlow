@@ -7,15 +7,22 @@
  */
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { lazy, Suspense, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { useApi } from '../../api/context'
-import type { Company, IndicatorSummary } from '../../api/types'
+import type { Company, Evolution, IndicatorSummary } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatDate } from '../../format'
+import { canImport } from '../../permissions'
 import { KpiTile, type KpiKind } from './KpiTile'
-import { PRESETS, presetPeriod, type Period, type Preset } from './period'
+import {
+  autoGranularity, PRESETS, presetPeriod, type Granularity, type Period, type Preset,
+} from './period'
+import { Provenance } from './Provenance'
 import './Panel.css'
+
+// Recharts pesa más que el resto de la aplicación: se descarga aparte, al abrir el panel.
+const EvolutionChart = lazy(() => import('./EvolutionChart').then((m) => ({ default: m.EvolutionChart })))
 
 export function PanelPage({ company }: { company: Company }) {
   const api = useApi()
@@ -44,9 +51,11 @@ function NoSales({ company }: { company: Company }) {
     <div className="card empty-state">
       <h2>Aún no hay ventas confirmadas</h2>
       <p className="muted">
-        El panel se llena cuando importas un archivo de ventas, revisas la carga y la confirmas.
+        El panel se llena cuando se importa un archivo de ventas, se revisa la carga y se confirma.
       </p>
-      <Link to={`/empresas/${company.id}/importar`} className="btn btn-primary">Importar un archivo</Link>
+      {canImport(company.role)
+        ? <Link to={`/empresas/${company.id}/importar`} className="btn btn-primary">Importar un archivo</Link>
+        : <p className="muted">Tu rol no permite importar: pide a un administrador de la empresa que lo haga.</p>}
     </div>
   )
 }
@@ -59,6 +68,9 @@ function PanelBody({ company, first, last }: { company: Company, first: string, 
   const [selection, setSelection] = useState<Selection>({ preset: 'last30' })
   const period = 'preset' in selection ? presetPeriod(selection.preset, coverage) : selection.custom
   const [draft, setDraft] = useState<Period>(period)
+  // T30: sin elección del usuario, la agrupación depende de la duración del periodo.
+  const [chosenGranularity, setChosenGranularity] = useState<Granularity | null>(null)
+  const granularity = chosenGranularity ?? autoGranularity(period)
 
   const summary = useQuery({
     queryKey: ['indicators', company.id, period.from, period.to],
@@ -66,15 +78,27 @@ function PanelBody({ company, first, last }: { company: Company, first: string, 
     // Al cambiar de periodo, las cifras anteriores siguen a la vista hasta que llegan las nuevas.
     placeholderData: keepPreviousData,
   })
+  const evolution = useQuery({
+    queryKey: ['evolution', company.id, period.from, period.to, granularity],
+    queryFn: () => api.getEvolution(company.id, period, granularity),
+    placeholderData: keepPreviousData,
+  })
 
   function choosePreset(preset: Preset) {
     setSelection({ preset })
     setDraft(presetPeriod(preset, coverage))
+    setChosenGranularity(null)
   }
 
   function submitCustom(event: FormEvent) {
     event.preventDefault()
     setSelection({ custom: draft })
+    setChosenGranularity(null)
+  }
+
+  const chart = {
+    evolution: evolution.data, loading: evolution.isFetching, error: evolution.error,
+    period, granularity, onGranularity: setChosenGranularity,
   }
 
   const draftValid = Boolean(draft.from && draft.to) && draft.from <= draft.to
@@ -111,14 +135,24 @@ function PanelBody({ company, first, last }: { company: Company, first: string, 
       </p>
 
       <ErrorMessage error={summary.error} />
-      {summary.data && <Summary data={summary.data} busy={summary.isFetching} />}
+      {summary.data && <Summary data={summary.data} busy={summary.isFetching} chart={chart} />}
+      <Provenance company={company} period={period} />
     </div>
   )
 }
 
 const KINDS: KpiKind[] = ['net_sales', 'orders', 'units', 'average_order_value']
 
-function Summary({ data, busy }: { data: IndicatorSummary, busy: boolean }) {
+type ChartState = {
+  evolution: Evolution | undefined
+  loading: boolean
+  error: Error | null
+  period: Period
+  granularity: Granularity
+  onGranularity: (granularity: Granularity) => void
+}
+
+function Summary({ data, busy, chart }: { data: IndicatorSummary, busy: boolean, chart: ChartState }) {
   const currencies = data.current.by_currency
   return (
     <div className="stack panel-summary" aria-busy={busy}>
@@ -154,6 +188,13 @@ function Summary({ data, busy }: { data: IndicatorSummary, busy: boolean }) {
                          change={changes?.[kind]} definition={data.definitions[kind]} />
               ))}
             </div>
+            <Suspense fallback={<div className="card chart-placeholder muted">Cargando el gráfico…</div>}>
+              <EvolutionChart
+                currency={current.currency}
+                series={chart.evolution?.series.find((s) => s.currency === current.currency)}
+                period={chart.period} granularity={chart.granularity} onGranularity={chart.onGranularity}
+                definition={chart.evolution?.definition} loading={chart.loading} error={chart.error} />
+            </Suspense>
           </section>
         )
       })}

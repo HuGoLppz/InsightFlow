@@ -4,6 +4,8 @@
  *   /                           elegir o crear una empresa (tarea 4.1)
  *   /empresas/:id               panel general (tarea 4.4)
  *   /empresas/:id/importar      asistente de importación (tarea 4.2)
+ *   /empresas/:id/cargas        historial de cargas (tarea 4.3)
+ *   /empresas/:id/cargas/:carga una carga: revisarla, confirmarla, descartarla o revertirla
  *
  * La última empresa abierta se recuerda en el navegador (localStorage), y «/»
  * lleva a ella. Solo es una comodidad: la API comprueba en cada petición que el
@@ -16,16 +18,25 @@ import { Link, Navigate, Route, Routes, useNavigate, useOutletContext } from 're
 import { useApi } from './api/context'
 import type { Company } from './api/types'
 import { ErrorMessage } from './components/ErrorMessage'
+import { BatchHistory } from './features/batches/BatchHistory'
+import { BatchPage } from './features/batches/BatchPage'
 import { CompanyPicker } from './features/companies/CompanyPicker'
 import { ImportWizard } from './features/imports/ImportWizard'
 import { CompanyLayout } from './features/layout/CompanyLayout'
 import { PanelPage } from './features/panel/PanelPage'
 import './features/layout/Layout.css'
+import { ROLE_LABELS } from './labels'
+import { canImport } from './permissions'
 import { SELECTED_COMPANY_KEY } from './selectedCompany'
 
 export { SELECTED_COMPANY_KEY }
 
-export default function App() {
+type Props = {
+  /** Cada cuánto se consulta el estado de una carga en proceso (los tests lo acortan). */
+  pollMs?: number
+}
+
+export default function App({ pollMs = 1500 }: Props) {
   const api = useApi()
   const companies = useQuery({ queryKey: ['companies'], queryFn: api.listCompanies })
 
@@ -39,6 +50,8 @@ export default function App() {
       <Route path="/empresas/:companyId" element={<CompanyLayout companies={companies.data} />}>
         <Route index element={<PanelRoute />} />
         <Route path="importar" element={<ImportRoute />} />
+        <Route path="cargas" element={<HistoryRoute />} />
+        <Route path="cargas/:batchId" element={<BatchRoute pollMs={pollMs} />} />
       </Route>
       <Route path="*" element={<NotFound />} />
     </Routes>
@@ -75,9 +88,24 @@ function ImportRoute() {
           Los datos no cuentan en el panel hasta que revisas la carga y la confirmas.
         </p>
       </header>
-      <ImportWizard company={company} />
+      {canImport(company.role)
+        ? <ImportWizard company={company} />
+        : (
+          <p className="notice">
+            Tu rol ({ROLE_LABELS[company.role]}) no permite importar archivos. Pide a un
+            administrador de la empresa que lo haga.
+          </p>
+        )}
     </>
   )
+}
+
+function HistoryRoute() {
+  return <BatchHistory company={useOutletContext<Company>()} />
+}
+
+function BatchRoute({ pollMs }: { pollMs: number }) {
+  return <BatchPage company={useOutletContext<Company>()} pollMs={pollMs} />
 }
 
 function NotFound() {

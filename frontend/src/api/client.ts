@@ -7,7 +7,7 @@
  */
 
 import type {
-  Batch, BatchPage, Company, CompanyCreate, Coverage, IndicatorSummary, IssueLevel, IssuePage,
+  Batch, BatchPage, Company, CompanyCreate, Coverage, Evolution, IndicatorSummary, IssueLevel, IssuePage,
   Profile, ProfileDefinition, ProfileSummary, ProfileTemplate,
 } from './types'
 
@@ -93,12 +93,17 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       request<Batch>('POST', `${batch(companyId, batchId)}/confirm`),
     discardBatch: (companyId: string, batchId: string) =>
       request<Batch>('POST', `${batch(companyId, batchId)}/discard`),
+    revertBatch: (companyId: string, batchId: string) =>
+      request<Batch>('POST', `${batch(companyId, batchId)}/revert`),
 
     getCoverage: (companyId: string) =>
       request<Coverage>('GET', `${company(companyId)}/indicators/coverage`),
     getIndicators: (companyId: string, period: { from: string, to: string }) =>
       request<IndicatorSummary>('GET', `${company(companyId)}/indicators`, undefined,
                                 { date_from: period.from, date_to: period.to }),
+    getEvolution: (companyId: string, period: { from: string, to: string }, granularity: string) =>
+      request<Evolution>('GET', `${company(companyId)}/indicators/evolution`, undefined,
+                         { date_from: period.from, date_to: period.to, granularity }),
   }
 }
 

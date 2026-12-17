@@ -1,10 +1,10 @@
 /** Tarea 4.4: panel general (InsightFlow.md §7.1, D24, D26 y D27). */
 
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { callsTo, fakeFetch, json, type Call } from '../../test/fakeApi'
-import { company } from '../../test/fixtures'
+import { batch, company, summary } from '../../test/fixtures'
 import { renderWithApi } from '../../test/render'
 import { PanelPage } from './PanelPage'
 
@@ -47,10 +47,24 @@ function summaryFor(call: Call, overrides: Record<string, unknown> = {}) {
   })
 }
 
-function panelRoutes(overrides: Record<string, unknown> = {}) {
+/** Ventas netas por periodo: una serie en GBP con un punto por inicio de periodo. */
+function evolutionFor(call: Call, points: [string, string][] = [['2011-11-10', '100']]) {
+  return json(200, {
+    granularity: call.url.searchParams.get('granularity'),
+    definition: 'Ventas netas por día, semana (de lunes a domingo) o mes.',
+    series: [{ currency: 'GBP', points: points.map(([period_start, net_sales]) => ({ period_start, net_sales })) }],
+  })
+}
+
+const noBatches = () => json(200, { items: [], next_cursor: null })
+
+function panelRoutes(overrides: Record<string, unknown> = {}, extra: Record<string, (call: Call) => Response> = {}) {
   return {
     'GET /companies/c1/indicators/coverage': () => json(200, coverage),
     'GET /companies/c1/indicators': (call: Call) => summaryFor(call, overrides),
+    'GET /companies/c1/indicators/evolution': (call: Call) => evolutionFor(call),
+    'GET /companies/c1/imports': noBatches,
+    ...extra,
   }
 }
 
@@ -190,12 +204,136 @@ describe('periodo', () => {
   })
 
   it('muestra el error de la API', async () => {
-    const fetch = fakeFetch({
-      'GET /companies/c1/indicators/coverage': () => json(200, coverage),
+    const fetch = fakeFetch(panelRoutes({}, {
       'GET /companies/c1/indicators': () => json(422, { detail: 'la zona horaria tenía un desfase raro' }),
-    })
+    }))
     renderWithApi(<PanelPage company={company} />, fetch)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('desfase raro')
+  })
+})
+
+const asked = (fetch: ReturnType<typeof fakeFetch>) =>
+  callsTo(fetch, 'GET /companies/c1/indicators/evolution').map((c) => c.url.searchParams.get('granularity'))
+
+describe('evolución de las ventas netas (tarea 4.5, T30)', () => {
+  it('agrupa según la duración del periodo: día, semana o mes', async () => {
+    const fetch = fakeFetch(panelRoutes())
+    renderWithApi(<PanelPage company={company} />, fetch)
+    await screen.findByRole('region', { name: /Evolución de las ventas netas/ })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Últimos 3 meses' }))
+    await screen.findByText(/10\/09\/2011 – 09\/12\/2011/)
+    await userEvent.click(screen.getByRole('button', { name: 'Todo' }))
+    await screen.findByText(/01\/12\/2010 – 09\/12\/2011/)
+
+    expect(asked(fetch)).toEqual(['day', 'week', 'month'])
+    const first = callsTo(fetch, 'GET /companies/c1/indicators/evolution')[0].url.searchParams
+    expect([first.get('date_from'), first.get('date_to')]).toEqual(['2011-11-10', '2011-12-09'])
+  })
+
+  it('el selector cambia la agrupación, y otro periodo vuelve a la automática', async () => {
+    const fetch = fakeFetch(panelRoutes())
+    renderWithApi(<PanelPage company={company} />, fetch)
+    const chart = await screen.findByRole('region', { name: /Evolución de las ventas netas/ })
+
+    expect(within(chart).getByRole('button', { name: 'Día' })).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(within(chart).getByRole('button', { name: 'Mes' }))
+    await waitFor(() => expect(asked(fetch).at(-1)).toBe('month'))
+    expect(within(chart).getByRole('button', { name: 'Mes' })).toHaveAttribute('aria-pressed', 'true')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Últimos 3 meses' }))
+    await waitFor(() => expect(asked(fetch).at(-1)).toBe('week'))
+  })
+
+  it('da los datos en una tabla y marca los periodos incompletos', async () => {
+    const fetch = fakeFetch(panelRoutes({}, {
+      'GET /companies/c1/indicators/evolution': (call) => evolutionFor(call,
+        [['2011-11-01', '1500.5'], ['2011-12-01', '-20']]),
+    }))
+    renderWithApi(<PanelPage company={company} />, fetch)
+    const chart = await screen.findByRole('region', { name: /Evolución de las ventas netas/ })
+    await userEvent.click(within(chart).getByRole('button', { name: 'Mes' }))
+
+    await userEvent.click(await within(chart).findByText('Ver los datos en una tabla'))
+    const table = within(chart).getByRole('table', { name: /Ventas netas por periodo/ })
+    expect(await within(table).findByRole('row', { name: /noviembre de 2011 \(incompleto\) 1\.500,50\sGBP/ })).toBeInTheDocument()
+    expect(within(table).getByRole('row', { name: /diciembre de 2011 \(incompleto\) -20,00\sGBP/ })).toBeInTheDocument()
+    expect(within(chart).getByText(/periodos incompletos/)).toBeInTheDocument()
+  })
+
+  it('un periodo completo no se marca', async () => {
+    const fetch = fakeFetch(panelRoutes({}, {
+      'GET /companies/c1/indicators/evolution': (call) => evolutionFor(call, [['2011-11-10', '80']]),
+    }))
+    renderWithApi(<PanelPage company={company} />, fetch)
+    const chart = await screen.findByRole('region', { name: /Evolución de las ventas netas/ })
+
+    await userEvent.click(await within(chart).findByText('Ver los datos en una tabla'))
+    const table = within(chart).getByRole('table', { name: /Ventas netas por periodo/ })
+    expect(within(table).getByRole('row', { name: /^10\/11\/2011 80,00\sGBP$/ })).toBeInTheDocument()
+    expect(within(chart).queryByText(/periodos incompletos/)).not.toBeInTheDocument()
+  })
+
+  it('muestra el error de la API en el gráfico', async () => {
+    const fetch = fakeFetch(panelRoutes({}, {
+      'GET /companies/c1/indicators/evolution': () => json(422, { detail: 'el periodo tiene más de 1000 puntos' }),
+    }))
+    renderWithApi(<PanelPage company={company} />, fetch)
+    const chart = await screen.findByRole('region', { name: /Evolución de las ventas netas/ })
+
+    expect(await within(chart).findByRole('alert')).toHaveTextContent('más de 1000 puntos')
+  })
+})
+
+describe('de dónde salen los datos (tarea 4.6, T31)', () => {
+  const outside = summary({ first_transaction: '2009-01-01T10:00:00+00:00', last_transaction: '2009-02-01T10:00:00+00:00' })
+
+  it('lista las cargas confirmadas con datos en el periodo, con sus avisos', async () => {
+    const fetch = fakeFetch(panelRoutes({}, {
+      'GET /companies/c1/imports': () => json(200, { items: [
+        batch('confirmed', { id: 'b1', source_filename: 'ventas.csv', confirmed_at: '2026-12-17T11:00:00+00:00' }),
+        batch('confirmed', { id: 'b2', source_filename: 'antiguo.csv', summary: outside }),
+        batch('discarded', { id: 'b3', source_filename: 'descartado.csv' }),
+      ], next_cursor: null }),
+    }))
+    renderWithApi(<PanelPage company={company} />, fetch)
+
+    const block = await screen.findByRole('region', { name: 'De dónde salen estos datos' })
+    const item = await within(block).findByRole('listitem')
+    expect(within(item).getByRole('link', { name: 'ventas.csv' })).toHaveAttribute('href', '/empresas/c1/cargas/b1')
+    expect(item).toHaveTextContent('Confirmada el 17/12/2026')
+    expect(item).toHaveTextContent('datos del 01/12/2010 al 09/12/2011')
+    expect(item).toHaveTextContent('1.200 filas importadas')
+    expect(item).toHaveTextContent('7 líneas sin cliente')
+    expect(item).toHaveTextContent('5 posibles duplicados')
+    expect(item).not.toHaveTextContent('anulaciones')               // 0: no se menciona
+    expect(within(block).queryByText('antiguo.csv')).not.toBeInTheDocument()
+    expect(within(block).queryByText('descartado.csv')).not.toBeInTheDocument()
+  })
+
+  it('pide todas las páginas del historial', async () => {
+    const fetch = fakeFetch(panelRoutes({}, {
+      'GET /companies/c1/imports': (call) => json(200, call.url.searchParams.get('cursor')
+        ? { items: [batch('confirmed', { id: 'b7', source_filename: 'segunda.csv' })], next_cursor: null }
+        : { items: [], next_cursor: 'k1' }),
+    }))
+    renderWithApi(<PanelPage company={company} />, fetch)
+
+    const block = await screen.findByRole('region', { name: 'De dónde salen estos datos' })
+    expect(await within(block).findByRole('link', { name: 'segunda.csv' })).toBeInTheDocument()
+  })
+
+  it('recuerda que las cargas pendientes de revisar no cuentan', async () => {
+    const fetch = fakeFetch(panelRoutes({}, {
+      'GET /companies/c1/imports': () => json(200, { items: [
+        batch('confirmed'), batch('pending_review', { id: 'b2' }), batch('pending_review', { id: 'b3' }),
+      ], next_cursor: null }),
+    }))
+    renderWithApi(<PanelPage company={company} />, fetch)
+
+    const block = await screen.findByRole('region', { name: 'De dónde salen estos datos' })
+    expect(await within(block).findByText(/2 cargas pendientes de revisar/)).toBeInTheDocument()
+    expect(within(block).getByRole('link', { name: 'Ver las cargas' })).toHaveAttribute('href', '/empresas/c1/cargas')
   })
 })

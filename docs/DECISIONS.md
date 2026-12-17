@@ -530,3 +530,43 @@ Los perfiles se reciben como el propio `ImportProfile` del importador: la API lo
 La dirección de una empresa que no es del usuario muestra un aviso y un enlace a la lista; si era la recordada, se olvida. La empresa recordada sigue siendo solo una comodidad: la API comprueba el acceso en cada petición.
 
 **Motivo:** las direcciones se pueden guardar o compartir y el botón «atrás» del navegador funciona. React Router es la opción habitual y se usa en su modo declarativo (`BrowserRouter`, `Routes`), sin cargadores de datos: los datos siguen en TanStack Query.
+
+### T29 · 2026-12-17 · Elegida por el usuario: historial de cargas, revertir y permisos en la interfaz
+
+**Decisión** (tarea 4.3):
+- **Sección «Cargas»** en la barra lateral (`/empresas/:id/cargas`): todas las cargas, la más reciente primero, por páginas. Cada carga tiene su página (`…/cargas/:carga`) con su estado, su resumen, sus incidencias y las acciones que permite D23. El asistente, al subir un archivo, lleva a esa página.
+- **Revertir** una carga confirmada se pide en una ventana de confirmación. Explica que sus líneas dejan de contar al momento, que después se borran con su archivo y que no se puede deshacer.
+- **Lo que el rol no permite no se muestra:**
+  - un lector o un analista no ve «Importar» ni los botones de confirmar, descartar o revertir;
+  - la tabla está en `src/permissions.ts` y repite la de D19 (`ROLE_PERMISSIONS` en `app/services/access.py`).
+
+  La API sigue decidiendo: si las dos tablas no coinciden, la API responde con el error de permisos y la interfaz lo muestra.
+- **Al confirmar o revertir,** el panel vuelve a pedir sus datos.
+
+**Motivo:** el usuario eligió cada punto el 17/12/2026. Revertir afecta a todas las cifras de la empresa: merece una confirmación que no se pase por alto. Ocultar botones que fallarían siempre evita errores inútiles.
+
+### T30 · 2026-12-17 · Elegida por el usuario: gráfico de evolución con Recharts
+
+**Decisión** (tarea 4.5):
+- **Recharts** dibuja la evolución de las ventas netas debajo de las tarjetas de cada moneda, con el periodo del panel. Un gráfico por moneda (D24).
+- **Columnas,** una por día, semana (de lunes a domingo) o mes.
+- **Granularidad automática según el periodo:** hasta 31 días, por día; hasta 183, por semana; más largo, por mes. Un selector «Día / Semana / Mes» la cambia, y al elegir otro periodo se vuelve a la automática.
+- **Periodos incompletos:** la primera y la última columna pueden cubrir solo parte de su semana o su mes. Se dibujan más claras y lo dicen en la nota del gráfico y en su tooltip.
+- **Accesibilidad:**
+  - el gráfico tiene una tabla con los mismos datos («Ver los datos en una tabla»);
+  - el tooltip y la tabla usan los formatos de España;
+  - los colores salen de los tokens de `app.css` mediante clases, no escritos en el código.
+
+**Motivo:** el usuario eligió cada punto el 17/12/2026. Cada periodo es una suma cerrada, y una columna negativa (más devoluciones que ventas) se lee sin confusión bajo el cero. La granularidad automática evita un gráfico de dos columnas con «Últimos 30 días».
+
+### T31 · 2026-12-17 · Elegida por el usuario: procedencia de los datos en el panel
+
+**Decisión** (tarea 4.6): debajo de las cifras, el bloque «De dónde salen estos datos» lista las cargas confirmadas con datos en el periodo, es decir, aquellas cuyas fechas de primera y última línea (en la zona de la empresa) se solapan con él. De cada una muestra:
+- el archivo, con enlace a su página;
+- cuándo se confirmó y de qué fechas tiene datos;
+- las filas importadas;
+- sus avisos del resumen que no sean cero: líneas sin cliente, posibles duplicados y anulaciones sin venta previa.
+
+Si hay cargas pendientes de revisar, recuerda que no cuentan y enlaza a «Cargas». Los motivos de un indicador no disponible siguen en su tarjeta.
+
+**Motivo:** el usuario lo eligió el 17/12/2026. `InsightFlow.md` §11 pide mostrar la calidad y la procedencia de los datos. Junto a las cifras se ve de qué archivos salen y con qué avisos, sin cambiar de pantalla. Solo se muestra lo que ya calcula el importador: no se recalcula nada.

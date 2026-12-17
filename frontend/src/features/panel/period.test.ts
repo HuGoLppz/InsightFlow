@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { presetPeriod } from './period'
+import { autoGranularity, isPartial, presetPeriod } from './period'
 
 // Online Retail: la primera venta es del 1/12/2010 y la última del 9/12/2011.
 const coverage = { first: '2010-12-01', last: '2011-12-09' }
@@ -27,5 +27,30 @@ describe('atajos de periodo (D27), contados hasta la última venta', () => {
   it('cruza el cambio de año y de mes sin desfases de zona horaria', () => {
     expect(presetPeriod('last30', { first: '2020-01-01', last: '2021-01-15' }))
       .toEqual({ from: '2020-12-17', to: '2021-01-15' })
+  })
+})
+
+describe('agrupación automática de la evolución (T30)', () => {
+  it('hasta 31 días, por día; hasta 183, por semana; más, por mes', () => {
+    expect(autoGranularity({ from: '2011-01-01', to: '2011-01-31' })).toBe('day')     // 31 días
+    expect(autoGranularity({ from: '2011-01-01', to: '2011-02-01' })).toBe('week')    // 32
+    expect(autoGranularity({ from: '2011-01-01', to: '2011-07-02' })).toBe('week')    // 183
+    expect(autoGranularity({ from: '2011-01-01', to: '2011-07-03' })).toBe('month')   // 184
+  })
+})
+
+describe('periodos incompletos', () => {
+  const period = { from: '2011-11-10', to: '2011-12-09' }
+
+  it('una semana o un mes que empieza antes o acaba después del periodo está incompleto', () => {
+    expect(isPartial('2011-11-07', 'week', period)).toBe(true)     // lunes 7, antes del 10
+    expect(isPartial('2011-11-14', 'week', period)).toBe(false)    // del 14 al 20
+    expect(isPartial('2011-12-05', 'week', period)).toBe(true)     // acaba el 11, después del 9
+    expect(isPartial('2011-11-01', 'month', period)).toBe(true)
+    expect(isPartial('2011-11-01', 'month', { from: '2011-11-01', to: '2011-11-30' })).toBe(false)
+  })
+
+  it('un día nunca está incompleto', () => {
+    expect(isPartial('2011-11-10', 'day', period)).toBe(false)
   })
 })

@@ -1,0 +1,150 @@
+/** Tarea 4.3: historial de cargas, página de una carga, revertir y permisos (D23, T29). */
+
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import App from '../../App'
+import { callsTo, fakeFetch, json, type Call } from '../../test/fakeApi'
+import { batch, company, otherCompany } from '../../test/fixtures'
+import { renderWithApi } from '../../test/render'
+
+const reader = { ...otherCompany, id: 'c1' }
+const noIssues = () => json(200, { items: [], next_cursor: null, total: 0 })
+
+function routes(companies = [company], extra: Record<string, (call: Call) => Response> = {}) {
+  return {
+    'GET /companies': () => json(200, companies),
+    'GET /companies/c1/imports/b1/issues': noIssues,
+    ...extra,
+  }
+}
+
+const sidebar = () => screen.getByRole('navigation', { name: 'Secciones' })
+
+describe('historial de cargas', () => {
+  it('lista las cargas con su estado y enlaza a cada una', async () => {
+    const fetch = fakeFetch(routes([company], {
+      'GET /companies/c1/imports': () => json(200, {
+        items: [batch('confirmed', { id: 'b2', source_filename: 'marzo.csv' }), batch('pending_review')],
+        next_cursor: null,
+      }),
+    }))
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/cargas' })
+
+    const table = await screen.findByRole('table', { name: 'Cargas' })
+    const row = within(table).getByRole('row', { name: /marzo\.csv/ })
+    expect(within(row).getByText('Confirmada')).toBeInTheDocument()
+    expect(within(row).getByText('1.200')).toBeInTheDocument()       // filas importadas
+    expect(within(row).getByRole('link', { name: 'marzo.csv' })).toHaveAttribute('href', '/empresas/c1/cargas/b2')
+    expect(within(table).getByText('Pendiente de revisar')).toBeInTheDocument()
+    expect(within(sidebar()).getByRole('link', { name: 'Cargas' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('pide más cargas por páginas', async () => {
+    const fetch = fakeFetch(routes([company], {
+      'GET /companies/c1/imports': (call) => json(200, call.url.searchParams.get('cursor')
+        ? { items: [batch('discarded', { id: 'b9', source_filename: 'viejo.csv' })], next_cursor: null }
+        : { items: [batch('confirmed')], next_cursor: 'k1' }),
+    }))
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/cargas' })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ver más cargas' }))
+
+    expect(await screen.findByRole('link', { name: 'viejo.csv' })).toBeInTheDocument()
+    expect(callsTo(fetch, 'GET /companies/c1/imports')[1].url.searchParams.get('cursor')).toBe('k1')
+    expect(screen.queryByRole('button', { name: 'Ver más cargas' })).not.toBeInTheDocument()
+  })
+
+  it('sin cargas, invita a importar', async () => {
+    const fetch = fakeFetch(routes([company], {
+      'GET /companies/c1/imports': () => json(200, { items: [], next_cursor: null }),
+    }))
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/cargas' })
+
+    expect(await screen.findByText(/Aún no hay cargas/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Importar un archivo' })).toHaveAttribute('href', '/empresas/c1/importar')
+  })
+})
+
+describe('página de una carga', () => {
+  it('revierte una carga confirmada tras confirmarlo en una ventana', async () => {
+    const fetch = fakeFetch(routes([company], {
+      'GET /companies/c1/imports/b1': () => json(200, batch('confirmed')),
+      'POST /companies/c1/imports/b1/revert': () => json(200, batch('reverted')),
+    }))
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/cargas/b1' })
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'ventas.csv' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Revertir la carga' }))
+
+    const dialog = screen.getByRole('dialog', { name: /Revertir la carga/ })
+    expect(dialog).toHaveTextContent('1.200 líneas')
+    expect(dialog).toHaveTextContent('no se puede deshacer')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(callsTo(fetch, 'POST /companies/c1/imports/b1/revert')).toHaveLength(0)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Revertir la carga' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Revertir la carga' }))
+
+    expect(await screen.findByText(/Carga revertida/)).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(callsTo(fetch, 'POST /companies/c1/imports/b1/revert')).toHaveLength(1)
+  })
+
+  it('si la API no deja revertir, lo explica en la ventana', async () => {
+    const fetch = fakeFetch(routes([company], {
+      'GET /companies/c1/imports/b1': () => json(200, batch('confirmed')),
+      'POST /companies/c1/imports/b1/revert': () => json(409, { detail: 'la carga ya no está confirmada' }),
+    }))
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/cargas/b1' })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Revertir la carga' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Revertir la carga' }))
+
+    expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent('ya no está confirmada')
+  })
+
+  it('una carga de otra empresa o inexistente da el error de la API', async () => {
+    const fetch = fakeFetch(routes([company], {
+      'GET /companies/c1/imports/b1': () => json(404, { detail: 'carga no encontrada' }),
+    }))
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/cargas/b1' })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('carga no encontrada')
+    expect(screen.getByRole('link', { name: '← Cargas' })).toHaveAttribute('href', '/empresas/c1/cargas')
+  })
+})
+
+describe('permisos (T29)', () => {
+  it('un lector no ve Importar ni puede decidir sobre una carga', async () => {
+    const fetch = fakeFetch(routes([reader], {
+      'GET /companies/c1/imports/b1': () => json(200, batch('pending_review')),
+    }))
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/cargas/b1' })
+
+    expect(await screen.findByText('Pendiente de revisar')).toBeInTheDocument()
+    expect(within(sidebar()).queryByRole('link', { name: 'Importar' })).not.toBeInTheDocument()
+    expect(within(sidebar()).getByRole('link', { name: 'Cargas' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Confirmar la carga' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Descartar la carga' })).not.toBeInTheDocument()
+  })
+
+  it('un lector no puede revertir', async () => {
+    const fetch = fakeFetch(routes([reader], {
+      'GET /companies/c1/imports/b1': () => json(200, batch('confirmed')),
+    }))
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/cargas/b1' })
+
+    expect(await screen.findByText(/Carga confirmada/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Revertir la carga' })).not.toBeInTheDocument()
+  })
+
+  it('un lector que abre la dirección de importar recibe una explicación', async () => {
+    const fetch = fakeFetch(routes([reader]))
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/importar' })
+
+    expect(await screen.findByText(/Tu rol \(Lector\) no permite importar/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Archivo CSV o Excel')).not.toBeInTheDocument()
+  })
+})

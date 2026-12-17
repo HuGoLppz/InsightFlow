@@ -26,7 +26,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 2. Persistencia y multiempresa | Terminada |
 | 3. API de importación y consulta | Terminada |
 | E. Escalabilidad (añadida) | Terminada: las 12 mejoras de la revisión (entradas 21 a 32) |
-| 4. Dashboard con React | En curso: 4.1, 4.2 y 4.4 terminadas, con el diseño de la aplicación (entradas 36 y 37); siguen 4.3, 4.5 y 4.6 |
+| 4. Dashboard con React | Terminada: las tareas 4.1 a 4.6, con el diseño de la aplicación (entradas 36 a 38) |
 | 5. RFM y Machine Learning | Pendiente |
 | 6. Endurecimiento y demostración | Pendiente |
 
@@ -36,11 +36,11 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 |---|---|
 | Tests de la suite habitual (`pytest`) | 573, en unos 35 s |
 | Tests de aceptación (`pytest -m dataset`) | 14, en unos 4 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 61, en unos 6 s |
+| Tests del frontend (`npm test`, desde `frontend/`) | 81, en unos 6 s |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D27 de negocio y T1–T28 técnicas |
+| Decisiones registradas | D1–D27 de negocio y T1–T31 técnicas |
 | Tablas en la base de datos | 9, con 11 migraciones (la última, `4de2bbca2c71`) |
 | Endpoints de la API | 20, todos comprobados en `tests/api/test_isolation.py` |
 
@@ -71,10 +71,74 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 - Archivos distintos que se solapan en el tiempo, sin identificador de línea (`IMPORT_FORMAT.md` §2.6).
 - El resumen de una carga suma los importes por tipo de línea sin separar monedas (entrada 36). El frontend no los muestra cuando hay varias.
 - La API publica el resumen de una carga sin forma fija en OpenAPI; el frontend escribe su tipo a mano (entrada 36).
+- Los permisos por rol están dos veces: en la API (D19) y, solo para ocultar botones, en `frontend/src/permissions.ts` (T29). Si la API los publicara con la empresa, el frontend no tendría que repetirlos (entrada 38).
 
 ---
 
 ## Historial
+
+### 38 · 17/12/2026 · Etapa 4, tareas 4.3, 4.5 y 4.6: cargas, evolución y procedencia. Etapa 4 terminada
+
+**Commit:** este.
+
+**Objetivo.** El usuario pidió terminar el diseño de la fase 4. Antes de empezar eligió:
+- **4.3:** una sección «Cargas», revertir con una ventana de confirmación y ocultar lo que el rol no permite (T29);
+- **4.5:** Recharts, columnas y agrupación automática con un selector (T30);
+- **4.6:** un bloque de procedencia en el panel (T31).
+
+**Qué se hizo**
+- **Cargas, 4.3** (`features/batches/`):
+  - `/empresas/:id/cargas`: el historial por páginas, con archivo, estado, fecha de subida, fechas de los datos y filas importadas;
+  - `/empresas/:id/cargas/:carga`: la página de una carga, con su estado, su resumen y sus incidencias. Ahí se confirma, se descarta o se revierte;
+  - **revertir** pide confirmación en una ventana (`components/ConfirmDialog.tsx`, sobre `<dialog>`). Dice cuántas líneas dejan de contar y que no se puede deshacer; si la API lo rechaza, el error sale dentro de la ventana;
+  - al confirmar, descartar o revertir, el panel y el historial vuelven a pedir sus datos;
+  - el asistente tiene ahora dos pasos y, al subir el archivo, lleva a la página de la carga. «Importar otro archivo» vuelve al asistente con el mismo perfil ya marcado;
+  - `BatchReview`, `BatchSummary` e `IssueList` pasaron de `features/imports/` a `features/batches/`.
+- **Permisos en la interfaz (T29):** `src/permissions.ts` repite la tabla de D19. Un lector o un analista no ve «Importar» en la barra lateral ni los botones de confirmar, descartar o revertir. Si abre la dirección de importar, se le explica que su rol no lo permite.
+- **Evolución, 4.5** (`features/panel/EvolutionChart.tsx`):
+  - columnas de ventas netas debajo de las tarjetas de cada moneda, con el periodo del panel;
+  - agrupación automática (hasta 31 días por día, hasta 183 por semana, más por mes) y selector «Día / Semana / Mes». Al elegir otro periodo se vuelve a la automática;
+  - la primera y la última columna, si solo cubren parte de su semana o su mes, se dibujan más claras y lo explica una nota;
+  - tooltip con el periodo y el importe; tabla con los mismos datos («Ver los datos en una tabla»);
+  - colores de los tokens de `app.css` mediante clases; sin animación si el usuario lo pide.
+  - Recharts se descarga aparte, al abrir el panel: el paquete principal sigue en 334 kB (104 kB comprimido).
+- **Procedencia, 4.6** (`features/panel/Provenance.tsx`): «De dónde salen estos datos» lista las cargas confirmadas cuyas fechas se solapan con el periodo:
+  - con enlace a cada una, cuándo se confirmó, de qué fechas tiene datos y cuántas filas importó;
+  - con sus avisos distintos de cero (líneas sin cliente, posibles duplicados, anulaciones sin venta previa);
+  - si hay cargas pendientes de revisar, recuerda que no cuentan.
+
+**Dependencias nuevas** (fijadas en `frontend/package-lock.json`): `recharts` 3 (T30).
+
+**Verificación**
+- **Frontend:** 81 tests en verde, 20 más:
+  - 9 de cargas, revertir y permisos;
+  - 5 de la evolución;
+  - 3 de la procedencia;
+  - 3 de la agrupación automática y los periodos incompletos.
+- **Mutaciones:** 19 en el código nuevo, y cada una la detectó algún test. Entre ellas: lo que puede hacer un lector, revertir sin ventana o al cancelar, la paginación del historial y de la procedencia, ir a la carga al subir, el perfil ya marcado, los límites de 31 y 183 días, los periodos incompletos, volver a la agrupación automática, el filtro por periodo y por estado de la procedencia, y ocultar los avisos a cero.
+- **`npm run build` y `npm run lint`:** sin errores ni avisos.
+- **Backend:** 573 tests en verde, sin cambios en esta entrada.
+- **En Chrome real, contra el servidor del usuario y solo para leer** (base de datos de trabajo, con Online Retail confirmado; no se confirmó, descartó ni revirtió nada):
+  - el panel con su gráfico: 26 columnas en los últimos 30 días, porque los días sin ventas valen 0 y no dibujan columna;
+  - el tooltip: 04/12/2011, 24.333,03 GBP;
+  - con «Todo», 13 meses, de los que solo diciembre de 2011 es incompleto;
+  - el historial, la página de la carga y la ventana de revertir, cerrada con «Cancelar»;
+  - sin desbordamiento horizontal a 1024, 820 y 390 px, y sin errores ni avisos en la consola.
+
+**Problemas encontrados**
+- **Recharts duplicaba el tamaño del JavaScript** (755 kB) y Vite avisaba. Se carga aparte con `lazy`.
+- **jsdom no tiene `ResizeObserver` ni `showModal`.** Los tests usan un `ResizeObserver` vacío (`src/test/setup.ts`). La ventana se abre con el atributo `open` si `showModal` no existe.
+- **A 390 px, «Panel general» se partía en dos líneas** en la barra superior. Los enlaces ya no se parten y, si no caben, se desplazan en horizontal.
+
+**Sin probar**
+- Revertir en el navegador real: probado con los tests. En la base de datos de trabajo habría quitado los datos del usuario.
+- Otros navegadores además de Chrome, y lectores de pantalla reales.
+
+**Documentación:**
+- `DECISIONS.md`: T29 a T31;
+- `README.md`: pantallas y estructura;
+- `AGENTS.md`: permisos y gráficos;
+- `NEXT_STEPS.md`: reescrito, con la Etapa 4 terminada.
 
 ### 37 · 17/12/2026 · Etapa 4: diseño de la aplicación y tarea 4.4, panel general
 

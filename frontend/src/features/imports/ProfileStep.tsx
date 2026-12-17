@@ -10,10 +10,12 @@ export type ChosenProfile = { id: string, name: string }
 
 type Props = {
   company: Company
+  /** El perfil que se marca de entrada, si viene de «Importar otro archivo». */
+  preselectedId?: string | null
   onChosen: (profile: ChosenProfile) => void
 }
 
-export function ProfileStep({ company, onChosen }: Props) {
+export function ProfileStep({ company, preselectedId = null, onChosen }: Props) {
   const api = useApi()
   const profiles = useQuery({
     queryKey: ['profiles', company.id],
@@ -40,16 +42,16 @@ export function ProfileStep({ company, onChosen }: Props) {
       </div>
       {profiles.data.length === 0
         ? <p className="notice">La empresa aún no tiene perfiles. Crea uno desde una plantilla.</p>
-        : <ChooseProfileForm profiles={profiles.data} onChosen={onChosen} />}
+        : <ChooseProfileForm profiles={profiles.data} preselectedId={preselectedId} onChosen={onChosen} />}
       <CreateFromTemplate company={company} templates={available} onCreated={onChosen} />
     </div>
   )
 }
 
-function ChooseProfileForm({ profiles, onChosen }: {
-  profiles: ChosenProfile[], onChosen: (profile: ChosenProfile) => void,
+function ChooseProfileForm({ profiles, preselectedId, onChosen }: {
+  profiles: ChosenProfile[], preselectedId: string | null, onChosen: (profile: ChosenProfile) => void,
 }) {
-  const [chosenId, setChosenId] = useState<string | null>(null)
+  const [chosenId, setChosenId] = useState<string | null>(preselectedId)
   const chosen = profiles.find((p) => p.id === chosenId)
 
   function submit(event: FormEvent) {
