@@ -2,7 +2,7 @@
 
 Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qué decisiones hay que tomar antes de seguir. Se reescribe al cerrar cada sesión; el historial detallado está en [`PROGRESS.md`](PROGRESS.md).
 
-**Actualizado:** 17 de diciembre de 2026, al terminar la Etapa 4.
+**Actualizado:** 17 de diciembre de 2026, con el cálculo RFM hecho.
 
 ---
 
@@ -16,11 +16,11 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   - consultar el historial de cargas y revertir una.
 - **Criterio de aceptación de la Etapa 4:** cumplido. Online Retail completo, importado y confirmado desde el navegador, da en el panel las cifras que validan los tests.
 - **Tests:**
-  - **Backend:** 573 en verde (`pytest`, unos 35 s).
-  - **Aceptación con Online Retail:** 14 en verde (`pytest -m dataset`, unos 4 min).
+  - **Backend:** 609 en verde (`pytest`, unos 65 s).
+  - **Aceptación con Online Retail:** 15 en verde (`pytest -m dataset`, unos 6 min).
   - **Frontend:** 81 en verde (`npm test`).
 - **Base de datos de trabajo:** migrada hasta `4de2bbca2c71`, con el usuario de desarrollo y la «Empresa de demostración». Desde el 17/12/2026 tiene Online Retail completo importado y confirmado, con el perfil «Online Retail (UCI)». Revertir esa carga (en «Cargas») quita los datos.
-- **Siguiente:** la Etapa 5, RFM y Machine Learning (apartado 3). Antes hay que tomar sus decisiones de negocio (apartado 4).
+- **En curso:** la Etapa 5. El cálculo RFM está hecho en el backend (entrada 39 de `PROGRESS.md`); sigue su pantalla o la calidad de los identificadores (apartados 3 y 4).
 
 ---
 
@@ -65,13 +65,12 @@ Las seis tareas están hechas (entradas 36 a 38 de `PROGRESS.md`). Fuera del pri
 
 ### Etapa 5: RFM y Machine Learning
 
-1. Cálculo RFM.
+1. Cálculo RFM: **hecho** en el backend (D28, entrada 39 de `PROGRESS.md`). Falta su pantalla, que va con la 5.
 2. Calidad de los identificadores de cliente.
 3. K-Means con variables escaladas.
 4. Segmentos explicados.
 5. Mostrarlos en el dashboard.
 
-Habrá decisiones de negocio que tomar, como qué cuenta como cliente identificado o qué periodo usar.
 
 ### Etapa 6: endurecimiento y demostración
 
@@ -99,15 +98,13 @@ Habrá decisiones de negocio que tomar, como qué cuenta como cliente identifica
 
 ## 4. Decisiones abiertas
 
-Las de la Etapa 4 están cerradas: D26, D27 y T24 a T31 en `DECISIONS.md`. Las de la Etapa 5 son de negocio y las decide el usuario antes de empezar (`AGENTS.md`, apartado 1):
+Las reglas del cálculo RFM están cerradas en D28. Quedan, y las decide el usuario (`AGENTS.md`, apartado 1):
 
 | # | Decisión | Comentario |
 |---|---|---|
-| 1 | Qué cuenta como cliente identificado | Online Retail tiene 135.080 líneas sin cliente (25 %): no entran en RFM. ¿Basta con el identificador del archivo? |
-| 2 | Periodo y fecha de referencia del RFM | ¿Todo el historial, o los últimos 12 meses? ¿Recencia contada desde la última venta de la empresa, como los atajos del panel (D27), o desde hoy? |
-| 3 | Devoluciones y anulaciones en la frecuencia y el valor | ¿Restan del valor monetario como en las ventas netas (D1)? ¿Un pedido anulado cuenta como compra? |
-| 4 | Puntuaciones y segmentos | ¿Quintiles (1 a 5) por dimensión? ¿Qué segmentos con nombre (campeones, en riesgo…)? |
-| 5 | Monedas | Un RFM por moneda, como los indicadores (D24), o solo la principal. |
+| 1 | Qué comprobar de los identificadores de cliente (5.2) | Por ejemplo, identificadores con formatos distintos, o un cliente que compra en varios países. ¿Qué es un aviso y qué impide el RFM? |
+| 2 | Pantalla del RFM (5.5) | Qué muestra primero: el reparto de puntuaciones, la lista de clientes, o los dos. Periodo por defecto: los 12 meses que terminan en la última venta, como dice D28. |
+| 3 | Variables y número de grupos de K-Means (5.3) | `InsightFlow.md` §7.5 pide una elección razonada y no poner nombres comerciales a los grupos. |
 
 ---
 

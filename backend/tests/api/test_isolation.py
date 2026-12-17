@@ -28,6 +28,7 @@ pytestmark = pytest.mark.db
 
 TEMPLATE = load_builtin_profile("tpv_tienda").model_dump(mode="json")
 MARKER_AMOUNT = "777.7700"      # Importe que solo tiene la empresa B: no debe aparecer en A.
+MARKER_CUSTOMER = "CLIENTE-DE-B"   # Cliente que solo tiene la empresa B.
 PERIOD = {"date_from": "2026-03-01", "date_to": "2026-03-31"}
 EXAMPLE_CSV = (Path(__file__).resolve().parents[2] / "sample-data" / "examples"
                / "tpv_tienda_cases.csv").read_bytes()
@@ -58,7 +59,8 @@ def world(db, dev_user, make_company, join, make_batch, make_line, storage) -> W
         if status is BatchStatus.CONFIRMED:
             batch.confirmed_at = datetime.now(timezone.utc)
         make_line(batch, transaction_date=datetime(2026, 3, 10, 12, tzinfo=timezone.utc),
-                  amount=Decimal(MARKER_AMOUNT), document_id="B-1", quantity=Decimal(1))
+                  amount=Decimal(MARKER_AMOUNT), document_id="B-1", quantity=Decimal(1),
+                  customer_ref=MARKER_CUSTOMER)
         original = storage / str(b.id) / str(batch.id) / "original.csv"
         original.parent.mkdir(parents=True)
         original.write_bytes(EXAMPLE_CSV)
@@ -101,8 +103,10 @@ def call(client, method, path, *, company, profile, batch):
         return client.request(method, url, json=TEMPLATE | {"name": "Perfil nuevo"})
     if path.endswith("/indicators/evolution"):
         return client.get(url, params=PERIOD | {"granularity": "day"})
-    if path.endswith("/indicators"):
+    if path.endswith("/indicators") or path.endswith("/rfm"):
         return client.get(url, params=PERIOD)
+    if path.endswith("/rfm/customers"):
+        return client.get(url, params=PERIOD | {"currency": "GBP"})     # La moneda de B.
     return client.request(method, url)
 
 
@@ -133,6 +137,8 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/indicators"): None,
     ("GET", "/companies/{company_id}/indicators/evolution"): None,
     ("GET", "/companies/{company_id}/indicators/coverage"): None,
+    ("GET", "/companies/{company_id}/rfm"): None,
+    ("GET", "/companies/{company_id}/rfm/customers"): None,
 }
 
 # Rutas que apuntan a algo de la empresa además de a la empresa: un perfil o una carga.
@@ -147,6 +153,8 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/indicators"),
     ("GET", "/companies/{company_id}/indicators/evolution"),
     ("GET", "/companies/{company_id}/indicators/coverage"),
+    ("GET", "/companies/{company_id}/rfm"),
+    ("GET", "/companies/{company_id}/rfm/customers"),
 }
 
 
@@ -217,7 +225,7 @@ def test_listings_of_a_show_nothing_of_b(client, db, dev_user, join, world, rout
 
     assert response.status_code == 200, response.text
     for secret in (world.b_profile.id, world.b_pending.id, world.b_confirmed.id,
-                   "Perfil de B", "777.77"):
+                   "Perfil de B", "777.77", MARKER_CUSTOMER):
         assert str(secret) not in response.text
 
 

@@ -1044,6 +1044,171 @@
           }
         }
       }
+    },
+    "/companies/{company_id}/rfm": {
+      "get": {
+        "tags": [
+          "rfm"
+        ],
+        "summary": "Get Summary",
+        "description": "RFM de un periodo (ambas fechas incluidas), por moneda: cuántos clientes entran,\ncuántos y qué ventas quedan fuera, y cuántos clientes tienen cada puntuación.",
+        "operationId": "get_summary_companies__company_id__rfm_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RfmSummaryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/rfm/customers": {
+      "get": {
+        "tags": [
+          "rfm"
+        ],
+        "summary": "List Customers",
+        "description": "Los clientes del RFM de una moneda, con sus medidas y puntuaciones, por orden de\nidentificador.\n\nPor páginas: para la siguiente, se envía como `cursor` el `next_cursor` recibido.",
+        "operationId": "list_customers_companies__company_id__rfm_customers_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerRfmPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1667,6 +1832,162 @@
           "average_order_value"
         ],
         "title": "CurrencyIndicatorsOut"
+      },
+      "CurrencyRfmOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "customers": {
+            "type": "integer",
+            "title": "Customers"
+          },
+          "excluded_without_sale": {
+            "type": "integer",
+            "title": "Excluded Without Sale"
+          },
+          "excluded_without_positive_value": {
+            "type": "integer",
+            "title": "Excluded Without Positive Value"
+          },
+          "lines_without_customer": {
+            "type": "integer",
+            "title": "Lines Without Customer"
+          },
+          "net_sales_without_customer": {
+            "type": "string",
+            "title": "Net Sales Without Customer"
+          },
+          "recency": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreGroupOut"
+            },
+            "type": "array",
+            "title": "Recency"
+          },
+          "frequency": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreGroupOut"
+            },
+            "type": "array",
+            "title": "Frequency"
+          },
+          "monetary": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreGroupOut"
+            },
+            "type": "array",
+            "title": "Monetary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "available",
+          "reason",
+          "customers",
+          "excluded_without_sale",
+          "excluded_without_positive_value",
+          "lines_without_customer",
+          "net_sales_without_customer",
+          "recency",
+          "frequency",
+          "monetary"
+        ],
+        "title": "CurrencyRfmOut"
+      },
+      "CustomerRfmOut": {
+        "properties": {
+          "customer_ref": {
+            "type": "string",
+            "title": "Customer Ref"
+          },
+          "last_purchase": {
+            "type": "string",
+            "format": "date",
+            "title": "Last Purchase"
+          },
+          "recency_days": {
+            "type": "integer",
+            "title": "Recency Days"
+          },
+          "frequency": {
+            "type": "integer",
+            "title": "Frequency"
+          },
+          "monetary": {
+            "type": "string",
+            "title": "Monetary"
+          },
+          "r_score": {
+            "type": "integer",
+            "title": "R Score"
+          },
+          "f_score": {
+            "type": "integer",
+            "title": "F Score"
+          },
+          "m_score": {
+            "type": "integer",
+            "title": "M Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "customer_ref",
+          "last_purchase",
+          "recency_days",
+          "frequency",
+          "monetary",
+          "r_score",
+          "f_score",
+          "m_score"
+        ],
+        "title": "CustomerRfmOut"
+      },
+      "CustomerRfmPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CustomerRfmOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "CustomerRfmPage"
       },
       "EvolutionOut": {
         "properties": {
@@ -2524,6 +2845,47 @@
         ],
         "title": "ProfileTemplateOut"
       },
+      "RfmSummaryOut": {
+        "properties": {
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "date_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Date From"
+          },
+          "date_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Date To"
+          },
+          "by_currency": {
+            "items": {
+              "$ref": "#/components/schemas/CurrencyRfmOut"
+            },
+            "type": "array",
+            "title": "By Currency"
+          },
+          "definitions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Definitions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "timezone",
+          "date_from",
+          "date_to",
+          "by_currency",
+          "definitions"
+        ],
+        "title": "RfmSummaryOut"
+      },
       "Role": {
         "type": "string",
         "enum": [
@@ -2534,6 +2896,55 @@
         ],
         "title": "Role",
         "description": "Roles de InsightFlow.md §5."
+      },
+      "ScoreGroupOut": {
+        "properties": {
+          "score": {
+            "type": "integer",
+            "title": "Score"
+          },
+          "customers": {
+            "type": "integer",
+            "title": "Customers"
+          },
+          "min": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          }
+        },
+        "type": "object",
+        "required": [
+          "score",
+          "customers",
+          "min",
+          "max"
+        ],
+        "title": "ScoreGroupOut",
+        "description": "Los clientes con una puntuación y el rango de la medida que la da."
       },
       "SummaryOut": {
         "properties": {

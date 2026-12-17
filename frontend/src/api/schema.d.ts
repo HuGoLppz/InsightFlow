@@ -329,6 +329,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/rfm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Summary
+         * @description RFM de un periodo (ambas fechas incluidas), por moneda: cuántos clientes entran,
+         *     cuántos y qué ventas quedan fuera, y cuántos clientes tienen cada puntuación.
+         */
+        get: operations["get_summary_companies__company_id__rfm_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/rfm/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Customers
+         * @description Los clientes del RFM de una moneda, con sus medidas y puntuaciones, por orden de
+         *     identificador.
+         *
+         *     Por páginas: para la siguiente, se envía como `cursor` el `next_cursor` recibido.
+         */
+        get: operations["list_customers_companies__company_id__rfm_customers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -524,6 +568,60 @@ export interface components {
             orders: components["schemas"]["IndicatorOut"];
             units: components["schemas"]["IndicatorOut"];
             average_order_value: components["schemas"]["IndicatorOut"];
+        };
+        /** CurrencyRfmOut */
+        CurrencyRfmOut: {
+            /** Currency */
+            currency: string;
+            /** Available */
+            available: boolean;
+            /** Reason */
+            reason: string | null;
+            /** Customers */
+            customers: number;
+            /** Excluded Without Sale */
+            excluded_without_sale: number;
+            /** Excluded Without Positive Value */
+            excluded_without_positive_value: number;
+            /** Lines Without Customer */
+            lines_without_customer: number;
+            /** Net Sales Without Customer */
+            net_sales_without_customer: string;
+            /** Recency */
+            recency: components["schemas"]["ScoreGroupOut"][];
+            /** Frequency */
+            frequency: components["schemas"]["ScoreGroupOut"][];
+            /** Monetary */
+            monetary: components["schemas"]["ScoreGroupOut"][];
+        };
+        /** CustomerRfmOut */
+        CustomerRfmOut: {
+            /** Customer Ref */
+            customer_ref: string;
+            /**
+             * Last Purchase
+             * Format: date
+             */
+            last_purchase: string;
+            /** Recency Days */
+            recency_days: number;
+            /** Frequency */
+            frequency: number;
+            /** Monetary */
+            monetary: string;
+            /** R Score */
+            r_score: number;
+            /** F Score */
+            f_score: number;
+            /** M Score */
+            m_score: number;
+        };
+        /** CustomerRfmPage */
+        CustomerRfmPage: {
+            /** Items */
+            items: components["schemas"]["CustomerRfmOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** EvolutionOut */
         EvolutionOut: {
@@ -869,12 +967,47 @@ export interface components {
             key: string;
             definition: components["schemas"]["ImportProfile-Output"];
         };
+        /** RfmSummaryOut */
+        RfmSummaryOut: {
+            /** Timezone */
+            timezone: string;
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** By Currency */
+            by_currency: components["schemas"]["CurrencyRfmOut"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+        };
         /**
          * Role
          * @description Roles de InsightFlow.md §5.
          * @enum {string}
          */
         Role: "owner" | "admin" | "analyst" | "reader";
+        /**
+         * ScoreGroupOut
+         * @description Los clientes con una puntuación y el rango de la medida que la da.
+         */
+        ScoreGroupOut: {
+            /** Score */
+            score: number;
+            /** Customers */
+            customers: number;
+            /** Min */
+            min: string | number | null;
+            /** Max */
+            max: string | number | null;
+        };
         /** SummaryOut */
         SummaryOut: {
             /** Timezone */
@@ -1525,6 +1658,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EvolutionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_summary_companies__company_id__rfm_get: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfmSummaryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_customers_companies__company_id__rfm_customers_get: {
+        parameters: {
+            query: {
+                currency: string;
+                date_from: string;
+                date_to: string;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerRfmPage"];
                 };
             };
             /** @description Validation Error */

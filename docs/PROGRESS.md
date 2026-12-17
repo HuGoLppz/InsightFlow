@@ -27,20 +27,20 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 3. API de importación y consulta | Terminada |
 | E. Escalabilidad (añadida) | Terminada: las 12 mejoras de la revisión (entradas 21 a 32) |
 | 4. Dashboard con React | Terminada: las tareas 4.1 a 4.6, con el diseño de la aplicación (entradas 36 a 38) |
-| 5. RFM y Machine Learning | Pendiente |
+| 5. RFM y Machine Learning | En curso: cálculo RFM en el backend (entrada 39) |
 | 6. Endurecimiento y demostración | Pendiente |
 
 **Indicadores**
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 573, en unos 35 s |
-| Tests de aceptación (`pytest -m dataset`) | 14, en unos 4 min |
+| Tests de la suite habitual (`pytest`) | 609, en unos 65 s |
+| Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
 | Tests del frontend (`npm test`, desde `frontend/`) | 81, en unos 6 s |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D27 de negocio y T1–T31 técnicas |
+| Decisiones registradas | D1–D28 de negocio y T1–T31 técnicas |
 | Tablas en la base de datos | 9, con 11 migraciones (la última, `4de2bbca2c71`) |
 | Endpoints de la API | 20, todos comprobados en `tests/api/test_isolation.py` |
 
@@ -76,6 +76,49 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 39 · 17/12/2026 · Etapa 5, tarea 5.1: cálculo RFM
+
+**Commit:** este.
+
+**Objetivo.** El usuario pidió empezar a implementar el cálculo RFM. Antes eligió sus reglas, registradas como D28:
+- periodo elegible, con la recencia contada hasta su último día;
+- frecuencia y valor como en el panel: pedidos distintos y ventas netas (D1);
+- solo clientes identificados con alguna venta y valor positivo; los demás, contados aparte;
+- quintiles de 1 a 5 con los empates juntos;
+- un RFM por moneda.
+
+**Qué se hizo**
+- **Servicio** (`app/services/rfm.py`):
+  - `summary`: por moneda, cuántos clientes entran, cuántos quedan fuera y por qué, las líneas sin cliente y sus ventas netas, y cuántos clientes tienen cada puntuación en cada medida, con el rango de valores que la da;
+  - `customers`: la lista de clientes de una moneda, con sus tres medidas y puntuaciones, por páginas ordenadas por identificador;
+  - si alguna venta de un cliente identificado no tiene número de documento, el RFM de esa moneda no está disponible y se dice por qué, como «Pedidos» en el panel.
+- **Todo en PostgreSQL y en una sola consulta.** Las líneas del periodo se recorren una vez: las medidas de cada cliente van en una CTE y las puntuaciones salen de `rank()`. `rank() − 1` es justo el número de clientes con un valor peor, la p de la fórmula de D28.
+- **API:**
+  - `GET /companies/{id}/rfm?date_from&date_to`: el resumen, con las definiciones;
+  - `GET /companies/{id}/rfm/customers?currency&date_from&date_to&limit&cursor`: la lista de clientes.
+  Basta con poder consultar (lector).
+- **Aislamiento:** las dos rutas están en `tests/api/test_isolation.py`. La empresa B tiene ahora un cliente marcado que no puede aparecer en los listados de A.
+- **Tipos del frontend** regenerados desde el OpenAPI.
+
+**Verificación**
+- **Tests nuevos:** 24 del cálculo, 8 de la API y 4 de aislamiento. Suite habitual: 609 en verde, 36 más.
+- **Mutaciones:** 41 en el servicio, en sus dos versiones. Al principio sobrevivieron 5 (quintiles por moneda en el resumen, la forma del cursor, una devolución sin cliente, el tipo de los rangos de días y pedidos, y una venta sin documento ni cliente). Se añadieron los casos que faltaban y ahora todas las detecta algún test.
+- **Aceptación con Online Retail completo** (`tests/db/test_rfm_online_retail.py`): las cifras esperadas se calcularon en Python puro con las líneas del importador, sin base de datos. PostgreSQL da exactamente lo mismo. En los 12 meses que terminan en la última venta (10/12/2010 a 09/12/2011):
+  - 4.245 clientes; 24 sin ninguna venta y 17 con ventas netas 0 o negativas quedan fuera;
+  - 124.078 líneas sin cliente, con 1.406.562,47 GBP de ventas netas;
+  - frecuencia: grupos desiguales por los empates (1.499, 797, 504, 623 y 822 clientes de F = 1 a F = 5); los 1.499 de F = 1 son los de un solo pedido;
+  - valor: 849 clientes en cada grupo, porque apenas hay empates.
+- **Tiempo con Online Retail**, contra la base de datos de trabajo y solo leyendo: el resumen tardaba 2,4 s porque recorría las líneas cinco veces; con una sola consulta, 0,75 s. Una página de 100 clientes, 0,6 s.
+
+**Problemas encontrados**
+- **La primera versión hacía cinco consultas** sobre las mismas líneas. Ahora es una sola, con CTE.
+
+**Sin hacer todavía**
+- La pantalla del RFM en el dashboard (tarea 5.5).
+- Las comprobaciones de calidad de los identificadores de cliente (5.2) y K-Means (5.3 y 5.4).
+
+**Documentación:** `DECISIONS.md` (D28) y `NEXT_STEPS.md`.
 
 ### 38 · 17/12/2026 · Etapa 4, tareas 4.3, 4.5 y 4.6: cargas, evolución y procedencia. Etapa 4 terminada
 

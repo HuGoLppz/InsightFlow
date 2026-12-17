@@ -14,7 +14,8 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 | 3. API de importación y consulta | Terminada: empresas, perfiles, importación con revisión, indicadores y aislamiento probado en todos los endpoints |
 | E. Escalabilidad (añadida) | Terminada: totales precalculados, procesamiento por bloques, cola con turnos y cuotas, paginación por cursor, almacenamiento S3, PgBouncer y seguridad a nivel de fila |
 | 4. Dashboard con React | Terminada: empresas, importación, historial de cargas, panel general con evolución y procedencia de los datos |
-| 5–6. RFM y ML, demo | Pendientes |
+| 5. RFM y Machine Learning | En curso: cálculo RFM en la API (`/companies/<id>/rfm`) |
+| 6. Endurecimiento y demo | Pendiente |
 
 ## Documentación
 
@@ -82,7 +83,7 @@ Para importar un archivo:
    El historial (`GET /companies/{id}/imports`) y las incidencias se piden por páginas. Cada respuesta trae `items` y `next_cursor`; para la página siguiente se envía `?cursor=<next_cursor>`. Si `next_cursor` es `null`, no hay más.
 4. `POST …/confirm` para que cuente en los análisis, o `POST …/discard` para descartarla. Una carga confirmada se deshace con `POST …/revert`. Una empresa puede tener como mucho 10 importaciones sin terminar de procesar; la siguiente subida responde 429 (D25). Descartar y revertir son inmediatos; el trabajador borra después las líneas y el archivo (`purged_at` indica cuándo terminó).
 
-Los indicadores están en `GET /companies/{id}/indicators?date_from=…&date_to=…` y `GET …/indicators/evolution?…&granularity=day|week|month`. Cada indicador trae su definición y, si no se puede calcular de forma fiable, el motivo; con comparación, también la variación en % frente al periodo anterior (D26). `GET …/indicators/coverage` da el primer y el último día con ventas confirmadas (D27). Mientras no haya login, la API actúa siempre como el usuario de desarrollo (decisión D21); si no existe, responde 503 y explica cómo crearlo. `scripts/seed_dev.py` muestra el identificador de la empresa de demostración para probar `/companies/{id}`.
+Los indicadores están en `GET /companies/{id}/indicators?date_from=…&date_to=…` y `GET …/indicators/evolution?…&granularity=day|week|month`. Cada indicador trae su definición y, si no se puede calcular de forma fiable, el motivo; con comparación, también la variación en % frente al periodo anterior (D26). `GET …/indicators/coverage` da el primer y el último día con ventas confirmadas (D27). El RFM de un periodo está en `GET /companies/{id}/rfm?date_from=…&date_to=…`, por moneda, y sus clientes, por páginas, en `GET …/rfm/customers?currency=…&date_from=…&date_to=…` (D28). Mientras no haya login, la API actúa siempre como el usuario de desarrollo (decisión D21); si no existe, responde 503 y explica cómo crearlo. `scripts/seed_dev.py` muestra el identificador de la empresa de demostración para probar `/companies/{id}`.
 
 **4. Frontend.** Requisito: Node 22 o posterior. Desde la raíz, en una tercera terminal, con la API y el trabajador arrancados:
 
@@ -167,6 +168,7 @@ backend/
 ├── app/services/errors.py    # errores comunes (no encontrado, conflicto), traducidos a HTTP en main.py
 ├── app/services/sales.py     # líneas que cuentan en los análisis (solo cargas confirmadas)
 ├── app/services/indicators.py # indicadores del panel general y su evolución (D24)
+├── app/services/rfm.py      # RFM: recencia, frecuencia y valor de cada cliente (D28)
 ├── app/services/dev_seed.py # usuario de desarrollo y empresa de demostración (D21)
 ├── migrations/             # migraciones de Alembic (configuración en alembic.ini)
 ├── app/services/imports/   # pipeline de importación

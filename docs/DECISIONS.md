@@ -234,6 +234,30 @@ Además, cada indicador devuelve su definición (§7.1) y, si no está disponibl
 
 **Motivo:** propuesta por el asistente y aprobada por el usuario el 17/12/2026. Los datos pueden ser antiguos (Online Retail termina en diciembre de 2011): un periodo contado desde hoy saldría vacío. Treinta días siempre es un periodo completo; el mes natural de la última venta podría tener solo unos días.
 
+## Etapa 5: RFM y Machine Learning
+
+### D28 · 2026-12-17 · Aprobada: cálculo RFM
+
+**Decisión:**
+- **Periodo:** de `date_from` a `date_to`, días en la zona horaria de la empresa, como los indicadores. Solo cuentan las líneas de cargas confirmadas (D23).
+- **Por moneda (D24):** cada moneda tiene su RFM y sus quintiles. Un cliente que compra en dos monedas aparece en las dos.
+- **Cliente:** el identificador del archivo (`customer_ref`). Las líneas sin cliente no entran; se informa de cuántas son y de sus ventas netas.
+- **Las tres medidas de cada cliente,** con las mismas reglas que el panel:
+  - **Recencia:** días desde el día de su última línea de venta (`sale`) en el periodo hasta `date_to`. 0 si compró el último día.
+  - **Frecuencia:** documentos distintos con al menos una línea de venta, como «Pedidos».
+  - **Valor:** sus ventas netas según D1 (ventas, anulaciones, devoluciones y descuentos).
+- **Entran** los clientes con al menos una venta en el periodo y valor mayor que 0. Se cuentan aparte, con su motivo:
+  - los que no tienen ninguna venta (solo anulaciones, devoluciones o descuentos);
+  - los que tienen valor 0 o negativo.
+- **Sin frecuencia fiable no hay RFM:** si alguna venta de un cliente identificado no tiene número de documento, el RFM de esa moneda no está disponible y se da el motivo (como «Pedidos» en el panel).
+- **Puntuación de 1 a 5 por quintiles, con los empates juntos:** puntuación = 1 + ⌊5 × p / n⌋, donde:
+  - n es el número de clientes que entran;
+  - p es el número de clientes con un valor estrictamente peor (más días de recencia, menos pedidos o menos valor).
+
+  Así, dos clientes con el mismo valor tienen la misma puntuación, el peor grupo siempre tiene 1 y algún grupo puede quedar más grande o vacío. Ejemplo: si el 35 % de los clientes tiene 1 pedido, todos ellos tienen F = 1, y los de 2 pedidos empiezan en F = 2.
+
+**Motivo:** el usuario eligió cada punto el 17/12/2026. Con las mismas reglas que el panel, las cifras del RFM cuadran con las de los indicadores. Excluir a los clientes sin venta o con valor no positivo evita puntuar como cliente a quien solo devolvió. Contarlos aparte deja ver qué parte de las ventas queda fuera; en Online Retail son 43 clientes, y 1,5 M GBP de ventas netas no tienen cliente. Los empates juntos hacen la puntuación determinista: en Online Retail, 1.506 de 4.363 clientes tienen un solo pedido.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`
