@@ -119,7 +119,7 @@ Vite reenvía las peticiones a `/api` hacia la API en el puerto 8000, así que l
 - `/`: elegir o crear una empresa (lleva a la última abierta);
 - `/empresas/<id>`: panel general, con ventas netas, pedidos, unidades e importe medio por moneda, la variación frente al periodo anterior y atajos de periodo;
 - `/empresas/<id>`: además, la evolución de las ventas netas por día, semana o mes, y de qué cargas salen los datos;
-- `/empresas/<id>/importar`: importar un archivo. Primero se elige el archivo, y después uno de los perfiles que encajan con él o uno nuevo creado desde una plantilla. Un perfil que no encaja se puede corregir: cómo leer el archivo y qué columna es cada dato;
+- `/empresas/<id>/importar`: importar un archivo. Primero se elige el archivo, y después uno de los perfiles que encajan con él o uno nuevo, desde una plantilla o asignando las columnas a mano y probándolo con el archivo antes de guardarlo. Un perfil que no encaja se puede corregir: cómo leer el archivo y qué columna es cada dato;
 - `/empresas/<id>/cargas`: el historial de cargas. Cada carga tiene su página, con su resumen y sus incidencias, para confirmarla, descartarla o revertirla.
 
 Un lector o un analista no ve lo que su rol no permite: importar, confirmar, descartar ni revertir.

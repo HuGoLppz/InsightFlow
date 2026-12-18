@@ -31,7 +31,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 6. Endurecimiento y demostración | En curso: login (entrada 44), pruebas de punta a punta (45), linter (46), revisión de la experiencia (47), documento de arquitectura (48), limpieza de sesiones (49) y demostración con capturas (50). Falta publicar la demo |
 | Productos y países (añadido) | Terminado: API (entradas 51 y 52), pantallas «Países» y «Productos» (53 y 54), pruebas, capturas y documentos (55); D34 a D36 |
 | Clientes nuevos y recurrentes (añadido) | Terminado: la API (entrada 56), la sección en «Clientes» (57), y las pruebas, la captura y los documentos (58); D37 |
-| Asistente de importación completo (`InsightFlow.md` §6.2) | En curso: tareas 1 a 4 de 6: leer el archivo, probar un perfil sin guardar nada, empezar por el archivo y corregir un perfil (entradas 59 a 62); D38 a D40 y T36 |
+| Asistente de importación completo (`InsightFlow.md` §6.2) | En curso: tareas 1 a 5 de 6: leer el archivo, probar un perfil sin guardar nada, empezar por el archivo, corregir un perfil y crear uno nuevo (entradas 59 a 63); D38 a D42 y T36; D38 a D40 y T36 |
 
 **Indicadores**
 
@@ -39,12 +39,12 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 |---|---|
 | Tests de la suite habitual (`pytest`) | 918, en unos 2 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 152, en unos 10 s |
+| Tests del frontend (`npm test`, desde `frontend/`) | 177, en unos 10 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 12, en unos 35 s, con Chrome |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D40 de negocio y T1–T36 técnicas |
+| Decisiones registradas | D1–D42 de negocio y T1–T36 técnicas |
 | Tablas en la base de datos | 10, con 12 migraciones (la última, `174259237041`) |
 | Endpoints de la API | 35, todos comprobados en `tests/api/test_isolation.py` |
 
@@ -81,6 +81,44 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 63 · 18/12/2026 · Asistente de importación, tarea 5: crear un perfil nuevo, probarlo y guardarlo
+
+**Commit:** este.
+
+**Decisiones:** D41 (un pedido pendiente no cuenta como venta) y D42 (una línea negativa en un archivo «sin devoluciones» es `other`, con aviso), aprobadas por el usuario. D38 queda completada.
+
+**Qué se hizo**
+- **«Crear un perfil nuevo»** en el paso «Perfil». Abre un editor con:
+  - el nombre del perfil;
+  - la lectura del archivo y las columnas, como al corregir (tarea 4). Parte de la lectura detectada y de todas las sugerencias de D39, marcadas;
+  - fechas, números y moneda: formato de fecha, zona horaria (la de la empresa de entrada), separadores decimal y de miles, moneda fija si no hay columna, y referencias de producto en mayúsculas;
+  - qué significa cada valor de la columna de estado, si hay una (los valores salen de la inspección);
+  - cómo indica el archivo las devoluciones, sin nada marcado (D38);
+  - si los importes incluyen impuestos (y el tipo predeterminado si hace falta) y, con columna de descuento, si ya está restado.
+- **Reglas:** salen de las respuestas, en `newProfile.ts` (D38, D41 y D42); el usuario no las escribe.
+- **Lo que falta** se lista antes de probar («Ponle un nombre al perfil.», «Indica qué significa el estado «Devuelto».»...). La API valida el resto.
+- **Probar con el archivo:** `POST …/imports/preview` (entrada 60) con las primeras 50 filas: recuento, tipos de línea, las 10 primeras líneas y las incidencias. Solo se puede guardar lo que se ha probado tal cual: si se cambia algo después, hay que volver a probarlo. Al corregir un perfil, la prueba es opcional.
+- **Guardar** crea el perfil (`POST …/profiles`), vuelve a leer el archivo y lo marca para importar.
+- **Código:** `NewProfileEditor.tsx`, `newProfile.ts`, `PreviewPanel.tsx`, `useFileColumns.ts` y `editorParts.tsx` nuevos; el editor de corrección usa ahora el mismo hook y las mismas piezas. `previewImport` en el cliente de la API. Sin cambios en el backend.
+- **Documentos:** D41 y D42 en `DECISIONS.md`, `ARCHITECTURE.md`, README y `NEXT_STEPS.md`.
+
+**Verificación**
+- **Tests del frontend:** 25 nuevos: 15 de las reglas y la definición, 9 del editor nuevo y 1 de la prueba al corregir. Los del editor fallaban antes de escribirlo.
+- **Mutaciones:** cada una de estas hace fallar al menos un test:
+  - guardar algo distinto de lo probado;
+  - guardar sin probar;
+  - no marcar las sugerencias;
+  - no comprobar lo que falta;
+  - marcar de entrada cómo vienen las devoluciones;
+  - guardar otra definición;
+  - contar lo pendiente como venta;
+  - tratar la línea negativa sin devoluciones como devolución;
+  - no exigir un estado de devolución;
+  - vender sin el estado «completado».
+- **Suites:** frontend 177, con build y lint sin avisos. Backend sin cambios.
+- **En el navegador**, con la API de verdad y la base de datos de pruebas: un CSV de otra estructura (columnas en inglés, fechas ISO, moneda en columna, una línea de −1 taza). Todas las columnas se sugirieron bien. La prueba dio 3 ventas y 1 devolución; al guardar, el perfil quedó marcado, y la carga dio 4 filas importadas, ventas 52,00 EUR (2 × 8,50 + 20 + 3 × 5) y la devolución de −8,50 EUR.
+- **Sin ejecutar:** las pruebas de punta a punta con un perfil creado así; son la tarea 6, con ese archivo como tercer ejemplo.
 
 ### 62 · 18/12/2026 · Asistente de importación, tarea 4: corregir un perfil que no encaja
 

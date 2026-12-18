@@ -239,6 +239,29 @@ describe('corregir un perfil que no encaja (D40)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Zona horaria desconocida: Madrid.')
   })
 
+  it('se puede probar antes de guardar, con el perfil tal como quedaría', async () => {
+    const fetch = fakeFetch(routes({
+      'POST /companies/c1/imports/preview': () => json(200, {
+        lines: [], issues: [],
+        summary: { rows_read: 2, rows_imported: 2, rows_with_errors: 0, rows_with_warnings: 0,
+                   rows_discarded: 0, line_type_counts: { sale: 2 }, currencies: ['EUR'] },
+        complete: true,
+      }),
+    }))
+    renderWizard(fetch)
+    await openEditor()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Probar con el archivo' }))
+
+    expect(await screen.findByRole('region', { name: 'Prueba con el archivo' }))
+      .toHaveTextContent('De las primeras 2 filas: 2 importadas, 0 con errores, 0 con advertencias.')
+    const sent = JSON.parse(callsTo(fetch, 'POST /companies/c1/imports/preview')[0].form!.get('profile') as string)
+    expect(sent).toEqual({
+      ...definition,
+      columns: { transaction_date: 'Fecha', amount: 'Importe', customer_ref: 'Cliente nuevo' },
+    })
+  })
+
   it('«Volver a los perfiles» no guarda nada', async () => {
     const fetch = fakeFetch(routes())
     renderWizard(fetch)

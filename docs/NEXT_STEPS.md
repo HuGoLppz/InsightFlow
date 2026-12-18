@@ -2,7 +2,7 @@
 
 Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qué decisiones hay que tomar antes de seguir. Se reescribe al cerrar cada sesión; el historial detallado está en [`PROGRESS.md`](PROGRESS.md).
 
-**Actualizado:** 18 de diciembre de 2026. En curso: el asistente de importación completo (`InsightFlow.md` §6.2), con las tareas 1 y 2 de 6 hechas (entradas 59 y 60, D38 a D40 y T36). Antes se hicieron las tareas 2 a 5 de la Etapa 6 (entradas 45 a 50), productos y países (51 a 55) y clientes nuevos y recurrentes (56 a 58). De la Etapa 6 solo queda publicar la demo, que necesita decisiones del usuario.
+**Actualizado:** 18 de diciembre de 2026. En curso: el asistente de importación completo (`InsightFlow.md` §6.2), con las tareas 1 a 5 de 6 hechas (entradas 59 a 63, D38 a D42 y T36). Antes se hicieron las tareas 2 a 5 de la Etapa 6 (entradas 45 a 50), productos y países (51 a 55) y clientes nuevos y recurrentes (56 a 58). De la Etapa 6 solo queda publicar la demo, que necesita decisiones del usuario.
 
 ---
 
@@ -44,7 +44,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
 - **Tests**, todos en verde con el último commit:
   - **Backend:** 918 (`pytest`, unos 2 min, con Ruff).
   - **Aceptación con Online Retail:** 15 (`pytest -m dataset`, unos 6 min).
-  - **Frontend:** 152 (`npm test`), con lint y build sin avisos.
+  - **Frontend:** 177 (`npm test`), con lint y build sin avisos.
   - **Punta a punta:** 12 (`npm run e2e`, unos 35 s, en Chrome).
   - **Recorrido de las capturas:** `npm run demo:capturas`, unos 2 min, y rehace `docs/screenshots/`, ahora también `productos.png` y `paises.png`.
 - **Documentos:** D34 a D37 en `DECISIONS.md` (apartado «Análisis de productos y geográfico», con D37 al final); `ARCHITECTURE.md` y el README, con las pantallas, las direcciones y las capturas nuevas.
@@ -140,8 +140,8 @@ Las cinco tareas están hechas (entradas 39 a 43 de `PROGRESS.md`, D28 a D32): e
 2. **Hecha:** `POST …/imports/preview` prueba un perfil todavía sin guardar con las primeras 50 filas (entrada 60).
 3. **Hecha:** el asistente empieza por el archivo y solo deja elegir los perfiles que encajan; los demás, con lo que les falta (entrada 61).
 4. **Hecha:** «Corregir el perfil» en los que no encajan (D40): lectura del archivo (también la hoja de un Excel) y columnas, con las sugerencias de D39 marcadas (entrada 62).
-5. **Siguiente:** «Crear un perfil nuevo» con el mismo editor, más formatos, moneda, impuestos y reglas; vista previa con `POST …/imports/preview` antes de guardar, también al corregir. Las devoluciones se eligen explícitamente (D38). **Antes de empezarla, hay que preguntar al usuario** si un pedido «pendiente» cuenta como venta, y qué se hace con una línea negativa cuando ha dicho que no hay devoluciones.
-6. Pruebas de punta a punta con un tercer archivo sintético de otra estructura, capturas y documentos.
+5. **Hecha:** «Crear un perfil nuevo»: columnas, formatos, moneda, impuestos, estados y devoluciones; las reglas salen de D38, D41 y D42. Hay que probarlo con el archivo antes de guardarlo; al corregir, la prueba es opcional (entrada 63).
+6. **Siguiente:** pruebas de punta a punta con un tercer archivo sintético de otra estructura, capturas y documentos.
 
 Fuera del bloque: las reglas avanzadas (prefijos de documento, referencias especiales, países propios, envíos y comisiones, clave de duplicados con varios campos), una pantalla de «Perfiles» y borrar o archivar perfiles.
 

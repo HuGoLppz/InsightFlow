@@ -30,3 +30,8 @@ export function misfitReason(profile: ProfileFit): string {
   const list = `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`
   return `Le faltan las columnas ${list}.`
 }
+
+/** Identifica el archivo elegido en las claves de caché de sus lecturas. */
+export function fileKey(file: File): string {
+  return `${file.name}:${file.size}:${file.lastModified}`
+}

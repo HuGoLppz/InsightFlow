@@ -25,10 +25,12 @@ type Props = {
   onChangeFile: () => void
   /** Abre el editor de un perfil que no encaja (D40), con la lectura actual del archivo. */
   onCorrect: (profileId: string, inspection: Inspection) => void
+  /** Abre el editor de un perfil nuevo para este archivo. */
+  onCreateNew: (inspection: Inspection) => void
 }
 
 export function ProfileStep({ company, file, inspection: initial, preselectedId = null, onUploaded,
-                              onChangeFile, onCorrect }: Props) {
+                              onChangeFile, onCorrect, onCreateNew }: Props) {
   const api = useApi()
   const [inspection, setInspection] = useState(initial)
   // Al crear un perfil desde una plantilla, ese es el que se marca si encaja.
@@ -80,10 +82,10 @@ export function ProfileStep({ company, file, inspection: initial, preselectedId 
         </span>
       </div>
       {inspection.profiles.length === 0
-        && <p className="notice">La empresa aún no tiene perfiles. Crea uno desde una plantilla.</p>}
+        && <p className="notice">La empresa aún no tiene perfiles. Crea uno nuevo o desde una plantilla.</p>}
       {inspection.profiles.length > 0 && fits.length === 0 && (
         <p className="notice">
-          Ningún perfil de la empresa encaja con este archivo. Crea uno desde una plantilla.
+          Ningún perfil de la empresa encaja con este archivo. Corrige uno o crea uno nuevo.
         </p>
       )}
       {fits.length > 0 && (
@@ -92,6 +94,15 @@ export function ProfileStep({ company, file, inspection: initial, preselectedId 
                     initialId={initialId} onUploaded={onUploaded} />
       )}
       {misfits.length > 0 && <Misfits profiles={misfits} onCorrect={(id) => onCorrect(id, inspection)} />}
+      <section aria-labelledby="profile-new" className="stack templates">
+        <h3 id="profile-new">Crear un perfil para este archivo</h3>
+        <div className="row">
+          <button type="button" className="btn btn-secondary" onClick={() => onCreateNew(inspection)}>
+            Crear un perfil nuevo
+          </button>
+          <span className="muted small">Eliges qué columna es cada dato y lo pruebas antes de guardarlo.</span>
+        </div>
+      </section>
       <CreateFromTemplate available={(t) => !usedNames.has(t.definition.name)}
                           pending={createFromTemplate.isPending}
                           onCreate={(template) => createFromTemplate.mutate(template)} />

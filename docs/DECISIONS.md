@@ -411,7 +411,7 @@ El asistente convierte esa elección en las reglas de clasificación del perfil 
 
 **Motivo:** sin reglas, todas las líneas se importan como `other` y no cuentan como ventas (D1). Una opción marcada de entrada se aplicaría aunque el usuario no la mirara, y `InsightFlow.md` §6.5 pide que estas decisiones sean explícitas. Alternativas descartadas: dar por hecho que lo negativo es devolución, y clasificar solo por la columna de estado, que deja fuera los archivos sin ella.
 
-**Pendiente, para la tarea 5:** si un pedido «pendiente» cuenta como venta, y qué se hace con una línea negativa cuando el usuario ha dicho que no hay devoluciones.
+**Completada (18/12/2026, tarea 5):** un pedido «pendiente» no cuenta como venta (D41), y una línea negativa en un archivo «sin devoluciones» es `other` con aviso (D42).
 
 ### D39 · 2026-12-18 · Aprobada: columnas sugeridas por su nombre
 
@@ -428,6 +428,25 @@ Ante la duda no se sugiere nada:
 **Decisión:** si las columnas de un perfil guardado ya no están en el archivo (el programa de origen cambió), el asistente ofrece corregir ese mismo perfil: se edita su asignación y se guarda.
 
 **Motivo:** las cargas anteriores no cambian, porque cada una guarda su propia copia del perfil (`profile_snapshot`). Guardar la corrección como perfil nuevo iría acumulando perfiles casi iguales del mismo origen.
+
+### D41 · 2026-12-18 · Aprobada: un pedido pendiente no cuenta como venta
+
+**Decisión:** en un perfil creado con el asistente, si el archivo tiene columna de estado, las líneas con estado «pendiente» se importan como `other`, con su advertencia. La regla va antes que la de venta.
+
+**Motivo:** un pedido pendiente aún no está cobrado ni entregado; contarlo inflaría las ventas con pedidos que pueden no llegar a hacerse. Es el mismo criterio que la plantilla del TPV de ejemplo.
+
+### D42 · 2026-12-18 · Aprobada: una línea negativa en un archivo «sin devoluciones» es `other`, con aviso
+
+**Decisión:** si el usuario ha dicho que el archivo no tiene devoluciones (D38) y aparece una línea con importe negativo, se importa como `other` con una advertencia que lo explica. No es un error: la fila se importa y la carga se puede confirmar.
+
+**Motivo:** la línea no es una venta, y no se adivina si es una devolución, un ajuste o un error del origen. Como advertencia queda a la vista en la revisión sin bloquear el resto del archivo; si aparecen muchas, el usuario sabe que debe corregir el perfil.
+
+**Cómo quedan las reglas de un perfil nuevo** (`frontend/src/features/imports/newProfile.ts`; el motor aplica la primera que encaja):
+1. con columna de estado: «anulado» → `cancellation`, con el signo en negativo; «pendiente» → `other` (D41);
+2. según D38: devoluciones en negativo → importe negativo es `return`; por estado → «devuelto» o «reembolsado» es `return`, con el signo en negativo; sin devoluciones → importe negativo es `other` (D42);
+3. venta: importe positivo y, con columna de estado, «completado».
+
+Lo que no encaja en ninguna se importa como `other` con una advertencia, como hasta ahora.
 
 ## Decisiones técnicas
 

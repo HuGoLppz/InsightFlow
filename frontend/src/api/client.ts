@@ -7,7 +7,7 @@
  */
 
 import type {
-  Batch, BatchPage, Company, Inspection, CompanyCreate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
+  Batch, BatchPage, Company, Inspection, Preview, CompanyCreate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
   Profile, ProfileDefinition, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments,
   Countries, CountryEvolution, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder,
   ProductPage, ProductSummary,
@@ -100,6 +100,13 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
         if (value !== undefined && value !== null) form.append(name, String(value))
       }
       return request<Inspection>('POST', `${company(companyId)}/imports/inspect`, { form })
+    },
+    // Prueba un perfil aún sin guardar con las primeras filas del archivo; no guarda nada.
+    previewImport: (companyId: string, file: File, definition: unknown) => {
+      const form = new FormData()
+      form.append('file', file)
+      form.append('profile', JSON.stringify(definition))
+      return request<Preview>('POST', `${company(companyId)}/imports/preview`, { form })
     },
     uploadImport: (companyId: string, upload: {
       file: File, profileId: string, allowDuplicateFile?: boolean,

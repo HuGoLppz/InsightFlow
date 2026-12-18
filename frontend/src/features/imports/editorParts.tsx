@@ -1,0 +1,152 @@
+/** Piezas comunes de los editores de perfiles: lectura del archivo y columnas. */
+
+import type { InspectChoices } from '../../api/client'
+import type { Inspection } from '../../api/types'
+import { ErrorMessage } from '../../components/ErrorMessage'
+import { DELIMITERS, ENCODINGS, FIELD_GROUPS } from './fields'
+import { ABSENT_COLUMNS, type useFileColumns } from './useFileColumns'
+
+/** Por campo, la columna elegida (puede no estar en el archivo) y si es una sugerencia sin revisar. */
+export type Mapping = Record<string, { column: string | null, suggested: boolean }>
+
+export function ReadingControls({ excel, sheets, choices, onChange }: {
+  excel: boolean, sheets: string[], choices: InspectChoices, onChange: (change: InspectChoices) => void,
+}) {
+  const encodings = ENCODINGS.some(([value]) => value === choices.encoding)
+    ? ENCODINGS
+    : [...ENCODINGS, [choices.encoding ?? '', choices.encoding ?? ''] as [string, string]]
+  return (
+    <div className="reading-grid">
+      {excel
+        ? (
+          <div className="field">
+            <label htmlFor="reading-sheet">Hoja</label>
+            <select id="reading-sheet" className="select" value={choices.sheet_name ?? ''}
+                    onChange={(e) => onChange({ sheet_name: e.target.value })}>
+              {sheets.map((sheet) => <option key={sheet} value={sheet}>{sheet}</option>)}
+            </select>
+          </div>
+        )
+        : (
+          <>
+            <div className="field">
+              <label htmlFor="reading-encoding">Codificación</label>
+              <select id="reading-encoding" className="select" value={choices.encoding ?? ''}
+                      onChange={(e) => onChange({ encoding: e.target.value })}>
+                {encodings.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="reading-delimiter">Separador</label>
+              <select id="reading-delimiter" className="select" value={choices.csv_delimiter ?? ''}
+                      onChange={(e) => onChange({ csv_delimiter: e.target.value })}>
+                {DELIMITERS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </div>
+          </>
+        )}
+      <div className="field">
+        <label htmlFor="reading-skip">Filas antes de la cabecera</label>
+        <input id="reading-skip" type="number" min={0} max={1000} className="input"
+               value={choices.skip_rows ?? 0}
+               onChange={(e) => {
+                 const rows = Number.parseInt(e.target.value, 10)
+                 if (Number.isInteger(rows) && rows >= 0 && rows <= 1000) onChange({ skip_rows: rows })
+               }} />
+      </div>
+    </div>
+  )
+}
+
+export function ColumnTable({ title, fields, inspection, mapping, profileColumns, onChoose }: {
+  title: string, fields: [string, string][], inspection: Inspection, mapping: Mapping,
+  profileColumns: Record<string, string>, onChoose: (field: string, column: string) => void,
+}) {
+  const { columns } = inspection
+  return (
+    <div className="table-wrap">
+      <table className="table column-table">
+        <caption>{title}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Dato</th>
+            <th scope="col">Columna del archivo</th>
+            <th scope="col">En el archivo</th>
+          </tr>
+        </thead>
+        <tbody>
+          {fields.map(([field, label]) => {
+            const { column, suggested } = mapping[field]
+            const inFile = column !== null && columns.includes(column)
+            const previous = profileColumns[field]
+            const notes: string[] = []
+            if (previous && !columns.includes(previous)) {
+              notes.push(`El perfil usaba «${previous}», que no está en este archivo.`)
+            }
+            if (column && column !== previous && !inFile) notes.push(`La columna «${column}» no está en este archivo.`)
+            return (
+              <tr key={field}>
+                <th scope="row"><label htmlFor={`column-${field}`}>{label}</label></th>
+                <td>
+                  <span className="column-choice">
+                    <select id={`column-${field}`} className="select" value={inFile ? column : ''}
+                            onChange={(e) => onChoose(field, e.target.value)}>
+                      <option value="">Sin asignar</option>
+                      {columns.map((c) => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                    {suggested && inFile && <span className="tag tag-suggested">Sugerida</span>}
+                  </span>
+                </td>
+                <td className="small">
+                  {inFile && <span className="muted">{examples(inspection, column)}</span>}
+                  {notes.map((note) => <span key={note} className="column-note">{note}</span>)}
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+/** «Ejemplos: Ana, Luis»: hasta tres valores distintos de las filas de muestra. */
+function examples(inspection: Inspection, column: string): string {
+  const index = inspection.columns.indexOf(column)
+  const values = [...new Set(inspection.sample_rows.map((row) => row[index]).filter((v) => v))].slice(0, 3)
+  return values.length ? `Ejemplos: ${values.join(', ')}` : 'Vacía en las primeras filas'
+}
+
+/** Lectura del archivo y tablas de columnas, con los avisos de columnas que ya no están. */
+export function ColumnsSection({ state, excel, sheets, profileColumns = {} }: {
+  state: ReturnType<typeof useFileColumns>, excel: boolean, sheets: string[],
+  /** Las columnas que usaba el perfil, para avisar de las que ya no están. */
+  profileColumns?: Record<string, string>,
+}) {
+  const { read, mapping } = state
+  return (
+    <>
+      <fieldset className="reading">
+        <legend className="field-label">Cómo leer el archivo</legend>
+        <ReadingControls excel={excel} sheets={sheets} choices={state.choices} onChange={state.changeChoices} />
+      </fieldset>
+      {read.isFetching && <p className="muted">Leyendo el archivo…</p>}
+      <ErrorMessage error={read.error} />
+      {read.data && mapping && FIELD_GROUPS.map((group) => (
+        <ColumnTable key={group.title} title={group.title} fields={group.fields} inspection={read.data}
+                     mapping={mapping} profileColumns={profileColumns} onChoose={state.choose} />
+      ))}
+      {state.absent && <p className="notice">{ABSENT_COLUMNS}</p>}
+    </>
+  )
+}
+
+/** Casilla para dar por revisadas las columnas sugeridas por su nombre (D39). */
+export function ReviewSuggestions({ checked, onChange }: { checked: boolean, onChange: (checked: boolean) => void }) {
+  return (
+    <label className="check">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <span>He revisado las columnas sugeridas por su nombre (marcadas como «Sugerida»).</span>
+    </label>
+  )
+}

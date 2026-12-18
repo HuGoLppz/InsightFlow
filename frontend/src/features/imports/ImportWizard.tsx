@@ -4,7 +4,8 @@
  * 1. Elegir el archivo: la API lo lee sin guardarlo y comprueba con él cada perfil
  *    de la empresa.
  * 2. Elegir un perfil que encaje, o crearlo desde una plantilla, e importar: la
- *    carga queda en cola. Un perfil que no encaja se puede corregir (D40).
+ *    carga queda en cola. Un perfil que no encaja se puede corregir (D40), y se
+ *    puede crear uno nuevo asignando las columnas a mano.
  * 3. La revisión sigue en la página de la carga (T29), a la que lleva al importar.
  *
  * «Importar otro archivo», desde una carga terminada, llega con su perfil
@@ -15,6 +16,7 @@ import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import type { Company, Inspection } from '../../api/types'
 import { FileStep } from './FileStep'
+import { NewProfileEditor } from './NewProfileEditor'
 import { ProfileEditor } from './ProfileEditor'
 import { ProfileStep } from './ProfileStep'
 import './Import.css'
@@ -24,6 +26,7 @@ type Step =
   // `wantedId`: el perfil que se marca si encaja (el recién corregido).
   | { kind: 'profile', file: File, inspection: Inspection, wantedId?: string }
   | { kind: 'edit', file: File, inspection: Inspection, profileId: string }
+  | { kind: 'new', file: File, inspection: Inspection }
 
 export function ImportWizard({ company }: { company: Company }) {
   const navigate = useNavigate()
@@ -48,6 +51,7 @@ export function ImportWizard({ company }: { company: Company }) {
           onChangeFile={() => setStep({ kind: 'file' })}
           onCorrect={(profileId, inspection) =>
             setStep({ kind: 'edit', file: step.file, inspection, profileId })}
+          onCreateNew={(inspection) => setStep({ kind: 'new', file: step.file, inspection })}
         />
       )}
       {step.kind === 'edit' && (
@@ -56,6 +60,16 @@ export function ImportWizard({ company }: { company: Company }) {
           file={step.file}
           inspection={step.inspection}
           profileId={step.profileId}
+          onSaved={(profileId, inspection) =>
+            setStep({ kind: 'profile', file: step.file, inspection, wantedId: profileId })}
+          onCancel={() => setStep({ kind: 'profile', file: step.file, inspection: step.inspection })}
+        />
+      )}
+      {step.kind === 'new' && (
+        <NewProfileEditor
+          company={company}
+          file={step.file}
+          inspection={step.inspection}
           onSaved={(profileId, inspection) =>
             setStep({ kind: 'profile', file: step.file, inspection, wantedId: profileId })}
           onCancel={() => setStep({ kind: 'profile', file: step.file, inspection: step.inspection })}

@@ -7,13 +7,16 @@
  * nombre (D39) se marcan y hay que revisarlas antes de guardar.
  */
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useApi } from '../../api/context'
 import type { InspectChoices } from '../../api/client'
 import type { Company, Inspection, Profile, ProfileDefinition } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
-import { DELIMITERS, ENCODINGS, FIELD_GROUPS, FIELDS } from './fields'
+import { ColumnsSection, ReviewSuggestions, type Mapping } from './editorParts'
+import { FIELDS } from './fields'
+import { PreviewPanel } from './PreviewPanel'
+import { readingOf, useFileColumns } from './useFileColumns'
 
 type Props = {
   company: Company
@@ -60,11 +63,8 @@ export function ProfileEditor({ company, file, inspection, profileId, onSaved, o
 
 type Definition = ProfileDefinition & {
   encoding?: string, csv_delimiter?: string, skip_rows?: number, sheet_name?: string | null,
-  currency?: string | null,
+  currency?: string | null, timezone?: string,
 }
-/** Por campo, la columna elegida (puede no estar en el archivo) y si es una sugerencia sin revisar. */
-type Mapping = Record<string, { column: string | null, suggested: boolean }>
-
 function EditorForm({ company, file, detected, profile, onSaved }: {
   company: Company, file: File, detected: Inspection, profile: Profile,
   onSaved: (profileId: string, inspection: Inspection) => void,
@@ -73,24 +73,14 @@ function EditorForm({ company, file, detected, profile, onSaved }: {
   const queryClient = useQueryClient()
   const definition = profile.definition as unknown as Definition
   const excel = detected.format === 'xlsx'
-  const [choices, setChoices] = useState<InspectChoices>(() => initialChoices(definition, detected, profile.id))
-  const read = useQuery({
-    queryKey: ['inspect', company.id, fileKey(file), choices],
-    queryFn: () => api.inspectImport(company.id, file, choices),
-    placeholderData: keepPreviousData,
-  })
-  const [mapping, setMapping] = useState<Mapping | null>(null)
+  // Se parte de las columnas del perfil y, en las que faltan, de las sugerencias.
+  const state = useFileColumns(company, file, () => initialChoices(definition, detected, profile.id),
+                               (inspection) => initialMapping(definition, inspection))
   const [reviewed, setReviewed] = useState(false)
-  // La primera lectura fija el punto de partida: las columnas del perfil y, en las
-  // que faltan, las sugerencias. Las lecturas siguientes no lo cambian.
-  if (mapping === null && read.data) setMapping(initialMapping(definition, read.data))
+  const updated = { ...definition, ...readingOf(excel, state.choices), columns: state.chosen } as ProfileDefinition
 
   const save = useMutation({
-    mutationFn: async (columns: Record<string, string>) => {
-      const reading = excel
-        ? { sheet_name: choices.sheet_name ?? null, skip_rows: choices.skip_rows ?? 0 }
-        : { encoding: choices.encoding!, csv_delimiter: choices.csv_delimiter!, skip_rows: choices.skip_rows ?? 0 }
-      const updated = { ...definition, ...reading, columns } as ProfileDefinition
+    mutationFn: async () => {
       await api.updateProfile(company.id, profile.id, updated)
       return api.inspectImport(company.id, file)
     },
@@ -100,183 +90,38 @@ function EditorForm({ company, file, detected, profile, onSaved }: {
       onSaved(profile.id, inspection)
     },
   })
+  // Opcional al corregir: el resto del perfil ya se usaba.
+  const preview = useMutation({ mutationFn: () => api.previewImport(company.id, file, updated) })
 
-  const current = read.data
-  const columns = current?.columns ?? []
-  const present = (column: string | null): column is string => column !== null && columns.includes(column)
-  const assigned = (field: string) => mapping !== null && present(mapping[field].column)
-  const missing: string[] = []
-  if (mapping) {
-    if (!assigned('transaction_date')) missing.push('Falta la columna de la fecha.')
-    if (!assigned('amount') && !(assigned('quantity') && assigned('unit_price'))) {
-      missing.push('Falta la columna del importe, o las de cantidad y precio unitario.')
-    }
-    if (!assigned('currency') && !definition.currency) {
-      missing.push('Falta la columna de la moneda: el perfil no tiene una moneda fija.')
-    }
+  const missing = [...state.missing]
+  if (state.mapping && !state.chosen.currency && !definition.currency) {
+    missing.push('Falta la columna de la moneda: el perfil no tiene una moneda fija.')
   }
-  const absent = mapping !== null && FIELDS.some((f) => mapping[f].column !== null && !present(mapping[f].column))
-  const pendingSuggestions = mapping !== null && FIELDS.some((f) => mapping[f].suggested && assigned(f))
-  const ready = mapping !== null && !read.isError && !read.isPlaceholderData && missing.length === 0
-    && !absent && (!pendingSuggestions || reviewed)
-
-  function choose(field: string, column: string) {
-    setMapping((m) => ({ ...m!, [field]: { column: column || null, suggested: false } }))
-  }
-
-  function submit() {
-    const chosen: Record<string, string> = {}
-    for (const field of FIELDS) {
-      const column = mapping![field].column
-      if (present(column)) chosen[field] = column
-    }
-    save.mutate(chosen)
-  }
+  const valid = state.loaded && missing.length === 0 && !state.absent
+  const ready = valid && (!state.pendingSuggestions || reviewed)
 
   return (
-    <form className="stack" onSubmit={(e) => { e.preventDefault(); if (ready) submit() }}>
-      <fieldset className="reading">
-        <legend className="field-label">Cómo leer el archivo</legend>
-        <ReadingControls excel={excel} sheets={detected.sheets} choices={choices}
-                         onChange={(change) => setChoices((c) => ({ ...c, ...change }))} />
-      </fieldset>
-      {read.isFetching && <p className="muted">Leyendo el archivo…</p>}
-      <ErrorMessage error={read.error} />
-      {current && mapping && (
-        FIELD_GROUPS.map((group) => (
-          <ColumnTable key={group.title} title={group.title} fields={group.fields} inspection={current}
-                       mapping={mapping} profileColumns={definition.columns} onChoose={choose} />
-        ))
-      )}
+    <form className="stack" onSubmit={(e) => { e.preventDefault(); if (ready) save.mutate() }}>
+      <ColumnsSection state={state} excel={excel} sheets={detected.sheets} profileColumns={definition.columns} />
       {missing.map((message) => <p key={message} className="notice">{message}</p>)}
-      {absent && (
-        <p className="notice">
-          Hay columnas que no están en este archivo: elige otra o déjalas sin asignar.
-        </p>
-      )}
-      {pendingSuggestions && (
-        <label className="check">
-          <input type="checkbox" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} />
-          <span>He revisado las columnas sugeridas por su nombre (marcadas como «Sugerida»).</span>
-        </label>
-      )}
+      {state.pendingSuggestions && <ReviewSuggestions checked={reviewed} onChange={setReviewed} />}
       <div className="row">
+        <button type="button" className="btn btn-secondary" disabled={!valid || preview.isPending}
+                onClick={() => preview.mutate()}>
+          Probar con el archivo
+        </button>
         <button type="submit" className="btn btn-primary" disabled={!ready || save.isPending}>
           Guardar el perfil
         </button>
-        {save.isPending && <span className="muted">Guardando…</span>}
+        {(save.isPending || preview.isPending) && (
+          <span className="muted">{save.isPending ? 'Guardando…' : 'Probando…'}</span>
+        )}
       </div>
+      <ErrorMessage error={preview.error} />
+      {preview.data && <PreviewPanel preview={preview.data} timeZone={definition.timezone ?? company.timezone} />}
       <ErrorMessage error={save.error} />
     </form>
   )
-}
-
-function ReadingControls({ excel, sheets, choices, onChange }: {
-  excel: boolean, sheets: string[], choices: InspectChoices, onChange: (change: InspectChoices) => void,
-}) {
-  const encodings = ENCODINGS.some(([value]) => value === choices.encoding)
-    ? ENCODINGS
-    : [...ENCODINGS, [choices.encoding ?? '', choices.encoding ?? ''] as [string, string]]
-  return (
-    <div className="reading-grid">
-      {excel
-        ? (
-          <div className="field">
-            <label htmlFor="reading-sheet">Hoja</label>
-            <select id="reading-sheet" className="select" value={choices.sheet_name ?? ''}
-                    onChange={(e) => onChange({ sheet_name: e.target.value })}>
-              {sheets.map((sheet) => <option key={sheet} value={sheet}>{sheet}</option>)}
-            </select>
-          </div>
-        )
-        : (
-          <>
-            <div className="field">
-              <label htmlFor="reading-encoding">Codificación</label>
-              <select id="reading-encoding" className="select" value={choices.encoding ?? ''}
-                      onChange={(e) => onChange({ encoding: e.target.value })}>
-                {encodings.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="reading-delimiter">Separador</label>
-              <select id="reading-delimiter" className="select" value={choices.csv_delimiter ?? ''}
-                      onChange={(e) => onChange({ csv_delimiter: e.target.value })}>
-                {DELIMITERS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
-            </div>
-          </>
-        )}
-      <div className="field">
-        <label htmlFor="reading-skip">Filas antes de la cabecera</label>
-        <input id="reading-skip" type="number" min={0} max={1000} className="input"
-               value={choices.skip_rows ?? 0}
-               onChange={(e) => {
-                 const rows = Number.parseInt(e.target.value, 10)
-                 if (Number.isInteger(rows) && rows >= 0 && rows <= 1000) onChange({ skip_rows: rows })
-               }} />
-      </div>
-    </div>
-  )
-}
-
-function ColumnTable({ title, fields, inspection, mapping, profileColumns, onChoose }: {
-  title: string, fields: [string, string][], inspection: Inspection, mapping: Mapping,
-  profileColumns: Record<string, string>, onChoose: (field: string, column: string) => void,
-}) {
-  const { columns } = inspection
-  return (
-    <div className="table-wrap">
-      <table className="table column-table">
-        <caption>{title}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Dato</th>
-            <th scope="col">Columna del archivo</th>
-            <th scope="col">En el archivo</th>
-          </tr>
-        </thead>
-        <tbody>
-          {fields.map(([field, label]) => {
-            const { column, suggested } = mapping[field]
-            const inFile = column !== null && columns.includes(column)
-            const previous = profileColumns[field]
-            const notes: string[] = []
-            if (previous && !columns.includes(previous)) {
-              notes.push(`El perfil usaba «${previous}», que no está en este archivo.`)
-            }
-            if (column && column !== previous && !inFile) notes.push(`La columna «${column}» no está en este archivo.`)
-            return (
-              <tr key={field}>
-                <th scope="row"><label htmlFor={`column-${field}`}>{label}</label></th>
-                <td>
-                  <span className="column-choice">
-                    <select id={`column-${field}`} className="select" value={inFile ? column : ''}
-                            onChange={(e) => onChoose(field, e.target.value)}>
-                      <option value="">Sin asignar</option>
-                      {columns.map((c) => <option key={c} value={c}>{c}</option>)}
-                    </select>
-                    {suggested && inFile && <span className="tag tag-suggested">Sugerida</span>}
-                  </span>
-                </td>
-                <td className="small">
-                  {inFile && <span className="muted">{examples(inspection, column)}</span>}
-                  {notes.map((note) => <span key={note} className="column-note">{note}</span>)}
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
-/** «Ejemplos: Ana, Luis»: hasta tres valores distintos de las filas de muestra. */
-function examples(inspection: Inspection, column: string): string {
-  const index = inspection.columns.indexOf(column)
-  const values = [...new Set(inspection.sample_rows.map((row) => row[index]).filter((v) => v))].slice(0, 3)
-  return values.length ? `Ejemplos: ${values.join(', ')}` : 'Vacía en las primeras filas'
 }
 
 function initialChoices(definition: Definition, detected: Inspection, profileId: string): InspectChoices {
@@ -306,6 +151,3 @@ function initialMapping(definition: Definition, inspection: Inspection): Mapping
   return mapping
 }
 
-function fileKey(file: File): string {
-  return `${file.name}:${file.size}:${file.lastModified}`
-}
