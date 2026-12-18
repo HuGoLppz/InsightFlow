@@ -8,7 +8,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
 
 ## 1. Dónde quedó todo
 
-- **Rama:** `master`. Último commit: el de la entrada 66 («Los importes del resumen de una carga, por moneda»). Sin push: los commits desde «Análisis geográfico, tarea 1» solo están en local.
+- **Rama:** `master`. Último commit: el de la entrada 67 («Migración c526ddfa23c4 aplicada…»), o el que actualiza esta hoja tras subirlo. Todo está subido a GitHub (`origin/master`) desde el 19/12/2026, con permiso del usuario; cada push nuevo se sigue pidiendo.
 - **Historial en `PROGRESS.md`:**
 
   | Qué | Entradas |
@@ -60,7 +60,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
 ### Cómo retomar en una sesión nueva
 
 1. Lee esta hoja entera y [`AGENTS.md`](AGENTS.md); para el detalle, la entrada de `PROGRESS.md` y la decisión de `DECISIONS.md`.
-2. Comprueba que el repositorio está como lo deja esta hoja: `git status` limpio y `git log -1` en el commit de la entrada 66, o en uno posterior que tenga su entrada en `PROGRESS.md`.
+2. Comprueba que el repositorio está como lo deja esta hoja: `git status` limpio y `git log -1` en el commit de la entrada 67, o en uno posterior que tenga su entrada en `PROGRESS.md`.
 3. Arranca el entorno (apartado 2) y pasa `pytest` en `backend/`, y `npm test`, `npm run build` y `npm run e2e` en `frontend/` (nunca `pytest` y `npm run e2e` a la vez: el candado para al segundo). Si algo no está en verde, se arregla antes de seguir.
 4. Pregunta al usuario las decisiones del apartado 4.
 
@@ -175,9 +175,8 @@ Lo que queda de la Etapa 6 lo decide el usuario (`AGENTS.md`, apartado 1):
 
 | # | Decisión | Comentario |
 |---|---|---|
-| 1 | ¿Subir el trabajo a GitHub (`git push` a `origin/master`)? | Todo está en local. Con el push, el README ya enseña las capturas y la arquitectura. Recomendado: sí, antes de publicar una demo. |
-| 2 | ¿Publicar una demo en internet? Dónde y cómo | Hace falta alojar la API, el trabajador, PostgreSQL y el frontend; algunas opciones cuestan dinero. Recomendado: una sola máquina con Docker Compose, con Online Retail precargado, y los visitantes con el rol `reader`, que no importa ni revierte. Los datos se restauran cada noche. Antes: HTTPS (`COOKIE_SECURE=true`) y una contraseña mínima (D33). Además, con una cuenta compartida, cualquier visitante puede cambiar su contraseña y dejar fuera a los demás: hay que impedirlo para esa cuenta o restaurarla cada poco. Ver `ARCHITECTURE.md`, apartado 7. |
-| 3 | La cobertura que pasa del 100 % (pendiente de arriba) | Opciones: dejarla y explicarla con una nota, o calcularla sobre las ventas sin restar anulaciones. Es una regla de negocio (D29): sin decisión, no se cambia. |
+| 1 | ¿Publicar una demo en internet? Dónde y cómo | Hace falta alojar la API, el trabajador, PostgreSQL y el frontend; algunas opciones cuestan dinero. Recomendado: una sola máquina con Docker Compose, con Online Retail precargado, y los visitantes con el rol `reader`, que no importa ni revierte. Los datos se restauran cada noche. Antes: HTTPS (`COOKIE_SECURE=true`) y una contraseña mínima (D33). Además, con una cuenta compartida, cualquier visitante puede cambiar su contraseña y dejar fuera a los demás: hay que impedirlo para esa cuenta o restaurarla cada poco. Ver `ARCHITECTURE.md`, apartado 7. |
+| 2 | La cobertura que pasa del 100 % (pendiente de arriba) | Opciones: dejarla y explicarla con una nota, o calcularla sobre las ventas sin restar anulaciones. Es una regla de negocio (D29): sin decisión, no se cambia. |
 
 ---
 
