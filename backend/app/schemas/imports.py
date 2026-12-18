@@ -2,11 +2,13 @@
 
 import uuid
 from datetime import datetime
+from decimal import Decimal
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
 from app.models import BatchStatus
+from app.services.imports.canonical import LineStatus, LineType
 from app.services.imports.issues import Level
 
 
@@ -88,3 +90,52 @@ class InspectionOut(BaseModel):
     scan_complete: bool           # false: el archivo sigue después de las filas recorridas.
     profiles: list[ProfileFitOut]
     suggestions: dict[str, str]   # Campo interno -> columna que parece corresponderle (D39).
+
+
+# --- Vista previa de un perfil, para el asistente --------------------------------
+
+class PreviewLineOut(BaseModel):
+    """Una línea como quedaría al importarla (IMPORT_FORMAT.md §1). Importes como texto."""
+    model_config = ConfigDict(from_attributes=True)
+
+    source_row_number: int
+    transaction_date: datetime    # En UTC.
+    line_type: LineType
+    amount: Decimal               # Sin impuestos (D10) y después de descuentos (D11).
+    currency: str
+    external_line_id: str | None
+    document_id: str | None
+    customer_ref: str | None
+    product_ref: str | None
+    product_name: str | None
+    quantity: Decimal | None
+    unit_price: Decimal | None
+    country_code: str | None
+    country_label: str | None
+    status: LineStatus | None
+    status_label: str | None
+    discount_amount: Decimal | None
+    tax_amount: Decimal | None
+
+
+class PreviewSummaryOut(BaseModel):
+    """Recuento de las filas de la vista previa. Sin importes: se sumarían monedas (D24)."""
+    model_config = ConfigDict(from_attributes=True)
+
+    rows_read: int
+    rows_imported: int
+    rows_with_errors: int
+    rows_with_warnings: int
+    rows_discarded: int
+    line_type_counts: dict[LineType, int]
+    currencies: list[str]
+
+
+class PreviewOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    lines: list[PreviewLineOut]
+    # Las de cada fila, en orden, y al final las notas sobre las filas de la vista previa.
+    issues: list[IssueOut]
+    summary: PreviewSummaryOut
+    complete: bool                # false: el archivo sigue después de las filas probadas.

@@ -718,6 +718,60 @@
         }
       }
     },
+    "/companies/{company_id}/imports/preview": {
+      "post": {
+        "tags": [
+          "importaciones"
+        ],
+        "summary": "Preview File",
+        "description": "Prueba un perfil todavía sin guardar con las primeras filas del archivo.\n\n`profile` es la definición del perfil en JSON, la misma que recibe\nPOST …/profiles, y se valida con las mismas reglas. Devuelve las líneas que\nsaldrían, sus incidencias y un recuento. No guarda nada.",
+        "operationId": "preview_file_companies__company_id__imports_preview_post",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_preview_file_companies__company_id__imports_preview_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/companies/{company_id}/imports/{batch_id}": {
       "get": {
         "tags": [
@@ -2429,6 +2483,26 @@
           "file"
         ],
         "title": "Body_inspect_file_companies__company_id__imports_inspect_post"
+      },
+      "Body_preview_file_companies__company_id__imports_preview_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "profile": {
+            "type": "string",
+            "title": "Profile"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "profile"
+        ],
+        "title": "Body_preview_file_companies__company_id__imports_preview_post"
       },
       "Body_upload_file_companies__company_id__imports_post": {
         "properties": {
@@ -4453,6 +4527,281 @@
           "by_currency"
         ],
         "title": "PeriodIndicatorsOut"
+      },
+      "PreviewLineOut": {
+        "properties": {
+          "source_row_number": {
+            "type": "integer",
+            "title": "Source Row Number"
+          },
+          "transaction_date": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Transaction Date"
+          },
+          "line_type": {
+            "$ref": "#/components/schemas/LineType"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "external_line_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Line Id"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "customer_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Ref"
+          },
+          "product_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Ref"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "unit_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price"
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          },
+          "country_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Label"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LineStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Label"
+          },
+          "discount_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Amount"
+          },
+          "tax_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_row_number",
+          "transaction_date",
+          "line_type",
+          "amount",
+          "currency",
+          "external_line_id",
+          "document_id",
+          "customer_ref",
+          "product_ref",
+          "product_name",
+          "quantity",
+          "unit_price",
+          "country_code",
+          "country_label",
+          "status",
+          "status_label",
+          "discount_amount",
+          "tax_amount"
+        ],
+        "title": "PreviewLineOut",
+        "description": "Una línea como quedaría al importarla (IMPORT_FORMAT.md §1). Importes como texto."
+      },
+      "PreviewOut": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewLineOut"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/IssueOut"
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/PreviewSummaryOut"
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lines",
+          "issues",
+          "summary",
+          "complete"
+        ],
+        "title": "PreviewOut"
+      },
+      "PreviewSummaryOut": {
+        "properties": {
+          "rows_read": {
+            "type": "integer",
+            "title": "Rows Read"
+          },
+          "rows_imported": {
+            "type": "integer",
+            "title": "Rows Imported"
+          },
+          "rows_with_errors": {
+            "type": "integer",
+            "title": "Rows With Errors"
+          },
+          "rows_with_warnings": {
+            "type": "integer",
+            "title": "Rows With Warnings"
+          },
+          "rows_discarded": {
+            "type": "integer",
+            "title": "Rows Discarded"
+          },
+          "line_type_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/LineType"
+            },
+            "type": "object",
+            "title": "Line Type Counts"
+          },
+          "currencies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Currencies"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rows_read",
+          "rows_imported",
+          "rows_with_errors",
+          "rows_with_warnings",
+          "rows_discarded",
+          "line_type_counts",
+          "currencies"
+        ],
+        "title": "PreviewSummaryOut",
+        "description": "Recuento de las filas de la vista previa. Sin importes: se sumarían monedas (D24)."
       },
       "ProductEvolutionOut": {
         "properties": {

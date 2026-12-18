@@ -13,6 +13,7 @@ Recorre todos los endpoints a partir del esquema OpenAPI:
 Después de cada petición rechazada se comprueba que B sigue exactamente igual.
 """
 
+import json
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -99,6 +100,9 @@ def call(client, method, path, *, company, profile, batch):
                            files={"file": ("ventas.csv", EXAMPLE_CSV, "text/csv")})
     if (method, path) == ("POST", "/companies/{company_id}/imports/inspect"):
         return client.post(url, files={"file": ("ventas.csv", EXAMPLE_CSV, "text/csv")})
+    if (method, path) == ("POST", "/companies/{company_id}/imports/preview"):
+        return client.post(url, data={"profile": json.dumps(TEMPLATE)},
+                           files={"file": ("ventas.csv", EXAMPLE_CSV, "text/csv")})
     if method == "PATCH":
         return client.patch(url, json={"name": "Cambiada", "timezone": "Europe/London"})
     if method in ("POST", "PUT") and path.endswith("/profiles") or method == "PUT":
@@ -153,6 +157,7 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/imports"): None,
     ("POST", "/companies/{company_id}/imports"): None,
     ("POST", "/companies/{company_id}/imports/inspect"): None,
+    ("POST", "/companies/{company_id}/imports/preview"): None,
     ("GET", "/companies/{company_id}/imports/{batch_id}"): "confirmed",
     ("GET", "/companies/{company_id}/imports/{batch_id}/issues"): "confirmed",
     ("POST", "/companies/{company_id}/imports/{batch_id}/confirm"): "pending",

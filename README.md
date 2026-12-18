@@ -97,7 +97,7 @@ La documentación interactiva queda en http://127.0.0.1:8000/docs. `GET /health`
 
 Para importar un archivo:
 
-0. Opcional: `POST /companies/{id}/imports/inspect` con el archivo lee sus columnas y unas filas sin guardar nada. Dice qué perfiles de la empresa encajan y qué columna parece cada campo (T36, D39). Acepta `sheet_name`, `encoding`, `csv_delimiter` y `skip_rows`; lo que no se envía, se detecta.
+0. Opcional: `POST /companies/{id}/imports/inspect` con el archivo lee sus columnas y unas filas sin guardar nada. Dice qué perfiles de la empresa encajan y qué columna parece cada campo (T36, D39). Acepta `sheet_name`, `encoding`, `csv_delimiter` y `skip_rows`; lo que no se envía, se detecta. `POST /companies/{id}/imports/preview`, con el archivo y la definición de un perfil en JSON (campo `profile`), prueba ese perfil con las primeras 50 filas sin guardar nada: devuelve las líneas que saldrían, sus incidencias y un recuento.
 1. `POST /companies/{id}/profiles` con una plantilla de `GET /profile-templates`, una vez por empresa y origen.
 2. `POST /companies/{id}/imports` con el archivo y el `profile_id`. Responde al instante: la carga queda en cola.
 3. El trabajador la procesa. `GET /companies/{id}/imports/{carga}` muestra el estado y el resumen, y `…/issues` las incidencias.

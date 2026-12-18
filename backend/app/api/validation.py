@@ -48,6 +48,7 @@ FIELD_LABELS = {
     "encoding": "Codificación",
     "csv_delimiter": "Separador",
     "skip_rows": "Filas antes de la cabecera",
+    "profile": "Perfil",
 }
 
 # Las partes de la petición, que no dicen nada al usuario.

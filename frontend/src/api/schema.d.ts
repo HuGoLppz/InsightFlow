@@ -267,6 +267,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview File
+         * @description Prueba un perfil todavía sin guardar con las primeras filas del archivo.
+         *
+         *     `profile` es la definición del perfil en JSON, la misma que recibe
+         *     POST …/profiles, y se valida con las mismas reglas. Devuelve las líneas que
+         *     saldrían, sus incidencias y un recuento. No guarda nada.
+         */
+        post: operations["preview_file_companies__company_id__imports_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/imports/{batch_id}": {
         parameters: {
             query?: never;
@@ -739,6 +763,16 @@ export interface components {
             csv_delimiter?: string | null;
             /** Skip Rows */
             skip_rows?: number | null;
+        };
+        /** Body_preview_file_companies__company_id__imports_preview_post */
+        Body_preview_file_companies__company_id__imports_preview_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /** Profile */
+            profile: string;
         };
         /** Body_upload_file_companies__company_id__imports_post */
         Body_upload_file_companies__company_id__imports_post: {
@@ -1461,6 +1495,81 @@ export interface components {
             date_to: string;
             /** By Currency */
             by_currency: components["schemas"]["CurrencyIndicatorsOut"][];
+        };
+        /**
+         * PreviewLineOut
+         * @description Una línea como quedaría al importarla (IMPORT_FORMAT.md §1). Importes como texto.
+         */
+        PreviewLineOut: {
+            /** Source Row Number */
+            source_row_number: number;
+            /**
+             * Transaction Date
+             * Format: date-time
+             */
+            transaction_date: string;
+            line_type: components["schemas"]["LineType"];
+            /** Amount */
+            amount: string;
+            /** Currency */
+            currency: string;
+            /** External Line Id */
+            external_line_id: string | null;
+            /** Document Id */
+            document_id: string | null;
+            /** Customer Ref */
+            customer_ref: string | null;
+            /** Product Ref */
+            product_ref: string | null;
+            /** Product Name */
+            product_name: string | null;
+            /** Quantity */
+            quantity: string | null;
+            /** Unit Price */
+            unit_price: string | null;
+            /** Country Code */
+            country_code: string | null;
+            /** Country Label */
+            country_label: string | null;
+            status: components["schemas"]["LineStatus"] | null;
+            /** Status Label */
+            status_label: string | null;
+            /** Discount Amount */
+            discount_amount: string | null;
+            /** Tax Amount */
+            tax_amount: string | null;
+        };
+        /** PreviewOut */
+        PreviewOut: {
+            /** Lines */
+            lines: components["schemas"]["PreviewLineOut"][];
+            /** Issues */
+            issues: components["schemas"]["IssueOut"][];
+            summary: components["schemas"]["PreviewSummaryOut"];
+            /** Complete */
+            complete: boolean;
+        };
+        /**
+         * PreviewSummaryOut
+         * @description Recuento de las filas de la vista previa. Sin importes: se sumarían monedas (D24).
+         */
+        PreviewSummaryOut: {
+            /** Rows Read */
+            rows_read: number;
+            /** Rows Imported */
+            rows_imported: number;
+            /** Rows With Errors */
+            rows_with_errors: number;
+            /** Rows With Warnings */
+            rows_with_warnings: number;
+            /** Rows Discarded */
+            rows_discarded: number;
+            /** Line Type Counts */
+            line_type_counts: {
+                [key: string]: number;
+            };
+            /** Currencies */
+            currencies: string[];
         };
         /** ProductEvolutionOut */
         ProductEvolutionOut: {
@@ -2247,6 +2356,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InspectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_file_companies__company_id__imports_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_preview_file_companies__company_id__imports_preview_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewOut"];
                 };
             };
             /** @description Validation Error */

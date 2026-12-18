@@ -6,7 +6,8 @@ consulta su estado, revisa el resumen y las incidencias, y la confirma o la
 descarta.
 
 Antes de subirlo, el asistente puede inspeccionarlo (/inspect): leerlo sin
-guardarlo, para ver sus columnas y elegir o crear el perfil (T36).
+guardarlo, para ver sus columnas y elegir o crear el perfil (T36). Y probar con
+él un perfil todavía sin guardar (/preview).
 """
 
 import tempfile
@@ -15,13 +16,15 @@ from pathlib import Path, PureWindowsPath
 from typing import Annotated
 
 from fastapi import APIRouter, Form, HTTPException, Query, UploadFile, status
+from fastapi.exceptions import RequestValidationError
+from pydantic import ValidationError
 
 from app.api.deps import CompanyAccessDep, SessionDep, StorageDep
 from app.core.config import get_settings
-from app.schemas.imports import BatchOut, BatchPage, InspectionOut, IssuePage
+from app.schemas.imports import BatchOut, BatchPage, InspectionOut, IssuePage, PreviewOut
 from app.services import profiles
 from app.services.access import Permission
-from app.services.imports import inspection, persistence, queue
+from app.services.imports import inspection, persistence, preview, queue
 from app.services.imports.issues import Level
 from app.services.imports.persistence import MAX_FILE_BYTES
 from app.services.imports.profile import ImportProfile
@@ -91,6 +94,26 @@ def inspect_file(
         return inspection.inspect_file(path, choices, candidates)
 
 
+@router.post("/preview", response_model=PreviewOut)
+def preview_file(
+    file: UploadFile,
+    profile: Annotated[str, Form()],
+    access: CompanyAccessDep,
+):
+    """Prueba un perfil todavía sin guardar con las primeras filas del archivo.
+
+    `profile` es la definición del perfil en JSON, la misma que recibe
+    POST …/profiles, y se valida con las mismas reglas. Devuelve las líneas que
+    saldrían, sus incidencias y un recuento. No guarda nada."""
+    access.require(Permission.IMPORT)
+    _, suffix = _supported_name(file)
+    definition = _profile_from_form(profile)
+    with tempfile.TemporaryDirectory(prefix="insightflow-") as tmp:
+        path = Path(tmp) / f"vista-previa{suffix}"
+        _copy_limited(file, path, MAX_FILE_BYTES)
+        return preview.preview_import(path, definition)
+
+
 @router.get("", response_model=BatchPage)
 def list_batches(access: CompanyAccessDep, session: SessionDep,
                  limit: Annotated[int, Query(ge=1, le=200)] = 50,
@@ -155,6 +178,19 @@ def _supported_name(file: UploadFile) -> tuple[str, str]:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
                             f"formato no admitido: «{suffix or filename}». Se admiten .csv y .xlsx")
     return filename, suffix
+
+
+def _profile_from_form(text: str) -> ImportProfile:
+    """El perfil enviado como texto JSON en un formulario.
+
+    FastAPI no valida un modelo dentro de un campo de formulario, así que se valida
+    aquí. Los errores salen como los de POST …/profiles, y en español (validation.py)."""
+    try:
+        return ImportProfile.model_validate_json(text)
+    except ValidationError as exc:
+        raise RequestValidationError(
+            [error | {"loc": ("body", *error["loc"])} for error in exc.errors(include_url=False)]
+        ) from None
 
 
 def _copy_limited(file: UploadFile, target: Path, max_bytes: int) -> None:

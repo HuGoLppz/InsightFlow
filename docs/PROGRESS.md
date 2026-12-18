@@ -31,13 +31,13 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 6. Endurecimiento y demostración | En curso: login (entrada 44), pruebas de punta a punta (45), linter (46), revisión de la experiencia (47), documento de arquitectura (48), limpieza de sesiones (49) y demostración con capturas (50). Falta publicar la demo |
 | Productos y países (añadido) | Terminado: API (entradas 51 y 52), pantallas «Países» y «Productos» (53 y 54), pruebas, capturas y documentos (55); D34 a D36 |
 | Clientes nuevos y recurrentes (añadido) | Terminado: la API (entrada 56), la sección en «Clientes» (57), y las pruebas, la captura y los documentos (58); D37 |
-| Asistente de importación completo (`InsightFlow.md` §6.2) | En curso: tarea 1 de 6, leer el archivo sin guardarlo (entrada 59); D38 a D40 y T36 |
+| Asistente de importación completo (`InsightFlow.md` §6.2) | En curso: tareas 1 y 2 de 6, leer el archivo y probar un perfil sin guardar nada (entradas 59 y 60); D38 a D40 y T36 |
 
 **Indicadores**
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 900, en unos 2 min, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 918, en unos 2 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
 | Tests del frontend (`npm test`, desde `frontend/`) | 133, en unos 10 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 12, en unos 35 s, con Chrome |
@@ -46,7 +46,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
 | Decisiones registradas | D1–D40 de negocio y T1–T36 técnicas |
 | Tablas en la base de datos | 10, con 12 migraciones (la última, `174259237041`) |
-| Endpoints de la API | 34, todos comprobados en `tests/api/test_isolation.py` |
+| Endpoints de la API | 35, todos comprobados en `tests/api/test_isolation.py` |
 
 **Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir para cerrar la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45; el análisis de productos y países, en las entradas 51 a 55.
 
@@ -81,6 +81,31 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 60 · 18/12/2026 · Asistente de importación, tarea 2: probar un perfil sin guardarlo
+
+**Commit:** este.
+
+**Qué se hizo**
+- **`app/services/imports/preview.py`:** transforma las primeras 50 filas del archivo con un perfil que todavía no se ha guardado. Devuelve las líneas, sus incidencias, el recuento y si el archivo sigue después de esas filas.
+- **`stream_import` admite `stop_after`:** el motor trata el archivo como si terminara tras esas filas. Así, la vista previa usa exactamente el mismo código que la importación. Lo que depende de todo el archivo solo mira esas filas: los identificadores de línea repetidos, los posibles duplicados y las cancelaciones sin venta previa. Sin `stop_after`, la importación no cambia.
+- **Endpoint `POST /companies/{id}/imports/preview`:**
+  - recibe el archivo y el campo `profile` con la definición del perfil en JSON;
+  - mismo permiso (`import`) y límite de tamaño que la subida; no guarda el archivo, ni el perfil, ni crea ninguna carga;
+  - FastAPI no valida un modelo dentro de un campo de formulario, así que el perfil se valida en la ruta. Sus errores salen igual que en `POST …/profiles` y en español;
+  - el recuento no lleva importes: sumaría monedas distintas (D24), el mismo fallo que tiene el resumen de una carga (pendiente de la entrada 36);
+  - clasificado en `tests/api/test_isolation.py`. OpenAPI y tipos del frontend regenerados.
+- **Documentos:** `ARCHITECTURE.md` §3, el README y `NEXT_STEPS.md`.
+
+**Verificación**
+- **Tests:** 18 nuevos: 6 de la vista previa, 10 del endpoint y 2 casos del inventario de aislamiento (sin sesión y desde fuera de la empresa). Con el TPV de ejemplo, la vista previa da las mismas líneas e incidencias que importarlo entero. Las cifras del test de la API salen del archivo: 16 filas = 9 importadas + 6 con error + 1 vacía, y la primera línea vale (2 × 12,40 − 1,00) / 1,21 = 19,6694.
+- **Mutaciones:** cada una de estas hace fallar al menos un test:
+  - no limitar la primera pasada de los identificadores de línea;
+  - no limitar las filas procesadas;
+  - el «completo» con `<`;
+  - quitar el permiso.
+- **Suites:** backend 918 y frontend 133, con build y lint sin avisos.
+- **Sin ejecutar:** las pruebas de punta a punta, porque no cambia ninguna pantalla, y la aceptación con Online Retail, porque sin `stop_after` el motor no cambia.
 
 ### 59 · 18/12/2026 · Asistente de importación, tarea 1: leer el archivo sin guardarlo
 

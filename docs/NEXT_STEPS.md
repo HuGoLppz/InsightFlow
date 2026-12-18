@@ -2,13 +2,13 @@
 
 Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qué decisiones hay que tomar antes de seguir. Se reescribe al cerrar cada sesión; el historial detallado está en [`PROGRESS.md`](PROGRESS.md).
 
-**Actualizado:** 18 de diciembre de 2026. En curso: el asistente de importación completo (`InsightFlow.md` §6.2), con la tarea 1 de 6 hecha (entrada 59, D38 a D40 y T36). Antes se hicieron las tareas 2 a 5 de la Etapa 6 (entradas 45 a 50), productos y países (51 a 55) y clientes nuevos y recurrentes (56 a 58). De la Etapa 6 solo queda publicar la demo, que necesita decisiones del usuario.
+**Actualizado:** 18 de diciembre de 2026. En curso: el asistente de importación completo (`InsightFlow.md` §6.2), con las tareas 1 y 2 de 6 hechas (entradas 59 y 60, D38 a D40 y T36). Antes se hicieron las tareas 2 a 5 de la Etapa 6 (entradas 45 a 50), productos y países (51 a 55) y clientes nuevos y recurrentes (56 a 58). De la Etapa 6 solo queda publicar la demo, que necesita decisiones del usuario.
 
 ---
 
 ## 1. Dónde quedó todo
 
-- **Rama:** `master`. Último commit: el de la entrada 59 («Asistente de importación, tarea 1: …»). Sin push: los commits desde «Análisis geográfico, tarea 1» solo están en local.
+- **Rama:** `master`. Último commit: el de la entrada 60 («Asistente de importación, tarea 2: …»). Sin push: los commits desde «Análisis geográfico, tarea 1» solo están en local.
 - **Historial en `PROGRESS.md`:**
 
   | Qué | Entradas |
@@ -26,7 +26,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   | Productos y países: pantallas | 53 y 54 |
   | Productos y países: pruebas, capturas y documentos | 55 |
   | Clientes nuevos y recurrentes | 56 a 58 |
-  | Asistente de importación | 59 |
+  | Asistente de importación | 59 y 60 |
 - **Terminado:**
   - las etapas 0 a 5 y la etapa E de escalabilidad;
   - de la Etapa 6, todo salvo publicar la demo;
@@ -42,7 +42,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   - el historial de cargas y revertir una;
   - en «Clientes», los nuevos y recurrentes, el RFM y los segmentos.
 - **Tests**, todos en verde con el último commit:
-  - **Backend:** 900 (`pytest`, unos 2 min, con Ruff).
+  - **Backend:** 918 (`pytest`, unos 2 min, con Ruff).
   - **Aceptación con Online Retail:** 15 (`pytest -m dataset`, unos 6 min).
   - **Frontend:** 133 (`npm test`), con lint y build sin avisos.
   - **Punta a punta:** 12 (`npm run e2e`, unos 35 s, en Chrome).
@@ -57,7 +57,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
 ### Cómo retomar en una sesión nueva
 
 1. Lee esta hoja entera y [`AGENTS.md`](AGENTS.md); para el detalle, la entrada de `PROGRESS.md` y la decisión de `DECISIONS.md`.
-2. Comprueba que el repositorio está como lo deja esta hoja: `git status` limpio y `git log -1` en el commit de la entrada 59, o en uno posterior que tenga su entrada en `PROGRESS.md`.
+2. Comprueba que el repositorio está como lo deja esta hoja: `git status` limpio y `git log -1` en el commit de la entrada 60, o en uno posterior que tenga su entrada en `PROGRESS.md`.
 3. Arranca el entorno (apartado 2) y pasa `pytest` en `backend/`, y `npm test`, `npm run build` y `npm run e2e` en `frontend/` (nunca `pytest` y `npm run e2e` a la vez: el candado para al segundo). Si algo no está en verde, se arregla antes de seguir.
 4. Pregunta al usuario las decisiones del apartado 4.
 
@@ -137,8 +137,8 @@ Las cinco tareas están hechas (entradas 39 a 43 de `PROGRESS.md`, D28 a D32): e
 `InsightFlow.md` §6.2, en seis tareas (plan en la entrada 59; decisiones D38 a D40 y T36):
 
 1. **Hecha:** `POST …/imports/inspect` lee el archivo sin guardarlo (entrada 59).
-2. **Siguiente:** `POST …/imports/preview`. Recibe el archivo y un perfil todavía sin guardar, y transforma las primeras 50 filas con el mismo motor. Devuelve las líneas, sus incidencias y cuántas hay de cada tipo.
-3. El asistente empieza por el archivo. Primero muestra los perfiles que encajan; los que no encajan, con sus columnas que faltan y «Corregir el perfil» (D40). Después, las plantillas y «Crear un perfil nuevo». La hoja del Excel se guarda en el perfil.
+2. **Hecha:** `POST …/imports/preview` prueba un perfil todavía sin guardar con las primeras 50 filas (entrada 60).
+3. **Siguiente:** el asistente empieza por el archivo. Primero muestra los perfiles que encajan; los que no encajan, con sus columnas que faltan y «Corregir el perfil» (D40). Después, las plantillas y «Crear un perfil nuevo». La hoja del Excel se guarda en el perfil.
 4. Columnas y lectura, con las sugerencias de D39 marcadas como tales.
 5. Reglas, prueba y guardado. Las devoluciones se eligen explícitamente (D38). **Antes de empezarla, hay que preguntar al usuario** si un pedido «pendiente» cuenta como venta, y qué se hace con una línea negativa cuando ha dicho que no hay devoluciones.
 6. Pruebas de punta a punta con un tercer archivo sintético de otra estructura, capturas y documentos.

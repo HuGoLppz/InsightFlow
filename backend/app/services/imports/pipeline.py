@@ -19,10 +19,11 @@ from __future__ import annotations
 import hashlib
 import re
 from collections import Counter
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
+from itertools import islice
 from pathlib import Path
 from typing import Protocol
 from zoneinfo import ZoneInfo
@@ -436,22 +437,31 @@ class _Collect:
 
 
 def run_import(path: Path | str, profile: ImportProfile, sheet_name: str | None = None,
-               *, chunk_rows: int = CHUNK_ROWS) -> ImportResult:
-    """Importa el archivo entero y devuelve todas sus líneas e incidencias en memoria."""
+               *, chunk_rows: int = CHUNK_ROWS, stop_after: int | None = None) -> ImportResult:
+    """Importa el archivo (o sus primeras `stop_after` filas) y devuelve todas sus
+    líneas e incidencias en memoria."""
     sink = _Collect()
-    summary = stream_import(path, profile, sink, sheet_name=sheet_name, chunk_rows=chunk_rows)
+    summary = stream_import(path, profile, sink, sheet_name=sheet_name, chunk_rows=chunk_rows,
+                            stop_after=stop_after)
     return ImportResult(lines=sink.all_lines, issues=sink.all_issues, summary=summary)
 
 
 def stream_import(path: Path | str, profile: ImportProfile, sink: ImportSink, *,
                   sheet_name: str | None = None, chunk_rows: int = CHUNK_ROWS,
-                  max_rows: int | None = None) -> ImportSummary:
+                  max_rows: int | None = None, stop_after: int | None = None) -> ImportSummary:
     """Importa el archivo por bloques: entrega líneas e incidencias a `sink`.
 
     Las incidencias llegan en el orden del archivo, y las notas sobre toda la carga
     al final. Si el archivo supera `max_rows` filas, se para (sin procesar el resto,
     solo contándolas) y lanza TooManyRows: lo ya entregado se debe deshacer.
+
+    Con `stop_after`, solo se tienen en cuenta las primeras filas, como si el archivo
+    terminara ahí: es la vista previa del asistente (preview.py).
     """
+
+    def rows_of(source) -> Iterator[tuple]:
+        return source.rows if stop_after is None else islice(source.rows, stop_after)
+
     path = Path(path)
     first_row = profile.skip_rows + 2    # Número de fila en el archivo: filas omitidas + cabecera.
     copies: dict[int, int] = {}
@@ -460,13 +470,13 @@ def stream_import(path: Path | str, profile: ImportProfile, sink: ImportSink, *,
         with open_source(path, profile, sheet_name, chunk_rows) as source:
             _check_columns(source.columns, profile)
             copies, conflicts = _line_id_groups(
-                source.rows, source.columns.index(profile.columns["external_line_id"]), first_row)
+                rows_of(source), source.columns.index(profile.columns["external_line_id"]), first_row)
 
     with open_source(path, profile, sheet_name, chunk_rows) as source:
         _check_columns(source.columns, profile)
         run = _Run(profile, source.columns, sink, chunk_rows, copies, conflicts,
                    ImportSummary(file_name=path.name, file_sha256=file_sha256(path)))
-        rows = enumerate(source.rows)
+        rows = enumerate(rows_of(source))
         for offset, raw in rows:
             if max_rows is not None and offset >= max_rows:
                 raise TooManyRows(offset + 1 + sum(1 for _ in rows), max_rows)
