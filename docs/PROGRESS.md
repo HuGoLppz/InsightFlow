@@ -37,7 +37,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 918, en unos 2 min, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 921, en unos 2 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
 | Tests del frontend (`npm test`, desde `frontend/`) | 177, en unos 10 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 17, en unos 35 s, con Chrome |
@@ -81,6 +81,30 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 65 · 18/12/2026 · Mensajes de las incidencias sin términos internos
+
+**Commit:** este. Pendiente anotado en la entrada 47; el asistente lo hacía más visible, porque enseña las incidencias antes de guardar un perfil (entrada 64).
+
+**Qué se hizo**
+- **Tres mensajes del motor** (`pipeline.py`) usaban nombres del perfil por dentro. Ahora usan los de la pantalla:
+
+  | Código | Antes | Ahora |
+  |---|---|---|
+  | `unknown_status` | el estado «X» no está en el perfil; añádelo a status_values | el perfil no dice qué significa el estado «X»; si es un estado nuevo del programa de origen, hay que añadirlo al perfil |
+  | `unclassified_line` | la línea no encaja en ninguna regla de clasificación del perfil; se importa como «other» | la línea no encaja en ninguna regla del perfil: se importa en «Otras», que no cuentan en las ventas |
+  | `other_line_type` | línea clasificada como «other»: *descripción* | se importa en «Otras», que no cuentan en las ventas (*descripción*) |
+
+  Los códigos no cambian, así que los recuentos y los tests de aceptación siguen igual. Las cargas ya guardadas conservan sus mensajes antiguos.
+- **Plantilla de Online Retail:** las descripciones de sus reglas llevaban la decisión entre paréntesis («Muestras (D8)»), que ahora sale dentro del mensaje. Se quitan; las decisiones siguen explicadas en `IMPORT_FORMAT.md` §3.3. Los perfiles ya creados desde la plantilla conservan las descripciones antiguas.
+- **Revisión de una carga:** la columna «Campo» enseñaba el nombre interno (`transaction_date`, `line_type`). Ahora usa los nombres de la pantalla («Fecha», «Tipo de línea»), los mismos que la prueba del asistente, con una función común (`fieldLabel`, en `features/imports/fields.ts`).
+- **`IMPORT_FORMAT.md` §1.3:** las líneas `other` se muestran como «Otras», no «Sin clasificar», como ya hacía la pantalla.
+
+**Verificación**
+- **Tests nuevos o cambiados que fallaban antes:** el texto exacto de los tres mensajes; ningún mensaje del TPV usa `status_values`, `«other»`, `line_type` ni `classification_rules`; las descripciones de las plantillas no llevan paréntesis; la tabla de incidencias de la revisión dice «Fecha».
+- **Suites:** backend 921; aceptación con Online Retail 15 (`pytest -m dataset`); frontend 177, con build y lint sin avisos; punta a punta 17.
+- **Capturas:** solo `asistente.png` cambia de verdad (enseña el mensaje nuevo); las demás solo cambiaban en fechas y horas y se dejaron las anteriores.
+- **Sin cambiar:** los mensajes con «ISO 4217» y «ISO 3166-1» (moneda y país), que nombran un estándar y no el perfil por dentro.
 
 ### 64 · 18/12/2026 · Asistente de importación, tarea 6: pruebas de punta a punta, captura y documentos
 

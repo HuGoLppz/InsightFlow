@@ -49,3 +49,14 @@ export const DELIMITERS: [value: string, label: string][] = [
   ['\t', 'Tabulador'],
   ['|', 'Barra vertical (|)'],
 ]
+
+// Los campos del perfil y el tipo de línea, que también tiene incidencias propias.
+const FIELD_LABELS: Record<string, string> = {
+  ...Object.fromEntries(FIELD_GROUPS.flatMap((group) => group.fields)),
+  line_type: 'Tipo de línea',
+}
+
+/** El nombre en pantalla del campo de una incidencia; si no se conoce, el que da la API. */
+export function fieldLabel(field: string): string {
+  return FIELD_LABELS[field] ?? field
+}

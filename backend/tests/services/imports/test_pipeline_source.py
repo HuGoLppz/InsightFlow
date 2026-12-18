@@ -58,7 +58,10 @@ def test_line_matching_no_rule_is_imported_as_other_with_a_warning(tmp_path):
     path = write_csv(tmp_path, "536365,85123A,X,-3,2010-12-01 08:26:00,2.55,12345,France\n")
     result = run_import(path, ONLINE_RETAIL)
     assert result.lines[0].line_type == "other"
-    assert [i.code for i in result.issues if i.row == 2] == ["unclassified_line"]
+    [issue] = [i for i in result.issues if i.row == 2]
+    assert issue.code == "unclassified_line"
+    assert issue.message == ("la línea no encaja en ninguna regla del perfil: "
+                             "se importa en «Otras», que no cuentan en las ventas")
 
 
 # --- Opciones del perfil para otros orígenes -----------------------------

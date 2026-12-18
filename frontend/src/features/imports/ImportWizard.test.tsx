@@ -435,7 +435,7 @@ describe('incidencias', () => {
     await chooseProfileAndUpload()
 
     const issues = await screen.findByRole('table', { name: 'Incidencias' })
-    expect(await within(issues).findByRole('row', { name: /Error 4 transaction_date Fecha vacía/ })).toBeInTheDocument()
+    expect(await within(issues).findByRole('row', { name: /Error 4 Fecha Fecha vacía/ })).toBeInTheDocument()
     expect(screen.getByText(/2 incidencias/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Ver más incidencias' }))
 

@@ -6,13 +6,8 @@
 import type { Preview } from '../../api/types'
 import { asSentence, formatAmount, formatDateTime, formatInteger, formatQuantity } from '../../format'
 import { lineTypeLabel } from '../../labels'
-import { FIELD_GROUPS } from './fields'
+import { fieldLabel } from './fields'
 
-// Los campos del perfil y el tipo de línea, que también tiene incidencias propias.
-const FIELD_LABELS: Record<string, string> = {
-  ...Object.fromEntries(FIELD_GROUPS.flatMap((group) => group.fields)),
-  line_type: 'Tipo de línea',
-}
 const SHOWN_LINES = 10
 const SHOWN_ISSUES = 10
 
@@ -89,7 +84,7 @@ function describeSummary(summary: Preview['summary']): string {
 
 function issueText(issue: Preview['issues'][number]): string {
   const where = [issue.row === null ? 'Toda la prueba' : `Fila ${issue.row}`]
-  if (issue.field) where.push(FIELD_LABELS[issue.field] ?? issue.field)
+  if (issue.field) where.push(fieldLabel(issue.field))
   const message = asSentence(issue.message)
   return `${where.join(' · ')}: ${/[.!?]$/.test(message) ? message : `${message}.`}`
 }

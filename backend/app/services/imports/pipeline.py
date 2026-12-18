@@ -47,6 +47,8 @@ from app.services.imports.profile import ImportProfile
 from app.services.imports.source import CHUNK_ROWS, SourceFormatError, open_source
 
 _ISO_4217 = re.compile(r"[A-Z]{3}")
+# Una línea `other`, con el nombre que le da la pantalla (D1: no entra en las ventas netas).
+_IMPORTED_AS_OTHER = "se importa en «Otras», que no cuentan en las ventas"
 _FOUR_DECIMALS = Decimal("0.0001")   # D7
 
 
@@ -225,7 +227,8 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
         status = ctx.status_lookup.get(status_label.casefold())
         if status is None:
             error("unknown_status", "status",
-                  f"el estado «{status_label}» no está en el perfil; añádelo a status_values")
+                  f"el perfil no dice qué significa el estado «{status_label}»; si es un estado nuevo "
+                  "del programa de origen, hay que añadirlo al perfil")
     elif document_id:
         for prefix, prefix_status in profile.document_status_prefixes.items():
             if document_id.upper().startswith(prefix.upper()):
@@ -261,11 +264,11 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
     if rule is None:
         line_type = LineType.OTHER
         warn("unclassified_line", "line_type",
-             "la línea no encaja en ninguna regla de clasificación del perfil; se importa como «other»")
+             f"la línea no encaja en ninguna regla del perfil: {_IMPORTED_AS_OTHER}")
     else:
         line_type = rule.line_type
         if line_type == LineType.OTHER:
-            warn("other_line_type", "line_type", f"línea clasificada como «other»: {rule.description}")
+            warn("other_line_type", "line_type", f"{_IMPORTED_AS_OTHER} ({rule.description})")
 
     # 6. Signo forzado por la regla (carencia 1) ----------------------------
     sign_forced = False

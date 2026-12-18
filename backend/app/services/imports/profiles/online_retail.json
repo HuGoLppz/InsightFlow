@@ -99,7 +99,7 @@
     },
     {
       "line_type": "financial_adjustment",
-      "description": "Línea manual o ajuste (D8)",
+      "description": "Línea manual o ajuste",
       "product_refs": [
         "B",
         "M"
@@ -107,24 +107,24 @@
     },
     {
       "line_type": "other",
-      "description": "Muestras (D8)",
+      "description": "Muestras",
       "product_refs": [
         "S"
       ]
     },
     {
       "line_type": "other",
-      "description": "Vale regalo (D8)",
+      "description": "Vale regalo",
       "product_ref_prefix": "gift_0001_"
     },
     {
       "line_type": "cancellation",
-      "description": "Cancelación de producto (D3)",
+      "description": "Cancelación de producto",
       "document_prefix": "C"
     },
     {
       "line_type": "inventory_movement",
-      "description": "Movimiento de inventario (D2)",
+      "description": "Movimiento de inventario",
       "zero_price": true,
       "has_customer": false
     },

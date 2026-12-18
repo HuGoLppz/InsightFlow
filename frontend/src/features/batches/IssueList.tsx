@@ -10,6 +10,7 @@ import type { IssueLevel } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { asSentence, formatInteger } from '../../format'
 import { LEVEL_LABELS } from '../../labels'
+import { fieldLabel } from '../imports/fields'
 
 const LEVEL_BADGE: Record<IssueLevel, string> = {
   error: 'badge-bad',
@@ -78,7 +79,7 @@ export function IssueList({ companyId, batchId }: { companyId: string, batchId: 
                 <tr key={index}>
                   <td><span className={`badge ${LEVEL_BADGE[issue.level]}`}>{LEVEL_LABELS[issue.level]}</span></td>
                   <td className="num">{issue.row ?? 'Toda la carga'}</td>
-                  <td><code>{issue.field ?? '—'}</code></td>
+                  <td>{issue.field === null ? '—' : fieldLabel(issue.field)}</td>
                   <td>{asSentence(issue.message)}</td>
                 </tr>
               ))}

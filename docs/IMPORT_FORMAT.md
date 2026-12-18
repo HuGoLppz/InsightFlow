@@ -83,7 +83,7 @@ El signo de `amount` indica si suma o resta. El tipo indica qué es. Por ejemplo
 | `fee` | No | «Comisiones», que son un coste y no un ingreso por ventas |
 | `financial_adjustment` | No | «Ajustes» |
 | `inventory_movement` | No | No tiene importe; solo cuenta en calidad de datos |
-| `other` | No | «Sin clasificar», con aviso |
+| `other` | No | «Otras», con aviso |
 
 Motivo: `AMAZONFEE` resta 221.520 en Online Retail. Mezclarlo con las ventas haría que el indicador dependiera de cómo factura cada plataforma.
 

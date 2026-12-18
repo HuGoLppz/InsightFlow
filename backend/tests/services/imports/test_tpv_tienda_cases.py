@@ -122,7 +122,11 @@ def test_amount_in_parentheses_is_a_negative_discount_line(result):
 def test_pending_order_is_other_with_a_warning(result):
     line = line_at(result, 8)
     assert (line.line_type, line.status, line.product_ref) == (LineType.OTHER, LineStatus.PENDING, "C300")
-    assert [i.code for i in issues_at(result, 8, Level.WARNING)] == ["other_line_type"]
+    warnings = issues_at(result, 8, Level.WARNING)
+    assert [i.code for i in warnings] == ["other_line_type"]
+    # Con las palabras de la pantalla, no las del perfil por dentro.
+    assert warnings[0].message == ("se importa en «Otras», que no cuentan en las ventas "
+                                   "(Pedido pendiente de cobro: todavía no es una venta)")
 
 
 # --- Fila 9: estado desconocido (D12) -----------------------------------
@@ -130,7 +134,14 @@ def test_pending_order_is_other_with_a_warning(result):
 def test_unknown_status_is_an_error(result):
     errors = issues_at(result, 9, Level.ERROR)
     assert [(e.code, e.field) for e in errors] == [("unknown_status", "status")]
-    assert "En tránsito" in errors[0].message
+    assert errors[0].message == ("el perfil no dice qué significa el estado «En tránsito»; "
+                                 "si es un estado nuevo del programa de origen, hay que añadirlo al perfil")
+
+
+def test_no_message_uses_the_profile_internal_names(result):
+    internal = ("status_values", "«other»", "line_type", "classification_rules")
+    messages = [i.message for i in result.issues]
+    assert [m for m in messages if any(word in m for word in internal)] == []
 
 
 # --- Filas 10 a 13: identificador de línea (D13) -------------------------

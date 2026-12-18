@@ -168,3 +168,10 @@ def test_sets_are_serialized_in_a_stable_order():
 
     assert forward.model_dump(mode="json")["product_refs"] == ["C2", "DOT", "M", "POST"]
     assert backward.model_dump(mode="json") == forward.model_dump(mode="json")
+
+
+@pytest.mark.parametrize("name", builtin_profile_names())
+def test_builtin_rule_descriptions_read_well_in_the_warnings(name):
+    # Una línea «Otras» enseña la descripción de su regla: sin referencias internas como «(D8)».
+    descriptions = [rule.description for rule in load_builtin_profile(name).classification_rules]
+    assert [d for d in descriptions if "(" in d or ")" in d] == []
