@@ -189,6 +189,14 @@ Un perfil es un archivo JSON, no código: se puede crear o modificar sin program
 - Si lee una columna de descuento, tiene que indicar si ya está restado.
 - La zona horaria, la moneda y la codificación tienen que ser válidas.
 
+**Perfiles creados con el asistente** (`InsightFlow.md` §6.2). El usuario asigna las columnas y responde unas preguntas; las reglas de clasificación salen de sus respuestas, en este orden:
+
+1. Con columna de estado: «anulado» → `cancellation` en negativo; «pendiente» → `other`, porque todavía no es una venta (D41).
+2. Devoluciones, según lo elegido sin nada marcado de entrada (D38): con el importe en negativo → `return`; con un estado («devuelto» o «reembolsado») → `return` en negativo; si el archivo no tiene devoluciones, una línea en negativo → `other`, con aviso (D42).
+3. Venta: importe positivo y, si hay columna de estado, «completado».
+
+Una línea que no cumple ninguna queda como `other`, con aviso. El ejemplo es `backend/sample-data/examples/tienda_online_cases.csv`, una tienda online inventada con columnas en inglés, fechas ISO y devoluciones en negativo; no tiene perfil incluido: las pruebas de punta a punta (`frontend/e2e/wizard.spec.ts`) se lo crean con el asistente.
+
 ---
 
 ## 3. Perfil: Online Retail (UCI)

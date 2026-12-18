@@ -8,7 +8,11 @@ import { asSentence, formatAmount, formatDateTime, formatInteger, formatQuantity
 import { lineTypeLabel } from '../../labels'
 import { FIELD_GROUPS } from './fields'
 
-const FIELD_LABELS = Object.fromEntries(FIELD_GROUPS.flatMap((group) => group.fields))
+// Los campos del perfil y el tipo de línea, que también tiene incidencias propias.
+const FIELD_LABELS: Record<string, string> = {
+  ...Object.fromEntries(FIELD_GROUPS.flatMap((group) => group.fields)),
+  line_type: 'Tipo de línea',
+}
 const SHOWN_LINES = 10
 const SHOWN_ISSUES = 10
 

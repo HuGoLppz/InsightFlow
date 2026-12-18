@@ -21,7 +21,7 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 
 ## Capturas
 
-Con Online Retail, un conjunto de datos público, importado en una empresa de demostración. Se regeneran con `npm run demo:capturas` (apartado «Pruebas»).
+Con Online Retail, un conjunto de datos público, importado en una empresa de demostración; la del asistente, con el archivo inventado `tienda_online_cases.csv`. Se regeneran con `npm run demo:capturas` (apartado «Pruebas»).
 
 | Panel general | Clientes: nuevos y recurrentes, RFM y segmentos |
 |---|---|
@@ -31,9 +31,13 @@ Con Online Retail, un conjunto de datos público, importado en una empresa de de
 |---|---|
 | ![Productos de los últimos 12 meses por ventas netas, con lo que no incluyen y la evolución del primero](docs/screenshots/productos.png) | ![Ventas por país de los últimos 12 meses, con su peso y la evolución del Reino Unido](docs/screenshots/paises.png) |
 
-| Revisión de una carga antes de confirmarla | En el móvil |
+| Crear un perfil con el asistente | Revisión de una carga antes de confirmarla |
 |---|---|
-| ![Resumen de la importación de Online Retail: filas, líneas por tipo e incidencias, pendiente de revisar](docs/screenshots/revision.png) | ![Panel general en una pantalla estrecha](docs/screenshots/movil.png) |
+| ![Asistente de importación: columnas sugeridas por su nombre, formatos, estados, devoluciones y la prueba con las primeras filas de un archivo de ejemplo inventado](docs/screenshots/asistente.png) | ![Resumen de la importación de Online Retail: filas, líneas por tipo e incidencias, pendiente de revisar](docs/screenshots/revision.png) |
+
+| En el móvil |
+|---|
+| ![Panel general en una pantalla estrecha](docs/screenshots/movil.png) |
 
 Datos: Chen, D. (2015). *Online Retail* [Conjunto de datos]. UCI Machine Learning Repository. <https://doi.org/10.24432/C5BW33>. Licencia CC BY 4.0.
 

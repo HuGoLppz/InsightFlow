@@ -2,13 +2,13 @@
 
 Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qué decisiones hay que tomar antes de seguir. Se reescribe al cerrar cada sesión; el historial detallado está en [`PROGRESS.md`](PROGRESS.md).
 
-**Actualizado:** 18 de diciembre de 2026. En curso: el asistente de importación completo (`InsightFlow.md` §6.2), con las tareas 1 a 5 de 6 hechas (entradas 59 a 63, D38 a D42 y T36). Antes se hicieron las tareas 2 a 5 de la Etapa 6 (entradas 45 a 50), productos y países (51 a 55) y clientes nuevos y recurrentes (56 a 58). De la Etapa 6 solo queda publicar la demo, que necesita decisiones del usuario.
+**Actualizado:** 18 de diciembre de 2026. Terminado el asistente de importación completo (`InsightFlow.md` §6.2), en seis tareas (entradas 59 a 64, D38 a D42 y T36). Antes se hicieron las tareas 2 a 5 de la Etapa 6 (entradas 45 a 50), productos y países (51 a 55) y clientes nuevos y recurrentes (56 a 58). De la Etapa 6 solo queda publicar la demo, que necesita decisiones del usuario.
 
 ---
 
 ## 1. Dónde quedó todo
 
-- **Rama:** `master`. Último commit: el de la entrada 60 («Asistente de importación, tarea 2: …»). Sin push: los commits desde «Análisis geográfico, tarea 1» solo están en local.
+- **Rama:** `master`. Último commit: el de la entrada 64 («Asistente de importación, tarea 6: …»). Sin push: los commits desde «Análisis geográfico, tarea 1» solo están en local.
 - **Historial en `PROGRESS.md`:**
 
   | Qué | Entradas |
@@ -26,17 +26,18 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   | Productos y países: pantallas | 53 y 54 |
   | Productos y países: pruebas, capturas y documentos | 55 |
   | Clientes nuevos y recurrentes | 56 a 58 |
-  | Asistente de importación | 59 y 60 |
+  | Asistente de importación | 59 a 64 |
 - **Terminado:**
   - las etapas 0 a 5 y la etapa E de escalabilidad;
   - de la Etapa 6, todo salvo publicar la demo;
   - el análisis de productos y de países de `InsightFlow.md` §7.2 y §7.3 (añadido);
-  - los clientes nuevos y recurrentes de §7.4 (añadido).
+  - los clientes nuevos y recurrentes de §7.4 (añadido);
+  - el asistente de importación de §6.2: leer el archivo, elegir, corregir o crear un perfil y probarlo antes de guardarlo.
 
   La aplicación se usa de principio a fin:
   - entrar, cambiar la contraseña y salir;
   - elegir o crear una empresa;
-  - importar, revisar y confirmar un archivo;
+  - importar, revisar y confirmar un archivo, también de un origen nuevo, creando su perfil con el asistente;
   - el panel con su evolución y de dónde salen los datos;
   - «Productos» (por ventas netas o unidades, con filtro por país) y «Países», cada uno con su evolución;
   - el historial de cargas y revertir una;
@@ -45,9 +46,9 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   - **Backend:** 918 (`pytest`, unos 2 min, con Ruff).
   - **Aceptación con Online Retail:** 15 (`pytest -m dataset`, unos 6 min).
   - **Frontend:** 177 (`npm test`), con lint y build sin avisos.
-  - **Punta a punta:** 12 (`npm run e2e`, unos 35 s, en Chrome).
-  - **Recorrido de las capturas:** `npm run demo:capturas`, unos 2 min, y rehace `docs/screenshots/`, ahora también `productos.png` y `paises.png`.
-- **Documentos:** D34 a D37 en `DECISIONS.md` (apartado «Análisis de productos y geográfico», con D37 al final); `ARCHITECTURE.md` y el README, con las pantallas, las direcciones y las capturas nuevas.
+  - **Punta a punta:** 17 (`npm run e2e`, unos 35 s, en Chrome).
+  - **Recorrido de las capturas:** `npm run demo:capturas`, unos 2 min, y rehace `docs/screenshots/`, ahora también `asistente.png`.
+- **Documentos:** D38 a D42 y T36 en `DECISIONS.md`; `IMPORT_FORMAT.md` §2.10 explica cómo salen las reglas de un perfil creado con el asistente; `ARCHITECTURE.md`, el README y `backend/sample-data/README.md` al día, con el tercer archivo de ejemplo (`tienda_online_cases.csv`) y la captura nueva.
 - **Base de datos de trabajo:** sin cambios en esta sesión. Está migrada hasta `174259237041`. Tiene:
   - el usuario de desarrollo (`dev@insightflow.local`);
   - la «Empresa de demostración» (`01a280d6-a74c-7564-a445-086b369fa273`), con Online Retail confirmado;
@@ -57,7 +58,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
 ### Cómo retomar en una sesión nueva
 
 1. Lee esta hoja entera y [`AGENTS.md`](AGENTS.md); para el detalle, la entrada de `PROGRESS.md` y la decisión de `DECISIONS.md`.
-2. Comprueba que el repositorio está como lo deja esta hoja: `git status` limpio y `git log -1` en el commit de la entrada 60, o en uno posterior que tenga su entrada en `PROGRESS.md`.
+2. Comprueba que el repositorio está como lo deja esta hoja: `git status` limpio y `git log -1` en el commit de la entrada 64, o en uno posterior que tenga su entrada en `PROGRESS.md`.
 3. Arranca el entorno (apartado 2) y pasa `pytest` en `backend/`, y `npm test`, `npm run build` y `npm run e2e` en `frontend/` (nunca `pytest` y `npm run e2e` a la vez: el candado para al segundo). Si algo no está en verde, se arregla antes de seguir.
 4. Pregunta al usuario las decisiones del apartado 4.
 
@@ -109,7 +110,7 @@ Para usar la aplicación hacen falta tres terminales:
 
 ### Etapa 4: dashboard con React: terminada
 
-Las seis tareas están hechas (entradas 36 a 38 de `PROGRESS.md`). Fuera del primer corte quedó el asistente de §6.2 con vista previa del archivo y asignación de columnas a mano. Necesita antes un endpoint que lea las columnas y unas filas de muestra del archivo subido, que no existe.
+Las seis tareas están hechas (entradas 36 a 38 de `PROGRESS.md`). Fuera del primer corte quedó el asistente de §6.2 con vista previa del archivo y asignación de columnas a mano; se hizo después (entradas 59 a 64).
 
 ### Etapa 5: RFM y Machine Learning: terminada
 
@@ -132,7 +133,7 @@ Las cinco tareas están hechas (entradas 39 a 43 de `PROGRESS.md`, D28 a D32): e
 
 `InsightFlow.md` §7.4, en tres tareas (entradas 56 a 58, D37): la API, la sección en «Clientes» y las pruebas, las capturas y los documentos. De §7.4 falta «distribución de valor y actividad de clientes». Elegir la hoja de un Excel (§6.1) llegó con la tarea 4 del asistente.
 
-### Asistente de importación completo: en curso
+### Asistente de importación completo: terminado
 
 `InsightFlow.md` §6.2, en seis tareas (plan en la entrada 59; decisiones D38 a D40 y T36):
 
@@ -141,7 +142,7 @@ Las cinco tareas están hechas (entradas 39 a 43 de `PROGRESS.md`, D28 a D32): e
 3. **Hecha:** el asistente empieza por el archivo y solo deja elegir los perfiles que encajan; los demás, con lo que les falta (entrada 61).
 4. **Hecha:** «Corregir el perfil» en los que no encajan (D40): lectura del archivo (también la hoja de un Excel) y columnas, con las sugerencias de D39 marcadas (entrada 62).
 5. **Hecha:** «Crear un perfil nuevo»: columnas, formatos, moneda, impuestos, estados y devoluciones; las reglas salen de D38, D41 y D42. Hay que probarlo con el archivo antes de guardarlo; al corregir, la prueba es opcional (entrada 63).
-6. **Siguiente:** pruebas de punta a punta con un tercer archivo sintético de otra estructura, capturas y documentos.
+6. **Hecha:** pruebas de punta a punta con un tercer archivo sintético de otra estructura (`tienda_online_cases.csv`), cuyo perfil se crea desde cero; la captura `asistente.png` y los documentos (entrada 64).
 
 Fuera del bloque: las reglas avanzadas (prefijos de documento, referencias especiales, países propios, envíos y comisiones, clave de duplicados con varios campos), una pantalla de «Perfiles» y borrar o archivar perfiles.
 
@@ -152,8 +153,9 @@ Fuera del bloque: las reglas avanzadas (prefijos de documento, referencias espec
 | «102,6 % de las ventas netas tiene cliente identificado» con el archivo del TPV: correcto según D29, porque la única línea sin cliente es una anulación que resta, pero confunde | PROGRESS, entrada 47 | Decisión del usuario (apartado 4) |
 | El resumen de una carga suma los importes por tipo sin separar monedas (contradice D24 con varias monedas). El frontend no los muestra en ese caso | PROGRESS, entrada 36 | Antes de importar archivos con varias monedas: corregirlo en `pipeline.py` |
 | El resumen de una carga no tiene forma fija en OpenAPI; el frontend escribe su tipo a mano | PROGRESS, entrada 36 | Al tocar el resumen: publicarlo con un esquema de Pydantic |
-| Algunas incidencias hablan del perfil por dentro («clasificada como «other»», «añádelo a status_values») | PROGRESS, entrada 47 | Cuando haya pantalla de perfiles |
+| Algunas incidencias hablan del perfil por dentro («clasificada como «other»», «añádelo a status_values»). Ahora también se ven en la prueba del asistente: «Línea clasificada como «other»: Pedido pendiente…» | PROGRESS, entradas 47 y 64 | Pronto, porque el asistente las enseña antes de guardar; o cuando haya pantalla de perfiles |
 | Borrar perfiles: uno ya usado no se puede borrar; ¿archivarlo? | PROGRESS, entrada 16 | Cuando haya pantalla de perfiles |
+| El asistente no configura las reglas avanzadas (prefijos de documento, referencias especiales, países propios, envíos y comisiones, clave de duplicados con varios campos); siguen disponibles en las plantillas | PROGRESS, entradas 59 y 64 | Cuando un origen real las necesite |
 | Archivos distintos que se solapan en el tiempo, sin identificador de línea | `IMPORT_FORMAT.md` §2.6 | Cuando haya un caso real |
 | CORS para desplegar frontend y API en orígenes distintos | `DECISIONS.md`, T26 | Al desplegar |
 | Los permisos por rol están en la API (D19) y repetidos en `frontend/src/permissions.ts` | `DECISIONS.md`, T29; PROGRESS, entrada 38 | Si cambian los roles: publicar los permisos con la empresa en la API |

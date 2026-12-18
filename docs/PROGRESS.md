@@ -31,7 +31,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 6. Endurecimiento y demostración | En curso: login (entrada 44), pruebas de punta a punta (45), linter (46), revisión de la experiencia (47), documento de arquitectura (48), limpieza de sesiones (49) y demostración con capturas (50). Falta publicar la demo |
 | Productos y países (añadido) | Terminado: API (entradas 51 y 52), pantallas «Países» y «Productos» (53 y 54), pruebas, capturas y documentos (55); D34 a D36 |
 | Clientes nuevos y recurrentes (añadido) | Terminado: la API (entrada 56), la sección en «Clientes» (57), y las pruebas, la captura y los documentos (58); D37 |
-| Asistente de importación completo (`InsightFlow.md` §6.2) | En curso: tareas 1 a 5 de 6: leer el archivo, probar un perfil sin guardar nada, empezar por el archivo, corregir un perfil y crear uno nuevo (entradas 59 a 63); D38 a D42 y T36; D38 a D40 y T36 |
+| Asistente de importación completo (`InsightFlow.md` §6.2) | Terminado: leer el archivo, probar un perfil sin guardar nada, empezar por el archivo, corregir un perfil, crear uno nuevo, y las pruebas, la captura y los documentos (entradas 59 a 64); D38 a D42 y T36 |
 
 **Indicadores**
 
@@ -40,8 +40,8 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Tests de la suite habitual (`pytest`) | 918, en unos 2 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
 | Tests del frontend (`npm test`, desde `frontend/`) | 177, en unos 10 s |
-| Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 12, en unos 35 s, con Chrome |
-| Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
+| Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 17, en unos 35 s, con Chrome |
+| Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
 | Decisiones registradas | D1–D42 de negocio y T1–T36 técnicas |
@@ -81,6 +81,29 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 64 · 18/12/2026 · Asistente de importación, tarea 6: pruebas de punta a punta, captura y documentos
+
+**Commit:** este. Cierra el bloque del asistente (entradas 59 a 64).
+
+**Qué se hizo**
+- **Tercer archivo de ejemplo:** `backend/sample-data/examples/tienda_online_cases.csv`, una tienda online inventada con otra estructura: columnas en inglés, fechas ISO, coma como separador, moneda y estado en columnas, devoluciones en negativo. Tiene 7 filas: 3 ventas, 1 devolución, 1 pedido pendiente, 1 anulación y 1 fecha imposible (30/02). No tiene perfil incluido.
+- **Prueba de punta a punta** (`frontend/e2e/wizard.spec.ts`, 5 pasos): lee el archivo, crea un perfil desde cero con las columnas sugeridas, lo prueba, lo guarda, importa, confirma, comprueba el panel y revierte. Las cifras están calculadas a mano en el propio archivo de la prueba:
+  - 7 filas leídas, 6 importadas, 1 con error y 1 con advertencia;
+  - ventas netas 17 + 20 + 15 − 8,50 − 5 = **38,50 EUR**; 3 pedidos; 2 + 1 + 3 − 1 − 1 = 4 unidades; importe medio 38,50 / 3 = **12,83 EUR**. El pedido pendiente (40 EUR) no cuenta (D41).
+- **Captura** `docs/screenshots/asistente.png` en el guion `npm run demo:capturas`, y en el README. Es el editor de un perfil nuevo ya probado; no se guarda.
+- **Corrección:** la prueba con el archivo mostraba «Fila 6 · line_type: …», con el nombre interno del campo. Ahora dice «Tipo de línea» (una comprobación nueva en un test del editor, que fallaba antes).
+- **Documentos:** `IMPORT_FORMAT.md` §2.10 (cómo salen las reglas de un perfil creado con el asistente), `sample-data/README.md`, `ARCHITECTURE.md`, README y `NEXT_STEPS.md`.
+
+**Verificación**
+- **Antes de escribir la prueba,** el motor de verdad con el perfil que genera el asistente dio exactamente las cifras calculadas a mano.
+- **La prueba nueva pasó a la primera,** así que se rompió a propósito:
+  - quitar solo la regla «pendiente no es venta» no la hizo fallar, porque la regla de venta ya exige «completado» y el pendiente acaba igualmente como `other`, con aviso;
+  - quitar las dos protecciones (esa regla y el «completado» de la venta) sí: el pedido pendiente pasa a venta y la prueba falla con «Ventas: 4» y «0 con advertencias».
+- **Suites:** backend 918; frontend 177, con build y lint sin avisos; punta a punta 17; el guion de capturas pasa. Las demás capturas solo cambiaban en fechas y horas, así que se dejaron las anteriores.
+- **Problema:** en la primera captura la barra lateral salía a media altura, porque la página quedaba desplazada hasta el botón de probar; el guion sube al principio antes de capturar.
+- **Sin ejecutar:** la aceptación con Online Retail (`pytest -m dataset`); el backend no ha cambiado en las tareas 3 a 6.
+- **Lo que queda fuera** del bloque, como se acordó en la entrada 59: las reglas avanzadas en el asistente (prefijos de documento, referencias especiales, países propios, envíos y comisiones, clave de duplicados con varios campos), una pantalla de «Perfiles» y borrar o archivar perfiles.
 
 ### 63 · 18/12/2026 · Asistente de importación, tarea 5: crear un perfil nuevo, probarlo y guardarlo
 

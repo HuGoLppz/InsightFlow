@@ -27,7 +27,9 @@ const preview: Preview = {
     status: 'completed', status_label: 'Pagado', discount_amount: null, tax_amount: null,
   }],
   issues: [{ level: 'error', code: 'invalid_value', message: 'fecha no válida: «32/01/2025»', row: 3,
-             field: 'transaction_date' }],
+             field: 'transaction_date' },
+           { level: 'warning', code: 'other_line_type', message: 'línea clasificada como «other»: Pendiente',
+             row: 4, field: 'line_type' }],
   summary: { rows_read: 2, rows_imported: 1, rows_with_errors: 1, rows_with_warnings: 0, rows_discarded: 0,
              line_type_counts: { sale: 1 }, currencies: ['EUR'] },
   complete: true,
@@ -125,6 +127,7 @@ describe('crear un perfil nuevo', () => {
     expect(result).toHaveTextContent('De las primeras 2 filas: 1 importada, 1 con errores, 0 con advertencias')
     expect(within(result).getByRole('row', { name: /Taza/ })).toHaveTextContent('Ventas')
     expect(result).toHaveTextContent('Fila 3 · Fecha: Fecha no válida: «32/01/2025».')
+    expect(result).toHaveTextContent('Fila 4 · Tipo de línea: Línea clasificada como «other»: Pendiente.')
     const sent = sentProfile(fetch, PREVIEW)
     expect(sent).toMatchObject({
       name: 'Tienda online', currency: 'EUR', encoding: 'cp1252', csv_delimiter: ';', skip_rows: 0,

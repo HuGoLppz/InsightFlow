@@ -20,6 +20,10 @@ export const [ana, bruno] = seed.users
 export const TPV_FILE = path.resolve(
   import.meta.dirname, '..', '..', 'backend', 'sample-data', 'examples', 'tpv_tienda_cases.csv')
 
+/** Una tienda online ficticia con otra estructura: su perfil se crea con el asistente. */
+export const SHOP_FILE = path.resolve(
+  import.meta.dirname, '..', '..', 'backend', 'sample-data', 'examples', 'tienda_online_cases.csv')
+
 export async function logIn(page: Page, user: SeedUser, password = seed.password) {
   await page.goto('/')
   await page.getByLabel('Email').fill(user.email)

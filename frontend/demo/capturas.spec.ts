@@ -11,6 +11,9 @@ const seed = JSON.parse(readFileSync(path.join(import.meta.dirname, 'seed.json')
 const [user] = seed.users
 const ONLINE_RETAIL = path.resolve(
   import.meta.dirname, '..', '..', 'backend', 'sample-data', 'raw', 'Online Retail.xlsx')
+// Tienda online ficticia: su perfil se crea con el asistente para la captura.
+const SHOP = path.resolve(
+  import.meta.dirname, '..', '..', 'backend', 'sample-data', 'examples', 'tienda_online_cases.csv')
 const OUT = path.resolve(import.meta.dirname, '..', '..', 'docs', 'screenshots')
 
 /** Toda la página, o solo hasta `maxHeight` píxeles si es muy larga. */
@@ -42,6 +45,23 @@ test('capturas de la demostración', async ({ page }) => {
   await page.getByRole('button', { name: 'Entrar' }).click()
   await page.getByRole('link', { name: /Tienda de regalos/ }).click()
   await expect(page.getByRole('heading', { name: 'Panel general' })).toBeVisible()
+
+  // El asistente creando un perfil para un archivo de otra estructura, ya probado.
+  // No se guarda: solo es la captura.
+  await goTo(page, 'Importar')
+  await page.getByLabel('Archivo CSV o Excel').setInputFiles(SHOP)
+  await page.getByRole('button', { name: 'Crear un perfil nuevo' }).click()
+  await page.getByRole('textbox', { name: 'Nombre del perfil' }).fill('Tienda online')
+  await page.getByRole('combobox', { name: 'Estado «Paid»' }).selectOption('completed')
+  await page.getByRole('combobox', { name: 'Estado «Pending»' }).selectOption('pending')
+  await page.getByRole('combobox', { name: 'Estado «Cancelled»' }).selectOption('cancelled')
+  await page.getByRole('radio', { name: 'Con la cantidad o el importe en negativo' }).check()
+  await page.getByRole('checkbox', { name: /He revisado las columnas sugeridas/ }).check()
+  await page.getByRole('button', { name: 'Probar con el archivo' }).click()
+  await expect(page.getByRole('region', { name: 'Prueba con el archivo' })).toBeVisible()
+  // La barra lateral es fija: con la página desplazada saldría a media altura.
+  await page.evaluate('window.scrollTo(0, 0)')
+  await capture(page, 'asistente')
 
   // Importar Online Retail y revisarlo.
   await goTo(page, 'Importar')

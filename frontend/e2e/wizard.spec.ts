@@ -1,0 +1,115 @@
+/**
+ * Crear un perfil desde cero con el asistente (InsightFlow.md §6.2), importar con
+ * él un archivo de otra estructura y ver sus cifras, con la API, el trabajador y
+ * la base de datos de verdad.
+ *
+ * El archivo (backend/sample-data/examples/tienda_online_cases.csv) tiene columnas
+ * en inglés, fechas ISO, moneda y estado en columnas, y estas 7 filas:
+ *   O-1001  2 × 8,50 = 17,00  Paid       venta
+ *   O-1002  1 × 20,00 = 20,00 Paid       venta
+ *   O-1003 −1 × 8,50 = −8,50  Paid       devolución: va en negativo (D38)
+ *   O-1004  3 × 5,00 = 15,00  Paid       venta, sin cliente
+ *   O-1005  2 × 20,00 = 40,00 Pending    «otra», con advertencia: aún no es venta (D41)
+ *   O-1006  1 × 5,00 = −5,00  Cancelled  anulación, con el signo en negativo
+ *   O-1007  30/02/2025                   error: la fecha no existe
+ * Leídas 7, importadas 6, con error 1, con advertencias 1.
+ * Ventas netas: 17 + 20 + 15 − 8,50 − 5 = 38,50 EUR. Pedidos con alguna venta: 3.
+ * Unidades: 2 + 1 + 3 − 1 − 1 = 4. Importe medio: 38,50 / 3 = 12,83 EUR.
+ */
+
+import { expect, test, type Page } from '@playwright/test'
+import { ana, logInToCompany, SHOP_FILE } from './helpers.ts'
+
+test.describe.configure({ mode: 'serial' })
+
+let page: Page
+
+test.beforeAll(async ({ browser }) => {
+  page = await browser.newPage()
+  await logInToCompany(page, ana)
+})
+
+test.afterAll(async () => {
+  await page.close()
+})
+
+async function goTo(section: string) {
+  await page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: section, exact: true }).click()
+}
+
+const column = (name: string) => page.getByRole('combobox', { name, exact: true })
+
+test('lee el archivo y propone sus columnas para un perfil nuevo', async () => {
+  await goTo('Importar')
+  await page.getByLabel('Archivo CSV o Excel').setInputFiles(SHOP_FILE)
+  await expect(page.getByText('CSV · 10 columnas · 7 filas')).toBeVisible()
+  await page.getByRole('button', { name: 'Crear un perfil nuevo' }).click()
+
+  // Sugerencias por el nombre de la columna (D39), marcadas para revisarlas.
+  await expect(column('Fecha')).toHaveValue('Date')
+  await expect(column('Cantidad')).toHaveValue('Qty')
+  await expect(column('Precio unitario')).toHaveValue('Unit Price')
+  await expect(column('Moneda')).toHaveValue('Currency')
+  await expect(column('Estado')).toHaveValue('Status')
+  await expect(page.getByRole('row', { name: /^Fecha/ })).toContainText('Sugerida')
+  // Nada elegido de entrada sobre las devoluciones (D38).
+  await expect(page.getByRole('list', { name: 'Falta para probarlo' }))
+    .toContainText('Elige cómo indica el archivo las devoluciones.')
+})
+
+test('lo prueba con el archivo antes de guardarlo', async () => {
+  await page.getByRole('textbox', { name: 'Nombre del perfil' }).fill('Tienda online (ejemplo)')
+  await page.getByRole('combobox', { name: 'Estado «Paid»' }).selectOption('completed')
+  await page.getByRole('combobox', { name: 'Estado «Pending»' }).selectOption('pending')
+  await page.getByRole('combobox', { name: 'Estado «Cancelled»' }).selectOption('cancelled')
+  await page.getByRole('radio', { name: 'Con la cantidad o el importe en negativo' }).check()
+  await page.getByRole('checkbox', { name: /He revisado las columnas sugeridas/ }).check()
+  await expect(page.getByRole('button', { name: 'Guardar el perfil' })).toBeDisabled()
+
+  await page.getByRole('button', { name: 'Probar con el archivo' }).click()
+
+  const tried = page.getByRole('region', { name: 'Prueba con el archivo' })
+  await expect(tried).toContainText('De las primeras 7 filas: 6 importadas, 1 con errores, 1 con advertencias.')
+  for (const count of ['Ventas: 3', 'Devoluciones: 1', 'Anulaciones: 1', 'Otras: 1']) {
+    await expect(tried).toContainText(count)
+  }
+  await expect(tried.getByRole('row', { name: /O-1003/ })).toContainText('Devoluciones')
+  await expect(tried).toContainText('Fila 8 · Fecha: «2025-02-30 10:00» no es una fecha reconocible.')
+})
+
+test('lo guarda e importa el archivo con él', async () => {
+  await page.getByRole('button', { name: 'Guardar el perfil' }).click()
+  await expect(page.getByRole('radio', { name: 'Tienda online (ejemplo)' })).toBeChecked()
+  await page.getByRole('button', { name: 'Importar con este perfil' }).click()
+
+  await expect(page.getByText('Pendiente de revisar', { exact: true })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('table', { name: 'Filas del archivo' }).getByRole('row')).toHaveText([
+    'Leídas7', 'Importadas6', 'Con advertencias (importadas)1', 'Con errores (no importadas)1',
+    'Descartadas: vacías0', 'Descartadas: copias con el mismo identificador de línea0',
+  ])
+})
+
+test('al confirmarla, el panel cuenta las ventas pero no el pedido pendiente', async () => {
+  await page.getByRole('button', { name: 'Confirmar la carga' }).click()
+  await expect(page.getByText('Carga confirmada: sus líneas ya cuentan en los análisis.')).toBeVisible()
+
+  await goTo('Panel general')
+  const eur = page.getByRole('region', { name: 'Ventas en EUR' })
+  const kpi = (name: string, value: string) =>
+    expect(eur.getByRole('group', { name }).getByText(value, { exact: true })).toBeVisible()
+  await kpi('Ventas netas', '38,50')
+  await kpi('Pedidos', '3')
+  await kpi('Unidades vendidas', '4')
+  await kpi('Importe medio por pedido', '12,83')
+})
+
+test('al revertirla, el panel vuelve a estar vacío', async () => {
+  await goTo('Cargas')
+  await page.getByRole('link', { name: 'tienda_online_cases.csv' }).click()
+  await page.getByRole('button', { name: 'Revertir la carga' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Revertir la carga' }).click()
+  await expect(page.getByText('Carga revertida: sus líneas ya no cuentan en los análisis.')).toBeVisible()
+
+  await goTo('Panel general')
+  await expect(page.getByRole('heading', { name: 'Aún no hay ventas confirmadas' })).toBeVisible()
+})
