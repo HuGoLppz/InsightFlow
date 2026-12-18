@@ -8,7 +8,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
 
 ## 1. Dónde quedó todo
 
-- **Rama:** `master`. Último commit: el de la entrada 67 («Migración c526ddfa23c4 aplicada…»), o el que actualiza esta hoja tras subirlo. Todo está subido a GitHub (`origin/master`) desde el 19/12/2026, con permiso del usuario; cada push nuevo se sigue pidiendo.
+- **Rama:** `master`. Último commit: el de la entrada 68 («Una cobertura de clientes por encima del 100 %, con una nota»). Subido a GitHub (`origin/master`) hasta el commit anterior; cada push nuevo se pide al usuario.
 - **Historial en `PROGRESS.md`:**
 
   | Qué | Entradas |
@@ -29,6 +29,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   | Asistente de importación | 59 a 64 |
   | Mensajes de las incidencias | 65 |
   | Importes del resumen por moneda | 66 y 67 |
+  | Cobertura por encima del 100 % | 68 |
 - **Terminado:**
   - las etapas 0 a 5 y la etapa E de escalabilidad;
   - de la Etapa 6, todo salvo publicar la demo;
@@ -45,9 +46,9 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   - el historial de cargas y revertir una;
   - en «Clientes», los nuevos y recurrentes, el RFM y los segmentos.
 - **Tests**, todos en verde con el último commit:
-  - **Backend:** 923 (`pytest`, unos 2 min, con Ruff).
+  - **Backend:** 926 (`pytest`, unos 2 min, con Ruff).
   - **Aceptación con Online Retail:** 15 (`pytest -m dataset`, unos 6 min).
-  - **Frontend:** 178 (`npm test`), con lint y build sin avisos.
+  - **Frontend:** 180 (`npm test`), con lint y build sin avisos.
   - **Punta a punta:** 17 (`npm run e2e`, unos 35 s, en Chrome).
   - **Recorrido de las capturas:** `npm run demo:capturas`, unos 2 min, y rehace `docs/screenshots/`, ahora también `asistente.png`.
 - **Documentos:** D38 a D42 y T36 en `DECISIONS.md`; `IMPORT_FORMAT.md` §2.10 explica cómo salen las reglas de un perfil creado con el asistente; `ARCHITECTURE.md`, el README y `backend/sample-data/README.md` al día, con el tercer archivo de ejemplo (`tienda_online_cases.csv`) y la captura nueva.
@@ -60,7 +61,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
 ### Cómo retomar en una sesión nueva
 
 1. Lee esta hoja entera y [`AGENTS.md`](AGENTS.md); para el detalle, la entrada de `PROGRESS.md` y la decisión de `DECISIONS.md`.
-2. Comprueba que el repositorio está como lo deja esta hoja: `git status` limpio y `git log -1` en el commit de la entrada 67, o en uno posterior que tenga su entrada en `PROGRESS.md`.
+2. Comprueba que el repositorio está como lo deja esta hoja: `git status` limpio y `git log -1` en el commit de la entrada 68, o en uno posterior que tenga su entrada en `PROGRESS.md`.
 3. Arranca el entorno (apartado 2) y pasa `pytest` en `backend/`, y `npm test`, `npm run build` y `npm run e2e` en `frontend/` (nunca `pytest` y `npm run e2e` a la vez: el candado para al segundo). Si algo no está en verde, se arregla antes de seguir.
 4. Pregunta al usuario las decisiones del apartado 4.
 
@@ -152,7 +153,6 @@ Fuera del bloque: las reglas avanzadas (prefijos de documento, referencias espec
 
 | Pendiente | Dónde se anotó | Cuándo encaja |
 |---|---|---|
-| «102,6 % de las ventas netas tiene cliente identificado» con el archivo del TPV: correcto según D29, porque la única línea sin cliente es una anulación que resta, pero confunde | PROGRESS, entrada 47 | Decisión del usuario (apartado 4) |
 | El resumen de una carga no tiene forma fija en OpenAPI; el frontend escribe su tipo a mano | PROGRESS, entrada 36 | Al tocar el resumen: publicarlo con un esquema de Pydantic |
 | Borrar perfiles: uno ya usado no se puede borrar; ¿archivarlo? | PROGRESS, entrada 16 | Cuando haya pantalla de perfiles |
 | El asistente no configura las reglas avanzadas (prefijos de documento, referencias especiales, países propios, envíos y comisiones, clave de duplicados con varios campos); siguen disponibles en las plantillas | PROGRESS, entradas 59 y 64 | Cuando un origen real las necesite |
@@ -176,7 +176,6 @@ Lo que queda de la Etapa 6 lo decide el usuario (`AGENTS.md`, apartado 1):
 | # | Decisión | Comentario |
 |---|---|---|
 | 1 | ¿Publicar una demo en internet? Dónde y cómo | Hace falta alojar la API, el trabajador, PostgreSQL y el frontend; algunas opciones cuestan dinero. Recomendado: una sola máquina con Docker Compose, con Online Retail precargado, y los visitantes con el rol `reader`, que no importa ni revierte. Los datos se restauran cada noche. Antes: HTTPS (`COOKIE_SECURE=true`) y una contraseña mínima (D33). Además, con una cuenta compartida, cualquier visitante puede cambiar su contraseña y dejar fuera a los demás: hay que impedirlo para esa cuenta o restaurarla cada poco. Ver `ARCHITECTURE.md`, apartado 7. |
-| 2 | La cobertura que pasa del 100 % (pendiente de arriba) | Opciones: dejarla y explicarla con una nota, o calcularla sobre las ventas sin restar anulaciones. Es una regla de negocio (D29): sin decisión, no se cambia. |
 
 ---
 

@@ -1016,6 +1016,8 @@ export interface components {
             lines_with_customer_pct: string;
             /** Coverage Warning */
             coverage_warning: string | null;
+            /** Coverage Note */
+            coverage_note: string | null;
             /** Excluded Without Sale */
             excluded_without_sale: number;
             /** Excluded Without Positive Value */

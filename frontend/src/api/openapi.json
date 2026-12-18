@@ -3240,6 +3240,17 @@
             ],
             "title": "Coverage Warning"
           },
+          "coverage_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage Note"
+          },
           "excluded_without_sale": {
             "type": "integer",
             "title": "Excluded Without Sale"
@@ -3287,6 +3298,7 @@
           "net_sales_with_customer_pct",
           "lines_with_customer_pct",
           "coverage_warning",
+          "coverage_note",
           "excluded_without_sale",
           "excluded_without_positive_value",
           "lines_without_customer",

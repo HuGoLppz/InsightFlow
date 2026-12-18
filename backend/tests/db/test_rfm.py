@@ -258,6 +258,27 @@ def test_the_share_is_rounded_half_up_to_one_decimal(db, owner, company, batch, 
     assert only(summary(db, access=owner, **MARCH)).net_sales_with_customer_pct == Decimal("66.3")
 
 
+def test_coverage_over_100_is_kept_and_explained(db, owner, company, batch, line):
+    # D43: sin cliente solo hay una anulación, que resta. 110 de 100 de ventas netas.
+    coverage_case(batch(company), line, "110.00", "-10.00")
+
+    block = only(summary(db, access=owner, **MARCH))
+
+    assert block.net_sales_with_customer_pct == Decimal("110.0")
+    assert (block.available, block.coverage_warning) == (True, None)
+    assert block.coverage_note == (
+        "pasa del 100 % porque las líneas sin cliente restan más de lo que suman: tienen más "
+        "anulaciones, devoluciones o descuentos que ventas. Por eso lo vendido a clientes "
+        "identificados supera el total de ventas netas")
+
+
+@pytest.mark.parametrize("unidentified", ["10.00", "0.00"], ids=["positivas", "cero"])
+def test_coverage_up_to_100_has_no_note(db, owner, company, batch, line, unidentified):
+    coverage_case(batch(company), line, "90.00", unidentified)
+
+    assert only(summary(db, access=owner, **MARCH)).coverage_note is None
+
+
 def test_a_coverage_warning_gives_the_share(db, owner, company, batch, line):
     coverage_case(batch(company), line, "60.00", "40.00")
 

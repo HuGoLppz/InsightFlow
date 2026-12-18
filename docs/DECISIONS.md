@@ -448,6 +448,14 @@ Ante la duda no se sugiere nada:
 
 Lo que no encaja en ninguna se importa como `other` con una advertencia, como hasta ahora.
 
+### D43 · 2026-12-19 · Aprobada: una cobertura de clientes por encima del 100 % se deja, con una nota
+
+**Decisión:** la fórmula de D29 no cambia. Cuando las ventas netas sin cliente son negativas (más anulaciones, devoluciones o descuentos que ventas sin cliente), la cobertura pasa del 100 %: lo vendido a clientes identificados supera las ventas netas del periodo. Se muestra tal cual y, debajo, una nota que lo explica. La nota la da la API (`coverage_note`), como el aviso de cobertura baja.
+
+**Motivo:** el usuario eligió el 19/12/2026 dejarla con una nota. Con el archivo del TPV sale el 102,6 %: la única línea sin cliente es una anulación de −30,74 EUR. La cifra es correcta según D29 y describe bien los datos; lo que confundía era que no se explicara.
+
+**Alternativa descartada:** calcular la cobertura sobre las ventas sin restar anulaciones. Cambiaría D29 y dejaría de usar la definición de ventas netas (D1) del resto de la aplicación.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

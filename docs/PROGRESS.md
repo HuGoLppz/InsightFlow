@@ -37,14 +37,14 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 923, en unos 2 min, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 926, en unos 2 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 178, en unos 10 s |
+| Tests del frontend (`npm test`, desde `frontend/`) | 180, en unos 10 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 17, en unos 35 s, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D42 de negocio y T1–T37 técnicas |
+| Decisiones registradas | D1–D43 de negocio y T1–T37 técnicas |
 | Tablas en la base de datos | 10, con 13 migraciones (la última, `c526ddfa23c4`, solo de datos) |
 | Endpoints de la API | 35, todos comprobados en `tests/api/test_isolation.py` |
 
@@ -81,6 +81,22 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 68 · 19/12/2026 · Una cobertura de clientes por encima del 100 %, con una nota
+
+**Commit:** este. Pendiente anotado en la entrada 47: con el archivo del TPV, «Clientes» decía «102,6 % de las ventas netas tiene cliente identificado».
+
+**Decisión:** D43, del usuario: la fórmula de D29 no cambia; se explica con una nota.
+
+**Qué se hizo**
+- **API** (`GET …/rfm`): cada moneda trae `coverage_note`, que solo tiene texto cuando las ventas netas del periodo son positivas y las de las líneas sin cliente, negativas. Es justo cuando la cobertura pasa del 100 %. Esquema OpenAPI y tipos del frontend regenerados.
+- **«Clientes»:** la tarjeta de cobertura enseña la nota debajo de la cifra: «Pasa del 100 % porque las líneas sin cliente restan más de lo que suman…».
+- **Documentos:** D43 en `DECISIONS.md` y `NEXT_STEPS.md`, que ya no tiene el pendiente ni la decisión abierta.
+
+**Verificación**
+- **Tests que fallaban antes:** con 110 de 100 la cobertura es el 110,0 %, sin aviso y con la nota; sin nota si lo que no tiene cliente es positivo o cero; la API devuelve el campo; la tarjeta enseña la nota cuando llega.
+- **Punta a punta con el archivo del TPV,** cifras a mano: con cliente, 1.196,94 + 30,74 = 1.227,68 de 1.196,94, el 102,6 %, y la nota visible. Pasó a la primera; quitando la nota de la pantalla, falla.
+- **Suites:** backend 926; aceptación con Online Retail 15 (su cobertura, el 85,0 %, no lleva nota); frontend 180, con build y lint sin avisos; punta a punta 17.
 
 ### 67 · 19/12/2026 · Migración `c526ddfa23c4` aplicada a la base de datos de trabajo
 

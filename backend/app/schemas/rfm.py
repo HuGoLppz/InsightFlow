@@ -31,6 +31,7 @@ class CurrencyRfmOut(BaseModel):
     net_sales_with_customer_pct: Decimal | None     # Vacío si las ventas netas son 0 o menos.
     lines_with_customer_pct: Decimal
     coverage_warning: str | None
+    coverage_note: str | None                # Por qué la cobertura pasa del 100 % (D43).
     excluded_without_sale: int
     excluded_without_positive_value: int
     lines_without_customer: int

@@ -19,7 +19,7 @@ function rfmBlock(overrides: Record<string, unknown> = {}) {
   return {
     currency: 'GBP', available: true, reason: null, customers: 4245,
     net_sales_with_customer_pct: '85.0', lines_with_customer_pct: '75.9', coverage_warning: null,
-    excluded_without_sale: 24, excluded_without_positive_value: 17,
+    coverage_note: null, excluded_without_sale: 24, excluded_without_positive_value: 17,
     lines_without_customer: 124078, net_sales_without_customer: '1406562.47',
     recency: scores([850, 848, 883, 842, 822], [['240', '364'], ['97', '239'], ['38', '96'], ['13', '37'], ['0', '12']]),
     frequency: scores([1499, 797, 504, 623, 822], [['1', '1'], ['2', '2'], ['3', '3'], ['4', '6'], ['7', '206']]),
@@ -150,6 +150,27 @@ describe('pantalla de clientes', () => {
     renderWithApi(<CustomersPage company={company} />, fetch)
 
     expect(await screen.findByText(/solo el 76,8 % de las ventas netas/)).toBeInTheDocument()
+  })
+
+  it('explica una cobertura que pasa del 100 % (D43)', async () => {
+    const fetch = fakeFetch(routes({
+      'GET /companies/c1/rfm': (call) => rfmFor(call, [rfmBlock({
+        net_sales_with_customer_pct: '102.6', net_sales_without_customer: '-30.74',
+        coverage_note: 'pasa del 100 % porque las líneas sin cliente restan más de lo que suman' })]),
+    }))
+    renderWithApi(<CustomersPage company={company} />, fetch)
+
+    const block = await screen.findByRole('region', { name: /Cobertura/ })
+    expect(plain(block.textContent)).toContain('102,6 %')
+    expect(within(block).getByText(/Pasa del 100 % porque las líneas sin cliente restan/)).toBeInTheDocument()
+  })
+
+  it('sin nota si la cobertura no pasa del 100 %', async () => {
+    const fetch = fakeFetch(routes())
+    renderWithApi(<CustomersPage company={company} />, fetch)
+
+    const block = await screen.findByRole('region', { name: /Cobertura/ })
+    expect(within(block).queryByText(/Pasa del 100 %/)).not.toBeInTheDocument()
   })
 
   it('describe cada segmento frente a todos los clientes (D31)', async () => {

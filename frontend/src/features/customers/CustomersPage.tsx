@@ -15,7 +15,7 @@ import type {
 } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import {
-  formatAmount, formatDate, formatInteger, formatPercent, formatQuantity, formatScore,
+  asSentence, formatAmount, formatDate, formatInteger, formatPercent, formatQuantity, formatScore,
 } from '../../format'
 import { NoSales } from '../panel/PanelPage'
 import { autoGranularity, type Granularity, type Period } from '../panel/period'
@@ -228,6 +228,8 @@ function Coverage({ block }: { block: CurrencyRfm }) {
         {' '}Quedan fuera {formatInteger(block.excluded_without_sale)} clientes sin ninguna venta
         y {formatInteger(block.excluded_without_positive_value)} con ventas netas 0 o negativas.
       </p>
+      {/* D43: una cobertura por encima del 100 % es correcta; la nota explica por qué. */}
+      {block.coverage_note && <p className="notice">{asSentence(block.coverage_note)}.</p>}
       {block.coverage_warning && <div className="notice notice-warn">Aviso: {block.coverage_warning}.</div>}
       {!block.available && (
         <div className="notice notice-warn">

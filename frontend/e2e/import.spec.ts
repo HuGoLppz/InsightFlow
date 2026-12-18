@@ -97,6 +97,12 @@ test('«Clientes» muestra los clientes de la carga', async () => {
   const customers = page.getByRole('table', { name: 'Clientes en EUR, por identificador' })
   await expect(customers.getByRole('cell', { name: 'C-001', exact: true })).toBeVisible()
 
+  // D43: la única línea sin cliente es la anulación de −30,74, que resta. Con cliente:
+  // 1.196,94 + 30,74 = 1.227,68 de 1.196,94 de ventas netas, el 102,6 %, con su nota.
+  const coverage = page.getByRole('region', { name: 'Cobertura de los identificadores de cliente' })
+  await expect(coverage).toContainText(/102,6\s%/)
+  await expect(coverage).toContainText('Pasa del 100 % porque las líneas sin cliente restan más de lo que suman')
+
   const tenure = page.getByRole('region', { name: 'Clientes nuevos y recurrentes' })
   await expect(tenure).toContainText('Los datos empiezan el 14/06/2025, dentro del periodo')
   await expect(tenure.getByRole('group', { name: 'Nuevos' })).toContainText(/3\s*clientes · 100,0\s%/)

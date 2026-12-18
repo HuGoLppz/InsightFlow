@@ -40,7 +40,7 @@ def test_the_summary_gives_each_currency_with_its_score_groups_and_definitions(c
         1, Decimal("9.00"))
     # Cobertura (D29): 200 de 209 en ventas netas, 3 de 4 líneas.
     assert (Decimal(eur["net_sales_with_customer_pct"]), Decimal(eur["lines_with_customer_pct"]),
-            eur["coverage_warning"]) == (Decimal("95.7"), Decimal("75.0"), None)
+            eur["coverage_warning"], eur["coverage_note"]) == (Decimal("95.7"), Decimal("75.0"), None, None)
     # n = 3. 40: p = 0 → 1; 60: p = 1 → 2; 100: p = 2 → 4.
     assert [(g["score"], g["customers"]) for g in eur["monetary"]] == [
         (1, 1), (2, 1), (3, 0), (4, 1), (5, 0)]

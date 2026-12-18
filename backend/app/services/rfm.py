@@ -44,6 +44,10 @@ SCORES = (1, 2, 3, 4, 5)
 # por debajo del cual se avisa.
 MIN_COVERAGE = 50
 WARN_COVERAGE = 80
+# D43: la cobertura pasa del 100 % cuando las ventas netas sin cliente son negativas.
+COVERAGE_OVER_100 = ("pasa del 100 % porque las líneas sin cliente restan más de lo que suman: "
+                     "tienen más anulaciones, devoluciones o descuentos que ventas. Por eso lo "
+                     "vendido a clientes identificados supera el total de ventas netas")
 
 DEFINITIONS = {
     "recency": "Días desde el día de la última venta del cliente hasta el último día del "
@@ -93,6 +97,7 @@ class CurrencyRfm:
     net_sales_with_customer_pct: Decimal | None
     lines_with_customer_pct: Decimal
     coverage_warning: str | None
+    coverage_note: str | None               # Por qué pasa del 100 % (D43).
     excluded_without_sale: int              # Solo anulaciones, devoluciones o descuentos.
     excluded_without_positive_value: int    # Con venta, pero ventas netas 0 o negativas.
     lines_without_customer: int
@@ -181,6 +186,9 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date,
             warning = (f"solo el {_es(net_pct)} % de las ventas netas tiene cliente "
                        "identificado: el RFM describe esa parte de las ventas, no todas")
 
+        # D43: si lo que no tiene cliente resta, lo identificado supera el total.
+        note = COVERAGE_OVER_100 if net > 0 and net_unidentified < 0 else None
+
         def dimension(name: str, currency: str = row.currency) -> list[ScoreGroup]:
             return [found.get((currency, name, score), ScoreGroup(score, 0, None, None))
                     if available else ScoreGroup(score, 0, None, None) for score in SCORES]
@@ -194,6 +202,7 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date,
             lines_with_customer_pct=_pct(Decimal(row.all_lines - row.unidentified),
                                          Decimal(row.all_lines)),
             coverage_warning=warning,
+            coverage_note=note,
             excluded_without_sale=row.without_sale,
             excluded_without_positive_value=row.not_positive,
             lines_without_customer=int(row.unidentified),
