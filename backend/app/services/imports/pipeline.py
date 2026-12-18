@@ -85,7 +85,8 @@ class ImportSummary:
     rows_empty: int = 0
     rows_duplicate_line_id: int = 0     # Copias exactas con el mismo identificador de línea (D13).
     line_type_counts: dict[LineType, int] = field(default_factory=dict)
-    amount_by_line_type: dict[LineType, Decimal] = field(default_factory=dict)
+    # Importe por moneda y tipo de línea: nunca se suman monedas distintas (D24).
+    amount_by_currency: dict[str, dict[LineType, Decimal]] = field(default_factory=dict)
     lines_without_customer: int = 0
     lines_with_forced_sign: int = 0
     product_refs_uppercased: int = 0    # Códigos distintos modificados (D5).
@@ -508,7 +509,7 @@ class _Run:
         self.first_seen: dict[bytes, int] = {}
         self.uppercased: set[str] = set()
         self.line_types: Counter = Counter()
-        self.amounts: dict[LineType, Decimal] = {}
+        self.amounts: dict[tuple[str, LineType], Decimal] = {}
         self.currencies: set[str] = set()
         self.rows_with_warnings = 0
         # D3: primera venta por (cliente, producto) y las cancelaciones con cliente.
@@ -567,7 +568,8 @@ class _Run:
         if line.customer_ref is None:
             summary.lines_without_customer += 1
         self.line_types[line.line_type] += 1
-        self.amounts[line.line_type] = self.amounts.get(line.line_type, Decimal(0)) + line.amount
+        key = (line.currency, line.line_type)
+        self.amounts[key] = self.amounts.get(key, Decimal(0)) + line.amount
         self.currencies.add(line.currency)
         if summary.first_transaction is None or line.transaction_date < summary.first_transaction:
             summary.first_transaction = line.transaction_date
@@ -604,8 +606,10 @@ class _Run:
         summary.rows_with_warnings = self.rows_with_warnings
         summary.product_refs_uppercased = len(self.uppercased)
         summary.line_type_counts = {t: self.line_types[t] for t in LineType if self.line_types[t]}
-        summary.amount_by_line_type = {t: self.amounts[t] for t in LineType if t in self.amounts}
         summary.currencies = sorted(self.currencies)
+        summary.amount_by_currency = {
+            currency: {t: self.amounts[currency, t] for t in LineType if (currency, t) in self.amounts}
+            for currency in summary.currencies}
         summary.cancellations_without_prior_sale = sum(
             1 for customer, product, when in self.cancellations
             if (sale := self.first_sale.get((customer, product))) is None or sale > when)

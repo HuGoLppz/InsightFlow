@@ -96,8 +96,9 @@ def test_the_batch_records_file_profile_and_summary(access_to, db, make_company,
     assert type(profile).model_validate(batch.profile_snapshot) == profile
     assert batch.summary["rows_read"] == 16
     # Importes como texto, para no perder precisión en JSON.
-    total = sum(saved.result.summary.amount_by_line_type.values(), Decimal(0))
-    assert sum(Decimal(v) for v in batch.summary["amount_by_line_type"].values()) == total
+    gbp = saved.result.summary.amount_by_currency["GBP"]
+    assert {t: Decimal(v) for t, v in batch.summary["amount_by_currency"]["GBP"].items()} == gbp
+    assert all(isinstance(v, str) for v in batch.summary["amount_by_currency"]["GBP"].values())
 
 
 def test_the_original_file_is_stored_under_company_and_batch(access_to, db, make_company, storage):

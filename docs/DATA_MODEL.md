@@ -1,7 +1,7 @@
 # Modelo de datos
 
-**Versión:** 1.14 (migraciones `56d59407db06`, `66bb2b4083cc`, `18145a0c3b9f`, `ea558ac4ec6e`, `9b85c6e0aafc`, `c62714b8d6fa`, `3bfd708e7bd1`, `e2b898c81976`, `0af1b685c72e`, `615319379bb8`, `4de2bbca2c71` y `174259237041`, tareas 2.2 a 2.7, 3.4, 3.6, E2, E4, E5, E7, E9, E11 y el login de la Etapa 6). Desde `615319379bb8`, la propia base de datos trabaja en UTC (`ALTER DATABASE … SET TimeZone`), además de pedirlo cada conexión
-**Fecha:** 17 de diciembre de 2026
+**Versión:** 1.15 (migraciones `56d59407db06`, `66bb2b4083cc`, `18145a0c3b9f`, `ea558ac4ec6e`, `9b85c6e0aafc`, `c62714b8d6fa`, `3bfd708e7bd1`, `e2b898c81976`, `0af1b685c72e`, `615319379bb8`, `4de2bbca2c71`, `174259237041` y `c526ddfa23c4`, tareas 2.2 a 2.7, 3.4, 3.6, E2, E4, E5, E7, E9, E11, el login de la Etapa 6 y los importes del resumen por moneda, T37). Desde `615319379bb8`, la propia base de datos trabaja en UTC (`ALTER DATABASE … SET TimeZone`), además de pedirlo cada conexión
+**Fecha:** 19 de diciembre de 2026
 
 Describe las tablas de PostgreSQL y las reglas que garantiza la propia base de datos. El significado de cada campo de una línea de venta está en `docs/IMPORT_FORMAT.md` §1; aquí solo se indica cómo se guarda.
 
@@ -94,7 +94,7 @@ Una fila por archivo importado.
 | `source_sha256` | `text` | No | Huella del archivo: 64 caracteres hexadecimales en minúsculas (D4, D15) |
 | `source_size_bytes` | `bigint` | No | |
 | `status` | `varchar` | No | Ciclo de vida de la carga: ver «Estados de una carga», debajo |
-| `summary` | `jsonb` | Sí | Resumen de la importación: filas leídas, importadas, con error… Vacío hasta que se procesa; obligatorio en `pending_review`, `confirmed` y `reverted` |
+| `summary` | `jsonb` | Sí | Resumen de la importación: filas leídas, importadas, con error…, y los importes por moneda y tipo de línea (`amount_by_currency`, T37). Vacío hasta que se procesa; obligatorio en `pending_review`, `confirmed` y `reverted` |
 | `attempts` | `integer` | No | Veces que un trabajador ha empezado a procesarla. 0 al encolarla |
 | `processing_started_at` | `timestamptz` | Sí | Cuándo empezó el último intento. Obligatorio en `processing` |
 | `heartbeat_at` | `timestamptz` | Sí | Último latido del trabajador que la procesa (tarea E5). Obligatorio en `processing` |

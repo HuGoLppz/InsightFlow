@@ -6,6 +6,7 @@ from pathlib import Path
 import openpyxl
 import pytest
 
+from app.services.imports.canonical import LineType
 from app.services.imports.pipeline import SourceFormatError, run_import
 from app.services.imports.profile import ImportProfile
 from app.services.imports.profiles import load_builtin_profile
@@ -175,3 +176,19 @@ def test_excel_with_title_row_serial_dates_and_time_fractions(tmp_path):
     line = result.lines[0]
     assert (line.source_row_number, line.transaction_date.isoformat(), line.amount) == (
         3, "2025-06-14T10:00:00+00:00", Decimal("19.90"))
+
+
+def test_amounts_by_line_type_are_kept_apart_per_currency(tmp_path):
+    # D24: nunca se suman importes de monedas distintas, tampoco en el resumen.
+    profile = ImportProfile(
+        name="Varias monedas", timezone="Europe/Madrid", date_format="%Y-%m-%d",
+        columns={"transaction_date": "Fecha", "amount": "Importe", "currency": "Moneda"},
+        classification_rules=[{"line_type": "sale", "description": "Venta", "amount_sign": "positive"},
+                              {"line_type": "return", "description": "Devolución", "amount_sign": "negative"}])
+    path = write_csv(tmp_path, "2025-01-01,10.00,EUR\n2025-01-02,7.50,USD\n2025-01-03,5.00,EUR\n"
+                               "2025-01-04,-2.00,EUR\n", header="Fecha,Importe,Moneda\n")
+    summary = run_import(path, profile).summary
+    assert summary.amount_by_currency == {
+        "EUR": {LineType.SALE: Decimal("15.00"), LineType.RETURN: Decimal("-2.00")},
+        "USD": {LineType.SALE: Decimal("7.50")},
+    }

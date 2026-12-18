@@ -23,9 +23,10 @@ type Props = {
 }
 
 export function BatchSummary({ summary, timeZone }: Props) {
-  // D24: nunca se muestran juntos importes de monedas distintas. El resumen suma
-  // los importes por tipo sin separar monedas, así que con varias no se muestran.
-  const currency = summary.currencies.length === 1 ? summary.currencies[0] : null
+  // D24: un importe por moneda, nunca sumados. Una carga antigua con varias monedas
+  // no los tiene: su resumen los sumaba y la migración no los pudo separar (T37).
+  const currencies = summary.currencies.filter((currency) => currency in summary.amount_by_currency)
+  const amountHeader = (currency: string) => (currencies.length === 1 ? 'Importe' : `Importe en ${currency}`)
   const lineTypes = Object.entries(summary.line_type_counts)
 
   return (
@@ -63,7 +64,9 @@ export function BatchSummary({ summary, timeZone }: Props) {
                 <tr>
                   <th scope="col">Tipo</th>
                   <th scope="col" className="num">Líneas</th>
-                  {currency && <th scope="col" className="num">Importe</th>}
+                  {currencies.map((currency) => (
+                    <th key={currency} scope="col" className="num">{amountHeader(currency)}</th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
@@ -71,18 +74,23 @@ export function BatchSummary({ summary, timeZone }: Props) {
                   <tr key={lineType}>
                     <td>{lineTypeLabel(lineType)}</td>
                     <td className="num">{formatInteger(count)}</td>
-                    {currency && (
-                      <td className="num">{formatAmount(summary.amount_by_line_type[lineType] ?? '0', currency)}</td>
-                    )}
+                    {currencies.map((currency) => {
+                      const amount = summary.amount_by_currency[currency][lineType]
+                      return (
+                        <td key={currency} className="num">
+                          {amount === undefined ? '—' : formatAmount(amount, currency)}
+                        </td>
+                      )
+                    })}
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          {summary.currencies.length > 1 && (
+          {currencies.length < summary.currencies.length && (
             <p className="notice">
-              Los importes por tipo no se muestran: el archivo tiene varias monedas, y los importes de
-              monedas distintas no se suman.
+              Esta carga es anterior a separar los importes por moneda: como tiene varias monedas, sus
+              importes por tipo no se pueden mostrar.
             </p>
           )}
         </div>

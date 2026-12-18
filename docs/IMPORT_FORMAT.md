@@ -163,7 +163,7 @@ El importe canónico se obtiene en este orden:
 | Advertencia | La fila se importa, pero tiene una limitación: posible duplicado, `line_type = other`, país no reconocido, venta con importe 0, falta la hora. | Se importa y se cuenta en el resumen. |
 | Información | Datos agregados de la carga y filas descartadas por ser copias exactas con el mismo identificador. | Aparece en el resumen. |
 
-El resumen de cada carga muestra filas leídas, importadas, con advertencia, con error y descartadas (vacías o copias), y el recuento e importe por `line_type`.
+El resumen de cada carga muestra filas leídas, importadas, con advertencia, con error y descartadas (vacías o copias), el recuento por `line_type` y el importe por `line_type` en cada moneda, sin sumar monedas distintas (D24, T37).
 
 ### 2.8. Estados
 

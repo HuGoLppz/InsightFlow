@@ -40,11 +40,14 @@ def render_report(result: ImportResult, examples_per_code: int = 5) -> str:
         "",
         "## Líneas por tipo",
         "",
-        "| Tipo | Líneas | Importe |",
-        "|---|---|---|",
+        # Un importe por moneda: nunca se suman monedas distintas (D24).
+        "| Tipo | Líneas | " + " | ".join(f"Importe en {c}" for c in s.currencies) + " |",
+        "|---|---|" + "---|" * len(s.currencies),
     ]
     for line_type, count in s.line_type_counts.items():
-        out.append(f"| `{line_type}` | {_int(count)} | {_money(s.amount_by_line_type[line_type])} |")
+        amounts = [s.amount_by_currency[c].get(line_type) for c in s.currencies]
+        cells = " | ".join("—" if a is None else _money(a) for a in amounts)
+        out.append(f"| `{line_type}` | {_int(count)} | {cells} |")
 
     for level in (Level.ERROR, Level.WARNING, Level.INFO):
         issues = result.issues_with_level(level)

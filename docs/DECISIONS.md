@@ -859,3 +859,14 @@ Si hay cargas pendientes de revisar, recuerda que no cuentan y enlaza a «Cargas
 **Motivo:** el usuario eligió la opción recomendada el 18/12/2026. No cambia la base de datos ni el ciclo de vida de las cargas, que tiene muchos tests. A cambio, el archivo viaja varias veces: al inspeccionarlo, cada vez que se cambian las opciones de lectura, y al subirlo.
 
 **Alternativa descartada:** guardarlo una sola vez como carga en un estado «borrador». Hace falta una migración, limpiar los borradores abandonados y cambiar el ciclo de vida de las cargas. Se puede reconsiderar si los reenvíos se vuelven lentos con archivos grandes.
+
+### T37 · 2026-12-19 · Los importes del resumen de una carga, por moneda
+
+**Decisión:** el resumen guarda `amount_by_currency` (moneda → tipo de línea → importe) en lugar de `amount_by_line_type`, que sumaba todas las monedas y contradecía D24. La revisión de una carga muestra una columna de importe por moneda («Importe en EUR», «Importe en GBP»); con una sola moneda, «Importe» como antes. Un tipo sin líneas en una moneda muestra «—», no un cero.
+- **Cargas ya guardadas:** la migración `c526ddfa23c4` convierte su resumen. Con una moneda, sus importes eran de esa moneda y se guardan bajo ella. Con varias, la suma mezclaba monedas y no se puede separar: se queda vacío, y la pantalla dice que la carga es anterior al cambio.
+
+**Motivo:** el usuario pidió corregirlo el 19/12/2026 (pendiente de la entrada 36). Con una migración, el código solo conoce un formato del resumen.
+
+**Alternativas descartadas:**
+- **Recalcular los importes de las cargas antiguas desde sus líneas:** las cargas descartadas y revertidas ya no tienen líneas (tarea E4), así que solo serviría para una parte.
+- **Leer los dos formatos en la API:** el formato antiguo se quedaría en el código para siempre.

@@ -67,12 +67,13 @@ def test_remaining_line_types(result):
 
 def test_net_total_matches_the_inspection(result):
     # Inspección §12: Σ Quantity × UnitPrice = 9.747.747,93 (calculado con float).
-    total = sum(result.summary.amount_by_line_type.values(), Decimal(0))
+    assert list(result.summary.amount_by_currency) == ["GBP"]
+    total = sum(result.summary.amount_by_currency["GBP"].values(), Decimal(0))
     assert total.quantize(Decimal("0.01")) == Decimal("9747747.93")
 
 
 def test_inventory_movements_have_no_monetary_effect(result):
-    assert result.summary.amount_by_line_type[LineType.INVENTORY_MOVEMENT] == 0
+    assert result.summary.amount_by_currency["GBP"][LineType.INVENTORY_MOVEMENT] == 0
 
 
 def test_exact_duplicates_match_the_inspection(result):

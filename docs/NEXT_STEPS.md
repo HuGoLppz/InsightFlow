@@ -8,7 +8,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
 
 ## 1. Dónde quedó todo
 
-- **Rama:** `master`. Último commit: el de la entrada 65 («Mensajes de las incidencias sin términos internos»). Sin push: los commits desde «Análisis geográfico, tarea 1» solo están en local.
+- **Rama:** `master`. Último commit: el de la entrada 66 («Los importes del resumen de una carga, por moneda»). Sin push: los commits desde «Análisis geográfico, tarea 1» solo están en local.
 - **Historial en `PROGRESS.md`:**
 
   | Qué | Entradas |
@@ -28,6 +28,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   | Clientes nuevos y recurrentes | 56 a 58 |
   | Asistente de importación | 59 a 64 |
   | Mensajes de las incidencias | 65 |
+  | Importes del resumen por moneda | 66 |
 - **Terminado:**
   - las etapas 0 a 5 y la etapa E de escalabilidad;
   - de la Etapa 6, todo salvo publicar la demo;
@@ -44,13 +45,13 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   - el historial de cargas y revertir una;
   - en «Clientes», los nuevos y recurrentes, el RFM y los segmentos.
 - **Tests**, todos en verde con el último commit:
-  - **Backend:** 921 (`pytest`, unos 2 min, con Ruff).
+  - **Backend:** 923 (`pytest`, unos 2 min, con Ruff).
   - **Aceptación con Online Retail:** 15 (`pytest -m dataset`, unos 6 min).
-  - **Frontend:** 177 (`npm test`), con lint y build sin avisos.
+  - **Frontend:** 178 (`npm test`), con lint y build sin avisos.
   - **Punta a punta:** 17 (`npm run e2e`, unos 35 s, en Chrome).
   - **Recorrido de las capturas:** `npm run demo:capturas`, unos 2 min, y rehace `docs/screenshots/`, ahora también `asistente.png`.
 - **Documentos:** D38 a D42 y T36 en `DECISIONS.md`; `IMPORT_FORMAT.md` §2.10 explica cómo salen las reglas de un perfil creado con el asistente; `ARCHITECTURE.md`, el README y `backend/sample-data/README.md` al día, con el tercer archivo de ejemplo (`tienda_online_cases.csv`) y la captura nueva.
-- **Base de datos de trabajo:** sin cambios en esta sesión. Está migrada hasta `174259237041`. Tiene:
+- **Base de datos de trabajo:** sin cambios en esta sesión. Está migrada hasta `174259237041`; **falta aplicar `c526ddfa23c4`** (entrada 66), que pasa el resumen de todas sus cargas al formato por moneda, también las de «Prueba». Sin ella, la revisión de las cargas que ya hay no lee bien sus importes. Se aplica con `alembic upgrade head`, con permiso del usuario. Tiene:
   - el usuario de desarrollo (`dev@insightflow.local`);
   - la «Empresa de demostración» (`01a280d6-a74c-7564-a445-086b369fa273`), con Online Retail confirmado;
   - otra empresa, «Prueba», que no se creó en estas sesiones. No se toca sin preguntar.
@@ -59,7 +60,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
 ### Cómo retomar en una sesión nueva
 
 1. Lee esta hoja entera y [`AGENTS.md`](AGENTS.md); para el detalle, la entrada de `PROGRESS.md` y la decisión de `DECISIONS.md`.
-2. Comprueba que el repositorio está como lo deja esta hoja: `git status` limpio y `git log -1` en el commit de la entrada 65, o en uno posterior que tenga su entrada en `PROGRESS.md`.
+2. Comprueba que el repositorio está como lo deja esta hoja: `git status` limpio y `git log -1` en el commit de la entrada 66, o en uno posterior que tenga su entrada en `PROGRESS.md`.
 3. Arranca el entorno (apartado 2) y pasa `pytest` en `backend/`, y `npm test`, `npm run build` y `npm run e2e` en `frontend/` (nunca `pytest` y `npm run e2e` a la vez: el candado para al segundo). Si algo no está en verde, se arregla antes de seguir.
 4. Pregunta al usuario las decisiones del apartado 4.
 
@@ -82,7 +83,7 @@ docker compose up -d --wait               # PostgreSQL (5432) y S3 (8333)
 cd backend
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt       # solo si hay dependencias nuevas (la última: argon2-cffi, ya instalada)
-alembic upgrade head                      # solo si hay migraciones nuevas (la última: 174259237041, ya aplicada)
+alembic upgrade head                      # solo si hay migraciones nuevas (la última: c526ddfa23c4, aún sin aplicar: ver el apartado 1)
 pytest                                    # comprobar que todo sigue en verde
 ```
 
@@ -152,7 +153,6 @@ Fuera del bloque: las reglas avanzadas (prefijos de documento, referencias espec
 | Pendiente | Dónde se anotó | Cuándo encaja |
 |---|---|---|
 | «102,6 % de las ventas netas tiene cliente identificado» con el archivo del TPV: correcto según D29, porque la única línea sin cliente es una anulación que resta, pero confunde | PROGRESS, entrada 47 | Decisión del usuario (apartado 4) |
-| El resumen de una carga suma los importes por tipo sin separar monedas (contradice D24 con varias monedas). El frontend no los muestra en ese caso | PROGRESS, entrada 36 | Antes de importar archivos con varias monedas: corregirlo en `pipeline.py` |
 | El resumen de una carga no tiene forma fija en OpenAPI; el frontend escribe su tipo a mano | PROGRESS, entrada 36 | Al tocar el resumen: publicarlo con un esquema de Pydantic |
 | Borrar perfiles: uno ya usado no se puede borrar; ¿archivarlo? | PROGRESS, entrada 16 | Cuando haya pantalla de perfiles |
 | El asistente no configura las reglas avanzadas (prefijos de documento, referencias especiales, países propios, envíos y comisiones, clave de duplicados con varios campos); siguen disponibles en las plantillas | PROGRESS, entradas 59 y 64 | Cuando un origen real las necesite |

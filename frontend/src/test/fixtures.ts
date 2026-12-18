@@ -52,7 +52,7 @@ export function summary(overrides: Partial<ImportSummary> = {}): ImportSummary {
     rows_read: 1234, rows_imported: 1200, rows_with_errors: 30, rows_with_warnings: 15,
     rows_discarded: 4, rows_empty: 3, rows_duplicate_line_id: 1,
     line_type_counts: { sale: 1150, return: 50 },
-    amount_by_line_type: { sale: '10500.5', return: '-320.25' },
+    amount_by_currency: { EUR: { sale: '10500.5', return: '-320.25' } },
     lines_without_customer: 7, lines_with_forced_sign: 0, product_refs_uppercased: 2,
     cancellations_without_prior_sale: 0, possible_duplicates: 5,
     currencies: ['EUR'],

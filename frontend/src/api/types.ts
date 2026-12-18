@@ -77,7 +77,8 @@ export type ImportSummary = {
   rows_empty: number
   rows_duplicate_line_id: number
   line_type_counts: Record<string, number>
-  amount_by_line_type: Record<string, string>
+  /** Moneda → tipo de línea → importe: nunca se suman monedas distintas (D24). */
+  amount_by_currency: Record<string, Record<string, string>>
   lines_without_customer: number
   lines_with_forced_sign: number
   product_refs_uppercased: number

@@ -37,15 +37,15 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 921, en unos 2 min, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 923, en unos 2 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 177, en unos 10 s |
+| Tests del frontend (`npm test`, desde `frontend/`) | 178, en unos 10 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 17, en unos 35 s, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D42 de negocio y T1–T36 técnicas |
-| Tablas en la base de datos | 10, con 12 migraciones (la última, `174259237041`) |
+| Decisiones registradas | D1–D42 de negocio y T1–T37 técnicas |
+| Tablas en la base de datos | 10, con 13 migraciones (la última, `c526ddfa23c4`, solo de datos) |
 | Endpoints de la API | 35, todos comprobados en `tests/api/test_isolation.py` |
 
 **Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir para cerrar la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45; el análisis de productos y países, en las entradas 51 a 55.
@@ -81,6 +81,28 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 66 · 19/12/2026 · Los importes del resumen de una carga, por moneda
+
+**Commit:** este. Pendiente anotado en la entrada 36: el resumen sumaba los importes por tipo sin separar monedas, contra D24.
+
+**Decisión:** T37.
+
+**Qué se hizo**
+- **Motor** (`pipeline.py`): el resumen guarda `amount_by_currency` (moneda → tipo → importe) en lugar de `amount_by_line_type`. El informe de `scripts/run_import.py` da una columna por moneda.
+- **Migración de datos** `c526ddfa23c4`, sin cambios de esquema: el resumen de las cargas ya guardadas pasa al formato nuevo. Con una moneda, los importes se guardan bajo ella; con varias, la suma no se puede separar y se queda vacío. Tiene vuelta atrás.
+- **Revisión de una carga:** una columna de importe por moneda («Importe en EUR», «Importe en GBP»); «—» si un tipo no tiene líneas en esa moneda. Antes, con varias monedas no se mostraba ningún importe. Una carga antigua con varias monedas lo explica: «Esta carga es anterior a separar los importes por moneda…».
+- **Documentos:** T37 en `DECISIONS.md`, `DATA_MODEL.md` (versión 1.15), `IMPORT_FORMAT.md` §2.7 y `NEXT_STEPS.md`.
+
+**Verificación**
+- **Tests que fallaban antes del cambio:**
+  - el motor separa EUR y USD por tipo de línea;
+  - el resumen se guarda así, con los importes como texto;
+  - la migración convierte una carga antigua con una moneda y deja vacía la de varias, sin tocar lo demás;
+  - la revisión da un importe por moneda, «—» donde no hay líneas, y el aviso en una carga antigua.
+- **Suites:** backend 923; aceptación con Online Retail 15 (ahora comprueba que todo va en GBP); frontend 178, con build y lint sin avisos; punta a punta 17.
+- **Informe de la línea de comandos,** a mano con el archivo del TPV: «Importe en EUR», con las cifras de siempre.
+- **Sin ejecutar:** la migración en la base de datos de trabajo. Cambia el resumen de las cargas de todas las empresas, también «Prueba», así que se deja para que lo decida el usuario. Hasta entonces, el código nuevo no lee bien las cargas que ya hay ahí.
 
 ### 65 · 18/12/2026 · Mensajes de las incidencias sin términos internos
 

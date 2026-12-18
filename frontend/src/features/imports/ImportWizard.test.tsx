@@ -343,16 +343,34 @@ describe('pasos 3 y 4: seguir, revisar y decidir', () => {
     expect(within(types).getByRole('row', { name: /Devoluciones 50 -320,25\sEUR/ })).toBeInTheDocument()
   })
 
-  it('no muestra importes por tipo si el archivo tiene varias monedas (D24)', async () => {
-    const mixed = batch('pending_review', { summary: summary({ currencies: ['EUR', 'GBP'] }) })
+  it('con varias monedas, da el importe de cada una por separado (D24)', async () => {
+    const mixed = batch('pending_review', { summary: summary({
+      currencies: ['EUR', 'GBP'],
+      amount_by_currency: { EUR: { sale: '10500.5', return: '-320.25' }, GBP: { sale: '99' } },
+    }) })
     const fetch = fakeFetch(processedRoutes([mixed]))
     renderWizard(fetch)
 
     await chooseProfileAndUpload()
 
     const types = await screen.findByRole('table', { name: 'Líneas por tipo' })
-    expect(within(types).queryByText(/10.500/)).not.toBeInTheDocument()
-    expect(screen.getByText(/varias monedas/)).toBeInTheDocument()
+    expect(within(types).getByRole('columnheader', { name: 'Importe en EUR' })).toBeInTheDocument()
+    expect(within(types).getByRole('columnheader', { name: 'Importe en GBP' })).toBeInTheDocument()
+    expect(within(types).getByRole('row', { name: /Ventas 1.150 10.500,50\sEUR 99,00\sGBP/ })).toBeInTheDocument()
+    // Sin devoluciones en GBP: no hay importe que dar, ni un cero inventado.
+    expect(within(types).getByRole('row', { name: /Devoluciones 50 -320,25\sEUR —/ })).toBeInTheDocument()
+  })
+
+  it('una carga antigua con varias monedas no tiene importes por tipo (T37)', async () => {
+    const old = batch('pending_review', { summary: summary({ currencies: ['EUR', 'GBP'], amount_by_currency: {} }) })
+    const fetch = fakeFetch(processedRoutes([old]))
+    renderWizard(fetch)
+
+    await chooseProfileAndUpload()
+
+    const types = await screen.findByRole('table', { name: 'Líneas por tipo' })
+    expect(within(types).queryByRole('columnheader', { name: /Importe/ })).not.toBeInTheDocument()
+    expect(screen.getByText(/Esta carga es anterior/)).toBeInTheDocument()
   })
 
   it('confirma la carga', async () => {
