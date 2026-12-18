@@ -31,7 +31,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 6. Endurecimiento y demostración | En curso: login (entrada 44), pruebas de punta a punta (45), linter (46), revisión de la experiencia (47), documento de arquitectura (48), limpieza de sesiones (49) y demostración con capturas (50). Falta publicar la demo |
 | Productos y países (añadido) | Terminado: API (entradas 51 y 52), pantallas «Países» y «Productos» (53 y 54), pruebas, capturas y documentos (55); D34 a D36 |
 | Clientes nuevos y recurrentes (añadido) | Terminado: la API (entrada 56), la sección en «Clientes» (57), y las pruebas, la captura y los documentos (58); D37 |
-| Asistente de importación completo (`InsightFlow.md` §6.2) | En curso: tareas 1 a 3 de 6: leer el archivo, probar un perfil sin guardar nada y empezar por el archivo (entradas 59 a 61); D38 a D40 y T36 |
+| Asistente de importación completo (`InsightFlow.md` §6.2) | En curso: tareas 1 a 4 de 6: leer el archivo, probar un perfil sin guardar nada, empezar por el archivo y corregir un perfil (entradas 59 a 62); D38 a D40 y T36 |
 
 **Indicadores**
 
@@ -39,7 +39,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 |---|---|
 | Tests de la suite habitual (`pytest`) | 918, en unos 2 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 141, en unos 10 s |
+| Tests del frontend (`npm test`, desde `frontend/`) | 152, en unos 10 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 12, en unos 35 s, con Chrome |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
@@ -81,6 +81,32 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 62 · 18/12/2026 · Asistente de importación, tarea 4: corregir un perfil que no encaja
+
+**Commit:** este.
+
+**Qué se hizo**
+- **«Corregir el perfil»** en cada perfil que no encaja con el archivo (D40). Abre un editor con dos partes:
+  - **Cómo leer el archivo:** codificación, separador y filas antes de la cabecera en un CSV; hoja y filas en un Excel (§6.1). Cada cambio vuelve a leer el archivo (T36), así que las columnas y los ejemplos son siempre los de esa lectura. Se parte de la lectura del perfil si podía leer el archivo; si no, de la detectada.
+  - **Qué columna es cada dato:** los 16 campos que puede leer un perfil, en dos tablas, con ejemplos de las primeras filas. Se parte de las columnas del perfil. Si una ya no está, lo dice («El perfil usaba «Cliente», que no está en este archivo.») y propone la sugerida por su nombre, marcada «Sugerida» (D39).
+- **Antes de guardar:** hace falta la fecha y el importe, o la cantidad y el precio; y la moneda, si el perfil no tiene una fija. Una columna asignada que ya no está en el archivo hay que cambiarla o dejarla sin asignar. Las sugerencias se revisan cambiándolas o marcando «He revisado las columnas sugeridas».
+- **Guardar** sustituye el perfil (`PUT …/profiles/{id}`, que ya existía) con las columnas y la lectura nuevas; el resto (formatos, reglas, moneda...) no cambia. Después vuelve a leer el archivo y marca el perfil si ya encaja. «Volver a los perfiles» no guarda nada.
+- **Código:** `ProfileEditor.tsx` y `fields.ts` nuevos; `getProfile` y `updateProfile` en el cliente de la API. Sin cambios en el backend.
+- **Queda para la tarea 5:** «Crear un perfil nuevo», que además necesita las reglas (qué es una devolución, D38), y la vista previa con `POST …/imports/preview` antes de guardar.
+- **Documentos:** README y `NEXT_STEPS.md`.
+
+**Verificación**
+- **Tests del frontend:** 11 nuevos en `ProfileEditor.test.tsx`; fallaban todos antes del cambio.
+- **Mutaciones:** cada una de estas hace fallar al menos un test:
+  - guardar con columnas que ya no están;
+  - guardar sin revisar las sugerencias;
+  - elegir una columna a mano sin darla por revisada;
+  - perder el resto del perfil al guardar;
+  - partir siempre de la lectura del perfil;
+  - no sugerir columnas.
+- **Suites:** frontend 152, con build y lint sin avisos; punta a punta, 12 de 12. Backend sin cambios.
+- **En el navegador**, con la API de verdad y la base de datos de pruebas: el TPV de ejemplo con la columna «Cliente» renombrada a «Código cliente». El perfil del TPV no encaja; el editor sugiere «Código cliente»; al guardar, encaja. La carga da las mismas cifras que el archivo original (16 leídas, 9 importadas, ventas 1.240,41 EUR): la API acepta de vuelta el perfil tal como lo devuelve.
 
 ### 61 · 18/12/2026 · Asistente de importación, tarea 3: primero el archivo, después el perfil
 

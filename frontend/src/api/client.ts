@@ -85,6 +85,12 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       request<ProfileSummary[]>('GET', `${company(companyId)}/profiles`),
     createProfile: (companyId: string, definition: ProfileDefinition) =>
       request<Profile>('POST', `${company(companyId)}/profiles`, { json: definition }),
+    getProfile: (companyId: string, profileId: string) =>
+      request<Profile>('GET', `${company(companyId)}/profiles/${encodeURIComponent(profileId)}`),
+    // Sustituye la definición entera (D40). Las cargas hechas conservan su copia.
+    updateProfile: (companyId: string, profileId: string, definition: ProfileDefinition) =>
+      request<Profile>('PUT', `${company(companyId)}/profiles/${encodeURIComponent(profileId)}`,
+                       { json: definition }),
 
     // Lee el archivo sin guardarlo (T36). Las opciones que no se envían, se detectan.
     inspectImport: (companyId: string, file: File, choices: InspectChoices = {}) => {

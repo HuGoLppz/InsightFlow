@@ -23,10 +23,12 @@ type Props = {
   preselectedId?: string | null
   onUploaded: (batchId: string) => void
   onChangeFile: () => void
+  /** Abre el editor de un perfil que no encaja (D40), con la lectura actual del archivo. */
+  onCorrect: (profileId: string, inspection: Inspection) => void
 }
 
 export function ProfileStep({ company, file, inspection: initial, preselectedId = null, onUploaded,
-                              onChangeFile }: Props) {
+                              onChangeFile, onCorrect }: Props) {
   const api = useApi()
   const [inspection, setInspection] = useState(initial)
   // Al crear un perfil desde una plantilla, ese es el que se marca si encaja.
@@ -89,7 +91,7 @@ export function ProfileStep({ company, file, inspection: initial, preselectedId 
         <UploadForm key={`${initialId}-${fits.length}`} company={company} file={file} fits={fits}
                     initialId={initialId} onUploaded={onUploaded} />
       )}
-      {misfits.length > 0 && <Misfits profiles={misfits} />}
+      {misfits.length > 0 && <Misfits profiles={misfits} onCorrect={(id) => onCorrect(id, inspection)} />}
       <CreateFromTemplate available={(t) => !usedNames.has(t.definition.name)}
                           pending={createFromTemplate.isPending}
                           onCreate={(template) => createFromTemplate.mutate(template)} />
@@ -154,7 +156,7 @@ function UploadForm({ company, file, fits, initialId, onUploaded }: {
   )
 }
 
-function Misfits({ profiles }: { profiles: ProfileFit[] }) {
+function Misfits({ profiles, onCorrect }: { profiles: ProfileFit[], onCorrect: (profileId: string) => void }) {
   return (
     <section aria-labelledby="profile-misfits" className="stack templates">
       <h3 id="profile-misfits">Perfiles que no encajan con este archivo</h3>
@@ -165,6 +167,9 @@ function Misfits({ profiles }: { profiles: ProfileFit[] }) {
               <span className="template-name">{profile.name}</span>
               <span className="muted small">{misfitReason(profile)}</span>
             </span>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onCorrect(profile.id)}>
+              Corregir el perfil
+            </button>
           </li>
         ))}
       </ul>

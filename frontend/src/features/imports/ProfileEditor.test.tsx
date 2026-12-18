@@ -1,0 +1,252 @@
+/**
+ * Asistente de importación, tarea 4: corregir un perfil que no encaja con el archivo
+ * (D40). Se ajusta cómo leer el archivo y qué columna es cada campo, con las
+ * sugerencias de D39 marcadas, y se guarda el perfil.
+ */
+
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { Route, Routes } from 'react-router'
+import type { Call, FakeFetch } from '../../test/fakeApi'
+import { callsTo, fakeFetch, json } from '../../test/fakeApi'
+import { company, fit, inspection, template } from '../../test/fixtures'
+import { renderWithApi } from '../../test/render'
+import { ImportWizard } from './ImportWizard'
+
+const INSPECT = 'POST /companies/c1/imports/inspect'
+const PROFILE = '/companies/c1/profiles/p2'
+
+/** Un perfil con reglas, que la corrección no debe tocar. */
+const definition = {
+  name: 'TPV antiguo',
+  columns: { transaction_date: 'Fecha', amount: 'Importe', customer_ref: 'Socio' },
+  encoding: 'utf-8', csv_delimiter: ',', skip_rows: 0, sheet_name: null,
+  timezone: 'Europe/Madrid', currency: 'EUR',
+  classification_rules: [{ line_type: 'sale', description: 'Todo es venta' }],
+}
+
+/** El archivo, leído con «,» o con «;»: cambian sus columnas. */
+function readBody(call: Call) {
+  const semicolon = call.form!.get('csv_delimiter') === ';'
+  const columns = semicolon ? ['Día', 'Total'] : ['Fecha', 'Importe', 'Cliente nuevo']
+  return inspection({
+    reading: { encoding: 'utf-8', csv_delimiter: semicolon ? ';' : ',', skip_rows: 0, sheet_name: null },
+    columns,
+    sample_rows: semicolon
+      ? [['01/01/2025', '10'], ['02/01/2025', '12']]
+      : [['2025-01-01', '10', 'Ana'], ['2025-01-02', '12', 'Luis']],
+    profiles: [fit('p2', 'TPV antiguo', fixed ? [] : ['Socio'])],
+    suggestions: semicolon ? {} : { transaction_date: 'Fecha', amount: 'Importe', customer_ref: 'Cliente nuevo' },
+  })
+}
+let fixed = false
+const read = (call: Call) => json(200, readBody(call))
+
+function routes(extra = {}) {
+  fixed = false
+  return {
+    [INSPECT]: read,
+    'GET /profile-templates': () => json(200, [template('tpv_tienda', 'Ejemplo ficticio: TPV de tienda')]),
+    [`GET ${PROFILE}`]: () => json(200, { id: 'p2', name: 'TPV antiguo', definition }),
+    [`PUT ${PROFILE}`]: (call: Call) => {
+      fixed = true
+      return json(200, { id: 'p2', name: 'TPV antiguo', definition: call.json })
+    },
+    ...extra,
+  }
+}
+
+function renderWizard(fetch: FakeFetch) {
+  return renderWithApi(
+    <Routes>
+      <Route path="/empresas/:companyId/importar" element={<ImportWizard company={company} />} />
+    </Routes>,
+    fetch, { route: '/empresas/c1/importar' })
+}
+
+async function openEditor() {
+  const file = new File(['Fecha,Importe,Cliente nuevo\n'], 'ventas.csv', { type: 'text/csv' })
+  await userEvent.upload(await screen.findByLabelText('Archivo CSV o Excel'), file)
+  const misfit = await screen.findByRole('listitem', { name: 'TPV antiguo' })
+  await userEvent.click(within(misfit).getByRole('button', { name: 'Corregir el perfil' }))
+  await screen.findByRole('heading', { name: 'Corregir el perfil «TPV antiguo»' })
+  // Espera a que el editor tenga el perfil y el archivo leído con sus opciones.
+  await screen.findByRole('combobox', { name: 'Fecha' })
+}
+
+const field = (label: string) => screen.getByRole('combobox', { name: label })
+
+describe('corregir un perfil que no encaja (D40)', () => {
+  it('parte de las columnas del perfil y sugiere la que falta, marcada como sugerida', async () => {
+    renderWizard(fakeFetch(routes()))
+
+    await openEditor()
+
+    expect(field('Fecha')).toHaveValue('Fecha')
+    expect(field('Importe de la línea')).toHaveValue('Importe')
+    expect(field('Cliente')).toHaveValue('Cliente nuevo')
+    const client = screen.getByRole('row', { name: /^Cliente/ })
+    expect(client).toHaveTextContent('Sugerida')
+    expect(client).toHaveTextContent('El perfil usaba «Socio», que no está en este archivo.')
+    expect(client).toHaveTextContent('Ejemplos: Ana, Luis')
+    expect(screen.getByRole('row', { name: /^Fecha/ })).not.toHaveTextContent('Sugerida')
+  })
+
+  it('no guarda hasta que se revisan las sugerencias', async () => {
+    const fetch = fakeFetch(routes())
+    renderWizard(fetch)
+    await openEditor()
+
+    const save = screen.getByRole('button', { name: 'Guardar el perfil' })
+    expect(save).toBeDisabled()
+    await userEvent.click(screen.getByRole('checkbox', { name: /He revisado las columnas sugeridas/ }))
+    expect(save).toBeEnabled()
+  })
+
+  it('cambiar una sugerencia a mano también la da por revisada', async () => {
+    renderWizard(fakeFetch(routes()))
+    await openEditor()
+
+    await userEvent.selectOptions(field('Cliente'), 'Importe')
+
+    expect(screen.getByRole('row', { name: /^Cliente/ })).not.toHaveTextContent('Sugerida')
+    expect(screen.queryByRole('checkbox', { name: /He revisado/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Guardar el perfil' })).toBeEnabled()
+  })
+
+  it('guarda las columnas y la lectura sin tocar el resto, y el perfil queda marcado', async () => {
+    const fetch = fakeFetch(routes())
+    renderWizard(fetch)
+    await openEditor()
+
+    await userEvent.click(screen.getByRole('checkbox', { name: /He revisado las columnas sugeridas/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar el perfil' }))
+
+    expect(await screen.findByRole('radio', { name: 'TPV antiguo' })).toBeChecked()
+    expect(callsTo(fetch, `PUT ${PROFILE}`)[0].json).toEqual({
+      ...definition,
+      columns: { transaction_date: 'Fecha', amount: 'Importe', customer_ref: 'Cliente nuevo' },
+    })
+  })
+
+  it('una columna sin asignar deja de estar en el perfil', async () => {
+    const fetch = fakeFetch(routes())
+    renderWizard(fetch)
+    await openEditor()
+
+    await userEvent.selectOptions(field('Cliente'), '')
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar el perfil' }))
+
+    await screen.findByRole('radio', { name: 'TPV antiguo' })
+    expect((callsTo(fetch, `PUT ${PROFILE}`)[0].json as typeof definition).columns)
+      .toEqual({ transaction_date: 'Fecha', amount: 'Importe' })
+  })
+
+  it('pide la fecha y el importe, o la cantidad y el precio', async () => {
+    renderWizard(fakeFetch(routes()))
+    await openEditor()
+
+    await userEvent.selectOptions(field('Fecha'), '')
+    await userEvent.selectOptions(field('Importe de la línea'), '')
+
+    expect(screen.getByText('Falta la columna de la fecha.')).toBeInTheDocument()
+    expect(screen.getByText('Falta la columna del importe, o las de cantidad y precio unitario.'))
+      .toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Guardar el perfil' })).toBeDisabled()
+
+    await userEvent.selectOptions(field('Cantidad'), 'Importe')
+    await userEvent.selectOptions(field('Precio unitario'), 'Cliente nuevo')
+    expect(screen.queryByText(/Falta la columna del importe/)).not.toBeInTheDocument()
+  })
+
+  it('al cambiar el separador vuelve a leer el archivo y avisa de las columnas que ya no están', async () => {
+    const fetch = fakeFetch(routes())
+    renderWizard(fetch)
+    await openEditor()
+
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Separador' }), ';')
+
+    expect(await screen.findByText('El perfil usaba «Fecha», que no está en este archivo.')).toBeInTheDocument()
+    const last = callsTo(fetch, INSPECT).at(-1)!.form!
+    expect(last.get('csv_delimiter')).toBe(';')
+    expect(last.get('encoding')).toBe('utf-8')
+    expect(last.get('skip_rows')).toBe('0')
+    expect(within(field('Fecha')).getByRole('option', { name: 'Día' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Guardar el perfil' })).toBeDisabled()
+
+    // Con fecha e importe, aún falta decidir qué pasa con el cliente sugerido, que ya no está.
+    await userEvent.selectOptions(field('Fecha'), 'Día')
+    await userEvent.selectOptions(field('Importe de la línea'), 'Total')
+    expect(screen.getByText('La columna «Cliente nuevo» no está en este archivo.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Guardar el perfil' })).toBeDisabled()
+    await userEvent.selectOptions(field('Cliente'), '')
+    expect(screen.getByRole('button', { name: 'Guardar el perfil' })).toBeEnabled()
+  })
+
+  it('en un Excel elige la hoja y la guarda en el perfil', async () => {
+    const excel = (call: Call) => {
+      const sheet = (call.form!.get('sheet_name') as string | null) ?? 'Resumen'
+      return json(200, inspection({
+        format: 'xlsx', sheets: ['Resumen', 'Ventas'],
+        reading: { encoding: null, csv_delimiter: null, skip_rows: 0, sheet_name: sheet },
+        columns: sheet === 'Ventas' ? ['Fecha', 'Importe', 'Socio'] : ['Mes', 'Total'],
+        sample_rows: [],
+        profiles: [fit('p2', 'TPV antiguo', fixed ? [] : ['Fecha', 'Importe', 'Socio'])],
+        suggestions: {},
+      }))
+    }
+    const fetch = fakeFetch(routes({ [INSPECT]: excel }))
+    renderWizard(fetch)
+    await openEditor()
+
+    expect(screen.queryByRole('combobox', { name: 'Separador' })).not.toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Hoja' }), 'Ventas')
+    await waitFor(() => expect(field('Cliente')).toHaveValue('Socio'))
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar el perfil' }))
+
+    await screen.findByRole('radio', { name: 'TPV antiguo' })
+    const saved = callsTo(fetch, `PUT ${PROFILE}`)[0].json as Record<string, unknown>
+    expect(saved.sheet_name).toBe('Ventas')
+    expect(callsTo(fetch, INSPECT).at(-2)!.form!.get('sheet_name')).toBe('Ventas')
+  })
+
+  it('si el perfil no podía leer el archivo, parte de la lectura detectada', async () => {
+    const fetch = fakeFetch(routes({
+      [INSPECT]: (call: Call) => {
+        const response = readBody(call)
+        response.profiles = [fit('p2', 'TPV antiguo', [], 'el archivo no está en la codificación «cp1252»')]
+        return json(200, response)
+      },
+      [`GET ${PROFILE}`]: () => json(200, { id: 'p2', name: 'TPV antiguo',
+                                            definition: { ...definition, encoding: 'cp1252' } }),
+    }))
+    renderWizard(fetch)
+    await openEditor()
+
+    expect(screen.getByRole('combobox', { name: 'Codificación' })).toHaveValue('utf-8')
+  })
+
+  it('muestra por qué la API no guardó el perfil', async () => {
+    renderWizard(fakeFetch(routes({
+      [`PUT ${PROFILE}`]: () => json(422, { detail: [{ msg: 'Zona horaria desconocida: Madrid.' }] }),
+    })))
+    await openEditor()
+
+    await userEvent.click(screen.getByRole('checkbox', { name: /He revisado/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar el perfil' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Zona horaria desconocida: Madrid.')
+  })
+
+  it('«Volver a los perfiles» no guarda nada', async () => {
+    const fetch = fakeFetch(routes())
+    renderWizard(fetch)
+    await openEditor()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Volver a los perfiles' }))
+
+    expect(await screen.findByRole('listitem', { name: 'TPV antiguo' })).toBeInTheDocument()
+    expect(callsTo(fetch, `PUT ${PROFILE}`)).toHaveLength(0)
+  })
+})

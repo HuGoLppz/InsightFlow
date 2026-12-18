@@ -189,3 +189,69 @@
   border-color: var(--border);
   background: var(--surface-sunken);
 }
+
+/* Editor de un perfil: lectura del archivo y columnas. */
+.reading {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.reading legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+}
+
+.reading-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+
+.column-table caption {
+  text-align: left;
+}
+
+.column-table th[scope='row'] {
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.column-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.column-choice .select {
+  min-width: 180px;
+}
+
+.column-note {
+  display: block;
+  color: var(--warning-ink, var(--ink-2));
+}
+
+.tag {
+  display: inline-block;
+  padding: 1px var(--space-2);
+  border-radius: 999px;
+  font-size: var(--text-xs);
+  font-weight: 650;
+}
+
+.tag-suggested {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.check input {
+  margin-top: 3px;
+  accent-color: var(--accent);
+}
