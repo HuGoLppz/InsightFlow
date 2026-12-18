@@ -119,7 +119,7 @@ Vite reenvía las peticiones a `/api` hacia la API en el puerto 8000, así que l
 - `/`: elegir o crear una empresa (lleva a la última abierta);
 - `/empresas/<id>`: panel general, con ventas netas, pedidos, unidades e importe medio por moneda, la variación frente al periodo anterior y atajos de periodo;
 - `/empresas/<id>`: además, la evolución de las ventas netas por día, semana o mes, y de qué cargas salen los datos;
-- `/empresas/<id>/importar`: importar un archivo con un perfil creado desde una plantilla;
+- `/empresas/<id>/importar`: importar un archivo. Primero se elige el archivo, y después uno de los perfiles que encajan con él o uno nuevo creado desde una plantilla;
 - `/empresas/<id>/cargas`: el historial de cargas. Cada carga tiene su página, con su resumen y sus incidencias, para confirmarla, descartarla o revertirla.
 
 Un lector o un analista no ve lo que su rol no permite: importar, confirmar, descartar ni revertir.
@@ -233,7 +233,7 @@ frontend/                   # React + Vite + TypeScript (Etapa 4)
     ├── features/customers/ #   pantalla «Clientes»: cobertura, nuevos y recurrentes, segmentos, puntuaciones RFM y lista
     ├── features/products/  #   pantalla «Productos»: lista, evolución y filtro por país
     ├── features/geography/ #   pantalla «Países»: ventas por país y su evolución
-    ├── features/imports/   #   asistente de importación: perfil y subida
+    ├── features/imports/   #   asistente de importación: archivo, perfil y subida
     ├── features/batches/   #   historial de cargas y página de cada carga: revisión y revertir
     ├── permissions.ts      #   qué deja hacer cada rol, para no mostrar botones inútiles (T29)
     ├── format.ts           #   números, importes, porcentajes y fechas en formato de España

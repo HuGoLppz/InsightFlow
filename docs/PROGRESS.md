@@ -31,7 +31,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 6. Endurecimiento y demostración | En curso: login (entrada 44), pruebas de punta a punta (45), linter (46), revisión de la experiencia (47), documento de arquitectura (48), limpieza de sesiones (49) y demostración con capturas (50). Falta publicar la demo |
 | Productos y países (añadido) | Terminado: API (entradas 51 y 52), pantallas «Países» y «Productos» (53 y 54), pruebas, capturas y documentos (55); D34 a D36 |
 | Clientes nuevos y recurrentes (añadido) | Terminado: la API (entrada 56), la sección en «Clientes» (57), y las pruebas, la captura y los documentos (58); D37 |
-| Asistente de importación completo (`InsightFlow.md` §6.2) | En curso: tareas 1 y 2 de 6, leer el archivo y probar un perfil sin guardar nada (entradas 59 y 60); D38 a D40 y T36 |
+| Asistente de importación completo (`InsightFlow.md` §6.2) | En curso: tareas 1 a 3 de 6: leer el archivo, probar un perfil sin guardar nada y empezar por el archivo (entradas 59 a 61); D38 a D40 y T36 |
 
 **Indicadores**
 
@@ -39,7 +39,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 |---|---|
 | Tests de la suite habitual (`pytest`) | 918, en unos 2 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 133, en unos 10 s |
+| Tests del frontend (`npm test`, desde `frontend/`) | 141, en unos 10 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 12, en unos 35 s, con Chrome |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
@@ -81,6 +81,33 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 61 · 18/12/2026 · Asistente de importación, tarea 3: primero el archivo, después el perfil
+
+**Commit:** este.
+
+**Qué se hizo**
+- **Nuevo orden del asistente:** Archivo → Perfil → Revisión. Al elegir el archivo, el frontend llama a `POST …/imports/inspect` (entrada 59) y muestra qué ha visto: «CSV · 13 columnas · 16 filas», o «Excel, hoja «…» · 8 columnas · más de 10.000 filas» si no ha recorrido el archivo entero. Si no lo puede leer, lo dice y deja elegir otro.
+- **Paso «Perfil»:**
+  - solo se pueden elegir los perfiles que encajan con el archivo. Se marca el que pide «Importar otro archivo» si encaja; si no, el único que encaja; con varios, ninguno;
+  - los que no encajan aparecen aparte con el motivo: «Le faltan las columnas «Socio» y «Tienda».» o «No puede leer el archivo: …»;
+  - crear un perfil desde una plantilla vuelve a leer el archivo y marca el perfil nuevo si encaja;
+  - «Importar con este perfil» sube el archivo y lleva a la página de la carga, como antes. El aviso de archivo ya importado (D4) se mantiene.
+- **Código:** `FileStep.tsx` y `describe.ts` nuevos; `ProfileStep.tsx` reescrito con la subida dentro; `UploadStep.tsx` eliminado. `inspectImport` en el cliente de la API. `renderWithApi` admite `state` para probar «Importar otro archivo».
+- **Pasa a la tarea 4:** «Corregir el perfil» (D40), «Crear un perfil nuevo» y elegir la hoja de un Excel. Las tres necesitan el editor de columnas y opciones de lectura, que es esa tarea; un botón sin editor no llevaría a ninguna parte.
+- **Pruebas de punta a punta y capturas:** `e2e/import.spec.ts` y `demo/capturas.spec.ts` siguen el orden nuevo.
+- **Documentos:** README y `NEXT_STEPS.md`.
+
+**Verificación**
+- **Tests del frontend:** los 25 del asistente reescritos para el orden nuevo (8 nuevos). Fallaban todos antes del cambio.
+- **Mutaciones:** cada una de estas hace fallar al menos un test:
+  - no marcar el único perfil que encaja;
+  - no marcar el perfil de «Importar otro archivo»;
+  - no volver a leer el archivo tras crear un perfil;
+  - el singular de «Le falta la columna».
+- **Suites:** frontend 141, con build y lint sin avisos; punta a punta, 12 de 12 con la API, el trabajador y la base de datos de verdad. Backend sin cambios (918 en la entrada 60).
+- **En el navegador**, con la base de datos de pruebas: el TPV de ejemplo; el perfil de Online Retail aparece como que no encaja, por la codificación, y el del TPV queda marcado.
+- **Guion de capturas:** pasa con el orden nuevo e importa Online Retail entero (1,7 min). Ninguna captura muestra el asistente, así que se conservan las anteriores. La inspección de Online Retail tarda 0,8 s.
 
 ### 60 · 18/12/2026 · Asistente de importación, tarea 2: probar un perfil sin guardarlo
 

@@ -1,54 +1,55 @@
 /**
- * Tarea 4.2: asistente de importación (InsightFlow.md §6.2, D20).
+ * Asistente de importación (InsightFlow.md §6.2, D20; T36).
  *
- * 1. Elegir un perfil de la empresa, o crearlo desde una plantilla incluida.
- * 2. Subir el archivo: la carga queda en cola.
- * 3. La revisión sigue en la página de la carga (T29), a la que lleva al subir.
+ * 1. Elegir el archivo: la API lo lee sin guardarlo y comprueba con él cada perfil
+ *    de la empresa.
+ * 2. Elegir un perfil que encaje, o crearlo desde una plantilla, e importar: la
+ *    carga queda en cola.
+ * 3. La revisión sigue en la página de la carga (T29), a la que lleva al importar.
  *
- * «Importar otro archivo», desde una carga terminada, llega con su perfil ya
- * elegido (`location.state.profileId`).
- *
- * Primer corte: los perfiles salen de las plantillas. Asignar columnas a mano
- * necesitará un endpoint que lea las columnas del archivo, que aún no existe.
+ * «Importar otro archivo», desde una carga terminada, llega con su perfil
+ * (`location.state.profileId`), que se marca si encaja con el archivo nuevo.
  */
 
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import type { Company } from '../../api/types'
-import { ProfileStep, type ChosenProfile } from './ProfileStep'
-import { UploadStep } from './UploadStep'
+import type { Company, Inspection } from '../../api/types'
+import { FileStep } from './FileStep'
+import { ProfileStep } from './ProfileStep'
 import './Import.css'
 
 type Step =
-  | { kind: 'profile' }
-  | { kind: 'upload', profile: ChosenProfile }
+  | { kind: 'file' }
+  | { kind: 'profile', file: File, inspection: Inspection }
 
 export function ImportWizard({ company }: { company: Company }) {
   const navigate = useNavigate()
   const location = useLocation()
   const preselectedId = (location.state as { profileId?: string } | null)?.profileId ?? null
-  const [step, setStep] = useState<Step>({ kind: 'profile' })
+  const [step, setStep] = useState<Step>({ kind: 'file' })
 
   return (
     <div className="wizard">
-      <Steps current={step.kind === 'profile' ? 0 : 1} />
-      {step.kind === 'profile' && (
-        <ProfileStep company={company} preselectedId={preselectedId}
-                     onChosen={(profile) => setStep({ kind: 'upload', profile })} />
+      <Steps current={step.kind === 'file' ? 0 : 1} />
+      {step.kind === 'file' && (
+        <FileStep company={company}
+                  onInspected={(file, inspection) => setStep({ kind: 'profile', file, inspection })} />
       )}
-      {step.kind === 'upload' && (
-        <UploadStep
+      {step.kind === 'profile' && (
+        <ProfileStep
           company={company}
-          profile={step.profile}
+          file={step.file}
+          inspection={step.inspection}
+          preselectedId={preselectedId}
           onUploaded={(batchId) => navigate(`/empresas/${company.id}/cargas/${batchId}`)}
-          onChangeProfile={() => setStep({ kind: 'profile' })}
+          onChangeFile={() => setStep({ kind: 'file' })}
         />
       )}
     </div>
   )
 }
 
-const STEPS = ['Perfil', 'Archivo', 'Revisión']
+const STEPS = ['Archivo', 'Perfil', 'Revisión']
 
 function Steps({ current }: { current: number }) {
   return (

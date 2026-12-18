@@ -8,9 +8,11 @@ import type { FakeFetch } from './fakeApi'
 
 /**
  * Renderiza con la API sobre un `fetch` falso, una caché nueva sin reintentos y
- * un enrutador en memoria que empieza en `route`.
+ * un enrutador en memoria que empieza en `route`, con `state` si se da (como el
+ * que deja un enlace con `state`).
  */
-export function renderWithApi(ui: ReactElement, fetch: FakeFetch, { route = '/' } = {}) {
+export function renderWithApi(ui: ReactElement, fetch: FakeFetch,
+                              { route = '/', state }: { route?: string, state?: unknown } = {}) {
   const api = createApi({ baseUrl: 'http://api.test', fetch })
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -18,7 +20,7 @@ export function renderWithApi(ui: ReactElement, fetch: FakeFetch, { route = '/' 
   return render(
     <QueryClientProvider client={queryClient}>
       <ApiProvider api={api}>
-        <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
+        <MemoryRouter initialEntries={[state === undefined ? route : { pathname: route, state }]}>{ui}</MemoryRouter>
       </ApiProvider>
     </QueryClientProvider>,
   )

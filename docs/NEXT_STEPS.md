@@ -44,7 +44,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
 - **Tests**, todos en verde con el último commit:
   - **Backend:** 918 (`pytest`, unos 2 min, con Ruff).
   - **Aceptación con Online Retail:** 15 (`pytest -m dataset`, unos 6 min).
-  - **Frontend:** 133 (`npm test`), con lint y build sin avisos.
+  - **Frontend:** 141 (`npm test`), con lint y build sin avisos.
   - **Punta a punta:** 12 (`npm run e2e`, unos 35 s, en Chrome).
   - **Recorrido de las capturas:** `npm run demo:capturas`, unos 2 min, y rehace `docs/screenshots/`, ahora también `productos.png` y `paises.png`.
 - **Documentos:** D34 a D37 en `DECISIONS.md` (apartado «Análisis de productos y geográfico», con D37 al final); `ARCHITECTURE.md` y el README, con las pantallas, las direcciones y las capturas nuevas.
@@ -138,8 +138,8 @@ Las cinco tareas están hechas (entradas 39 a 43 de `PROGRESS.md`, D28 a D32): e
 
 1. **Hecha:** `POST …/imports/inspect` lee el archivo sin guardarlo (entrada 59).
 2. **Hecha:** `POST …/imports/preview` prueba un perfil todavía sin guardar con las primeras 50 filas (entrada 60).
-3. **Siguiente:** el asistente empieza por el archivo. Primero muestra los perfiles que encajan; los que no encajan, con sus columnas que faltan y «Corregir el perfil» (D40). Después, las plantillas y «Crear un perfil nuevo». La hoja del Excel se guarda en el perfil.
-4. Columnas y lectura, con las sugerencias de D39 marcadas como tales.
+3. **Hecha:** el asistente empieza por el archivo y solo deja elegir los perfiles que encajan; los demás, con lo que les falta (entrada 61).
+4. **Siguiente:** el editor de columnas y lectura, con las sugerencias de D39 marcadas como tales. Desde el paso «Perfil» se llega a él con «Crear un perfil nuevo» y con «Corregir el perfil» en los que no encajan (D40). Incluye elegir la hoja de un Excel, que se guarda en el perfil.
 5. Reglas, prueba y guardado. Las devoluciones se eligen explícitamente (D38). **Antes de empezarla, hay que preguntar al usuario** si un pedido «pendiente» cuenta como venta, y qué se hace con una línea negativa cuando ha dicho que no hay devoluciones.
 6. Pruebas de punta a punta con un tercer archivo sintético de otra estructura, capturas y documentos.
 
@@ -162,7 +162,7 @@ Fuera del bloque: las reglas avanzadas (prefijos de documento, referencias espec
 | Las pruebas de punta a punta no corren en integración continua; faltan recorridos como cambiar la contraseña, descartar una carga o los roles sin permiso para importar | PROGRESS, entrada 45 | Cuando haya integración continua, o al tocar esos recorridos |
 | Un test del panel («muestra la variación con signo…») falló una vez con la máquina muy cargada. Causa probable: el gráfico se carga aparte y pasaba del segundo de espera; ahora se esperan 3 s | PROGRESS, entradas 47 y 53 | Si vuelve a fallar: buscar otra causa |
 | Productos y países se calculan desde las líneas, no desde los totales precalculados (hasta 1,3 s con Online Retail) | PROGRESS, entradas 51 y 52 | Si se vuelven lentos con más datos: totales precalculados por producto y por país |
-| Distribución del valor y de la actividad de los clientes (`InsightFlow.md` §7.4) | Respuesta «qué falta», 17/12/2026 | Cuando el usuario lo pida. Elegir la hoja de un Excel (§6.1) entra en la tarea 3 del asistente |
+| Distribución del valor y de la actividad de los clientes (`InsightFlow.md` §7.4) | Respuesta «qué falta», 17/12/2026 | Cuando el usuario lo pida. Elegir la hoja de un Excel (§6.1) entra en la tarea 4 del asistente |
 | Nuevos y recurrentes busca la primera venta de cada cliente en toda la historia en cada petición (0,25 s con Online Retail) | PROGRESS, entrada 56; `ARCHITECTURE.md` | Si se vuelve lento: guardar la primera venta de cada cliente al confirmar |
 
 ---

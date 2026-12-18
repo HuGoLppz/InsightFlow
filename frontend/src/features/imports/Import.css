@@ -175,3 +175,17 @@
 .file-input::file-selector-button:hover {
   background: var(--surface-sunken);
 }
+
+/* El archivo elegido y lo que la API ha visto en él. */
+.file-chip-text {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-1) 0;
+}
+
+/* Un perfil que no encaja: borde continuo y apagado, sin botón. */
+.misfit {
+  border-style: solid;
+  border-color: var(--border);
+  background: var(--surface-sunken);
+}

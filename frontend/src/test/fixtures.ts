@@ -1,7 +1,8 @@
 /** Datos de prueba con la forma de las respuestas de la API. */
 
 import type {
-  Batch, BatchStatus, Company, ImportSummary, Issue, Profile, ProfileSummary, ProfileTemplate,
+  Batch, BatchStatus, Company, ImportSummary, Inspection, Issue, Profile, ProfileFit, ProfileSummary,
+  ProfileTemplate,
 } from '../api/types'
 
 export const company: Company = {
@@ -18,6 +19,24 @@ export function profileSummary(id: string, name: string): ProfileSummary {
 
 export function template(key: string, name: string): ProfileTemplate {
   return { key, definition: { name, columns: { transaction_date: 'Fecha' } } } as unknown as ProfileTemplate
+}
+
+/** Un archivo CSV de dos columnas y una fila, leído sin perfiles que comprobar. */
+export function inspection(overrides: Partial<Inspection> = {}): Inspection {
+  return {
+    format: 'csv', sheets: [],
+    reading: { encoding: 'utf-8', csv_delimiter: ',', skip_rows: 0, sheet_name: null },
+    columns: ['Fecha', 'Importe'], sample_rows: [['2025-01-01', '10']],
+    distinct_values: { Fecha: ['2025-01-01'], Importe: ['10'] },
+    rows_scanned: 1, scan_complete: true, profiles: [],
+    suggestions: { transaction_date: 'Fecha', amount: 'Importe' },
+    ...overrides,
+  }
+}
+
+/** Si un perfil encaja con el archivo: encaja si no le falta nada ni tiene problema. */
+export function fit(id: string, name: string, missing: string[] = [], problem: string | null = null): ProfileFit {
+  return { id, name, fits: missing.length === 0 && problem === null, missing_columns: missing, problem }
 }
 
 export function profile(id: string, name: string): Profile {

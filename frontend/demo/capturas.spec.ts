@@ -45,9 +45,10 @@ test('capturas de la demostración', async ({ page }) => {
 
   // Importar Online Retail y revisarlo.
   await goTo(page, 'Importar')
-  await page.getByRole('button', { name: /Online Retail/ }).click()
   await page.getByLabel('Archivo CSV o Excel').setInputFiles(ONLINE_RETAIL)
-  await page.getByRole('button', { name: 'Subir archivo' }).click()
+  await page.getByRole('button', { name: /Crear el perfil «Online Retail/ }).click()
+  await expect(page.getByRole('radio', { name: /Online Retail/ })).toBeChecked({ timeout: 60_000 })
+  await page.getByRole('button', { name: 'Importar con este perfil' }).click()
   await expect(page.getByText('Pendiente de revisar', { exact: true }))
     .toBeVisible({ timeout: 10 * 60_000 })
   await capture(page, 'revision', 1900)   // El resumen y las primeras incidencias.

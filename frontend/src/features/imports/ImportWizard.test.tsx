@@ -1,10 +1,15 @@
-/** Tarea 4.2: asistente de importación con las plantillas de perfil incluidas. */
+/**
+ * Asistente de importación (tarea 4.2; tarea 3 del asistente completo): primero el
+ * archivo, que la API lee sin guardarlo (T36), y después el perfil con el que importarlo.
+ */
 
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { callsTo, fakeFetch, json } from '../../test/fakeApi'
-import { batch, company, issue, profile, profileSummary, summary, template } from '../../test/fixtures'
+import {
+  batch, company, fit, inspection, issue, profile, summary, template,
+} from '../../test/fixtures'
 import { Route, Routes } from 'react-router'
 import type { FakeFetch } from '../../test/fakeApi'
 import { renderWithApi } from '../../test/render'
@@ -15,88 +20,214 @@ import { ImportWizard } from './ImportWizard'
 const POLL_MS = 5
 
 /** El asistente y la página de la carga, a la que lleva al subir el archivo (T29). */
-function renderWizard(fetch: FakeFetch) {
+function renderWizard(fetch: FakeFetch, state?: unknown) {
   return renderWithApi(
     <Routes>
       <Route path="/empresas/:companyId/importar" element={<ImportWizard company={company} />} />
       <Route path="/empresas/:companyId/cargas/:batchId"
              element={<BatchPage company={company} pollMs={POLL_MS} />} />
     </Routes>,
-    fetch, { route: '/empresas/c1/importar' })
+    fetch, { route: '/empresas/c1/importar', state })
 }
 const file = () => new File(['Fecha,Importe\n'], 'ventas.csv', { type: 'text/csv' })
 
 const templates = [template('online_retail', 'Online Retail (UCI)'),
                    template('tpv_tienda', 'Ejemplo ficticio: TPV de tienda')]
 
-/** Rutas para llegar al paso de subida con el perfil p1 ya creado. */
+const INSPECT = 'POST /companies/c1/imports/inspect'
+
+/** La empresa tiene el perfil p1, que encaja con el archivo. */
 const withProfile = {
-  'GET /companies/c1/profiles': () => json(200, [profileSummary('p1', 'Online Retail (UCI)')]),
+  [INSPECT]: () => json(200, inspection({ profiles: [fit('p1', 'Online Retail (UCI)')] })),
   'GET /profile-templates': () => json(200, templates),
 }
 
-async function chooseProfileAndUpload() {
-  await userEvent.click(await screen.findByRole('radio', { name: /Online Retail \(UCI\)/ }))
-  await userEvent.click(screen.getByRole('button', { name: 'Usar este perfil' }))
+async function chooseFile() {
   await userEvent.upload(await screen.findByLabelText('Archivo CSV o Excel'), file())
-  await userEvent.click(screen.getByRole('button', { name: 'Subir archivo' }))
 }
 
-describe('paso 1: perfil', () => {
-  it('usa un perfil de la empresa', async () => {
+async function chooseProfileAndUpload() {
+  await chooseFile()
+  await userEvent.click(await screen.findByRole('radio', { name: /Online Retail \(UCI\)/ }))
+  await userEvent.click(screen.getByRole('button', { name: 'Importar con este perfil' }))
+}
+
+describe('paso 1: archivo', () => {
+  it('lee el archivo al elegirlo y pasa a elegir el perfil', async () => {
     const fetch = fakeFetch(withProfile)
     renderWizard(fetch)
 
-    await userEvent.click(await screen.findByRole('radio', { name: /Online Retail \(UCI\)/ }))
-    await userEvent.click(screen.getByRole('button', { name: 'Usar este perfil' }))
+    await chooseFile()
 
-    expect(await screen.findByLabelText('Archivo CSV o Excel')).toBeInTheDocument()
-    expect(screen.getByText(/Perfil: Online Retail \(UCI\)/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Perfil de importación' })).toBeInTheDocument()
+    expect(screen.getByText('Archivo: ventas.csv')).toBeInTheDocument()
+    expect(screen.getByText('CSV · 2 columnas · 1 fila')).toBeInTheDocument()
+    const sent = callsTo(fetch, INSPECT)[0].form!
+    expect((sent.get('file') as File).name).toBe('ventas.csv')
+    // Nada que elegir aún: la API detecta cómo leerlo.
+    expect([...sent.keys()]).toEqual(['file'])
+  })
+
+  it('explica por qué no se puede leer y deja elegir otro', async () => {
+    const fetch = fakeFetch({
+      [INSPECT]: () => json(422, { detail: 'no se puede leer el archivo como Excel (.xlsx)' }),
+      'GET /profile-templates': () => json(200, templates),
+    })
+    renderWizard(fetch)
+
+    await chooseFile()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se puede leer el archivo como Excel')
+    expect(screen.getByLabelText('Archivo CSV o Excel')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Perfil de importación' })).not.toBeInTheDocument()
+  })
+
+  it('describe un Excel con su hoja y un archivo largo sin contar todas sus filas', async () => {
+    const fetch = fakeFetch({
+      ...withProfile,
+      [INSPECT]: () => json(200, inspection({
+        format: 'xlsx', sheets: ['Ventas', 'Notas'], rows_scanned: 10000, scan_complete: false,
+        reading: { encoding: null, csv_delimiter: null, skip_rows: 0, sheet_name: 'Ventas' },
+      })),
+    })
+    renderWizard(fetch)
+
+    await chooseFile()
+
+    expect(await screen.findByText('Excel, hoja «Ventas» · 2 columnas · más de 10.000 filas'))
+      .toBeInTheDocument()
+  })
+
+  it('«Cambiar de archivo» vuelve al primer paso', async () => {
+    const fetch = fakeFetch(withProfile)
+    renderWizard(fetch)
+
+    await chooseFile()
+    await userEvent.click(await screen.findByRole('button', { name: 'Cambiar de archivo' }))
+
+    expect(screen.getByLabelText('Archivo CSV o Excel')).toBeInTheDocument()
+  })
+})
+
+describe('paso 2: perfil', () => {
+  it('marca el único perfil que encaja y explica por qué no encajan los demás', async () => {
+    const fetch = fakeFetch({
+      ...withProfile,
+      [INSPECT]: () => json(200, inspection({ profiles: [
+        fit('p1', 'Online Retail (UCI)'),
+        fit('p2', 'TPV antiguo', ['Socio', 'Tienda']),
+        fit('p3', 'Exportación web', [], 'el archivo no está en la codificación «cp1252»'),
+      ] })),
+    })
+    renderWizard(fetch)
+
+    await chooseFile()
+
+    expect(await screen.findByRole('radio', { name: /Online Retail \(UCI\)/ })).toBeChecked()
+    expect(screen.getAllByRole('radio')).toHaveLength(1)
+    const misfits = screen.getByRole('region', { name: 'Perfiles que no encajan con este archivo' })
+    expect(within(misfits).getByRole('listitem', { name: 'TPV antiguo' }))
+      .toHaveTextContent('Le faltan las columnas «Socio» y «Tienda».')
+    expect(within(misfits).getByRole('listitem', { name: 'Exportación web' }))
+      .toHaveTextContent('No puede leer el archivo: el archivo no está en la codificación «cp1252».')
+  })
+
+  it('con varios perfiles que encajan, no marca ninguno', async () => {
+    const fetch = fakeFetch({
+      ...withProfile,
+      [INSPECT]: () => json(200, inspection({ profiles: [fit('p1', 'Uno'), fit('p2', 'Dos')] })),
+    })
+    renderWizard(fetch)
+
+    await chooseFile()
+
+    expect(await screen.findByRole('radio', { name: 'Uno' })).not.toBeChecked()
+    expect(screen.getByRole('radio', { name: 'Dos' })).not.toBeChecked()
+    expect(screen.getByRole('button', { name: 'Importar con este perfil' })).toBeDisabled()
+  })
+
+  it('dice si ningún perfil de la empresa encaja', async () => {
+    const fetch = fakeFetch({
+      ...withProfile,
+      [INSPECT]: () => json(200, inspection({ profiles: [fit('p2', 'TPV antiguo', ['Socio'])] })),
+    })
+    renderWizard(fetch)
+
+    await chooseFile()
+
+    expect(await screen.findByText(/Ningún perfil de la empresa encaja con este archivo/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Importar con este perfil' })).not.toBeInTheDocument()
   })
 
   it('solo ofrece las plantillas que la empresa aún no tiene como perfil', async () => {
     const fetch = fakeFetch(withProfile)
     renderWizard(fetch)
 
+    await chooseFile()
+
     const offered = await screen.findByRole('region', { name: 'Crear un perfil desde una plantilla' })
     expect(within(offered).getByRole('button', { name: /TPV de tienda/ })).toBeInTheDocument()
     expect(within(offered).queryByRole('button', { name: /Online Retail/ })).not.toBeInTheDocument()
   })
 
-  it('crea un perfil desde una plantilla y pasa a subir el archivo', async () => {
-    let profiles: unknown[] = []
+  it('crea un perfil desde una plantilla, vuelve a leer el archivo y lo marca si encaja', async () => {
+    let profiles = [] as ReturnType<typeof fit>[]
     const fetch = fakeFetch({
-      'GET /companies/c1/profiles': () => json(200, profiles),
+      [INSPECT]: () => json(200, inspection({ profiles })),
       'GET /profile-templates': () => json(200, templates),
       'POST /companies/c1/profiles': () => {
-        profiles = [profileSummary('p2', 'Ejemplo ficticio: TPV de tienda')]
+        profiles = [fit('p2', 'Ejemplo ficticio: TPV de tienda')]
         return json(201, profile('p2', 'Ejemplo ficticio: TPV de tienda'))
       },
     })
     renderWizard(fetch)
 
+    await chooseFile()
     expect(await screen.findByText(/La empresa aún no tiene perfiles/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /TPV de tienda/ }))
 
-    expect(await screen.findByText(/Perfil: Ejemplo ficticio: TPV de tienda/)).toBeInTheDocument()
+    expect(await screen.findByRole('radio', { name: /TPV de tienda/ })).toBeChecked()
     expect(callsTo(fetch, 'POST /companies/c1/profiles')[0].json).toEqual(templates[1].definition)
+    expect(callsTo(fetch, INSPECT)).toHaveLength(2)
+  })
+
+  it('si el perfil creado no encaja con el archivo, lo dice', async () => {
+    let profiles = [] as ReturnType<typeof fit>[]
+    const fetch = fakeFetch({
+      [INSPECT]: () => json(200, inspection({ profiles })),
+      'GET /profile-templates': () => json(200, templates),
+      'POST /companies/c1/profiles': () => {
+        profiles = [fit('p2', 'Ejemplo ficticio: TPV de tienda', ['Ticket'])]
+        return json(201, profile('p2', 'Ejemplo ficticio: TPV de tienda'))
+      },
+    })
+    renderWizard(fetch)
+
+    await chooseFile()
+    await userEvent.click(await screen.findByRole('button', { name: /TPV de tienda/ }))
+
+    const misfits = await screen.findByRole('region', { name: 'Perfiles que no encajan con este archivo' })
+    expect(within(misfits).getByRole('listitem', { name: 'Ejemplo ficticio: TPV de tienda' }))
+      .toHaveTextContent('Le falta la columna «Ticket».')
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
   })
 
   it('muestra por qué no se pudo crear el perfil', async () => {
     const fetch = fakeFetch({
-      'GET /companies/c1/profiles': () => json(200, []),
+      [INSPECT]: () => json(200, inspection()),
       'GET /profile-templates': () => json(200, templates),
       'POST /companies/c1/profiles': () => json(403, { detail: 'Tu rol no permite gestionar perfiles' }),
     })
     renderWizard(fetch)
 
+    await chooseFile()
     await userEvent.click(await screen.findByRole('button', { name: /TPV de tienda/ }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Tu rol no permite gestionar perfiles')
   })
 })
 
-describe('paso 2: subir el archivo', () => {
+describe('importar con el perfil elegido', () => {
   it('sube el archivo con el perfil elegido y sigue la carga', async () => {
     const fetch = fakeFetch({
       ...withProfile,
@@ -147,6 +278,18 @@ describe('paso 2: subir el archivo', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('10 importaciones sin terminar')
     expect(screen.queryByRole('button', { name: 'Importarlo de todas formas' })).not.toBeInTheDocument()
   })
+
+  it('«Importar otro archivo» llega con su perfil, que se marca si encaja', async () => {
+    const fetch = fakeFetch({
+      ...withProfile,
+      [INSPECT]: () => json(200, inspection({ profiles: [fit('p1', 'Uno'), fit('p2', 'Dos')] })),
+    })
+    renderWizard(fetch, { profileId: 'p2' })
+
+    await chooseFile()
+
+    expect(await screen.findByRole('radio', { name: 'Dos' })).toBeChecked()
+  })
 })
 
 describe('volver a empezar (entrada 47)', () => {
@@ -154,15 +297,14 @@ describe('volver a empezar (entrada 47)', () => {
     const fetch = fakeFetch({ ...withProfile, 'GET /companies': () => json(200, [company]) })
     renderWithApi(<App />, fetch, { route: '/empresas/c1/importar' })
 
-    await userEvent.click(await screen.findByRole('radio', { name: /Online Retail/ }))
-    await userEvent.click(screen.getByRole('button', { name: 'Usar este perfil' }))
-    expect(await screen.findByLabelText('Archivo CSV o Excel')).toBeInTheDocument()
+    await chooseFile()
+    expect(await screen.findByRole('radio', { name: /Online Retail/ })).toBeInTheDocument()
 
     const menu = screen.getByRole('navigation', { name: 'Secciones' })
     await userEvent.click(within(menu).getByRole('link', { name: 'Importar' }))
 
-    expect(await screen.findByRole('button', { name: 'Usar este perfil' })).toBeInTheDocument()
-    expect(screen.queryByLabelText('Archivo CSV o Excel')).not.toBeInTheDocument()
+    expect(await screen.findByLabelText('Archivo CSV o Excel')).toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: /Online Retail/ })).not.toBeInTheDocument()
   })
 })
 
@@ -271,9 +413,10 @@ describe('pasos 3 y 4: seguir, revisar y decidir', () => {
     await chooseProfileAndUpload()
     await userEvent.click(await screen.findByRole('button', { name: 'Confirmar la carga' }))
     await userEvent.click(await screen.findByRole('link', { name: 'Importar otro archivo' }))
+    await chooseFile()
 
     expect(await screen.findByRole('radio', { name: /Online Retail \(UCI\)/ })).toBeChecked()
-    expect(screen.getByRole('button', { name: 'Usar este perfil' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Importar con este perfil' })).toBeEnabled()
   })
 })
 

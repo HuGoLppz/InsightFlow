@@ -1,122 +1,209 @@
-/** Paso 1: el perfil que dice cómo leer el archivo (InsightFlow.md §6.3). */
+/**
+ * Paso 2: el perfil con el que importar el archivo (InsightFlow.md §6.3).
+ *
+ * La API ya ha comprobado cada perfil de la empresa con este archivo (T36): los que
+ * encajan se pueden elegir; los que no, dicen qué les falta. Al importar, la carga
+ * queda en cola (T9) y la revisión sigue en su página (T29).
+ */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { useApi } from '../../api/context'
-import type { Company, ProfileDefinition, ProfileTemplate } from '../../api/types'
+import { ApiError } from '../../api/client'
+import type { Company, Inspection, ProfileDefinition, ProfileFit, ProfileTemplate } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
-
-export type ChosenProfile = { id: string, name: string }
+import { describeFile, misfitReason } from './describe'
 
 type Props = {
   company: Company
+  file: File
+  inspection: Inspection
   /** El perfil que se marca de entrada, si viene de «Importar otro archivo». */
   preselectedId?: string | null
-  onChosen: (profile: ChosenProfile) => void
+  onUploaded: (batchId: string) => void
+  onChangeFile: () => void
 }
 
-export function ProfileStep({ company, preselectedId = null, onChosen }: Props) {
+export function ProfileStep({ company, file, inspection: initial, preselectedId = null, onUploaded,
+                              onChangeFile }: Props) {
   const api = useApi()
-  const profiles = useQuery({
-    queryKey: ['profiles', company.id],
-    queryFn: () => api.listProfiles(company.id),
-  })
-  const templates = useQuery({ queryKey: ['profile-templates'], queryFn: api.listProfileTemplates })
+  const [inspection, setInspection] = useState(initial)
+  // Al crear un perfil desde una plantilla, ese es el que se marca si encaja.
+  const [wantedId, setWantedId] = useState(preselectedId)
 
-  if (profiles.isPending || templates.isPending) return <p className="muted">Cargando perfiles…</p>
-  if (profiles.isError) return <ErrorMessage error={profiles.error} />
-  if (templates.isError) return <ErrorMessage error={templates.error} />
+  const fits = inspection.profiles.filter((p) => p.fits)
+  const misfits = inspection.profiles.filter((p) => !p.fits)
+  // Se marca el perfil pedido si encaja; si no, el único que encaja. Con varios,
+  // ninguno: el usuario elige.
+  const initialId = fits.find((p) => p.id === wantedId)?.id ?? (fits.length === 1 ? fits[0].id : null)
+
+  const queryClient = useQueryClient()
+  const createFromTemplate = useMutation({
+    // La definición de la plantilla se envía tal cual: la API la valida con las
+    // mismas reglas que usará al importar. Después se vuelve a leer el archivo
+    // para saber si el perfil nuevo encaja.
+    mutationFn: async (template: ProfileTemplate) => {
+      const profile = await api.createProfile(company.id, template.definition as unknown as ProfileDefinition)
+      return { profile, inspection: await api.inspectImport(company.id, file) }
+    },
+    onSuccess: (result) => {
+      void queryClient.invalidateQueries({ queryKey: ['profiles', company.id] })
+      setWantedId(result.profile.id)
+      setInspection(result.inspection)
+    },
+  })
 
   // Una plantilla ya creada como perfil no se ofrece otra vez: tendría el mismo
   // nombre, y la API no admite dos perfiles con el mismo nombre en una empresa.
-  const usedNames = new Set(profiles.data.map((p) => p.name))
-  const available = templates.data.filter((t) => !usedNames.has(t.definition.name))
+  const usedNames = new Set(inspection.profiles.map((p) => p.name))
 
   return (
     <div className="card stack">
-      <div>
-        <h2>Perfil de importación</h2>
-        <p className="muted">
-          El perfil dice cómo leer el archivo: columnas, formatos, moneda y qué es una devolución.
-        </p>
+      <div className="row step-head">
+        <div>
+          <h2>Perfil de importación</h2>
+          <p className="muted">
+            El perfil dice cómo leer el archivo: columnas, formatos, moneda y qué es una devolución.
+          </p>
+        </div>
+        <span className="profile-chip">
+          <span className="file-chip-text">
+            <span>Archivo: {file.name}</span>
+            <span className="muted small">{describeFile(inspection)}</span>
+          </span>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onChangeFile}>
+            Cambiar de archivo
+          </button>
+        </span>
       </div>
-      {profiles.data.length === 0
-        ? <p className="notice">La empresa aún no tiene perfiles. Crea uno desde una plantilla.</p>
-        : <ChooseProfileForm profiles={profiles.data} preselectedId={preselectedId} onChosen={onChosen} />}
-      <CreateFromTemplate company={company} templates={available} onCreated={onChosen} />
+      {inspection.profiles.length === 0
+        && <p className="notice">La empresa aún no tiene perfiles. Crea uno desde una plantilla.</p>}
+      {inspection.profiles.length > 0 && fits.length === 0 && (
+        <p className="notice">
+          Ningún perfil de la empresa encaja con este archivo. Crea uno desde una plantilla.
+        </p>
+      )}
+      {fits.length > 0 && (
+        // La clave vuelve a montar el formulario si cambia el perfil que se marca.
+        <UploadForm key={`${initialId}-${fits.length}`} company={company} file={file} fits={fits}
+                    initialId={initialId} onUploaded={onUploaded} />
+      )}
+      {misfits.length > 0 && <Misfits profiles={misfits} />}
+      <CreateFromTemplate available={(t) => !usedNames.has(t.definition.name)}
+                          pending={createFromTemplate.isPending}
+                          onCreate={(template) => createFromTemplate.mutate(template)} />
+      <ErrorMessage error={createFromTemplate.error} />
     </div>
   )
 }
 
-function ChooseProfileForm({ profiles, preselectedId, onChosen }: {
-  profiles: ChosenProfile[], preselectedId: string | null, onChosen: (profile: ChosenProfile) => void,
+function UploadForm({ company, file, fits, initialId, onUploaded }: {
+  company: Company, file: File, fits: ProfileFit[], initialId: string | null,
+  onUploaded: (batchId: string) => void,
 }) {
-  const [chosenId, setChosenId] = useState<string | null>(preselectedId)
-  const chosen = profiles.find((p) => p.id === chosenId)
+  const api = useApi()
+  const [chosenId, setChosenId] = useState(initialId)
+  const upload = useMutation({
+    mutationFn: (allowDuplicateFile: boolean) =>
+      api.uploadImport(company.id, { file, profileId: chosenId!, allowDuplicateFile }),
+    onSuccess: (batch) => onUploaded(batch.id),
+  })
+
+  // D4: el mismo archivo ya está en otra carga activa. No es un error del archivo;
+  // el usuario decide si lo importa otra vez.
+  const previousBatchId = upload.error instanceof ApiError && upload.error.status === 409
+    ? upload.error.body?.previous_batch_id as string | undefined
+    : undefined
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    if (chosen) onChosen({ id: chosen.id, name: chosen.name })
+    if (chosenId) upload.mutate(false)
   }
 
   return (
     <form onSubmit={submit} className="stack">
       <fieldset className="choice-list">
-        <legend className="field-label">Perfiles de la empresa</legend>
-        {profiles.map((profile) => (
+        <legend className="field-label">Perfiles que encajan con este archivo</legend>
+        {fits.map((profile) => (
           <label key={profile.id} className="choice">
             <input type="radio" name="profile" value={profile.id}
-                   checked={chosenId === profile.id} onChange={() => setChosenId(profile.id)} />
+                   checked={chosenId === profile.id}
+                   onChange={() => { setChosenId(profile.id); upload.reset() }} />
             <span>{profile.name}</span>
           </label>
         ))}
       </fieldset>
-      <div>
-        <button type="submit" className="btn btn-primary" disabled={!chosen}>Usar este perfil</button>
+      <div className="row">
+        <button type="submit" className="btn btn-primary" disabled={!chosenId || upload.isPending}>
+          Importar con este perfil
+        </button>
+        {upload.isPending && <span className="muted">Subiendo el archivo…</span>}
       </div>
+      <ErrorMessage error={upload.error} />
+      {previousBatchId && (
+        <div className="row">
+          <button type="button" className="btn btn-secondary" disabled={upload.isPending}
+                  onClick={() => upload.mutate(true)}>
+            Importarlo de todas formas
+          </button>
+          <Link to={`/empresas/${company.id}/cargas/${previousBatchId}`}>Ver la carga anterior</Link>
+        </div>
+      )}
     </form>
   )
 }
 
-function CreateFromTemplate({ company, templates, onCreated }: {
-  company: Company, templates: ProfileTemplate[], onCreated: (profile: ChosenProfile) => void,
+function Misfits({ profiles }: { profiles: ProfileFit[] }) {
+  return (
+    <section aria-labelledby="profile-misfits" className="stack templates">
+      <h3 id="profile-misfits">Perfiles que no encajan con este archivo</h3>
+      <ul className="template-list">
+        {profiles.map((profile) => (
+          <li key={profile.id} aria-label={profile.name} className="template-item misfit">
+            <span className="template-text">
+              <span className="template-name">{profile.name}</span>
+              <span className="muted small">{misfitReason(profile)}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function CreateFromTemplate({ available, pending, onCreate }: {
+  available: (template: ProfileTemplate) => boolean, pending: boolean,
+  onCreate: (template: ProfileTemplate) => void,
 }) {
   const api = useApi()
-  const queryClient = useQueryClient()
-  const create = useMutation({
-    // La definición de la plantilla se envía tal cual: la API la valida con las
-    // mismas reglas que usará al importar.
-    mutationFn: (template: ProfileTemplate) =>
-      api.createProfile(company.id, template.definition as unknown as ProfileDefinition),
-    onSuccess: (profile) => {
-      void queryClient.invalidateQueries({ queryKey: ['profiles', company.id] })
-      onCreated({ id: profile.id, name: profile.name })
-    },
-  })
+  const templates = useQuery({ queryKey: ['profile-templates'], queryFn: api.listProfileTemplates })
+  const offered = (templates.data ?? []).filter(available)
 
   return (
     <section aria-labelledby="profile-templates" className="stack templates">
       <h3 id="profile-templates">Crear un perfil desde una plantilla</h3>
-      {templates.length === 0
-        ? <p className="muted">La empresa ya tiene un perfil de cada plantilla incluida.</p>
-        : (
-          <ul className="template-list">
-            {templates.map((template) => (
-              <li key={template.key} className="template-item">
-                <span className="template-text">
-                  <span className="template-name">{template.definition.name}</span>
-                  {template.definition.source_system
-                    && <span className="muted small">{template.definition.source_system}</span>}
-                </span>
-                <button type="button" className="btn btn-secondary btn-sm" disabled={create.isPending}
-                        onClick={() => create.mutate(template)}>
-                  Crear el perfil «{template.definition.name}»
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      <ErrorMessage error={create.error} />
+      {templates.isPending && <p className="muted">Cargando las plantillas…</p>}
+      {templates.isSuccess && offered.length === 0
+        && <p className="muted">La empresa ya tiene un perfil de cada plantilla incluida.</p>}
+      {offered.length > 0 && (
+        <ul className="template-list">
+          {offered.map((template) => (
+            <li key={template.key} className="template-item">
+              <span className="template-text">
+                <span className="template-name">{template.definition.name}</span>
+                {template.definition.source_system
+                  && <span className="muted small">{template.definition.source_system}</span>}
+              </span>
+              <button type="button" className="btn btn-secondary btn-sm" disabled={pending}
+                      onClick={() => onCreate(template)}>
+                Crear el perfil «{template.definition.name}»
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <ErrorMessage error={templates.error} />
     </section>
   )
 }

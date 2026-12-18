@@ -7,7 +7,7 @@
  */
 
 import type {
-  Batch, BatchPage, Company, CompanyCreate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
+  Batch, BatchPage, Company, Inspection, CompanyCreate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
   Profile, ProfileDefinition, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments,
   Countries, CountryEvolution, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder,
   ProductPage, ProductSummary,
@@ -86,6 +86,15 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     createProfile: (companyId: string, definition: ProfileDefinition) =>
       request<Profile>('POST', `${company(companyId)}/profiles`, { json: definition }),
 
+    // Lee el archivo sin guardarlo (T36). Las opciones que no se envían, se detectan.
+    inspectImport: (companyId: string, file: File, choices: InspectChoices = {}) => {
+      const form = new FormData()
+      form.append('file', file)
+      for (const [name, value] of Object.entries(choices)) {
+        if (value !== undefined && value !== null) form.append(name, String(value))
+      }
+      return request<Inspection>('POST', `${company(companyId)}/imports/inspect`, { form })
+    },
     uploadImport: (companyId: string, upload: {
       file: File, profileId: string, allowDuplicateFile?: boolean,
     }) => {
@@ -161,6 +170,14 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
 }
 
 export type Api = ReturnType<typeof createApi>
+
+/** Cómo leer el archivo al inspeccionarlo; lo que se deja vacío, lo detecta la API. */
+export type InspectChoices = {
+  sheet_name?: string | null
+  encoding?: string | null
+  csv_delimiter?: string | null
+  skip_rows?: number | null
+}
 
 async function toApiError(response: Response): Promise<ApiError> {
   let body: Record<string, unknown> | null = null
