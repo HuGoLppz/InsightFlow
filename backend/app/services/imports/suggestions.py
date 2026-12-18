@@ -1,0 +1,76 @@
+"""Qué columna del archivo parece corresponder a cada campo interno (D39).
+
+Solo por el nombre de la columna, comparado sin mayúsculas, acentos, espacios ni
+signos con una lista de nombres habituales en español y en inglés. Son
+sugerencias: el asistente las muestra como tales y el usuario las revisa.
+
+Ante la duda no se sugiere nada (InsightFlow.md §6.2: nada ambiguo se importa en
+silencio):
+- un nombre que puede ser dos campos («IVA»: ¿el tipo o la cuota?) no está en la lista;
+- si dos columnas encajan con el mismo campo, no se sugiere ninguna.
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+
+from app.services.imports.canonical import MAPPABLE_FIELDS
+
+# Nombres ya normalizados (ver `normalized`).
+NAMES: dict[str, frozenset[str]] = {field: frozenset(names) for field, names in {
+    "transaction_date": {
+        "fecha", "date", "invoicedate", "fechafactura", "fechaventa", "fechapedido", "orderdate",
+        "transactiondate", "fechaoperacion", "fechahora", "datetime", "saledate", "fechadocumento"},
+    "transaction_time": {"hora", "time", "horaventa"},
+    "amount": {
+        "importe", "amount", "total", "importetotal", "importelinea", "totallinea", "linetotal",
+        "totalamount"},
+    "quantity": {"cantidad", "unidades", "quantity", "qty", "uds", "units", "cant"},
+    "unit_price": {"precio", "preciounitario", "unitprice", "price", "pvp", "precioventa"},
+    "document_id": {
+        "factura", "ticket", "pedido", "invoice", "invoiceno", "invoicenumber", "invoiceid", "order",
+        "orderid", "orderno", "ordernumber", "numfactura", "numerofactura", "nofactura", "nfactura",
+        "numpedido", "numeropedido", "nopedido", "documento", "document", "documentid", "numticket",
+        "noticket"},
+    "external_line_id": {"idlinea", "lineid", "lineaid", "lineitemid"},
+    "customer_ref": {
+        "cliente", "customer", "customerid", "idcliente", "codcliente", "codigocliente", "client",
+        "clientid", "customercode", "nocliente", "numcliente"},
+    "product_ref": {
+        "codigo", "sku", "stockcode", "referencia", "ref", "productid", "productcode",
+        "codigoproducto", "codproducto", "codigoarticulo", "codarticulo", "itemcode", "itemid"},
+    "product_name": {
+        "descripcion", "description", "producto", "product", "articulo", "nombreproducto",
+        "productname", "concepto", "nombrearticulo", "itemname", "item"},
+    "country": {"pais", "country", "countrycode", "codigopais"},
+    "currency": {"moneda", "currency", "divisa", "currencycode"},
+    "status": {"estado", "status", "orderstatus", "estadopedido"},
+    "discount_amount": {"descuento", "discount", "dto", "importedescuento", "discountamount"},
+    "tax_amount": {
+        "cuotaiva", "importeiva", "impuesto", "impuestos", "tax", "taxamount", "importeimpuesto"},
+    "tax_rate": {
+        "ivapct", "tipoiva", "taxrate", "porcentajeiva", "pctiva", "ivaporcentaje", "tipoimpositivo",
+        "vatrate", "taxpct"},
+}.items()}
+
+_FIELD_OF_NAME = {name: field for field, names in NAMES.items() for name in names}
+assert len(_FIELD_OF_NAME) == sum(map(len, NAMES.values())), "un nombre no puede ser de dos campos"
+assert set(NAMES) <= MAPPABLE_FIELDS
+_NOT_ALPHANUMERIC = re.compile(r"[^0-9a-z]+")
+
+
+def normalized(name: str) -> str:
+    """«Nº Factura» -> «nofactura»; «IVA %» -> «ivapct»."""
+    text = unicodedata.normalize("NFKD", name.replace("%", "pct")).casefold()
+    text = "".join(char for char in text if not unicodedata.combining(char))
+    return _NOT_ALPHANUMERIC.sub("", text)
+
+
+def suggest_columns(columns: list) -> dict[str, str]:
+    """Campo interno -> columna, solo para los campos con una única columna candidata."""
+    candidates: dict[str, list[str]] = {}
+    for column in columns:
+        if isinstance(column, str) and (field := _FIELD_OF_NAME.get(normalized(column))):
+            candidates.setdefault(field, []).append(column)
+    return {field: found[0] for field, found in candidates.items() if len(found) == 1}

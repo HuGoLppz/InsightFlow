@@ -2,13 +2,13 @@
 
 Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qué decisiones hay que tomar antes de seguir. Se reescribe al cerrar cada sesión; el historial detallado está en [`PROGRESS.md`](PROGRESS.md).
 
-**Actualizado:** 17 de diciembre de 2026. Están hechas las tareas 2 a 5 de la Etapa 6 (entradas 45 a 50 de `PROGRESS.md`), el análisis de productos y de países (entradas 51 a 55, D34 a D36) y el de clientes nuevos y recurrentes (entradas 56 a 58, D37). De la Etapa 6 solo queda publicar la demo, que necesita decisiones del usuario.
+**Actualizado:** 18 de diciembre de 2026. En curso: el asistente de importación completo (`InsightFlow.md` §6.2), con la tarea 1 de 6 hecha (entrada 59, D38 a D40 y T36). Antes se hicieron las tareas 2 a 5 de la Etapa 6 (entradas 45 a 50), productos y países (51 a 55) y clientes nuevos y recurrentes (56 a 58). De la Etapa 6 solo queda publicar la demo, que necesita decisiones del usuario.
 
 ---
 
 ## 1. Dónde quedó todo
 
-- **Rama:** `master`. Último commit: el de la entrada 58 («Clientes nuevos y recurrentes, tarea 3: …»). Sin push: los commits desde «Análisis geográfico, tarea 1» solo están en local.
+- **Rama:** `master`. Último commit: el de la entrada 59 («Asistente de importación, tarea 1: …»). Sin push: los commits desde «Análisis geográfico, tarea 1» solo están en local.
 - **Historial en `PROGRESS.md`:**
 
   | Qué | Entradas |
@@ -26,6 +26,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   | Productos y países: pantallas | 53 y 54 |
   | Productos y países: pruebas, capturas y documentos | 55 |
   | Clientes nuevos y recurrentes | 56 a 58 |
+  | Asistente de importación | 59 |
 - **Terminado:**
   - las etapas 0 a 5 y la etapa E de escalabilidad;
   - de la Etapa 6, todo salvo publicar la demo;
@@ -41,7 +42,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   - el historial de cargas y revertir una;
   - en «Clientes», los nuevos y recurrentes, el RFM y los segmentos.
 - **Tests**, todos en verde con el último commit:
-  - **Backend:** 852 (`pytest`, unos 2 min, con Ruff).
+  - **Backend:** 900 (`pytest`, unos 2 min, con Ruff).
   - **Aceptación con Online Retail:** 15 (`pytest -m dataset`, unos 6 min).
   - **Frontend:** 133 (`npm test`), con lint y build sin avisos.
   - **Punta a punta:** 12 (`npm run e2e`, unos 35 s, en Chrome).
@@ -56,7 +57,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
 ### Cómo retomar en una sesión nueva
 
 1. Lee esta hoja entera y [`AGENTS.md`](AGENTS.md); para el detalle, la entrada de `PROGRESS.md` y la decisión de `DECISIONS.md`.
-2. Comprueba que el repositorio está como lo deja esta hoja: `git status` limpio y `git log -1` en el commit de la entrada 58, o en uno posterior que tenga su entrada en `PROGRESS.md`.
+2. Comprueba que el repositorio está como lo deja esta hoja: `git status` limpio y `git log -1` en el commit de la entrada 59, o en uno posterior que tenga su entrada en `PROGRESS.md`.
 3. Arranca el entorno (apartado 2) y pasa `pytest` en `backend/`, y `npm test`, `npm run build` y `npm run e2e` en `frontend/` (nunca `pytest` y `npm run e2e` a la vez: el candado para al segundo). Si algo no está en verde, se arregla antes de seguir.
 4. Pregunta al usuario las decisiones del apartado 4.
 
@@ -131,6 +132,19 @@ Las cinco tareas están hechas (entradas 39 a 43 de `PROGRESS.md`, D28 a D32): e
 
 `InsightFlow.md` §7.4, en tres tareas (entradas 56 a 58, D37): la API, la sección en «Clientes» y las pruebas, las capturas y los documentos. De §7.4 falta «distribución de valor y actividad de clientes», y de §6.1, elegir la hoja de un Excel con varias.
 
+### Asistente de importación completo: en curso
+
+`InsightFlow.md` §6.2, en seis tareas (plan en la entrada 59; decisiones D38 a D40 y T36):
+
+1. **Hecha:** `POST …/imports/inspect` lee el archivo sin guardarlo (entrada 59).
+2. **Siguiente:** `POST …/imports/preview`. Recibe el archivo y un perfil todavía sin guardar, y transforma las primeras 50 filas con el mismo motor. Devuelve las líneas, sus incidencias y cuántas hay de cada tipo.
+3. El asistente empieza por el archivo. Primero muestra los perfiles que encajan; los que no encajan, con sus columnas que faltan y «Corregir el perfil» (D40). Después, las plantillas y «Crear un perfil nuevo». La hoja del Excel se guarda en el perfil.
+4. Columnas y lectura, con las sugerencias de D39 marcadas como tales.
+5. Reglas, prueba y guardado. Las devoluciones se eligen explícitamente (D38). **Antes de empezarla, hay que preguntar al usuario** si un pedido «pendiente» cuenta como venta, y qué se hace con una línea negativa cuando ha dicho que no hay devoluciones.
+6. Pruebas de punta a punta con un tercer archivo sintético de otra estructura, capturas y documentos.
+
+Fuera del bloque: las reglas avanzadas (prefijos de documento, referencias especiales, países propios, envíos y comisiones, clave de duplicados con varios campos), una pantalla de «Perfiles» y borrar o archivar perfiles.
+
 ### Pendientes conocidos
 
 | Pendiente | Dónde se anotó | Cuándo encaja |
@@ -143,13 +157,12 @@ Las cinco tareas están hechas (entradas 39 a 43 de `PROGRESS.md`, D28 a D32): e
 | Archivos distintos que se solapan en el tiempo, sin identificador de línea | `IMPORT_FORMAT.md` §2.6 | Cuando haya un caso real |
 | CORS para desplegar frontend y API en orígenes distintos | `DECISIONS.md`, T26 | Al desplegar |
 | Los permisos por rol están en la API (D19) y repetidos en `frontend/src/permissions.ts` | `DECISIONS.md`, T29; PROGRESS, entrada 38 | Si cambian los roles: publicar los permisos con la empresa en la API |
-| Asistente con vista previa del archivo y asignación de columnas a mano (`InsightFlow.md` §6.2) | PROGRESS, entrada 36 | Cuando haga falta un origen sin plantilla: necesita un endpoint que lea las columnas |
 | La segmentación se calcula en cada petición (unos 4 s con Online Retail) y la lista de clientes la repite | PROGRESS, entrada 43; D32 | Si se vuelve lenta: compartir el cálculo entre las dos peticiones o guardarlo |
 | Contraseñas sin requisitos (riesgo aceptado) y sin «He olvidado mi contraseña» | `DECISIONS.md`, D33 | Antes de un uso real, y antes de una demo pública: longitud mínima; recuperación por correo si hay registro |
 | Las pruebas de punta a punta no corren en integración continua; faltan recorridos como cambiar la contraseña, descartar una carga o los roles sin permiso para importar | PROGRESS, entrada 45 | Cuando haya integración continua, o al tocar esos recorridos |
 | Un test del panel («muestra la variación con signo…») falló una vez con la máquina muy cargada. Causa probable: el gráfico se carga aparte y pasaba del segundo de espera; ahora se esperan 3 s | PROGRESS, entradas 47 y 53 | Si vuelve a fallar: buscar otra causa |
 | Productos y países se calculan desde las líneas, no desde los totales precalculados (hasta 1,3 s con Online Retail) | PROGRESS, entradas 51 y 52 | Si se vuelven lentos con más datos: totales precalculados por producto y por país |
-| Distribución del valor y de la actividad de los clientes (`InsightFlow.md` §7.4); elegir la hoja de un Excel (§6.1) | Respuesta «qué falta», esta sesión | Cuando el usuario lo pida |
+| Distribución del valor y de la actividad de los clientes (`InsightFlow.md` §7.4) | Respuesta «qué falta», 17/12/2026 | Cuando el usuario lo pida. Elegir la hoja de un Excel (§6.1) entra en la tarea 3 del asistente |
 | Nuevos y recurrentes busca la primera venta de cada cliente en toda la historia en cada petición (0,25 s con Online Retail) | PROGRESS, entrada 56; `ARCHITECTURE.md` | Si se vuelve lento: guardar la primera venta de cada cliente al confirmar |
 
 ---

@@ -109,6 +109,7 @@ El importe canónico se obtiene en este orden:
 - Formatos: CSV y Excel `.xlsx`. Si el Excel tiene varias hojas, el perfil indica cuál.
 - CSV: el perfil indica el separador (`csv_delimiter`, por ejemplo `;`) y la codificación (`encoding`, por ejemplo `cp1252` para programas de Windows en español). Si la codificación no corresponde, la importación se detiene con una explicación; no se leen caracteres mal interpretados.
 - `skip_rows`: filas que se omiten antes de la cabecera, como títulos o fechas del informe.
+- Si una fila de datos de un CSV tiene más campos que la cabecera, la importación se detiene y dice en qué línea. Suele ser un separador o un `skip_rows` equivocados. Antes, si era la primera fila, pandas tomaba los campos de más como índice y desplazaba los valores de columna sin avisar (entrada 59 de `PROGRESS.md`).
 - Si falta una columna del perfil, la importación se detiene antes de leer ninguna fila.
 - Las columnas de identificadores (documento, línea, cliente, producto) se leen como texto. Si Excel los guarda como número entero, `17850.0` pasa a `"17850"`. Si un valor tuviera decimales reales, sería un error.
 - A todos los textos se les quitan los espacios del principio y del final. En Online Retail, 113.452 descripciones tienen espacios sobrantes.

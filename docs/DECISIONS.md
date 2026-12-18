@@ -396,6 +396,39 @@ Las siluetas son moderadas: los grupos parten un continuo de clientes y no son g
 
 **Motivo:** el usuario eligió las opciones recomendadas el 17/12/2026. «Primera compra en el periodo» es la definición habitual y no depende de lo largo que sea el periodo; tener más de un pedido ya lo mide la frecuencia del RFM. Nadie sabe qué compró un cliente antes de la primera fecha con datos: en Online Retail los datos empiezan el 01/12/2010, así que, en los primeros meses, casi todos parecen nuevos. Por eso se avisa. Las dos últimas reglas de la evolución (semanas y meses cortados) y la de la cobertura no se preguntaron: son de presentación, se eligieron para que coincidan con el panel y con el RFM, y se pueden cambiar.
 
+## Asistente de importación (InsightFlow.md §6.2)
+
+El usuario eligió las opciones recomendadas el 18/12/2026, antes de empezar el bloque. D38 y D40 se aplican en las tareas 3 y 5 del asistente; D39, desde la tarea 1.
+
+### D38 · 2026-12-18 · Aprobada: el usuario elige explícitamente qué es una devolución
+
+**Decisión:** un perfil creado con el asistente no tiene ninguna regla de clasificación marcada de entrada. El usuario elige cómo indica el origen las devoluciones, sin opción preseleccionada:
+- van en negativo (cantidad o importe);
+- se marcan con un estado;
+- el archivo no tiene devoluciones.
+
+El asistente convierte esa elección en las reglas de clasificación del perfil (`classification_rules`).
+
+**Motivo:** sin reglas, todas las líneas se importan como `other` y no cuentan como ventas (D1). Una opción marcada de entrada se aplicaría aunque el usuario no la mirara, y `InsightFlow.md` §6.5 pide que estas decisiones sean explícitas. Alternativas descartadas: dar por hecho que lo negativo es devolución, y clasificar solo por la columna de estado, que deja fuera los archivos sin ella.
+
+**Pendiente, para la tarea 5:** si un pedido «pendiente» cuenta como venta, y qué se hace con una línea negativa cuando el usuario ha dicho que no hay devoluciones.
+
+### D39 · 2026-12-18 · Aprobada: columnas sugeridas por su nombre
+
+**Decisión:** al asignar columnas, el asistente propone para cada campo interno la columna cuyo nombre lo indica. El nombre se compara sin mayúsculas, acentos, espacios ni signos con una lista de nombres habituales en español y en inglés (`app/services/imports/suggestions.py`). Cada sugerencia se muestra como tal y el usuario la revisa en la vista previa.
+
+Ante la duda no se sugiere nada:
+- si dos columnas encajan con el mismo campo, no se propone ninguna;
+- los nombres que pueden ser dos campos no están en la lista. Por ejemplo, «IVA» puede ser el tipo o la cuota, y «Subtotal», el importe antes o después de los descuentos.
+
+**Motivo:** ahorra trabajo en los casos claros sin importar nada en silencio (`InsightFlow.md` §6.2). Con los dos orígenes del proyecto, las sugerencias coinciden exactamente con sus perfiles. Alternativa descartada: que todo empiece vacío, más lento y sin ganar seguridad, porque las sugerencias se revisan igual.
+
+### D40 · 2026-12-18 · Aprobada: un perfil que ya no encaja se corrige
+
+**Decisión:** si las columnas de un perfil guardado ya no están en el archivo (el programa de origen cambió), el asistente ofrece corregir ese mismo perfil: se edita su asignación y se guarda.
+
+**Motivo:** las cargas anteriores no cambian, porque cada una guarda su propia copia del perfil (`profile_snapshot`). Guardar la corrección como perfil nuevo iría acumulando perfiles casi iguales del mismo origen.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`
@@ -792,3 +825,18 @@ Si hay cargas pendientes de revisar, recuerda que no cuentan y enlaza a «Cargas
 - **Capturas hechas a mano:** se quedan viejas sin avisar.
 - **Una base de datos de demostración aparte:** otro servicio, otra configuración, y nada que no dé ya la de tests.
 
+### T36 · 2026-12-18 · Elegida por el usuario: el asistente reenvía el archivo para inspeccionarlo
+
+**Decisión:** `POST /companies/{id}/imports/inspect` recibe el archivo, lo lee en una carpeta temporal y lo borra al responder. No guarda nada ni crea una carga; para importarlo, el archivo se sube después como siempre. Mismo límite de tamaño y mismo permiso que importar (`import`).
+- **Qué devuelve:** cómo se ha leído, las columnas, 20 filas de muestra, los valores distintos de las columnas que tienen como mucho 20, qué perfiles de la empresa encajan y las sugerencias de D39.
+- **Qué se detecta si el usuario no lo indica:**
+  - la codificación: la primera de UTF-8 y cp1252 con la que se lee todo el archivo;
+  - el separador: de `,`, `;`, tabulador y `|`, el que divide más líneas en el mismo número de campos;
+  - las filas de título: la cabecera es la primera fila con más de la mitad de celdas llenas que la fila más llena;
+  - la hoja: la primera del Excel.
+- **Perfiles:** cada uno se comprueba con sus propias opciones de lectura, no con las de la inspección.
+- **Alcance:** solo se recorren las primeras 10.000 filas. Es una vista previa: la validación de todo el archivo la sigue haciendo la importación.
+
+**Motivo:** el usuario eligió la opción recomendada el 18/12/2026. No cambia la base de datos ni el ciclo de vida de las cargas, que tiene muchos tests. A cambio, el archivo viaja varias veces: al inspeccionarlo, cada vez que se cambian las opciones de lectura, y al subirlo.
+
+**Alternativa descartada:** guardarlo una sola vez como carga en un estado «borrador». Hace falta una migración, limpiar los borradores abandonados y cambiar el ciclo de vida de las cargas. Se puede reconsiderar si los reenvíos se vuelven lentos con archivos grandes.

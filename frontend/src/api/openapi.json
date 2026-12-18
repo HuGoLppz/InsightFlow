@@ -664,6 +664,60 @@
         }
       }
     },
+    "/companies/{company_id}/imports/inspect": {
+      "post": {
+        "tags": [
+          "importaciones"
+        ],
+        "summary": "Inspect File",
+        "description": "Lee un archivo sin guardarlo ni importarlo, para el asistente (T36).\n\nDevuelve cómo se ha leído (lo que no se indica, se detecta), sus columnas, las\nprimeras filas, los valores de las columnas con pocos valores distintos, qué\nperfiles de la empresa encajan con él y qué columna parece cada campo (D39).\nEl archivo se borra al responder: para importarlo, se sube después.",
+        "operationId": "inspect_file_companies__company_id__imports_inspect_post",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_inspect_file_companies__company_id__imports_inspect_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/companies/{company_id}/imports/{batch_id}": {
       "get": {
         "tags": [
@@ -2311,6 +2365,71 @@
         "title": "BatchStatus",
         "description": "Ciclo de vida de una carga (T9, D20).\n\nqueued -> processing -> pending_review -> confirmed -> reverted\n\nEl procesamiento puede acabar en failed, y una carga pendiente de revisar\nse puede descartar (discarded), igual que una en cola o fallida. Solo las\ncargas confirmadas cuentan en los análisis."
       },
+      "Body_inspect_file_companies__company_id__imports_inspect_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "sheet_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet Name"
+          },
+          "encoding": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Encoding"
+          },
+          "csv_delimiter": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Csv Delimiter"
+          },
+          "skip_rows": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_inspect_file_companies__company_id__imports_inspect_post"
+      },
       "Body_upload_file_companies__company_id__imports_post": {
         "properties": {
           "file": {
@@ -3915,6 +4034,105 @@
         ],
         "title": "IndicatorOut"
       },
+      "InspectionOut": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "csv",
+              "xlsx"
+            ],
+            "title": "Format"
+          },
+          "sheets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sheets"
+          },
+          "reading": {
+            "$ref": "#/components/schemas/ReadingOut"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "sample_rows": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Sample Rows"
+          },
+          "distinct_values": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Distinct Values"
+          },
+          "rows_scanned": {
+            "type": "integer",
+            "title": "Rows Scanned"
+          },
+          "scan_complete": {
+            "type": "boolean",
+            "title": "Scan Complete"
+          },
+          "profiles": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileFitOut"
+            },
+            "type": "array",
+            "title": "Profiles"
+          },
+          "suggestions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Suggestions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "format",
+          "sheets",
+          "reading",
+          "columns",
+          "sample_rows",
+          "distinct_values",
+          "rows_scanned",
+          "scan_complete",
+          "profiles",
+          "suggestions"
+        ],
+        "title": "InspectionOut"
+      },
       "IssueOut": {
         "properties": {
           "level": {
@@ -4415,6 +4633,50 @@
         ],
         "title": "ProductSummaryOut"
       },
+      "ProfileFitOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "fits": {
+            "type": "boolean",
+            "title": "Fits"
+          },
+          "missing_columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Columns"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "fits",
+          "missing_columns",
+          "problem"
+        ],
+        "title": "ProfileFitOut"
+      },
       "ProfileOut": {
         "properties": {
           "id": {
@@ -4491,6 +4753,56 @@
           "definition"
         ],
         "title": "ProfileTemplateOut"
+      },
+      "ReadingOut": {
+        "properties": {
+          "encoding": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Encoding"
+          },
+          "csv_delimiter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Csv Delimiter"
+          },
+          "skip_rows": {
+            "type": "integer",
+            "title": "Skip Rows"
+          },
+          "sheet_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "encoding",
+          "csv_delimiter",
+          "skip_rows",
+          "sheet_name"
+        ],
+        "title": "ReadingOut",
+        "description": "Cómo se ha leído el archivo: lo indicado por el usuario o lo detectado."
       },
       "RfmSummaryOut": {
         "properties": {

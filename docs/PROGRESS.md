@@ -17,7 +17,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 ## Estado actual
 
-**Actualizado:** 17 de diciembre de 2026
+**Actualizado:** 18 de diciembre de 2026
 
 | Etapa (`InsightFlow.md` §11) | Estado |
 |---|---|
@@ -31,21 +31,22 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 6. Endurecimiento y demostración | En curso: login (entrada 44), pruebas de punta a punta (45), linter (46), revisión de la experiencia (47), documento de arquitectura (48), limpieza de sesiones (49) y demostración con capturas (50). Falta publicar la demo |
 | Productos y países (añadido) | Terminado: API (entradas 51 y 52), pantallas «Países» y «Productos» (53 y 54), pruebas, capturas y documentos (55); D34 a D36 |
 | Clientes nuevos y recurrentes (añadido) | Terminado: la API (entrada 56), la sección en «Clientes» (57), y las pruebas, la captura y los documentos (58); D37 |
+| Asistente de importación completo (`InsightFlow.md` §6.2) | En curso: tarea 1 de 6, leer el archivo sin guardarlo (entrada 59); D38 a D40 y T36 |
 
 **Indicadores**
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 852, en unos 2 min, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 900, en unos 2 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
 | Tests del frontend (`npm test`, desde `frontend/`) | 133, en unos 10 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 12, en unos 35 s, con Chrome |
 | Orígenes de datos soportados | 2: Online Retail (UCI) y un TPV ficticio |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D37 de negocio y T1–T35 técnicas |
+| Decisiones registradas | D1–D40 de negocio y T1–T36 técnicas |
 | Tablas en la base de datos | 10, con 12 migraciones (la última, `174259237041`) |
-| Endpoints de la API | 33, todos comprobados en `tests/api/test_isolation.py` |
+| Endpoints de la API | 34, todos comprobados en `tests/api/test_isolation.py` |
 
 **Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir para cerrar la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45; el análisis de productos y países, en las entradas 51 a 55.
 
@@ -80,6 +81,56 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 59 · 18/12/2026 · Asistente de importación, tarea 1: leer el archivo sin guardarlo
+
+**Commit:** este.
+
+**Objetivo:** el asistente completo de `InsightFlow.md` §6.2, con vista previa del archivo, columnas asignadas a mano, opciones de interpretación, prueba y guardado del perfil. Plan en seis tareas, una por commit:
+1. la API que lee el archivo sin guardarlo;
+2. la API que prueba un perfil sin guardarlo;
+3. el asistente empieza por el archivo y después elige el perfil;
+4. columnas y lectura;
+5. reglas, prueba y guardado;
+6. pruebas de punta a punta con un tercer archivo de ejemplo, capturas y documentos.
+
+**Decisiones:** el usuario eligió las opciones recomendadas:
+- **D38:** las devoluciones se eligen explícitamente, sin opción marcada de entrada;
+- **D39:** se sugieren columnas por su nombre;
+- **D40:** un perfil que ya no encaja se corrige;
+- **T36:** el archivo se reenvía para inspeccionarlo, en vez de guardarlo como borrador.
+
+**Qué se hizo**
+- **`app/services/imports/inspection.py`:** lee el archivo y no guarda nada. Detecta lo que el usuario no indica:
+  - la codificación (UTF-8 o cp1252, comprobada en todo el archivo);
+  - el separador;
+  - las filas de título antes de la cabecera;
+  - la hoja: la primera del Excel.
+
+  Devuelve las columnas, 20 filas como texto y los valores distintos de las columnas que tienen como mucho 20, en las primeras 10.000 filas. Comprueba cada perfil de la empresa con sus propias opciones de lectura: si encaja, qué columnas le faltan o por qué no puede ni leer el archivo.
+- **`app/services/imports/suggestions.py` (D39):** columna sugerida para cada campo según su nombre, sin mayúsculas, acentos ni signos. Ante dos candidatas, ninguna.
+- **`app/services/imports/source.py`:** las opciones de lectura salen del perfil a `ReadOptions`, para leer un archivo antes de que exista un perfil. Un Excel dañado o un CSV mal formado dan un mensaje en español, en vez de «error inesperado».
+- **Fallo corregido en el lector de CSV:** si la primera fila de datos tenía más campos que la cabecera, pandas tomaba los de más como índice y desplazaba los valores de columna sin avisar. Por ejemplo, «Precio» recibía el valor de la columna siguiente. Ahora la importación se detiene y dice en qué línea (`IMPORT_FORMAT.md` §2.1). Si era una fila posterior, pandas ya daba error, pero salía como «error inesperado»; ahora también se explica.
+- **Endpoint `POST /companies/{id}/imports/inspect`:**
+  - opciones de formulario, todas opcionales: `sheet_name`, `encoding`, `csv_delimiter` y `skip_rows`;
+  - mismo permiso (`import`) y límite de tamaño que la subida;
+  - un archivo ilegible responde 422 con el motivo (`SourceFormatError`, traducido en `app/main.py`);
+  - los nombres en pantalla de las opciones están en `FIELD_LABELS`;
+  - clasificado en `tests/api/test_isolation.py`, también entre los listados, porque nombra los perfiles de la empresa.
+
+  OpenAPI y tipos del frontend regenerados.
+- **Documentos:** D38 a D40 y T36 en `DECISIONS.md`, `IMPORT_FORMAT.md` §2.1, `ARCHITECTURE.md` §3 y el README.
+
+**Verificación**
+- **Tests:** 48 nuevos:
+  - 24 de la inspección y 7 de las sugerencias;
+  - 2 del lector de CSV, que fallaron antes del arreglo: uno no daba error y el otro daba el error de pandas sin traducir;
+  - 12 del endpoint y 3 casos del inventario de aislamiento.
+- **Mutaciones:** detectar mal la cabecera, no limitar los valores distintos y sugerir aunque haya dos candidatas hacen fallar al menos un test cada una. `index_col=False`, que se añadió al principio, no hacía falta: la comprobación de la primera fila ya evita el desplazamiento. Se quitó.
+- **Suites:** backend 900 y frontend 133, con build y lint sin avisos.
+- **Sin ejecutar:**
+  - las pruebas de punta a punta, porque no cambia ninguna pantalla;
+  - la aceptación con Online Retail, aunque se tocó el lector. Los CSV de ejemplo y los tests del lector pasan; Online Retail es un Excel, y su lectura no cambia.
 
 ### 58 · 17/12/2026 · Clientes nuevos y recurrentes, tarea 3: pruebas de punta a punta, capturas y documentos
 

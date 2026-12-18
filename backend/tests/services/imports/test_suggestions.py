@@ -1,0 +1,48 @@
+"""Columnas sugeridas para cada campo interno, según su nombre (D39).
+
+Solo son sugerencias: el usuario las revisa. Ante la duda no se sugiere nada.
+"""
+
+from app.services.imports.profiles import load_builtin_profile
+from app.services.imports.suggestions import suggest_columns
+
+
+def test_the_tpv_columns_are_suggested_as_its_profile_maps_them():
+    tpv = load_builtin_profile("tpv_tienda")
+    columns = ["Id línea", "Ticket", "Fecha", "Hora", "Código", "Artículo", "Unidades", "PVP",
+               "Descuento", "IVA %", "Estado", "Cliente", "País"]
+
+    assert suggest_columns(columns) == tpv.columns
+
+
+def test_the_online_retail_columns_are_suggested_as_its_profile_maps_them():
+    retail = load_builtin_profile("online_retail")
+    columns = ["InvoiceNo", "StockCode", "Description", "Quantity", "InvoiceDate", "UnitPrice",
+               "CustomerID", "Country"]
+
+    assert suggest_columns(columns) == retail.columns
+
+
+def test_case_accents_spaces_and_punctuation_do_not_matter():
+    assert suggest_columns(["  FECHA ", "Pais", "precio_unitario", "Nº factura"]) == {
+        "transaction_date": "  FECHA ", "country": "Pais", "unit_price": "precio_unitario",
+        "document_id": "Nº factura"}
+
+
+def test_a_field_two_columns_could_be_is_not_suggested():
+    # «Fecha» y «Date» encajan las dos con la fecha: que elija el usuario.
+    assert suggest_columns(["Fecha", "Date", "Importe"]) == {"amount": "Importe"}
+
+
+def test_ambiguous_names_are_not_suggested():
+    # «IVA» puede ser el tipo o la cuota del impuesto; «Subtotal», el importe antes o
+    # después de descuentos.
+    assert suggest_columns(["IVA", "Subtotal", "Observaciones"]) == {}
+
+
+def test_tax_rate_and_tax_amount_are_told_apart():
+    assert suggest_columns(["IVA %", "Cuota IVA"]) == {"tax_rate": "IVA %", "tax_amount": "Cuota IVA"}
+
+
+def test_columns_that_are_not_text_are_ignored():
+    assert suggest_columns([2024, "Importe"]) == {"amount": "Importe"}

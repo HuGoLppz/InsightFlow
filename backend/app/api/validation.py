@@ -44,6 +44,10 @@ FIELD_LABELS = {
     "country": "País",
     "product_ref": "Producto",
     "order": "Orden",
+    "sheet_name": "Hoja",
+    "encoding": "Codificación",
+    "csv_delimiter": "Separador",
+    "skip_rows": "Filas antes de la cabecera",
 }
 
 # Las partes de la petición, que no dicen nada al usuario.

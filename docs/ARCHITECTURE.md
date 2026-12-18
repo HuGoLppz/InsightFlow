@@ -81,6 +81,8 @@ sequenceDiagram
     API->>DB: Indicadores desde los totales de las cargas confirmadas
 ```
 
+**0. Antes de subirlo, el asistente lo inspecciona (T36).** `POST …/imports/inspect` recibe el archivo, lo lee en una carpeta temporal y lo borra al responder: no guarda nada ni crea ninguna carga. Devuelve cómo se ha leído (codificación, separador, filas de título y hoja, detectados si el usuario no los indica), las columnas, unas filas de muestra, qué perfiles de la empresa encajan y qué columna parece cada campo (D39). Por eso el archivo viaja otra vez al subirlo.
+
 **1. El perfil dice cómo leer el archivo** (`IMPORT_FORMAT.md`):
 - columnas, formatos de fecha y número, moneda e impuestos;
 - qué es una devolución o una anulación.

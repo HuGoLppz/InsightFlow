@@ -88,6 +88,21 @@ def test_wrong_encoding_stops_the_import_with_a_hint(tmp_path):
         run_import(path, simple_profile())
 
 
+def test_a_first_row_longer_than_the_header_stops_the_import_instead_of_shifting_values(tmp_path):
+    # pandas tomaba los campos de más como índice y desplazaba los valores sin avisar:
+    # «Precio» habría recibido el 7 y «Uds», el 5.
+    path = write_text(tmp_path, "Fecha,Doc,Ref,Uds,Precio\n2025-06-14,T1,A,5,9.95,7\n")
+    with pytest.raises(SourceFormatError, match="la primera línea de datos tiene 6 campos y la cabecera, 5"):
+        run_import(path, simple_profile())
+
+
+def test_a_later_row_longer_than_the_header_stops_the_import_with_its_line(tmp_path):
+    path = write_text(tmp_path, ("Fecha,Doc,Ref,Uds,Precio\n2025-06-14,T1,A,5,9.95\n"
+                                 "2025-06-14,T2,A,5,9.95,7\n"))
+    with pytest.raises(SourceFormatError, match="la línea 3 tiene 6 campos y la cabecera, 5"):
+        run_import(path, simple_profile())
+
+
 def test_configurable_duplicate_key(tmp_path):
     path = write_text(tmp_path, (
         "Fecha,Doc,Ref,Uds,Precio\n"

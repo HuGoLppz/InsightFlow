@@ -242,6 +242,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/imports/inspect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Inspect File
+         * @description Lee un archivo sin guardarlo ni importarlo, para el asistente (T36).
+         *
+         *     Devuelve cómo se ha leído (lo que no se indica, se detecta), sus columnas, las
+         *     primeras filas, los valores de las columnas con pocos valores distintos, qué
+         *     perfiles de la empresa encajan con él y qué columna parece cada campo (D39).
+         *     El archivo se borra al responder: para importarlo, se sube después.
+         */
+        post: operations["inspect_file_companies__company_id__imports_inspect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/imports/{batch_id}": {
         parameters: {
             query?: never;
@@ -699,6 +724,22 @@ export interface components {
          * @enum {string}
          */
         BatchStatus: "queued" | "processing" | "pending_review" | "confirmed" | "discarded" | "failed" | "reverted";
+        /** Body_inspect_file_companies__company_id__imports_inspect_post */
+        Body_inspect_file_companies__company_id__imports_inspect_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /** Sheet Name */
+            sheet_name?: string | null;
+            /** Encoding */
+            encoding?: string | null;
+            /** Csv Delimiter */
+            csv_delimiter?: string | null;
+            /** Skip Rows */
+            skip_rows?: number | null;
+        };
         /** Body_upload_file_companies__company_id__imports_post */
         Body_upload_file_companies__company_id__imports_post: {
             /**
@@ -1263,6 +1304,35 @@ export interface components {
             /** Reason */
             reason: string | null;
         };
+        /** InspectionOut */
+        InspectionOut: {
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "csv" | "xlsx";
+            /** Sheets */
+            sheets: string[];
+            reading: components["schemas"]["ReadingOut"];
+            /** Columns */
+            columns: string[];
+            /** Sample Rows */
+            sample_rows: (string | null)[][];
+            /** Distinct Values */
+            distinct_values: {
+                [key: string]: string[] | null;
+            };
+            /** Rows Scanned */
+            rows_scanned: number;
+            /** Scan Complete */
+            scan_complete: boolean;
+            /** Profiles */
+            profiles: components["schemas"]["ProfileFitOut"][];
+            /** Suggestions */
+            suggestions: {
+                [key: string]: string;
+            };
+        };
         /** IssueOut */
         IssueOut: {
             level: components["schemas"]["Level"];
@@ -1453,6 +1523,22 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** ProfileFitOut */
+        ProfileFitOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Fits */
+            fits: boolean;
+            /** Missing Columns */
+            missing_columns: string[];
+            /** Problem */
+            problem: string | null;
+        };
         /** ProfileOut */
         ProfileOut: {
             /**
@@ -1494,6 +1580,20 @@ export interface components {
             /** Key */
             key: string;
             definition: components["schemas"]["ImportProfile-Output"];
+        };
+        /**
+         * ReadingOut
+         * @description Cómo se ha leído el archivo: lo indicado por el usuario o lo detectado.
+         */
+        ReadingOut: {
+            /** Encoding */
+            encoding: string | null;
+            /** Csv Delimiter */
+            csv_delimiter: string | null;
+            /** Skip Rows */
+            skip_rows: number;
+            /** Sheet Name */
+            sheet_name: string | null;
         };
         /** RfmSummaryOut */
         RfmSummaryOut: {
@@ -2112,6 +2212,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BatchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    inspect_file_companies__company_id__imports_inspect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_inspect_file_companies__company_id__imports_inspect_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionOut"];
                 };
             };
             /** @description Validation Error */

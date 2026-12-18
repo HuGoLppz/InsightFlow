@@ -4,6 +4,9 @@ Subir un archivo solo lo guarda y deja la carga en cola: la respuesta es
 inmediata (202). El trabajador (python -m app.worker) la procesa, y el usuario
 consulta su estado, revisa el resumen y las incidencias, y la confirma o la
 descarta.
+
+Antes de subirlo, el asistente puede inspeccionarlo (/inspect): leerlo sin
+guardarlo, para ver sus columnas y elegir o crear el perfil (T36).
 """
 
 import tempfile
@@ -15,10 +18,10 @@ from fastapi import APIRouter, Form, HTTPException, Query, UploadFile, status
 
 from app.api.deps import CompanyAccessDep, SessionDep, StorageDep
 from app.core.config import get_settings
-from app.schemas.imports import BatchOut, BatchPage, IssuePage
+from app.schemas.imports import BatchOut, BatchPage, InspectionOut, IssuePage
 from app.services import profiles
 from app.services.access import Permission
-from app.services.imports import persistence, queue
+from app.services.imports import inspection, persistence, queue
 from app.services.imports.issues import Level
 from app.services.imports.persistence import MAX_FILE_BYTES
 from app.services.imports.profile import ImportProfile
@@ -45,12 +48,7 @@ def upload_file(
     enviar con `allow_duplicate_file` (D4).
     """
     access.require(Permission.IMPORT)       # Antes de copiar nada.
-    # Solo el nombre: nunca se usa una ruta enviada por el cliente.
-    filename = PureWindowsPath(file.filename or "archivo").name
-    suffix = Path(filename).suffix.lower()
-    if suffix not in SUPPORTED_SUFFIXES:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
-                            f"formato no admitido: «{suffix or filename}». Se admiten .csv y .xlsx")
+    filename, suffix = _supported_name(file)
     row = profiles.get_profile(session, access=access, profile_id=profile_id)
     profile = ImportProfile.model_validate(row.definition)
 
@@ -62,6 +60,35 @@ def upload_file(
             storage=storage, original_filename=filename, max_bytes=MAX_FILE_BYTES,
             allow_duplicate_file=allow_duplicate_file,
             max_unfinished=get_settings().import_max_unfinished_per_company)
+
+
+@router.post("/inspect", response_model=InspectionOut)
+def inspect_file(
+    file: UploadFile,
+    access: CompanyAccessDep,
+    session: SessionDep,
+    sheet_name: Annotated[str | None, Form(min_length=1)] = None,
+    encoding: Annotated[str | None, Form(min_length=1)] = None,
+    csv_delimiter: Annotated[str | None, Form(min_length=1, max_length=1)] = None,
+    skip_rows: Annotated[int | None, Form(ge=0, le=1000)] = None,
+):
+    """Lee un archivo sin guardarlo ni importarlo, para el asistente (T36).
+
+    Devuelve cómo se ha leído (lo que no se indica, se detecta), sus columnas, las
+    primeras filas, los valores de las columnas con pocos valores distintos, qué
+    perfiles de la empresa encajan con él y qué columna parece cada campo (D39).
+    El archivo se borra al responder: para importarlo, se sube después."""
+    access.require(Permission.IMPORT)
+    _, suffix = _supported_name(file)
+    candidates = [inspection.ProfileCandidate(id=row.id, name=row.name,
+                                              profile=ImportProfile.model_validate(row.definition))
+                  for row in profiles.list_profiles(session, access=access)]
+    choices = inspection.ReadingChoices(sheet_name=sheet_name, encoding=encoding,
+                                        csv_delimiter=csv_delimiter, skip_rows=skip_rows)
+    with tempfile.TemporaryDirectory(prefix="insightflow-") as tmp:
+        path = Path(tmp) / f"inspeccion{suffix}"
+        _copy_limited(file, path, MAX_FILE_BYTES)
+        return inspection.inspect_file(path, choices, candidates)
 
 
 @router.get("", response_model=BatchPage)
@@ -117,6 +144,17 @@ def revert_batch(batch_id: uuid.UUID, access: CompanyAccessDep, session: Session
 
     El trabajador borra después sus líneas y su archivo (`purged_at`)."""
     return persistence.revert_batch(session, access=access, batch_id=batch_id)
+
+
+def _supported_name(file: UploadFile) -> tuple[str, str]:
+    """Nombre y extensión del archivo subido, si es de un formato que se admite."""
+    # Solo el nombre: nunca se usa una ruta enviada por el cliente.
+    filename = PureWindowsPath(file.filename or "archivo").name
+    suffix = Path(filename).suffix.lower()
+    if suffix not in SUPPORTED_SUFFIXES:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
+                            f"formato no admitido: «{suffix or filename}». Se admiten .csv y .xlsx")
+    return filename, suffix
 
 
 def _copy_limited(file: UploadFile, target: Path, max_bytes: int) -> None:
