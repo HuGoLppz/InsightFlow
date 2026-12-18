@@ -82,6 +82,14 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 
 ## Historial
 
+### 67 · 19/12/2026 · Migración `c526ddfa23c4` aplicada a la base de datos de trabajo
+
+**Commit:** este (solo documentos). Con permiso del usuario, la migración de la entrada 66 que quedó sin ejecutar.
+
+- **Antes,** solo leyendo: una única carga, Online Retail en la «Empresa de demostración», confirmada y solo en GBP. «Prueba» no tiene cargas, así que no le afecta.
+- **`alembic upgrade head`:** de `174259237041` a `c526ddfa23c4`. `alembic check`, sin diferencias.
+- **Después:** el resumen tiene `amount_by_currency` con GBP y ya no `amount_by_line_type`. Sus importes suman 9.747.747,93, el total de la inspección que comprueba la aceptación.
+
 ### 66 · 19/12/2026 · Los importes del resumen de una carga, por moneda
 
 **Commit:** este. Pendiente anotado en la entrada 36: el resumen sumaba los importes por tipo sin separar monedas, contra D24.

@@ -28,7 +28,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   | Clientes nuevos y recurrentes | 56 a 58 |
   | Asistente de importación | 59 a 64 |
   | Mensajes de las incidencias | 65 |
-  | Importes del resumen por moneda | 66 |
+  | Importes del resumen por moneda | 66 y 67 |
 - **Terminado:**
   - las etapas 0 a 5 y la etapa E de escalabilidad;
   - de la Etapa 6, todo salvo publicar la demo;
@@ -51,7 +51,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   - **Punta a punta:** 17 (`npm run e2e`, unos 35 s, en Chrome).
   - **Recorrido de las capturas:** `npm run demo:capturas`, unos 2 min, y rehace `docs/screenshots/`, ahora también `asistente.png`.
 - **Documentos:** D38 a D42 y T36 en `DECISIONS.md`; `IMPORT_FORMAT.md` §2.10 explica cómo salen las reglas de un perfil creado con el asistente; `ARCHITECTURE.md`, el README y `backend/sample-data/README.md` al día, con el tercer archivo de ejemplo (`tienda_online_cases.csv`) y la captura nueva.
-- **Base de datos de trabajo:** sin cambios en esta sesión. Está migrada hasta `174259237041`; **falta aplicar `c526ddfa23c4`** (entrada 66), que pasa el resumen de todas sus cargas al formato por moneda, también las de «Prueba». Sin ella, la revisión de las cargas que ya hay no lee bien sus importes. Se aplica con `alembic upgrade head`, con permiso del usuario. Tiene:
+- **Base de datos de trabajo:** migrada hasta `c526ddfa23c4` el 19/12/2026, con permiso del usuario (entrada 67). Tiene:
   - el usuario de desarrollo (`dev@insightflow.local`);
   - la «Empresa de demostración» (`01a280d6-a74c-7564-a445-086b369fa273`), con Online Retail confirmado;
   - otra empresa, «Prueba», que no se creó en estas sesiones. No se toca sin preguntar.
@@ -83,7 +83,7 @@ docker compose up -d --wait               # PostgreSQL (5432) y S3 (8333)
 cd backend
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt       # solo si hay dependencias nuevas (la última: argon2-cffi, ya instalada)
-alembic upgrade head                      # solo si hay migraciones nuevas (la última: c526ddfa23c4, aún sin aplicar: ver el apartado 1)
+alembic upgrade head                      # solo si hay migraciones nuevas (la última: c526ddfa23c4, ya aplicada)
 pytest                                    # comprobar que todo sigue en verde
 ```
 
