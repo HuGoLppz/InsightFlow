@@ -65,6 +65,7 @@ class CreatedInvitation:
 @dataclass(frozen=True, slots=True)
 class InvitationInfo:
     """Lo que ve quien abre el enlace."""
+    company_id: uuid.UUID
     company_name: str
     email: str
     role: Role
@@ -125,7 +126,8 @@ def describe(session: Session, token: str, *, now: datetime | None = None) -> In
     """A qué empresa y con qué rol invita el enlace."""
     invitation = _valid(session, token, now or _now())
     company_name = session.scalar(select(Company.name).where(Company.id == invitation.company_id))
-    return InvitationInfo(company_name=company_name, email=invitation.email, role=invitation.role,
+    return InvitationInfo(company_id=invitation.company_id, company_name=company_name,
+                          email=invitation.email, role=invitation.role,
                           expires_at=invitation.expires_at)
 
 

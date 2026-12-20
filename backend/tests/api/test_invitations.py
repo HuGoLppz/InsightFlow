@@ -96,8 +96,9 @@ def test_the_link_shows_the_company_and_role_without_a_session(client, owner, co
     response = client.post("/invitations/info", json={"token": token})
 
     assert response.status_code == 200, response.text
-    assert {k: response.json()[k] for k in ("company_name", "email", "role")} == {
-        "company_name": "Tienda", "email": "ana@example.com", "role": "analyst"}
+    assert {k: response.json()[k] for k in ("company_id", "company_name", "email", "role")} == {
+        "company_id": str(company.id), "company_name": "Tienda", "email": "ana@example.com",
+        "role": "analyst"}
 
 
 def test_an_unknown_link_is_not_found(client):

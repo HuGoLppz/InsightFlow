@@ -467,6 +467,7 @@ Lo que no encaja en ninguna se importa como `other` con una advertencia, como ha
 - Quien abre el enlace sin cuenta pone su nombre y elige su contraseña. Quien ya tiene cuenta con ese email entra con su contraseña para aceptar. Al invitar, la aplicación no dice si el email tiene cuenta, y nadie entra en una empresa sin aceptarlo.
 - **Límite conocido:** sin correo, la aplicación no puede comprobar que quien abre el enlace es el dueño del email. Quien tenga el enlace puede aceptarlo y, al intentar crear la cuenta, sabe si el email ya tiene una, como en cualquier registro. Por eso el enlace es de un solo uso, caduca y se puede revocar.
 - El enlace va en el cuerpo de las peticiones de la API, nunca en su ruta, para que no quede en los registros.
+- **En el navegador** (tarea 4), el token va detrás de «#»: `/invitacion#token`. Esa parte de la dirección no se envía a ningún servidor, tampoco al que sirve el frontend, ni viaja en la cabecera `Referer`. La página para aceptar es la única de la aplicación que no pide sesión.
 - Del enlace solo se guarda el SHA-256, como de las sesiones (T33). El propietario ve las invitaciones pendientes y puede revocarlas.
 - Sigue sin haber registro abierto (D33): una cuenta nueva solo nace de una invitación o del script `users.py`.
 

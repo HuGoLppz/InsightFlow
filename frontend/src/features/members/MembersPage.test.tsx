@@ -4,7 +4,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import App, { SELECTED_COMPANY_KEY } from '../../App'
-import type { Member } from '../../api/types'
+import type { CreatedInvitation, Invitation, Member } from '../../api/types'
 import { callsTo, fakeFetch, json, type Call } from '../../test/fakeApi'
 import { company, otherCompany } from '../../test/fixtures'
 import { renderWithApi } from '../../test/render'
@@ -26,6 +26,7 @@ function routes(members: Member[] = [olga, ana], extra: Record<string, (call: Ca
     'GET /companies': () => json(200, companies),
     'GET /auth/me': () => json(200, me),
     'GET /companies/c1/members': () => json(200, members),
+    'GET /companies/c1/invitations': () => json(200, []),
     ...extra,
   }
 }
@@ -134,6 +135,8 @@ describe('salir de la empresa', () => {
       .toHaveTextContent('Tu rol es Lector')
     expect(screen.queryByRole('table', { name: 'Miembros' })).not.toBeInTheDocument()
     expect(callsTo(fetch, 'GET /companies/c1/members')).toHaveLength(0)
+    expect(callsTo(fetch, 'GET /companies/c1/invitations')).toHaveLength(0)
+    expect(screen.queryByRole('heading', { name: 'Invitar a una persona' })).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Salir de la empresa' }))
     const dialog = screen.getByRole('dialog', { name: 'Salir de Tienda del barrio' })
@@ -168,5 +171,93 @@ describe('salir de la empresa', () => {
     // La lista solo la ve el propietario; salir de la empresa, todos.
     expect(await within(await screen.findByRole('navigation', { name: 'Secciones' }))
       .findByRole('link', { name: 'Miembros' })).toHaveAttribute('href', '/empresas/c1/miembros')
+  })
+})
+
+function invitation(id: string, email: string, role: Member['role'], expired = false): Invitation {
+  return { id, email, role, invited_by_name: 'Olga', created_at: '2026-12-20T10:00:00Z',
+           expires_at: '2026-12-27T10:00:00Z', expired }
+}
+
+describe('invitar (D44)', () => {
+  it('invita con un email y un rol, y enseña el enlace para copiarlo', async () => {
+    const user = userEvent.setup()
+    let pending: Invitation[] = []
+    const fetch = fakeFetch(routes(undefined, {
+      'GET /companies/c1/invitations': () => json(200, pending),
+      'POST /companies/c1/invitations': (call) => {
+        const { email, role } = call.json as { email: string, role: Member['role'] }
+        const created: CreatedInvitation = { ...invitation('i1', email, role), token: 'token-de-prueba' }
+        pending = [created]
+        return json(201, created)
+      },
+    }))
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/miembros' })
+
+    const form = await screen.findByRole('form', { name: 'Invitar a una persona' })
+    // Por defecto, el rol con menos permisos.
+    expect(within(form).getByRole('combobox', { name: 'Rol' })).toHaveValue('reader')
+    await user.type(within(form).getByRole('textbox', { name: 'Email' }), 'bea@example.com')
+    await user.selectOptions(within(form).getByRole('combobox', { name: 'Rol' }), 'analyst')
+    await user.click(within(form).getByRole('button', { name: 'Invitar' }))
+
+    expect(callsTo(fetch, 'POST /companies/c1/invitations')[0].json)
+      .toEqual({ email: 'bea@example.com', role: 'analyst' })
+    const link = `${window.location.origin}/invitacion#token-de-prueba`
+    expect(await screen.findByRole('textbox', { name: 'Enlace de la invitación' })).toHaveValue(link)
+    expect(screen.getByText(/Solo se muestra ahora/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Copiar enlace' }))
+    expect(await navigator.clipboard.readText()).toBe(link)
+    expect(await screen.findByText('Enlace copiado.')).toBeInTheDocument()
+
+    // Ya está entre las pendientes, y el formulario queda listo para otra.
+    expect(within(await screen.findByRole('table', { name: 'Invitaciones pendientes' }))
+      .getByRole('row', { name: /bea@example.com/ })).toHaveTextContent('Analista')
+    expect(within(form).getByRole('textbox', { name: 'Email' })).toHaveValue('')
+  })
+
+  it('si la persona ya es miembro, lo explica', async () => {
+    const user = userEvent.setup()
+    const fetch = fakeFetch(routes(undefined, {
+      'POST /companies/c1/invitations': () => json(409, { detail: 'esta persona ya es miembro de la empresa' }),
+    }))
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/miembros' })
+
+    const form = await screen.findByRole('form', { name: 'Invitar a una persona' })
+    await user.type(within(form).getByRole('textbox', { name: 'Email' }), 'ana@example.com')
+    await user.click(within(form).getByRole('button', { name: 'Invitar' }))
+
+    expect(await within(form).findByRole('alert')).toHaveTextContent('Esta persona ya es miembro de la empresa')
+    expect(screen.queryByRole('textbox', { name: 'Enlace de la invitación' })).not.toBeInTheDocument()
+  })
+
+  it('lista las pendientes, marca las caducadas y deja revocarlas', async () => {
+    const user = userEvent.setup()
+    let pending = [invitation('i1', 'bea@example.com', 'admin'), invitation('i2', 'cris@example.com', 'reader', true)]
+    const fetch = fakeFetch(routes(undefined, {
+      'GET /companies/c1/invitations': () => json(200, pending),
+      'DELETE /companies/c1/invitations/i2': () => { pending = pending.slice(0, 1); return noContent() },
+    }))
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/miembros' })
+
+    const table = await screen.findByRole('table', { name: 'Invitaciones pendientes' })
+    expect(within(table).getByRole('row', { name: /bea@example.com/ })).toHaveTextContent('Administrador')
+    expect(within(table).getByRole('row', { name: /bea@example.com/ })).toHaveTextContent('Olga')
+    expect(within(table).getByRole('row', { name: /cris@example.com/ })).toHaveTextContent('Caducada')
+
+    await user.click(within(table).getByRole('button', { name: 'Revocar la invitación de cris@example.com' }))
+
+    expect(callsTo(fetch, 'DELETE /companies/c1/invitations/i2')).toHaveLength(1)
+    expect(await screen.findByText('Invitación a cris@example.com revocada: su enlace ya no sirve.'))
+      .toBeInTheDocument()
+    expect(within(table).queryByText('cris@example.com')).not.toBeInTheDocument()
+  })
+
+  it('sin invitaciones pendientes no enseña la tabla', async () => {
+    renderWithApi(<App />, fakeFetch(routes()), { route: '/empresas/c1/miembros' })
+
+    expect(await screen.findByText('No hay invitaciones pendientes.')).toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: 'Invitaciones pendientes' })).not.toBeInTheDocument()
   })
 })

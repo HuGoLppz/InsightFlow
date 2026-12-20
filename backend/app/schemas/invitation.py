@@ -48,6 +48,8 @@ class InvitationToken(BaseModel):
 
 
 class InvitationInfoOut(BaseModel):
+    # Para llevar a la empresa a quien acepta. Quien tiene el enlace ya puede entrar en ella.
+    company_id: uuid.UUID
     company_name: str
     email: str
     role: Role

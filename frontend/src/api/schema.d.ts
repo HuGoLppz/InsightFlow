@@ -1583,6 +1583,11 @@ export interface components {
         };
         /** InvitationInfoOut */
         InvitationInfoOut: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
             /** Company Name */
             company_name: string;
             /** Email */

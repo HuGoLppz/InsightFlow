@@ -1,0 +1,182 @@
+/**
+ * Invitar a una persona a la empresa (D44): solo el propietario.
+ *
+ * La aplicación no envía correos: crea un enlace de un solo uso, que caduca en 7
+ * días, y el propietario se lo hace llegar. El enlace solo se ve al crearlo, porque
+ * la API no guarda el token, solo su huella. El token va detrás de «#»: esa parte
+ * de la dirección nunca sale del navegador, así que no queda en ningún registro.
+ */
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useRef, useState, type FormEvent } from 'react'
+import { useApi } from '../../api/context'
+import type { Company, CreatedInvitation, Invitation, Role } from '../../api/types'
+import { ErrorMessage } from '../../components/ErrorMessage'
+import { formatDateTime } from '../../format'
+import { ROLE_LABELS } from '../../labels'
+
+const ROLES: Role[] = ['reader', 'analyst', 'admin', 'owner']
+
+/** El enlace que abre la página para aceptar la invitación. */
+function invitationLink(token: string): string {
+  return `${window.location.origin}/invitacion#${token}`
+}
+
+export function Invitations({ company, onDone }: { company: Company, onDone: (text: string | null) => void }) {
+  const api = useApi()
+  const queryClient = useQueryClient()
+  const key = ['invitations', company.id]
+  const pending = useQuery({ queryKey: key, queryFn: () => api.listInvitations(company.id) })
+  const [email, setEmail] = useState('')
+  // Por defecto, el rol con menos permisos: subirlo es una decisión.
+  const [role, setRole] = useState<Role>('reader')
+  const [created, setCreated] = useState<CreatedInvitation | null>(null)
+
+  const invite = useMutation({
+    mutationFn: () => api.createInvitation(company.id, email, role),
+    onMutate: () => { onDone(null); setCreated(null) },
+    onSuccess: (invitation) => {
+      setCreated(invitation)
+      setEmail('')
+      void queryClient.invalidateQueries({ queryKey: key })
+    },
+  })
+
+  const revoke = useMutation({
+    mutationFn: (invitation: Invitation) => api.revokeInvitation(company.id, invitation.id),
+    onMutate: () => onDone(null),
+    onSuccess: (_, invitation) => {
+      onDone(`Invitación a ${invitation.email} revocada: su enlace ya no sirve.`)
+      if (created?.id === invitation.id) setCreated(null)
+      void queryClient.invalidateQueries({ queryKey: key })
+    },
+  })
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    invite.mutate()
+  }
+
+  return (
+    <section className="card stack invitations">
+      <form className="stack" aria-labelledby="invite-title" onSubmit={submit}>
+        <div>
+          <h2 id="invite-title" className="card-title">Invitar a una persona</h2>
+          <p className="muted small">
+            Se crea un enlace que tendrás que enviarle tú. Al abrirlo, crea su cuenta o entra con la
+            que ya tiene. Caduca en 7 días; si vuelves a invitar al mismo email, el anterior deja de servir.
+          </p>
+        </div>
+        <div className="invite-fields">
+          <div className="field">
+            <label htmlFor="invite-email">Email</label>
+            <input id="invite-email" type="email" className="input" required autoComplete="off"
+                   value={email} onChange={(e) => setEmail(e.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor="invite-role">Rol</label>
+            <select id="invite-role" className="select" value={role}
+                    onChange={(e) => setRole(e.target.value as Role)}>
+              {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+            </select>
+          </div>
+          <button type="submit" className="btn btn-primary" disabled={invite.isPending}>Invitar</button>
+        </div>
+        <ErrorMessage error={invite.error} />
+      </form>
+
+      {created && <CreatedLink invitation={created} timezone={company.timezone} />}
+
+      <PendingInvitations pending={pending} timezone={company.timezone}
+                          revoking={revoke.isPending} onRevoke={(i) => revoke.mutate(i)} />
+      <ErrorMessage error={revoke.error} />
+    </section>
+  )
+}
+
+function CreatedLink({ invitation, timezone }: { invitation: CreatedInvitation, timezone: string }) {
+  const link = invitationLink(invitation.token)
+  const input = useRef<HTMLInputElement>(null)
+  const [copy, setCopy] = useState<'copied' | 'failed' | null>(null)
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(link)
+      setCopy('copied')
+    } catch {
+      input.current?.select()
+      setCopy('failed')
+    }
+  }
+
+  return (
+    <div className="notice stack created-link">
+      <p>
+        Envía este enlace a <strong>{invitation.email}</strong>. Entrará como{' '}
+        {ROLE_LABELS[invitation.role]}. Caduca el {formatDateTime(invitation.expires_at, timezone)}.
+      </p>
+      <div className="row">
+        <input ref={input} className="input" readOnly aria-label="Enlace de la invitación" value={link}
+               onFocus={(e) => e.target.select()} />
+        <button type="button" className="btn" onClick={() => void copyLink()}>Copiar enlace</button>
+      </div>
+      {copy && (
+        <p role="status" className="small">
+          {copy === 'copied' ? 'Enlace copiado.' : 'No se pudo copiar: está seleccionado, cópialo a mano.'}
+        </p>
+      )}
+      <p className="small muted">
+        Solo se muestra ahora: si lo pierdes, vuelve a invitarle y se creará otro.
+      </p>
+    </div>
+  )
+}
+
+function PendingInvitations({ pending, timezone, revoking, onRevoke }: {
+  pending: ReturnType<typeof useQuery<Invitation[]>>
+  timezone: string
+  revoking: boolean
+  onRevoke: (invitation: Invitation) => void
+}) {
+  if (pending.isPending) return <p className="muted">Cargando invitaciones…</p>
+  if (pending.isError) return <ErrorMessage error={pending.error} />
+  if (pending.data.length === 0) return <p className="muted small">No hay invitaciones pendientes.</p>
+
+  return (
+    <div className="table-wrap">
+      <table className="table">
+        <caption className="visually-hidden">Invitaciones pendientes</caption>
+        <thead>
+          <tr>
+            <th scope="col">Email</th>
+            <th scope="col">Rol</th>
+            <th scope="col">Invitada por</th>
+            <th scope="col">Caduca</th>
+            <th scope="col"><span className="visually-hidden">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {pending.data.map((invitation) => (
+            <tr key={invitation.id}>
+              <td>{invitation.email}</td>
+              <td>{ROLE_LABELS[invitation.role]}</td>
+              <td className="muted">{invitation.invited_by_name ?? '—'}</td>
+              <td className="muted">
+                {invitation.expired
+                  ? <span className="badge badge-warn">Caducada</span>
+                  : formatDateTime(invitation.expires_at, timezone)}
+              </td>
+              <td>
+                <button type="button" className="btn btn-ghost btn-sm" disabled={revoking}
+                        aria-label={`Revocar la invitación de ${invitation.email}`}
+                        onClick={() => onRevoke(invitation)}>
+                  Revocar
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}

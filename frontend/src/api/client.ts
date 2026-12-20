@@ -10,7 +10,7 @@ import type {
   Batch, BatchPage, Company, Inspection, Preview, CompanyCreate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
   Profile, ProfileDefinition, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments,
   Countries, CountryEvolution, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder,
-  ProductPage, ProductSummary, Member, Role,
+  ProductPage, ProductSummary, Member, Role, Invitation, CreatedInvitation, InvitationInfo,
 } from './types'
 
 export class ApiError extends Error {
@@ -88,6 +88,20 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     removeMember: (companyId: string, userId: string) =>
       request<void>('DELETE', `${company(companyId)}/members/${encodeURIComponent(userId)}`),
     leaveCompany: (companyId: string) => request<void>('DELETE', `${company(companyId)}/membership`),
+
+    // Invitaciones (D44). El enlace va siempre en el cuerpo, nunca en la ruta.
+    createInvitation: (companyId: string, email: string, role: Role) =>
+      request<CreatedInvitation>('POST', `${company(companyId)}/invitations`, { json: { email, role } }),
+    listInvitations: (companyId: string) => request<Invitation[]>('GET', `${company(companyId)}/invitations`),
+    revokeInvitation: (companyId: string, invitationId: string) =>
+      request<void>('DELETE', `${company(companyId)}/invitations/${encodeURIComponent(invitationId)}`),
+    invitationInfo: (token: string) =>
+      request<InvitationInfo>('POST', '/invitations/info', { json: { token } }),
+    registerFromInvitation: (token: string, displayName: string, password: string) =>
+      request<CurrentUser>('POST', '/invitations/register',
+                           { json: { token, display_name: displayName, password } }),
+    acceptInvitation: (token: string, password: string) =>
+      request<CurrentUser>('POST', '/invitations/accept', { json: { token, password } }),
 
     listProfileTemplates: () => request<ProfileTemplate[]>('GET', '/profile-templates'),
     listProfiles: (companyId: string) =>

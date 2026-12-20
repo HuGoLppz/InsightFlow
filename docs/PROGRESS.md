@@ -32,7 +32,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Productos y países (añadido) | Terminado: API (entradas 51 y 52), pantallas «Países» y «Productos» (53 y 54), pruebas, capturas y documentos (55); D34 a D36 |
 | Clientes nuevos y recurrentes (añadido) | Terminado: la API (entrada 56), la sección en «Clientes» (57), y las pruebas, la captura y los documentos (58); D37 |
 | Asistente de importación completo (`InsightFlow.md` §6.2) | Terminado: leer el archivo, probar un perfil sin guardar nada, empezar por el archivo, corregir un perfil, crear uno nuevo, y las pruebas, la captura y los documentos (entradas 59 a 64); D38 a D42 y T36 |
-| Gestión de miembros (`InsightFlow.md` §5) | En curso: la API de miembros (entrada 69), la de invitaciones (70) y la pantalla «Miembros» (71). Faltan invitar desde la pantalla, la página para aceptar y las pruebas de punta a punta; D44 a D46 |
+| Gestión de miembros (`InsightFlow.md` §5) | En curso: la API de miembros (entrada 69), la de invitaciones (70), la pantalla «Miembros» (71) e invitar y aceptar desde la aplicación (72). Faltan las pruebas de punta a punta; D44 a D46 |
 
 **Indicadores**
 
@@ -40,7 +40,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 |---|---|
 | Tests de la suite habitual (`pytest`) | 1034, en unos 2 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 188, en unos 10 s |
+| Tests del frontend (`npm test`, desde `frontend/`) | 200, en unos 10 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 17, en unos 35 s, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
@@ -82,6 +82,36 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 72 · 20/12/2026 · Gestión de miembros, tarea 4: invitar y aceptar
+
+**Commit:** este. Plan del bloque en la entrada 69.
+
+**Qué se hizo**
+- **Invitar, en «Miembros»** (solo el propietario): email y rol, que por defecto es Lector, el de menos permisos. Al crearla se ve el enlace con «Copiar enlace», a quién va, con qué rol y cuándo caduca, y el aviso de que solo se muestra ahora. Si la persona ya es miembro, se ve la explicación de la API.
+- **Invitaciones pendientes:** email, rol, quién invitó y cuándo caduca, con «Caducada» si ya no sirve, y «Revocar» en cada una.
+- **La página para aceptar, `/invitacion#token`.** Es la única que no pide sesión: `Root.tsx` la deja fuera de `AuthGate`.
+  - Enseña la empresa, el rol, el email y la caducidad.
+  - Ofrece «No tengo cuenta» (nombre y contraseña) o «Ya tengo cuenta» (contraseña). No puede saber cuál es, a propósito (D44).
+  - Si al crear la cuenta resulta que el email ya tiene una, pasa a «Ya tengo cuenta» y lo explica.
+  - Con la contraseña equivocada lo dice y la borra.
+  - Al terminar, la sesión es la de esa cuenta (se olvida lo cargado con la anterior) y se entra en la empresa.
+  - Un enlace usado, caducado o revocado lo dice, sin formularios; uno sin token ni llama a la API.
+- **El token, detrás de «#».** Esa parte de la dirección no sale del navegador: no llega ni al servidor del frontend. Lo añade D44.
+- **API:** `POST /invitations/info` devuelve también el id de la empresa, para entrar en ella al aceptar. Quien tiene el enlace va a ser miembro, así que no revela nada nuevo.
+
+**Verificación**
+- **Tests nuevos, que fallaban antes:** 4 de invitar y revocar, 8 de la página para aceptar y el de la API con el id de la empresa.
+- **Errores introducidos a propósito, detectados:** el token en la ruta en vez de tras «#», el rol por defecto más alto, no vaciar el formulario, no cambiar de sesión al aceptar, no borrar la contraseña equivocada, no pasar a «Ya tengo cuenta» con el 409 y poner la página detrás del login.
+  - Uno sobrevivió y quité el código: guardar la empresa elegida al aceptar. Ya lo hace la página de la empresa al abrirla.
+- **En el navegador, con la API y la base de datos de pruebas** (puertos 8001 y 5174; la de trabajo no se tocó):
+  - la propietaria invita a una persona nueva como Analista y a otra que ya tiene cuenta como Lector; las dos aparecen pendientes;
+  - la nueva crea su cuenta con el enlace y entra en la empresa como Analista, sin «Importar»;
+  - el mismo enlace, otra vez, ya no sirve;
+  - la que ya tenía cuenta prueba primero a crearla, la página pasa a «Ya tengo cuenta», entra con su contraseña y queda como Lector.
+
+  De ahí salió un cambio de texto: «Soy nuevo» tenía género; ahora es «No tengo cuenta».
+- **Suites:** backend 1034; frontend 200, con build y lint sin avisos; punta a punta 17.
 
 ### 71 · 20/12/2026 · Gestión de miembros, tarea 3: la pantalla «Miembros»
 

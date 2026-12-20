@@ -18,6 +18,8 @@ import { formatDateTime } from '../../format'
 import { ROLE_LABELS } from '../../labels'
 import { canManageMembers } from '../../permissions'
 import { SELECTED_COMPANY_KEY } from '../../selectedCompany'
+import { Invitations } from './Invitations'
+import './Members.css'
 import { ME } from '../auth/session'
 
 const ROLES: Role[] = ['owner', 'admin', 'analyst', 'reader']
@@ -38,7 +40,12 @@ export function MembersPage({ company }: { company: Company }) {
         {done && <p role="status" className="notice">{done}</p>}
 
         {canManageMembers(company.role)
-          ? <MemberList company={company} onDone={setDone} />
+          ? (
+            <>
+              <MemberList company={company} onDone={setDone} />
+              <Invitations company={company} onDone={setDone} />
+            </>
+          )
           : (
             <p className="notice">
               Solo el propietario de la empresa ve y gestiona sus miembros. Tu rol es{' '}

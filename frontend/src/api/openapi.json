@@ -4780,6 +4780,11 @@
       },
       "InvitationInfoOut": {
         "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
           "company_name": {
             "type": "string",
             "title": "Company Name"
@@ -4799,6 +4804,7 @@
         },
         "type": "object",
         "required": [
+          "company_id",
           "company_name",
           "email",
           "role",

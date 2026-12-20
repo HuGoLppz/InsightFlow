@@ -6,8 +6,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import { ApiProvider } from './api/ApiContext'
 import { createApi } from './api/client'
-import App from './App'
-import { AuthGate } from './features/auth/AuthGate'
+import { Root } from './Root'
 
 // En desarrollo, /api pasa por el proxy de Vite hasta la API (vite.config.ts).
 const api = createApi({ baseUrl: import.meta.env.VITE_API_URL ?? '/api' })
@@ -18,9 +17,7 @@ createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queryClient}>
       <ApiProvider api={api}>
         <BrowserRouter>
-          <AuthGate>
-            <App />
-          </AuthGate>
+          <Root />
         </BrowserRouter>
       </ApiProvider>
     </QueryClientProvider>
