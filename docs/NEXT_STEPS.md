@@ -8,7 +8,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
 
 ## 1. Dónde quedó todo
 
-- **Rama:** `master`. Último commit: el de la entrada 78 («Analistas que importan, tarea 3: pruebas de punta a punta, captura y documentos»). Subido a GitHub (`origin/master`) hasta la entrada 74; cada push nuevo se pide al usuario.
+- **Rama:** `master`. Último commit: el de la entrada 78 («Analistas que importan, tarea 3: pruebas de punta a punta, captura y documentos»). Todo subido a GitHub (`origin/master`) el 20/12/2026, con permiso del usuario; cada push nuevo se pide al usuario.
 - **Historial en `PROGRESS.md`:**
 
   | Qué | Entradas |
