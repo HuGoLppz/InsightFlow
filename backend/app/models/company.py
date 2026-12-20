@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, Text
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .base import Base, created_at, text_enum, uuid_pk
@@ -88,5 +88,33 @@ class UserSession(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))   # Máximo: 7 días (D33).
 
     __table_args__ = (
+        CheckConstraint("length(token_hash) = 64", name="token_hash_is_sha256"),
+    )
+
+
+class Invitation(Base):
+    """Invitación a una empresa con un enlace de un solo uso (D44).
+
+    Del enlace solo se guarda su SHA-256, como de las sesiones. Al aceptarla, se borra.
+    """
+    __tablename__ = "invitations"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    company_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("companies.id", ondelete="CASCADE"))
+    email: Mapped[str] = mapped_column(Text)
+    role: Mapped[Role] = mapped_column(text_enum(Role, "role"))
+    # Quién invitó. Si su cuenta se borra, la invitación sigue valiendo.
+    invited_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"))
+    token_hash: Mapped[str] = mapped_column(Text, unique=True)
+    created_at: Mapped[datetime] = created_at()
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))   # 7 días (D44).
+
+    __table_args__ = (
+        # Una por persona y empresa: invitar otra vez sustituye el enlace anterior.
+        UniqueConstraint("company_id", "email"),
+        CheckConstraint("email = lower(btrim(email)) AND position('@' in email) > 1",
+                        name="email_normalized"),
         CheckConstraint("length(token_hash) = 64", name="token_hash_is_sha256"),
     )

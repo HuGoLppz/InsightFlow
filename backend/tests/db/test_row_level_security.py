@@ -12,6 +12,7 @@ el rol propietario de las tablas, al que las políticas no se aplican.
 """
 
 import uuid
+from datetime import datetime, timezone
 
 import pytest
 from sqlalchemy import inspect, select, text
@@ -19,7 +20,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from app.db.tenancy import APP_ROLE, enter_company, leave_company
-from app.models import Company, ImportBatch, ImportIssue, SalesLine
+from app.models import Company, ImportBatch, ImportIssue, Invitation, Role, SalesLine
 
 pytestmark = pytest.mark.db
 
@@ -33,6 +34,7 @@ TENANT_TABLES = {
     "sales_lines": "company_id",
     "sales_buckets": "company_id",
     "sales_documents": "company_id",
+    "invitations": "company_id",
 }
 
 
@@ -47,6 +49,9 @@ def two_companies(db, make_company, make_profile, make_batch, make_line, access_
         make_line(batch, document_id=f"F-{name[-1]}")           # Totales y documentos.
         db.add(ImportIssue(company_id=company.id, import_batch_id=batch.id, level="warning",
                            code="x", message="incidencia", source_row_number=2))
+        db.add(Invitation(company_id=company.id, email=f"invitada-{name[-1].lower()}@example.com",
+                          role=Role.READER, token_hash=name[-1] * 64,
+                          expires_at=datetime(2030, 1, 1, tzinfo=timezone.utc)))
         db.flush()
         companies.append(company)
     return companies

@@ -2,13 +2,13 @@
 
 Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qué decisiones hay que tomar antes de seguir. Se reescribe al cerrar cada sesión; el historial detallado está en [`PROGRESS.md`](PROGRESS.md).
 
-**Actualizado:** 20 de diciembre de 2026. En curso la gestión de miembros (`InsightFlow.md` §5), en cinco tareas; hecha la 1, la API de miembros (entrada 69, D44 a D46). Antes se terminó el asistente de importación (entradas 59 a 64), productos y países (51 a 55) y clientes nuevos y recurrentes (56 a 58). De la Etapa 6 solo queda publicar la demo, que necesita decisiones del usuario.
+**Actualizado:** 20 de diciembre de 2026. En curso la gestión de miembros (`InsightFlow.md` §5), en cinco tareas; hechas la 1 y la 2, las API de miembros y de invitaciones (entradas 69 y 70, D44 a D46). Antes se terminó el asistente de importación (entradas 59 a 64), productos y países (51 a 55) y clientes nuevos y recurrentes (56 a 58). De la Etapa 6 solo queda publicar la demo, que necesita decisiones del usuario.
 
 ---
 
 ## 1. Dónde quedó todo
 
-- **Rama:** `master`. Último commit: el de la entrada 69 («Gestión de miembros, tarea 1: la API de miembros»). Subido a GitHub (`origin/master`) hasta la entrada 68; cada push nuevo se pide al usuario.
+- **Rama:** `master`. Último commit: el de la entrada 70 («Gestión de miembros, tarea 2: la API de invitaciones»). Subido a GitHub (`origin/master`) hasta la entrada 68; cada push nuevo se pide al usuario.
 - **Historial en `PROGRESS.md`:**
 
   | Qué | Entradas |
@@ -30,7 +30,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   | Mensajes de las incidencias | 65 |
   | Importes del resumen por moneda | 66 y 67 |
   | Cobertura por encima del 100 % | 68 |
-  | Gestión de miembros | 69 |
+  | Gestión de miembros | 69 y 70 |
 - **Terminado:**
   - las etapas 0 a 5 y la etapa E de escalabilidad;
   - de la Etapa 6, todo salvo publicar la demo;
@@ -47,13 +47,13 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   - el historial de cargas y revertir una;
   - en «Clientes», los nuevos y recurrentes, el RFM y los segmentos.
 - **Tests**, todos en verde con el último commit:
-  - **Backend:** 973 (`pytest`, unos 2 min, con Ruff).
+  - **Backend:** 1034 (`pytest`, unos 2 min, con Ruff).
   - **Aceptación con Online Retail:** 15 (`pytest -m dataset`, unos 6 min).
   - **Frontend:** 180 (`npm test`), con lint y build sin avisos.
   - **Punta a punta:** 17 (`npm run e2e`, unos 35 s, en Chrome).
   - **Recorrido de las capturas:** `npm run demo:capturas`, unos 2 min, y rehace `docs/screenshots/`, ahora también `asistente.png`.
 - **Documentos:** D38 a D42 y T36 en `DECISIONS.md`; `IMPORT_FORMAT.md` §2.10 explica cómo salen las reglas de un perfil creado con el asistente; `ARCHITECTURE.md`, el README y `backend/sample-data/README.md` al día, con el tercer archivo de ejemplo (`tienda_online_cases.csv`) y la captura nueva.
-- **Base de datos de trabajo:** migrada hasta `c526ddfa23c4` el 19/12/2026, con permiso del usuario (entrada 67). Tiene:
+- **Base de datos de trabajo:** migrada hasta `c526ddfa23c4` el 19/12/2026, con permiso del usuario (entrada 67). **Le falta `31c5d39ad299`** (la tabla de invitaciones, entrada 70): hasta aplicarla, las rutas de invitaciones fallan con esa base de datos. Se aplica con permiso del usuario (`alembic upgrade head`). Tiene:
   - el usuario de desarrollo (`dev@insightflow.local`);
   - la «Empresa de demostración» (`01a280d6-a74c-7564-a445-086b369fa273`), con Online Retail confirmado;
   - otra empresa, «Prueba», que no se creó en estas sesiones. No se toca sin preguntar.
@@ -155,10 +155,10 @@ Fuera del bloque: las reglas avanzadas (prefijos de documento, referencias espec
 `InsightFlow.md` §5, en cinco tareas (plan en la entrada 69; decisiones D44 a D46):
 
 1. **Hecha:** la API de miembros: `GET …/members`, `PATCH` y `DELETE …/members/{user_id}`, y `DELETE …/membership` para salir. Solo el propietario; nunca sin propietario (entrada 69).
-2. **Siguiente:** la API de invitaciones (D44). Tabla `invitations` con su migración: empresa, email, rol, quién invita, caducidad (7 días) y el SHA-256 del enlace. El propietario crea, lista y revoca; aceptar es público, sin cuenta (nombre y contraseña) o con ella (entrando con su contraseña).
-3. La pantalla «Miembros», solo para el propietario: lista, cambiar el rol, quitar (con confirmación) y salir de la empresa. Añadir `canManageMembers` a `frontend/src/permissions.ts`.
-4. Invitar (email y rol; el enlace, con un botón para copiarlo), las invitaciones pendientes con «Revocar», y la página `/invitacion/…` para aceptar.
-5. Prueba de punta a punta (invitar, aceptar, ver solo lo que el rol permite, quitar y perder el acceso) y documentos (`DATA_MODEL.md`, la tabla nueva).
+2. **Hecha:** la API de invitaciones (D44): tabla `invitations` (migración `31c5d39ad299`); el propietario crea, lista y revoca; `POST /invitations/info`, `/register` y `/accept`, públicos, con el token en el cuerpo (entrada 70).
+3. **Siguiente:** la pantalla «Miembros», solo para el propietario: lista, cambiar el rol, quitar (con confirmación) y salir de la empresa. Añadir `canManageMembers` a `frontend/src/permissions.ts`.
+4. Invitar (email y rol; el enlace, con un botón para copiarlo), las invitaciones pendientes con «Revocar», y la página `/invitacion/…` para aceptar: «Crear mi cuenta» o «Ya tengo cuenta». El enlace lleva el token; la página lo manda a la API en el cuerpo.
+5. Prueba de punta a punta (invitar, aceptar, ver solo lo que el rol permite, quitar y perder el acceso), capturas y documentos.
 
 Fuera del bloque: enviar las invitaciones por correo, que el analista pueda importar y borrar cuentas.
 

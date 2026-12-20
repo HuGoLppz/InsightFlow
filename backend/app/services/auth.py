@@ -66,7 +66,7 @@ def create_user(session: Session, *, email: str, display_name: str, password: st
     if session.scalar(select(User.id).where(User.email == email)) is not None:
         raise ValueError(f"ya existe un usuario con el email «{email}»")
     user = User(email=email, display_name=display_name.strip() or email,
-                password_hash=_hash(password))
+                password_hash=hash_password(password))
     session.add(user)
     session.commit()
     return user
@@ -74,7 +74,7 @@ def create_user(session: Session, *, email: str, display_name: str, password: st
 
 def set_password(session: Session, user: User, password: str) -> None:
     """Pone una contraseña nueva sin pedir la actual (script) y cierra todas sus sesiones."""
-    user.password_hash = _hash(password)
+    user.password_hash = hash_password(password)
     user.failed_logins, user.locked_until = 0, None
     session.execute(delete(UserSession).where(UserSession.user_id == user.id))
     session.commit()
@@ -111,11 +111,17 @@ def login(session: Session, *, email: str, password: str, now: datetime | None =
     user.failed_logins, user.locked_until = 0, None
     if _hasher.check_needs_rehash(user.password_hash):
         user.password_hash = _hasher.hash(password)
+    return LoginResult(user=user, token=open_session(session, user, now=now))
+
+
+def open_session(session: Session, user: User, *, now: datetime | None = None) -> str:
+    """Abre una sesión para el usuario y devuelve su token, que va en la cookie."""
+    now = now or _now()
     token = secrets.token_urlsafe(32)
-    session.add(UserSession(user_id=user.id, token_hash=_digest(token), last_seen_at=now,
+    session.add(UserSession(user_id=user.id, token_hash=digest(token), last_seen_at=now,
                             expires_at=now + MAX_AGE))
     session.commit()
-    return LoginResult(user=user, token=token)
+    return token
 
 
 def resolve(session: Session, token: str, now: datetime | None = None) -> User | None:
@@ -123,7 +129,7 @@ def resolve(session: Session, token: str, now: datetime | None = None) -> User |
     if not token:
         return None
     now = now or _now()
-    stored = session.scalar(select(UserSession).where(UserSession.token_hash == _digest(token)))
+    stored = session.scalar(select(UserSession).where(UserSession.token_hash == digest(token)))
     if stored is None:
         return None
     if now >= stored.expires_at or now - stored.last_seen_at > IDLE_TIMEOUT:
@@ -152,7 +158,7 @@ def purge_expired_sessions(session: Session, now: datetime | None = None) -> int
 
 def logout(session: Session, token: str) -> None:
     """Cierra solo esta sesión (D33)."""
-    session.execute(delete(UserSession).where(UserSession.token_hash == _digest(token)))
+    session.execute(delete(UserSession).where(UserSession.token_hash == digest(token)))
     session.commit()
 
 
@@ -160,15 +166,15 @@ def change_password(session: Session, user: User, *, current: str, new: str, kee
     """Cambia la contraseña pidiendo la actual; cierra todas las sesiones salvo `keep`."""
     if user.password_hash is None or not _verify(user.password_hash, current):
         raise WrongPassword()
-    user.password_hash = _hash(new)
+    user.password_hash = hash_password(new)
     session.execute(delete(UserSession).where(UserSession.user_id == user.id,
-                                              UserSession.token_hash != _digest(keep)))
+                                              UserSession.token_hash != digest(keep)))
     session.commit()
 
 
 # --- Detalles -----------------------------------------------------------------------------
 
-def _hash(password: str) -> str:
+def hash_password(password: str) -> str:
     if not password:
         raise ValueError("la contraseña no puede estar vacía")
     return _hasher.hash(password)
@@ -181,7 +187,8 @@ def _verify(password_hash: str, password: str) -> bool:
         return False
 
 
-def _digest(token: str) -> str:
+def digest(token: str) -> str:
+    """SHA-256 de un token: lo único que se guarda de una sesión o de una invitación."""
     return hashlib.sha256(token.encode()).hexdigest()
 
 

@@ -464,7 +464,9 @@ Lo que no encaja en ninguna se importa como `other` con una advertencia, como ha
 
 **Decisión:**
 - El propietario invita con un email y un rol. La aplicación genera un enlace de un solo uso que caduca a los 7 días y se lo enseña una sola vez; el propietario lo entrega por su cuenta. La aplicación no envía correos.
-- Quien abre el enlace sin cuenta pone su nombre y elige su contraseña. Quien ya tiene cuenta con ese email entra con su contraseña para aceptar. Así el propietario no sabe si un email tiene cuenta en InsightFlow, y nadie entra en una empresa sin aceptarlo.
+- Quien abre el enlace sin cuenta pone su nombre y elige su contraseña. Quien ya tiene cuenta con ese email entra con su contraseña para aceptar. Al invitar, la aplicación no dice si el email tiene cuenta, y nadie entra en una empresa sin aceptarlo.
+- **Límite conocido:** sin correo, la aplicación no puede comprobar que quien abre el enlace es el dueño del email. Quien tenga el enlace puede aceptarlo y, al intentar crear la cuenta, sabe si el email ya tiene una, como en cualquier registro. Por eso el enlace es de un solo uso, caduca y se puede revocar.
+- El enlace va en el cuerpo de las peticiones de la API, nunca en su ruta, para que no quede en los registros.
 - Del enlace solo se guarda el SHA-256, como de las sesiones (T33). El propietario ve las invitaciones pendientes y puede revocarlas.
 - Sigue sin haber registro abierto (D33): una cuenta nueva solo nace de una invitación o del script `users.py`.
 

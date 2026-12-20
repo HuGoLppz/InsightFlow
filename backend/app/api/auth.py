@@ -22,10 +22,15 @@ def login(data: LoginIn, response: Response, session: SessionDep):
         result = auth.login(session, email=data.email, password=data.password)
     except auth.LoginFailed as exc:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, str(exc)) from None
-    # Sin max_age: la duración la controla el servidor (8 h sin uso, 7 días como mucho).
-    response.set_cookie(SESSION_COOKIE, result.token, httponly=True, samesite="lax", path="/",
-                        secure=get_settings().cookie_secure)
+    set_session_cookie(response, result.token)
     return result.user
+
+
+def set_session_cookie(response: Response, token: str) -> None:
+    """Deja la sesión en la cookie. También al aceptar una invitación (D44)."""
+    # Sin max_age: la duración la controla el servidor (8 h sin uso, 7 días como mucho).
+    response.set_cookie(SESSION_COOKIE, token, httponly=True, samesite="lax", path="/",
+                        secure=get_settings().cookie_secure)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)

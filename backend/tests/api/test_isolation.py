@@ -15,15 +15,15 @@ Después de cada petición rechazada se comprueba que B sigue exactamente igual.
 
 import json
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
 from sqlalchemy import func, select
 
-from app.models import (BatchStatus, Company, CompanyMembership, ImportBatch, ImportProfile, Role,
-                        SalesLine, User)
+from app.models import (BatchStatus, Company, CompanyMembership, ImportBatch, ImportProfile,
+                        Invitation, Role, SalesLine, User)
 from app.services.imports.profiles import load_builtin_profile
 
 pytestmark = pytest.mark.db
@@ -32,6 +32,7 @@ TEMPLATE = load_builtin_profile("tpv_tienda").model_dump(mode="json")
 MARKER_AMOUNT = "777.7700"      # Importe que solo tiene la empresa B: no debe aparecer en A.
 MARKER_CUSTOMER = "CLIENTE-DE-B"   # Cliente que solo tiene la empresa B.
 MARKER_MEMBER = "miembro-de-b@example.com"   # Persona que solo es miembro de B.
+MARKER_INVITED = "invitada-a-b@example.com"   # Persona invitada solo a B.
 PERIOD = {"date_from": "2026-03-01", "date_to": "2026-03-31"}
 EXAMPLE_CSV = (Path(__file__).resolve().parents[2] / "sample-data" / "examples"
                / "tpv_tienda_cases.csv").read_bytes()
@@ -45,6 +46,7 @@ class World:
     b_pending: ImportBatch       # Pendiente de revisar: se podría confirmar o descartar.
     b_confirmed: ImportBatch     # Confirmada: se podría revertir.
     b_member: User               # Solo es miembro de B: se le podría cambiar el rol o quitar.
+    b_invitation: Invitation     # Invitación de B: se podría revocar.
     storage: Path
 
 
@@ -54,6 +56,10 @@ def world(db, dev_user, make_company, make_user, join, make_batch, make_line, st
     join(dev_user, a, Role.OWNER)
     b_member = make_user(MARKER_MEMBER)
     join(b_member, b, Role.OWNER)
+    b_invitation = Invitation(company_id=b.id, email=MARKER_INVITED, role=Role.ADMIN,
+                              token_hash="b" * 64,
+                              expires_at=datetime.now(timezone.utc) + timedelta(days=7))
+    db.add(b_invitation)
     profile = ImportProfile(company_id=b.id, name="Perfil de B", definition=TEMPLATE)
     db.add(profile)
     db.flush()
@@ -74,7 +80,7 @@ def world(db, dev_user, make_company, make_user, join, make_batch, make_line, st
     # Las peticiones comparten la sesión del test: un rechazo deshace lo no confirmado.
     db.commit()
     return World(a, b, profile, batches[BatchStatus.PENDING_REVIEW],
-                 batches[BatchStatus.CONFIRMED], b_member, storage)
+                 batches[BatchStatus.CONFIRMED], b_member, b_invitation, storage)
 
 
 def state_of(db, world: World, company: Company) -> dict:
@@ -90,6 +96,8 @@ def state_of(db, world: World, company: Company) -> dict:
         "lines": db.scalar(select(func.count()).where(SalesLine.company_id == company.id)),
         "members": sorted((m.user_id, m.role) for m in db.scalars(
             select(CompanyMembership).where(CompanyMembership.company_id == company.id))),
+        "invitations": sorted((i.id, i.email, i.role, i.token_hash) for i in db.scalars(
+            select(Invitation).where(Invitation.company_id == company.id))),
         "files": sorted(str(p.relative_to(world.storage))
                         for p in (world.storage / str(company.id)).rglob("*") if p.is_file()),
     }
@@ -100,9 +108,11 @@ def state_of(db, world: World, company: Company) -> dict:
 # y, si la ruta los usa, un perfil y una carga. Los cuerpos son válidos, para que
 # un rechazo no pueda deberse a un error de validación.
 
-def call(client, method, path, *, company, profile, batch, member):
+def call(client, method, path, *, company, profile, batch, member, invitation):
     url = path.format(company_id=company.id, profile_id=profile.id, batch_id=batch.id,
-                      user_id=member.id)
+                      user_id=member.id, invitation_id=invitation.id)
+    if (method, path) == ("POST", "/companies/{company_id}/invitations"):
+        return client.post(url, json={"email": "nueva@example.com", "role": "owner"})
     if (method, path) == ("PATCH", "/companies/{company_id}/members/{user_id}"):
         return client.patch(url, json={"role": "reader"})
     if (method, path) == ("POST", "/companies/{company_id}/imports"):
@@ -148,12 +158,18 @@ GLOBAL_ROUTES = {
     ("GET", "/profile-templates"),
     ("POST", "/auth/login"),
     ("POST", "/auth/logout"),
+    ("POST", "/invitations/info"),
+    ("POST", "/invitations/register"),
+    ("POST", "/invitations/accept"),
     ("GET", "/auth/me"),
     ("POST", "/auth/password"),
 }
 
 # Las únicas que responden sin sesión (D33); /auth/logout, sin sesión, no hace nada.
-PUBLIC_ROUTES = {("GET", "/health"), ("POST", "/auth/login"), ("POST", "/auth/logout")}
+# Aceptar una invitación es antes de tener sesión: la protege el enlace (D44).
+PUBLIC_ROUTES = {("GET", "/health"), ("POST", "/auth/login"), ("POST", "/auth/logout"),
+                 ("POST", "/invitations/info"), ("POST", "/invitations/register"),
+                 ("POST", "/invitations/accept")}
 
 # Rutas de una empresa, con la carga sobre la que actúan si usan {batch_id}:
 # la que permitiría la operación si la empresa fuera la correcta.
@@ -191,12 +207,15 @@ COMPANY_ROUTES = {
     ("PATCH", "/companies/{company_id}/members/{user_id}"): None,
     ("DELETE", "/companies/{company_id}/members/{user_id}"): None,
     ("DELETE", "/companies/{company_id}/membership"): None,
+    ("GET", "/companies/{company_id}/invitations"): None,
+    ("POST", "/companies/{company_id}/invitations"): None,
+    ("DELETE", "/companies/{company_id}/invitations/{invitation_id}"): None,
 }
 
 # Rutas que apuntan a algo de la empresa además de a la empresa: un perfil o una carga.
 NESTED_ROUTES = {route for route in COMPANY_ROUTES
                  if "{profile_id}" in route[1] or "{batch_id}" in route[1]
-                 or "{user_id}" in route[1]
+                 or "{user_id}" in route[1] or "{invitation_id}" in route[1]
                  or route == ("POST", "/companies/{company_id}/imports")}
 
 # Listados y agregados de una empresa.
@@ -220,6 +239,7 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/new-customers"),
     ("GET", "/companies/{company_id}/new-customers/evolution"),
     ("GET", "/companies/{company_id}/members"),
+    ("GET", "/companies/{company_id}/invitations"),
 }
 
 
@@ -253,7 +273,8 @@ def test_without_a_session_nothing_is_reachable(client, db, world, route):
 
     if route in COMPANY_ROUTES:
         response = call(client, *route, company=world.b, profile=world.b_profile,
-                        batch=batch_for(world, route), member=world.b_member)
+                        batch=batch_for(world, route), member=world.b_member,
+                        invitation=world.b_invitation)
     else:
         response = client.request(route[0], route[1], json={"name": "Nueva"})
 
@@ -269,7 +290,8 @@ def test_an_outsider_cannot_reach_anything_of_a_company(client, db, world, route
     before = state_of(db, world, world.b)
 
     response = call(client, *route, company=world.b, profile=world.b_profile,
-                    batch=batch_for(world, route), member=world.b_member)
+                    batch=batch_for(world, route), member=world.b_member,
+                        invitation=world.b_invitation)
 
     assert response.status_code == 404, response.text
     assert response.json() == {"detail": "Empresa no encontrada"}
@@ -289,7 +311,8 @@ def test_a_member_of_both_cannot_reach_b_through_a(client, db, dev_user, join, w
     before_a, before_b = state_of(db, world, world.a), state_of(db, world, world.b)
 
     response = call(client, *route, company=world.a, profile=world.b_profile,
-                    batch=batch_for(world, route), member=world.b_member)
+                    batch=batch_for(world, route), member=world.b_member,
+                        invitation=world.b_invitation)
 
     assert response.status_code == 404, response.text
     assert state_of(db, world, world.b) == before_b
@@ -304,12 +327,13 @@ def test_listings_of_a_show_nothing_of_b(client, db, dev_user, join, world, rout
     db.commit()
 
     response = call(client, *route, company=world.a, profile=world.b_profile,
-                    batch=world.b_confirmed, member=world.b_member)
+                    batch=world.b_confirmed, member=world.b_member,
+                        invitation=world.b_invitation)
 
     assert response.status_code == 200, response.text
     for secret in (world.b_profile.id, world.b_pending.id, world.b_confirmed.id,
                    "Perfil de B", "777.77", MARKER_CUSTOMER, MARKER_MEMBER,
-                   world.b_member.id):
+                   world.b_member.id, MARKER_INVITED, world.b_invitation.id):
         assert str(secret) not in response.text
 
 

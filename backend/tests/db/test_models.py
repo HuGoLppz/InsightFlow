@@ -12,7 +12,7 @@ from sqlalchemy import delete, func, select, text
 from sqlalchemy.exc import IntegrityError
 
 from app.models import (Company, CompanyMembership, ImportBatch, ImportIssue, ImportProfile,
-                        Role, SalesLine)
+                        Invitation, Role, SalesLine)
 from app.services.imports.canonical import LineType
 from app.services.imports.issues import Level
 from app.services.imports.profiles import load_builtin_profile
@@ -181,6 +181,39 @@ def test_an_email_with_uppercase_letters_is_rejected(make_user):
     # no pueden ser dos usuarios distintos.
     with pytest.raises(IntegrityError, match="email"):
         make_user("Ana@Example.com")
+
+
+def _invitation(company, email="ana@example.com", token_hash="a" * 64):
+    return Invitation(company_id=company.id, email=email, role=Role.READER, token_hash=token_hash,
+                      expires_at=datetime(2030, 1, 1, tzinfo=timezone.utc))
+
+
+@pytest.mark.parametrize("email, token_hash", [("Ana@Example.com", "a" * 64),
+                                               ("sin-arroba", "a" * 64),
+                                               ("ana@example.com", "enlace-en-claro")])
+def test_an_invitation_keeps_a_normalized_email_and_only_a_hash(db, make_company, email,
+                                                               token_hash):
+    db.add(_invitation(make_company(), email=email, token_hash=token_hash))
+    with pytest.raises(IntegrityError, match="email_normalized|token_hash_is_sha256"):
+        db.flush()
+
+
+def test_one_invitation_per_person_and_company(db, make_company):
+    a, b = make_company("A"), make_company("B")
+    db.add_all([_invitation(a), _invitation(b, token_hash="b" * 64)])     # En otra empresa, sí.
+    db.flush()
+    db.add(_invitation(a, token_hash="c" * 64))
+    with pytest.raises(IntegrityError, match="uq_invitations_company_id_email"):
+        db.flush()
+
+
+def test_deleting_a_company_deletes_its_invitations(db, make_company):
+    company = make_company()
+    db.add(_invitation(company))
+    db.flush()
+    db.delete(company)
+    db.flush()
+    assert db.scalar(select(func.count()).select_from(Invitation)) == 0
 
 
 def test_a_user_has_one_role_per_company(db, make_company, make_user):

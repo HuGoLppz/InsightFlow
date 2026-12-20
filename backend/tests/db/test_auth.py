@@ -261,7 +261,7 @@ def test_purging_removes_exactly_the_sessions_that_no_longer_open(db, ana):
     now = T0 + timedelta(hours=8, seconds=1)
     idle = open_session(T0)                                   # Sin uso desde T0: más de 8 horas.
     old = open_session(now - timedelta(days=7))               # Cumple 7 días justo ahora...
-    db.execute(update(UserSession).where(UserSession.token_hash == auth._digest(old))
+    db.execute(update(UserSession).where(UserSession.token_hash == auth.digest(old))
                .values(last_seen_at=now - timedelta(minutes=5)))   # ...aunque se usó hace poco.
     fresh = open_session(T0 + timedelta(hours=7))
 

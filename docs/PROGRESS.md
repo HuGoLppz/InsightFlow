@@ -32,13 +32,13 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Productos y países (añadido) | Terminado: API (entradas 51 y 52), pantallas «Países» y «Productos» (53 y 54), pruebas, capturas y documentos (55); D34 a D36 |
 | Clientes nuevos y recurrentes (añadido) | Terminado: la API (entrada 56), la sección en «Clientes» (57), y las pruebas, la captura y los documentos (58); D37 |
 | Asistente de importación completo (`InsightFlow.md` §6.2) | Terminado: leer el archivo, probar un perfil sin guardar nada, empezar por el archivo, corregir un perfil, crear uno nuevo, y las pruebas, la captura y los documentos (entradas 59 a 64); D38 a D42 y T36 |
-| Gestión de miembros (`InsightFlow.md` §5) | En curso: la API de miembros (entrada 69). Faltan las invitaciones, las dos pantallas y las pruebas de punta a punta; D44 a D46 |
+| Gestión de miembros (`InsightFlow.md` §5) | En curso: la API de miembros (entrada 69) y la de invitaciones (70). Faltan las dos pantallas y las pruebas de punta a punta; D44 a D46 |
 
 **Indicadores**
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 973, en unos 2 min, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 1034, en unos 2 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
 | Tests del frontend (`npm test`, desde `frontend/`) | 180, en unos 10 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 17, en unos 35 s, con Chrome |
@@ -46,8 +46,8 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
 | Decisiones registradas | D1–D46 de negocio y T1–T37 técnicas |
-| Tablas en la base de datos | 10, con 13 migraciones (la última, `c526ddfa23c4`, solo de datos) |
-| Endpoints de la API | 39, todos comprobados en `tests/api/test_isolation.py` |
+| Tablas en la base de datos | 11, con 14 migraciones (la última, `31c5d39ad299`: las invitaciones) |
+| Endpoints de la API | 45, todos comprobados en `tests/api/test_isolation.py` |
 
 **Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir para cerrar la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45; el análisis de productos y países, en las entradas 51 a 55.
 
@@ -82,6 +82,36 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 70 · 20/12/2026 · Gestión de miembros, tarea 2: la API de invitaciones
+
+**Commit:** este. Plan del bloque en la entrada 69.
+
+**Qué se hizo**
+- **Tabla `invitations`,** migración `31c5d39ad299`: empresa, email normalizado, rol, quién invitó, caducidad y el SHA-256 del enlace. Una por persona y empresa; lleva la política de seguridad a nivel de fila, como las demás tablas de una empresa. **No está aplicada a la base de datos de trabajo:** se pedirá permiso.
+- **Servicio `app/services/invitations.py` (D44):**
+  - el propietario invita con un email y un rol, y recibe el token del enlace una sola vez; invitar otra vez al mismo email sustituye el enlace;
+  - invitar a quien ya es miembro da 409; al invitar no se dice si el email tiene cuenta;
+  - el propietario lista las invitaciones, también las caducadas (marcadas), y las revoca;
+  - quien abre el enlace ve la empresa y el rol; un enlace desconocido, usado o caducado da siempre el mismo 404;
+  - **sin cuenta:** pone su nombre y su contraseña, se crea la cuenta y entra en la empresa. Si el email ya tiene cuenta, 409;
+  - **con cuenta:** entra con su contraseña. Si es incorrecta, falla como el login (401, mismo mensaje) y cuenta para la espera de 15 minutos;
+  - en los dos casos queda con la sesión iniciada y la invitación se borra. Si ya era miembro, conserva su rol.
+- **Un solo uso de verdad:** aceptar bloquea la invitación antes de nada. Una segunda petición con el mismo enlace espera y después ya no lo encuentra.
+- **Endpoints:**
+  - del propietario: `POST` y `GET /companies/{id}/invitations`, `DELETE …/invitations/{invitation_id}`;
+  - públicos: `POST /invitations/info`, `/invitations/register` y `/invitations/accept`. El token va en el cuerpo, no en la ruta, porque el registro de peticiones guarda las rutas.
+- **`auth.py`:** `hash_password`, `digest` y `open_session` pasan a ser públicas para reutilizarlas; el login funciona igual. La cookie de sesión se pone con la misma función que en el login.
+- **Esquema OpenAPI y tipos del frontend** regenerados.
+- **Documentos:** `DATA_MODEL.md` (versión 1.16, con la tabla nueva y el permiso `manage_members`), D44 con su límite conocido, `ARCHITECTURE.md` y el README.
+
+**Límite conocido (D44):** sin correo no se comprueba que quien abre el enlace es el dueño del email. Quien tenga el enlace puede aceptarlo, y al intentar crear la cuenta sabe si el email ya tiene una. Por eso es de un solo uso, caduca y se puede revocar.
+
+**Verificación**
+- **Tests nuevos, que fallaban antes:** 24 del servicio, 22 de la API, 5 de las reglas de la tabla y la tabla en los tests de seguridad a nivel de fila y de migraciones. Uno comprueba que el enlace no aparece en los registros; otro, que solo se guarda su SHA-256.
+- **Aislamiento:** las seis rutas, en `tests/api/test_isolation.py`. Las tres públicas responden sin sesión; las del propietario, sin sesión dan 401 y con una empresa ajena 404, sin tocar sus invitaciones. Por las rutas de A no se revoca una invitación de B, y la lista de A no la nombra.
+- **Errores introducidos a propósito:** se detectan caducar un instante tarde, pisar el rol de quien ya era miembro, aceptar sin mirar la contraseña, invitar a un miembro, revocar de otra empresa y quitar el bloqueo. Para este último hubo que afinar el test: sin bloqueo, la segunda petición también esperaba, pero al borrar la invitación; ahora se comprueba que espera al leerla. Quitar la comprobación de que la cuenta ya existe no cambia nada visible, porque la restricción única del email da el mismo 409: es una doble protección.
+- **Suites:** backend 1034, con Ruff; frontend, build y lint sin avisos. Sin pruebas de punta a punta ni aceptación: no cambia ninguna pantalla ni la importación.
 
 ### 69 · 20/12/2026 · Gestión de miembros, tarea 1: la API de miembros
 

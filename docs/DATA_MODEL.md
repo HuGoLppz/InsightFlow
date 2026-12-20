@@ -1,7 +1,7 @@
 # Modelo de datos
 
-**Versión:** 1.15 (migraciones `56d59407db06`, `66bb2b4083cc`, `18145a0c3b9f`, `ea558ac4ec6e`, `9b85c6e0aafc`, `c62714b8d6fa`, `3bfd708e7bd1`, `e2b898c81976`, `0af1b685c72e`, `615319379bb8`, `4de2bbca2c71`, `174259237041` y `c526ddfa23c4`, tareas 2.2 a 2.7, 3.4, 3.6, E2, E4, E5, E7, E9, E11, el login de la Etapa 6 y los importes del resumen por moneda, T37). Desde `615319379bb8`, la propia base de datos trabaja en UTC (`ALTER DATABASE … SET TimeZone`), además de pedirlo cada conexión
-**Fecha:** 19 de diciembre de 2026
+**Versión:** 1.16 (migraciones `56d59407db06`, `66bb2b4083cc`, `18145a0c3b9f`, `ea558ac4ec6e`, `9b85c6e0aafc`, `c62714b8d6fa`, `3bfd708e7bd1`, `e2b898c81976`, `0af1b685c72e`, `615319379bb8`, `4de2bbca2c71`, `174259237041`, `c526ddfa23c4` y `31c5d39ad299`, tareas 2.2 a 2.7, 3.4, 3.6, E2, E4, E5, E7, E9, E11, el login de la Etapa 6 los importes del resumen por moneda, T37, y las invitaciones, D44). Desde `615319379bb8`, la propia base de datos trabaja en UTC (`ALTER DATABASE … SET TimeZone`), además de pedirlo cada conexión
+**Fecha:** 20 de diciembre de 2026
 
 Describe las tablas de PostgreSQL y las reglas que garantiza la propia base de datos. El significado de cada campo de una línea de venta está en `docs/IMPORT_FORMAT.md` §1; aquí solo se indica cómo se guarda.
 
@@ -15,6 +15,7 @@ Describe las tablas de PostgreSQL y las reglas que garantiza la propia base de d
 
 ```text
 companies ─┬─< company_memberships >── users ──< user_sessions
+           ├─< invitations
            ├─< import_profiles
            │        │ (opcional)
            └─< import_batches ─┬─< sales_lines ··> sales_buckets, sales_documents
@@ -69,6 +70,23 @@ Ni `users` ni `user_sessions` pertenecen a una empresa: no llevan seguridad a ni
 | `user_id` | `uuid` | No | Un usuario tiene un solo rol por empresa |
 | `role` | `varchar` | No | `owner`, `admin`, `analyst` o `reader` (`InsightFlow.md` §5) |
 | `created_at` | `timestamptz` | No | |
+
+Solo el propietario los gestiona, y una empresa nunca se queda sin propietario (D45, D46). Lo comprueba `app/services/members.py`, no la base de datos: cada cambio bloquea antes la fila de la empresa.
+
+### `invitations`: invitaciones pendientes (D44)
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `uuid` | No | |
+| `company_id` | `uuid` | No | Borrar la empresa borra sus invitaciones |
+| `email` | `text` | No | Normalizado, como en `users` (`CHECK`). Una invitación por persona y empresa (único con `company_id`): invitar otra vez la sustituye |
+| `role` | `varchar` | No | El rol con el que entrará |
+| `invited_by` | `uuid` | Sí | Quién invitó. Si se borra su cuenta, queda vacío (`ON DELETE SET NULL`) |
+| `token_hash` | `text` | No | Único. SHA-256 del token del enlace: 64 caracteres (`CHECK`). El enlace no se guarda |
+| `created_at` | `timestamptz` | No | |
+| `expires_at` | `timestamptz` | No | Creación más 7 días. Caducada, el enlace ya no vale, pero el propietario la sigue viendo para volver a invitar o revocarla |
+
+Al aceptarla, la invitación se borra. Lleva seguridad a nivel de fila, como las demás tablas con datos de una empresa; aceptarla ocurre sin sesión y sin entrar en ninguna empresa, como el login, y busca siempre por el token.
 
 ### `import_profiles`: perfiles de importación de cada empresa
 
@@ -210,6 +228,8 @@ Solo los que ya tienen una consulta que los justifica. Se añadirán más cuando
 | `company_memberships (user_id)` | Empresas a las que tiene acceso un usuario |
 | `user_sessions (token_hash)` | Único: encontrar la sesión de una petición |
 | `user_sessions (user_id)` | Cerrar las sesiones de un usuario al cambiar o restablecer su contraseña |
+| `invitations (token_hash)` | Único: encontrar la invitación de un enlace |
+| `invitations (company_id, email)` | Único: una invitación por persona y empresa; también sirve para listarlas |
 | `import_issues (import_batch_id, coalesce(source_row_number, 0), id)` (`ix_import_issues_page`) | Incidencias de una carga: primero las de toda la carga, después por fila, por páginas con cursor (tarea E7) |
 | `sales_buckets (company_id, bucket_start)` y `sales_documents (company_id, bucket_start)` | Indicadores de una empresa en un periodo (tarea E2) |
 
@@ -284,7 +304,7 @@ Las operaciones (`save_import`, `load_batch_issues` y `revert_batch`) no reciben
 2. Cada operación comprueba que el rol tiene el permiso necesario (D19) y filtra siempre por la empresa del acceso.
 3. **Segunda barrera, en PostgreSQL (tarea E11).** En la API, tras comprobar el acceso, la petición entra en la empresa (`app/db/tenancy.py`).
    - **Qué hace.** Cada transacción de la sesión empieza con `SET LOCAL ROLE insightflow_app` y `app.company_id` = la empresa.
-   - **Qué impone.** Las 8 tablas con datos de una empresa (`companies`, `company_memberships`, `import_profiles`, `import_batches`, `import_issues`, `sales_lines`, `sales_buckets` y `sales_documents`) tienen seguridad a nivel de fila con la política `company_isolation`. Ese rol solo ve y escribe filas de esa empresa, aunque una consulta olvide el filtro, y sin empresa no ve nada.
+   - **Qué impone.** Las 9 tablas con datos de una empresa (`companies`, `company_memberships`, `invitations`, `import_profiles`, `import_batches`, `import_issues`, `sales_lines`, `sales_buckets` y `sales_documents`) tienen seguridad a nivel de fila con la política `company_isolation`. Ese rol solo ve y escribe filas de esa empresa, aunque una consulta olvide el filtro, y sin empresa no ve nada.
    - **Quién no está sujeto.** El trabajador y los scripts no entran en ninguna empresa: trabajan con el rol propietario de las tablas, al que las políticas no se aplican (sin `FORCE`), y pueden usar `COPY`.
    - **Tablas futuras.** Un test exige la política en toda tabla nueva con `company_id`.
 
@@ -294,6 +314,7 @@ Las operaciones (`save_import`, `load_batch_issues` y `revert_batch`) no reciben
 | `import` | `save_import`, `revert_batch` | `owner`, `admin` |
 | `manage_profiles` | `create_profile`, `update_profile` | `owner`, `admin` |
 | `manage_company` | `update_company` (nombre y zona horaria) | `owner`, `admin` |
+| `manage_members` | Ver, cambiar de rol y quitar miembros; invitar, ver y revocar invitaciones (D45) | `owner` |
 
 Así no se puede llamar al servicio con un `company_id` sin pasar por la comprobación (`InsightFlow.md` §5). La carga registra en `created_by` el usuario del acceso. En la API, el `user_id` sale de la sesión iniciada (D33): sin sesión, la petición responde 401 antes de llegar al servicio. Los tests de `tests/db/test_isolation.py` y `tests/db/test_access.py` comprueban el aislamiento y los permisos en el servicio, y `tests/api/test_isolation.py` en todos los endpoints de la API (tarea 3.7).
 
