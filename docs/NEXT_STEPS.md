@@ -8,7 +8,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
 
 ## 1. Dónde quedó todo
 
-- **Rama:** `master`. Último commit: el de la entrada 72 («Gestión de miembros, tarea 4: invitar y aceptar»). Subido a GitHub (`origin/master`) hasta la entrada 68; cada push nuevo se pide al usuario.
+- **Rama:** `master`. Último commit: el de la entrada 73 («Gestión de miembros, tarea 5: pruebas de punta a punta, captura y documentos»). Subido a GitHub (`origin/master`) hasta la entrada 68; cada push nuevo se pide al usuario.
 - **Historial en `PROGRESS.md`:**
 
   | Qué | Entradas |
@@ -30,13 +30,14 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   | Mensajes de las incidencias | 65 |
   | Importes del resumen por moneda | 66 y 67 |
   | Cobertura por encima del 100 % | 68 |
-  | Gestión de miembros | 69 a 72 |
+  | Gestión de miembros | 69 a 73 |
 - **Terminado:**
   - las etapas 0 a 5 y la etapa E de escalabilidad;
   - de la Etapa 6, todo salvo publicar la demo;
   - el análisis de productos y de países de `InsightFlow.md` §7.2 y §7.3 (añadido);
   - los clientes nuevos y recurrentes de §7.4 (añadido);
-  - el asistente de importación de §6.2: leer el archivo, elegir, corregir o crear un perfil y probarlo antes de guardarlo.
+  - el asistente de importación de §6.2: leer el archivo, elegir, corregir o crear un perfil y probarlo antes de guardarlo;
+  - la gestión de miembros de §5: el propietario invita con un enlace, cambia roles y quita a alguien; cualquiera sale de la empresa (D44 a D46).
 
   La aplicación se usa de principio a fin:
   - entrar, cambiar la contraseña y salir;
@@ -45,14 +46,15 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   - el panel con su evolución y de dónde salen los datos;
   - «Productos» (por ventas netas o unidades, con filtro por país) y «Países», cada uno con su evolución;
   - el historial de cargas y revertir una;
-  - en «Clientes», los nuevos y recurrentes, el RFM y los segmentos.
+  - en «Clientes», los nuevos y recurrentes, el RFM y los segmentos;
+  - en «Miembros», invitar a alguien con un enlace, que esa persona acepta creando su cuenta o con la que ya tiene.
 - **Tests**, todos en verde con el último commit:
   - **Backend:** 1034 (`pytest`, unos 2 min, con Ruff).
   - **Aceptación con Online Retail:** 15 (`pytest -m dataset`, unos 6 min).
   - **Frontend:** 200 (`npm test`), con lint y build sin avisos.
-  - **Punta a punta:** 17 (`npm run e2e`, unos 35 s, en Chrome).
-  - **Recorrido de las capturas:** `npm run demo:capturas`, unos 2 min, y rehace `docs/screenshots/`, ahora también `asistente.png`.
-- **Documentos:** D38 a D42 y T36 en `DECISIONS.md`; `IMPORT_FORMAT.md` §2.10 explica cómo salen las reglas de un perfil creado con el asistente; `ARCHITECTURE.md`, el README y `backend/sample-data/README.md` al día, con el tercer archivo de ejemplo (`tienda_online_cases.csv`) y la captura nueva.
+  - **Punta a punta:** 22 (`npm run e2e`, unos 40 s, en Chrome).
+  - **Recorrido de las capturas:** `npm run demo:capturas`, unos 2 min, y rehace `docs/screenshots/`, ahora también `miembros.png`.
+- **Documentos:** D44 a D46 en `DECISIONS.md`; la tabla `invitations` en `DATA_MODEL.md`; `ARCHITECTURE.md` y el README al día, con la página pública para aceptar y la captura nueva.
 - **Base de datos de trabajo:** migrada hasta `c526ddfa23c4` el 19/12/2026, con permiso del usuario (entrada 67). **Le falta `31c5d39ad299`** (la tabla de invitaciones, entrada 70): hasta aplicarla, las rutas de invitaciones fallan con esa base de datos. Se aplica con permiso del usuario (`alembic upgrade head`). Tiene:
   - el usuario de desarrollo (`dev@insightflow.local`);
   - la «Empresa de demostración» (`01a280d6-a74c-7564-a445-086b369fa273`), con Online Retail confirmado;
@@ -150,7 +152,7 @@ Las cinco tareas están hechas (entradas 39 a 43 de `PROGRESS.md`, D28 a D32): e
 
 Fuera del bloque: las reglas avanzadas (prefijos de documento, referencias especiales, países propios, envíos y comisiones, clave de duplicados con varios campos), una pantalla de «Perfiles» y borrar o archivar perfiles.
 
-### Gestión de miembros: en curso
+### Gestión de miembros: terminada
 
 `InsightFlow.md` §5, en cinco tareas (plan en la entrada 69; decisiones D44 a D46):
 
@@ -158,7 +160,7 @@ Fuera del bloque: las reglas avanzadas (prefijos de documento, referencias espec
 2. **Hecha:** la API de invitaciones (D44): tabla `invitations` (migración `31c5d39ad299`); el propietario crea, lista y revoca; `POST /invitations/info`, `/register` y `/accept`, públicos, con el token en el cuerpo (entrada 70).
 3. **Hecha:** la pantalla «Miembros» (entrada 71). En el menú para todos; la lista, solo para el propietario: cambiar el rol, quitar con confirmación. Salir de la empresa, cualquiera.
 4. **Hecha:** invitar y revocar en «Miembros», y la página pública `/invitacion#token` para aceptar: «No tengo cuenta» o «Ya tengo cuenta» (entrada 72). El token va tras «#», así que no sale del navegador.
-5. **Siguiente:** prueba de punta a punta (invitar, aceptar, ver solo lo que el rol permite, quitar y perder el acceso), capturas y documentos.
+5. **Hecha:** `e2e/members.spec.ts` (invitar, aceptar con cuenta nueva y con la que ya hay, ver solo lo que el rol permite, el enlace usado no sirve, quitar y perder el acceso), la captura `miembros.png` y los documentos (entrada 73).
 
 Fuera del bloque: enviar las invitaciones por correo, que el analista pueda importar y borrar cuentas.
 
@@ -177,6 +179,8 @@ Fuera del bloque: enviar las invitaciones por correo, que el analista pueda impo
 | Las pruebas de punta a punta no corren en integración continua; faltan recorridos como cambiar la contraseña, descartar una carga o los roles sin permiso para importar | PROGRESS, entrada 45 | Cuando haya integración continua, o al tocar esos recorridos |
 | Un test del panel («muestra la variación con signo…») falló una vez con la máquina muy cargada. Causa probable: el gráfico se carga aparte y pasaba del segundo de espera; ahora se esperan 3 s | PROGRESS, entradas 47 y 53 | Si vuelve a fallar: buscar otra causa |
 | Productos y países se calculan desde las líneas, no desde los totales precalculados (hasta 1,3 s con Online Retail) | PROGRESS, entradas 51 y 52 | Si se vuelven lentos con más datos: totales precalculados por producto y por país |
+| Que el analista pueda importar (`InsightFlow.md` §5); hoy solo propietario y administrador (D19) | Respuesta «qué falta», 20/12/2026 | Cuando el usuario lo pida: es una decisión de permisos |
+| Enviar las invitaciones por correo; hoy el propietario entrega el enlace (D44) | PROGRESS, entrada 70 | Cuando haya servidor de correo, a la vez que «He olvidado mi contraseña» |
 | Distribución del valor y de la actividad de los clientes (`InsightFlow.md` §7.4) | Respuesta «qué falta», 17/12/2026 | Cuando el usuario lo pida. Elegir la hoja de un Excel (§6.1): hecho en la tarea 4 del asistente (entrada 62) |
 | Nuevos y recurrentes busca la primera venta de cada cliente en toda la historia en cada petición (0,25 s con Online Retail) | PROGRESS, entrada 56; `ARCHITECTURE.md` | Si se vuelve lento: guardar la primera venta de cada cliente al confirmar |
 

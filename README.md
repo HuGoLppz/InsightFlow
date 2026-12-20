@@ -18,7 +18,7 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 | 6. Endurecimiento y demo | En curso: login (D33), pruebas de punta a punta (T34), revisión de la experiencia, documento de arquitectura y demostración con capturas. Falta publicar la demo |
 | Análisis de productos y países (añadido) | Terminado: productos por ventas netas o unidades, ventas por país, la evolución de cada uno y el filtro por país (D34 a D36) |
 | Clientes nuevos y recurrentes (añadido) | Terminado: en «Clientes», cuántos son, sus ventas netas y su evolución, con aviso si hay poca historia (D37) |
-| Gestión de miembros (`InsightFlow.md` §5) | En curso: la pantalla «Miembros» (cambiar roles, quitar, salir, invitar y revocar) y la página pública para aceptar una invitación. Faltan las pruebas de punta a punta (D44 a D46) |
+| Gestión de miembros (`InsightFlow.md` §5) | Terminada: en «Miembros», el propietario invita con un enlace, cambia roles y quita a alguien; cualquiera sale de la empresa. La invitación se acepta creando la cuenta o con la que ya hay (D44 a D46) |
 
 ## Capturas
 
@@ -36,9 +36,9 @@ Con Online Retail, un conjunto de datos público, importado en una empresa de de
 |---|---|
 | ![Asistente de importación: columnas sugeridas por su nombre, formatos, estados, devoluciones y la prueba con las primeras filas de un archivo de ejemplo inventado](docs/screenshots/asistente.png) | ![Resumen de la importación de Online Retail: filas, líneas por tipo e incidencias, pendiente de revisar](docs/screenshots/revision.png) |
 
-| En el móvil |
-|---|
-| ![Panel general en una pantalla estrecha](docs/screenshots/movil.png) |
+| Miembros: invitar con un enlace | En el móvil |
+|---|---|
+| ![Miembros de la empresa con su rol, una invitación recién creada con su enlace para copiar y la lista de invitaciones pendientes](docs/screenshots/miembros.png) | ![Panel general en una pantalla estrecha](docs/screenshots/movil.png) |
 
 Datos: Chen, D. (2015). *Online Retail* [Conjunto de datos]. UCI Machine Learning Repository. <https://doi.org/10.24432/C5BW33>. Licencia CC BY 4.0.
 

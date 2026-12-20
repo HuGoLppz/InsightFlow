@@ -104,6 +104,15 @@ test('capturas de la demostración', async ({ page }) => {
   await goTo(page, 'Cargas')
   await capture(page, 'cargas')
 
+  // Miembros: una invitación recién creada, con su enlace, y pendiente. El email es inventado.
+  await goTo(page, 'Miembros')
+  const invite = page.getByRole('form', { name: 'Invitar a una persona' })
+  await invite.getByLabel('Email').fill('lucia@tienda-de-regalos.example')
+  await invite.getByLabel('Rol').selectOption({ label: 'Analista' })
+  await invite.getByRole('button', { name: 'Invitar' }).click()
+  await expect(page.getByRole('table', { name: 'Invitaciones pendientes' })).toBeVisible()
+  await capture(page, 'miembros')
+
   await page.setViewportSize({ width: 390, height: 844 })
   await goTo(page, 'Panel general')
   await expect(page.getByText('Ventas netas', { exact: true }).first()).toBeVisible()

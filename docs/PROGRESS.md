@@ -32,7 +32,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Productos y países (añadido) | Terminado: API (entradas 51 y 52), pantallas «Países» y «Productos» (53 y 54), pruebas, capturas y documentos (55); D34 a D36 |
 | Clientes nuevos y recurrentes (añadido) | Terminado: la API (entrada 56), la sección en «Clientes» (57), y las pruebas, la captura y los documentos (58); D37 |
 | Asistente de importación completo (`InsightFlow.md` §6.2) | Terminado: leer el archivo, probar un perfil sin guardar nada, empezar por el archivo, corregir un perfil, crear uno nuevo, y las pruebas, la captura y los documentos (entradas 59 a 64); D38 a D42 y T36 |
-| Gestión de miembros (`InsightFlow.md` §5) | En curso: la API de miembros (entrada 69), la de invitaciones (70), la pantalla «Miembros» (71) e invitar y aceptar desde la aplicación (72). Faltan las pruebas de punta a punta; D44 a D46 |
+| Gestión de miembros (`InsightFlow.md` §5) | Terminada: la API de miembros (entrada 69), la de invitaciones (70), la pantalla «Miembros» (71), invitar y aceptar (72) y las pruebas de punta a punta (73); D44 a D46 |
 
 **Indicadores**
 
@@ -41,7 +41,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Tests de la suite habitual (`pytest`) | 1034, en unos 2 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
 | Tests del frontend (`npm test`, desde `frontend/`) | 200, en unos 10 s |
-| Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 17, en unos 35 s, con Chrome |
+| Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 22, en unos 40 s, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
@@ -82,6 +82,28 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 73 · 20/12/2026 · Gestión de miembros, tarea 5: pruebas de punta a punta, captura y documentos
+
+**Commit:** este. Cierra el bloque (plan en la entrada 69).
+
+**Qué se hizo**
+- **`e2e/members.spec.ts`, 5 pruebas en orden.** Cada persona usa su propio navegador, sin la sesión de nadie:
+  - la propietaria invita a una persona nueva como Analista; el enlace lleva el token tras «#» y queda pendiente;
+  - esa persona crea su cuenta con el enlace y entra: ve «Cargas» pero no «Importar», y en «Miembros» solo el aviso con su rol;
+  - el mismo enlace ya no sirve;
+  - Bruno, que ya tiene cuenta, entra con su contraseña y queda como Lector; para la propietaria deja de estar pendiente;
+  - al quitar a los dos, la API deja de darles nada de la empresa (404) y, al recargar, la aplicación dice que no existe o no tienen acceso.
+
+  Al terminar, la empresa de Ana solo tiene a Ana: las pruebas de aislamiento cuentan con eso.
+- **Captura `miembros.png`:** una invitación recién creada, con su enlace, y la lista de pendientes. El email es inventado. Las demás capturas de una empresa cambian porque la barra lateral tiene «Miembros»; la del login no cambió y se dejó la anterior.
+- **Documentos:** el bloque, terminado en el README, `NEXT_STEPS.md` y aquí. `ARCHITECTURE.md` y `AGENTS.md` cuentan las pruebas nuevas. En «Pendientes conocidos», que el analista pueda importar y enviar las invitaciones por correo.
+
+**Verificación**
+- **Las 5 pruebas pasaron a la primera,** así que se rompió la aplicación a propósito dos veces, y las dos se detectaron:
+  - quitar a alguien sin borrarlo de verdad en la API;
+  - poner la página para aceptar detrás del login.
+- **Suites:** punta a punta 22; frontend 200, con build y lint sin avisos; el guion de capturas pasa. El backend no ha cambiado desde la entrada 72 (1034).
 
 ### 72 · 20/12/2026 · Gestión de miembros, tarea 4: invitar y aceptar
 

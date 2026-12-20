@@ -164,7 +164,7 @@ flowchart LR
 | API | Endpoints con sesión real, aislamiento y contrato OpenAPI | `backend/tests/api/` | `pytest`: 777 en unos 2 min |
 | Pantallas | Componentes con la API simulada | `frontend/src/**/*.test.tsx` | `npm test`: 112 en unos 10 s |
 | Aceptación | Online Retail completo: 541.909 filas, cifras de referencia | `pytest -m dataset` | 15 en unos 6 min |
-| Punta a punta | La aplicación montada en Chrome: login, importar, crear un perfil con el asistente, panel, clientes (con nuevos y recurrentes), países, productos, revertir, aislamiento | `frontend/e2e/` (T34) | `npm run e2e`: 17 en unos 35 s |
+| Punta a punta | La aplicación montada en Chrome: login, importar, crear un perfil con el asistente, panel, clientes (con nuevos y recurrentes), países, productos, revertir, aislamiento, invitar y quitar miembros | `frontend/e2e/` (T34) | `npm run e2e`: 22 en unos 40 s |
 
 Además, `pytest` ejecuta el linter (Ruff) y falla si encuentra nombres sin definir o importaciones sin usar.
 
