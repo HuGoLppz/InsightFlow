@@ -8,7 +8,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
 
 ## 1. Dónde quedó todo
 
-- **Rama:** `master`. Último commit: el de la entrada 76 («Migración 8b90f164643d aplicada a la base de datos de trabajo»). Subido a GitHub (`origin/master`) hasta la entrada 74; cada push nuevo se pide al usuario.
+- **Rama:** `master`. Último commit: el de la entrada 77 («Analistas que importan, tarea 2: la interfaz»). Subido a GitHub (`origin/master`) hasta la entrada 74; cada push nuevo se pide al usuario.
 - **Historial en `PROGRESS.md`:**
 
   | Qué | Entradas |
@@ -31,7 +31,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   | Importes del resumen por moneda | 66 y 67 |
   | Cobertura por encima del 100 % | 68 |
   | Gestión de miembros | 69 a 74 |
-  | Analistas que importan | 75 y 76 |
+  | Analistas que importan | 75 a 77 |
 - **Terminado:**
   - las etapas 0 a 5 y la etapa E de escalabilidad;
   - de la Etapa 6, todo salvo publicar la demo;
@@ -170,8 +170,8 @@ Fuera del bloque: enviar las invitaciones por correo, que el analista pueda impo
 `InsightFlow.md` §5, en tres tareas (plan en la entrada 75; decisiones D47 a D49):
 
 1. **Hecha:** el ajuste `analysts_can_import` de la empresa (migración `8b90f164643d`), el permiso `revert` aparte y `permissions` con cada empresa en la API (entrada 75).
-2. **Siguiente:** el frontend muestra lo que permite `company.permissions` en vez de `permissions.ts` (resuelve T29): «Importar» para el analista con el ajuste, sin «Crear un perfil nuevo», «Corregir el perfil» ni «Revertir». En «Miembros», la casilla «Los analistas pueden importar», solo para el propietario.
-3. Prueba de punta a punta (el propietario activa el ajuste; un analista importa el TPV con un perfil que ya existe, confirma y no ve «Revertir»; al desactivarlo, «Importar» desaparece) y documentos.
+2. **Hecha:** el frontend muestra lo que permite `company.permissions` (resuelve T29); el analista con el ajuste importa sin «Revertir» ni crear o corregir perfiles; la casilla en «Miembros» (entrada 77).
+3. **Siguiente:** prueba de punta a punta (el propietario activa el ajuste; un analista importa el TPV con un perfil que ya existe, confirma y no ve «Revertir»; al desactivarlo, «Importar» desaparece) y documentos.
 
 ### Pendientes conocidos
 
@@ -182,7 +182,6 @@ Fuera del bloque: enviar las invitaciones por correo, que el analista pueda impo
 | El asistente no configura las reglas avanzadas (prefijos de documento, referencias especiales, países propios, envíos y comisiones, clave de duplicados con varios campos); siguen disponibles en las plantillas | PROGRESS, entradas 59 y 64 | Cuando un origen real las necesite |
 | Archivos distintos que se solapan en el tiempo, sin identificador de línea | `IMPORT_FORMAT.md` §2.6 | Cuando haya un caso real |
 | CORS para desplegar frontend y API en orígenes distintos | `DECISIONS.md`, T26 | Al desplegar |
-| Los permisos por rol están en la API (D19) y repetidos en `frontend/src/permissions.ts` | `DECISIONS.md`, T29; PROGRESS, entrada 38 | En la tarea 2 de «Analistas que importan»: la API ya los publica con cada empresa (entrada 75) |
 | La segmentación se calcula en cada petición (unos 4 s con Online Retail) y la lista de clientes la repite | PROGRESS, entrada 43; D32 | Si se vuelve lenta: compartir el cálculo entre las dos peticiones o guardarlo |
 | Contraseñas sin requisitos (riesgo aceptado) y sin «He olvidado mi contraseña» | `DECISIONS.md`, D33 | Antes de un uso real, y antes de una demo pública: longitud mínima; recuperación por correo si hay registro |
 | Las pruebas de punta a punta no corren en integración continua; faltan recorridos como cambiar la contraseña, descartar una carga o los roles sin permiso para importar | PROGRESS, entrada 45 | Cuando haya integración continua, o al tocar esos recorridos |

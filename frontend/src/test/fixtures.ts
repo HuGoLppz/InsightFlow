@@ -14,6 +14,11 @@ export const company: Company = {
   analysts_can_import: false, permissions: OWNER_PERMISSIONS,
 }
 
+/** Un analista de una empresa que deja importar a sus analistas (D47, D48). */
+export const importingAnalyst: Company = {
+  ...company, role: 'analyst', analysts_can_import: true, permissions: ['import', 'view'],
+}
+
 export const otherCompany: Company = {
   id: 'c2', name: 'Tienda del barrio', timezone: 'Europe/Madrid', role: 'reader',
   analysts_can_import: false, permissions: ['view'],

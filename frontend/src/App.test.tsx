@@ -142,7 +142,8 @@ describe('barra lateral', () => {
   it('lleva a la pantalla de clientes, también a quien solo puede consultar', async () => {
     localStorage.setItem(SELECTED_COMPANY_KEY, 'c1')
     const fetch = fakeFetch({
-      'GET /companies': () => json(200, [{ ...company, role: 'reader' }]), ...workspaceRoutes,
+      'GET /companies': () => json(200, [{ ...company, role: 'reader', permissions: ['view'] }]),
+      ...workspaceRoutes,
     })
     renderWithApi(<App />, fetch)
 

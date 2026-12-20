@@ -39,10 +39,11 @@ export function MembersPage({ company }: { company: Company }) {
       <div className="stack">
         {done && <p role="status" className="notice">{done}</p>}
 
-        {canManageMembers(company.role)
+        {canManageMembers(company)
           ? (
             <>
               <MemberList company={company} onDone={setDone} />
+              <AnalystsImport company={company} onDone={setDone} />
               <Invitations company={company} onDone={setDone} />
             </>
           )
@@ -56,6 +57,43 @@ export function MembersPage({ company }: { company: Company }) {
         <LeaveCompany company={company} />
       </div>
     </>
+  )
+}
+
+/** El ajuste de la empresa «Los analistas pueden importar» (D47 a D49). */
+function AnalystsImport({ company, onDone }: { company: Company, onDone: (text: string | null) => void }) {
+  const api = useApi()
+  const queryClient = useQueryClient()
+  const change = useMutation({
+    mutationFn: (allowed: boolean) => api.updateCompany(company.id, { analysts_can_import: allowed }),
+    onMutate: () => onDone(null),
+    onSuccess: (updated) => {
+      onDone(updated.analysts_can_import
+        ? 'Los analistas ya pueden importar.'
+        : 'Los analistas ya no pueden importar.')
+      // La empresa trae el ajuste y lo que permite: se vuelve a pedir.
+      void queryClient.invalidateQueries({ queryKey: ['companies'] })
+    },
+  })
+  // Mientras se guarda y se vuelve a pedir la empresa, la casilla ya muestra lo elegido.
+  const checked = change.isPending ? change.variables : company.analysts_can_import
+
+  return (
+    <section className="card stack" aria-labelledby="analysts-import">
+      <h2 id="analysts-import">Importar datos</h2>
+      <label className="check">
+        <input type="checkbox" checked={checked} disabled={change.isPending}
+               aria-describedby="analysts-import-hint"
+               onChange={(e) => change.mutate(e.target.checked)} />
+        <span>Los analistas pueden importar</span>
+      </label>
+      <p id="analysts-import-hint" className="muted small">
+        Podrán importar archivos y confirmar o descartar cargas, con los perfiles que ya tiene la
+        empresa. No podrán revertir cargas ni crear o corregir perfiles: eso sigue siendo cosa del
+        propietario y de los administradores.
+      </p>
+      <ErrorMessage error={change.error} />
+    </section>
   )
 }
 

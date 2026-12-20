@@ -53,7 +53,7 @@ export function NoSales({ company }: { company: Company }) {
       <p className="muted">
         Las cifras aparecen cuando se importa un archivo de ventas, se revisa la carga y se confirma.
       </p>
-      {canImport(company.role)
+      {canImport(company)
         ? <Link to={`/empresas/${company.id}/importar`} className="btn btn-primary">Importar un archivo</Link>
         : <p className="muted">Tu rol no permite importar: pide a un administrador de la empresa que lo haga.</p>}
     </div>

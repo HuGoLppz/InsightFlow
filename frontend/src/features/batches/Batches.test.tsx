@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import App from '../../App'
 import { callsTo, fakeFetch, json, type Call } from '../../test/fakeApi'
-import { batch, company, otherCompany } from '../../test/fixtures'
+import { batch, company, importingAnalyst, otherCompany } from '../../test/fixtures'
 import { renderWithApi } from '../../test/render'
 
 const reader = { ...otherCompany, id: 'c1' }
@@ -158,6 +158,48 @@ describe('permisos (T29)', () => {
 
     expect(await screen.findByText(/Carga confirmada/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Revertir la carga' })).not.toBeInTheDocument()
+  })
+
+  it('un analista al que la empresa deja importar ve «Importar» y decide sobre la carga (D48)', async () => {
+    const fetch = fakeFetch(routes([importingAnalyst], {
+      'GET /companies/c1/imports/b1': () => json(200, batch('pending_review')),
+    }))
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/cargas/b1' })
+
+    expect(await screen.findByRole('button', { name: 'Confirmar la carga' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Descartar la carga' })).toBeInTheDocument()
+    expect(within(sidebar()).getByRole('link', { name: 'Importar' })).toBeInTheDocument()
+  })
+
+  it('ese analista no puede revertir, pero sí importar otro archivo (D48)', async () => {
+    const fetch = fakeFetch(routes([importingAnalyst], {
+      'GET /companies/c1/imports/b1': () => json(200, batch('confirmed')),
+    }))
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/cargas/b1' })
+
+    expect(await screen.findByRole('link', { name: 'Importar otro archivo' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Revertir la carga' })).not.toBeInTheDocument()
+  })
+
+  it('lo que se enseña sale de los permisos de la API, no del rol', async () => {
+    // Un analista sin el ajuste: mismo rol que el anterior, pero solo puede consultar.
+    const analyst = { ...importingAnalyst, analysts_can_import: false, permissions: ['view' as const] }
+    const fetch = fakeFetch(routes([analyst], {
+      'GET /companies/c1/imports/b1': () => json(200, batch('pending_review')),
+    }))
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/cargas/b1' })
+
+    expect(await screen.findByText('Pendiente de revisar')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Confirmar la carga' })).not.toBeInTheDocument()
+    expect(within(sidebar()).queryByRole('link', { name: 'Importar' })).not.toBeInTheDocument()
+  })
+
+  it('a un analista sin el ajuste le dice quién puede permitirle importar (D49)', async () => {
+    const analyst = { ...importingAnalyst, analysts_can_import: false, permissions: ['view' as const] }
+    renderWithApi(<App />, fakeFetch(routes([analyst])), { route: '/empresas/c1/importar' })
+
+    expect(await screen.findByText(/Tu rol \(Analista\) no permite importar/))
+      .toHaveTextContent('El propietario puede permitir que los analistas importen, en «Miembros».')
   })
 
   it('un lector que abre la dirección de importar recibe una explicación', async () => {

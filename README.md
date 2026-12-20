@@ -18,7 +18,7 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 | 6. Endurecimiento y demo | En curso: login (D33), pruebas de punta a punta (T34), revisión de la experiencia, documento de arquitectura y demostración con capturas. Falta publicar la demo |
 | Análisis de productos y países (añadido) | Terminado: productos por ventas netas o unidades, ventas por país, la evolución de cada uno y el filtro por país (D34 a D36) |
 | Clientes nuevos y recurrentes (añadido) | Terminado: en «Clientes», cuántos son, sus ventas netas y su evolución, con aviso si hay poca historia (D37) |
-| Analistas que importan (`InsightFlow.md` §5) | En curso: el ajuste de la empresa y los permisos en la API (D47 a D49). Faltan la pantalla y las pruebas de punta a punta |
+| Analistas que importan (`InsightFlow.md` §5) | En curso: el ajuste y los permisos en la API, y la interfaz: la casilla en «Miembros» y lo que ve el analista (D47 a D49). Faltan las pruebas de punta a punta |
 | Gestión de miembros (`InsightFlow.md` §5) | Terminada: en «Miembros», el propietario invita con un enlace, cambia roles y quita a alguien; cualquiera sale de la empresa. La invitación se acepta creando la cuenta o con la que ya hay (D44 a D46) |
 
 ## Capturas
@@ -246,7 +246,7 @@ frontend/                   # React + Vite + TypeScript (Etapa 4)
     ├── features/batches/   #   historial de cargas y página de cada carga: revisión y revertir
     ├── features/members/   #   pantalla «Miembros»: roles, quitar a alguien, salir de la empresa, invitar y revocar (D44 a D46)
     ├── features/invitations/ # página /invitacion#…: crear la cuenta o entrar con la que hay, y aceptar (D44)
-    ├── permissions.ts      #   qué deja hacer cada rol, para no mostrar botones inútiles (T29)
+    ├── permissions.ts      #   lo que la API dice que el usuario puede hacer, para no mostrar botones inútiles (T29)
     ├── format.ts           #   números, importes, porcentajes y fechas en formato de España
     └── test/               #   fetch falso y datos de prueba
 docs/                       # producto, formato de importación y decisiones

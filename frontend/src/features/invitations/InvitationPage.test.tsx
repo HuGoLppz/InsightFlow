@@ -4,7 +4,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { SELECTED_COMPANY_KEY } from '../../App'
-import type { InvitationInfo } from '../../api/types'
+import type { Company, InvitationInfo } from '../../api/types'
 import { Root } from '../../Root'
 import { callsTo, fakeFetch, json, type Call } from '../../test/fakeApi'
 import { renderWithApi } from '../../test/render'
@@ -14,7 +14,10 @@ const info: InvitationInfo = {
   expires_at: '2026-12-27T10:00:00Z',
 }
 const bea = { id: 'u9', email: 'bea@example.com', display_name: 'Bea' }
-const tiendaNorte = { id: 'c9', name: 'Tienda Norte', timezone: 'Europe/Madrid', role: 'analyst' }
+const tiendaNorte: Company = {
+  id: 'c9', name: 'Tienda Norte', timezone: 'Europe/Madrid', role: 'analyst',
+  analysts_can_import: false, permissions: ['view'],
+}
 const NOT_FOUND = { detail: 'esta invitación no existe, ya se ha usado o ha caducado' }
 
 function routes(extra: Record<string, (call: Call) => Response> = {}) {

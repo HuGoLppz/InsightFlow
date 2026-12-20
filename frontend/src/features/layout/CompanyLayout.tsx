@@ -65,7 +65,7 @@ export function CompanyLayout({ companies }: { companies: Company[] }) {
           <NavLink to={`${base}/paises`} className="nav-link"><CountriesIcon />Países</NavLink>
           <NavLink to={`${base}/clientes`} className="nav-link"><CustomersIcon />Clientes</NavLink>
           <NavLink to={`${base}/cargas`} className="nav-link"><BatchesIcon />Cargas</NavLink>
-          {canImport(company.role) && (
+          {canImport(company) && (
             <NavLink to={`${base}/importar`} className="nav-link"><ImportIcon />Importar</NavLink>
           )}
           {/* Todos: la lista solo la ve el propietario, pero salir de la empresa puede cualquiera. */}

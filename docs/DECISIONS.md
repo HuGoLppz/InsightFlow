@@ -837,6 +837,8 @@ La dirección de una empresa que no es del usuario muestra un aviso y un enlace 
   La API sigue decidiendo: si las dos tablas no coinciden, la API responde con el error de permisos y la interfaz lo muestra.
 - **Al confirmar o revertir,** el panel vuelve a pedir sus datos.
 
+**Cambio (20/12/2026, D47 y D48):** la tabla ya no se repite. La API devuelve con cada empresa lo que el usuario puede hacer en ella (`permissions`), según su rol y el ajuste de la empresa; `src/permissions.ts` solo lo consulta. Un analista al que la empresa deja importar ve «Importar», confirmar y descartar, pero no «Revertir» ni crear o corregir perfiles.
+
 **Motivo:** el usuario eligió cada punto el 17/12/2026. Revertir afecta a todas las cifras de la empresa: merece una confirmación que no se pase por alto. Ocultar botones que fallarían siempre evita errores inútiles.
 
 ### T30 · 2026-12-17 · Elegida por el usuario: gráfico de evolución con Recharts

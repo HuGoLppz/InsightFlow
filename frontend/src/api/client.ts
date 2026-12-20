@@ -7,7 +7,7 @@
  */
 
 import type {
-  Batch, BatchPage, Company, Inspection, Preview, CompanyCreate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
+  Batch, BatchPage, Company, Inspection, Preview, CompanyCreate, CompanyUpdate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
   Profile, ProfileDefinition, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments,
   Countries, CountryEvolution, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder,
   ProductPage, ProductSummary, Member, Role, Invitation, CreatedInvitation, InvitationInfo,
@@ -79,6 +79,9 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     listCompanies: () => request<Company[]>('GET', '/companies'),
     getCompany: (companyId: string) => request<Company>('GET', company(companyId)),
     createCompany: (data: CompanyCreate) => request<Company>('POST', '/companies', { json: data }),
+    // Nombre y zona horaria (propietario y administrador); analysts_can_import, solo el propietario (D49).
+    updateCompany: (companyId: string, data: CompanyUpdate) =>
+      request<Company>('PATCH', company(companyId), { json: data }),
 
     // Miembros (D45 y D46): solo el propietario los ve y gestiona; salir, cualquiera.
     listMembers: (companyId: string) => request<Member[]>('GET', `${company(companyId)}/members`),

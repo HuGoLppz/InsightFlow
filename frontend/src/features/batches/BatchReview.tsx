@@ -15,7 +15,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatBytes, formatInteger } from '../../format'
 import { BATCH_STATUS_LABELS } from '../../labels'
-import { canImport } from '../../permissions'
+import { canImport, canRevert } from '../../permissions'
 import { BatchSummary } from './BatchSummary'
 import { DISCARDABLE, FINISHED, IN_PROGRESS, STATUS_BADGE } from './batchStatus'
 import { IssueList } from './IssueList'
@@ -29,7 +29,9 @@ export function BatchReview({ company, batch }: Props) {
   const api = useApi()
   const queryClient = useQueryClient()
   const [confirmingRevert, setConfirmingRevert] = useState(false)
-  const allowed = canImport(company.role)
+  // Confirmar, descartar e importar otro archivo; revertir es aparte (D48).
+  const allowed = canImport(company)
+  const revertAllowed = canRevert(company)
 
   // La respuesta trae la carga con su nuevo estado: se usa tal cual. Las cifras
   // del panel y el historial cambian, así que se vuelven a pedir.
@@ -50,7 +52,7 @@ export function BatchReview({ company, batch }: Props) {
   const { status } = batch
   // La API publica el resumen sin forma fija; su forma está en ImportSummary.
   const summary = batch.summary as ImportSummary | null
-  const actions = allowed && (DISCARDABLE.includes(status) || status === 'confirmed')
+  const actions = (allowed && DISCARDABLE.includes(status)) || (revertAllowed && status === 'confirmed')
   // Tras una carga terminada o fallida se ofrece importar otro archivo con el mismo perfil.
   const canImportAnother = FINISHED.includes(status) || status === 'failed'
 
@@ -108,7 +110,7 @@ export function BatchReview({ company, batch }: Props) {
                 Descartar la carga
               </button>
             )}
-            {allowed && status === 'confirmed' && (
+            {revertAllowed && status === 'confirmed' && (
               <button type="button" className="btn btn-danger" onClick={() => setConfirmingRevert(true)}>
                 Revertir la carga
               </button>

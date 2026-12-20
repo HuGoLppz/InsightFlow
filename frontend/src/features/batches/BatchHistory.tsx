@@ -40,7 +40,7 @@ export function BatchHistory({ company }: { company: Company }) {
         <div className="card empty-state">
           <h2>Aún no hay cargas</h2>
           <p className="muted">Las cargas aparecen aquí al importar un archivo de ventas.</p>
-          {canImport(company.role) && (
+          {canImport(company) && (
             <Link to={`/empresas/${company.id}/importar`} className="btn btn-primary">Importar un archivo</Link>
           )}
         </div>

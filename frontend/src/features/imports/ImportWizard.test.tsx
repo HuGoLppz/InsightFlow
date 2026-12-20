@@ -8,8 +8,9 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { callsTo, fakeFetch, json } from '../../test/fakeApi'
 import {
-  batch, company, fit, inspection, issue, profile, summary, template,
+  batch, company, fit, importingAnalyst, inspection, issue, profile, summary, template,
 } from '../../test/fixtures'
+import type { Company } from '../../api/types'
 import { Route, Routes } from 'react-router'
 import type { FakeFetch } from '../../test/fakeApi'
 import { renderWithApi } from '../../test/render'
@@ -20,12 +21,12 @@ import { ImportWizard } from './ImportWizard'
 const POLL_MS = 5
 
 /** El asistente y la página de la carga, a la que lleva al subir el archivo (T29). */
-function renderWizard(fetch: FakeFetch, state?: unknown) {
+function renderWizard(fetch: FakeFetch, state?: unknown, who: Company = company) {
   return renderWithApi(
     <Routes>
-      <Route path="/empresas/:companyId/importar" element={<ImportWizard company={company} />} />
+      <Route path="/empresas/:companyId/importar" element={<ImportWizard company={who} />} />
       <Route path="/empresas/:companyId/cargas/:batchId"
-             element={<BatchPage company={company} pollMs={POLL_MS} />} />
+             element={<BatchPage company={who} pollMs={POLL_MS} />} />
     </Routes>,
     fetch, { route: '/empresas/c1/importar', state })
 }
@@ -224,6 +225,49 @@ describe('paso 2: perfil', () => {
     await userEvent.click(await screen.findByRole('button', { name: /TPV de tienda/ }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Tu rol no permite gestionar perfiles')
+  })
+})
+
+describe('quien importa sin gestionar perfiles (D48)', () => {
+  it('elige entre los perfiles que hay, sin crear ni corregir ninguno', async () => {
+    const fetch = fakeFetch({
+      ...withProfile,
+      [INSPECT]: () => json(200, inspection({
+        profiles: [fit('p1', 'Online Retail (UCI)'), fit('p2', 'TPV antiguo', ['Socio'])],
+      })),
+    })
+    renderWizard(fetch, undefined, importingAnalyst)
+    await chooseFile()
+
+    expect(await screen.findByRole('radio', { name: /Online Retail \(UCI\)/ })).toBeChecked()
+    // Ve por qué no encaja el otro, pero no puede corregirlo.
+    expect(screen.getByRole('listitem', { name: 'TPV antiguo' })).toHaveTextContent('Socio')
+    expect(screen.queryByRole('button', { name: 'Corregir el perfil' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Crear un perfil nuevo' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Crear un perfil desde una plantilla' })).not.toBeInTheDocument()
+    expect(callsTo(fetch, 'GET /profile-templates')).toHaveLength(0)
+  })
+
+  it('si ningún perfil encaja, le dice a quién pedírselo', async () => {
+    const fetch = fakeFetch({
+      ...withProfile,
+      [INSPECT]: () => json(200, inspection({ profiles: [fit('p2', 'TPV antiguo', ['Socio'])] })),
+    })
+    renderWizard(fetch, undefined, importingAnalyst)
+    await chooseFile()
+
+    expect(await screen.findByText(/Ningún perfil de la empresa encaja con este archivo/))
+      .toHaveTextContent('Pide al propietario o a un administrador que corrija uno o cree uno nuevo.')
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+  })
+
+  it('si la empresa no tiene perfiles, también se lo dice', async () => {
+    const fetch = fakeFetch({ ...withProfile, [INSPECT]: () => json(200, inspection({ profiles: [] })) })
+    renderWizard(fetch, undefined, importingAnalyst)
+    await chooseFile()
+
+    expect(await screen.findByText(/La empresa aún no tiene perfiles/))
+      .toHaveTextContent('Pide al propietario o a un administrador que cree uno.')
   })
 })
 

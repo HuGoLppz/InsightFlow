@@ -32,7 +32,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Productos y países (añadido) | Terminado: API (entradas 51 y 52), pantallas «Países» y «Productos» (53 y 54), pruebas, capturas y documentos (55); D34 a D36 |
 | Clientes nuevos y recurrentes (añadido) | Terminado: la API (entrada 56), la sección en «Clientes» (57), y las pruebas, la captura y los documentos (58); D37 |
 | Asistente de importación completo (`InsightFlow.md` §6.2) | Terminado: leer el archivo, probar un perfil sin guardar nada, empezar por el archivo, corregir un perfil, crear uno nuevo, y las pruebas, la captura y los documentos (entradas 59 a 64); D38 a D42 y T36 |
-| Analistas que importan (`InsightFlow.md` §5) | En curso: el ajuste de la empresa y los permisos en la API (entrada 75). Faltan la pantalla y las pruebas de punta a punta; D47 a D49 |
+| Analistas que importan (`InsightFlow.md` §5) | En curso: el ajuste y los permisos en la API (entrada 75) y la interfaz (77). Faltan las pruebas de punta a punta; D47 a D49 |
 | Gestión de miembros (`InsightFlow.md` §5) | Terminada: la API de miembros (entrada 69), la de invitaciones (70), la pantalla «Miembros» (71), invitar y aceptar (72) y las pruebas de punta a punta (73); D44 a D46 |
 
 **Indicadores**
@@ -41,7 +41,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 |---|---|
 | Tests de la suite habitual (`pytest`) | 1071, en unos 2 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 200, en unos 10 s |
+| Tests del frontend (`npm test`, desde `frontend/`) | 211, en unos 10 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 22, en unos 40 s, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
@@ -78,11 +78,32 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 - Archivos distintos que se solapan en el tiempo, sin identificador de línea (`IMPORT_FORMAT.md` §2.6).
 - El resumen de una carga suma los importes por tipo de línea sin separar monedas (entrada 36). El frontend no los muestra cuando hay varias.
 - La API publica el resumen de una carga sin forma fija en OpenAPI; el frontend escribe su tipo a mano (entrada 36).
-- Los permisos por rol están dos veces: en la API (D19) y, solo para ocultar botones, en `frontend/src/permissions.ts` (T29). Si la API los publicara con la empresa, el frontend no tendría que repetirlos (entrada 38).
+- Los permisos por rol están dos veces: en la API (D19) y, solo para ocultar botones, en `frontend/src/permissions.ts` (T29). Si la API los publicara con la empresa, el frontend no tendría que repetirlos (entrada 38). **Resuelto en la entrada 77.**
 
 ---
 
 ## Historial
+
+### 77 · 20/12/2026 · Analistas que importan, tarea 2: la interfaz
+
+**Qué se hizo**
+- **Los botones salen de la API.** `src/permissions.ts` ya no repite la tabla de D19 (resuelve lo anotado en T29). Consulta `company.permissions`, que la API calcula con el rol y el ajuste de la empresa: `canImport`, `canRevert`, `canManageProfiles` y `canManageMembers`.
+- **El analista al que la empresa deja importar:**
+  - ve «Importar» en el menú, el asistente, y «Confirmar la carga», «Descartar la carga» e «Importar otro archivo»;
+  - no ve «Revertir la carga»;
+  - en el asistente elige entre los perfiles que encajan. De los que no encajan ve el motivo, pero no «Corregir el perfil», ni «Crear un perfil nuevo», ni las plantillas (que ni siquiera se piden a la API). Si ninguno encaja, o la empresa no tiene perfiles, le dice que lo pida al propietario o a un administrador.
+- **Un analista sin el ajuste** que abre la dirección de importar lee que el propietario puede permitirlo en «Miembros».
+- **En «Miembros», el propietario** tiene una tarjeta «Importar datos» con la casilla «Los analistas pueden importar» y lo que permite y lo que no. Al cambiarla, se guarda (`PATCH /companies/{id}`), se avisa y se vuelve a pedir la empresa. Si la API lo rechaza, se muestra su error.
+- **Cliente de la API:** `updateCompany`.
+
+**Verificación**
+- **Tests nuevos, que fallaban antes:** 12 (cargas: 4; asistente: 3; «Miembros»: 4; el aviso al analista: 1). Se completaron los datos de prueba antiguos con los dos campos nuevos.
+- **Ocho errores introducidos a propósito, todos detectados:** revertir con el permiso de importar; perfiles con el de importar; importar según el rol en vez de los permisos; ofrecer siempre «Corregir el perfil»; ofrecer siempre crear perfiles; no volver a pedir la empresa tras cambiar el ajuste; activar siempre el ajuste; quitar el aviso al analista.
+- **En el navegador, con la API y la base de datos de pruebas** (puertos 8001 y 5174; la de trabajo no se tocó):
+  - Ana, propietaria, activó la casilla y vio el aviso;
+  - Bruno aceptó una invitación como analista, importó el archivo de ejemplo del TPV con el perfil que ya existía (sin opciones de crear o corregir perfiles) y confirmó la carga; no apareció «Revertir»;
+  - la API respondió 403 a Bruno al intentar revertir.
+- **Suites:** frontend 211, con build y lint sin avisos; punta a punta 22. El backend no cambia en esta tarea; pasaba sus 1071 tests en la entrada 75.
 
 ### 76 · 20/12/2026 · Migración 8b90f164643d aplicada a la base de datos de trabajo
 

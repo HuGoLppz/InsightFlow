@@ -120,6 +120,65 @@ describe('pantalla «Miembros» del propietario', () => {
   })
 })
 
+describe('los analistas pueden importar (D47 a D49)', () => {
+  it('el propietario activa el ajuste y la empresa se vuelve a pedir', async () => {
+    let companies = [company]
+    const fetch = fakeFetch(routes(undefined, {
+      'GET /companies': () => json(200, companies),
+      'PATCH /companies/c1': (call) => {
+        const { analysts_can_import } = call.json as { analysts_can_import: boolean }
+        companies = [{ ...company, analysts_can_import }]
+        return json(200, companies[0])
+      },
+    }))
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/miembros' })
+
+    const box = await screen.findByRole('checkbox', { name: 'Los analistas pueden importar' })
+    expect(box).not.toBeChecked()
+    expect(screen.getByText(/No podrán revertir cargas ni crear o corregir perfiles/)).toBeInTheDocument()
+    await userEvent.click(box)
+
+    expect(callsTo(fetch, 'PATCH /companies/c1')[0].json).toEqual({ analysts_can_import: true })
+    expect(await screen.findByRole('status')).toHaveTextContent('Los analistas ya pueden importar')
+    expect(screen.getByRole('checkbox', { name: 'Los analistas pueden importar' })).toBeChecked()
+    expect(callsTo(fetch, 'GET /companies').length).toBeGreaterThan(1)
+  })
+
+  it('lo desactiva', async () => {
+    const allowing = { ...company, analysts_can_import: true }
+    const fetch = fakeFetch(routes(undefined, {
+      'PATCH /companies/c1': () => json(200, company),
+    }, [allowing]))
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/miembros' })
+
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Los analistas pueden importar' }))
+
+    expect(callsTo(fetch, 'PATCH /companies/c1')[0].json).toEqual({ analysts_can_import: false })
+    expect(await screen.findByRole('status')).toHaveTextContent('Los analistas ya no pueden importar')
+  })
+
+  it('muestra el error de la API', async () => {
+    const fetch = fakeFetch(routes(undefined, {
+      'PATCH /companies/c1': () => json(403, { detail: 'el rol «admin» no permite gestionar los miembros en esta empresa' }),
+    }))
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/miembros' })
+
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Los analistas pueden importar' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('no permite gestionar los miembros')
+  })
+
+  it('quien no es propietario no ve el ajuste', async () => {
+    const admin = { ...company, role: 'admin' as const,
+                    permissions: company.permissions.filter((p) => p !== 'manage_members') }
+    renderWithApi(<App />, fakeFetch(routes(undefined, {}, [admin])), { route: '/empresas/c1/miembros' })
+
+    expect(await screen.findByText(/Solo el propietario de la empresa ve y gestiona sus miembros/))
+      .toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+  })
+})
+
 describe('salir de la empresa', () => {
   it('quien no es propietario no ve la lista, pero puede salir', async () => {
     const reader = { ...otherCompany, id: 'c1' }

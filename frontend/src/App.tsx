@@ -112,12 +112,14 @@ function ImportRoute() {
           Los datos no cuentan en el panel hasta que revisas la carga y la confirmas.
         </p>
       </header>
-      {canImport(company.role)
+      {canImport(company)
         ? <ImportWizard key={key} company={company} />
         : (
           <p className="notice">
-            Tu rol ({ROLE_LABELS[company.role]}) no permite importar archivos. Pide a un
-            administrador de la empresa que lo haga.
+            Tu rol ({ROLE_LABELS[company.role]}) no permite importar archivos.{' '}
+            {company.role === 'analyst'
+              ? 'El propietario puede permitir que los analistas importen, en «Miembros».'
+              : 'Pide a un administrador de la empresa que lo haga.'}
           </p>
         )}
     </>

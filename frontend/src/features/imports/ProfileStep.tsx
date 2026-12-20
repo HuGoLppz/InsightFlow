@@ -13,6 +13,7 @@ import { useApi } from '../../api/context'
 import { ApiError } from '../../api/client'
 import type { Company, Inspection, ProfileDefinition, ProfileFit, ProfileTemplate } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
+import { canManageProfiles } from '../../permissions'
 import { describeFile, misfitReason } from './describe'
 
 type Props = {
@@ -61,6 +62,8 @@ export function ProfileStep({ company, file, inspection: initial, preselectedId 
   // Una plantilla ya creada como perfil no se ofrece otra vez: tendría el mismo
   // nombre, y la API no admite dos perfiles con el mismo nombre en una empresa.
   const usedNames = new Set(inspection.profiles.map((p) => p.name))
+  // Un analista que importa usa los perfiles que hay; no los crea ni los corrige (D48).
+  const manages = canManageProfiles(company)
 
   return (
     <div className="card stack">
@@ -81,11 +84,20 @@ export function ProfileStep({ company, file, inspection: initial, preselectedId 
           </button>
         </span>
       </div>
-      {inspection.profiles.length === 0
-        && <p className="notice">La empresa aún no tiene perfiles. Crea uno nuevo o desde una plantilla.</p>}
+      {inspection.profiles.length === 0 && (
+        <p className="notice">
+          La empresa aún no tiene perfiles.{' '}
+          {manages
+            ? 'Crea uno nuevo o desde una plantilla.'
+            : 'Pide al propietario o a un administrador que cree uno.'}
+        </p>
+      )}
       {inspection.profiles.length > 0 && fits.length === 0 && (
         <p className="notice">
-          Ningún perfil de la empresa encaja con este archivo. Corrige uno o crea uno nuevo.
+          Ningún perfil de la empresa encaja con este archivo.{' '}
+          {manages
+            ? 'Corrige uno o crea uno nuevo.'
+            : 'Pide al propietario o a un administrador que corrija uno o cree uno nuevo.'}
         </p>
       )}
       {fits.length > 0 && (
@@ -93,20 +105,28 @@ export function ProfileStep({ company, file, inspection: initial, preselectedId 
         <UploadForm key={`${initialId}-${fits.length}`} company={company} file={file} fits={fits}
                     initialId={initialId} onUploaded={onUploaded} />
       )}
-      {misfits.length > 0 && <Misfits profiles={misfits} onCorrect={(id) => onCorrect(id, inspection)} />}
-      <section aria-labelledby="profile-new" className="stack templates">
-        <h3 id="profile-new">Crear un perfil para este archivo</h3>
-        <div className="row">
-          <button type="button" className="btn btn-secondary" onClick={() => onCreateNew(inspection)}>
-            Crear un perfil nuevo
-          </button>
-          <span className="muted small">Eliges qué columna es cada dato y lo pruebas antes de guardarlo.</span>
-        </div>
-      </section>
-      <CreateFromTemplate available={(t) => !usedNames.has(t.definition.name)}
-                          pending={createFromTemplate.isPending}
-                          onCreate={(template) => createFromTemplate.mutate(template)} />
-      <ErrorMessage error={createFromTemplate.error} />
+      {misfits.length > 0 && (
+        <Misfits profiles={misfits} onCorrect={manages ? (id) => onCorrect(id, inspection) : null} />
+      )}
+      {manages && (
+        <>
+          <section aria-labelledby="profile-new" className="stack templates">
+            <h3 id="profile-new">Crear un perfil para este archivo</h3>
+            <div className="row">
+              <button type="button" className="btn btn-secondary" onClick={() => onCreateNew(inspection)}>
+                Crear un perfil nuevo
+              </button>
+              <span className="muted small">
+                Eliges qué columna es cada dato y lo pruebas antes de guardarlo.
+              </span>
+            </div>
+          </section>
+          <CreateFromTemplate available={(t) => !usedNames.has(t.definition.name)}
+                              pending={createFromTemplate.isPending}
+                              onCreate={(template) => createFromTemplate.mutate(template)} />
+          <ErrorMessage error={createFromTemplate.error} />
+        </>
+      )}
     </div>
   )
 }
@@ -167,7 +187,11 @@ function UploadForm({ company, file, fits, initialId, onUploaded }: {
   )
 }
 
-function Misfits({ profiles, onCorrect }: { profiles: ProfileFit[], onCorrect: (profileId: string) => void }) {
+function Misfits({ profiles, onCorrect }: {
+  profiles: ProfileFit[],
+  /** Sin él, se dice por qué no encaja cada perfil, pero no se ofrece corregirlo. */
+  onCorrect: ((profileId: string) => void) | null,
+}) {
   return (
     <section aria-labelledby="profile-misfits" className="stack templates">
       <h3 id="profile-misfits">Perfiles que no encajan con este archivo</h3>
@@ -178,9 +202,11 @@ function Misfits({ profiles, onCorrect }: { profiles: ProfileFit[], onCorrect: (
               <span className="template-name">{profile.name}</span>
               <span className="muted small">{misfitReason(profile)}</span>
             </span>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onCorrect(profile.id)}>
-              Corregir el perfil
-            </button>
+            {onCorrect && (
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => onCorrect(profile.id)}>
+                Corregir el perfil
+              </button>
+            )}
           </li>
         ))}
       </ul>
