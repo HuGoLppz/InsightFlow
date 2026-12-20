@@ -18,3 +18,8 @@ const CAN_IMPORT: Record<Role, boolean> = {
 export function canImport(role: Role): boolean {
   return CAN_IMPORT[role]
 }
+
+/** Ver los miembros, invitar, cambiar roles y quitar a alguien (D45): solo el propietario. */
+export function canManageMembers(role: Role): boolean {
+  return role === 'owner'
+}

@@ -57,7 +57,9 @@ export default defineConfig({
       stdout: 'pipe',
     },
     {
-      command: `npm run dev -- --port ${APP_PORT} --strictPort`,
+      // --bypass-lock: Vite se niega a arrancar si ya hay otro de este proyecto (el de
+      // desarrollo, en el 5173); este es aparte y no comparte nada con él.
+      command: `npm run dev -- --port ${APP_PORT} --strictPort --bypass-lock`,
       url: `http://localhost:${APP_PORT}`,
       reuseExistingServer: false,
       env: { API_PROXY_TARGET: `http://127.0.0.1:${API_PORT}` },

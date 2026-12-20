@@ -18,6 +18,7 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 | 6. Endurecimiento y demo | En curso: login (D33), pruebas de punta a punta (T34), revisión de la experiencia, documento de arquitectura y demostración con capturas. Falta publicar la demo |
 | Análisis de productos y países (añadido) | Terminado: productos por ventas netas o unidades, ventas por país, la evolución de cada uno y el filtro por país (D34 a D36) |
 | Clientes nuevos y recurrentes (añadido) | Terminado: en «Clientes», cuántos son, sus ventas netas y su evolución, con aviso si hay poca historia (D37) |
+| Gestión de miembros (`InsightFlow.md` §5) | En curso: API de miembros e invitaciones, y la pantalla «Miembros» (cambiar roles, quitar y salir). Faltan invitar desde la pantalla y la página para aceptar (D44 a D46) |
 
 ## Capturas
 
@@ -241,6 +242,7 @@ frontend/                   # React + Vite + TypeScript (Etapa 4)
     ├── features/geography/ #   pantalla «Países»: ventas por país y su evolución
     ├── features/imports/   #   asistente de importación: archivo, perfil y subida
     ├── features/batches/   #   historial de cargas y página de cada carga: revisión y revertir
+    ├── features/members/   #   pantalla «Miembros»: roles, quitar a alguien y salir de la empresa (D45, D46)
     ├── permissions.ts      #   qué deja hacer cada rol, para no mostrar botones inútiles (T29)
     ├── format.ts           #   números, importes, porcentajes y fechas en formato de España
     └── test/               #   fetch falso y datos de prueba

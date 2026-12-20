@@ -7,6 +7,7 @@
  *   /empresas/:id/importar      asistente de importación (tarea 4.2)
  *   /empresas/:id/cargas        historial de cargas (tarea 4.3)
  *   /empresas/:id/cargas/:carga una carga: revisarla, confirmarla, descartarla o revertirla
+ *   /empresas/:id/miembros      miembros de la empresa y salir de ella (D45, D46)
  *
  * La última empresa abierta se recuerda en el navegador (localStorage), y «/»
  * lleva a ella. Solo es una comodidad: la API comprueba en cada petición que el
@@ -23,6 +24,7 @@ import { BatchHistory } from './features/batches/BatchHistory'
 import { BatchPage } from './features/batches/BatchPage'
 import { CompanyPicker } from './features/companies/CompanyPicker'
 import { CustomersPage } from './features/customers/CustomersPage'
+import { MembersPage } from './features/members/MembersPage'
 import { CountriesPage } from './features/geography/CountriesPage'
 import { ProductsPage } from './features/products/ProductsPage'
 import { ImportWizard } from './features/imports/ImportWizard'
@@ -59,6 +61,7 @@ export default function App({ pollMs = 1500 }: Props) {
         <Route path="importar" element={<ImportRoute />} />
         <Route path="cargas" element={<HistoryRoute />} />
         <Route path="cargas/:batchId" element={<BatchRoute pollMs={pollMs} />} />
+        <Route path="miembros" element={<MembersRoute />} />
       </Route>
       <Route path="*" element={<NotFound />} />
     </Routes>
@@ -127,6 +130,10 @@ function HistoryRoute() {
 
 function BatchRoute({ pollMs }: { pollMs: number }) {
   return <BatchPage company={useOutletContext<Company>()} pollMs={pollMs} />
+}
+
+function MembersRoute() {
+  return <MembersPage company={useOutletContext<Company>()} />
 }
 
 function NotFound() {

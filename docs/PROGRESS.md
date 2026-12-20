@@ -32,7 +32,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Productos y países (añadido) | Terminado: API (entradas 51 y 52), pantallas «Países» y «Productos» (53 y 54), pruebas, capturas y documentos (55); D34 a D36 |
 | Clientes nuevos y recurrentes (añadido) | Terminado: la API (entrada 56), la sección en «Clientes» (57), y las pruebas, la captura y los documentos (58); D37 |
 | Asistente de importación completo (`InsightFlow.md` §6.2) | Terminado: leer el archivo, probar un perfil sin guardar nada, empezar por el archivo, corregir un perfil, crear uno nuevo, y las pruebas, la captura y los documentos (entradas 59 a 64); D38 a D42 y T36 |
-| Gestión de miembros (`InsightFlow.md` §5) | En curso: la API de miembros (entrada 69) y la de invitaciones (70). Faltan las dos pantallas y las pruebas de punta a punta; D44 a D46 |
+| Gestión de miembros (`InsightFlow.md` §5) | En curso: la API de miembros (entrada 69), la de invitaciones (70) y la pantalla «Miembros» (71). Faltan invitar desde la pantalla, la página para aceptar y las pruebas de punta a punta; D44 a D46 |
 
 **Indicadores**
 
@@ -40,7 +40,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 |---|---|
 | Tests de la suite habitual (`pytest`) | 1034, en unos 2 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 180, en unos 10 s |
+| Tests del frontend (`npm test`, desde `frontend/`) | 188, en unos 10 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 17, en unos 35 s, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
@@ -82,6 +82,29 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 71 · 20/12/2026 · Gestión de miembros, tarea 3: la pantalla «Miembros»
+
+**Commit:** este. Plan del bloque en la entrada 69.
+
+**Qué se hizo**
+- **«Miembros» en el menú, para todos los roles.** La lista solo la ve el propietario (D45); los demás ven un aviso con su rol. Salir de la empresa puede cualquiera, así que la pantalla es de todos.
+- **La lista del propietario:** nombre, email, rol y desde cuándo. La fila propia se marca «(tú)» y no tiene «Quitar»: para eso está «Salir de la empresa».
+- **Cambiar el rol** con un desplegable por persona. Al terminar, «Ana ahora es Administrador.». Si la API lo rechaza, por ejemplo al último propietario, se ve su explicación y el rol no cambia. Si el propietario cambia su propio rol, se vuelven a pedir sus empresas: lo que puede hacer cambia en toda la aplicación.
+- **Quitar a alguien** tras confirmarlo en una ventana, que explica que su cuenta no se borra.
+- **Salir de la empresa,** también con confirmación. Después se vuelve a elegir empresa, y la que dejó ya no se recuerda. Si es el último propietario, la ventana enseña el 409 de la API.
+- **Frontend:** `canManageMembers` en `permissions.ts`, cuatro llamadas en el cliente de la API y el icono del menú.
+- **Pruebas de punta a punta con los servidores de desarrollo abiertos:** el Vite de las pruebas no arrancaba si ya estaba el de desarrollo (5173), porque Vite lo impide desde una versión reciente. `playwright.config.ts` le pasa ahora `--bypass-lock`, como ya prometía su comentario: los dos pueden estar abiertos a la vez.
+
+**Verificación**
+- **Tests nuevos, que fallaban antes:** 8 de la pantalla. Cinco errores introducidos a propósito, todos detectados: dejar quitarse a uno mismo, no volver a pedir las empresas tras cambiar el propio rol, recordar la empresa que se dejó, enseñar la lista a todos los roles y cambiar el texto del aviso.
+- **En el navegador, con la API y la base de datos de pruebas** (puertos 8001 y 5174; la de trabajo no se tocó). Como propietaria de una empresa con otro miembro:
+  - quitarse el rol siendo la única propietaria da el aviso de la API y no cambia nada;
+  - cambiar el rol del otro funciona;
+  - quitarlo, tras la ventana, también.
+
+  De ahí salió un arreglo: las dos tarjetas estaban pegadas.
+- **Suites:** frontend 188, con build y lint sin avisos; punta a punta 17, con los servidores de desarrollo abiertos. El backend no ha cambiado.
 
 ### 70 · 20/12/2026 · Gestión de miembros, tarea 2: la API de invitaciones
 

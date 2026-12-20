@@ -10,7 +10,7 @@ import type {
   Batch, BatchPage, Company, Inspection, Preview, CompanyCreate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
   Profile, ProfileDefinition, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments,
   Countries, CountryEvolution, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder,
-  ProductPage, ProductSummary,
+  ProductPage, ProductSummary, Member, Role,
 } from './types'
 
 export class ApiError extends Error {
@@ -79,6 +79,15 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     listCompanies: () => request<Company[]>('GET', '/companies'),
     getCompany: (companyId: string) => request<Company>('GET', company(companyId)),
     createCompany: (data: CompanyCreate) => request<Company>('POST', '/companies', { json: data }),
+
+    // Miembros (D45 y D46): solo el propietario los ve y gestiona; salir, cualquiera.
+    listMembers: (companyId: string) => request<Member[]>('GET', `${company(companyId)}/members`),
+    changeMemberRole: (companyId: string, userId: string, role: Role) =>
+      request<Member>('PATCH', `${company(companyId)}/members/${encodeURIComponent(userId)}`,
+                      { json: { role } }),
+    removeMember: (companyId: string, userId: string) =>
+      request<void>('DELETE', `${company(companyId)}/members/${encodeURIComponent(userId)}`),
+    leaveCompany: (companyId: string) => request<void>('DELETE', `${company(companyId)}/membership`),
 
     listProfileTemplates: () => request<ProfileTemplate[]>('GET', '/profile-templates'),
     listProfiles: (companyId: string) =>
