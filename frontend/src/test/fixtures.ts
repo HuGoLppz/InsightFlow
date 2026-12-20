@@ -5,12 +5,18 @@ import type {
   ProfileTemplate,
 } from '../api/types'
 
+/** Lo que puede hacer cada rol, como lo devuelve la API (D19, D45, D48). */
+export const OWNER_PERMISSIONS: Company['permissions'] =
+  ['import', 'manage_company', 'manage_members', 'manage_profiles', 'revert', 'view']
+
 export const company: Company = {
   id: 'c1', name: 'Empresa de demostración', timezone: 'Europe/Madrid', role: 'owner',
+  analysts_can_import: false, permissions: OWNER_PERMISSIONS,
 }
 
 export const otherCompany: Company = {
   id: 'c2', name: 'Tienda del barrio', timezone: 'Europe/Madrid', role: 'reader',
+  analysts_can_import: false, permissions: ['view'],
 }
 
 export function profileSummary(id: string, name: string): ProfileSummary {

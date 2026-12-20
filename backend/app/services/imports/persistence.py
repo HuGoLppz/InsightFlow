@@ -475,7 +475,7 @@ def revert_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUID
     carga ya revertida no hace nada. Una carga sin confirmar no se revierte: se
     descarta. Requiere el permiso de importar. Hace commit.
     """
-    access.require(Permission.IMPORT)
+    access.require(Permission.REVERT)
     try:
         batch = locked_batch(session, access, batch_id)
         if batch.status is not BatchStatus.REVERTED:

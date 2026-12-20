@@ -8,6 +8,7 @@ from pydantic import AfterValidator, BaseModel, StringConstraints
 
 from app.models import Role
 from app.models.company import DEFAULT_TIMEZONE
+from app.services.access import Permission
 
 CompanyName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 
@@ -33,6 +34,8 @@ class CompanyCreate(BaseModel):
 class CompanyUpdate(BaseModel):
     name: CompanyName | None = None
     timezone: TimeZoneName | None = None
+    # D47 a D49: solo el propietario.
+    analysts_can_import: bool | None = None
 
 
 class CompanyOut(BaseModel):
@@ -40,3 +43,6 @@ class CompanyOut(BaseModel):
     name: str
     timezone: str
     role: Role  # El rol del usuario actual en esta empresa.
+    analysts_can_import: bool
+    # Lo que el usuario actual puede hacer en ella: el frontend no repite la tabla (T29).
+    permissions: list[Permission]

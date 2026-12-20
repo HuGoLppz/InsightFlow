@@ -145,6 +145,8 @@ Resuelven tres cuestiones de `InsightFlow.md` §16 que bloqueaban la Etapa 2.
 
 **Ampliación (20/12/2026):** permiso `manage_members` para ver y gestionar los miembros, solo `owner` (D45).
 
+**Ampliación (20/12/2026, D48):** revertir una carga pasa a ser un permiso aparte, `revert`, de `owner` y `admin`. El analista puede recibir `import` si su empresa lo permite (D47).
+
 ## Etapa 3: API de importación y consulta
 
 ### D20 · 2026-12-16 · Aprobada: importar en dos pasos, revisar y confirmar
@@ -494,6 +496,37 @@ Lo que no encaja en ninguna se importa como `other` con una advertencia, como ha
 **Motivo:** el usuario eligió la opción recomendada el 20/12/2026. Una empresa sin propietario no tendría a nadie que pudiera gestionar sus miembros.
 
 **Alternativa descartada:** exactamente un propietario, con traspaso explícito de la propiedad.
+
+## Los analistas pueden importar (`InsightFlow.md` §5)
+
+§5 dice del analista que «la posibilidad de importar datos podrá configurarse». D19 lo dejó para cuando hiciera falta.
+
+### D47 · 2026-12-20 · Aprobada: que los analistas importen es un ajuste de cada empresa
+
+**Decisión:** la empresa tiene un ajuste, «Los analistas pueden importar» (`companies.analysts_can_import`), que vale para todos sus analistas a la vez. Una empresa nueva, y las que ya existían, empiezan con el ajuste desactivado: nada cambia hasta que el propietario lo activa.
+
+**Motivo:** el usuario eligió la opción recomendada el 20/12/2026. Así el rol sigue diciendo por sí solo qué puede hacer cada persona en la empresa, y el ajuste se revisa de un vistazo.
+
+**Alternativa descartada:** marcarlo en cada analista por separado.
+
+### D48 · 2026-12-20 · Aprobada: el analista importa con los perfiles que ya hay
+
+**Decisión:**
+- Con el ajuste activado, el analista sube un archivo, revisa la carga y la confirma o la descarta, con los perfiles que ya tiene la empresa.
+- No revierte cargas confirmadas ni crea o corrige perfiles. Eso cambia datos que ya cuentan en los análisis, o cómo se leen los archivos, y sigue en manos del propietario y del administrador.
+- Para ello, el permiso `import` de D19 se separa en dos: `import` (importar, confirmar y descartar) y `revert` (revertir una carga confirmada). Con el ajuste, el analista recibe solo `import`.
+
+**Motivo:** el usuario eligió la opción recomendada el 20/12/2026.
+
+**Alternativas descartadas:** darle lo mismo que al administrador (también revertir y gestionar perfiles), e importar y revertir sin perfiles.
+
+### D49 · 2026-12-20 · Aprobada: solo el propietario cambia el ajuste
+
+**Decisión:** solo `owner` activa o desactiva que los analistas importen (`PATCH /companies/{id}` con `analysts_can_import`; usa el permiso `manage_members`). El administrador sigue cambiando el nombre y la zona horaria, pero no esto. Si una petición pide las dos cosas y no puede hacerlas todas, no cambia nada. En la aplicación, el ajuste está en «Miembros».
+
+**Motivo:** el usuario eligió la opción recomendada el 20/12/2026. Es una decisión sobre lo que pueden hacer las personas de la empresa, como gestionar los miembros (D45).
+
+**Alternativa descartada:** que también lo cambie el administrador, en una pantalla nueva de ajustes de la empresa.
 
 ## Decisiones técnicas
 

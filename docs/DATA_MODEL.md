@@ -1,6 +1,6 @@
 # Modelo de datos
 
-**Versión:** 1.16 (migraciones `56d59407db06`, `66bb2b4083cc`, `18145a0c3b9f`, `ea558ac4ec6e`, `9b85c6e0aafc`, `c62714b8d6fa`, `3bfd708e7bd1`, `e2b898c81976`, `0af1b685c72e`, `615319379bb8`, `4de2bbca2c71`, `174259237041`, `c526ddfa23c4` y `31c5d39ad299`, tareas 2.2 a 2.7, 3.4, 3.6, E2, E4, E5, E7, E9, E11, el login de la Etapa 6 los importes del resumen por moneda, T37, y las invitaciones, D44). Desde `615319379bb8`, la propia base de datos trabaja en UTC (`ALTER DATABASE … SET TimeZone`), además de pedirlo cada conexión
+**Versión:** 1.17 (migraciones `56d59407db06`, `66bb2b4083cc`, `18145a0c3b9f`, `ea558ac4ec6e`, `9b85c6e0aafc`, `c62714b8d6fa`, `3bfd708e7bd1`, `e2b898c81976`, `0af1b685c72e`, `615319379bb8`, `4de2bbca2c71`, `174259237041`, `c526ddfa23c4`, `31c5d39ad299` y `8b90f164643d`, tareas 2.2 a 2.7, 3.4, 3.6, E2, E4, E5, E7, E9, E11, el login de la Etapa 6 los importes del resumen por moneda, T37, las invitaciones, D44, y el ajuste de los analistas, D47). Desde `615319379bb8`, la propia base de datos trabaja en UTC (`ALTER DATABASE … SET TimeZone`), además de pedirlo cada conexión
 **Fecha:** 20 de diciembre de 2026
 
 Describe las tablas de PostgreSQL y las reglas que garantiza la propia base de datos. El significado de cada campo de una línea de venta está en `docs/IMPORT_FORMAT.md` §1; aquí solo se indica cómo se guarda.
@@ -33,6 +33,7 @@ Todas las tablas de negocio llevan `company_id`. Son las seis de `InsightFlow.md
 | `id` | `uuid` | No | UUID v7 generado por PostgreSQL |
 | `name` | `text` | No | No puede estar en blanco |
 | `timezone` | `text` | No | Zona horaria IANA en la que se agrupan los indicadores por día, semana y mes (D24). Por defecto `Europe/Madrid`. La valida la API con `ZoneInfo`: PostgreSQL no puede comprobar un nombre de zona en un `CHECK` |
+| `analysts_can_import` | `boolean` | No | Si los analistas pueden importar con los perfiles que ya hay (D47, D48). Por defecto `false`. Solo lo cambia el propietario (D49) |
 | `created_at` | `timestamptz` | No | |
 
 ### `users`: usuarios de la aplicación
@@ -311,10 +312,11 @@ Las operaciones (`save_import`, `load_batch_issues` y `revert_batch`) no reciben
 | Permiso | Operaciones | Roles |
 |---|---|---|
 | `view` | Consultar cargas, incidencias, perfiles e indicadores | Todos |
-| `import` | `save_import`, `revert_batch` | `owner`, `admin` |
+| `import` | `save_import`, confirmar y descartar cargas | `owner`, `admin`; `analyst` si la empresa tiene `analysts_can_import` (D47, D48) |
+| `revert` | `revert_batch` (D48) | `owner`, `admin` |
 | `manage_profiles` | `create_profile`, `update_profile` | `owner`, `admin` |
 | `manage_company` | `update_company` (nombre y zona horaria) | `owner`, `admin` |
-| `manage_members` | Ver, cambiar de rol y quitar miembros; invitar, ver y revocar invitaciones (D45) | `owner` |
+| `manage_members` | Ver, cambiar de rol y quitar miembros; invitar, ver y revocar invitaciones (D45); cambiar `analysts_can_import` (D49) | `owner` |
 
 Así no se puede llamar al servicio con un `company_id` sin pasar por la comprobación (`InsightFlow.md` §5). La carga registra en `created_by` el usuario del acceso. En la API, el `user_id` sale de la sesión iniciada (D33): sin sesión, la petición responde 401 antes de llegar al servicio. Los tests de `tests/db/test_isolation.py` y `tests/db/test_access.py` comprueban el aislamiento y los permisos en el servicio, y `tests/api/test_isolation.py` en todos los endpoints de la API (tarea 3.7).
 

@@ -148,7 +148,8 @@ export interface paths {
         head?: never;
         /**
          * Patch Company
-         * @description Cambia el nombre o la zona horaria. Solo propietario y administrador.
+         * @description Cambia el nombre o la zona horaria (propietario y administrador) y si los
+         *     analistas pueden importar (solo el propietario, D49).
          */
         patch: operations["patch_company_companies__company_id__patch"];
         trace?: never;
@@ -1054,6 +1055,10 @@ export interface components {
             /** Timezone */
             timezone: string;
             role: components["schemas"]["Role"];
+            /** Analysts Can Import */
+            analysts_can_import: boolean;
+            /** Permissions */
+            permissions: components["schemas"]["Permission"][];
         };
         /** CompanyUpdate */
         CompanyUpdate: {
@@ -1061,6 +1066,8 @@ export interface components {
             name?: string | null;
             /** Timezone */
             timezone?: string | null;
+            /** Analysts Can Import */
+            analysts_can_import?: boolean | null;
         };
         /** CountriesOut */
         CountriesOut: {
@@ -1789,6 +1796,11 @@ export interface components {
             /** By Currency */
             by_currency: components["schemas"]["CurrencyIndicatorsOut"][];
         };
+        /**
+         * Permission
+         * @enum {string}
+         */
+        Permission: "view" | "import" | "revert" | "manage_profiles" | "manage_company" | "manage_members";
         /**
          * PreviewLineOut
          * @description Una línea como quedaría al importarla (IMPORT_FORMAT.md §1). Importes como texto.

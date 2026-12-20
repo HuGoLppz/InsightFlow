@@ -99,10 +99,10 @@ def test_roles_without_import_permission_cannot_import(db, make_company, access_
 
 
 @pytest.mark.parametrize("role", [Role.ANALYST, Role.READER])
-def test_roles_without_import_permission_cannot_revert(db, two_companies, access_to, storage, role):
+def test_roles_without_revert_permission_cannot_revert(db, two_companies, access_to, storage, role):
     access_a, batch_a, _, _ = two_companies
     company_a = company_of(db, batch_a)
-    with pytest.raises(AccessDenied, match="importar"):
+    with pytest.raises(AccessDenied, match="revertir"):
         revert_batch(db, access=access_to(company_a, role), batch_id=batch_a.id)
     assert_intact(db, storage, batch_a)
 

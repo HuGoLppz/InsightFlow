@@ -45,26 +45,48 @@ def test_an_unknown_company_gives_the_same_answer_as_a_foreign_one(db, make_comp
     assert str(foreign.value) == str(unknown.value)
 
 
-# D19 y D45: qué puede hacer cada rol.
+# D19, D45 y D48: qué puede hacer cada rol, sin y con «los analistas pueden importar».
 EXPECTED = {
-    Role.OWNER: {Permission.VIEW, Permission.IMPORT, Permission.MANAGE_PROFILES,
+    Role.OWNER: {Permission.VIEW, Permission.IMPORT, Permission.REVERT, Permission.MANAGE_PROFILES,
                  Permission.MANAGE_COMPANY, Permission.MANAGE_MEMBERS},
-    Role.ADMIN: {Permission.VIEW, Permission.IMPORT, Permission.MANAGE_PROFILES,
+    Role.ADMIN: {Permission.VIEW, Permission.IMPORT, Permission.REVERT, Permission.MANAGE_PROFILES,
                  Permission.MANAGE_COMPANY},
     Role.ANALYST: {Permission.VIEW},
     Role.READER: {Permission.VIEW},
 }
+# D48: el analista solo gana importar, con los perfiles que ya hay. Nadie más cambia.
+EXPECTED_WHEN_ANALYSTS_IMPORT = {**EXPECTED, Role.ANALYST: {Permission.VIEW, Permission.IMPORT}}
 
 
+@pytest.mark.parametrize("analysts_can_import", [False, True])
 @pytest.mark.parametrize("role", list(Role))
 @pytest.mark.parametrize("permission", list(Permission))
-def test_each_role_has_exactly_its_permissions(db, make_company, make_user, role, permission):
+def test_each_role_has_exactly_its_permissions(db, make_company, make_user, role, permission,
+                                               analysts_can_import):
     company = make_company()
+    company.analysts_can_import = analysts_can_import
     user = member(db, make_user, company, role, "ana@example.com")
     access = require_access(db, user_id=user.id, company_id=company.id)
+    expected = EXPECTED_WHEN_ANALYSTS_IMPORT if analysts_can_import else EXPECTED
 
-    if permission in EXPECTED[role]:
+    assert access.permissions == expected[role]
+    if permission in expected[role]:
         access.require(permission)
     else:
         with pytest.raises(AccessDenied, match=role.value):
             access.require(permission)
+
+
+def test_a_new_company_does_not_let_analysts_import(db, make_company):
+    # D47: desactivado hasta que el propietario lo active.
+    assert make_company().analysts_can_import is False
+
+
+def test_the_setting_of_another_company_does_not_count(db, make_company, make_user):
+    mine, other = make_company("Mía"), make_company("Otra")
+    other.analysts_can_import = True
+    user = member(db, make_user, mine, Role.ANALYST, "ana@example.com")
+    member(db, make_user, other, Role.OWNER, "olga@example.com")
+
+    with pytest.raises(AccessDenied):
+        require_access(db, user_id=user.id, company_id=mine.id).require(Permission.IMPORT)

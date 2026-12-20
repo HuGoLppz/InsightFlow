@@ -253,7 +253,7 @@
           "empresas"
         ],
         "summary": "Patch Company",
-        "description": "Cambia el nombre o la zona horaria. Solo propietario y administrador.",
+        "description": "Cambia el nombre o la zona horaria (propietario y administrador) y si los\nanalistas pueden importar (solo el propietario, D49).",
         "operationId": "patch_company_companies__company_id__patch",
         "parameters": [
           {
@@ -3302,6 +3302,17 @@
           },
           "role": {
             "$ref": "#/components/schemas/Role"
+          },
+          "analysts_can_import": {
+            "type": "boolean",
+            "title": "Analysts Can Import"
+          },
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            },
+            "type": "array",
+            "title": "Permissions"
           }
         },
         "type": "object",
@@ -3309,7 +3320,9 @@
           "id",
           "name",
           "timezone",
-          "role"
+          "role",
+          "analysts_can_import",
+          "permissions"
         ],
         "title": "CompanyOut"
       },
@@ -3338,6 +3351,17 @@
               }
             ],
             "title": "Timezone"
+          },
+          "analysts_can_import": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysts Can Import"
           }
         },
         "type": "object",
@@ -5268,6 +5292,18 @@
           "by_currency"
         ],
         "title": "PeriodIndicatorsOut"
+      },
+      "Permission": {
+        "type": "string",
+        "enum": [
+          "view",
+          "import",
+          "revert",
+          "manage_profiles",
+          "manage_company",
+          "manage_members"
+        ],
+        "title": "Permission"
       },
       "PreviewLineOut": {
         "properties": {

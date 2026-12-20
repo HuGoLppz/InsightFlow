@@ -131,7 +131,7 @@ flowchart LR
   - la contraseña se cifra con Argon2id;
   - la sesión es un token aleatorio en una cookie `HttpOnly`, y en la base de datos solo se guarda su SHA-256;
   - se puede cerrar de verdad: al salir, al cambiar la contraseña o al caducar.
-- **Acceso a una empresa (D14, D19):** cada operación recibe un `CompanyAccess` con el rol del usuario, nunca un identificador de empresa suelto. Una empresa ajena responde 404, igual que una que no existe, para no revelar cuáles hay.
+- **Acceso a una empresa (D14, D19):** cada operación recibe un `CompanyAccess` con el rol del usuario y el ajuste de la empresa que lo amplía (los analistas que importan, D47), nunca un identificador de empresa suelto. La API devuelve con cada empresa lo que el usuario puede hacer en ella (`permissions`). Una empresa ajena responde 404, igual que una que no existe, para no revelar cuáles hay.
 - **Invitaciones (D44):** `app/services/invitations.py`. El enlace lleva un token aleatorio del que solo se guarda el SHA-256, como el de las sesiones. Aceptarlo es público: crea la cuenta o pide la contraseña de la existente, y en los dos casos deja la sesión iniciada. El token viaja en el cuerpo de la petición, no en la ruta, para que no quede en los registros.
 - **Miembros (D45, D46):** solo el propietario los gestiona (`app/services/members.py`). Como la pertenencia se comprueba en cada petición, quitar a alguien le corta el acceso en su siguiente petición, sin cerrar sus sesiones. Cada cambio bloquea antes la fila de la empresa, para que la empresa nunca se quede sin propietario.
 - **Dos barreras:**

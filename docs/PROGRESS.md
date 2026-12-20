@@ -32,21 +32,22 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Productos y países (añadido) | Terminado: API (entradas 51 y 52), pantallas «Países» y «Productos» (53 y 54), pruebas, capturas y documentos (55); D34 a D36 |
 | Clientes nuevos y recurrentes (añadido) | Terminado: la API (entrada 56), la sección en «Clientes» (57), y las pruebas, la captura y los documentos (58); D37 |
 | Asistente de importación completo (`InsightFlow.md` §6.2) | Terminado: leer el archivo, probar un perfil sin guardar nada, empezar por el archivo, corregir un perfil, crear uno nuevo, y las pruebas, la captura y los documentos (entradas 59 a 64); D38 a D42 y T36 |
+| Analistas que importan (`InsightFlow.md` §5) | En curso: el ajuste de la empresa y los permisos en la API (entrada 75). Faltan la pantalla y las pruebas de punta a punta; D47 a D49 |
 | Gestión de miembros (`InsightFlow.md` §5) | Terminada: la API de miembros (entrada 69), la de invitaciones (70), la pantalla «Miembros» (71), invitar y aceptar (72) y las pruebas de punta a punta (73); D44 a D46 |
 
 **Indicadores**
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 1034, en unos 2 min, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 1071, en unos 2 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
 | Tests del frontend (`npm test`, desde `frontend/`) | 200, en unos 10 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 22, en unos 40 s, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D46 de negocio y T1–T37 técnicas |
-| Tablas en la base de datos | 11, con 14 migraciones (la última, `31c5d39ad299`: las invitaciones) |
+| Decisiones registradas | D1–D49 de negocio y T1–T37 técnicas |
+| Tablas en la base de datos | 11, con 15 migraciones (la última, `8b90f164643d`: el ajuste de los analistas) |
 | Endpoints de la API | 45, todos comprobados en `tests/api/test_isolation.py` |
 
 **Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir para cerrar la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45; el análisis de productos y países, en las entradas 51 a 55.
@@ -82,6 +83,36 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 75 · 20/12/2026 · Analistas que importan, tarea 1: el ajuste y los permisos en la API
+
+**Objetivo:** `InsightFlow.md` §5 deja que el analista pueda importar, si se configura. El usuario decidió el 20/12/2026, con las opciones recomendadas:
+- **D47:** es un ajuste de cada empresa, para todos sus analistas, y empieza desactivado;
+- **D48:** con él, el analista importa, confirma y descarta con los perfiles que ya hay; no revierte ni crea o corrige perfiles;
+- **D49:** solo el propietario lo cambia.
+
+**Plan del bloque, en tres tareas:**
+1. Backend: el ajuste, el permiso de revertir aparte y los permisos de cada empresa en la API. **Esta entrada.**
+2. Frontend: mostrar lo que permite la API en vez de repetir la tabla de permisos (T29), y la casilla del ajuste en «Miembros».
+3. Prueba de punta a punta y documentos.
+
+**Qué se hizo**
+- **`companies.analysts_can_import`,** `false` por defecto (migración `8b90f164643d`). Las empresas que ya existen no cambian.
+- **El permiso `import` se separa en dos:** `import` (importar, confirmar y descartar) y `revert` (revertir una carga confirmada). Dueño y administrador tienen los dos, como antes.
+- **`permissions_for(role, analysts_can_import=…)`** en `access.py`: con el ajuste, el analista recibe solo `import`. `require_access` lee el rol y el ajuste en la misma consulta, y `CompanyAccess` los guarda.
+- **API de empresas:** cada empresa trae `analysts_can_import` y `permissions`, lo que el usuario puede hacer en ella. Así el frontend podrá dejar de repetir la tabla de D19 (T29). `PATCH /companies/{id}` acepta `analysts_can_import`, solo del propietario (usa `manage_members`); si la petición pide también el nombre y no puede todo, no cambia nada.
+- **Frontend:** solo los datos de prueba, con los dos campos nuevos. La pantalla es la tarea 2.
+
+**Verificación**
+- **Tests nuevos o ampliados, que fallaban antes:**
+  - la tabla de permisos de cada rol, ahora con y sin el ajuste;
+  - una empresa nueva empieza sin el ajuste;
+  - el ajuste de otra empresa no cuenta;
+  - en la API: el analista con el ajuste importa, confirma y descarta, pero no revierte ni crea o corrige perfiles; cada empresa dice qué puede hacer el usuario; solo el propietario cambia el ajuste; el administrador sigue cambiando el nombre.
+- **Siete errores introducidos a propósito, todos detectados:** ignorar el ajuste, dar también revertir o perfiles al analista, dárselo también al lector, revertir con el permiso de importar, dejar que el administrador cambie el ajuste y leer el ajuste de otra empresa.
+- **Dos tests antiguos esperaban lo que cambia a propósito,** y se actualizaron: la respuesta de una empresa (ahora con los dos campos nuevos) y el mensaje al revertir sin permiso (ahora «revertir cargas», no «importar»).
+- **Suites:** backend 1071; frontend 200, con build y lint sin avisos. El test que compara modelos y migraciones, como `alembic check`, pasa en la base de datos de tests. Sin pruebas de punta a punta: no cambia ninguna pantalla.
+- **Base de datos de trabajo:** sin la migración `8b90f164643d`, a la espera del permiso del usuario. Hasta aplicarla, la API de desarrollo falla al leer las empresas.
 
 ### 74 · 20/12/2026 · Migración 31c5d39ad299 aplicada a la base de datos de trabajo
 

@@ -4,6 +4,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import App, { SELECTED_COMPANY_KEY } from './App'
+import type { Company } from './api/types'
 import { callsTo, fakeFetch, json } from './test/fakeApi'
 import { company, otherCompany } from './test/fixtures'
 import { renderWithApi } from './test/render'
@@ -79,7 +80,7 @@ describe('selección de empresa', () => {
   })
 
   it('crea una empresa con la zona horaria indicada y entra en ella', async () => {
-    const created = { id: 'c3', name: 'Nueva', timezone: 'Europe/Madrid', role: 'owner' as const }
+    const created: Company = { ...company, id: 'c3', name: 'Nueva' }
     let companies = [company]
     const fetch = fakeFetch({
       'GET /companies': () => json(200, companies),

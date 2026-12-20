@@ -270,6 +270,28 @@ def test_viewers_can_follow_batches_but_not_import_or_change_them(
     assert {r.status_code for r in responses} == {403}
 
 
+def test_an_analyst_imports_with_existing_profiles_if_the_company_allows_it(
+        client, db, dev_user, company, reviewed, upload, run_worker, profile_id):
+    # D47 y D48: importa, confirma y descarta; no revierte ni toca perfiles.
+    confirmed = reviewed()
+    company.analysts_can_import = True
+    db.get(CompanyMembership, (company.id, dev_user.id)).role = Role.ANALYST
+    db.flush()
+
+    uploaded = upload(allow_duplicate_file=True)
+    assert uploaded.status_code == 202, uploaded.text
+    run_worker()
+    assert client.post(imports_url(company, uploaded.json()["id"], "discard")).status_code == 200
+    assert client.post(imports_url(company, confirmed, "confirm")).status_code == 200
+
+    reverted = client.post(imports_url(company, confirmed, "revert"))
+    assert reverted.status_code == 403
+    assert reverted.json() == {"detail": "el rol «analyst» no permite revertir cargas en esta empresa"}
+    definition = load_builtin_profile("tpv_tienda").model_dump(mode="json")
+    assert client.post(f"/companies/{company.id}/profiles", json=definition).status_code == 403
+    assert client.put(f"/companies/{company.id}/profiles/{profile_id}", json=definition).status_code == 403
+
+
 def test_a_batch_of_another_company_is_not_found(client, db, dev_user, company, reviewed, make_company,
                                                  join):
     batch_id = reviewed()

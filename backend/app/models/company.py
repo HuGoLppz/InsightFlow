@@ -4,7 +4,8 @@ import uuid
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, Text, UniqueConstraint
+from sqlalchemy import (Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, Text,
+                        UniqueConstraint, false)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .base import Base, created_at, text_enum, uuid_pk
@@ -30,6 +31,9 @@ class Company(Base):
     # validado en Python (ZoneInfo): PostgreSQL no puede comprobarlo en un CHECK.
     timezone: Mapped[str] = mapped_column(Text, default=DEFAULT_TIMEZONE,
                                           server_default=DEFAULT_TIMEZONE)
+    # D47 y D48: si los analistas pueden importar con los perfiles que ya hay. Lo
+    # cambia solo el propietario (D49).
+    analysts_can_import: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = created_at()
 
     __table_args__ = (

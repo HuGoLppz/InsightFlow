@@ -8,7 +8,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
 
 ## 1. Dónde quedó todo
 
-- **Rama:** `master`. Último commit: el de la entrada 74 («Migración 31c5d39ad299 aplicada a la base de datos de trabajo»). Todo subido a GitHub (`origin/master`) el 20/12/2026, con permiso del usuario; cada push nuevo se pide al usuario.
+- **Rama:** `master`. Último commit: el de la entrada 75 («Analistas que importan, tarea 1: el ajuste y los permisos en la API»). Subido a GitHub (`origin/master`) hasta la entrada 74; cada push nuevo se pide al usuario.
 - **Historial en `PROGRESS.md`:**
 
   | Qué | Entradas |
@@ -31,6 +31,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   | Importes del resumen por moneda | 66 y 67 |
   | Cobertura por encima del 100 % | 68 |
   | Gestión de miembros | 69 a 74 |
+  | Analistas que importan | 75 |
 - **Terminado:**
   - las etapas 0 a 5 y la etapa E de escalabilidad;
   - de la Etapa 6, todo salvo publicar la demo;
@@ -55,7 +56,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   - **Punta a punta:** 22 (`npm run e2e`, unos 40 s, en Chrome).
   - **Recorrido de las capturas:** `npm run demo:capturas`, unos 2 min, y rehace `docs/screenshots/`, ahora también `miembros.png`.
 - **Documentos:** D44 a D46 en `DECISIONS.md`; la tabla `invitations` en `DATA_MODEL.md`; `ARCHITECTURE.md` y el README al día, con la página pública para aceptar y la captura nueva.
-- **Base de datos de trabajo:** migrada hasta `31c5d39ad299`, la última, el 20/12/2026, con permiso del usuario (entrada 74). Tiene:
+- **Base de datos de trabajo:** migrada hasta `31c5d39ad299` el 20/12/2026, con permiso del usuario (entrada 74). **Le falta `8b90f164643d`** (el ajuste de los analistas, entrada 75): hasta aplicarla, la API de desarrollo falla al leer las empresas. Se aplica con permiso del usuario (`alembic upgrade head`). Tiene:
   - el usuario de desarrollo (`dev@insightflow.local`);
   - la «Empresa de demostración» (`01a280d6-a74c-7564-a445-086b369fa273`), con Online Retail confirmado;
   - otra empresa, «Prueba», que no se creó en estas sesiones. No se toca sin preguntar.
@@ -164,6 +165,14 @@ Fuera del bloque: las reglas avanzadas (prefijos de documento, referencias espec
 
 Fuera del bloque: enviar las invitaciones por correo, que el analista pueda importar y borrar cuentas.
 
+### Analistas que importan: en curso
+
+`InsightFlow.md` §5, en tres tareas (plan en la entrada 75; decisiones D47 a D49):
+
+1. **Hecha:** el ajuste `analysts_can_import` de la empresa (migración `8b90f164643d`), el permiso `revert` aparte y `permissions` con cada empresa en la API (entrada 75).
+2. **Siguiente:** el frontend muestra lo que permite `company.permissions` en vez de `permissions.ts` (resuelve T29): «Importar» para el analista con el ajuste, sin «Crear un perfil nuevo», «Corregir el perfil» ni «Revertir». En «Miembros», la casilla «Los analistas pueden importar», solo para el propietario.
+3. Prueba de punta a punta (el propietario activa el ajuste; un analista importa el TPV con un perfil que ya existe, confirma y no ve «Revertir»; al desactivarlo, «Importar» desaparece) y documentos.
+
 ### Pendientes conocidos
 
 | Pendiente | Dónde se anotó | Cuándo encaja |
@@ -173,13 +182,12 @@ Fuera del bloque: enviar las invitaciones por correo, que el analista pueda impo
 | El asistente no configura las reglas avanzadas (prefijos de documento, referencias especiales, países propios, envíos y comisiones, clave de duplicados con varios campos); siguen disponibles en las plantillas | PROGRESS, entradas 59 y 64 | Cuando un origen real las necesite |
 | Archivos distintos que se solapan en el tiempo, sin identificador de línea | `IMPORT_FORMAT.md` §2.6 | Cuando haya un caso real |
 | CORS para desplegar frontend y API en orígenes distintos | `DECISIONS.md`, T26 | Al desplegar |
-| Los permisos por rol están en la API (D19) y repetidos en `frontend/src/permissions.ts` | `DECISIONS.md`, T29; PROGRESS, entrada 38 | Si cambian los roles: publicar los permisos con la empresa en la API |
+| Los permisos por rol están en la API (D19) y repetidos en `frontend/src/permissions.ts` | `DECISIONS.md`, T29; PROGRESS, entrada 38 | En la tarea 2 de «Analistas que importan»: la API ya los publica con cada empresa (entrada 75) |
 | La segmentación se calcula en cada petición (unos 4 s con Online Retail) y la lista de clientes la repite | PROGRESS, entrada 43; D32 | Si se vuelve lenta: compartir el cálculo entre las dos peticiones o guardarlo |
 | Contraseñas sin requisitos (riesgo aceptado) y sin «He olvidado mi contraseña» | `DECISIONS.md`, D33 | Antes de un uso real, y antes de una demo pública: longitud mínima; recuperación por correo si hay registro |
 | Las pruebas de punta a punta no corren en integración continua; faltan recorridos como cambiar la contraseña, descartar una carga o los roles sin permiso para importar | PROGRESS, entrada 45 | Cuando haya integración continua, o al tocar esos recorridos |
 | Un test del panel («muestra la variación con signo…») falló una vez con la máquina muy cargada. Causa probable: el gráfico se carga aparte y pasaba del segundo de espera; ahora se esperan 3 s | PROGRESS, entradas 47 y 53 | Si vuelve a fallar: buscar otra causa |
 | Productos y países se calculan desde las líneas, no desde los totales precalculados (hasta 1,3 s con Online Retail) | PROGRESS, entradas 51 y 52 | Si se vuelven lentos con más datos: totales precalculados por producto y por país |
-| Que el analista pueda importar (`InsightFlow.md` §5); hoy solo propietario y administrador (D19) | Respuesta «qué falta», 20/12/2026 | Cuando el usuario lo pida: es una decisión de permisos |
 | Enviar las invitaciones por correo; hoy el propietario entrega el enlace (D44) | PROGRESS, entrada 70 | Cuando haya servidor de correo, a la vez que «He olvidado mi contraseña» |
 | Distribución del valor y de la actividad de los clientes (`InsightFlow.md` §7.4) | Respuesta «qué falta», 17/12/2026 | Cuando el usuario lo pida. Elegir la hoja de un Excel (§6.1): hecho en la tarea 4 del asistente (entrada 62) |
 | Nuevos y recurrentes busca la primera venta de cada cliente en toda la historia en cada petición (0,25 s con Online Retail) | PROGRESS, entrada 56; `ARCHITECTURE.md` | Si se vuelve lento: guardar la primera venta de cada cliente al confirmar |

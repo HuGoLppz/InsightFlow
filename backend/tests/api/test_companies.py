@@ -106,3 +106,64 @@ def test_only_owners_and_admins_can_edit_the_company(client, dev_user, make_comp
 
     assert response.status_code == 403
     assert "empresa" in response.json()["detail"]
+
+
+# --- Los analistas pueden importar (D47 a D49) -------------------------------
+
+ALL = ["import", "manage_company", "manage_members", "manage_profiles", "revert", "view"]
+
+
+def test_each_company_says_what_the_user_can_do_in_it(client, dev_user, make_company, join):
+    join(dev_user, make_company("Almacén Sur"), Role.OWNER)
+    join(dev_user, make_company("Tienda Norte"), Role.ANALYST)
+
+    companies = client.get("/companies").json()
+
+    # Así el frontend no repite la tabla de permisos (T29).
+    assert [(c["analysts_can_import"], c["permissions"]) for c in companies] == [
+        (False, ALL), (False, ["view"])]
+    created = client.post("/companies", json={"name": "Nueva"}).json()
+    assert (created["analysts_can_import"], created["permissions"]) == (False, ALL)
+
+
+def test_the_owner_lets_analysts_import_and_their_permissions_change(
+        client, db, dev_user, make_company, make_user, join):
+    company = make_company("Tienda")
+    join(dev_user, company, Role.OWNER)
+
+    response = client.patch(f"/companies/{company.id}", json={"analysts_can_import": True})
+
+    assert response.status_code == 200, response.text
+    assert response.json()["analysts_can_import"] is True
+    assert response.json()["permissions"] == ALL   # El propietario ya podía todo.
+    db.get(CompanyMembership, (company.id, dev_user.id)).role = Role.ANALYST
+    db.flush()
+    assert client.get(f"/companies/{company.id}").json()["permissions"] == ["import", "view"]
+
+    db.get(CompanyMembership, (company.id, dev_user.id)).role = Role.OWNER
+    db.flush()
+    assert client.patch(f"/companies/{company.id}",
+                        json={"analysts_can_import": False}).json()["analysts_can_import"] is False
+
+
+@pytest.mark.parametrize("role", [Role.ADMIN, Role.ANALYST, Role.READER])
+def test_only_the_owner_decides_whether_analysts_import(client, db, dev_user, make_company, join, role):
+    company = make_company("Tienda")
+    join(dev_user, company, role)
+
+    response = client.patch(f"/companies/{company.id}",
+                            json={"name": "Otro nombre", "analysts_can_import": True})
+
+    assert response.status_code == 403
+    db.expire_all()
+    assert (company.name, company.analysts_can_import) == ("Tienda", False)
+
+
+def test_an_admin_still_edits_the_name_without_touching_the_setting(client, dev_user, make_company, join):
+    company = make_company("Tienda")
+    join(dev_user, company, Role.ADMIN)
+
+    response = client.patch(f"/companies/{company.id}", json={"name": "Tienda Centro"})
+
+    assert response.status_code == 200
+    assert (response.json()["name"], response.json()["analysts_can_import"]) == ("Tienda Centro", False)

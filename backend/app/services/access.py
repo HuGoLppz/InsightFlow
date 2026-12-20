@@ -19,19 +19,20 @@ from enum import StrEnum
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import CompanyMembership, Role
+from app.models import Company, CompanyMembership, Role
 
 
 class Permission(StrEnum):
     VIEW = "view"                       # Consultar datos, cargas e incidencias.
-    IMPORT = "import"                   # Importar archivos y revertir cargas.
+    IMPORT = "import"                   # Importar archivos, confirmar y descartar cargas.
+    REVERT = "revert"                   # Revertir cargas confirmadas (D48).
     MANAGE_PROFILES = "manage_profiles"  # Crear y modificar perfiles de importación.
     MANAGE_COMPANY = "manage_company"    # Cambiar el nombre o la zona horaria de la empresa.
     MANAGE_MEMBERS = "manage_members"    # Ver, invitar, cambiar de rol y quitar miembros (D45).
 
 
-# D19. Para que el analista pueda importar en el futuro (§5), bastará con
-# añadirle el permiso aquí o hacerlo configurable por empresa.
+# D19. El analista puede además importar si su empresa lo permite (D47, D48):
+# ver permissions_for.
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
     Role.OWNER: frozenset(Permission),
     # D45: el administrador no gestiona a las personas de la empresa.
@@ -42,11 +43,24 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
 
 _ACTIONS = {
     Permission.VIEW: "consultar los datos",
-    Permission.IMPORT: "importar archivos ni revertir cargas",
+    Permission.IMPORT: "importar archivos",
+    Permission.REVERT: "revertir cargas",
     Permission.MANAGE_PROFILES: "gestionar los perfiles de importación",
     Permission.MANAGE_COMPANY: "cambiar los datos de la empresa",
     Permission.MANAGE_MEMBERS: "gestionar los miembros de la empresa",
 }
+
+
+def permissions_for(role: Role, *, analysts_can_import: bool) -> frozenset[Permission]:
+    """Lo que puede hacer un rol en una empresa, con su ajuste de D47.
+
+    D48: con el ajuste, el analista importa, confirma y descarta con los perfiles que
+    ya hay; no revierte ni gestiona perfiles.
+    """
+    permissions = ROLE_PERMISSIONS[role]
+    if role is Role.ANALYST and analysts_can_import:
+        permissions |= {Permission.IMPORT}
+    return permissions
 
 
 class AccessDenied(Exception):
@@ -62,9 +76,15 @@ class CompanyAccess:
     company_id: uuid.UUID
     user_id: uuid.UUID
     role: Role
+    # D47: el ajuste de la empresa, leído al dar el acceso.
+    analysts_can_import: bool = False
+
+    @property
+    def permissions(self) -> frozenset[Permission]:
+        return permissions_for(self.role, analysts_can_import=self.analysts_can_import)
 
     def require(self, permission: Permission) -> None:
-        if permission not in ROLE_PERMISSIONS[self.role]:
+        if permission not in self.permissions:
             raise AccessDenied(f"el rol «{self.role.value}» no permite {_ACTIONS[permission]} "
                                "en esta empresa")
 
@@ -75,9 +95,11 @@ def require_access(session: Session, *, user_id: uuid.UUID, company_id: uuid.UUI
     Una empresa ajena y una inexistente dan el mismo error: no se revela qué
     empresas existen.
     """
-    role = session.scalar(
-        select(CompanyMembership.role)
-        .where(CompanyMembership.user_id == user_id, CompanyMembership.company_id == company_id))
-    if role is None:
+    row = session.execute(
+        select(CompanyMembership.role, Company.analysts_can_import)
+        .join(Company, Company.id == CompanyMembership.company_id)
+        .where(CompanyMembership.user_id == user_id, CompanyMembership.company_id == company_id)).first()
+    if row is None:
         raise AccessDenied("no tienes acceso a esta empresa")
-    return CompanyAccess(company_id=company_id, user_id=user_id, role=role)
+    return CompanyAccess(company_id=company_id, user_id=user_id, role=row.role,
+                         analysts_can_import=row.analysts_can_import)
