@@ -14,8 +14,8 @@ from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from app.api import (auth, companies, geography, health, imports, indicators, new_customers,
-                     products, profiles, rfm, segments)
+from app.api import (auth, companies, geography, health, imports, indicators, members,
+                     new_customers, products, profiles, rfm, segments)
 from app.api.limits import BodySizeLimitMiddleware
 from app.api.observability import RequestLogMiddleware
 from app.api.validation import validation_error_in_spanish
@@ -67,6 +67,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(companies.router)
+    app.include_router(members.router)
     app.include_router(profiles.router)
     app.include_router(imports.router)
     app.include_router(indicators.router)

@@ -27,13 +27,15 @@ class Permission(StrEnum):
     IMPORT = "import"                   # Importar archivos y revertir cargas.
     MANAGE_PROFILES = "manage_profiles"  # Crear y modificar perfiles de importación.
     MANAGE_COMPANY = "manage_company"    # Cambiar el nombre o la zona horaria de la empresa.
+    MANAGE_MEMBERS = "manage_members"    # Ver, invitar, cambiar de rol y quitar miembros (D45).
 
 
 # D19. Para que el analista pueda importar en el futuro (§5), bastará con
 # añadirle el permiso aquí o hacerlo configurable por empresa.
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
     Role.OWNER: frozenset(Permission),
-    Role.ADMIN: frozenset(Permission),
+    # D45: el administrador no gestiona a las personas de la empresa.
+    Role.ADMIN: frozenset(Permission) - {Permission.MANAGE_MEMBERS},
     Role.ANALYST: frozenset({Permission.VIEW}),
     Role.READER: frozenset({Permission.VIEW}),
 }
@@ -43,6 +45,7 @@ _ACTIONS = {
     Permission.IMPORT: "importar archivos ni revertir cargas",
     Permission.MANAGE_PROFILES: "gestionar los perfiles de importación",
     Permission.MANAGE_COMPANY: "cambiar los datos de la empresa",
+    Permission.MANAGE_MEMBERS: "gestionar los miembros de la empresa",
 }
 
 

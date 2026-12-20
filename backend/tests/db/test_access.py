@@ -45,10 +45,10 @@ def test_an_unknown_company_gives_the_same_answer_as_a_foreign_one(db, make_comp
     assert str(foreign.value) == str(unknown.value)
 
 
-# D19: qué puede hacer cada rol.
+# D19 y D45: qué puede hacer cada rol.
 EXPECTED = {
     Role.OWNER: {Permission.VIEW, Permission.IMPORT, Permission.MANAGE_PROFILES,
-                 Permission.MANAGE_COMPANY},
+                 Permission.MANAGE_COMPANY, Permission.MANAGE_MEMBERS},
     Role.ADMIN: {Permission.VIEW, Permission.IMPORT, Permission.MANAGE_PROFILES,
                  Permission.MANAGE_COMPANY},
     Role.ANALYST: {Permission.VIEW},

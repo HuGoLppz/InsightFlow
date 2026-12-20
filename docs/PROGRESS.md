@@ -17,7 +17,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 ## Estado actual
 
-**Actualizado:** 18 de diciembre de 2026
+**Actualizado:** 20 de diciembre de 2026
 
 | Etapa (`InsightFlow.md` §11) | Estado |
 |---|---|
@@ -32,21 +32,22 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Productos y países (añadido) | Terminado: API (entradas 51 y 52), pantallas «Países» y «Productos» (53 y 54), pruebas, capturas y documentos (55); D34 a D36 |
 | Clientes nuevos y recurrentes (añadido) | Terminado: la API (entrada 56), la sección en «Clientes» (57), y las pruebas, la captura y los documentos (58); D37 |
 | Asistente de importación completo (`InsightFlow.md` §6.2) | Terminado: leer el archivo, probar un perfil sin guardar nada, empezar por el archivo, corregir un perfil, crear uno nuevo, y las pruebas, la captura y los documentos (entradas 59 a 64); D38 a D42 y T36 |
+| Gestión de miembros (`InsightFlow.md` §5) | En curso: la API de miembros (entrada 69). Faltan las invitaciones, las dos pantallas y las pruebas de punta a punta; D44 a D46 |
 
 **Indicadores**
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 926, en unos 2 min, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 973, en unos 2 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
 | Tests del frontend (`npm test`, desde `frontend/`) | 180, en unos 10 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 17, en unos 35 s, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D43 de negocio y T1–T37 técnicas |
+| Decisiones registradas | D1–D46 de negocio y T1–T37 técnicas |
 | Tablas en la base de datos | 10, con 13 migraciones (la última, `c526ddfa23c4`, solo de datos) |
-| Endpoints de la API | 35, todos comprobados en `tests/api/test_isolation.py` |
+| Endpoints de la API | 39, todos comprobados en `tests/api/test_isolation.py` |
 
 **Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir para cerrar la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45; el análisis de productos y países, en las entradas 51 a 55.
 
@@ -81,6 +82,37 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 69 · 20/12/2026 · Gestión de miembros, tarea 1: la API de miembros
+
+**Commit:** este. Primer bloque de la lista «qué falta» del 20/12/2026: §5 pide que el propietario administre los miembros de su empresa, y hasta ahora solo se podía con `scripts/users.py`.
+
+**Decisiones:** D44 a D46, del usuario: las personas nuevas entran con un enlace de invitación; solo el propietario gestiona los miembros; puede haber varios propietarios, pero nunca ninguno. D44 se aplica en la tarea 2.
+
+**Plan del bloque**
+1. **Esta:** la API de miembros: listarlos, cambiar el rol, quitar y salir de la empresa.
+2. La API de invitaciones: tabla nueva con su migración; crear, listar y revocar; aceptar sin cuenta o con ella (D44).
+3. La pantalla «Miembros», solo para el propietario.
+4. Invitar desde la pantalla y la página pública para aceptar.
+5. Las pruebas de punta a punta y los documentos.
+
+**Qué se hizo**
+- **Permiso nuevo `manage_members`,** solo del propietario (D45, ampliación de D19).
+- **Servicio `app/services/members.py`:** listar los miembros por email, cambiar el rol, quitar a alguien y salir uno mismo. El último propietario no puede dejar de serlo, ni ser quitado, ni salir: 409 con «la empresa se quedaría sin propietario…» (D46). Una persona que no es miembro de la empresa da 404. Quitar a alguien no borra su cuenta.
+- **Cambios de uno en uno:** cada cambio bloquea antes la fila de la empresa (`SELECT … FOR UPDATE`). Si no, dos propietarios que se quitan el rol el uno al otro a la vez dejarían la empresa sin ninguno.
+- **Endpoints:**
+  - `GET /companies/{id}/members`;
+  - `PATCH /companies/{id}/members/{user_id}` con el rol nuevo;
+  - `DELETE /companies/{id}/members/{user_id}`;
+  - `DELETE /companies/{id}/membership`, para salir de la empresa.
+- **Esquema OpenAPI y tipos del frontend** regenerados. El frontend todavía no los usa.
+- **Documentos:** D44 a D46 en `DECISIONS.md`, `ARCHITECTURE.md` y el README.
+
+**Verificación**
+- **Tests nuevos, que fallaban antes:** 21 del servicio, 11 de la API y 4 de permisos por rol. Tres de ellos comprueban el bloqueo: con la empresa bloqueada por otra sesión, cambiar un rol, quitar a alguien o salir esperan, y con un tiempo de espera de 200 ms fallan.
+- **Aislamiento:** las cuatro rutas están en `tests/api/test_isolation.py`. Sin sesión dan 401; con una empresa ajena, 404, y no cambian sus miembros. Siendo propietario de A y de B, por las rutas de A no se puede cambiar ni quitar a una persona que solo es miembro de B. La lista de miembros de A no nombra a nadie de B.
+- **Errores introducidos a propósito,** todos detectados: quitar el bloqueo, permitir dejar la empresa sin propietario, no aplicar esa regla al cambiar el rol y dar el permiso al administrador.
+- **Suites:** backend 973, con Ruff; frontend, build y lint sin avisos. No he pasado las pruebas de punta a punta ni la aceptación con Online Retail: no cambia ninguna pantalla ni la importación.
 
 ### 68 · 19/12/2026 · Una cobertura de clientes por encima del 100 %, con una nota
 

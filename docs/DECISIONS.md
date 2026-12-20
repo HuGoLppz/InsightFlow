@@ -143,6 +143,8 @@ Resuelven tres cuestiones de `InsightFlow.md` §16 que bloqueaban la Etapa 2.
 
 **Ampliación (16/12/2026, tarea 3.6):** permiso `manage_company` para cambiar el nombre y la zona horaria de la empresa, solo `owner` y `admin`. Hacía falta para que la zona de D24 fuera editable, y §5 atribuye la gestión de la empresa a esos dos roles.
 
+**Ampliación (20/12/2026):** permiso `manage_members` para ver y gestionar los miembros, solo `owner` (D45).
+
 ## Etapa 3: API de importación y consulta
 
 ### D20 · 2026-12-16 · Aprobada: importar en dos pasos, revisar y confirmar
@@ -455,6 +457,40 @@ Lo que no encaja en ninguna se importa como `other` con una advertencia, como ha
 **Motivo:** el usuario eligió el 19/12/2026 dejarla con una nota. Con el archivo del TPV sale el 102,6 %: la única línea sin cliente es una anulación de −30,74 EUR. La cifra es correcta según D29 y describe bien los datos; lo que confundía era que no se explicara.
 
 **Alternativa descartada:** calcular la cobertura sobre las ventas sin restar anulaciones. Cambiaría D29 y dejaría de usar la definición de ventas netas (D1) del resto de la aplicación.
+
+## Gestión de miembros (`InsightFlow.md` §5)
+
+### D44 · 2026-12-20 · Aprobada: las personas nuevas entran con un enlace de invitación
+
+**Decisión:**
+- El propietario invita con un email y un rol. La aplicación genera un enlace de un solo uso que caduca a los 7 días y se lo enseña una sola vez; el propietario lo entrega por su cuenta. La aplicación no envía correos.
+- Quien abre el enlace sin cuenta pone su nombre y elige su contraseña. Quien ya tiene cuenta con ese email entra con su contraseña para aceptar. Así el propietario no sabe si un email tiene cuenta en InsightFlow, y nadie entra en una empresa sin aceptarlo.
+- Del enlace solo se guarda el SHA-256, como de las sesiones (T33). El propietario ve las invitaciones pendientes y puede revocarlas.
+- Sigue sin haber registro abierto (D33): una cuenta nueva solo nace de una invitación o del script `users.py`.
+
+**Motivo:** el usuario eligió la opción recomendada el 20/12/2026. Es la única de las tres en la que el propietario añade a alguien nuevo sin conocer nunca su contraseña.
+
+**Alternativas descartadas:** una contraseña temporal que el propietario ve y entrega (la conoce hasta que se cambia), y añadir solo cuentas que ya existen (las nuevas seguirían dependiendo del script).
+
+### D45 · 2026-12-20 · Aprobada: solo el propietario gestiona los miembros
+
+**Decisión:** solo `owner` ve la lista de miembros, invita, cambia roles y quita a alguien (permiso `manage_members`, ampliación de D19). `admin` sigue importando, gestionando perfiles y cambiando los datos de la empresa, pero no las personas. Cualquier miembro puede salir de la empresa por su cuenta.
+
+**Motivo:** el usuario eligió la opción recomendada el 20/12/2026. Es lo que dice `InsightFlow.md` §5: el propietario «administra el espacio de trabajo, sus miembros y la configuración».
+
+**Alternativa descartada:** que el administrador también gestione miembros, sin tocar a los propietarios.
+
+### D46 · 2026-12-20 · Aprobada: varios propietarios, nunca ninguno
+
+**Decisión:**
+- Una empresa puede tener varios propietarios. El propietario puede nombrar a otros.
+- No se puede quitar ni cambiar el rol del último propietario, y él no puede salir de la empresa: la API responde 409 y explica que antes hay que hacer propietario a otra persona.
+- Quitar a alguien de una empresa no borra su cuenta. Pierde el acceso en su siguiente petición, porque cada petición comprueba la pertenencia (D14).
+- Los cambios de miembros de una empresa van de uno en uno: cada uno bloquea antes la fila de la empresa. Si no, dos propietarios que se quitan el rol el uno al otro a la vez verían cada uno que queda otro, y la empresa se quedaría sin ninguno.
+
+**Motivo:** el usuario eligió la opción recomendada el 20/12/2026. Una empresa sin propietario no tendría a nadie que pudiera gestionar sus miembros.
+
+**Alternativa descartada:** exactamente un propietario, con traspaso explícito de la propiedad.
 
 ## Decisiones técnicas
 
