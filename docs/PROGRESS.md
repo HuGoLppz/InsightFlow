@@ -83,6 +83,15 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 
 ## Historial
 
+### 74 · 20/12/2026 · Migración 31c5d39ad299 aplicada a la base de datos de trabajo
+
+**Commit:** este.
+
+- **Con permiso del usuario,** `alembic upgrade head` llevó la base de datos de trabajo de `c526ddfa23c4` a `31c5d39ad299`: la tabla `invitations` de la entrada 70. No cambia ningún dato existente.
+- **Comprobado:** `alembic check` no encuentra diferencias con los modelos; la tabla está vacía, con la seguridad a nivel de fila activa, su política `company_isolation` y los permisos del rol `insightflow_app`.
+- **Desde aquí,** invitar funciona también en la aplicación de desarrollo.
+- **Subido a GitHub** con permiso del usuario, junto con las entradas 69 a 73.
+
 ### 73 · 20/12/2026 · Gestión de miembros, tarea 5: pruebas de punta a punta, captura y documentos
 
 **Commit:** este. Cierra el bloque (plan en la entrada 69).

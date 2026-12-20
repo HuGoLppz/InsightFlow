@@ -8,7 +8,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
 
 ## 1. Dónde quedó todo
 
-- **Rama:** `master`. Último commit: el de la entrada 73 («Gestión de miembros, tarea 5: pruebas de punta a punta, captura y documentos»). Subido a GitHub (`origin/master`) hasta la entrada 68; cada push nuevo se pide al usuario.
+- **Rama:** `master`. Último commit: el de la entrada 74 («Migración 31c5d39ad299 aplicada a la base de datos de trabajo»). Todo subido a GitHub (`origin/master`) el 20/12/2026, con permiso del usuario; cada push nuevo se pide al usuario.
 - **Historial en `PROGRESS.md`:**
 
   | Qué | Entradas |
@@ -30,7 +30,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   | Mensajes de las incidencias | 65 |
   | Importes del resumen por moneda | 66 y 67 |
   | Cobertura por encima del 100 % | 68 |
-  | Gestión de miembros | 69 a 73 |
+  | Gestión de miembros | 69 a 74 |
 - **Terminado:**
   - las etapas 0 a 5 y la etapa E de escalabilidad;
   - de la Etapa 6, todo salvo publicar la demo;
@@ -55,7 +55,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   - **Punta a punta:** 22 (`npm run e2e`, unos 40 s, en Chrome).
   - **Recorrido de las capturas:** `npm run demo:capturas`, unos 2 min, y rehace `docs/screenshots/`, ahora también `miembros.png`.
 - **Documentos:** D44 a D46 en `DECISIONS.md`; la tabla `invitations` en `DATA_MODEL.md`; `ARCHITECTURE.md` y el README al día, con la página pública para aceptar y la captura nueva.
-- **Base de datos de trabajo:** migrada hasta `c526ddfa23c4` el 19/12/2026, con permiso del usuario (entrada 67). **Le falta `31c5d39ad299`** (la tabla de invitaciones, entrada 70): hasta aplicarla, las rutas de invitaciones fallan con esa base de datos. Se aplica con permiso del usuario (`alembic upgrade head`). Tiene:
+- **Base de datos de trabajo:** migrada hasta `31c5d39ad299`, la última, el 20/12/2026, con permiso del usuario (entrada 74). Tiene:
   - el usuario de desarrollo (`dev@insightflow.local`);
   - la «Empresa de demostración» (`01a280d6-a74c-7564-a445-086b369fa273`), con Online Retail confirmado;
   - otra empresa, «Prueba», que no se creó en estas sesiones. No se toca sin preguntar.
