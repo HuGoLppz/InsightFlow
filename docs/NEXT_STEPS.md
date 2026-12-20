@@ -8,7 +8,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
 
 ## 1. Dónde quedó todo
 
-- **Rama:** `master`. Último commit: el de la entrada 75 («Analistas que importan, tarea 1: el ajuste y los permisos en la API»). Subido a GitHub (`origin/master`) hasta la entrada 74; cada push nuevo se pide al usuario.
+- **Rama:** `master`. Último commit: el de la entrada 76 («Migración 8b90f164643d aplicada a la base de datos de trabajo»). Subido a GitHub (`origin/master`) hasta la entrada 74; cada push nuevo se pide al usuario.
 - **Historial en `PROGRESS.md`:**
 
   | Qué | Entradas |
@@ -31,7 +31,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   | Importes del resumen por moneda | 66 y 67 |
   | Cobertura por encima del 100 % | 68 |
   | Gestión de miembros | 69 a 74 |
-  | Analistas que importan | 75 |
+  | Analistas que importan | 75 y 76 |
 - **Terminado:**
   - las etapas 0 a 5 y la etapa E de escalabilidad;
   - de la Etapa 6, todo salvo publicar la demo;
@@ -56,7 +56,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   - **Punta a punta:** 22 (`npm run e2e`, unos 40 s, en Chrome).
   - **Recorrido de las capturas:** `npm run demo:capturas`, unos 2 min, y rehace `docs/screenshots/`, ahora también `miembros.png`.
 - **Documentos:** D44 a D46 en `DECISIONS.md`; la tabla `invitations` en `DATA_MODEL.md`; `ARCHITECTURE.md` y el README al día, con la página pública para aceptar y la captura nueva.
-- **Base de datos de trabajo:** migrada hasta `31c5d39ad299` el 20/12/2026, con permiso del usuario (entrada 74). **Le falta `8b90f164643d`** (el ajuste de los analistas, entrada 75): hasta aplicarla, la API de desarrollo falla al leer las empresas. Se aplica con permiso del usuario (`alembic upgrade head`). Tiene:
+- **Base de datos de trabajo:** migrada hasta `8b90f164643d`, la última, el 20/12/2026, con permiso del usuario (entrada 76). Las dos empresas tienen el ajuste de los analistas desactivado. Tiene:
   - el usuario de desarrollo (`dev@insightflow.local`);
   - la «Empresa de demostración» (`01a280d6-a74c-7564-a445-086b369fa273`), con Online Retail confirmado;
   - otra empresa, «Prueba», que no se creó en estas sesiones. No se toca sin preguntar.

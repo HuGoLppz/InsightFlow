@@ -84,6 +84,13 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 
 ## Historial
 
+### 76 · 20/12/2026 · Migración 8b90f164643d aplicada a la base de datos de trabajo
+
+**Commit:** este.
+
+- **Con permiso del usuario,** `alembic upgrade head` llevó la base de datos de trabajo de `31c5d39ad299` a `8b90f164643d`: la columna `companies.analysts_can_import` de la entrada 75.
+- **Comprobado:** `alembic check` no encuentra diferencias; las dos empresas («Empresa de demostración» y «Prueba») tienen el ajuste desactivado, como antes de la migración; la API de desarrollo, que ya tenía el código nuevo, vuelve a responder.
+
 ### 75 · 20/12/2026 · Analistas que importan, tarea 1: el ajuste y los permisos en la API
 
 **Objetivo:** `InsightFlow.md` §5 deja que el analista pueda importar, si se configura. El usuario decidió el 20/12/2026, con las opciones recomendadas:
