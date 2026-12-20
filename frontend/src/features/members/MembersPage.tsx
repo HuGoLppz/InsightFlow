@@ -64,19 +64,25 @@ export function MembersPage({ company }: { company: Company }) {
 function AnalystsImport({ company, onDone }: { company: Company, onDone: (text: string | null) => void }) {
   const api = useApi()
   const queryClient = useQueryClient()
+  // Lo elegido, mientras se guarda: la casilla cambia en el mismo clic. Si no se
+  // guarda, vuelve a lo que dice la empresa.
+  const [chosen, setChosen] = useState<boolean | null>(null)
   const change = useMutation({
     mutationFn: (allowed: boolean) => api.updateCompany(company.id, { analysts_can_import: allowed }),
     onMutate: () => onDone(null),
+    onSettled: () => setChosen(null),
     onSuccess: (updated) => {
       onDone(updated.analysts_can_import
         ? 'Los analistas ya pueden importar.'
         : 'Los analistas ya no pueden importar.')
-      // La empresa trae el ajuste y lo que permite: se vuelve a pedir.
+      // La respuesta ya es la empresa con el ajuste nuevo: se usa al momento, para que
+      // la casilla no vuelva atrás mientras se vuelve a pedir la lista.
+      queryClient.setQueryData<Company[]>(['companies'], (companies) =>
+        companies?.map((c) => (c.id === updated.id ? updated : c)))
       void queryClient.invalidateQueries({ queryKey: ['companies'] })
     },
   })
-  // Mientras se guarda y se vuelve a pedir la empresa, la casilla ya muestra lo elegido.
-  const checked = change.isPending ? change.variables : company.analysts_can_import
+  const checked = chosen ?? company.analysts_can_import
 
   return (
     <section className="card stack" aria-labelledby="analysts-import">
@@ -84,7 +90,7 @@ function AnalystsImport({ company, onDone }: { company: Company, onDone: (text: 
       <label className="check">
         <input type="checkbox" checked={checked} disabled={change.isPending}
                aria-describedby="analysts-import-hint"
-               onChange={(e) => change.mutate(e.target.checked)} />
+               onChange={(e) => { setChosen(e.target.checked); change.mutate(e.target.checked) }} />
         <span>Los analistas pueden importar</span>
       </label>
       <p id="analysts-import-hint" className="muted small">

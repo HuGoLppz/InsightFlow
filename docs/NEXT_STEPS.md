@@ -8,7 +8,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
 
 ## 1. Dónde quedó todo
 
-- **Rama:** `master`. Último commit: el de la entrada 77 («Analistas que importan, tarea 2: la interfaz»). Subido a GitHub (`origin/master`) hasta la entrada 74; cada push nuevo se pide al usuario.
+- **Rama:** `master`. Último commit: el de la entrada 78 («Analistas que importan, tarea 3: pruebas de punta a punta, captura y documentos»). Subido a GitHub (`origin/master`) hasta la entrada 74; cada push nuevo se pide al usuario.
 - **Historial en `PROGRESS.md`:**
 
   | Qué | Entradas |
@@ -31,14 +31,15 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   | Importes del resumen por moneda | 66 y 67 |
   | Cobertura por encima del 100 % | 68 |
   | Gestión de miembros | 69 a 74 |
-  | Analistas que importan | 75 a 77 |
+  | Analistas que importan | 75 a 78 |
 - **Terminado:**
   - las etapas 0 a 5 y la etapa E de escalabilidad;
   - de la Etapa 6, todo salvo publicar la demo;
   - el análisis de productos y de países de `InsightFlow.md` §7.2 y §7.3 (añadido);
   - los clientes nuevos y recurrentes de §7.4 (añadido);
   - el asistente de importación de §6.2: leer el archivo, elegir, corregir o crear un perfil y probarlo antes de guardarlo;
-  - la gestión de miembros de §5: el propietario invita con un enlace, cambia roles y quita a alguien; cualquiera sale de la empresa (D44 a D46).
+  - la gestión de miembros de §5: el propietario invita con un enlace, cambia roles y quita a alguien; cualquiera sale de la empresa (D44 a D46);
+  - que los analistas importen, si el propietario lo permite (§5, D47 a D49).
 
   La aplicación se usa de principio a fin:
   - entrar, cambiar la contraseña y salir;
@@ -50,12 +51,12 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   - en «Clientes», los nuevos y recurrentes, el RFM y los segmentos;
   - en «Miembros», invitar a alguien con un enlace, que esa persona acepta creando su cuenta o con la que ya tiene.
 - **Tests**, todos en verde con el último commit:
-  - **Backend:** 1034 (`pytest`, unos 2 min, con Ruff).
+  - **Backend:** 1071 (`pytest`, unos 2 min, con Ruff).
   - **Aceptación con Online Retail:** 15 (`pytest -m dataset`, unos 6 min).
-  - **Frontend:** 200 (`npm test`), con lint y build sin avisos.
-  - **Punta a punta:** 22 (`npm run e2e`, unos 40 s, en Chrome).
+  - **Frontend:** 214 (`npm test`), con lint y build sin avisos.
+  - **Punta a punta:** 27 (`npm run e2e`, unos 50 s, en Chrome).
   - **Recorrido de las capturas:** `npm run demo:capturas`, unos 2 min, y rehace `docs/screenshots/`, ahora también `miembros.png`.
-- **Documentos:** D44 a D46 en `DECISIONS.md`; la tabla `invitations` en `DATA_MODEL.md`; `ARCHITECTURE.md` y el README al día, con la página pública para aceptar y la captura nueva.
+- **Documentos:** D44 a D49 en `DECISIONS.md`; las tablas y el ajuste `analysts_can_import` en `DATA_MODEL.md`; `ARCHITECTURE.md`, `AGENTS.md` y el README al día.
 - **Base de datos de trabajo:** migrada hasta `8b90f164643d`, la última, el 20/12/2026, con permiso del usuario (entrada 76). Las dos empresas tienen el ajuste de los analistas desactivado. Tiene:
   - el usuario de desarrollo (`dev@insightflow.local`);
   - la «Empresa de demostración» (`01a280d6-a74c-7564-a445-086b369fa273`), con Online Retail confirmado;
@@ -163,15 +164,15 @@ Fuera del bloque: las reglas avanzadas (prefijos de documento, referencias espec
 4. **Hecha:** invitar y revocar en «Miembros», y la página pública `/invitacion#token` para aceptar: «No tengo cuenta» o «Ya tengo cuenta» (entrada 72). El token va tras «#», así que no sale del navegador.
 5. **Hecha:** `e2e/members.spec.ts` (invitar, aceptar con cuenta nueva y con la que ya hay, ver solo lo que el rol permite, el enlace usado no sirve, quitar y perder el acceso), la captura `miembros.png` y los documentos (entrada 73).
 
-Fuera del bloque: enviar las invitaciones por correo, que el analista pueda importar y borrar cuentas.
+Fuera del bloque: enviar las invitaciones por correo y borrar cuentas. Que el analista pueda importar se hizo después, en su propio bloque.
 
-### Analistas que importan: en curso
+### Analistas que importan: terminado
 
 `InsightFlow.md` §5, en tres tareas (plan en la entrada 75; decisiones D47 a D49):
 
 1. **Hecha:** el ajuste `analysts_can_import` de la empresa (migración `8b90f164643d`), el permiso `revert` aparte y `permissions` con cada empresa en la API (entrada 75).
 2. **Hecha:** el frontend muestra lo que permite `company.permissions` (resuelve T29); el analista con el ajuste importa sin «Revertir» ni crear o corregir perfiles; la casilla en «Miembros» (entrada 77).
-3. **Siguiente:** prueba de punta a punta (el propietario activa el ajuste; un analista importa el TPV con un perfil que ya existe, confirma y no ve «Revertir»; al desactivarlo, «Importar» desaparece) y documentos.
+3. **Hecha:** `e2e/members-analysts.spec.ts`, la captura `miembros.png` y los documentos. Se corrigió que la casilla volviera atrás un instante al marcarla (entrada 78).
 
 ### Pendientes conocidos
 
@@ -181,6 +182,7 @@ Fuera del bloque: enviar las invitaciones por correo, que el analista pueda impo
 | Borrar perfiles: uno ya usado no se puede borrar; ¿archivarlo? | PROGRESS, entrada 16 | Cuando haya pantalla de perfiles |
 | El asistente no configura las reglas avanzadas (prefijos de documento, referencias especiales, países propios, envíos y comisiones, clave de duplicados con varios campos); siguen disponibles en las plantillas | PROGRESS, entradas 59 y 64 | Cuando un origen real las necesite |
 | Archivos distintos que se solapan en el tiempo, sin identificador de línea | `IMPORT_FORMAT.md` §2.6 | Cuando haya un caso real |
+| `npm run demo:capturas` falló una vez de cuatro el 20/12/2026, sin guardar el motivo | PROGRESS, entrada 78 | Si vuelve a fallar: mirar `e2e-results/demo/` antes de repetirlo |
 | CORS para desplegar frontend y API en orígenes distintos | `DECISIONS.md`, T26 | Al desplegar |
 | La segmentación se calcula en cada petición (unos 4 s con Online Retail) y la lista de clientes la repite | PROGRESS, entrada 43; D32 | Si se vuelve lenta: compartir el cálculo entre las dos peticiones o guardarlo |
 | Contraseñas sin requisitos (riesgo aceptado) y sin «He olvidado mi contraseña» | `DECISIONS.md`, D33 | Antes de un uso real, y antes de una demo pública: longitud mínima; recuperación por correo si hay registro |

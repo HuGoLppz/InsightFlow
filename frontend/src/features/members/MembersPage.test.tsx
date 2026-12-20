@@ -1,6 +1,6 @@
 /** Gestión de miembros, tarea 3: la pantalla «Miembros» (D45 y D46). */
 
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import App, { SELECTED_COMPANY_KEY } from '../../App'
@@ -20,7 +20,7 @@ const olga = member('u1', 'Olga', 'owner')
 const ana = member('u2', 'Ana', 'analyst')
 const noContent = () => new Response(null, { status: 204 })
 
-function routes(members: Member[] = [olga, ana], extra: Record<string, (call: Call) => Response> = {},
+function routes(members: Member[] = [olga, ana], extra: Record<string, (call: Call) => Response | Promise<Response>> = {},
                 companies = [company]) {
   return {
     'GET /companies': () => json(200, companies),
@@ -142,6 +142,44 @@ describe('los analistas pueden importar (D47 a D49)', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Los analistas ya pueden importar')
     expect(screen.getByRole('checkbox', { name: 'Los analistas pueden importar' })).toBeChecked()
     expect(callsTo(fetch, 'GET /companies').length).toBeGreaterThan(1)
+  })
+
+  it('la casilla no vuelve atrás mientras se vuelve a pedir la empresa', async () => {
+    // La segunda petición de las empresas no responde: la casilla debe seguir marcada.
+    let calls = 0
+    const fetch = fakeFetch(routes(undefined, {
+      'GET /companies': () => (++calls === 1 ? json(200, [company]) : new Promise<Response>(() => {})),
+      'PATCH /companies/c1': () => json(200, { ...company, analysts_can_import: true }),
+    }))
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/miembros' })
+
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Los analistas pueden importar' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Los analistas ya pueden importar')
+    expect(screen.getByRole('checkbox', { name: 'Los analistas pueden importar' })).toBeChecked()
+  })
+
+  it('la casilla cambia en el mismo clic, sin esperar a que se guarde', async () => {
+    const fetch = fakeFetch(routes(undefined, {
+      'PATCH /companies/c1': () => new Promise<Response>(() => {}),
+    }))
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/miembros' })
+
+    const box = await screen.findByRole('checkbox', { name: 'Los analistas pueden importar' })
+    fireEvent.click(box)
+    expect(box).toBeChecked()
+  })
+
+  it('si no se puede guardar, la casilla vuelve a como estaba', async () => {
+    const fetch = fakeFetch(routes(undefined, {
+      'PATCH /companies/c1': () => json(403, { detail: 'no' }),
+    }))
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/miembros' })
+
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Los analistas pueden importar' }))
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Los analistas pueden importar' })).not.toBeChecked()
   })
 
   it('lo desactiva', async () => {

@@ -7,8 +7,8 @@
  * vuelve a tener solo a Ana: las pruebas de aislamiento cuentan con eso.
  */
 
-import { expect, test, type Browser, type Page } from '@playwright/test'
-import { ana, bruno, logInToCompany, seed } from './helpers.ts'
+import { expect, test, type Page } from '@playwright/test'
+import { ana, bruno, freshPage, invite, logInToCompany, seed } from './helpers.ts'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -17,21 +17,6 @@ const members = `/empresas/${ana.company.id}/miembros`
 
 let owner: Page
 let carlaLink: string
-
-/** Otro navegador, sin la sesión de nadie: como el de la persona invitada. */
-async function freshPage(browser: Browser): Promise<Page> {
-  return (await browser.newContext()).newPage()
-}
-
-async function invite(page: Page, email: string, role: string): Promise<string> {
-  const form = page.getByRole('form', { name: 'Invitar a una persona' })
-  await form.getByLabel('Email').fill(email)
-  await form.getByLabel('Rol').selectOption({ label: role })
-  await form.getByRole('button', { name: 'Invitar' }).click()
-  const link = page.getByRole('textbox', { name: 'Enlace de la invitación' })
-  await expect(page.getByText(`Envía este enlace a ${email}`)).toBeVisible()
-  return link.inputValue()
-}
 
 test.beforeAll(async ({ browser }) => {
   owner = await freshPage(browser)

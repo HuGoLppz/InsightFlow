@@ -18,7 +18,7 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 | 6. Endurecimiento y demo | En curso: login (D33), pruebas de punta a punta (T34), revisión de la experiencia, documento de arquitectura y demostración con capturas. Falta publicar la demo |
 | Análisis de productos y países (añadido) | Terminado: productos por ventas netas o unidades, ventas por país, la evolución de cada uno y el filtro por país (D34 a D36) |
 | Clientes nuevos y recurrentes (añadido) | Terminado: en «Clientes», cuántos son, sus ventas netas y su evolución, con aviso si hay poca historia (D37) |
-| Analistas que importan (`InsightFlow.md` §5) | En curso: el ajuste y los permisos en la API, y la interfaz: la casilla en «Miembros» y lo que ve el analista (D47 a D49). Faltan las pruebas de punta a punta |
+| Analistas que importan (`InsightFlow.md` §5) | Terminado: el propietario decide en «Miembros» si los analistas importan; entonces importan, confirman y descartan con los perfiles que ya hay, sin revertir ni tocar perfiles (D47 a D49) |
 | Gestión de miembros (`InsightFlow.md` §5) | Terminada: en «Miembros», el propietario invita con un enlace, cambia roles y quita a alguien; cualquiera sale de la empresa. La invitación se acepta creando la cuenta o con la que ya hay (D44 a D46) |
 
 ## Capturas

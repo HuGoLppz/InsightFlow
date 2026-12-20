@@ -32,7 +32,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Productos y países (añadido) | Terminado: API (entradas 51 y 52), pantallas «Países» y «Productos» (53 y 54), pruebas, capturas y documentos (55); D34 a D36 |
 | Clientes nuevos y recurrentes (añadido) | Terminado: la API (entrada 56), la sección en «Clientes» (57), y las pruebas, la captura y los documentos (58); D37 |
 | Asistente de importación completo (`InsightFlow.md` §6.2) | Terminado: leer el archivo, probar un perfil sin guardar nada, empezar por el archivo, corregir un perfil, crear uno nuevo, y las pruebas, la captura y los documentos (entradas 59 a 64); D38 a D42 y T36 |
-| Analistas que importan (`InsightFlow.md` §5) | En curso: el ajuste y los permisos en la API (entrada 75) y la interfaz (77). Faltan las pruebas de punta a punta; D47 a D49 |
+| Analistas que importan (`InsightFlow.md` §5) | Terminado: el ajuste y los permisos en la API (entrada 75), la interfaz (77) y las pruebas de punta a punta (78); D47 a D49 |
 | Gestión de miembros (`InsightFlow.md` §5) | Terminada: la API de miembros (entrada 69), la de invitaciones (70), la pantalla «Miembros» (71), invitar y aceptar (72) y las pruebas de punta a punta (73); D44 a D46 |
 
 **Indicadores**
@@ -41,8 +41,8 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 |---|---|
 | Tests de la suite habitual (`pytest`) | 1071, en unos 2 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 211, en unos 10 s |
-| Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 22, en unos 40 s, con Chrome |
+| Tests del frontend (`npm test`, desde `frontend/`) | 214, en unos 10 s |
+| Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 27, en unos 50 s, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
@@ -83,6 +83,29 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 78 · 20/12/2026 · Analistas que importan, tarea 3: pruebas de punta a punta, captura y documentos
+
+**Qué se hizo**
+- **`e2e/members-analysts.spec.ts`, 5 pruebas en orden:**
+  - Bruno entra en la empresa de Ana como analista; de entrada no ve «Importar», y la dirección de importar le dice que el propietario puede permitirlo;
+  - Ana marca «Los analistas pueden importar» en «Miembros»;
+  - Bruno importa el archivo del TPV con el perfil que ya hay, sin opciones de crear ni corregir perfiles;
+  - confirma la carga, no ve «Revertir», y la API le responde 403 si lo intenta;
+  - Ana la revierte, desmarca el ajuste y Bruno deja de ver «Importar»; al final, Ana quita a Bruno.
+- **Orden de las pruebas.** Comparten la base de datos y Playwright ejecuta los archivos de uno en uno, por orden alfabético. Esta va después de `import.spec.ts`, que crea el perfil del TPV, y deja la empresa como la encontró, porque `members.spec.ts` y `wizard.spec.ts` cuentan con ello. Está explicado en su comentario y en `AGENTS.md`.
+- **`freshPage` e `invite`** pasan de `members.spec.ts` a `e2e/helpers.ts`, para usarlos en las dos.
+- **Captura `miembros.png`** rehecha, con la tarjeta «Importar datos». Las demás capturas solo cambiaban en detalles como la hora de subida, y se dejaron como estaban.
+
+**Problema encontrado y corregido: la casilla volvía atrás un instante.** La primera ejecución falló: Playwright vio que la casilla no cambiaba al marcarla. Pasaba dos veces:
+- **En el mismo clic.** La casilla está controlada por React y mostraba el estado de la mutación, que llega un poco después: mientras tanto, React la devolvía a su valor anterior.
+- **Al terminar de guardar.** Hasta que llegaba la empresa vuelta a pedir, la casilla mostraba el valor antiguo.
+
+Ahora la casilla guarda lo elegido en el mismo clic; al guardar, la respuesta (la empresa con el ajuste nuevo) se pone en la caché antes de volver a pedir la lista; y si no se puede guardar, vuelve a como estaba. Tres tests nuevos reproducían cada caso antes de corregirlo, y cada uno falla si se quita su parte de la corrección.
+
+**Verificación**
+- **Suites:** frontend 214, con build y lint sin avisos; punta a punta 27, en tres ejecuciones seguidas tras la corrección. El backend no cambia desde la entrada 75 (1071).
+- **Recorrido de las capturas** (`npm run demo:capturas`): de cuatro ejecuciones, una falló y no guardó el motivo; las otras tres pasaron. No se ha podido reproducir: queda anotado.
 
 ### 77 · 20/12/2026 · Analistas que importan, tarea 2: la interfaz
 
