@@ -12,7 +12,7 @@ import type {
   CustomerOrder,
   Countries, CountryEvolution, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder,
   ProductPage, ProductSummary, ProductComparison, Categories, CategoryComparison, Regions,
-  RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo,
+  RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
 } from './types'
 
 export class ApiError extends Error {
@@ -61,9 +61,9 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
         + '(desde backend/: «uvicorn app.main:app --reload»).')
     }
     if (!response.ok) throw await toApiError(response)
-    // 204: sin cuerpo (cerrar sesión, cambiar la contraseña).
-    if (response.status === 204) return undefined as T
-    return (await response.json()) as T
+    // Sin cuerpo: cerrar sesión, cambiar la contraseña, pedir un enlace…
+    const text = await response.text()
+    return (text ? JSON.parse(text) : undefined) as T
   }
 
   const company = (companyId: string) => `/companies/${encodeURIComponent(companyId)}`
@@ -79,6 +79,19 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     changePassword: (currentPassword: string, newPassword: string) =>
       request<void>('POST', '/auth/password',
                     { json: { current_password: currentPassword, new_password: newPassword } }),
+
+    // Restablecerla con un enlace por correo (D60). El token va en el cuerpo, nunca en la ruta.
+    forgotPassword: (email: string) => request<void>('POST', '/auth/password/forgot', { json: { email } }),
+    resetPassword: (token: string, password: string) =>
+      request<void>('POST', '/auth/password/reset', { json: { token, password } }),
+    deleteAccount: (password: string) => request<void>('POST', '/auth/account/delete', { json: { password } }),
+
+    // Borrar una empresa y recuperarla durante el margen (D61): solo el propietario.
+    deleteCompany: (companyId: string, password: string, name: string) =>
+      request<PendingDeletion>('POST', `${company(companyId)}/deletion`, { json: { password, name } }),
+    listCompanyDeletions: () => request<PendingDeletion[]>('GET', '/company-deletions'),
+    cancelCompanyDeletion: (companyId: string) =>
+      request<void>('DELETE', `/company-deletions/${encodeURIComponent(companyId)}`),
 
     listCompanies: () => request<Company[]>('GET', '/companies'),
     getCompany: (companyId: string) => request<Company>('GET', company(companyId)),
@@ -111,8 +124,15 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       request<CurrentUser>('POST', '/invitations/accept', { json: { token, password } }),
 
     listProfileTemplates: () => request<ProfileTemplate[]>('GET', '/profile-templates'),
+    // Con los archivados (D63), para la pantalla «Ajustes».
     listProfiles: (companyId: string) =>
-      request<ProfileSummary[]>('GET', `${company(companyId)}/profiles`),
+      request<ProfileSummary[]>('GET', `${company(companyId)}/profiles`, undefined, { include_archived: 'true' }),
+    deleteProfile: (companyId: string, profileId: string) =>
+      request<void>('DELETE', `${company(companyId)}/profiles/${encodeURIComponent(profileId)}`),
+    archiveProfile: (companyId: string, profileId: string) =>
+      request<Profile>('POST', `${company(companyId)}/profiles/${encodeURIComponent(profileId)}/archive`),
+    restoreProfile: (companyId: string, profileId: string) =>
+      request<Profile>('POST', `${company(companyId)}/profiles/${encodeURIComponent(profileId)}/restore`),
     createProfile: (companyId: string, definition: ProfileDefinition) =>
       request<Profile>('POST', `${company(companyId)}/profiles`, { json: definition }),
     getProfile: (companyId: string, profileId: string) =>

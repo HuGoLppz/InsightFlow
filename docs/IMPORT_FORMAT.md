@@ -197,6 +197,13 @@ Un perfil es un archivo JSON, no código: se puede crear o modificar sin program
 2. Devoluciones, según lo elegido sin nada marcado de entrada (D38): con el importe en negativo → `return`; con un estado («devuelto» o «reembolsado») → `return` en negativo; si el archivo no tiene devoluciones, una línea en negativo → `other`, con aviso (D42).
 3. Venta: importe positivo y, si hay columna de estado, «completado».
 
+**Opciones avanzadas** (D64), plegadas en el asistente y todas opcionales:
+
+- **Referencias que no son productos** (envíos, comisiones, descuentos, ajustes y otras), exactas o por prefijo («ENV*»). Sus reglas van después de «anulado» y «pendiente», y antes de las devoluciones: un envío de un pedido anulado es `cancellation`; el de uno devuelto, `shipping` en negativo.
+- **Prefijos de pedido** que significan anulado, pendiente o devuelto (`document_status_prefixes`). Solo se miran si la línea no trae estado en su columna; vale el prefijo más largo.
+- **Países escritos de otra forma** (`country_codes`): el texto y su código ISO de dos letras, o ninguno si no es un país.
+- **Campos para los posibles duplicados** (`duplicate_key`); sin elegir ninguno, la fila entera (D4).
+
 Una línea que no cumple ninguna queda como `other`, con aviso. El ejemplo es `backend/sample-data/examples/tienda_online_cases.csv`, una tienda online inventada con columnas en inglés (también categoría y región), fechas ISO y devoluciones en negativo; no tiene perfil incluido: las pruebas de punta a punta (`frontend/e2e/wizard.spec.ts`) se lo crean con el asistente.
 
 ---

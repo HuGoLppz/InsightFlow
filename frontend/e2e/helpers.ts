@@ -1,7 +1,7 @@
 /** Datos y pasos comunes de las pruebas de punta a punta (T34). */
 
 import { expect, type Browser, type Page } from '@playwright/test'
-import { readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 type SeedUser = {
@@ -50,6 +50,26 @@ export async function invite(page: Page, email: string, role: string): Promise<s
   await form.getByLabel('Rol').selectOption({ label: role })
   await form.getByRole('button', { name: 'Invitar' }).click()
   const link = page.getByRole('textbox', { name: 'Enlace de la invitación' })
-  await expect(page.getByText(`Envía este enlace a ${email}`)).toBeVisible()
+  // El correo también sale, pero aquí se usa el enlace de la pantalla (D59).
+  await expect(page.getByText(`Correo enviado a ${email}`)).toBeVisible()
   return link.inputValue()
+}
+
+/** Donde escribe los correos el backend de pruebas (MAIL_DIR en scripts/e2e_backend.py). */
+const MAIL_FOLDER = path.resolve(import.meta.dirname, '..', '..', 'storage', 'e2e', 'correo')
+
+/** El texto del último correo enviado a esa dirección; vacío si no hay ninguno. */
+export function lastMailTo(email: string): string {
+  if (!existsSync(MAIL_FOLDER)) return ''
+  // Los nombres empiezan por la hora: el último es el más reciente.
+  for (const name of readdirSync(MAIL_FOLDER).sort().reverse()) {
+    const [head, ...rest] = readFileSync(path.join(MAIL_FOLDER, name), 'utf-8').split(/\r?\n\r?\n/)
+    if (!head.includes(`To: ${email}`)) continue
+    const body = rest.join('\n\n')
+    if (/Transfer-Encoding: base64/i.test(head)) return Buffer.from(body, 'base64').toString('utf-8')
+    if (!/Transfer-Encoding: quoted-printable/i.test(head)) return body
+    return body.replace(/=\r?\n/g, '').replace(/(?:=[0-9A-F]{2})+/g,
+      (bytes) => Buffer.from(bytes.replaceAll('=', ''), 'hex').toString('utf-8'))
+  }
+  return ''
 }

@@ -23,6 +23,11 @@ class ProfileSummaryOut(BaseModel):
     id: uuid.UUID
     name: str
     updated_at: datetime
+    archived_at: datetime | None    # Archivado: no se ofrece al importar (D63).
+
+
+class ProfileListItemOut(ProfileSummaryOut):
+    in_use: bool    # Alguna carga lo usó: se puede archivar, no borrar.
 
 
 class ProfileOut(ProfileSummaryOut):

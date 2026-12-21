@@ -48,7 +48,7 @@ def test_an_unknown_company_gives_the_same_answer_as_a_foreign_one(db, make_comp
 # D19, D45 y D48: qué puede hacer cada rol, sin y con «los analistas pueden importar».
 EXPECTED = {
     Role.OWNER: {Permission.VIEW, Permission.IMPORT, Permission.REVERT, Permission.MANAGE_PROFILES,
-                 Permission.MANAGE_COMPANY, Permission.MANAGE_MEMBERS},
+                 Permission.MANAGE_COMPANY, Permission.MANAGE_MEMBERS, Permission.DELETE_COMPANY},
     Role.ADMIN: {Permission.VIEW, Permission.IMPORT, Permission.REVERT, Permission.MANAGE_PROFILES,
                  Permission.MANAGE_COMPANY},
     Role.ANALYST: {Permission.VIEW},

@@ -34,6 +34,8 @@ class Company(Base):
     # D47 y D48: si los analistas pueden importar con los perfiles que ya hay. Lo
     # cambia solo el propietario (D49).
     analysts_can_import: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # D61: con fecha, la empresa está cerrada y a partir de entonces se borra.
+    delete_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = created_at()
 
     __table_args__ = (
@@ -90,6 +92,21 @@ class UserSession(Base):
     created_at: Mapped[datetime] = created_at()
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))   # Máximo: 7 días (D33).
+
+    __table_args__ = (
+        CheckConstraint("length(token_hash) = 64", name="token_hash_is_sha256"),
+    )
+
+
+class PasswordReset(Base):
+    """Enlace para elegir otra contraseña (D60). Como mucho uno por cuenta, y solo su SHA-256."""
+    __tablename__ = "password_resets"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    token_hash: Mapped[str] = mapped_column(Text, unique=True)
+    created_at: Mapped[datetime] = created_at()
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))   # 1 hora (D60).
 
     __table_args__ = (
         CheckConstraint("length(token_hash) = 64", name="token_hash_is_sha256"),

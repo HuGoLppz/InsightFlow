@@ -46,6 +46,11 @@ class Settings(BaseSettings):
     s3_secret_key: SecretStr | None = None
     s3_region: str = "us-east-1"
 
+    # Copias de seguridad (D65), con scripts/backup.py. PG_TOOLS: de dónde salen pg_dump y
+    # pg_restore; "docker", del contenedor db de docker-compose; "local", del PATH.
+    backup_dir: Path = ROOT_DIR / "backups"
+    pg_tools: Literal["docker", "local"] = "docker"
+
     # Usuario de desarrollo (D33): lo crea scripts/seed_dev.py con esta contraseña,
     # para entrar en la aplicación en local. La contraseña va solo en .env.
     dev_user_email: str = "dev@insightflow.local"
@@ -54,6 +59,19 @@ class Settings(BaseSettings):
     # La cookie de sesión solo viaja por HTTPS (T33). Obligatorio al desplegar con HTTPS;
     # en local, sin HTTPS, tiene que ser false o el navegador no la enviaría.
     cookie_secure: bool = False
+
+    # Dirección de la web, para los enlaces de los correos (D59).
+    app_url: str = "http://localhost:5173"
+
+    # Correo (D59). Con SMTP_HOST, por ese servidor. Con MAIL_DIR, cada correo se
+    # escribe en un archivo (desarrollo y pruebas). Sin ninguna, no se envía nada.
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_security: Literal["starttls", "ssl", "none"] = "starttls"
+    smtp_user: str | None = None
+    smtp_password: SecretStr | None = None
+    mail_from: str | None = None            # Remitente, como InsightFlow <no-reply@…>.
+    mail_dir: Path | None = None
 
     # Registros (tarea E1): "json" al desplegar, "text" para leerlos en desarrollo.
     log_level: str = "INFO"
@@ -81,6 +99,18 @@ class Settings(BaseSettings):
             raise ValueError(
                 "POSTGRES_TEST_DB tiene que ser distinta de POSTGRES_DB: "
                 "los tests borran y crean tablas")
+        return self
+
+    @model_validator(mode="after")
+    def _mail_is_complete(self) -> "Settings":
+        # Mejor no arrancar que descubrirlo cuando alguien necesita el correo.
+        if self.smtp_host:
+            if not self.mail_from:
+                raise ValueError("con SMTP_HOST hace falta MAIL_FROM, el remitente de los correos")
+            if self.smtp_user and not self.smtp_password:
+                raise ValueError("con SMTP_USER hace falta SMTP_PASSWORD")
+            if self.smtp_user and self.smtp_security == "none":
+                raise ValueError("SMTP_SECURITY=none enviaría la contraseña del correo sin cifrar")
         return self
 
     def _url(self, database: str) -> URL:

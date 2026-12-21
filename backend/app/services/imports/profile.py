@@ -21,6 +21,7 @@ from pydantic import (BaseModel, ConfigDict, Field, field_serializer, field_vali
 from app.services.imports.canonical import MAPPABLE_FIELDS, LineStatus, LineType
 
 _ISO_4217 = re.compile(r"[A-Z]{3}")
+_ISO_3166 = re.compile(r"[A-Z]{2}")
 Sign = Literal["positive", "negative"]
 
 
@@ -177,6 +178,15 @@ class ImportProfile(BaseModel):
         if value is not None and not (0 <= value < 100):
             raise ValueError(f"el tipo de impuesto es un porcentaje entre 0 y 100: {value}")
         return value
+
+    @field_validator("country_codes")
+    @classmethod
+    def _iso_country_codes(cls, codes: dict[str, str | None]) -> dict[str, str | None]:
+        for label, code in codes.items():
+            if code is not None and not _ISO_3166.fullmatch(code):
+                raise ValueError(f"el código de país de «{label}» debe tener dos letras mayúsculas, "
+                                 f"como ES: {code!r}")
+        return codes
 
     @field_validator("status_values")
     @classmethod

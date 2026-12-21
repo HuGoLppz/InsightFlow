@@ -59,7 +59,7 @@ Instrucciones para cualquier persona o agente (Claude u otro) que trabaje en Ins
   Los mensajes van en español: un título corto y una lista de qué cambia y por qué.
 - **Comprobar antes de dar algo por terminado:**
   - la suite habitual entera, no solo los tests nuevos; si se toca el frontend, también `npm test`, `npm run build` y `npm run lint`;
-  - las pruebas de punta a punta (`npm run e2e`), si se toca un recorrido que cubren: login, importación, panel, «Clientes» (también nuevos y recurrentes), «Países», «Productos», reversión, aislamiento, miembros e invitaciones, los analistas que importan o «Ajustes»;
+  - las pruebas de punta a punta (`npm run e2e`), si se toca un recorrido que cubren: login, importación, panel, «Clientes» (también nuevos y recurrentes), «Países», «Productos», reversión, aislamiento, miembros e invitaciones, los analistas que importan, «Ajustes» (con perfiles y borrar la empresa) o recuperar la contraseña;
   - la suite de aceptación, si se toca la importación o los indicadores;
   - `alembic check`, si se toca el esquema;
   - la API arrancada, si se toca un endpoint.
@@ -88,6 +88,7 @@ Desde `backend/`, con el entorno activado (`.\.venv\Scripts\Activate.ps1`) y los
 | Trabajador de la cola | `python -m app.worker` |
 | Usuario y empresa de desarrollo | `python scripts/seed_dev.py` (contraseña: `DEV_USER_PASSWORD` de `.env`) |
 | Crear cuentas, restablecer contraseñas, dar acceso | `python scripts/users.py crear …`, `clave …` o `acceso …` |
+| Copias de seguridad (D65) | `python scripts/backup.py crear`, `listar`, `comprobar …` o `restaurar …` |
 | Medir importación e indicadores | `python scripts/benchmark.py` |
 | Linter (también lo ejecuta `pytest`, en `tests/test_lint.py`) | `ruff check .` (`--fix` corrige lo que puede) |
 
@@ -178,7 +179,7 @@ Desde `backend/`, con el entorno activado (`.\.venv\Scripts\Activate.ps1`) y los
   - el color nunca va solo: un estado o una variación llevan también texto o flecha;
   - sin violeta; un solo acento azul.
 - **Pantalla nueva:** su ruta en `App.tsx` y, si es de una empresa, su enlace en la barra lateral (`CompanyLayout.tsx`). Los tests que necesitan una dirección la pasan a `renderWithApi(…, { route })`.
-- **Permisos (T29):** lo que el usuario no puede hacer no se muestra, con `canImport(company)`, `canRevert`, `canManageProfiles`, `canManageCompany` o `canManageMembers` de `src/permissions.ts`. Consultan `company.permissions`, que la API calcula con el rol y los ajustes de la empresa (D19, D47): el frontend no repite la tabla. Un permiso nuevo se añade en `access.py` y, si hace falta mostrarlo, aquí.
+- **Permisos (T29):** lo que el usuario no puede hacer no se muestra, con `canImport(company)`, `canRevert`, `canManageProfiles`, `canManageCompany`, `canDeleteCompany` o `canManageMembers` de `src/permissions.ts`. Consultan `company.permissions`, que la API calcula con el rol y los ajustes de la empresa (D19, D47): el frontend no repite la tabla. Un permiso nuevo se añade en `access.py` y, si hace falta mostrarlo, aquí.
 - **Gráficos (T30):** con Recharts, siempre con una tabla con los mismos datos. Los colores se ponen con clases que usan los tokens, no escritos en el código. El componente se carga con `lazy`, para no engordar el paquete principal.
 - **Acciones que no se deshacen:** se confirman con `ConfirmDialog`.
 - **Pruebas de punta a punta (T34):** en `e2e/`, con Playwright, contra la API y el trabajador de verdad sobre `insightflow_test`. Los usuarios y las empresas salen de `e2e/seed.json`, que también lee el backend para crearlos. Las cifras esperadas se calculan a mano desde el archivo, no se copian de la API.

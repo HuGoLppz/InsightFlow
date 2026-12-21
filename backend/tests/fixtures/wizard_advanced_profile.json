@@ -1,0 +1,107 @@
+{
+  "name": "Avanzado",
+  "columns": {
+    "transaction_date": "Fecha",
+    "quantity": "Uds",
+    "unit_price": "Precio",
+    "document_id": "Pedido",
+    "product_ref": "Ref",
+    "country": "País"
+  },
+  "encoding": "utf-8",
+  "csv_delimiter": ",",
+  "skip_rows": 0,
+  "timezone": "Europe/Madrid",
+  "date_format": null,
+  "decimal_separator": ".",
+  "thousands_separator": null,
+  "currency": "EUR",
+  "tax_mode": "unknown",
+  "default_tax_rate": null,
+  "discount_basis": "line",
+  "discount_applied": null,
+  "uppercase_product_ref": false,
+  "status_values": {},
+  "document_status_prefixes": {
+    "CR": "returned",
+    "C": "cancelled"
+  },
+  "country_codes": {
+    "EIRE": "IE",
+    "Sin especificar": null
+  },
+  "classification_rules": [
+    {
+      "line_type": "cancellation",
+      "description": "Pedido anulado",
+      "statuses": [
+        "cancelled"
+      ],
+      "force_sign": "negative"
+    },
+    {
+      "line_type": "shipping",
+      "description": "Envío devuelto",
+      "product_refs": [
+        "POST"
+      ],
+      "statuses": [
+        "refunded",
+        "returned"
+      ],
+      "force_sign": "negative"
+    },
+    {
+      "line_type": "shipping",
+      "description": "Envío, según su referencia",
+      "product_refs": [
+        "POST"
+      ]
+    },
+    {
+      "line_type": "shipping",
+      "description": "Envío devuelto",
+      "product_ref_prefix": "env",
+      "statuses": [
+        "refunded",
+        "returned"
+      ],
+      "force_sign": "negative"
+    },
+    {
+      "line_type": "shipping",
+      "description": "Envío, según su referencia",
+      "product_ref_prefix": "env"
+    },
+    {
+      "line_type": "discount",
+      "description": "Descuento, según su referencia",
+      "product_refs": [
+        "VALE"
+      ]
+    },
+    {
+      "line_type": "return",
+      "description": "Devolución, según su estado",
+      "statuses": [
+        "refunded",
+        "returned"
+      ],
+      "force_sign": "negative"
+    },
+    {
+      "line_type": "return",
+      "description": "Devolución: línea en negativo",
+      "amount_sign": "negative"
+    },
+    {
+      "line_type": "sale",
+      "description": "Venta",
+      "amount_sign": "positive"
+    }
+  ],
+  "duplicate_key": [
+    "document_id",
+    "product_ref"
+  ]
+}

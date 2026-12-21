@@ -1,7 +1,8 @@
-/** Entrar con email y contraseña (D33). No hay registro: las cuentas las crea un script. */
+/** Entrar con email y contraseña (D33). No hay registro: se entra con una invitación o las crea un script. */
 
 import { useMutation } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { useApi } from '../../api/context'
 import type { CurrentUser } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
@@ -42,6 +43,7 @@ export function LoginPage({ onLoggedIn }: { onLoggedIn: (user: CurrentUser) => v
           <ErrorMessage error={login.error} />
           <button type="submit" className="btn btn-primary" disabled={login.isPending}>Entrar</button>
         </form>
+        <p className="small"><Link to="/olvide">He olvidado mi contraseña</Link></p>
       </section>
       <p className="muted small auth-note">
         ¿No tienes cuenta? Las crea el administrador de InsightFlow.

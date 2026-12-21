@@ -29,14 +29,15 @@ class Permission(StrEnum):
     MANAGE_PROFILES = "manage_profiles"  # Crear y modificar perfiles de importación.
     MANAGE_COMPANY = "manage_company"    # Cambiar el nombre o la zona horaria de la empresa.
     MANAGE_MEMBERS = "manage_members"    # Ver, invitar, cambiar de rol y quitar miembros (D45).
+    DELETE_COMPANY = "delete_company"    # Borrar la empresa entera (D61).
 
 
 # D19. El analista puede además importar si su empresa lo permite (D47, D48):
 # ver permissions_for.
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
     Role.OWNER: frozenset(Permission),
-    # D45: el administrador no gestiona a las personas de la empresa.
-    Role.ADMIN: frozenset(Permission) - {Permission.MANAGE_MEMBERS},
+    # D45: el administrador no gestiona a las personas de la empresa. D61: ni la borra.
+    Role.ADMIN: frozenset(Permission) - {Permission.MANAGE_MEMBERS, Permission.DELETE_COMPANY},
     Role.ANALYST: frozenset({Permission.VIEW}),
     Role.READER: frozenset({Permission.VIEW}),
 }
@@ -48,6 +49,7 @@ _ACTIONS = {
     Permission.MANAGE_PROFILES: "gestionar los perfiles de importación",
     Permission.MANAGE_COMPANY: "cambiar los datos de la empresa",
     Permission.MANAGE_MEMBERS: "gestionar los miembros de la empresa",
+    Permission.DELETE_COMPANY: "borrar la empresa",
 }
 
 
@@ -98,7 +100,8 @@ def require_access(session: Session, *, user_id: uuid.UUID, company_id: uuid.UUI
     row = session.execute(
         select(CompanyMembership.role, Company.analysts_can_import)
         .join(Company, Company.id == CompanyMembership.company_id)
-        .where(CompanyMembership.user_id == user_id, CompanyMembership.company_id == company_id)).first()
+        .where(CompanyMembership.user_id == user_id, CompanyMembership.company_id == company_id,
+               Company.delete_after.is_(None))).first()     # D61: cerrada, para nadie existe.
     if row is None:
         raise AccessDenied("no tienes acceso a esta empresa")
     return CompanyAccess(company_id=company_id, user_id=user_id, role=row.role,

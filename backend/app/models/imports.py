@@ -55,6 +55,8 @@ class ImportProfile(Base):
     created_at: Mapped[datetime] = created_at()
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    # D63: archivado, ya no se ofrece al importar. Las cargas que lo usaron lo conservan.
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (
         UniqueConstraint("company_id", "name"),

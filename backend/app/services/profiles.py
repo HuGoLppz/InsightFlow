@@ -3,16 +3,22 @@
 Un perfil se guarda como el JSON de ImportProfile, que lo valida al recibirlo.
 Editar un perfil no cambia cómo se leyeron las cargas anteriores: cada carga
 guarda su propia copia del perfil (profile_snapshot).
+
+Un perfil que ninguna carga usó se borra. Uno usado se archiva: no se ofrece al
+importar ni se puede cambiar, el historial lo conserva y se puede recuperar (D63).
 """
 
 from __future__ import annotations
 
 import uuid
+from dataclasses import dataclass
+from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.models import ImportBatch
 from app.models import ImportProfile as ProfileRow
 from app.services.access import CompanyAccess, Permission
 from app.services.errors import Conflict, NotFound
@@ -28,8 +34,30 @@ class ProfileNotFound(NotFound):
 
 
 class ProfileNameTaken(Conflict):
-    def __init__(self, name: str) -> None:
-        super().__init__(f"Esta empresa ya tiene un perfil llamado «{name}»")
+    def __init__(self, name: str, *, archived: bool = False) -> None:
+        super().__init__(
+            f"Esta empresa ya tiene un perfil archivado llamado «{name}»: recupéralo en Ajustes "
+            "o usa otro nombre" if archived
+            else f"Esta empresa ya tiene un perfil llamado «{name}»")
+
+
+class ProfileInUse(Conflict):
+    def __init__(self) -> None:
+        super().__init__("alguna carga usó este perfil, así que no se puede borrar: archívalo")
+
+
+class ProfileArchived(Conflict):
+    def __init__(self) -> None:
+        super().__init__("este perfil está archivado: recupéralo antes de usarlo")
+
+
+@dataclass(frozen=True, slots=True)
+class ListedProfile:
+    id: uuid.UUID
+    name: str
+    updated_at: datetime
+    archived_at: datetime | None
+    in_use: bool
 
 
 def list_templates() -> list[tuple[str, ImportProfile]]:
@@ -38,10 +66,32 @@ def list_templates() -> list[tuple[str, ImportProfile]]:
 
 
 def list_profiles(session: Session, *, access: CompanyAccess) -> list[ProfileRow]:
+    """Los perfiles con los que se puede importar, sin los archivados."""
     access.require(Permission.VIEW)
     return list(session.scalars(
-        select(ProfileRow).where(ProfileRow.company_id == access.company_id)
+        select(ProfileRow).where(ProfileRow.company_id == access.company_id,
+                                 ProfileRow.archived_at.is_(None))
         .order_by(ProfileRow.name, ProfileRow.id)))
+
+
+def describe_profiles(session: Session, *, access: CompanyAccess,
+                      include_archived: bool = False) -> list[ListedProfile]:
+    """Los perfiles sin su definición, y si alguna carga los usó."""
+    access.require(Permission.VIEW)
+    query = (select(ProfileRow.id, ProfileRow.name, ProfileRow.updated_at, ProfileRow.archived_at,
+                    _in_use().label("in_use"))
+             .where(ProfileRow.company_id == access.company_id)
+             .order_by(ProfileRow.name, ProfileRow.id))
+    if not include_archived:
+        query = query.where(ProfileRow.archived_at.is_(None))
+    return [ListedProfile(*row) for row in session.execute(query)]
+
+
+def _in_use():
+    return (select(ImportBatch.id)
+            .where(ImportBatch.profile_id == ProfileRow.id,
+                   ImportBatch.company_id == ProfileRow.company_id)
+            .correlate(ProfileRow).exists())
 
 
 def get_profile(session: Session, *, access: CompanyAccess, profile_id: uuid.UUID) -> ProfileRow:
@@ -49,22 +99,54 @@ def get_profile(session: Session, *, access: CompanyAccess, profile_id: uuid.UUI
     return _find(session, access, profile_id)
 
 
+def get_usable_profile(session: Session, *, access: CompanyAccess,
+                       profile_id: uuid.UUID) -> ProfileRow:
+    """Un perfil para importar con él: archivado, no vale (D63)."""
+    row = get_profile(session, access=access, profile_id=profile_id)
+    if row.archived_at is not None:
+        raise ProfileArchived()
+    return row
+
+
 def create_profile(session: Session, *, access: CompanyAccess, profile: ImportProfile) -> ProfileRow:
     access.require(Permission.MANAGE_PROFILES)
     row = ProfileRow(company_id=access.company_id, name=profile.name,
                      definition=profile.model_dump(mode="json"))
     session.add(row)
-    _commit(session, profile.name)
+    _commit(session, access, profile.name)
     return row
 
 
 def update_profile(session: Session, *, access: CompanyAccess, profile_id: uuid.UUID,
                    profile: ImportProfile) -> ProfileRow:
     access.require(Permission.MANAGE_PROFILES)
-    row = _find(session, access, profile_id)
+    row = get_usable_profile(session, access=access, profile_id=profile_id)
     row.name = profile.name
     row.definition = profile.model_dump(mode="json")
-    _commit(session, profile.name)
+    _commit(session, access, profile.name)
+    return row
+
+
+def delete_profile(session: Session, *, access: CompanyAccess, profile_id: uuid.UUID) -> None:
+    """Borra un perfil que ninguna carga ha usado (D63)."""
+    access.require(Permission.MANAGE_PROFILES)
+    session.delete(_find(session, access, profile_id))
+    try:
+        # La clave foránea de las cargas lo impide si alguna lo usó, aunque sea a la vez.
+        session.commit()
+    except IntegrityError:
+        session.rollback()
+        raise ProfileInUse() from None
+
+
+def set_archived(session: Session, *, access: CompanyAccess, profile_id: uuid.UUID,
+                 archived: bool) -> ProfileRow:
+    """Archiva o recupera un perfil (D63). Repetirlo no cambia nada."""
+    access.require(Permission.MANAGE_PROFILES)
+    row = _find(session, access, profile_id)
+    if archived != (row.archived_at is not None):
+        row.archived_at = func.now() if archived else None
+        session.commit()
     return row
 
 
@@ -77,11 +159,13 @@ def _find(session: Session, access: CompanyAccess, profile_id: uuid.UUID) -> Pro
     return row
 
 
-def _commit(session: Session, name: str) -> None:
+def _commit(session: Session, access: CompanyAccess, name: str) -> None:
     try:
         session.commit()
     except IntegrityError as exc:
         session.rollback()
         if getattr(exc.orig.diag, "constraint_name", None) == _UNIQUE_NAME:
-            raise ProfileNameTaken(name) from None
+            archived_at = session.scalar(select(ProfileRow.archived_at).where(
+                ProfileRow.company_id == access.company_id, ProfileRow.name == name))
+            raise ProfileNameTaken(name, archived=archived_at is not None) from None
         raise

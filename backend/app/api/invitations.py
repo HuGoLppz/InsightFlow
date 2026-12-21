@@ -4,29 +4,57 @@ El propietario invita, lista y revoca dentro de su empresa. Quien recibe el enla
 lo abre y lo acepta sin sesión: lo protege el propio enlace, de un solo uso.
 """
 
+import logging
 import uuid
 
 from fastapi import APIRouter, HTTPException, Response, status
 
 from app.api.auth import set_session_cookie
-from app.api.deps import CompanyAccessDep, SessionDep
+from app.api.deps import CompanyAccessDep, MailerDep, SessionDep
+from app.core.config import get_settings
+from app.models import Role
 from app.schemas.auth import UserOut
 from app.schemas.invitation import (InvitationAccept, InvitationCreate, InvitationCreatedOut,
                                     InvitationInfoOut, InvitationOut, InvitationRegister,
                                     InvitationToken)
-from app.services import auth, invitations
+from app.services import auth, companies, invitations
+from app.services.mail import Mailer, MailError, invitation_mail
 
 router = APIRouter(tags=["invitaciones"])
+logger = logging.getLogger(__name__)
+
+ROLE_NAMES = {Role.OWNER: "Propietario", Role.ADMIN: "Administrador", Role.ANALYST: "Analista",
+              Role.READER: "Lector"}
 
 
 @router.post("/companies/{company_id}/invitations", response_model=InvitationCreatedOut,
              status_code=status.HTTP_201_CREATED)
-def post_invitation(data: InvitationCreate, access: CompanyAccessDep, session: SessionDep):
-    """Invita a un email con un rol. Devuelve el token del enlace, solo esta vez.
+def post_invitation(data: InvitationCreate, access: CompanyAccessDep, session: SessionDep,
+                    mailer: MailerDep):
+    """Invita a un email con un rol: se lo envía por correo, si hay correo configurado
+    (D59), y devuelve el token del enlace, solo esta vez.
     Invitar otra vez al mismo email sustituye el enlace anterior. Solo el propietario."""
     created = invitations.create_invitation(session, access=access, email=data.email,
                                             role=data.role)
-    return InvitationCreatedOut(**_fields(created.invitation), token=created.token)
+    company_name = companies.get_company(session, access=access).name
+    session.commit()        # La conexión no espera al servidor de correo.
+    return InvitationCreatedOut(**_fields(created.invitation), token=created.token,
+                                email_status=_send(mailer, created, company_name))
+
+
+def _send(mailer: Mailer | None, created: invitations.CreatedInvitation, company: str) -> str:
+    """Un fallo del correo no anula la invitación: el propietario puede entregar el enlace."""
+    if mailer is None:
+        return "not_configured"
+    invitation = created.invitation
+    try:
+        mailer.send(invitation_mail(get_settings(), to=invitation.email, company=company,
+                                    invited_by=invitation.invited_by_name,
+                                    role=ROLE_NAMES[invitation.role], token=created.token))
+    except MailError as exc:
+        logger.error("No se pudo enviar el correo de una invitación: %s", exc)
+        return "failed"
+    return "sent"
 
 
 @router.get("/companies/{company_id}/invitations", response_model=list[InvitationOut])

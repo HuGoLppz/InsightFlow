@@ -19,3 +19,6 @@ __pycache__/
 
 # Archivos importados por los usuarios (D15)
 /storage/
+
+# Copias de seguridad (D65): contienen datos de clientes
+/backups/

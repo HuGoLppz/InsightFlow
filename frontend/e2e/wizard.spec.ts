@@ -149,3 +149,39 @@ test('al revertirla, el panel vuelve a estar vacío', async () => {
   await goTo('Panel general')
   await expect(page.getByRole('heading', { name: 'Aún no hay ventas confirmadas' })).toBeVisible()
 })
+
+test('el perfil ya usado se archiva, deja de ofrecerse al importar y se recupera (D63)', async () => {
+  await goTo('Ajustes')
+  const name = 'Tienda online (ejemplo)'
+  await page.getByRole('button', { name: `Archivar el perfil ${name}` }).click()
+  await expect(page.getByRole('listitem', { name })).toContainText('Archivado')
+
+  await goTo('Importar')
+  await page.getByLabel('Archivo CSV o Excel').setInputFiles(SHOP_FILE)
+  await expect(page.getByRole('heading', { name: 'Perfil de importación' })).toBeVisible()
+  await expect(page.getByRole('radio', { name })).toHaveCount(0)
+
+  await goTo('Ajustes')
+  await page.getByRole('button', { name: `Recuperar el perfil ${name}` }).click()
+  await expect(page.getByRole('button', { name: `Archivar el perfil ${name}` })).toBeVisible()
+})
+
+test('las opciones avanzadas clasifican por referencia y por prefijo de pedido (D64)', async () => {
+  await goTo('Importar')
+  await page.getByLabel('Archivo CSV o Excel').setInputFiles(SHOP_FILE)
+  await page.getByRole('button', { name: 'Crear un perfil nuevo' }).click()
+  await page.getByRole('textbox', { name: 'Nombre del perfil' }).fill('Con envíos (ejemplo)')
+  await page.getByRole('combobox', { name: 'Estado «Paid»' }).selectOption('completed')
+  await page.getByRole('combobox', { name: 'Estado «Pending»' }).selectOption('pending')
+  await page.getByRole('combobox', { name: 'Estado «Cancelled»' }).selectOption('cancelled')
+  await page.getByRole('radio', { name: 'Con la cantidad o el importe en negativo' }).check()
+  await page.getByText(/^Opciones avanzadas/).click()
+  // C3 pasa a ser un envío: O-1004, pagado, lo es; O-1006, anulado, sigue anulado.
+  await page.getByRole('textbox', { name: 'Envíos' }).fill('c*')
+  await page.getByRole('button', { name: 'Probar con el archivo' }).click()
+
+  const tried = page.getByRole('region', { name: 'Prueba con el archivo' })
+  for (const count of ['Ventas: 2', 'Envíos: 1', 'Anulaciones: 1', 'Devoluciones: 1', 'Otras: 1']) {
+    await expect(tried).toContainText(count)
+  }
+})

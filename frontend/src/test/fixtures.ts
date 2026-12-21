@@ -7,7 +7,7 @@ import type {
 
 /** Lo que puede hacer cada rol, como lo devuelve la API (D19, D45, D48). */
 export const OWNER_PERMISSIONS: Company['permissions'] =
-  ['import', 'manage_company', 'manage_members', 'manage_profiles', 'revert', 'view']
+  ['delete_company', 'import', 'manage_company', 'manage_members', 'manage_profiles', 'revert', 'view']
 
 export const company: Company = {
   id: 'c1', name: 'Empresa de demostración', timezone: 'Europe/Madrid', role: 'owner',
@@ -25,7 +25,7 @@ export const otherCompany: Company = {
 }
 
 export function profileSummary(id: string, name: string): ProfileSummary {
-  return { id, name, updated_at: '2026-12-16T10:00:00+00:00' }
+  return { id, name, updated_at: '2026-12-16T10:00:00+00:00', archived_at: null, in_use: false }
 }
 
 export function template(key: string, name: string): ProfileTemplate {

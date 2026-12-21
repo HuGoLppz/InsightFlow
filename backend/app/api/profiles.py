@@ -5,7 +5,7 @@ import uuid
 from fastapi import APIRouter, status
 
 from app.api.deps import CompanyAccessDep, CurrentUser, SessionDep
-from app.schemas.profile import ProfileOut, ProfileSummaryOut, ProfileTemplateOut
+from app.schemas.profile import ProfileListItemOut, ProfileOut, ProfileTemplateOut
 from app.services import profiles
 from app.services.imports.profile import ImportProfile
 
@@ -19,9 +19,10 @@ def list_templates(user: CurrentUser):
             for key, definition in profiles.list_templates()]
 
 
-@router.get("/companies/{company_id}/profiles", response_model=list[ProfileSummaryOut])
-def list_profiles(access: CompanyAccessDep, session: SessionDep):
-    return profiles.list_profiles(session, access=access)
+@router.get("/companies/{company_id}/profiles", response_model=list[ProfileListItemOut])
+def list_profiles(access: CompanyAccessDep, session: SessionDep, include_archived: bool = False):
+    """Los perfiles de la empresa. Los archivados (D63), solo con `include_archived`."""
+    return profiles.describe_profiles(session, access=access, include_archived=include_archived)
 
 
 @router.post("/companies/{company_id}/profiles", response_model=ProfileOut,
@@ -41,3 +42,22 @@ def update_profile(profile_id: uuid.UUID, definition: ImportProfile,
     """Sustituye la definición. Las cargas ya hechas conservan su propia copia del perfil."""
     return profiles.update_profile(session, access=access, profile_id=profile_id,
                                    profile=definition)
+
+
+@router.delete("/companies/{company_id}/profiles/{profile_id}",
+               status_code=status.HTTP_204_NO_CONTENT)
+def delete_profile(profile_id: uuid.UUID, access: CompanyAccessDep, session: SessionDep):
+    """Borra un perfil. Si alguna carga lo usó, 409: hay que archivarlo (D63)."""
+    profiles.delete_profile(session, access=access, profile_id=profile_id)
+
+
+@router.post("/companies/{company_id}/profiles/{profile_id}/archive", response_model=ProfileOut)
+def archive_profile(profile_id: uuid.UUID, access: CompanyAccessDep, session: SessionDep):
+    """Archiva un perfil: deja de ofrecerse al importar y el historial lo conserva."""
+    return profiles.set_archived(session, access=access, profile_id=profile_id, archived=True)
+
+
+@router.post("/companies/{company_id}/profiles/{profile_id}/restore", response_model=ProfileOut)
+def restore_profile(profile_id: uuid.UUID, access: CompanyAccessDep, session: SessionDep):
+    """Recupera un perfil archivado."""
+    return profiles.set_archived(session, access=access, profile_id=profile_id, archived=False)

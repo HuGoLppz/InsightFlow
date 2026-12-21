@@ -22,12 +22,13 @@ from argon2.exceptions import InvalidHashError, VerificationError
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.models import Company, CompanyMembership, Role, User, UserSession
+from app.models import Company, CompanyMembership, PasswordReset, Role, User, UserSession
 
 IDLE_TIMEOUT = timedelta(hours=8)
 MAX_AGE = timedelta(days=7)
 MAX_FAILURES = 5
 LOCKOUT = timedelta(minutes=15)
+MIN_PASSWORD_LENGTH = 12         # D58. Solo para contraseñas nuevas: las de antes siguen valiendo.
 TOUCH_EVERY = timedelta(minutes=1)      # La última actividad se escribe como mucho así de a menudo.
 
 _hasher = PasswordHasher()
@@ -43,7 +44,7 @@ class LoginFailed(Exception):
 
 
 class WrongPassword(Exception):
-    """La contraseña actual no es la correcta (al cambiarla)."""
+    """La contraseña actual no es la correcta (al cambiarla o al borrar algo)."""
 
     def __init__(self) -> None:
         super().__init__("La contraseña actual no es correcta.")
@@ -77,6 +78,7 @@ def set_password(session: Session, user: User, password: str) -> None:
     user.password_hash = hash_password(password)
     user.failed_logins, user.locked_until = 0, None
     session.execute(delete(UserSession).where(UserSession.user_id == user.id))
+    _cancel_reset(session, user)
     session.commit()
 
 
@@ -162,21 +164,40 @@ def logout(session: Session, token: str) -> None:
     session.commit()
 
 
+def check_password(user: User, password: str) -> None:
+    """Confirma con la contraseña algo delicado que pide quien ya ha entrado."""
+    if user.password_hash is None or not _verify(user.password_hash, password):
+        raise WrongPassword()
+
+
 def change_password(session: Session, user: User, *, current: str, new: str, keep: str) -> None:
     """Cambia la contraseña pidiendo la actual; cierra todas las sesiones salvo `keep`."""
-    if user.password_hash is None or not _verify(user.password_hash, current):
-        raise WrongPassword()
+    check_password(user, current)
     user.password_hash = hash_password(new)
     session.execute(delete(UserSession).where(UserSession.user_id == user.id,
                                               UserSession.token_hash != digest(keep)))
+    _cancel_reset(session, user)
     session.commit()
+
+
+def _cancel_reset(session: Session, user: User) -> None:
+    """Con la contraseña cambiada, un enlace pendiente para restablecerla deja de valer (D60)."""
+    session.execute(delete(PasswordReset).where(PasswordReset.user_id == user.id))
 
 
 # --- Detalles -----------------------------------------------------------------------------
 
-def hash_password(password: str) -> str:
+def check_new_password(password: str) -> None:
+    """Falla (ValueError) si la contraseña no vale como contraseña nueva (D58)."""
     if not password:
         raise ValueError("la contraseña no puede estar vacía")
+    if len(password) < MIN_PASSWORD_LENGTH:
+        raise ValueError(f"la contraseña tiene que tener al menos {MIN_PASSWORD_LENGTH} caracteres")
+
+
+def hash_password(password: str) -> str:
+    """Cifra una contraseña nueva. Todas pasan por aquí, así que aquí se exige el mínimo."""
+    check_new_password(password)
     return _hasher.hash(password)
 
 

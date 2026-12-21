@@ -1,7 +1,7 @@
 # Modelo de datos
 
-**Versión:** 1.18 (migraciones `56d59407db06`, `66bb2b4083cc`, `18145a0c3b9f`, `ea558ac4ec6e`, `9b85c6e0aafc`, `c62714b8d6fa`, `3bfd708e7bd1`, `e2b898c81976`, `0af1b685c72e`, `615319379bb8`, `4de2bbca2c71`, `174259237041`, `c526ddfa23c4`, `31c5d39ad299`, `8b90f164643d` y `4f7a1c2e9d53`, tareas 2.2 a 2.7, 3.4, 3.6, E2, E4, E5, E7, E9, E11, el login de la Etapa 6 los importes del resumen por moneda, T37, las invitaciones, D44, el ajuste de los analistas, D47, y la categoría y la región, D55 y D56). Desde `615319379bb8`, la propia base de datos trabaja en UTC (`ALTER DATABASE … SET TimeZone`), además de pedirlo cada conexión
-**Fecha:** 21 de diciembre de 2026
+**Versión:** 1.19 (migraciones `56d59407db06`, `66bb2b4083cc`, `18145a0c3b9f`, `ea558ac4ec6e`, `9b85c6e0aafc`, `c62714b8d6fa`, `3bfd708e7bd1`, `e2b898c81976`, `0af1b685c72e`, `615319379bb8`, `4de2bbca2c71`, `174259237041`, `c526ddfa23c4`, `31c5d39ad299`, `8b90f164643d`, `4f7a1c2e9d53`, `6a1f0c3b7d24`, `b2d94e7a5f18` y `e83c51d0f6ba`, tareas 2.2 a 2.7, 3.4, 3.6, E2, E4, E5, E7, E9, E11, el login de la Etapa 6 los importes del resumen por moneda, T37, las invitaciones, D44, el ajuste de los analistas, D47, la categoría y la región, D55 y D56, y restablecer la contraseña, borrar empresas y archivar perfiles, D60, D61 y D63). Desde `615319379bb8`, la propia base de datos trabaja en UTC (`ALTER DATABASE … SET TimeZone`), además de pedirlo cada conexión
+**Fecha:** 22 de diciembre de 2026
 
 Describe las tablas de PostgreSQL y las reglas que garantiza la propia base de datos. El significado de cada campo de una línea de venta está en `docs/IMPORT_FORMAT.md` §1; aquí solo se indica cómo se guarda.
 
@@ -14,7 +14,8 @@ Describe las tablas de PostgreSQL y las reglas que garantiza la propia base de d
 ## 1. Tablas
 
 ```text
-companies ─┬─< company_memberships >── users ──< user_sessions
+companies ─┬─< company_memberships >── users ─┬─< user_sessions
+           │                              └── password_resets
            ├─< invitations
            ├─< import_profiles
            │        │ (opcional)
@@ -34,6 +35,7 @@ Todas las tablas de negocio llevan `company_id`. Son las seis de `InsightFlow.md
 | `name` | `text` | No | No puede estar en blanco |
 | `timezone` | `text` | No | Zona horaria IANA en la que se agrupan los indicadores por día, semana y mes (D24). Por defecto `Europe/Madrid`. La valida la API con `ZoneInfo`: PostgreSQL no puede comprobar un nombre de zona en un `CHECK` |
 | `analysts_can_import` | `boolean` | No | Si los analistas pueden importar con los perfiles que ya hay (D47, D48). Por defecto `false`. Solo lo cambia el propietario (D49) |
+| `delete_after` | `timestamptz` | Sí | Con valor, la empresa está cerrada y se borrará a partir de esa fecha (D61). Al recuperarla, vuelve a quedar vacío |
 | `created_at` | `timestamptz` | No | |
 
 ### `users`: usuarios de la aplicación
@@ -62,6 +64,19 @@ Las cuentas se crean con `backend/scripts/users.py`; no hay registro (D33).
 | `expires_at` | `timestamptz` | No | Inicio más 7 días: la sesión caduca aunque se use |
 
 Ni `users` ni `user_sessions` pertenecen a una empresa: no llevan seguridad a nivel de fila. El login ocurre antes de entrar en ninguna empresa. Una sesión caducada se borra cuando alguien intenta usarla; las que nadie vuelve a usar las borra el trabajador, como mucho una vez por hora.
+
+### `password_resets`: enlaces para elegir otra contraseña (D60)
+
+Como mucho uno por usuario: pedir otro lo sustituye. Usarlo, o cambiar la contraseña de otra forma, lo borra; el trabajador borra los caducados.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `user_id` | `uuid` | No | Clave primaria. Borrar el usuario lo borra |
+| `token_hash` | `text` | No | SHA-256 del token del enlace, único. El token no se guarda |
+| `created_at` | `timestamptz` | No | Para no enviar dos correos en menos de 2 minutos |
+| `expires_at` | `timestamptz` | No | Una hora después |
+
+No es de ninguna empresa, y el rol `insightflow_app` no tiene ningún permiso sobre ella.
 
 ### `company_memberships`: quién accede a qué empresa
 
@@ -98,6 +113,7 @@ Al aceptarla, la invitación se borra. Lleva seguridad a nivel de fila, como las
 | `name` | `text` | No | Único dentro de la empresa; dos empresas pueden repetirlo |
 | `definition` | `jsonb` | No | El perfil completo, con el mismo formato que los JSON de `profiles/` (T2) |
 | `created_at`, `updated_at` | `timestamptz` | No | |
+| `archived_at` | `timestamptz` | Sí | Con valor, el perfil está archivado y no se ofrece al importar (D63) |
 
 ### `import_batches`: cargas
 
@@ -203,7 +219,7 @@ Estas restricciones garantizan la coherencia de los datos guardados, pero no sus
 **Trazabilidad** (`InsightFlow.md` §12)
 - Cada línea sabe de qué carga y de qué fila del archivo viene, y no puede haber dos líneas de la misma fila en una carga.
 - Cada carga guarda una copia del perfil que usó y la huella SHA-256 del archivo.
-- Un perfil que ha usado alguna carga no se puede borrar.
+- Un perfil que ha usado alguna carga no se puede borrar: se archiva (D63).
 - Borrar una carga borra sus líneas y sus incidencias.
 - Las líneas no se modifican después de guardarse, y los totales precalculados siempre corresponden a las líneas guardadas (tarea E2).
 
@@ -314,9 +330,12 @@ Las operaciones (`save_import`, `load_batch_issues` y `revert_batch`) no reciben
 | `view` | Consultar cargas, incidencias, perfiles e indicadores | Todos |
 | `import` | `save_import`, confirmar y descartar cargas | `owner`, `admin`; `analyst` si la empresa tiene `analysts_can_import` (D47, D48) |
 | `revert` | `revert_batch` (D48) | `owner`, `admin` |
-| `manage_profiles` | `create_profile`, `update_profile` | `owner`, `admin` |
+| `manage_profiles` | `create_profile`, `update_profile`, `delete_profile`, `set_archived` (D63) | `owner`, `admin` |
 | `manage_company` | `update_company` (nombre y zona horaria) | `owner`, `admin` |
 | `manage_members` | Ver, cambiar de rol y quitar miembros; invitar, ver y revocar invitaciones (D45); cambiar `analysts_can_import` (D49) | `owner` |
+| `delete_company` | Borrar la empresa (D61) | `owner` |
+
+Ver y recuperar las empresas que se van a borrar ocurre fuera de ellas, porque ya nadie puede entrar: `company_deletion.py` filtra por el usuario y su rol de propietario.
 
 Así no se puede llamar al servicio con un `company_id` sin pasar por la comprobación (`InsightFlow.md` §5). La carga registra en `created_by` el usuario del acceso. En la API, el `user_id` sale de la sesión iniciada (D33): sin sesión, la petición responde 401 antes de llegar al servicio. Los tests de `tests/db/test_isolation.py` y `tests/db/test_access.py` comprueban el aislamiento y los permisos en el servicio, y `tests/api/test_isolation.py` en todos los endpoints de la API (tarea 3.7).
 
@@ -325,7 +344,7 @@ Así no se puede llamar al servicio con un `company_id` sin pasar por la comprob
 ## 5. Lo que no está, a propósito
 
 - **Tablas de documentos, clientes y productos:** `InsightFlow.md` §9 pide esperar a que un caso de uso lo justifique. Por ahora son columnas de texto en `sales_lines`. El análisis RFM de la Etapa 5 dirá si hace falta separarlas.
-- **Registro, invitaciones y recuperación de contraseña:** las cuentas las crea un script (D33).
+- **Registro abierto:** las cuentas se crean con una invitación (D44) o con un script (D33).
 
 ---
 

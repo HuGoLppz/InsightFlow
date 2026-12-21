@@ -26,7 +26,8 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.db.engine import get_engine
-from app.services import auth
+from app.services import auth, password_reset
+from app.services.company_deletion import purge_next_company
 from app.services.imports.cleanup import purge_next
 from app.services.storage import Storage, storage_from_settings
 from app.services.imports.queue import (HEARTBEAT_EVERY, MAX_PROCESSING_PER_COMPANY,
@@ -40,16 +41,18 @@ SESSION_SWEEP_EVERY = timedelta(hours=1)      # Limpieza de sesiones caducadas (
 def work_once(session: Session, *, storage: Storage | Path,
               heartbeat_engine: Engine | None = None,
               max_processing: int = MAX_PROCESSING_PER_COMPANY) -> uuid.UUID | None:
-    """Procesa la siguiente carga de la cola o, si no hay, borra un bloque de una revertida.
+    """Procesa la siguiente carga de la cola o, si no hay, borra un bloque de una revertida
+    o de una empresa cuyo margen para recuperarla ha pasado (D61).
 
     Las importaciones van primero: alguien espera su resultado. Devuelve el id de
-    la carga atendida, o None si no había nada que hacer. Con `heartbeat_engine`,
+    la carga o la empresa atendida, o None si no había nada que hacer. Con `heartbeat_engine`,
     mientras procesa renueva el latido de la carga desde otro hilo y con otra
     conexión (tarea E5).
     """
     claim = claim_next_batch(session, max_processing=max_processing)
     if claim is None:
-        return purge_next(session, storage=storage)
+        return (purge_next(session, storage=storage)
+                or purge_next_company(session, storage=storage))
     started = time.perf_counter()
     if heartbeat_engine is None:
         status = process_batch(session, claim, storage=storage)
@@ -90,6 +93,7 @@ class SessionSweeper:
             return None
         self.last_run = now
         purged = auth.purge_expired_sessions(session, now=now)
+        password_reset.purge_expired(session, now=now)      # Y los enlaces sin usar (D60).
         if purged:
             logger.info("Sesiones caducadas borradas: %s", purged, extra={"sessions_purged": purged})
         return purged

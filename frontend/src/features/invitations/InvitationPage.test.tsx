@@ -49,11 +49,11 @@ describe('página para aceptar una invitación', () => {
 
     const form = await screen.findByRole('form', { name: 'Crear mi cuenta' })
     await user.type(within(form).getByLabelText('Tu nombre'), 'Bea')
-    await user.type(within(form).getByLabelText('Elige una contraseña'), 'suya')
+    await user.type(within(form).getByLabelText('Elige una contraseña'), 'una clave suya y larga')
     await user.click(within(form).getByRole('button', { name: 'Crear mi cuenta y entrar' }))
 
     expect(callsTo(fetch, 'POST /invitations/register')[0].json)
-      .toEqual({ token: 'el-token', display_name: 'Bea', password: 'suya' })
+      .toEqual({ token: 'el-token', display_name: 'Bea', password: 'una clave suya y larga' })
     expect(await screen.findByRole('navigation', { name: 'Secciones' })).toBeInTheDocument()
     expect(localStorage.getItem(SELECTED_COMPANY_KEY)).toBe('c9')
     // La sesión es la nueva: no hace falta preguntar quién ha entrado.
@@ -68,10 +68,10 @@ describe('página para aceptar una invitación', () => {
     await user.click(await screen.findByRole('button', { name: 'Ya tengo cuenta' }))
     const form = screen.getByRole('form', { name: 'Entrar con mi cuenta' })
     expect(form).toHaveTextContent('bea@example.com')
-    await user.type(within(form).getByLabelText('Contraseña'), 'suya')
+    await user.type(within(form).getByLabelText('Contraseña'), 'una clave suya y larga')
     await user.click(within(form).getByRole('button', { name: 'Entrar y aceptar' }))
 
-    expect(callsTo(fetch, 'POST /invitations/accept')[0].json).toEqual({ token: 'el-token', password: 'suya' })
+    expect(callsTo(fetch, 'POST /invitations/accept')[0].json).toEqual({ token: 'el-token', password: 'una clave suya y larga' })
     expect(await screen.findByRole('navigation', { name: 'Secciones' })).toBeInTheDocument()
   })
 
@@ -102,7 +102,7 @@ describe('página para aceptar una invitación', () => {
 
     const form = await screen.findByRole('form', { name: 'Crear mi cuenta' })
     await user.type(within(form).getByLabelText('Tu nombre'), 'Bea')
-    await user.type(within(form).getByLabelText('Elige una contraseña'), 'suya')
+    await user.type(within(form).getByLabelText('Elige una contraseña'), 'una clave suya y larga')
     await user.click(within(form).getByRole('button', { name: 'Crear mi cuenta y entrar' }))
 
     const login = await screen.findByRole('form', { name: 'Entrar con mi cuenta' })

@@ -1,5 +1,6 @@
 /**
- * Ajustes de una empresa: su nombre y su zona horaria (InsightFlow.md §5, D53).
+ * Ajustes de una empresa: su nombre y su zona horaria (InsightFlow.md §5, D53), sus
+ * perfiles de importación (D63) y borrarla (D61).
  *
  * Los cambian el propietario y los administradores (permiso `manage_company`, D19).
  * Lo que los analistas pueden hacer se decide en «Miembros» (D49).
@@ -11,7 +12,9 @@ import { useApi } from '../../api/context'
 import type { Company, CompanyUpdate } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { ROLE_LABELS } from '../../labels'
-import { canManageCompany } from '../../permissions'
+import { canDeleteCompany, canManageCompany, canManageProfiles } from '../../permissions'
+import { DeleteCompanyCard } from './DeleteCompanyCard'
+import { ProfilesCard } from './ProfilesCard'
 import './Settings.css'
 
 // Sugerencias al escribir; la que vale es la comprobación de la API.
@@ -33,6 +36,8 @@ export function SettingsPage({ company }: { company: Company }) {
             propietario o a un administrador que lo haga.
           </p>
         )}
+      {canManageProfiles(company) && <ProfilesCard key={`profiles-${company.id}`} company={company} />}
+      {canDeleteCompany(company) && <DeleteCompanyCard key={`delete-${company.id}`} company={company} />}
     </>
   )
 }

@@ -1,6 +1,7 @@
 /** Quién ha entrado, con las opciones de cambiar la contraseña y cerrar la sesión (D33). */
 
 import { useState } from 'react'
+import { DeleteAccountDialog } from './DeleteAccountDialog'
 import { PasswordDialog } from './PasswordDialog'
 import { useSession } from './session'
 
@@ -8,6 +9,7 @@ export function SessionMenu() {
   const session = useSession()
   const [changing, setChanging] = useState(false)
   const [changed, setChanged] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   if (!session) return null
 
   return (
@@ -24,7 +26,11 @@ export function SessionMenu() {
                 disabled={session.loggingOut}>
           Cerrar sesión
         </button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDeleting(true)}>
+          Borrar mi cuenta
+        </button>
       </div>
+      {deleting && <DeleteAccountDialog onCancel={() => setDeleting(false)} />}
       {changed && (
         <p role="status" className="small session-status">
           Contraseña cambiada. Se han cerrado tus otras sesiones.
@@ -41,13 +47,18 @@ export function SessionMenu() {
 /** La línea de la pantalla de elegir empresa, que no tiene barra lateral. */
 export function SessionLine() {
   const session = useSession()
+  const [deleting, setDeleting] = useState(false)
   if (!session) return null
   return (
-    <p className="muted small session-line">
-      Has entrado como {session.user.email} ·{' '}
-      <button type="button" className="link-button" onClick={session.logout} disabled={session.loggingOut}>
-        Cerrar sesión
-      </button>
-    </p>
+    <>
+      <p className="muted small session-line">
+        Has entrado como {session.user.email} ·{' '}
+        <button type="button" className="link-button" onClick={session.logout} disabled={session.loggingOut}>
+          Cerrar sesión
+        </button>{' '}·{' '}
+        <button type="button" className="link-button" onClick={() => setDeleting(true)}>Borrar mi cuenta</button>
+      </p>
+      {deleting && <DeleteAccountDialog onCancel={() => setDeleting(false)} />}
+    </>
   )
 }

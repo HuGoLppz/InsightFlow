@@ -4,6 +4,8 @@
  */
 
 import { describe, expect, it } from 'vitest'
+import { NO_ADVANCED, type AdvancedOptions } from './advanced'
+import advancedProfile from '../../../../backend/tests/fixtures/wizard_advanced_profile.json'
 import { buildDefinition, classificationRules, problems, type RuleOptions } from './newProfile'
 
 const options = (overrides: Partial<RuleOptions> = {}): RuleOptions => ({
@@ -20,6 +22,7 @@ const options = (overrides: Partial<RuleOptions> = {}): RuleOptions => ({
   uppercase_product_ref: false,
   status_values: {},
   returns: 'negative',
+  advanced: NO_ADVANCED,
   ...overrides,
 })
 
@@ -147,5 +150,71 @@ describe('lo que falta para probar el perfil', () => {
       .toEqual(['Ningún estado significa «Devuelto» ni «Reembolsado».'])
     expect(problems(columns, options({ returns: 'status' }), []))
       .toEqual(['Para indicar las devoluciones con un estado, asigna la columna de estado.'])
+  })
+})
+
+describe('opciones avanzadas (D64)', () => {
+  const advanced = (change: Partial<AdvancedOptions> = {}): AdvancedOptions => ({ ...NO_ADVANCED, ...change })
+  const refs = { ...NO_ADVANCED.refs, shipping: 'POST, env*', discount: 'VALE' }
+  const prefixes = { cancelled: 'C', pending: '', returned: 'CR' }
+  const columns = { transaction_date: 'Fecha', quantity: 'Uds', unit_price: 'Precio', document_id: 'Pedido',
+                    product_ref: 'Ref', country: 'País' }
+
+  it('manda lo anulado y lo pendiente, luego la referencia, y después devoluciones y ventas', () => {
+    const rules = classificationRules(true, 'status', advanced({ refs }))
+    expect(rules.map((r) => [r.line_type, r.product_refs ?? r.product_ref_prefix ?? r.statuses?.[0]])).toEqual([
+      ['cancellation', 'cancelled'], ['other', 'pending'],
+      ['shipping', ['POST']], ['shipping', ['POST']], ['shipping', 'env'], ['shipping', 'env'],
+      ['discount', ['VALE']],
+      ['return', 'refunded'], ['sale', 'completed'],
+    ])
+    // Un envío devuelto sigue siendo envío, en negativo.
+    expect(rules[2]).toMatchObject({ statuses: ['refunded', 'returned'], force_sign: 'negative' })
+    expect(rules[3].force_sign).toBeUndefined()
+  })
+
+  it('un prefijo da el estado aunque no haya columna, y la venta no lo exige', () => {
+    expect(kinds(classificationRules(false, 'none', advanced({ prefixes })))).toEqual([
+      ['cancellation', ['cancelled'], null, 'negative'],
+      ['return', ['refunded', 'returned'], null, 'negative'],
+      ['other', null, 'negative', null],
+      ['sale', null, 'positive', null],
+    ])
+  })
+
+  it('genera el perfil que comprueba el backend (test_wizard_advanced_profile.py)', () => {
+    const definition = buildDefinition(columns, { encoding: 'utf-8', csv_delimiter: ',', skip_rows: 0 }, options({
+      name: 'Avanzado', returns: 'negative',
+      advanced: { refs, prefixes, countries: 'EIRE = ie\nSin especificar =', duplicate_key: ['document_id', 'product_ref', 'status'] },
+    }))
+    // Los prefijos largos van antes: el importador usa el primero que encaja.
+    expect(Object.keys(definition.document_status_prefixes)).toEqual(['CR', 'C'])
+    expect(definition).toEqual(advancedProfile)
+  })
+
+  it('sin opciones, el perfil no cambia nada', () => {
+    expect(buildDefinition(columns, { encoding: 'utf-8', csv_delimiter: ',', skip_rows: 0 }, options()))
+      .toMatchObject({ document_status_prefixes: {}, country_codes: {}, duplicate_key: null })
+  })
+
+  it('dice qué falta o se contradice', () => {
+    const base = { transaction_date: 'Fecha', amount: 'Total' }
+    expect(problems(base, options({ advanced: advanced({ refs, prefixes }) }), [])).toEqual([
+      'Para usar referencias especiales, asigna la columna de referencia del producto.',
+      'Para usar prefijos de pedido, asigna la columna de pedido o ticket.',
+    ])
+    expect(problems(columns, options({ advanced: advanced({
+      refs: { ...refs, fee: 'post, *' }, prefixes: { ...prefixes, pending: 'c' }, countries: 'EIRE\nUK = GBR',
+    }) }), [])).toEqual([
+      'Escribe algo antes del «*» en las referencias especiales.',
+      'La referencia «post» está en dos tipos distintos.',
+      'El prefijo «c» está en dos estados distintos.',
+      'No se entiende el país «EIRE»: escríbelo como «Texto = ES».',
+      'No se entiende el país «UK = GBR»: escríbelo como «Texto = ES».',
+    ])
+  })
+
+  it('las devoluciones «con un estado» valen con un prefijo', () => {
+    expect(problems(columns, options({ returns: 'status', advanced: advanced({ prefixes }) }), [])).toEqual([])
   })
 })

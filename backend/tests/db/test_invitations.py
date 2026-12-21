@@ -27,7 +27,7 @@ def company(make_company):
 
 @pytest.fixture
 def owner(db, company):
-    user = auth.create_user(db, email="olga@example.com", display_name="Olga", password="olga")
+    user = auth.create_user(db, email="olga@example.com", display_name="Olga", password="olga-de-la-tienda")
     db.add(CompanyMembership(company_id=company.id, user_id=user.id, role=Role.OWNER))
     db.flush()
     return user
@@ -93,7 +93,7 @@ def test_a_member_cannot_be_invited_again(db, owner_access):
 
 def test_inviting_someone_with_an_account_is_not_told_apart(db, owner_access):
     # D44: al invitar no se revela si el email tiene cuenta.
-    auth.create_user(db, email="ana@example.com", display_name="Ana", password="x")
+    auth.create_user(db, email="ana@example.com", display_name="Ana", password="x-de-doce-letras")
 
     created = invite(db, owner_access)
 
@@ -194,15 +194,15 @@ def test_a_link_works_only_once(db, owner_access):
     invitations.register(db, created.token, display_name="Ana", password=PASSWORD, now=NOW)
 
     with pytest.raises(invitations.InvitationNotFound):
-        invitations.register(db, created.token, display_name="Otra", password="x", now=NOW)
+        invitations.register(db, created.token, display_name="Otra", password="x-de-doce-letras", now=NOW)
 
 
 def test_creating_an_account_that_exists_is_refused(db, owner_access, company):
-    ana = auth.create_user(db, email="ana@example.com", display_name="Ana", password="la suya")
+    ana = auth.create_user(db, email="ana@example.com", display_name="Ana", password="la suya de siempre")
     created = invite(db, owner_access)
 
     with pytest.raises(Conflict, match="ya hay una cuenta con este email"):
-        invitations.register(db, created.token, display_name="Intrusa", password="otra",
+        invitations.register(db, created.token, display_name="Intrusa", password="otra-de-doce",
                              now=NOW)
     assert membership(db, company, ana.id) is None
     assert len(stored(db)) == 1
@@ -306,6 +306,6 @@ def test_accepting_waits_for_the_invitation_lock(engine, pending_invitation):
 
         second.execute(text("SET lock_timeout = '200ms'"))
         with pytest.raises(OperationalError, match="lock timeout") as error:
-            invitations.register(second, pending_invitation, display_name="Ana", password="x")
+            invitations.register(second, pending_invitation, display_name="Ana", password="x-de-doce-letras")
         # Espera al leer la invitación, antes de crear nada; no al borrarla al final.
         assert "FOR UPDATE" in str(error.value)

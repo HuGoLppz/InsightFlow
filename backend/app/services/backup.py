@@ -1,0 +1,274 @@
+"""Copias de seguridad de la base de datos y de los archivos originales (D65).
+
+Cada copia es una carpeta con la fecha en el nombre, dentro de BACKUP_DIR:
+
+    20261222T031500Z/database.dump    volcado de pg_dump (formato propio, comprimido)
+    20261222T031500Z/manifest.json    qué archivos originales había y su SHA-256
+    originales/{empresa}/{carga}/…    los archivos, una sola vez para todas las copias
+
+Un archivo original no cambia nunca, así que no hace falta repetirlo en cada copia:
+se guarda uno y se borra cuando ninguna copia lo nombra. Se conservan 7 copias
+diarias y 4 semanales: un dato borrado en la aplicación desaparece de las copias
+cuando caducan, en un mes más o menos.
+
+Las copias contienen datos de clientes: BACKUP_DIR está fuera de Git y no debería
+estar en el mismo disco que la base de datos.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import os
+import re
+import shutil
+import subprocess
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from pathlib import Path, PurePosixPath
+
+from sqlalchemy import URL, text
+from sqlalchemy.engine import make_url
+
+from app.core.config import ROOT_DIR, Settings
+from app.db.engine import create_db_engine
+from app.services.storage import LocalStorage, Storage
+
+logger = logging.getLogger(__name__)
+
+DAILY_COPIES = 7
+WEEKLY_COPIES = 4
+
+_NAME_FORMAT = "%Y%m%dT%H%M%SZ"
+_NAME = re.compile(r"\d{8}T\d{6}Z")
+_UUID = r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
+# {empresa}/{carga}/original.csv: lo demás que haya en la carpeta no es de una carga.
+_ORIGINAL = re.compile(rf"{_UUID}/{_UUID}/[^/]+")
+_PARTIAL = ".incompleta-"
+_ROLE = "insightflow_app"       # El de las políticas por empresa; pg_dump no copia los roles.
+
+
+class BackupError(Exception):
+    """Un problema que se explica tal cual a quien ejecuta el script."""
+
+
+@dataclass(frozen=True, slots=True)
+class Backup:
+    path: Path
+    created_at: datetime
+    files: dict[str, str]           # Clave en el almacenamiento -> SHA-256.
+    skipped: tuple[str, ...] = ()   # Borrados por la aplicación mientras se copiaba.
+
+    @property
+    def name(self) -> str:
+        return self.path.name
+
+
+# --- Programas de PostgreSQL -----------------------------------------------------
+
+def _command(settings: Settings, program: str, url: URL, *args: str) -> tuple[list[str], dict[str, str]]:
+    """El comando y su entorno. La contraseña nunca va en los argumentos: se verían."""
+    if settings.pg_tools == "docker":
+        # Dentro del contenedor, por el socket local: no hace falta contraseña.
+        return (["docker", "compose", "--project-directory", str(ROOT_DIR), "exec", "-T", "db", program,
+                 "--username", url.username or "", *args], dict(os.environ))
+    env = dict(os.environ) | {"PGPASSWORD": url.password or ""}
+    return ([program, "--host", url.host or "", "--port", str(url.port or 5432), "--no-password",
+             "--username", url.username or "", *args], env)
+
+
+def _run(command: list[str], env: dict[str, str], **streams) -> None:
+    try:
+        done = subprocess.run(command, env=env, stderr=subprocess.PIPE, **streams)
+    except FileNotFoundError:
+        raise BackupError(f"no se encuentra el programa «{command[0]}»; revisa PG_TOOLS en .env") from None
+    if done.returncode != 0:
+        detail = done.stderr.decode("utf-8", "replace").strip()
+        raise BackupError(f"ha fallado una herramienta de PostgreSQL: {detail or done.returncode}")
+
+
+# --- Crear -----------------------------------------------------------------------
+
+def create(settings: Settings, storage: Storage, *, now: datetime | None = None,
+           database: URL | None = None) -> Backup:
+    """Hace una copia nueva. Si algo falla, no queda una copia a medias con nombre de buena."""
+    created_at = (now or datetime.now(UTC)).astimezone(UTC).replace(microsecond=0)
+    root = settings.backup_dir
+    root.mkdir(parents=True, exist_ok=True, mode=0o700)
+    target = root / created_at.strftime(_NAME_FORMAT)
+    if target.exists():
+        raise BackupError(f"ya existe la copia {target.name}")
+    partial = root / f"{_PARTIAL}{target.name}"
+    partial.mkdir(mode=0o700)
+    try:
+        url = database or settings.database_url
+        # Primero la base de datos: así están los archivos de todas las cargas que nombra.
+        with (partial / "database.dump").open("wb") as dump:
+            command, env = _command(settings, "pg_dump", url, "--format=custom", "--no-owner",
+                                    "--dbname", url.database or "")
+            _run(command, env, stdin=subprocess.DEVNULL, stdout=dump)
+
+        files: dict[str, str] = {}
+        skipped: list[str] = []
+        for key in filter(_ORIGINAL.fullmatch, storage.keys("")):
+            try:
+                files[key] = _keep_original(storage, key, _original(root, key))
+            except FileNotFoundError:
+                skipped.append(key)
+        (partial / "manifest.json").write_text(json.dumps(
+            {"created_at": created_at.isoformat(), "database": url.database, "files": files},
+            ensure_ascii=False, indent=2), encoding="utf-8")
+        partial.rename(target)
+    except BaseException:
+        shutil.rmtree(partial, ignore_errors=True)
+        raise
+    logger.info("copia de seguridad creada", extra={"backup": target.name, "files": len(files)})
+    return Backup(target, created_at, files, tuple(skipped))
+
+
+def _original(root: Path, key: str) -> Path:
+    return root.joinpath("originales", *PurePosixPath(key).parts)
+
+
+def _keep_original(storage: Storage, key: str, kept: Path) -> str:
+    if kept.is_file():
+        return _sha256(kept)
+    kept.parent.mkdir(parents=True, exist_ok=True)
+    partial = kept.with_name(f"{_PARTIAL}{kept.name}")
+    with storage.local_copy(key) as source:
+        shutil.copyfile(source, partial)
+    partial.replace(kept)
+    return _sha256(kept)
+
+
+def _sha256(path: Path) -> str:
+    with path.open("rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest()
+
+
+# --- Consultar y caducar ----------------------------------------------------------
+
+def list_backups(root: Path) -> list[Backup]:
+    """Las copias completas, de la más antigua a la más reciente."""
+    if not root.is_dir():
+        return []
+    found = []
+    for path in sorted(p for p in root.iterdir() if p.is_dir() and _NAME.fullmatch(p.name)):
+        try:
+            manifest = json.loads((path / "manifest.json").read_text(encoding="utf-8"))
+            files = manifest["files"]
+        except (OSError, ValueError, KeyError) as exc:
+            # Sin saber qué archivos nombra, no se puede decidir cuáles sobran.
+            raise BackupError(f"la copia {path.name} no se puede leer ({exc})") from None
+        created_at = datetime.strptime(path.name, _NAME_FORMAT).replace(tzinfo=UTC)
+        found.append(Backup(path, created_at, files))
+    return found
+
+
+def to_keep(moments: list[datetime], now: datetime) -> set[datetime]:
+    """Qué copias se conservan: la última de cada día y de cada semana (de lunes a domingo).
+
+    Cuenta el tiempo y no el número de copias: si un día no se hizo, no se guarda otra
+    más antigua en su lugar, y lo borrado caduca igual. La más reciente se conserva
+    siempre."""
+    today = now.astimezone(UTC).date()
+    monday = today - timedelta(days=today.weekday())
+    last_of: dict[tuple[str, object], datetime] = {}
+    for moment in sorted(moments):
+        day = moment.astimezone(UTC).date()
+        week = day - timedelta(days=day.weekday())
+        if day > today - timedelta(days=DAILY_COPIES):
+            last_of["day", day] = moment
+        if week > monday - timedelta(weeks=WEEKLY_COPIES):
+            last_of["week", week] = moment
+    return set(last_of.values()) | ({max(moments)} if moments else set())
+
+
+def prune(root: Path, *, now: datetime | None = None) -> list[str]:
+    """Borra las copias caducadas y los originales que ya no nombra ninguna."""
+    backups = list_backups(root)
+    keep = to_keep([b.created_at for b in backups], now or datetime.now(UTC))
+    expired = [b for b in backups if b.created_at not in keep]
+    for backup in expired:
+        shutil.rmtree(backup.path)
+
+    named = {key for b in backups if b.created_at in keep for key in b.files}
+    originals = LocalStorage(root / "originales")
+    for key in originals.keys(""):
+        if key not in named:
+            path = originals.root / key
+            path.unlink()
+            for folder in (path.parent, path.parent.parent):    # Carga y empresa, si quedan vacías.
+                if folder != originals.root and not any(folder.iterdir()):
+                    folder.rmdir()
+    return [b.name for b in expired]
+
+
+# --- Restaurar -------------------------------------------------------------------
+
+def find(root: Path, name: str) -> Backup:
+    for backup in list_backups(root):
+        if backup.name == name:
+            return backup
+    raise BackupError(f"no existe la copia «{name}» en {root}")
+
+
+def verify(root: Path, backup: Backup) -> None:
+    """Comprueba que están todos los archivos y que no han cambiado."""
+    if not (backup.path / "database.dump").is_file():
+        raise BackupError(f"a la copia {backup.name} le falta database.dump")
+    for key, sha256 in backup.files.items():
+        path = _original(root, key)
+        if not path.is_file() or _sha256(path) != sha256:
+            raise BackupError(f"a la copia {backup.name} le falta el archivo {key}, o está dañado")
+
+
+def restore(settings: Settings, backup: Backup, *, database: str, storage: Storage) -> int:
+    """Restaura en una base de datos vacía, que se crea si no existe. Nunca sobre otra.
+
+    Devuelve cuántos archivos originales ha copiado; los que ya están, no se tocan."""
+    root = settings.backup_dir
+    verify(root, backup)
+    url = make_url(settings.database_url).set(database=database)
+    _prepare_database(settings, url)
+
+    with (backup.path / "database.dump").open("rb") as dump:
+        command, env = _command(settings, "pg_restore", url, "--no-owner", "--exit-on-error",
+                                "--single-transaction", "--dbname", database)
+        _run(command, env, stdin=dump, stdout=subprocess.DEVNULL)
+
+    existing = set(storage.keys(""))
+    missing = [key for key in backup.files if key not in existing]
+    for key in missing:
+        storage.save(key, _original(root, key))
+    return len(missing)
+
+
+def _prepare_database(settings: Settings, url: URL) -> None:
+    admin = create_db_engine(url.set(database="postgres"), settings)
+    try:
+        with admin.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
+            quote = conn.dialect.identifier_preparer.quote_identifier
+            name = quote(url.database or "")
+            if not conn.scalar(text("SELECT 1 FROM pg_database WHERE datname = :name"),
+                               {"name": url.database}):
+                conn.execute(text(f"CREATE DATABASE {name}"))
+            if not conn.scalar(text("SELECT 1 FROM pg_roles WHERE rolname = :role"), {"role": _ROLE}):
+                conn.execute(text(f"CREATE ROLE {_ROLE} NOLOGIN"))
+            conn.execute(text(f"GRANT {_ROLE} TO CURRENT_USER"))
+    finally:
+        admin.dispose()
+
+    target = create_db_engine(url, settings)
+    try:
+        with target.connect() as conn:
+            tables = conn.scalar(text(
+                "SELECT count(*) FROM pg_tables WHERE schemaname NOT IN ('pg_catalog', 'information_schema')"))
+            if tables:
+                raise BackupError(f"la base de datos «{url.database}» no está vacía: restaura en una nueva")
+            # Los ajustes de la base de datos no van en el volcado (migración 615319379bb8).
+            conn.execute(text(f"ALTER DATABASE {name} SET TimeZone TO 'UTC'"))
+            conn.commit()
+    finally:
+        target.dispose()

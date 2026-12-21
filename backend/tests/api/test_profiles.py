@@ -175,3 +175,96 @@ def test_a_profile_of_another_company_is_not_found_even_for_a_member_of_both(
     assert client.put(url(company, foreign["id"]), json=template(name="Web")).status_code == 404
     assert [p["id"] for p in client.get(url(company)).json()] == []
     assert client.get(url(other, foreign["id"])).json() == foreign
+
+
+# --- Borrar y archivar (D63) ---------------------------------------------------------
+
+@pytest.fixture
+def unused(client, company) -> dict:
+    return client.post(url(company), json=template(name="Ventas web")).json()
+
+
+@pytest.fixture
+def used(db, client, company, make_batch, unused) -> dict:
+    """Un perfil con el que ya se hizo una carga."""
+    make_batch(company, db.get(ProfileRow, uuid.UUID(unused["id"])))
+    db.commit()
+    return unused
+
+
+def listed(client, company, **params) -> list[str]:
+    return [p["name"] for p in client.get(url(company), params=params).json()]
+
+
+def test_a_profile_that_was_never_used_is_deleted(client, company, unused):
+    [item] = client.get(url(company)).json()
+    assert item["in_use"] is False
+
+    assert client.delete(url(company, unused["id"])).status_code == 204
+
+    assert client.get(url(company, unused["id"])).status_code == 404
+
+
+def test_a_used_profile_cannot_be_deleted_only_archived(client, company, used):
+    [item] = client.get(url(company)).json()
+    assert item["in_use"] is True
+
+    response = client.delete(url(company, used["id"]))
+
+    assert response.status_code == 409
+    assert "archívalo" in response.json()["detail"]
+    assert client.get(url(company, used["id"])).status_code == 200
+
+
+def test_an_archived_profile_is_not_offered_and_can_be_restored(client, company, used):
+    archived = client.post(f"{url(company, used['id'])}/archive")
+
+    assert archived.status_code == 200 and archived.json()["archived_at"]
+    assert listed(client, company) == []
+    assert listed(client, company, include_archived=True) == ["Ventas web"]
+    # El historial sigue pudiendo decir con qué perfil se hizo cada carga.
+    assert client.get(url(company, used["id"])).json()["name"] == "Ventas web"
+
+    restored = client.post(f"{url(company, used['id'])}/restore")
+    assert restored.json()["archived_at"] is None
+    assert listed(client, company) == ["Ventas web"]
+
+
+def test_an_archived_profile_cannot_import_nor_change(client, company, used):
+    client.post(f"{url(company, used['id'])}/archive")
+
+    imported = client.post(f"/companies/{company.id}/imports", data={"profile_id": used["id"]},
+                           files={"file": ("ventas.csv", b"a;b\n1;2\n", "text/csv")})
+    changed = client.put(url(company, used["id"]), json=template(name="Otro"))
+
+    for response in (imported, changed):
+        assert response.status_code == 409, response.text
+        assert "archivado" in response.json()["detail"]
+
+
+def test_an_archived_profile_does_not_fit_any_file(client, company, used):
+    client.post(f"{url(company, used['id'])}/archive")
+
+    response = client.post(f"/companies/{company.id}/imports/inspect",
+                           files={"file": ("ventas.csv", b"a;b\n1;2\n", "text/csv")})
+
+    assert response.json()["profiles"] == []
+
+
+def test_the_name_of_an_archived_profile_is_still_taken_and_it_says_why(client, company, used):
+    client.post(f"{url(company, used['id'])}/archive")
+
+    response = client.post(url(company), json=template(name="Ventas web"))
+
+    assert response.status_code == 409
+    assert "archivado" in response.json()["detail"]
+
+
+@pytest.mark.parametrize("role", [Role.ANALYST, Role.READER])
+def test_only_who_manages_profiles_deletes_or_archives(client, db, dev_user, company, unused, role):
+    db.get(CompanyMembership, (company.id, dev_user.id)).role = role
+    db.commit()
+
+    assert client.delete(url(company, unused["id"])).status_code == 403
+    assert client.post(f"{url(company, unused['id'])}/archive").status_code == 403
+    assert client.post(f"{url(company, unused['id'])}/restore").status_code == 403

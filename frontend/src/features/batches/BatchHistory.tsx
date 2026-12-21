@@ -3,7 +3,7 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { useApi } from '../../api/context'
-import type { Company, ImportSummary } from '../../api/types'
+import type { Company } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatDate, formatDateTime, formatInteger } from '../../format'
 import { BATCH_STATUS_LABELS } from '../../labels'
@@ -62,7 +62,7 @@ export function BatchHistory({ company }: { company: Company }) {
               </thead>
               <tbody>
                 {items.map((batch) => {
-                  const summary = batch.summary as ImportSummary | null
+                  const summary = batch.summary
                   return (
                     <tr key={batch.id}>
                       <td>

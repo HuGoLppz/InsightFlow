@@ -38,7 +38,8 @@ def list_user_companies(session: Session, *, user_id: uuid.UUID) -> list[UserCom
         select(Company.id, Company.name, Company.timezone, CompanyMembership.role,
                Company.analysts_can_import)
         .join(CompanyMembership, CompanyMembership.company_id == Company.id)
-        .where(CompanyMembership.user_id == user_id)
+        .where(CompanyMembership.user_id == user_id,
+               Company.delete_after.is_(None))     # Las que se están borrando, aparte (D61).
         .order_by(Company.name, Company.id))
     return [UserCompany(*row) for row in rows]
 

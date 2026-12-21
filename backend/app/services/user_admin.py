@@ -69,8 +69,10 @@ def _ask(read_password: Callable[[str], str]) -> str:
     password = read_password("Contraseña: ")
     if password != read_password("Repítela: "):
         raise UserAdminError("las contraseñas no coinciden")
-    if not password:
-        raise UserAdminError("la contraseña no puede estar vacía")
+    try:
+        auth.check_new_password(password)
+    except ValueError as exc:
+        raise UserAdminError(str(exc)) from None
     return password
 
 

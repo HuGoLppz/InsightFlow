@@ -332,14 +332,14 @@ Las siluetas son moderadas: los grupos parten un continuo de clientes y no son g
 - **Cuentas:** las crea un script de `backend/`, que también da acceso a una empresa con un rol. No hay registro abierto ni invitaciones, de momento.
 - **Sesión:** se cierra tras 8 horas sin usar la aplicación y, en cualquier caso, a los 7 días de iniciarla.
 - **Intentos fallidos:** tras 5 fallos seguidos, la cuenta no admite intentos durante 15 minutos. El mensaje de error es el mismo si el email no existe, si la contraseña es incorrecta o si la cuenta está en espera, para no revelar qué cuentas existen.
-- **Contraseña:** sin requisitos de momento, salvo que no puede estar vacía.
-- **Cambiar la contraseña:** desde la barra lateral, pidiendo la actual. Al cambiarla se cierran las demás sesiones del usuario. No hay «He olvidado mi contraseña»: la restablece el script.
+- **Contraseña:** al menos 12 caracteres desde el 22/12/2026 (D58). Al principio, sin requisitos salvo no estar vacía.
+- **Cambiar la contraseña:** desde la barra lateral, pidiendo la actual. Al cambiarla se cierran las demás sesiones del usuario. Desde el 22/12/2026 también hay «He olvidado mi contraseña» (D60); antes solo la restablecía el script.
 - **Cerrar sesión:** cierra solo la sesión de este navegador.
 - **Sin modo sin login:** sustituye a D21. También en local hay que entrar. El script de desarrollo crea el usuario de desarrollo con la contraseña que se pone en `.env`.
 
 **Motivo:** el usuario lo eligió el 17/12/2026, al empezar la Etapa 6. Crear las cuentas por script evita que, en una demo pública, cualquiera pueda abrirse una cuenta y subir archivos. Quitar el modo sin login evita un camino para saltarse el login que habría que vigilar en cada despliegue.
 
-**Riesgo aceptado:** sin requisitos, una contraseña puede ser muy corta. Antes de un uso real habrá que fijar al menos una longitud mínima.
+**Riesgo aceptado entonces, y resuelto con D58:** sin requisitos, una contraseña podía ser muy corta.
 
 ## Análisis de productos y geográfico (InsightFlow.md §7.2 y §7.3)
 
@@ -592,6 +592,67 @@ De cada tramo: clientes, su % de los clientes, sus ventas netas y su % de las ve
 **Decisión:** quien gestiona perfiles puede abrir también uno que encaja («Cambiar sus columnas»), con el mismo editor de D40.
 
 **Motivo:** D40 solo permitía corregir los que no encajan. Sin esto, un perfil ya creado no podría leer nunca la categoría o la región (D55 y D56) y habría que crear otro casi igual. Como en D40, las cargas anteriores no cambian: para que la traigan, hay que revertirlas y volver a importar el archivo.
+
+## Cuentas, correo, borrados y copias (InsightFlow.md §13)
+
+El usuario eligió las opciones recomendadas de D58, D59, D61, D63, D64 y D65 el 22/12/2026. D60 y D62 las tomó el asistente y se pueden revisar.
+
+### D58 · 2026-12-22 · Aprobada: contraseñas de al menos 12 caracteres
+
+**Decisión:** toda contraseña nueva tiene al menos 12 caracteres, sin exigir mayúsculas, números ni símbolos. Vale al crear la cuenta con una invitación, al cambiarla, al restablecerla y en los scripts. Las que ya existen siguen sirviendo hasta que se cambien. Sustituye el «sin requisitos» de D33.
+
+**Motivo:** aquí la contraseña es la única protección, sin segundo factor, y la longitud protege más que los símbolos obligatorios. Alternativas: 8, justa sin segundo factor; 15, que casi obliga a usar un gestor.
+
+### D59 · 2026-12-22 · Aprobada: la invitación se envía por correo, y el enlace se sigue viendo
+
+**Decisión:** al invitar se envía el correo con el enlace y, además, se enseña una vez en pantalla, como en D44. La pantalla dice si el correo ha salido, si ha fallado o si la instalación no envía correos; en los dos últimos casos lo entrega el propietario.
+
+**Cómo se envía** (elegido por el asistente, revisable): por cualquier servidor SMTP (`SMTP_*` y `MAIL_FROM` en `.env`). Con `MAIL_DIR`, cada correo se escribe en un archivo, para desarrollo y pruebas. Los enlaces usan `APP_URL`, nunca la cabecera `Host` de la petición, que puede falsear quien la envía.
+
+**Motivo:** un correo puede no llegar, y así la invitación no se pierde. Alternativa descartada: solo el correo, que demuestra que el email es de quien acepta, pero deja la invitación bloqueada si no llega.
+
+### D60 · 2026-12-22 · Tomada por el asistente, revisable: enlace para elegir otra contraseña
+
+**Decisión:** «He olvidado mi contraseña» envía un enlace de un solo uso que caduca en 1 hora. La respuesta es la misma exista o no la cuenta, y el correo se prepara después de responder, para que tampoco lo revele el tiempo. Entre dos peticiones para la misma cuenta pasan 2 minutos. Al usarlo se cierran todas las sesiones de la cuenta. Solo se guarda el SHA-256 del enlace, y el token va tras «#». Sin correo configurado, la API responde 503 y la pantalla lo dice.
+
+**Motivo:** son las precauciones habituales, y las mismas que ya tienen las invitaciones (D44).
+
+### D61 · 2026-12-22 · Aprobada: borrar una empresa, con 7 días para recuperarla
+
+**Decisión:** la borra un propietario, con su contraseña y escribiendo el nombre exacto. Se cierra para todos al momento. Durante 7 días, cualquier propietario puede recuperarla desde «Elige una empresa»; después, el trabajador borra ventas, archivos, perfiles, invitaciones y miembros, y no se puede recuperar desde la aplicación. Las cuentas de sus miembros no se tocan.
+
+**Alternativas:** 30 días de margen, que conserva más tiempo los datos de clientes; o borrarla al momento, sin arreglo si fue un error.
+
+### D62 · 2026-12-22 · Tomada por el asistente, revisable: borrar la propia cuenta
+
+**Decisión:** cada persona borra su cuenta con su contraseña, al momento y sin margen. Si es la única propietaria de una empresa, antes tiene que nombrar a otra o borrar la empresa (D46); una empresa que ya se está borrando no la retiene. Las cargas que hizo se quedan en la empresa, sin su nombre.
+
+**Consecuencia:** si el único propietario de una empresa que se está borrando borra también su cuenta, nadie puede ya recuperarla.
+
+### D63 · 2026-12-22 · Aprobada: borrar o archivar perfiles de importación
+
+**Decisión:** en «Ajustes», un perfil que ninguna carga usó se borra; uno usado se archiva. Archivado, no se ofrece al importar, las cargas que lo usaron lo conservan y se puede recuperar. Su nombre sigue ocupado. Lo hacen el propietario y los administradores.
+
+**Alternativas descartadas:** solo archivar, que acumula los creados por error; borrar siempre, que rompe el vínculo de las cargas con su perfil.
+
+### D64 · 2026-12-22 · Aprobada: qué manda en las reglas avanzadas del asistente
+
+**Decisión:** si el pedido está pendiente o anulado, manda el estado. En los demás casos manda la referencia: un envío devuelto sigue siendo envío, en negativo, y no resta de las ventas de productos. Después van las devoluciones y las ventas. El usuario indica referencias o prefijos («ENV*») de envíos, comisiones, descuentos, ajustes y otras; prefijos de pedido que significan anulado, pendiente o devuelto; países escritos de otra forma; y qué campos comparar para avisar de posibles duplicados.
+
+**Detalles del asistente, revisables:**
+- El negativo solo se fuerza en los envíos devueltos por su estado. Comisiones, descuentos y ajustes conservan el signo del archivo, porque no se puede saber cuál es el correcto.
+- Si la línea trae estado en su columna, vale ese y no el del prefijo.
+- Entre dos prefijos que encajan, vale el más largo.
+
+**Alternativas descartadas:** que mande siempre la referencia, que contaría envíos de pedidos anulados; o siempre el estado, que restaría un envío devuelto de las ventas de productos.
+
+### D65 · 2026-12-22 · Aprobada: 7 copias de seguridad diarias y 4 semanales
+
+**Decisión:** se conserva la última copia de cada uno de los 7 últimos días y de cada una de las 4 últimas semanas, contando la actual. Incluyen la base de datos y los archivos originales. Lo que se borra en la aplicación sigue en las copias hasta que caducan, como mucho unas 4 semanas.
+
+**Cómo** (elegido por el asistente, revisable): `backend/scripts/backup.py`. Cuenta el tiempo y no el número de copias, para que lo borrado caduque aunque un día falte la copia. Los originales se guardan una sola vez para todas, porque no cambian nunca. Restaurar solo escribe en una base de datos vacía. No se ejecuta solo: hay que programarlo.
+
+**Alternativas:** solo 7 diarias, sin arreglo para un problema descubierto tarde; añadir 12 mensuales, que conserva un año los datos borrados.
 
 ## Decisiones técnicas
 
@@ -1017,3 +1078,9 @@ Si hay cargas pendientes de revisar, recuerda que no cuentan y enlaza a «Cargas
 **Alternativas descartadas:**
 - **Recalcular los importes de las cargas antiguas desde sus líneas:** las cargas descartadas y revertidas ya no tienen líneas (tarea E4), así que solo serviría para una parte.
 - **Leer los dos formatos en la API:** el formato antiguo se quedaría en el código para siempre.
+
+### T38 · 2026-12-22 · El resumen de cada carga tiene un esquema fijo en OpenAPI
+
+**Decisión:** la API publica el resumen como `BatchSummaryOut`, con todos sus campos, y el frontend toma el tipo de ahí en lugar de escribirlo a mano. Un test exige que el esquema tenga exactamente los campos del resumen que produce el importador.
+
+**Motivo:** pendiente de la entrada 36. Si el resumen cambia, ahora fallan la comprobación de tipos o un test, y no la pantalla. En la base de datos sigue siendo el mismo JSON: no hizo falta ninguna migración.

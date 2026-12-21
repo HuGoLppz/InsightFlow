@@ -62,7 +62,7 @@ def test_without_a_session_the_api_asks_to_log_in(client, make_company):
 # --- Datos de desarrollo -----------------------------------------------------
 
 def test_seed_creates_the_dev_user_and_a_demo_company_they_own(db):
-    result = seed_dev_data(db, email="dev@example.com", password="clave")
+    result = seed_dev_data(db, email="dev@example.com", password="clave-de-desarrollo")
 
     user = db.scalar(select(User).where(User.email == "dev@example.com"))
     membership = db.get(CompanyMembership, (result.company_id, user.id))
@@ -71,8 +71,8 @@ def test_seed_creates_the_dev_user_and_a_demo_company_they_own(db):
 
 
 def test_seed_can_run_twice_without_duplicating_anything(db):
-    first = seed_dev_data(db, email="dev@example.com", password="clave")
-    second = seed_dev_data(db, email="dev@example.com", password="clave")
+    first = seed_dev_data(db, email="dev@example.com", password="clave-de-desarrollo")
+    second = seed_dev_data(db, email="dev@example.com", password="clave-de-desarrollo")
 
     assert second == first
     assert db.scalar(select(func.count()).select_from(User)) == 1
@@ -80,25 +80,25 @@ def test_seed_can_run_twice_without_duplicating_anything(db):
 
 
 def test_the_dev_user_can_log_in_with_the_password_of_env(db):
-    seed_dev_data(db, email="dev@example.com", password="clave")
+    seed_dev_data(db, email="dev@example.com", password="clave-de-desarrollo")
 
-    assert auth.login(db, email="dev@example.com", password="clave").user.email == "dev@example.com"
+    assert auth.login(db, email="dev@example.com", password="clave-de-desarrollo").user.email == "dev@example.com"
 
 
 def test_seed_gives_a_password_to_a_dev_user_created_before_login(db, make_user):
     make_user("dev@example.com")                     # Como en las bases de datos anteriores a D33.
 
-    seed_dev_data(db, email="dev@example.com", password="clave")
+    seed_dev_data(db, email="dev@example.com", password="clave-de-desarrollo")
 
-    assert auth.login(db, email="dev@example.com", password="clave").user.email == "dev@example.com"
+    assert auth.login(db, email="dev@example.com", password="clave-de-desarrollo").user.email == "dev@example.com"
 
 
 def test_seed_does_not_overwrite_a_password_changed_in_the_app(db):
-    seed_dev_data(db, email="dev@example.com", password="clave")
+    seed_dev_data(db, email="dev@example.com", password="clave-de-desarrollo")
     user = db.scalar(select(User).where(User.email == "dev@example.com"))
-    token = auth.login(db, email="dev@example.com", password="clave").token
-    auth.change_password(db, user, current="clave", new="cambiada", keep=token)
+    token = auth.login(db, email="dev@example.com", password="clave-de-desarrollo").token
+    auth.change_password(db, user, current="clave-de-desarrollo", new="cambiada-despues", keep=token)
 
-    seed_dev_data(db, email="dev@example.com", password="clave")
+    seed_dev_data(db, email="dev@example.com", password="clave-de-desarrollo")
 
-    assert auth.login(db, email="dev@example.com", password="cambiada").user == user
+    assert auth.login(db, email="dev@example.com", password="cambiada-despues").user == user

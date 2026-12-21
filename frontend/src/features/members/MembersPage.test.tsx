@@ -284,7 +284,8 @@ describe('invitar (D44)', () => {
       'GET /companies/c1/invitations': () => json(200, pending),
       'POST /companies/c1/invitations': (call) => {
         const { email, role } = call.json as { email: string, role: Member['role'] }
-        const created: CreatedInvitation = { ...invitation('i1', email, role), token: 'token-de-prueba' }
+        const created: CreatedInvitation = { ...invitation('i1', email, role), token: 'token-de-prueba',
+                                             email_status: 'not_configured' }
         pending = [created]
         return json(201, created)
       },

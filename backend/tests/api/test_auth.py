@@ -13,10 +13,10 @@ COOKIE = "insightflow_session"
 
 @pytest.fixture
 def ana(db):
-    return auth.create_user(db, email="ana@tienda.example", display_name="Ana", password="secreta")
+    return auth.create_user(db, email="ana@tienda.example", display_name="Ana", password="secreta-de-ana")
 
 
-def log_in(client, email="ana@tienda.example", password="secreta"):
+def log_in(client, email="ana@tienda.example", password="secreta-de-ana"):
     return client.post("/auth/login", json={"email": email, "password": password})
 
 
@@ -39,7 +39,7 @@ def test_the_cookie_is_secure_when_configured(client, ana, monkeypatch):
     assert "secure" in log_in(client).headers["set-cookie"].lower()
 
 
-@pytest.mark.parametrize("email, password", [("ana@tienda.example", "mal"), ("nadie@x.example", "secreta")],
+@pytest.mark.parametrize("email, password", [("ana@tienda.example", "mal"), ("nadie@x.example", "secreta-de-ana")],
                          ids=["contraseña", "email"])
 def test_a_failed_login_is_401_with_the_same_message_and_no_cookie(client, ana, email, password):
     response = log_in(client, email, password)
@@ -84,7 +84,7 @@ def test_logout_without_a_session_is_fine(client):
 
 def test_another_browser_keeps_its_session_after_logout(client, ana):
     with TestClient(client.app) as other:
-        other.post("/auth/login", json={"email": "ana@tienda.example", "password": "secreta"})
+        other.post("/auth/login", json={"email": "ana@tienda.example", "password": "secreta-de-ana"})
         log_in(client)
 
         client.post("/auth/logout")
@@ -95,7 +95,7 @@ def test_another_browser_keeps_its_session_after_logout(client, ana):
 def test_changing_the_password_needs_the_current_one(client, ana):
     log_in(client)
 
-    response = client.post("/auth/password", json={"current_password": "mal", "new_password": "nueva"})
+    response = client.post("/auth/password", json={"current_password": "mal", "new_password": "nueva-de-ana-1"})
 
     assert response.status_code == 400
     assert response.json() == {"detail": "La contraseña actual no es correcta."}
@@ -103,27 +103,38 @@ def test_changing_the_password_needs_the_current_one(client, ana):
 
 def test_changing_the_password_keeps_this_session_and_closes_the_others(client, ana):
     with TestClient(client.app) as other:
-        other.post("/auth/login", json={"email": "ana@tienda.example", "password": "secreta"})
+        other.post("/auth/login", json={"email": "ana@tienda.example", "password": "secreta-de-ana"})
         log_in(client)
 
-        response = client.post("/auth/password", json={"current_password": "secreta", "new_password": "nueva"})
+        response = client.post("/auth/password", json={"current_password": "secreta-de-ana", "new_password": "nueva-de-ana-1"})
 
         assert response.status_code == 204
         assert client.get("/auth/me").status_code == 200
         assert other.get("/auth/me").status_code == 401
     client.post("/auth/logout")
-    assert log_in(client, password="nueva").status_code == 200
+    assert log_in(client, password="nueva-de-ana-1").status_code == 200
 
 
 def test_the_new_password_cannot_be_empty(client, ana):
     log_in(client)
 
-    response = client.post("/auth/password", json={"current_password": "secreta", "new_password": ""})
+    response = client.post("/auth/password", json={"current_password": "secreta-de-ana", "new_password": ""})
 
     assert response.status_code == 422
 
 
 def test_changing_the_password_needs_a_session(client, ana):
-    response = client.post("/auth/password", json={"current_password": "secreta", "new_password": "nueva"})
+    response = client.post("/auth/password", json={"current_password": "secreta-de-ana", "new_password": "nueva-de-ana-1"})
 
     assert response.status_code == 401
+
+
+def test_the_new_password_needs_twelve_characters(client, ana):
+    log_in(client)
+
+    response = client.post("/auth/password", json={"current_password": "secreta-de-ana",
+                                                   "new_password": "once-letras"})
+
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["msg"] == (
+        "Contraseña nueva: tiene que tener al menos 12 caracteres.")

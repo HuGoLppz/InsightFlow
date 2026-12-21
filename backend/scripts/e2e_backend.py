@@ -56,6 +56,8 @@ def main() -> None:
     parser.add_argument("--seed", type=Path, default=SEED_FILE,
                         help="usuarios y empresas que crear (por defecto, frontend/e2e/seed.json; "
                              "la demostración usa frontend/demo/seed.json)")
+    parser.add_argument("--app-url", default="http://localhost:5174",
+                        help="dirección de la web, para los enlaces de los correos")
     args = parser.parse_args()
 
     settings = get_settings()
@@ -77,6 +79,10 @@ def main() -> None:
         "STORAGE_BACKEND": "local",
         "STORAGE_DIR": str(STORAGE_DIR),
         "COOKIE_SECURE": "false",
+        # Los correos, a una carpeta que leen las pruebas; nunca a un servidor (D59).
+        "SMTP_HOST": "",
+        "MAIL_DIR": str(STORAGE_DIR / "correo"),
+        "APP_URL": args.app_url,
         "LOG_LEVEL": "WARNING",
     }
     commands = [

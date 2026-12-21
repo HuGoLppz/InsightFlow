@@ -3,13 +3,43 @@
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
 from app.models import BatchStatus
 from app.services.imports.canonical import LineStatus, LineType
 from app.services.imports.issues import Level
+
+
+class BatchSummaryOut(BaseModel):
+    """El resumen de una carga (T38): los mismos campos que ImportSummary (pipeline.py).
+
+    Los valores por defecto son para leer resúmenes guardados antes de que existiera
+    algún campo; en la respuesta están siempre todos.
+    """
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+
+    file_name: str = ""
+    file_sha256: str = ""
+    rows_read: int = 0
+    rows_imported: int = 0
+    rows_with_errors: int = 0
+    rows_with_warnings: int = 0
+    rows_discarded: int = 0             # Vacías más copias de la misma línea.
+    rows_empty: int = 0
+    rows_duplicate_line_id: int = 0
+    line_type_counts: dict[LineType, int] = {}
+    # Moneda -> tipo de línea -> importe, como texto. Vacío en cargas antiguas (T37).
+    amount_by_currency: dict[str, dict[LineType, Decimal]] = {}
+    lines_without_customer: int = 0
+    lines_with_forced_sign: int = 0
+    product_refs_uppercased: int = 0
+    cancellations_without_prior_sale: int = 0
+    possible_duplicates: int = 0
+    currencies: list[str] = []
+    first_transaction: str | None = None        # ISO 8601, en UTC.
+    last_transaction: str | None = None
 
 
 class BatchOut(BaseModel):
@@ -21,7 +51,7 @@ class BatchOut(BaseModel):
     source_size_bytes: int
     profile_id: uuid.UUID | None
     # Resumen del importador (IMPORT_FORMAT.md §2.7). Vacío hasta que se procesa.
-    summary: dict[str, Any] | None
+    summary: BatchSummaryOut | None
     failure_reason: str | None
     created_by: uuid.UUID | None
     created_at: datetime

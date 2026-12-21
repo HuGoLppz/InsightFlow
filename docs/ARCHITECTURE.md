@@ -133,6 +133,9 @@ flowchart LR
   - se puede cerrar de verdad: al salir, al cambiar la contraseña o al caducar.
 - **Acceso a una empresa (D14, D19):** cada operación recibe un `CompanyAccess` con el rol del usuario y el ajuste de la empresa que lo amplía (los analistas que importan, D47), nunca un identificador de empresa suelto. La API devuelve con cada empresa lo que el usuario puede hacer en ella (`permissions`). Una empresa ajena responde 404, igual que una que no existe, para no revelar cuáles hay.
 - **Invitaciones (D44):** `app/services/invitations.py`. El enlace lleva un token aleatorio del que solo se guarda el SHA-256, como el de las sesiones. Aceptarlo es público: crea la cuenta o pide la contraseña de la existente, y en los dos casos deja la sesión iniciada. El token viaja en el cuerpo de la petición, no en la ruta, para que no quede en los registros.
+- **Correo (D59):** `app/services/mail.py`. Por SMTP, a archivos (`MAIL_DIR`) o ninguno. Si falla, la operación sigue adelante y la pantalla lo dice.
+- **Recuperar la contraseña (D60):** `app/services/password_reset.py`. Público: responde igual exista o no la cuenta, y busca la cuenta y envía el correo después de responder.
+- **Borrar (D61, D62):** al borrar una empresa se pone `delete_after`: desde entonces `require_access` la trata como inexistente. Pasados 7 días, el trabajador borra sus líneas por bloques, sus archivos y, al final, la empresa. Una cuenta se borra al momento, salvo que deje alguna empresa sin propietario.
 - **Miembros (D45, D46):** solo el propietario los gestiona (`app/services/members.py`). Como la pertenencia se comprueba en cada petición, quitar a alguien le corta el acceso en su siguiente petición, sin cerrar sus sesiones. Cada cambio bloquea antes la fila de la empresa, para que la empresa nunca se quede sin propietario.
 - **Dos barreras:**
   - el código filtra siempre por empresa;
@@ -161,10 +164,10 @@ flowchart LR
 |---|---|---|---|
 | Unidad | Motor de importación, formatos, traducción de errores | `backend/tests/services/`, `frontend/src/**/*.test.ts` | Segundos |
 | Base de datos | Servicios contra PostgreSQL de verdad, con las migraciones | `backend/tests/db/` | |
-| API | Endpoints con sesión real, aislamiento y contrato OpenAPI | `backend/tests/api/` | `pytest`: 777 en unos 2 min |
-| Pantallas | Componentes con la API simulada | `frontend/src/**/*.test.tsx` | `npm test`: 112 en unos 10 s |
+| API | Endpoints con sesión real, aislamiento y contrato OpenAPI | `backend/tests/api/` | `pytest`: 1252 en unos 3 min |
+| Pantallas | Componentes con la API simulada | `frontend/src/**/*.test.tsx` | `npm test`: 253 en unos 10 s |
 | Aceptación | Online Retail completo: 541.909 filas, cifras de referencia | `pytest -m dataset` | 15 en unos 6 min |
-| Punta a punta | La aplicación montada en Chrome: login, importar, crear un perfil con el asistente, panel, clientes (con nuevos y recurrentes), países, productos, revertir, aislamiento, invitar y quitar miembros, analistas que importan | `frontend/e2e/` (T34) | `npm run e2e`: 27 en unos 50 s |
+| Punta a punta | La aplicación montada en Chrome: login, importar, crear un perfil con el asistente, panel, clientes (con nuevos y recurrentes), países, productos, revertir, aislamiento, invitar y quitar miembros, analistas que importan, recuperar la contraseña, borrar y recuperar una empresa, archivar un perfil | `frontend/e2e/` (T34) | `npm run e2e`: 34 en unos 50 s |
 
 Además, `pytest` ejecuta el linter (Ruff) y falla si encuentra nombres sin definir o importaciones sin usar.
 
@@ -183,6 +186,8 @@ Lo que hace falta, y lo que falta por decidir:
 - **Servicios:** PostgreSQL y un almacenamiento compatible con S3 (`STORAGE_BACKEND=s3`), para que la API y los trabajadores puedan estar en máquinas distintas.
 - **Conexiones:** cada proceso abre como mucho `DB_POOL_SIZE + DB_MAX_OVERFLOW` (5 + 10). Con muchos procesos: PgBouncer en modo transacción (`DB_PGBOUNCER=true`, E9).
 - **HTTPS y la cookie:** `COOKIE_SECURE=true`.
+- **Correo:** `SMTP_*`, `MAIL_FROM` y `APP_URL`, la dirección pública de la web. Sin él, no hay «He olvidado mi contraseña».
+- **Copias de seguridad (D65):** `python scripts/backup.py crear`, programado una vez al día, con `BACKUP_DIR` en otro disco o máquina y `PG_TOOLS=local` si `pg_dump` está instalado. Contienen datos de clientes: hay que restringir quién las lee, y probar de vez en cuando a restaurar una.
 - **Registros:** `LOG_FORMAT=json` para el agregador de registros. `GET /health` da el estado de la base de datos y de la cola.
 - **Pendiente:** si el frontend y la API van en orígenes distintos, hay que configurar CORS (T26).
 

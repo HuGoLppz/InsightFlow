@@ -35,6 +35,11 @@ export function canManageCompany(company: Company): boolean {
   return has(company, 'manage_company')
 }
 
+/** Borrar la empresa entera (D61). */
+export function canDeleteCompany(company: Company): boolean {
+  return has(company, 'delete_company')
+}
+
 /** Ver los miembros, invitar, cambiar roles, quitar a alguien (D45) y el ajuste de D49. */
 export function canManageMembers(company: Company): boolean {
   return has(company, 'manage_members')

@@ -1,0 +1,142 @@
+"""Borrar una empresa, con 7 días de margen (D61).
+
+- Solo un propietario, con su contraseña y el nombre exacto de la empresa.
+- Desde ese momento nadie entra en ella: `require_access` la trata como inexistente, y
+  las invitaciones pendientes dejan de valer. Los datos siguen ahí.
+- Durante el margen, cualquier propietario puede cancelarlo y todo vuelve a estar igual.
+- Pasado el margen, el trabajador borra las líneas e incidencias por bloques, los
+  archivos originales y, al final, la empresa con todo lo que queda. Las cuentas de sus
+  miembros no se tocan. Las copias de seguridad la conservan hasta que caducan (D65).
+
+Ver y cancelar los borrados pendientes ocurre fuera de la empresa, con el rol
+propietario de la conexión: por eso filtran siempre por el usuario.
+"""
+
+from __future__ import annotations
+
+import logging
+import uuid
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from sqlalchemy import delete, select
+from sqlalchemy.orm import Session
+
+from app.models import Company, CompanyMembership, ImportBatch, ImportIssue, Role, SalesLine, User
+from app.services import auth
+from app.services.access import CompanyAccess, Permission
+from app.services.errors import NotFound
+from app.services.storage import Storage, as_storage
+
+DELETION_MARGIN = timedelta(days=7)
+PURGE_CHUNK_ROWS = 50_000
+
+logger = logging.getLogger(__name__)
+
+
+class WrongName(Exception):
+    """El nombre escrito para confirmar no es el de la empresa."""
+
+    def __init__(self) -> None:
+        super().__init__("El nombre escrito no coincide con el de la empresa.")
+
+
+@dataclass(frozen=True, slots=True)
+class PendingDeletion:
+    company_id: uuid.UUID
+    name: str
+    timezone: str
+    delete_after: datetime
+
+
+def request_deletion(session: Session, *, access: CompanyAccess, user: User, password: str,
+                     name: str, now: datetime | None = None) -> PendingDeletion:
+    """Cierra la empresa y programa su borrado. Hace commit."""
+    access.require(Permission.DELETE_COMPANY)
+    auth.check_password(user, password)
+    company = session.scalar(select(Company).where(Company.id == access.company_id)
+                             .with_for_update().execution_options(populate_existing=True))
+    if name.strip() != company.name:
+        raise WrongName()
+    company.delete_after = (now or _now()) + DELETION_MARGIN
+    pending = PendingDeletion(company.id, company.name, company.timezone, company.delete_after)
+    session.commit()
+    logger.info("Empresa %s: borrado programado", pending.company_id,
+                extra={"company_id": pending.company_id})
+    return pending
+
+
+def list_pending(session: Session, *, user_id: uuid.UUID,
+                 now: datetime | None = None) -> list[PendingDeletion]:
+    """Las empresas del usuario, como propietario, que todavía se pueden recuperar."""
+    rows = session.execute(
+        select(Company.id, Company.name, Company.timezone, Company.delete_after)
+        .where(*_recoverable(user_id, now or _now()))
+        .order_by(Company.delete_after, Company.id))
+    return [PendingDeletion(*row) for row in rows]
+
+
+def cancel_deletion(session: Session, *, user_id: uuid.UUID, company_id: uuid.UUID,
+                    now: datetime | None = None) -> None:
+    """Devuelve el acceso a la empresa. Solo durante el margen: después ya se está borrando."""
+    company = session.scalar(
+        select(Company).where(Company.id == company_id, *_recoverable(user_id, now or _now()))
+        .with_for_update().execution_options(populate_existing=True))
+    if company is None:
+        raise NotFound("esta empresa no está pendiente de borrar o ya no se puede recuperar")
+    company.delete_after = None
+    session.commit()
+    logger.info("Empresa %s: borrado cancelado", company_id, extra={"company_id": company_id})
+
+
+def _recoverable(user_id: uuid.UUID, now: datetime) -> tuple:
+    owned = select(CompanyMembership.company_id).where(CompanyMembership.user_id == user_id,
+                                                       CompanyMembership.role == Role.OWNER)
+    return Company.delete_after > now, Company.id.in_(owned)
+
+
+# --- El trabajador -----------------------------------------------------------------------
+
+def purge_next_company(session: Session, *, storage: Storage | Path, now: datetime | None = None,
+                       chunk_rows: int = PURGE_CHUNK_ROWS) -> uuid.UUID | None:
+    """Borra un bloque de la siguiente empresa cuyo margen ha pasado. Hace commit.
+
+    Devuelve el id de la empresa, o None si no hay nada que borrar ahora. Varios
+    trabajadores a la vez no atienden la misma: FOR UPDATE SKIP LOCKED.
+    """
+    company_id = session.scalar(
+        select(Company.id).where(Company.delete_after <= (now or _now()))
+        .order_by(Company.delete_after, Company.id).limit(1).with_for_update(skip_locked=True))
+    if company_id is None:
+        session.commit()
+        return None
+
+    for model in (SalesLine, ImportIssue):
+        chunk = select(model.id).where(model.company_id == company_id).limit(chunk_rows)
+        if session.execute(delete(model).where(model.id.in_(chunk.scalar_subquery()))).rowcount:
+            session.commit()
+            return company_id
+
+    # Los archivos antes que la empresa: si fallan, la fila sigue ahí para reintentarlo.
+    # Ya no hay vuelta atrás: el margen ha pasado y no se puede cancelar.
+    storage = as_storage(storage)
+    prefix = f"{company_id}/"
+    try:
+        storage.delete_prefix(prefix)
+    except Exception as exc:    # noqa: BLE001 — OSError en disco, ClientError en S3.
+        session.rollback()
+        logger.error("Empresa %s: no se pudieron borrar sus archivos en %s; se reintentará: %s",
+                     company_id, storage.where(prefix), exc)
+        return None
+    # Las cargas antes que la empresa: impiden borrar los perfiles que usaron.
+    session.execute(delete(ImportBatch).where(ImportBatch.company_id == company_id))
+    session.execute(delete(Company).where(Company.id == company_id))
+    session.commit()
+    logger.info("Empresa %s: borrada con todos sus datos", company_id,
+                extra={"company_id": company_id})
+    return company_id
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)

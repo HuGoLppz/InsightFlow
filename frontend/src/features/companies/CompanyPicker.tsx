@@ -9,6 +9,7 @@ import { ErrorMessage } from '../../components/ErrorMessage'
 import { BrandMark } from '../../components/icons'
 import { ROLE_LABELS } from '../../labels'
 import { SessionLine } from '../auth/SessionMenu'
+import { PendingDeletions } from './PendingDeletions'
 import './CompanyPicker.css'
 
 // La misma zona por defecto que la API (D24).
@@ -48,6 +49,7 @@ export function CompanyPicker({ companies, onCreated }: Props) {
           )}
       </section>
 
+      <PendingDeletions />
       <CreateCompanyForm onCreated={onCreated} />
       <SessionLine />
     </main>

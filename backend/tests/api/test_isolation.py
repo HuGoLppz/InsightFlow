@@ -26,6 +26,8 @@ from app.models import (BatchStatus, Company, CompanyMembership, ImportBatch, Im
                         Invitation, Role, SalesLine, User)
 from app.services.imports.profiles import load_builtin_profile
 
+from .conftest import DEV_PASSWORD
+
 pytestmark = pytest.mark.db
 
 TEMPLATE = load_builtin_profile("tpv_tienda").model_dump(mode="json")
@@ -88,8 +90,8 @@ def state_of(db, world: World, company: Company) -> dict:
     db.expire_all()
     stored = db.get(Company, company.id)
     return {
-        "company": (stored.name, stored.timezone),
-        "profiles": sorted((p.id, p.name, str(p.definition)) for p in db.scalars(
+        "company": (stored.name, stored.timezone, stored.delete_after),
+        "profiles": sorted((p.id, p.name, str(p.definition), str(p.archived_at)) for p in db.scalars(
             select(ImportProfile).where(ImportProfile.company_id == company.id))),
         "batches": sorted((b.id, b.status) for b in db.scalars(
             select(ImportBatch).where(ImportBatch.company_id == company.id))),
@@ -123,6 +125,8 @@ def call(client, method, path, *, company, profile, batch, member, invitation):
     if (method, path) == ("POST", "/companies/{company_id}/imports/preview"):
         return client.post(url, data={"profile": json.dumps(TEMPLATE)},
                            files={"file": ("ventas.csv", EXAMPLE_CSV, "text/csv")})
+    if path.endswith("/deletion"):
+        return client.post(url, json={"password": DEV_PASSWORD, "name": company.name})
     if method == "PATCH":
         return client.patch(url, json={"name": "Cambiada", "timezone": "Europe/London"})
     if method in ("POST", "PUT") and path.endswith("/profiles") or method == "PUT":
@@ -170,23 +174,35 @@ GLOBAL_ROUTES = {
     ("POST", "/invitations/accept"),
     ("GET", "/auth/me"),
     ("POST", "/auth/password"),
+    ("POST", "/auth/password/forgot"),
+    ("POST", "/auth/password/reset"),
+    ("POST", "/auth/account/delete"),
+    ("GET", "/company-deletions"),
+    # Solo empresas de las que el usuario es propietario (tests/api/test_deletion.py).
+    ("DELETE", "/company-deletions/{company_id}"),
 }
 
 # Las únicas que responden sin sesión (D33); /auth/logout, sin sesión, no hace nada.
 # Aceptar una invitación es antes de tener sesión: la protege el enlace (D44).
 PUBLIC_ROUTES = {("GET", "/health"), ("POST", "/auth/login"), ("POST", "/auth/logout"),
                  ("POST", "/invitations/info"), ("POST", "/invitations/register"),
-                 ("POST", "/invitations/accept")}
+                 ("POST", "/invitations/accept"),
+                 # Quien ha olvidado la contraseña no puede tener sesión (D60).
+                 ("POST", "/auth/password/forgot"), ("POST", "/auth/password/reset")}
 
 # Rutas de una empresa, con la carga sobre la que actúan si usan {batch_id}:
 # la que permitiría la operación si la empresa fuera la correcta.
 COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}"): None,
     ("PATCH", "/companies/{company_id}"): None,
+    ("POST", "/companies/{company_id}/deletion"): None,
     ("GET", "/companies/{company_id}/profiles"): None,
     ("POST", "/companies/{company_id}/profiles"): None,
     ("GET", "/companies/{company_id}/profiles/{profile_id}"): None,
     ("PUT", "/companies/{company_id}/profiles/{profile_id}"): None,
+    ("DELETE", "/companies/{company_id}/profiles/{profile_id}"): None,
+    ("POST", "/companies/{company_id}/profiles/{profile_id}/archive"): None,
+    ("POST", "/companies/{company_id}/profiles/{profile_id}/restore"): None,
     ("GET", "/companies/{company_id}/imports"): None,
     ("POST", "/companies/{company_id}/imports"): None,
     ("POST", "/companies/{company_id}/imports/inspect"): None,
@@ -295,7 +311,8 @@ def test_without_a_session_nothing_is_reachable(client, db, world, route):
                         batch=batch_for(world, route), member=world.b_member,
                         invitation=world.b_invitation)
     else:
-        response = client.request(route[0], route[1], json={"name": "Nueva"})
+        response = client.request(route[0], route[1].format(company_id=world.b.id),
+                                  json={"name": "Nueva"})
 
     assert response.status_code == 401, response.text
     assert response.json() == {"detail": "Inicia sesión para continuar."}

@@ -102,6 +102,7 @@ describe('selección de empresa', () => {
   it('muestra el error de la API al crear una empresa', async () => {
     const fetch = fakeFetch({
       'GET /companies': () => json(200, []),
+      'GET /company-deletions': () => json(200, []),
       'POST /companies': () => json(422, { detail: [{ msg: 'Zona horaria desconocida: Marte.' }] }),
     })
     renderWithApi(<App />, fetch)

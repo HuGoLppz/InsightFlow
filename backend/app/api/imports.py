@@ -52,7 +52,7 @@ def upload_file(
     """
     access.require(Permission.IMPORT)       # Antes de copiar nada.
     filename, suffix = _supported_name(file)
-    row = profiles.get_profile(session, access=access, profile_id=profile_id)
+    row = profiles.get_usable_profile(session, access=access, profile_id=profile_id)
     profile = ImportProfile.model_validate(row.definition)
 
     with tempfile.TemporaryDirectory(prefix="insightflow-") as tmp:

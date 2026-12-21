@@ -4,6 +4,8 @@ import uuid
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.services.auth import MIN_PASSWORD_LENGTH
+
 
 class LoginIn(BaseModel):
     email: str
@@ -18,7 +20,19 @@ class UserOut(BaseModel):
     display_name: str
 
 
+class AccountDeletionIn(BaseModel):
+    password: str
+
+
+class PasswordForgotIn(BaseModel):
+    email: str
+
+
+class PasswordResetIn(BaseModel):
+    token: str      # En el cuerpo, nunca en la ruta: así no queda en los registros.
+    password: str = Field(min_length=MIN_PASSWORD_LENGTH)
+
+
 class PasswordChangeIn(BaseModel):
     current_password: str
-    # D33: sin requisitos, salvo que no puede estar vacía.
-    new_password: str = Field(min_length=1)
+    new_password: str = Field(min_length=MIN_PASSWORD_LENGTH)     # D58

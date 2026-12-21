@@ -3,6 +3,7 @@
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from argon2 import PasswordHasher
 from sqlalchemy import func, select, update
 
 from app.models import Role, User, UserSession
@@ -15,7 +16,7 @@ T0 = datetime(2026, 12, 17, 9, 0, tzinfo=timezone.utc)
 
 @pytest.fixture
 def ana(db):
-    return auth.create_user(db, email="Ana@Tienda.example ", display_name="Ana", password="secreta")
+    return auth.create_user(db, email="Ana@Tienda.example ", display_name="Ana", password="secreta-de-ana")
 
 
 def sessions_of(db, user) -> int:
@@ -28,7 +29,7 @@ def sessions_of(db, user) -> int:
 def test_a_new_account_stores_the_password_hashed_with_argon2(db, ana):
     assert ana.email == "ana@tienda.example"
     assert ana.password_hash.startswith("$argon2id$")
-    assert "secreta" not in ana.password_hash
+    assert "secreta-de-ana" not in ana.password_hash
 
 
 def test_an_empty_password_is_rejected(db):
@@ -38,18 +39,18 @@ def test_an_empty_password_is_rejected(db):
 
 def test_a_repeated_email_is_rejected(db, ana):
     with pytest.raises(ValueError, match="ya existe"):
-        auth.create_user(db, email="ana@tienda.example", display_name="Otra", password="x")
+        auth.create_user(db, email="ana@tienda.example", display_name="Otra", password="x-de-doce-letras")
 
 
 def test_the_script_can_reset_a_password_and_closes_every_session(db, ana):
-    auth.login(db, email="ana@tienda.example", password="secreta", now=T0)
+    auth.login(db, email="ana@tienda.example", password="secreta-de-ana", now=T0)
 
-    auth.set_password(db, ana, "nueva")
+    auth.set_password(db, ana, "nueva-de-ana-1")
 
     assert sessions_of(db, ana) == 0
     with pytest.raises(auth.LoginFailed):
-        auth.login(db, email="ana@tienda.example", password="secreta", now=T0)
-    assert auth.login(db, email="ana@tienda.example", password="nueva", now=T0).user == ana
+        auth.login(db, email="ana@tienda.example", password="secreta-de-ana", now=T0)
+    assert auth.login(db, email="ana@tienda.example", password="nueva-de-ana-1", now=T0).user == ana
 
 
 def test_a_member_can_be_given_access_to_a_company(db, ana, make_company):
@@ -65,7 +66,7 @@ def test_a_member_can_be_given_access_to_a_company(db, ana, make_company):
 # --- Login -----------------------------------------------------------------------
 
 def test_login_ignores_case_and_spaces_in_the_email_and_opens_a_session(db, ana):
-    result = auth.login(db, email="  ANA@tienda.example", password="secreta", now=T0)
+    result = auth.login(db, email="  ANA@tienda.example", password="secreta-de-ana", now=T0)
 
     assert result.user == ana
     assert len(result.token) >= 40
@@ -73,14 +74,14 @@ def test_login_ignores_case_and_spaces_in_the_email_and_opens_a_session(db, ana)
 
 
 def test_only_a_hash_of_the_token_is_stored(db, ana):
-    token = auth.login(db, email="ana@tienda.example", password="secreta", now=T0).token
+    token = auth.login(db, email="ana@tienda.example", password="secreta-de-ana", now=T0).token
 
     stored = db.scalar(select(UserSession.token_hash))
     assert token not in stored and len(stored) == 64
 
 
 @pytest.mark.parametrize("email, password", [
-    ("ana@tienda.example", "otra"), ("nadie@tienda.example", "secreta"), ("ana@tienda.example", ""),
+    ("ana@tienda.example", "otra"), ("nadie@tienda.example", "secreta-de-ana"), ("ana@tienda.example", ""),
 ], ids=["contraseña", "email", "vacía"])
 def test_a_failed_login_gives_the_same_error_whatever_failed(db, ana, email, password):
     with pytest.raises(auth.LoginFailed) as error:
@@ -104,8 +105,8 @@ def test_five_failures_in_a_row_make_the_account_wait_15_minutes(db, ana):
 
     # Ni siquiera la buena sirve mientras espera, y el mensaje no lo delata.
     with pytest.raises(auth.LoginFailed, match="no son correctos"):
-        auth.login(db, email="ana@tienda.example", password="secreta", now=T0 + timedelta(minutes=14))
-    assert auth.login(db, email="ana@tienda.example", password="secreta",
+        auth.login(db, email="ana@tienda.example", password="secreta-de-ana", now=T0 + timedelta(minutes=14))
+    assert auth.login(db, email="ana@tienda.example", password="secreta-de-ana",
                       now=T0 + timedelta(minutes=15)).user == ana
 
 
@@ -113,12 +114,12 @@ def test_four_failures_do_not_lock_and_a_success_resets_the_count(db, ana):
     for _ in range(4):
         with pytest.raises(auth.LoginFailed):
             auth.login(db, email="ana@tienda.example", password="mal", now=T0)
-    auth.login(db, email="ana@tienda.example", password="secreta", now=T0)
+    auth.login(db, email="ana@tienda.example", password="secreta-de-ana", now=T0)
     for _ in range(4):
         with pytest.raises(auth.LoginFailed):
             auth.login(db, email="ana@tienda.example", password="mal", now=T0)
 
-    assert auth.login(db, email="ana@tienda.example", password="secreta", now=T0).user == ana
+    assert auth.login(db, email="ana@tienda.example", password="secreta-de-ana", now=T0).user == ana
 
 
 def test_a_wrong_password_while_waiting_does_not_extend_the_wait(db, ana):
@@ -128,14 +129,14 @@ def test_a_wrong_password_while_waiting_does_not_extend_the_wait(db, ana):
     with pytest.raises(auth.LoginFailed):
         auth.login(db, email="ana@tienda.example", password="mal", now=T0 + timedelta(minutes=10))
 
-    assert auth.login(db, email="ana@tienda.example", password="secreta",
+    assert auth.login(db, email="ana@tienda.example", password="secreta-de-ana",
                       now=T0 + timedelta(minutes=15)).user == ana
 
 
 # --- Duración de la sesión -----------------------------------------------------------
 
 def test_a_session_ends_after_8_hours_without_use(db, ana):
-    token = auth.login(db, email="ana@tienda.example", password="secreta", now=T0).token
+    token = auth.login(db, email="ana@tienda.example", password="secreta-de-ana", now=T0).token
 
     used = T0 + timedelta(hours=7, minutes=59)
     assert auth.resolve(db, token, now=used) == ana              # Cada uso la renueva.
@@ -145,7 +146,7 @@ def test_a_session_ends_after_8_hours_without_use(db, ana):
 
 
 def test_a_session_ends_after_7_days_even_if_used(db, ana):
-    token = auth.login(db, email="ana@tienda.example", password="secreta", now=T0).token
+    token = auth.login(db, email="ana@tienda.example", password="secreta-de-ana", now=T0).token
     moment = T0
     while moment < T0 + timedelta(days=7) - timedelta(hours=6):
         moment += timedelta(hours=6)
@@ -155,7 +156,7 @@ def test_a_session_ends_after_7_days_even_if_used(db, ana):
 
 
 def test_activity_is_written_at_most_once_a_minute(db, ana):
-    token = auth.login(db, email="ana@tienda.example", password="secreta", now=T0).token
+    token = auth.login(db, email="ana@tienda.example", password="secreta-de-ana", now=T0).token
     stored = db.scalar(select(UserSession))
 
     auth.resolve(db, token, now=T0 + timedelta(seconds=59))
@@ -166,7 +167,7 @@ def test_activity_is_written_at_most_once_a_minute(db, ana):
 
 @pytest.mark.parametrize("token", ["", "no-es-un-token", "x" * 43], ids=["vacío", "corto", "inventado"])
 def test_an_unknown_token_has_no_user(db, ana, token):
-    auth.login(db, email="ana@tienda.example", password="secreta", now=T0)
+    auth.login(db, email="ana@tienda.example", password="secreta-de-ana", now=T0)
 
     assert auth.resolve(db, token, now=T0) is None
 
@@ -174,8 +175,8 @@ def test_an_unknown_token_has_no_user(db, ana, token):
 # --- Cerrar sesión y cambiar la contraseña ----------------------------------------------
 
 def test_logout_closes_only_that_session(db, ana):
-    here = auth.login(db, email="ana@tienda.example", password="secreta", now=T0).token
-    there = auth.login(db, email="ana@tienda.example", password="secreta", now=T0).token
+    here = auth.login(db, email="ana@tienda.example", password="secreta-de-ana", now=T0).token
+    there = auth.login(db, email="ana@tienda.example", password="secreta-de-ana", now=T0).token
 
     auth.logout(db, here)
 
@@ -184,45 +185,45 @@ def test_logout_closes_only_that_session(db, ana):
 
 
 def test_changing_the_password_needs_the_current_one(db, ana):
-    token = auth.login(db, email="ana@tienda.example", password="secreta", now=T0).token
+    token = auth.login(db, email="ana@tienda.example", password="secreta-de-ana", now=T0).token
 
     with pytest.raises(auth.WrongPassword):
-        auth.change_password(db, ana, current="mal", new="nueva", keep=token)
+        auth.change_password(db, ana, current="mal", new="nueva-de-ana-1", keep=token)
 
-    assert auth.login(db, email="ana@tienda.example", password="secreta", now=T0).user == ana
+    assert auth.login(db, email="ana@tienda.example", password="secreta-de-ana", now=T0).user == ana
 
 
 def test_changing_the_password_keeps_this_session_and_closes_the_others(db, ana):
-    here = auth.login(db, email="ana@tienda.example", password="secreta", now=T0).token
-    there = auth.login(db, email="ana@tienda.example", password="secreta", now=T0).token
+    here = auth.login(db, email="ana@tienda.example", password="secreta-de-ana", now=T0).token
+    there = auth.login(db, email="ana@tienda.example", password="secreta-de-ana", now=T0).token
 
-    auth.change_password(db, ana, current="secreta", new="nueva", keep=here)
+    auth.change_password(db, ana, current="secreta-de-ana", new="nueva-de-ana-1", keep=here)
 
     assert auth.resolve(db, here, now=T0) == ana
     assert auth.resolve(db, there, now=T0) is None
-    assert auth.login(db, email="ana@tienda.example", password="nueva", now=T0).user == ana
+    assert auth.login(db, email="ana@tienda.example", password="nueva-de-ana-1", now=T0).user == ana
 
 
 def test_the_new_password_cannot_be_empty(db, ana):
-    token = auth.login(db, email="ana@tienda.example", password="secreta", now=T0).token
+    token = auth.login(db, email="ana@tienda.example", password="secreta-de-ana", now=T0).token
 
     with pytest.raises(ValueError, match="vacía"):
-        auth.change_password(db, ana, current="secreta", new="", keep=token)
+        auth.change_password(db, ana, current="secreta-de-ana", new="", keep=token)
 
 
 def test_sessions_of_other_users_are_untouched(db, ana):
-    bea = auth.create_user(db, email="bea@tienda.example", display_name="Bea", password="otra")
-    hers = auth.login(db, email="bea@tienda.example", password="otra", now=T0).token
-    mine = auth.login(db, email="ana@tienda.example", password="secreta", now=T0).token
+    bea = auth.create_user(db, email="bea@tienda.example", display_name="Bea", password="otra-de-beatriz")
+    hers = auth.login(db, email="bea@tienda.example", password="otra-de-beatriz", now=T0).token
+    mine = auth.login(db, email="ana@tienda.example", password="secreta-de-ana", now=T0).token
 
-    auth.change_password(db, ana, current="secreta", new="nueva", keep=mine)
-    auth.set_password(db, ana, "otra-mas")
+    auth.change_password(db, ana, current="secreta-de-ana", new="nueva-de-ana-1", keep=mine)
+    auth.set_password(db, ana, "otra-mas-de-ana")
 
     assert auth.resolve(db, hers, now=T0) == bea
 
 
 def test_deleting_a_user_deletes_their_sessions(db, ana):
-    auth.login(db, email="ana@tienda.example", password="secreta", now=T0)
+    auth.login(db, email="ana@tienda.example", password="secreta-de-ana", now=T0)
 
     db.delete(ana)
     db.flush()
@@ -239,7 +240,7 @@ def test_after_waiting_the_count_starts_again(db, ana):
     with pytest.raises(auth.LoginFailed):
         auth.login(db, email="ana@tienda.example", password="mal", now=after)
 
-    assert auth.login(db, email="ana@tienda.example", password="secreta", now=after).user == ana
+    assert auth.login(db, email="ana@tienda.example", password="secreta-de-ana", now=after).user == ana
 
 
 def test_resetting_the_password_lifts_the_wait(db, ana):
@@ -247,16 +248,16 @@ def test_resetting_the_password_lifts_the_wait(db, ana):
         with pytest.raises(auth.LoginFailed):
             auth.login(db, email="ana@tienda.example", password="mal", now=T0)
 
-    auth.set_password(db, ana, "nueva")
+    auth.set_password(db, ana, "nueva-de-ana-1")
 
-    assert auth.login(db, email="ana@tienda.example", password="nueva", now=T0).user == ana
+    assert auth.login(db, email="ana@tienda.example", password="nueva-de-ana-1", now=T0).user == ana
 
 
 # --- Limpieza de sesiones caducadas (pendiente de la entrada 44) ---------------
 
 def test_purging_removes_exactly_the_sessions_that_no_longer_open(db, ana):
     def open_session(at):
-        return auth.login(db, email="ana@tienda.example", password="secreta", now=at).token
+        return auth.login(db, email="ana@tienda.example", password="secreta-de-ana", now=at).token
 
     now = T0 + timedelta(hours=8, seconds=1)
     idle = open_session(T0)                                   # Sin uso desde T0: más de 8 horas.
@@ -273,8 +274,34 @@ def test_purging_removes_exactly_the_sessions_that_no_longer_open(db, ana):
 
 
 def test_purging_keeps_a_session_at_the_exact_limit_like_resolve(db, ana):
-    token = auth.login(db, email="ana@tienda.example", password="secreta", now=T0).token
+    token = auth.login(db, email="ana@tienda.example", password="secreta-de-ana", now=T0).token
     limit = T0 + timedelta(hours=8)
 
     assert auth.purge_expired_sessions(db, now=limit) == 0
     assert auth.resolve(db, token, now=limit) == ana
+
+
+# --- Longitud mínima (D58) --------------------------------------------------------------
+
+SHORT, LONG_ENOUGH = "once-letras", "doce-letras!"
+
+
+def test_every_new_password_needs_twelve_characters(db, ana):
+    token = auth.login(db, email="ana@tienda.example", password="secreta-de-ana", now=T0).token
+
+    with pytest.raises(ValueError, match="12 caracteres"):
+        auth.create_user(db, email="b@x.example", display_name="B", password=SHORT)
+    with pytest.raises(ValueError, match="12 caracteres"):
+        auth.set_password(db, ana, SHORT)
+    with pytest.raises(ValueError, match="12 caracteres"):
+        auth.change_password(db, ana, current="secreta-de-ana", new=SHORT, keep=token)
+
+    auth.change_password(db, ana, current="secreta-de-ana", new=LONG_ENOUGH, keep=token)
+    assert auth.login(db, email="ana@tienda.example", password=LONG_ENOUGH, now=T0).user == ana
+
+
+def test_a_shorter_password_from_before_still_logs_in(db, ana):
+    ana.password_hash = PasswordHasher().hash("corta")
+    db.flush()
+
+    assert auth.login(db, email="ana@tienda.example", password="corta", now=T0).user == ana

@@ -8,6 +8,11 @@
  * se importa como «otra» con una advertencia, igual que una clasificada como «otra».
  */
 
+import {
+  advancedProblems, documentPrefixes, NO_ADVANCED, parseCountries, referenceRules, splitList,
+  type AdvancedOptions,
+} from './advanced'
+
 export type LineStatus = 'completed' | 'pending' | 'cancelled' | 'returned' | 'refunded'
 /** D38: sin opción marcada de entrada (null hasta que el usuario elige). */
 export type ReturnsMode = 'negative' | 'status' | 'none'
@@ -30,11 +35,14 @@ export type RuleOptions = {
   /** Valor de la columna de estado → estado normalizado; '' = aún sin elegir. */
   status_values: Record<string, LineStatus | ''>
   returns: ReturnsMode | null
+  advanced: AdvancedOptions
 }
 
 export type Rule = {
   line_type: string
   description: string
+  product_refs?: string[]
+  product_ref_prefix?: string
   statuses?: LineStatus[]
   amount_sign?: 'positive' | 'negative'
   force_sign?: 'positive' | 'negative'
@@ -52,21 +60,29 @@ export const STATUS_LABELS: Record<LineStatus, string> = {
   refunded: 'Reembolsado',
 }
 
-export function classificationRules(hasStatus: boolean, returns: ReturnsMode): Rule[] {
+/** `hasStatus`: hay columna de estado. El estado también puede salir del prefijo del pedido (D64). */
+export function classificationRules(hasStatus: boolean, returns: ReturnsMode,
+                                    advanced: AdvancedOptions = NO_ADVANCED): Rule[] {
+  const byPrefix = (status: keyof AdvancedOptions['prefixes']) => splitList(advanced.prefixes[status]).length > 0
+  const returnsByStatus = returns === 'status' || byPrefix('returned')
   const rules: Rule[] = []
-  if (hasStatus) {
-    rules.push(
-      { line_type: 'cancellation', description: 'Pedido anulado', statuses: ['cancelled'], force_sign: 'negative' },
-      // D41: un pedido pendiente aún no es una venta.
-      { line_type: 'other', description: 'Pedido pendiente: todavía no es una venta', statuses: ['pending'] },
-    )
+  // D64: primero lo anulado y lo pendiente; después las referencias que no son productos.
+  if (hasStatus || byPrefix('cancelled')) {
+    rules.push({ line_type: 'cancellation', description: 'Pedido anulado', statuses: ['cancelled'],
+                 force_sign: 'negative' })
   }
-  if (returns === 'status') {
+  if (hasStatus || byPrefix('pending')) {
+    // D41: un pedido pendiente aún no es una venta.
+    rules.push({ line_type: 'other', description: 'Pedido pendiente: todavía no es una venta', statuses: ['pending'] })
+  }
+  rules.push(...referenceRules(advanced, returnsByStatus))
+  if (returnsByStatus) {
     rules.push({ line_type: 'return', description: 'Devolución, según su estado',
                  statuses: ['refunded', 'returned'], force_sign: 'negative' })
-  } else if (returns === 'negative') {
+  }
+  if (returns === 'negative') {
     rules.push({ line_type: 'return', description: 'Devolución: línea en negativo', amount_sign: 'negative' })
-  } else {
+  } else if (returns === 'none') {
     // D42: el usuario dijo que no hay devoluciones; una línea negativa no es una
     // venta ni se adivina qué es. Queda como «otra», con su advertencia.
     rules.push({ line_type: 'other', amount_sign: 'negative',
@@ -83,6 +99,7 @@ export function buildDefinition(columns: Record<string, string>, reading: Readin
   const statusValues = hasStatus
     ? Object.fromEntries(Object.entries(options.status_values).filter(([, status]) => status !== ''))
     : {}
+  const duplicateKey = options.advanced.duplicate_key.filter((field) => field in columns)
   return {
     name: options.name.trim(),
     columns,
@@ -100,7 +117,11 @@ export function buildDefinition(columns: Record<string, string>, reading: Readin
     discount_applied: options.discount_applied,
     uppercase_product_ref: options.uppercase_product_ref,
     status_values: statusValues,
-    classification_rules: classificationRules(hasStatus, options.returns ?? 'negative'),
+    document_status_prefixes: documentPrefixes(options.advanced),
+    country_codes: 'country' in columns ? parseCountries(options.advanced.countries).codes : {},
+    classification_rules: classificationRules(hasStatus, options.returns ?? 'negative', options.advanced),
+    // Solo campos que se siguen leyendo del archivo; ninguno: la fila entera (D4).
+    duplicate_key: duplicateKey.length ? duplicateKey : null,
   }
 }
 
@@ -137,11 +158,12 @@ export function problems(columns: Record<string, string>, options: RuleOptions, 
       if (!options.status_values[value]) found.push(`Indica qué significa el estado «${value}».`)
     }
     const chosen = statusValues.map((value) => options.status_values[value])
-    if (options.returns === 'status' && !chosen.some((s) => s === 'returned' || s === 'refunded')) {
+    if (options.returns === 'status' && !splitList(options.advanced.prefixes.returned).length
+        && !chosen.some((s) => s === 'returned' || s === 'refunded')) {
       found.push('Ningún estado significa «Devuelto» ni «Reembolsado».')
     }
-  } else if (options.returns === 'status') {
+  } else if (options.returns === 'status' && !splitList(options.advanced.prefixes.returned).length) {
     found.push('Para indicar las devoluciones con un estado, asigna la columna de estado.')
   }
-  return found
+  return [...found, ...advancedProblems(columns, options.advanced)]
 }

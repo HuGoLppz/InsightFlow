@@ -2,13 +2,13 @@
 
 Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qué decisiones hay que tomar antes de seguir. Se reescribe al cerrar cada sesión; el historial detallado está en [`PROGRESS.md`](PROGRESS.md).
 
-**Actualizado:** 21 de diciembre de 2026. Lo último, comparar productos, las categorías y las ventas por región (entrada 81, D54 a D57). Antes, la pantalla «Ajustes» de la empresa (entrada 80, D53) y la distribución y el orden de los clientes (entrada 79, D50 a D52), que completa `InsightFlow.md` §7.4. Antes se terminaron los analistas que importan (75 a 78), la gestión de miembros (69 a 74) y el asistente de importación (59 a 64). De la Etapa 6 solo queda publicar la demo, que necesita decisiones del usuario.
+**Actualizado:** 22 de diciembre de 2026. Lo último, cuentas, correo, borrados, reglas avanzadas y copias de seguridad (entrada 82, D58 a D65). Antes, comparar productos, las categorías y las ventas por región (entrada 81, D54 a D57). Antes, la pantalla «Ajustes» de la empresa (entrada 80, D53) y la distribución y el orden de los clientes (entrada 79, D50 a D52), que completa `InsightFlow.md` §7.4. Antes se terminaron los analistas que importan (75 a 78), la gestión de miembros (69 a 74) y el asistente de importación (59 a 64). De la Etapa 6 solo queda publicar la demo, que necesita decisiones del usuario.
 
 ---
 
 ## 1. Dónde quedó todo
 
-- **Rama:** `master`. Subido a GitHub (`origin/master`) hasta la entrada 80, el 21/12/2026, con permiso del usuario; cada push nuevo se pide al usuario.
+- **Rama:** `master`. Subido a GitHub (`origin/master`) hasta la entrada 81, el 21/12/2026, con permiso del usuario; cada push nuevo se pide al usuario.
 - **Historial en `PROGRESS.md`:**
 
   | Qué | Entradas |
@@ -35,6 +35,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   | Distribución y orden de los clientes | 79 |
   | Ajustes de la empresa | 80 |
   | Comparación, categorías y regiones | 81 |
+  | Cuentas, correo, borrados y copias | 82 |
 - **Terminado:**
   - las etapas 0 a 5 y la etapa E de escalabilidad;
   - de la Etapa 6, todo salvo publicar la demo;
@@ -53,15 +54,16 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   - el historial de cargas y revertir una;
   - en «Clientes», los nuevos y recurrentes, el RFM, los segmentos, la distribución de valor y actividad y la lista en el orden que se elija;
   - en «Miembros», invitar a alguien con un enlace, que esa persona acepta creando su cuenta o con la que ya tiene.
-  - en «Ajustes», cambiar el nombre y la zona horaria de la empresa.
+  - en «Ajustes», cambiar el nombre y la zona horaria de la empresa, borrar o archivar perfiles y borrar la empresa;
+  - recuperar la contraseña con un enlace por correo, y borrar la propia cuenta.
 - **Tests**, todos en verde con el último commit:
-  - **Backend:** 1151 (`pytest`, unos 2 min, con Ruff).
+  - **Backend:** 1252 (`pytest`, unos 3 min, con Ruff).
   - **Aceptación con Online Retail:** 15 (`pytest -m dataset`, unos 6 min).
-  - **Frontend:** 232 (`npm test`), con lint y build sin avisos.
-  - **Punta a punta:** 30 (`npm run e2e`, unos 50 s, en Chrome).
-  - **Recorrido de las capturas:** `npm run demo:capturas`, unos 2 min, y rehace `docs/screenshots/`, ahora también `comparacion.png`.
-- **Documentos:** D44 a D57 en `DECISIONS.md`; las tablas y el ajuste `analysts_can_import` en `DATA_MODEL.md`; `ARCHITECTURE.md`, `AGENTS.md` y el README al día.
-- **Base de datos de trabajo:** migrada hasta `8b90f164643d`, el 20/12/2026, con permiso del usuario (entrada 76). **Falta aplicar `4f7a1c2e9d53`** (categoría y región), que necesita permiso: sin ella, la API de desarrollo falla al consultar ventas. Las dos empresas tienen el ajuste de los analistas desactivado. Tiene:
+  - **Frontend:** 253 (`npm test`), con lint y build sin avisos.
+  - **Punta a punta:** 34 (`npm run e2e`, unos 55 s, en Chrome).
+  - **Recorrido de las capturas:** `npm run demo:capturas`, unos 2 min, y rehace `docs/screenshots/`, ahora también `comparacion.png`. No se han rehecho tras la entrada 82.
+- **Documentos:** D44 a D65 y T38 en `DECISIONS.md`; las tablas y el ajuste `analysts_can_import` en `DATA_MODEL.md`; `ARCHITECTURE.md`, `AGENTS.md` y el README al día.
+- **Base de datos de trabajo:** migrada hasta `8b90f164643d`, el 20/12/2026, con permiso del usuario (entrada 76). **Faltan por aplicar cuatro**, que necesitan permiso: `4f7a1c2e9d53` (categoría y región), `6a1f0c3b7d24` (restablecer la contraseña), `b2d94e7a5f18` (borrar empresas) y `e83c51d0f6ba` (archivar perfiles). Sin ellas, la API de desarrollo falla. Las dos empresas tienen el ajuste de los analistas desactivado. Tiene:
   - el usuario de desarrollo (`dev@insightflow.local`);
   - la «Empresa de demostración» (`01a280d6-a74c-7564-a445-086b369fa273`), con Online Retail confirmado;
   - otra empresa, «Prueba», que no se creó en estas sesiones. No se toca sin preguntar.
@@ -81,7 +83,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
 Ningún proceso queda en marcha entre sesiones: la API, el trabajador y Vite se arrancan cada vez.
 
 **Antes de nada, una sola vez:** el usuario de desarrollo necesita contraseña para entrar.
-1. Pon `DEV_USER_PASSWORD=` con una contraseña en `.env`, que está fuera de Git; ver `.env.example`.
+1. Pon `DEV_USER_PASSWORD=` con una contraseña de al menos 12 caracteres (D58) en `.env`, que está fuera de Git; ver `.env.example`.
 2. Con el entorno activado, ejecuta `python scripts/seed_dev.py` desde `backend/`.
 
 Si ya la tiene, el script no la cambia.
@@ -93,7 +95,7 @@ docker compose up -d --wait               # PostgreSQL (5432) y S3 (8333)
 cd backend
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt       # solo si hay dependencias nuevas (la última: argon2-cffi, ya instalada)
-alembic upgrade head                      # solo si hay migraciones nuevas (la última: 4f7a1c2e9d53, sin aplicar todavía)
+alembic upgrade head                      # solo si hay migraciones nuevas (la última: e83c51d0f6ba; las cuatro últimas, sin aplicar todavía)
 pytest                                    # comprobar que todo sigue en verde
 ```
 
@@ -156,7 +158,7 @@ Las cinco tareas están hechas (entradas 39 a 43 de `PROGRESS.md`, D28 a D32): e
 5. **Hecha:** «Crear un perfil nuevo»: columnas, formatos, moneda, impuestos, estados y devoluciones; las reglas salen de D38, D41 y D42. Hay que probarlo con el archivo antes de guardarlo; al corregir, la prueba es opcional (entrada 63).
 6. **Hecha:** pruebas de punta a punta con un tercer archivo sintético de otra estructura (`tienda_online_cases.csv`), cuyo perfil se crea desde cero; la captura `asistente.png` y los documentos (entrada 64).
 
-Fuera del bloque: las reglas avanzadas (prefijos de documento, referencias especiales, países propios, envíos y comisiones, clave de duplicados con varios campos), una pantalla de «Perfiles» y borrar o archivar perfiles.
+Fuera del bloque quedaron las reglas avanzadas y borrar o archivar perfiles, que se hicieron en la entrada 82.
 
 ### Gestión de miembros: terminada
 
@@ -168,7 +170,7 @@ Fuera del bloque: las reglas avanzadas (prefijos de documento, referencias espec
 4. **Hecha:** invitar y revocar en «Miembros», y la página pública `/invitacion#token` para aceptar: «No tengo cuenta» o «Ya tengo cuenta» (entrada 72). El token va tras «#», así que no sale del navegador.
 5. **Hecha:** `e2e/members.spec.ts` (invitar, aceptar con cuenta nueva y con la que ya hay, ver solo lo que el rol permite, el enlace usado no sirve, quitar y perder el acceso), la captura `miembros.png` y los documentos (entrada 73).
 
-Fuera del bloque: enviar las invitaciones por correo y borrar cuentas. Que el analista pueda importar se hizo después, en su propio bloque.
+Fuera del bloque quedaron enviar las invitaciones por correo y borrar cuentas, que se hicieron en la entrada 82. Que el analista pueda importar se hizo después, en su propio bloque.
 
 ### Analistas que importan: terminado
 
@@ -178,22 +180,24 @@ Fuera del bloque: enviar las invitaciones por correo y borrar cuentas. Que el an
 2. **Hecha:** el frontend muestra lo que permite `company.permissions` (resuelve T29); el analista con el ajuste importa sin «Revertir» ni crear o corregir perfiles; la casilla en «Miembros» (entrada 77).
 3. **Hecha:** `e2e/members-analysts.spec.ts`, la captura `miembros.png` y los documentos. Se corrigió que la casilla volviera atrás un instante al marcarla (entrada 78).
 
+### Cuentas, correo, borrados y copias: terminado
+
+Entrada 82, D58 a D65 y T38: contraseñas de 12 caracteres, «He olvidado mi contraseña», invitaciones por correo, borrar la cuenta o la empresa, borrar o archivar perfiles, reglas avanzadas en el asistente, el esquema del resumen de cada carga y las copias de seguridad.
+
 ### Pendientes conocidos
 
 | Pendiente | Dónde se anotó | Cuándo encaja |
 |---|---|---|
-| El resumen de una carga no tiene forma fija en OpenAPI; el frontend escribe su tipo a mano | PROGRESS, entrada 36 | Al tocar el resumen: publicarlo con un esquema de Pydantic |
-| Borrar perfiles: uno ya usado no se puede borrar; ¿archivarlo? | PROGRESS, entrada 16 | Cuando haya pantalla de perfiles |
-| El asistente no configura las reglas avanzadas (prefijos de documento, referencias especiales, países propios, envíos y comisiones, clave de duplicados con varios campos); siguen disponibles en las plantillas | PROGRESS, entradas 59 y 64 | Cuando un origen real las necesite |
 | Archivos distintos que se solapan en el tiempo, sin identificador de línea | `IMPORT_FORMAT.md` §2.6 | Cuando haya un caso real |
 | `npm run demo:capturas` falló una vez de cuatro el 20/12/2026, sin guardar el motivo | PROGRESS, entrada 78 | Si vuelve a fallar: mirar `e2e-results/demo/` antes de repetirlo |
+| Programar las copias de seguridad cada día y guardarlas en otro disco: el script no se ejecuta solo | D65 | Al desplegar, o antes si la base de trabajo guarda algo que no se pueda volver a importar |
+| Configurar un servidor de correo: solo se ha probado escribiendo los correos en archivos y con un servidor SMTP simulado | D59 | Al desplegar |
+| Las opciones avanzadas solo se eligen al crear un perfil; al corregir uno no se tocan sus reglas (D40) | D64 | Si alguien necesita cambiarlas sin crear otro perfil |
 | CORS para desplegar frontend y API en orígenes distintos | `DECISIONS.md`, T26 | Al desplegar |
 | La segmentación se calcula en cada petición (unos 4 s con Online Retail) y la lista de clientes la repite | PROGRESS, entrada 43; D32 | Si se vuelve lenta: compartir el cálculo entre las dos peticiones o guardarlo |
-| Contraseñas sin requisitos (riesgo aceptado) y sin «He olvidado mi contraseña» | `DECISIONS.md`, D33 | Antes de un uso real, y antes de una demo pública: longitud mínima; recuperación por correo si hay registro |
-| Las pruebas de punta a punta no corren en integración continua; faltan recorridos como cambiar la contraseña, descartar una carga o los roles sin permiso para importar | PROGRESS, entrada 45 | Cuando haya integración continua, o al tocar esos recorridos |
+| Las pruebas de punta a punta no corren en integración continua; faltan recorridos como descartar una carga o los roles sin permiso para importar | PROGRESS, entrada 45 | Cuando haya integración continua, o al tocar esos recorridos |
 | Un test del panel («muestra la variación con signo…») falló una vez con la máquina muy cargada. Causa probable: el gráfico se carga aparte y pasaba del segundo de espera; ahora se esperan 3 s | PROGRESS, entradas 47 y 53 | Si vuelve a fallar: buscar otra causa |
 | Productos y países se calculan desde las líneas, no desde los totales precalculados (hasta 1,3 s con Online Retail) | PROGRESS, entradas 51 y 52 | Si se vuelven lentos con más datos: totales precalculados por producto y por país |
-| Enviar las invitaciones por correo; hoy el propietario entrega el enlace (D44) | PROGRESS, entrada 70 | Cuando haya servidor de correo, a la vez que «He olvidado mi contraseña» |
 | Recién confirmada una carga grande, una consulta puede tardar minutos: PostgreSQL aún no tiene estadísticas de las líneas nuevas (visto con nuevos y recurrentes y Online Retail) | PROGRESS, entrada 81 | Antes de una demo o un uso real. Idea: `ANALYZE sales_lines` en el trabajador al terminar de guardar |
 | Nuevos y recurrentes busca la primera venta de cada cliente en toda la historia en cada petición (0,25 s con Online Retail) | PROGRESS, entrada 56; `ARCHITECTURE.md` | Si se vuelve lento: guardar la primera venta de cada cliente al confirmar |
 
@@ -205,7 +209,7 @@ Lo que queda de la Etapa 6 lo decide el usuario (`AGENTS.md`, apartado 1):
 
 | # | Decisión | Comentario |
 |---|---|---|
-| 1 | ¿Publicar una demo en internet? Dónde y cómo | Hace falta alojar la API, el trabajador, PostgreSQL y el frontend; algunas opciones cuestan dinero. Recomendado: una sola máquina con Docker Compose, con Online Retail precargado, y los visitantes con el rol `reader`, que no importa ni revierte. Los datos se restauran cada noche. Antes: HTTPS (`COOKIE_SECURE=true`) y una contraseña mínima (D33). Además, con una cuenta compartida, cualquier visitante puede cambiar su contraseña y dejar fuera a los demás: hay que impedirlo para esa cuenta o restaurarla cada poco. Ver `ARCHITECTURE.md`, apartado 7. |
+| 1 | ¿Publicar una demo en internet? Dónde y cómo | Hace falta alojar la API, el trabajador, PostgreSQL y el frontend; algunas opciones cuestan dinero. Recomendado: una sola máquina con Docker Compose, con Online Retail precargado, y los visitantes con el rol `reader`, que no importa ni revierte. Los datos se restauran cada noche. Antes: HTTPS (`COOKIE_SECURE=true`). Además, con una cuenta compartida, cualquier visitante puede cambiar su contraseña, o borrarla (D62), y dejar fuera a los demás: hay que impedirlo para esa cuenta o restaurarla cada poco. Ver `ARCHITECTURE.md`, apartado 7. |
 
 ---
 

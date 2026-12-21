@@ -1,8 +1,9 @@
 /**
  * Invitar a una persona a la empresa (D44): solo el propietario.
  *
- * La aplicación no envía correos: crea un enlace de un solo uso, que caduca en 7
- * días, y el propietario se lo hace llegar. El enlace solo se ve al crearlo, porque
+ * La invitación es un enlace de un solo uso, que caduca en 7 días. Se envía por correo
+ * si la instalación lo tiene configurado (D59); además se enseña, por si el correo no
+ * llega o no lo hay. El enlace solo se ve al crearlo, porque
  * la API no guarda el token, solo su huella. El token va detrás de «#»: esa parte
  * de la dirección nunca sale del navegador, así que no queda en ningún registro.
  */
@@ -63,7 +64,7 @@ export function Invitations({ company, onDone }: { company: Company, onDone: (te
         <div>
           <h2 id="invite-title" className="card-title">Invitar a una persona</h2>
           <p className="muted small">
-            Se crea un enlace que tendrás que enviarle tú. Al abrirlo, crea su cuenta o entra con la
+            Recibe un enlace por correo; también lo verás aquí. Al abrirlo, crea su cuenta o entra con la
             que ya tiene. Caduca en 7 días; si vuelves a invitar al mismo email, el anterior deja de servir.
           </p>
         </div>
@@ -112,7 +113,7 @@ function CreatedLink({ invitation, timezone }: { invitation: CreatedInvitation, 
   return (
     <div className="notice stack created-link">
       <p>
-        Envía este enlace a <strong>{invitation.email}</strong>. Entrará como{' '}
+        <DeliveryText invitation={invitation} /> Entrará como{' '}
         {ROLE_LABELS[invitation.role]}. Caduca el {formatDateTime(invitation.expires_at, timezone)}.
       </p>
       <div className="row">
@@ -130,6 +131,18 @@ function CreatedLink({ invitation, timezone }: { invitation: CreatedInvitation, 
       </p>
     </div>
   )
+}
+
+/** Si el correo salió o si el propietario tiene que entregar el enlace (D59). */
+function DeliveryText({ invitation }: { invitation: CreatedInvitation }) {
+  const email = <strong>{invitation.email}</strong>
+  if (invitation.email_status === 'sent') {
+    return <>Correo enviado a {email}. Si no le llega, dale tú este enlace.</>
+  }
+  if (invitation.email_status === 'failed') {
+    return <>No se ha podido enviar el correo. Envía este enlace a {email}.</>
+  }
+  return <>Esta instalación no envía correos. Envía este enlace a {email}.</>
 }
 
 function PendingInvitations({ pending, timezone, revoking, onRevoke }: {

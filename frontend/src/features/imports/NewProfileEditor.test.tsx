@@ -223,3 +223,26 @@ describe('crear un perfil nuevo', () => {
     expect(callsTo(fetch, CREATE)).toHaveLength(0)
   })
 })
+
+describe('opciones avanzadas (D64)', () => {
+  it('se envían con el perfil al probarlo', async () => {
+    const fetch = fakeFetch(routes())
+    renderWizard(fetch)
+    await openEditor()
+    await fillIn()
+    await userEvent.click(screen.getByText(/^Opciones avanzadas/))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Envíos' }), 'ENVIO')
+    expect(screen.getByRole('list', { name: 'Falta para probarlo' }))
+      .toHaveTextContent('asigna la columna de referencia del producto')
+
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Referencia del producto' }), 'Cliente')
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Fecha' }))
+    await userEvent.click(tryIt())
+
+    await screen.findByRole('region', { name: 'Prueba con el archivo' })
+    const sent = sentProfile(fetch, PREVIEW)
+    expect(sent.duplicate_key).toEqual(['transaction_date'])
+    expect(sent.classification_rules).toContainEqual(
+      { line_type: 'shipping', description: 'Envío, según su referencia', product_refs: ['ENVIO'] })
+  })
+})

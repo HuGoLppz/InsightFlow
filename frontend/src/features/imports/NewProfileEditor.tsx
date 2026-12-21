@@ -13,6 +13,8 @@ import { useState, type ReactNode } from 'react'
 import { useApi } from '../../api/context'
 import type { Company, Inspection, ProfileDefinition } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
+import { NO_ADVANCED } from './advanced'
+import { AdvancedSection } from './AdvancedSection'
 import { ColumnsSection, ReviewSuggestions, type Mapping } from './editorParts'
 import { FIELDS } from './fields'
 import { buildDefinition, problems, STATUS_LABELS, type LineStatus, type RuleOptions } from './newProfile'
@@ -46,7 +48,7 @@ export function NewProfileEditor({ company, file, inspection, onSaved, onCancel 
   const [options, setOptions] = useState<RuleOptions>({
     name: '', timezone: company.timezone, date_format: null, decimal_separator: '.', thousands_separator: null,
     currency: '', tax_mode: 'unknown', default_tax_rate: '', discount_applied: null, discount_basis: 'line',
-    uppercase_product_ref: false, status_values: {}, returns: null,
+    uppercase_product_ref: false, status_values: {}, returns: null, advanced: NO_ADVANCED,
   })
   const set = (change: Partial<RuleOptions>) => setOptions((o) => ({ ...o, ...change }))
   const [reviewed, setReviewed] = useState(false)
@@ -245,6 +247,9 @@ export function NewProfileEditor({ company, file, inspection, onSaved, onCancel 
             </div>
           </Group>
         )}
+
+        <AdvancedSection columns={state.chosen} value={options.advanced}
+                         onChange={(advanced) => set({ advanced })} />
 
         {state.loaded && blocking.length > 0 && (
           <ul className="notice missing-list" aria-label="Falta para probarlo">

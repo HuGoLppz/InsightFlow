@@ -16,8 +16,8 @@ T0 = datetime(2026, 12, 17, 9, 0, tzinfo=timezone.utc)
 
 @pytest.fixture
 def stale_session(db):
-    auth.create_user(db, email="ana@tienda.example", display_name="Ana", password="secreta")
-    auth.login(db, email="ana@tienda.example", password="secreta", now=T0 - timedelta(days=8))
+    auth.create_user(db, email="ana@tienda.example", display_name="Ana", password="secreta-de-ana")
+    auth.login(db, email="ana@tienda.example", password="secreta-de-ana", now=T0 - timedelta(days=8))
 
 
 def sessions(db) -> int:
@@ -30,7 +30,7 @@ def test_the_first_idle_moment_purges_and_then_waits_an_hour(db, stale_session):
     assert sweeper.run_if_due(db, now=T0) == 1
     assert sessions(db) == 0
 
-    auth.login(db, email="ana@tienda.example", password="secreta", now=T0 - timedelta(days=8))
+    auth.login(db, email="ana@tienda.example", password="secreta-de-ana", now=T0 - timedelta(days=8))
     assert sweeper.run_if_due(db, now=T0 + timedelta(minutes=59)) is None
     assert sessions(db) == 1
     assert sweeper.run_if_due(db, now=T0 + timedelta(hours=1)) == 1

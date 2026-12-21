@@ -16,6 +16,7 @@ from app.db.tenancy import enter_company
 from app.models import User
 from app.services import auth
 from app.services.access import AccessDenied, CompanyAccess, require_access
+from app.services.mail import Mailer, mailer_from_settings
 from app.services.storage import Storage, storage_from_settings
 
 
@@ -89,3 +90,11 @@ def get_storage() -> Storage:
 
 
 StorageDep = Annotated[Storage, Depends(get_storage)]
+
+
+def get_mailer() -> Mailer | None:
+    """Cómo se envía el correo, o None si no está configurado (D59)."""
+    return mailer_from_settings(get_settings())
+
+
+MailerDep = Annotated[Mailer | None, Depends(get_mailer)]

@@ -156,12 +156,12 @@ describe('cambiar la contraseña', () => {
 
     const dialog = await openDialog()
     await userEvent.type(within(dialog).getByLabelText('Contraseña actual'), 'secreta')
-    await userEvent.type(within(dialog).getByLabelText('Contraseña nueva'), 'nueva')
-    await userEvent.type(within(dialog).getByLabelText('Repite la contraseña nueva'), 'nueva')
+    await userEvent.type(within(dialog).getByLabelText('Contraseña nueva'), 'una clave nueva y larga')
+    await userEvent.type(within(dialog).getByLabelText('Repite la contraseña nueva'), 'una clave nueva y larga')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cambiar contraseña' }))
 
     expect(await screen.findByText(/Contraseña cambiada/)).toBeInTheDocument()
-    expect(callsTo(fetch, 'POST /auth/password')[0].json).toEqual({ current_password: 'secreta', new_password: 'nueva' })
+    expect(callsTo(fetch, 'POST /auth/password')[0].json).toEqual({ current_password: 'secreta', new_password: 'una clave nueva y larga' })
   })
 
   it('si las dos nuevas no coinciden, no envía nada', async () => {
@@ -170,8 +170,8 @@ describe('cambiar la contraseña', () => {
 
     const dialog = await openDialog()
     await userEvent.type(within(dialog).getByLabelText('Contraseña actual'), 'secreta')
-    await userEvent.type(within(dialog).getByLabelText('Contraseña nueva'), 'nueva')
-    await userEvent.type(within(dialog).getByLabelText('Repite la contraseña nueva'), 'otra')
+    await userEvent.type(within(dialog).getByLabelText('Contraseña nueva'), 'una clave nueva y larga')
+    await userEvent.type(within(dialog).getByLabelText('Repite la contraseña nueva'), 'otra distinta y larga')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cambiar contraseña' }))
 
     expect(within(dialog).getByRole('alert')).toHaveTextContent('Las dos contraseñas nuevas no coinciden.')
@@ -184,8 +184,8 @@ describe('cambiar la contraseña', () => {
 
     const dialog = await openDialog()
     await userEvent.type(within(dialog).getByLabelText('Contraseña actual'), 'mal')
-    await userEvent.type(within(dialog).getByLabelText('Contraseña nueva'), 'nueva')
-    await userEvent.type(within(dialog).getByLabelText('Repite la contraseña nueva'), 'nueva')
+    await userEvent.type(within(dialog).getByLabelText('Contraseña nueva'), 'una clave nueva y larga')
+    await userEvent.type(within(dialog).getByLabelText('Repite la contraseña nueva'), 'una clave nueva y larga')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cambiar contraseña' }))
 
     await waitFor(() => expect(within(dialog).getByRole('alert'))

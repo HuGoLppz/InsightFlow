@@ -21,6 +21,7 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 | Comparación, categorías y regiones (`InsightFlow.md` §7.2 y §7.3) | Terminado: comparar de 2 a 5 productos o categorías en un gráfico, y las ventas por categoría y por región, si el archivo las trae (D54 a D57) |
 | Distribución y orden de los clientes (`InsightFlow.md` §7.4) | Terminado: en «Clientes», qué parte de las ventas reúne cada décima parte de los clientes, cuántos hay por pedidos y por última compra, y la lista por ventas netas, pedidos, última compra o identificador (D50 a D52) |
 | Ajustes de la empresa (`InsightFlow.md` §5) | Terminado: el propietario y los administradores cambian el nombre y la zona horaria en «Ajustes» (D53) |
+| Cuentas, borrados y copias (`InsightFlow.md` §13) | Terminado: contraseñas de 12 caracteres, «He olvidado mi contraseña», invitaciones por correo, borrar la cuenta o la empresa, archivar perfiles y copias de seguridad (D58 a D65) |
 | Analistas que importan (`InsightFlow.md` §5) | Terminado: el propietario decide en «Miembros» si los analistas importan; entonces importan, confirman y descartan con los perfiles que ya hay, sin revertir ni tocar perfiles (D47 a D49) |
 | Gestión de miembros (`InsightFlow.md` §5) | Terminada: en «Miembros», el propietario invita con un enlace, cambia roles y quita a alguien; cualquiera sale de la empresa. La invitación se acepta creando la cuenta o con la que ya hay (D44 a D46) |
 
@@ -134,13 +135,31 @@ Vite reenvía las peticiones a `/api` hacia la API en el puerto 8000, así que l
 - `/empresas/<id>`: además, la evolución de las ventas netas por día, semana o mes, y de qué cargas salen los datos;
 - `/empresas/<id>/importar`: importar un archivo. Primero se elige el archivo, y después uno de los perfiles que encajan con él o uno nuevo, desde una plantilla o asignando las columnas a mano y probándolo con el archivo antes de guardarlo. Un perfil que no encaja se puede corregir: cómo leer el archivo y qué columna es cada dato;
 - `/empresas/<id>/cargas`: el historial de cargas. Cada carga tiene su página, con su resumen y sus incidencias, para confirmarla, descartarla o revertirla;
-- `/empresas/<id>/ajustes`: el nombre y la zona horaria de la empresa, para el propietario y los administradores.
+- `/empresas/<id>/ajustes`: el nombre y la zona horaria de la empresa, y borrar o archivar sus perfiles, para el propietario y los administradores. El propietario también puede borrar la empresa;
+- `/olvide` y `/restablecer#…`: pedir el enlace y elegir otra contraseña, sin haber entrado.
 
 Un lector o un analista no ve lo que su rol no permite: importar, confirmar, descartar ni revertir.
 
 Si cambia un endpoint, regenera los tipos del frontend: `python scripts/export_openapi.py` desde `backend/` y `npm run api:types` desde `frontend/`. Un test del backend falla si se olvida.
 
 Para trabajar con el dataset real, descárgalo siguiendo [`backend/sample-data/README.md`](backend/sample-data/README.md).
+
+## Correo
+
+Es opcional. Sin configurarlo, el propietario entrega a mano el enlace de cada invitación y «He olvidado mi contraseña» no está disponible. Para enviarlos, pon en `.env` las variables `SMTP_*`, `MAIL_FROM` y `APP_URL` (ver `.env.example`). Para probarlo sin servidor, `MAIL_DIR` escribe cada correo en un archivo.
+
+## Copias de seguridad
+
+Desde `backend/`, con el entorno activado:
+
+```powershell
+python scripts/backup.py crear       # base de datos y archivos originales; borra las caducadas
+python scripts/backup.py listar
+python scripts/backup.py comprobar 20261222T031500Z
+python scripts/backup.py restaurar 20261222T031500Z --base insightflow_restaurada --archivos C:/restaurado
+```
+
+Se guardan en `backups/`, fuera de Git, o en `BACKUP_DIR`: mejor en otro disco. Se conservan 7 diarias y 4 semanales (D65). No se hacen solas: prográmalas una vez al día con cron o con el Programador de tareas de Windows. `restaurar` solo escribe en una base de datos vacía. Las copias contienen datos de clientes.
 
 ## Pruebas
 
@@ -208,6 +227,11 @@ backend/
 ├── app/services/companies.py # empresas de un usuario: listar y crear
 ├── app/services/members.py # miembros de una empresa: listar, cambiar el rol, quitar y salir (D45, D46)
 ├── app/services/invitations.py # invitaciones con enlace de un solo uso: crear, revocar y aceptar (D44)
+├── app/services/mail.py    # correos: por SMTP, a archivos o ninguno (D59)
+├── app/services/password_reset.py # enlace para elegir otra contraseña (D60)
+├── app/services/company_deletion.py # borrar una empresa, con 7 días para recuperarla (D61)
+├── app/services/accounts.py # borrar la propia cuenta (D62)
+├── app/services/backup.py  # copias de seguridad: crear, caducar y restaurar (D65)
 ├── app/services/profiles.py  # perfiles de importación de una empresa y plantillas incluidas
 ├── app/services/errors.py    # errores comunes (no encontrado, conflicto), traducidos a HTTP en main.py
 ├── app/services/sales.py     # líneas que cuentan en los análisis (solo cargas confirmadas)
@@ -234,18 +258,18 @@ backend/
 │   ├── queue.py            #   cola: encolar, tomar, procesar, confirmar, descartar
 │   ├── report.py           #   informe legible
 │   └── profiles/           #   perfiles incluidos en JSON (Online Retail, TPV de ejemplo)
-├── scripts/                # importación desde la terminal y datos de desarrollo
+├── scripts/                # importación desde la terminal, cuentas, copias de seguridad y datos de desarrollo
 ├── sample-data/            # ejemplos versionados; datos reales fuera de Git
 └── tests/
 frontend/                   # React + Vite + TypeScript (Etapa 4)
 ├── vite.config.ts          # proxy /api -> API en el puerto 8000, y configuración de los tests
 └── src/
     ├── app.css             #   sistema visual: tokens y piezas compartidas (T27)
-    ├── Root.tsx            #   la página para aceptar una invitación, sin sesión; el resto, tras el login
+    ├── Root.tsx            #   aceptar una invitación y recuperar la contraseña, sin sesión; el resto, tras el login
     ├── App.tsx             #   direcciones de la aplicación (T28)
     ├── api/                #   cliente de la API, tipos y esquema OpenAPI (generado desde el backend)
-    ├── features/auth/      #   login, sesión caducada, cerrar sesión y cambiar la contraseña
-    ├── features/companies/ #   elegir o crear una empresa
+    ├── features/auth/      #   login, sesión, cambiar o recuperar la contraseña y borrar la cuenta
+    ├── features/companies/ #   elegir, crear o recuperar una empresa
     ├── features/layout/    #   barra lateral con la empresa y las secciones
     ├── features/panel/     #   panel general: periodos, indicadores, evolución y procedencia
     ├── features/customers/ #   pantalla «Clientes»: cobertura, nuevos y recurrentes, segmentos, puntuaciones RFM y lista

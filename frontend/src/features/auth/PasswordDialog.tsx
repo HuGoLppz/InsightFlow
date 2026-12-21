@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useApi } from '../../api/context'
 import { ErrorMessage } from '../../components/ErrorMessage'
+import { MIN_PASSWORD_LENGTH, PASSWORD_HINT } from './password'
 
 type Props = { onCancel: () => void, onChanged: () => void }
 
@@ -45,7 +46,9 @@ export function PasswordDialog({ onCancel, onChanged }: Props) {
         <div className="field">
           <label htmlFor={`${titleId}-new`}>Contraseña nueva</label>
           <input id={`${titleId}-new`} type="password" className="input" autoComplete="new-password"
-                 required value={next} onChange={(e) => setNext(e.target.value)} />
+                 required minLength={MIN_PASSWORD_LENGTH} aria-describedby={`${titleId}-hint`}
+                 value={next} onChange={(e) => setNext(e.target.value)} />
+          <span id={`${titleId}-hint`} className="field-hint">{PASSWORD_HINT}</span>
         </div>
         <div className="field">
           <label htmlFor={`${titleId}-repeat`}>Repite la contraseña nueva</label>

@@ -7,3 +7,29 @@
 .settings .notice {
   margin: 0;
 }
+
+.settings + .settings {
+  margin-top: var(--space-5);
+}
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border);
+}
+
+.settings-list-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

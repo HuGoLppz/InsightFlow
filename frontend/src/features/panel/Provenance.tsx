@@ -9,7 +9,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useId } from 'react'
 import { Link } from 'react-router'
 import { useApi } from '../../api/context'
-import type { Batch, Company, ImportSummary } from '../../api/types'
+import type { Batch, Company } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatDate, formatInteger } from '../../format'
 import { localDay } from '../batches/dates'
@@ -36,7 +36,7 @@ export function Provenance({ company, period }: { company: Company, period: Peri
   })
 
   const sources = (batches.data ?? []).flatMap((batch) => {
-    const summary = batch.summary as ImportSummary | null
+    const summary = batch.summary
     if (batch.status !== 'confirmed' || !summary?.first_transaction || !summary.last_transaction) return []
     const first = localDay(summary.first_transaction, company.timezone)
     const last = localDay(summary.last_transaction, company.timezone)

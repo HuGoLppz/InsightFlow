@@ -10,7 +10,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useApi } from '../../api/context'
-import type { Batch, Company, ImportSummary } from '../../api/types'
+import type { Batch, Company } from '../../api/types'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatBytes, formatInteger } from '../../format'
@@ -50,8 +50,7 @@ export function BatchReview({ company, batch }: Props) {
   const deciding = confirm.isPending || discard.isPending
 
   const { status } = batch
-  // La API publica el resumen sin forma fija; su forma está en ImportSummary.
-  const summary = batch.summary as ImportSummary | null
+  const summary = batch.summary
   const actions = (allowed && DISCARDABLE.includes(status)) || (revertAllowed && status === 'confirmed')
   // Tras una carga terminada o fallida se ofrece importar otro archivo con el mismo perfil.
   const canImportAnother = FINISHED.includes(status) || status === 'failed'

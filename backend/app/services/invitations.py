@@ -168,10 +168,12 @@ def accept(session: Session, token: str, *, password: str,
 # --- Detalles ------------------------------------------------------------------------
 
 def _valid(session: Session, token: str, now: datetime, *, lock: bool = False) -> Invitation:
-    query = select(Invitation).where(Invitation.token_hash == auth.digest(token))
+    # Una empresa que se está borrando no admite a nadie más (D61).
+    query = (select(Invitation).join(Company, Company.id == Invitation.company_id)
+             .where(Invitation.token_hash == auth.digest(token), Company.delete_after.is_(None)))
     if lock:
         # El enlace es de un solo uso: otra petición con el mismo espera aquí.
-        query = query.with_for_update()
+        query = query.with_for_update(of=Invitation)
     invitation = session.scalar(query.execution_options(populate_existing=True))
     if invitation is None or now >= invitation.expires_at:
         raise InvitationNotFound()

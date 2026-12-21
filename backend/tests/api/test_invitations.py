@@ -40,7 +40,7 @@ def test_the_owner_invites_lists_and_revokes(client, owner, company):
     created = invite(client, company, email="Ana@Example.com", role="admin")
 
     assert set(created) == {"id", "email", "role", "invited_by_name", "created_at",
-                            "expires_at", "expired", "token"}
+                            "expires_at", "expired", "token", "email_status"}
     assert (created["email"], created["role"], created["expired"]) == (
         "ana@example.com", "admin", False)
     assert created["invited_by_name"] == "Usuario de desarrollo"
@@ -52,6 +52,34 @@ def test_the_owner_invites_lists_and_revokes(client, owner, company):
     revoked = client.delete(f"/companies/{company.id}/invitations/{created['id']}")
     assert revoked.status_code == 204
     assert client.get(f"/companies/{company.id}/invitations").json() == []
+
+
+def test_the_invitation_is_also_sent_by_mail(client, owner, company, outbox):
+    created = invite(client, company, role="analyst")
+
+    [sent] = outbox
+    assert created["email_status"] == "sent"
+    assert sent.to == "ana@example.com"
+    assert f"/invitacion#{created['token']}" in sent.text
+    assert "Tienda" in sent.subject
+    assert "Usuario de desarrollo" in sent.text and "Analista" in sent.text
+
+
+def test_if_the_mail_fails_the_invitation_and_its_link_still_work(client, owner, company, mailer):
+    mailer.fail = True
+
+    created = invite(client, company)
+
+    assert created["email_status"] == "failed"
+    as_visitor(client)
+    assert client.post("/invitations/info", json={"token": created["token"]}).status_code == 200
+
+
+def test_without_mail_configured_the_owner_only_gets_the_link(client, owner, company, no_mail):
+    created = invite(client, company)
+
+    assert created["email_status"] == "not_configured"
+    assert created["token"]
 
 
 @pytest.mark.parametrize("role", [Role.ADMIN, Role.ANALYST, Role.READER])
@@ -112,7 +140,7 @@ def test_a_new_person_registers_and_is_logged_in(client, db, owner, company):
     as_visitor(client)
 
     response = client.post("/invitations/register",
-                           json={"token": token, "display_name": "Ana", "password": "suya"})
+                           json={"token": token, "display_name": "Ana", "password": "la-suya-de-ana"})
 
     assert response.status_code == 201, response.text
     assert (response.json()["email"], response.json()["display_name"]) == ("ana@example.com", "Ana")
@@ -133,12 +161,12 @@ def test_registering_with_an_empty_password_is_rejected(client, owner, company):
 
 
 def test_registering_an_email_with_an_account_is_a_conflict(client, db, owner, company):
-    auth.create_user(db, email="ana@example.com", display_name="Ana", password="suya")
+    auth.create_user(db, email="ana@example.com", display_name="Ana", password="la-suya-de-ana")
     token = invite(client, company)["token"]
     as_visitor(client)
 
     response = client.post("/invitations/register",
-                           json={"token": token, "display_name": "Otra", "password": "x"})
+                           json={"token": token, "display_name": "Otra", "password": "x-de-doce-letras"})
 
     assert response.status_code == 409
     assert response.json()["detail"].startswith("ya hay una cuenta con este email")
@@ -146,11 +174,11 @@ def test_registering_an_email_with_an_account_is_a_conflict(client, db, owner, c
 
 
 def test_someone_with_an_account_accepts_and_is_logged_in(client, db, owner, company):
-    ana = auth.create_user(db, email="ana@example.com", display_name="Ana", password="suya")
+    ana = auth.create_user(db, email="ana@example.com", display_name="Ana", password="la-suya-de-ana")
     token = invite(client, company, role="admin")["token"]
     as_visitor(client)
 
-    response = client.post("/invitations/accept", json={"token": token, "password": "suya"})
+    response = client.post("/invitations/accept", json={"token": token, "password": "la-suya-de-ana"})
 
     assert response.status_code == 200, response.text
     assert response.json()["id"] == str(ana.id)
@@ -158,7 +186,7 @@ def test_someone_with_an_account_accepts_and_is_logged_in(client, db, owner, com
 
 
 def test_a_wrong_password_answers_like_the_login(client, db, owner, company):
-    auth.create_user(db, email="ana@example.com", display_name="Ana", password="suya")
+    auth.create_user(db, email="ana@example.com", display_name="Ana", password="la-suya-de-ana")
     token = invite(client, company)["token"]
     as_visitor(client)
 
@@ -177,7 +205,7 @@ def test_the_link_never_reaches_the_request_log(client, owner, company, caplog):
     with caplog.at_level(logging.INFO):
         client.post("/invitations/info", json={"token": token})
         client.post("/invitations/register",
-                    json={"token": token, "display_name": "Ana", "password": "suya"})
+                    json={"token": token, "display_name": "Ana", "password": "la-suya-de-ana"})
 
     assert caplog.records
     assert token not in caplog.text

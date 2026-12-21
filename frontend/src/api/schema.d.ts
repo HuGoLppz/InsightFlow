@@ -68,6 +68,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/account/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete Account
+         * @description Borra la cuenta del usuario, pidiendo la contraseña (D62). 409 si es el único
+         *     propietario de alguna empresa.
+         */
+        post: operations["delete_account_auth_account_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/me": {
         parameters: {
             query?: never;
@@ -102,6 +123,50 @@ export interface paths {
          * @description Cambia la contraseña pidiendo la actual. Las demás sesiones del usuario se cierran.
          */
         post: operations["change_password_auth_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/password/forgot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Forgot Password
+         * @description Envía un enlace para elegir otra contraseña (D60). Sin sesión.
+         *
+         *     Responde lo mismo exista o no la cuenta. El trabajo se hace después de responder: el
+         *     tiempo de la respuesta tampoco lo revela. Sin correo configurado, 503.
+         */
+        post: operations["forgot_password_auth_password_forgot_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/password/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Password
+         * @description Pone la contraseña nueva con el enlace del correo, que deja de valer. Cierra todas
+         *     las sesiones de la cuenta. Sin sesión: la protege el enlace, de un solo uso.
+         */
+        post: operations["reset_password_auth_password_reset_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -152,6 +217,67 @@ export interface paths {
          *     analistas pueden importar (solo el propietario, D49).
          */
         patch: operations["patch_company_companies__company_id__patch"];
+        trace?: never;
+    };
+    "/companies/{company_id}/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete Company
+         * @description Cierra la empresa para todos y la borra a los 7 días. Solo el propietario, con su
+         *     contraseña y el nombre de la empresa.
+         */
+        post: operations["delete_company_companies__company_id__deletion_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/company-deletions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Deletions
+         * @description Las empresas de las que el usuario es propietario y que aún puede recuperar.
+         */
+        get: operations["list_deletions_company_deletions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/company-deletions/{company_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel Deletion
+         * @description Cancela el borrado: la empresa vuelve a estar como antes. Solo un propietario.
+         */
+        delete: operations["cancel_deletion_company_deletions__company_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/companies/{company_id}/members": {
@@ -234,7 +360,8 @@ export interface paths {
         put?: never;
         /**
          * Post Invitation
-         * @description Invita a un email con un rol. Devuelve el token del enlace, solo esta vez.
+         * @description Invita a un email con un rol: se lo envía por correo, si hay correo configurado
+         *     (D59), y devuelve el token del enlace, solo esta vez.
          *     Invitar otra vez al mismo email sustituye el enlace anterior. Solo el propietario.
          */
         post: operations["post_invitation_companies__company_id__invitations_post"];
@@ -353,7 +480,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Profiles */
+        /**
+         * List Profiles
+         * @description Los perfiles de la empresa. Los archivados (D63), solo con `include_archived`.
+         */
         get: operations["list_profiles_companies__company_id__profiles_get"];
         put?: never;
         /** Create Profile */
@@ -379,6 +509,50 @@ export interface paths {
          */
         put: operations["update_profile_companies__company_id__profiles__profile_id__put"];
         post?: never;
+        /**
+         * Delete Profile
+         * @description Borra un perfil. Si alguna carga lo usó, 409: hay que archivarlo (D63).
+         */
+        delete: operations["delete_profile_companies__company_id__profiles__profile_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/profiles/{profile_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive Profile
+         * @description Archiva un perfil: deja de ofrecerse al importar y el historial lo conserva.
+         */
+        post: operations["archive_profile_companies__company_id__profiles__profile_id__archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/profiles/{profile_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Profile
+         * @description Recupera un perfil archivado.
+         */
+        post: operations["restore_profile_companies__company_id__profiles__profile_id__restore_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -989,6 +1163,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccountDeletionIn */
+        AccountDeletionIn: {
+            /** Password */
+            password: string;
+        };
         /**
          * BandOut
          * @description Los clientes de un tramo de pedidos o de días (D51).
@@ -1021,10 +1200,7 @@ export interface components {
             source_size_bytes: number;
             /** Profile Id */
             profile_id: string | null;
-            /** Summary */
-            summary: {
-                [key: string]: unknown;
-            } | null;
+            summary: components["schemas"]["BatchSummaryOut"] | null;
             /** Failure Reason */
             failure_reason: string | null;
             /** Created By */
@@ -1062,6 +1238,110 @@ export interface components {
          * @enum {string}
          */
         BatchStatus: "queued" | "processing" | "pending_review" | "confirmed" | "discarded" | "failed" | "reverted";
+        /**
+         * BatchSummaryOut
+         * @description El resumen de una carga (T38): los mismos campos que ImportSummary (pipeline.py).
+         *
+         *     Los valores por defecto son para leer resúmenes guardados antes de que existiera
+         *     algún campo; en la respuesta están siempre todos.
+         */
+        BatchSummaryOut: {
+            /**
+             * File Name
+             * @default
+             */
+            file_name: string;
+            /**
+             * File Sha256
+             * @default
+             */
+            file_sha256: string;
+            /**
+             * Rows Read
+             * @default 0
+             */
+            rows_read: number;
+            /**
+             * Rows Imported
+             * @default 0
+             */
+            rows_imported: number;
+            /**
+             * Rows With Errors
+             * @default 0
+             */
+            rows_with_errors: number;
+            /**
+             * Rows With Warnings
+             * @default 0
+             */
+            rows_with_warnings: number;
+            /**
+             * Rows Discarded
+             * @default 0
+             */
+            rows_discarded: number;
+            /**
+             * Rows Empty
+             * @default 0
+             */
+            rows_empty: number;
+            /**
+             * Rows Duplicate Line Id
+             * @default 0
+             */
+            rows_duplicate_line_id: number;
+            /**
+             * Line Type Counts
+             * @default {}
+             */
+            line_type_counts: {
+                [key: string]: number;
+            };
+            /**
+             * Amount By Currency
+             * @default {}
+             */
+            amount_by_currency: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
+            /**
+             * Lines Without Customer
+             * @default 0
+             */
+            lines_without_customer: number;
+            /**
+             * Lines With Forced Sign
+             * @default 0
+             */
+            lines_with_forced_sign: number;
+            /**
+             * Product Refs Uppercased
+             * @default 0
+             */
+            product_refs_uppercased: number;
+            /**
+             * Cancellations Without Prior Sale
+             * @default 0
+             */
+            cancellations_without_prior_sale: number;
+            /**
+             * Possible Duplicates
+             * @default 0
+             */
+            possible_duplicates: number;
+            /**
+             * Currencies
+             * @default []
+             */
+            currencies: string[];
+            /** First Transaction */
+            first_transaction: string | null;
+            /** Last Transaction */
+            last_transaction: string | null;
+        };
         /** Body_inspect_file_companies__company_id__imports_inspect_post */
         Body_inspect_file_companies__company_id__imports_inspect_post: {
             /**
@@ -1232,6 +1512,13 @@ export interface components {
              * @default Europe/Madrid
              */
             timezone: string;
+        };
+        /** CompanyDeletionIn */
+        CompanyDeletionIn: {
+            /** Password */
+            password: string;
+            /** Name */
+            name: string;
         };
         /** CompanyOut */
         CompanyOut: {
@@ -1848,6 +2135,11 @@ export interface components {
             expired: boolean;
             /** Token */
             token: string;
+            /**
+             * Email Status
+             * @enum {string}
+             */
+            email_status: "sent" | "failed" | "not_configured";
         };
         /** InvitationInfoOut */
         InvitationInfoOut: {
@@ -2042,6 +2334,35 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /** PasswordForgotIn */
+        PasswordForgotIn: {
+            /** Email */
+            email: string;
+        };
+        /** PasswordResetIn */
+        PasswordResetIn: {
+            /** Token */
+            token: string;
+            /** Password */
+            password: string;
+        };
+        /** PendingDeletionOut */
+        PendingDeletionOut: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Name */
+            name: string;
+            /** Timezone */
+            timezone: string;
+            /**
+             * Delete After
+             * Format: date-time
+             */
+            delete_after: string;
+        };
         /** PeriodIndicatorsOut */
         PeriodIndicatorsOut: {
             /**
@@ -2061,7 +2382,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "view" | "import" | "revert" | "manage_profiles" | "manage_company" | "manage_members";
+        Permission: "view" | "import" | "revert" | "manage_profiles" | "manage_company" | "manage_members" | "delete_company";
         /**
          * PreviewLineOut
          * @description Una línea como quedaría al importarla (IMPORT_FORMAT.md §1). Importes como texto.
@@ -2233,6 +2554,25 @@ export interface components {
             /** Problem */
             problem: string | null;
         };
+        /** ProfileListItemOut */
+        ProfileListItemOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Archived At */
+            archived_at: string | null;
+            /** In Use */
+            in_use: boolean;
+        };
         /** ProfileOut */
         ProfileOut: {
             /**
@@ -2247,27 +2587,14 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Archived At */
+            archived_at: string | null;
             definition: components["schemas"]["ImportProfile-Output"];
             /**
              * Created At
              * Format: date-time
              */
             created_at: string;
-        };
-        /** ProfileSummaryOut */
-        ProfileSummaryOut: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Name */
-            name: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
         };
         /** ProfileTemplateOut */
         ProfileTemplateOut: {
@@ -2601,6 +2928,37 @@ export interface operations {
             };
         };
     };
+    delete_account_auth_account_delete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountDeletionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     me_auth_me_get: {
         parameters: {
             query?: never;
@@ -2631,6 +2989,68 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PasswordChangeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forgot_password_auth_password_forgot_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordForgotIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_password_auth_password_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetIn"];
             };
         };
         responses: {
@@ -2759,6 +3179,90 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CompanyOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_company_companies__company_id__deletion_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyDeletionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingDeletionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_deletions_company_deletions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingDeletionOut"][];
+                };
+            };
+        };
+    };
+    cancel_deletion_company_deletions__company_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -3114,7 +3618,9 @@ export interface operations {
     };
     list_profiles_companies__company_id__profiles_get: {
         parameters: {
-            query?: never;
+            query?: {
+                include_archived?: boolean;
+            };
             header?: never;
             path: {
                 company_id: string;
@@ -3129,7 +3635,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProfileSummaryOut"][];
+                    "application/json": components["schemas"]["ProfileListItemOut"][];
                 };
             };
             /** @description Validation Error */
@@ -3225,6 +3731,100 @@ export interface operations {
                 "application/json": components["schemas"]["ImportProfile-Input"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_profile_companies__company_id__profiles__profile_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_profile_companies__company_id__profiles__profile_id__archive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_profile_companies__company_id__profiles__profile_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
