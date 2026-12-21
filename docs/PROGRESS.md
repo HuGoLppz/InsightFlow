@@ -31,6 +31,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 6. Endurecimiento y demostración | En curso: login (entrada 44), pruebas de punta a punta (45), linter (46), revisión de la experiencia (47), documento de arquitectura (48), limpieza de sesiones (49) y demostración con capturas (50). Falta publicar la demo |
 | Productos y países (añadido) | Terminado: API (entradas 51 y 52), pantallas «Países» y «Productos» (53 y 54), pruebas, capturas y documentos (55); D34 a D36 |
 | Clientes nuevos y recurrentes (añadido) | Terminado: la API (entrada 56), la sección en «Clientes» (57), y las pruebas, la captura y los documentos (58); D37 |
+| Comparación, categorías y regiones (`InsightFlow.md` §7.2 y §7.3) | Terminado: comparar de 2 a 5 productos o categorías, y ventas por categoría y por región (entrada 81); D54 a D57 |
 | Distribución y orden de los clientes (`InsightFlow.md` §7.4) | Terminado: valor por décimas partes, actividad por pedidos y última compra, y la lista por ventas netas (entrada 79); D50 a D52 |
 | Ajustes de la empresa (`InsightFlow.md` §5) | Terminado: la pantalla «Ajustes», para el nombre y la zona horaria (entrada 80); D53 |
 | Asistente de importación completo (`InsightFlow.md` §6.2) | Terminado: leer el archivo, probar un perfil sin guardar nada, empezar por el archivo, corregir un perfil, crear uno nuevo, y las pruebas, la captura y los documentos (entradas 59 a 64); D38 a D42 y T36 |
@@ -41,20 +42,20 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 1109, en unos 2 min, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 1151, en unos 2 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 224, en unos 10 s |
-| Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 28, en unos 50 s, con Chrome |
+| Tests del frontend (`npm test`, desde `frontend/`) | 232, en unos 10 s |
+| Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 30, en unos 50 s, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D53 de negocio y T1–T37 técnicas |
-| Tablas en la base de datos | 11, con 15 migraciones (la última, `8b90f164643d`: el ajuste de los analistas) |
-| Endpoints de la API | 46, todos comprobados en `tests/api/test_isolation.py` |
+| Decisiones registradas | D1–D57 de negocio y T1–T37 técnicas |
+| Tablas en la base de datos | 11, con 16 migraciones (la última, `4f7a1c2e9d53`: la categoría del producto y la región) |
+| Endpoints de la API | 51, todos comprobados en `tests/api/test_isolation.py` |
 
 **Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir para cerrar la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45; el análisis de productos y países, en las entradas 51 a 55.
 
-**Rama de trabajo:** `master`, subida a GitHub (`origin/master`) el 19/12/2026 con permiso del usuario. El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
+**Rama de trabajo:** `master`, subida a GitHub (`origin/master`) hasta la entrada 80, el 21/12/2026, con permiso del usuario. El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
 
 **Escalabilidad (etapa E, entre la 3 y la 4).** El 16/12/2026 se revisó qué problemas tendría el código al crecer (entrada 21) y el usuario pidió resolverlos todos antes de empezar la interfaz. El plan de la Etapa 3 está en las entradas 14 a 20 del historial.
 
@@ -85,6 +86,32 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 81 · 21/12/2026 · Comparar productos, categorías y ventas por región
+
+**Objetivo:** cerrar lo que faltaba de `InsightFlow.md` §7.2 (comparar productos o categorías) y §7.3 (ventas por región).
+
+**Decisiones del usuario:** D54 (de 2 a 5 productos), D55 (la categoría de cada línea) y D56 (la región dentro de su país). D57 la tomó el asistente y se puede revisar.
+
+**Qué se hizo**
+- **Modelo e importación:** `product_category` y `region`, opcionales, en el modelo canónico, los perfiles, las sugerencias por nombre, la prueba del perfil y `sales_lines` (migración `4f7a1c2e9d53`, dos columnas nulas).
+- **API:** `GET …/products/comparison`, `…/categories`, `…/categories/comparison`, `…/regions` y `…/regions/evolution`.
+- **«Productos»:** casillas «Comparar», el gráfico de líneas con su tabla y el selector «Ver por» productos o categorías. Cada serie conserva su color aunque se quiten otras; los colores se comprobaron con daltonismo y van siempre con leyenda y tabla.
+- **«Países»:** el selector «Ver por» países o regiones.
+- **Sin datos:** si ninguna venta del periodo trae categoría o región, la pantalla dice cómo tenerla.
+- **Asistente:** «Cambiar sus columnas» en un perfil que encaja (D57).
+- **Archivo de ejemplo:** `tienda_online_cases.csv` tiene ahora las columnas `Category` y `Region`.
+
+**Verificación**
+- `pytest`: 1151 (42 nuevos), con Ruff. `npm test`: 232 (8 nuevos), con lint y build sin avisos. `npm run e2e`: 30 (2 nuevas), con las cifras calculadas a mano.
+- `pytest -m dataset`: 15.
+- `npm run demo:capturas`: todas las capturas rehechas (ya muestran «Ajustes») y una nueva, `comparacion.png`. Con Online Retail, los análisis nuevos responden en 0,2 a 0,8 s.
+- La migración no se ha aplicado a la base de datos de trabajo: necesita permiso del usuario.
+
+**Problemas encontrados**
+- En el móvil, la tabla de la comparación ensanchaba la página entera: el título oculto de la columna «Quitar» se salía del recuadro desplazable. Corregido en `.table-wrap`, para todas las tablas, con una prueba de punta a punta que fallaba antes.
+- Los puntos del gráfico salían negros: Recharts los dibuja fuera del grupo de su línea. Se vio en la captura, no en los tests.
+- **Una consulta se quedó colgada al regenerar las capturas:** la evolución de clientes nuevos y recurrentes (D37, no cambiada aquí), pedida segundos después de confirmar 541.909 líneas, seguía en marcha 4 minutos después. PostgreSQL aún no tenía estadísticas de la tabla recién llena, que calculó 3 s más tarde. Es probable que explique también el fallo suelto de `demo:capturas` de la entrada 78. Queda pendiente (`NEXT_STEPS.md`).
 
 ### 80 · 21/12/2026 · Pantalla «Ajustes»: nombre y zona horaria de la empresa
 

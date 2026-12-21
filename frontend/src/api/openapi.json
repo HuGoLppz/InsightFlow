@@ -2327,6 +2327,170 @@
         }
       }
     },
+    "/companies/{company_id}/regions": {
+      "get": {
+        "tags": [
+          "regiones"
+        ],
+        "summary": "List Regions",
+        "description": "Ventas netas, peso, pedidos y clientes de cada región del periodo, por moneda, de más a\nmenos ventas.",
+        "operationId": "list_regions_companies__company_id__regions_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegionsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/regions/evolution": {
+      "get": {
+        "tags": [
+          "regiones"
+        ],
+        "summary": "Get Region Evolution",
+        "description": "Ventas netas de una región (`country_key` y `key` en la lista) por día, semana o mes.",
+        "operationId": "get_region_evolution_companies__company_id__regions_evolution_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Region"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "granularity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Granularity",
+              "default": "month"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegionEvolutionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/companies/{company_id}/products": {
       "get": {
         "tags": [
@@ -2623,6 +2787,310 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProductEvolutionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/products/comparison": {
+      "get": {
+        "tags": [
+          "productos"
+        ],
+        "summary": "Get Comparison",
+        "description": "Hasta 5 productos en los mismos periodos: `product_ref` se repite, uno por producto.",
+        "operationId": "get_comparison_companies__company_id__products_comparison_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "product_ref",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "maxItems": 5,
+              "title": "Product Ref"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "granularity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Granularity",
+              "default": "month"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductComparisonOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/categories": {
+      "get": {
+        "tags": [
+          "categorías"
+        ],
+        "summary": "List Categories",
+        "description": "Ventas netas, unidades y productos de cada categoría del periodo, por moneda, de más a\nmenos ventas.",
+        "operationId": "list_categories_companies__company_id__categories_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoriesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/categories/comparison": {
+      "get": {
+        "tags": [
+          "categorías"
+        ],
+        "summary": "Get Category Comparison",
+        "description": "La evolución de hasta 5 categorías: `category` (su `key` en la lista) se repite.",
+        "operationId": "get_category_comparison_companies__company_id__categories_comparison_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "maxItems": 5,
+              "title": "Category"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "granularity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Granularity",
+              "default": "month"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryComparisonOut"
                 }
               }
             }
@@ -3125,6 +3593,156 @@
         ],
         "title": "Body_upload_file_companies__company_id__imports_post"
       },
+      "CategoriesOut": {
+        "properties": {
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "date_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Date From"
+          },
+          "date_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Date To"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "by_currency": {
+            "items": {
+              "$ref": "#/components/schemas/CurrencyCategoriesOut"
+            },
+            "type": "array",
+            "title": "By Currency"
+          },
+          "definitions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Definitions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "timezone",
+          "date_from",
+          "date_to",
+          "country",
+          "by_currency",
+          "definitions"
+        ],
+        "title": "CategoriesOut"
+      },
+      "CategoryComparisonOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "granularity": {
+            "type": "string",
+            "title": "Granularity"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/ComparedCategoryOut"
+            },
+            "type": "array",
+            "title": "Categories"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "country",
+          "granularity",
+          "categories"
+        ],
+        "title": "CategoryComparisonOut"
+      },
+      "CategorySalesOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "products": {
+            "type": "integer",
+            "title": "Products"
+          },
+          "net_sales": {
+            "type": "string",
+            "title": "Net Sales"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units"
+          },
+          "share_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "category",
+          "products",
+          "net_sales",
+          "units",
+          "share_pct"
+        ],
+        "title": "CategorySalesOut"
+      },
       "ClassificationRule-Input": {
         "properties": {
           "line_type": {
@@ -3495,6 +4113,89 @@
         "type": "object",
         "title": "CompanyUpdate"
       },
+      "ComparedCategoryOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "points"
+        ],
+        "title": "ComparedCategoryOut"
+      },
+      "ComparedProductOut": {
+        "properties": {
+          "product_ref": {
+            "type": "string",
+            "title": "Product Ref"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "net_sales": {
+            "type": "string",
+            "title": "Net Sales"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units"
+          },
+          "share_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Pct"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_ref",
+          "product_name",
+          "net_sales",
+          "units",
+          "share_pct",
+          "points"
+        ],
+        "title": "ComparedProductOut"
+      },
       "CountriesOut": {
         "properties": {
           "timezone": {
@@ -3678,6 +4379,37 @@
         "title": "CoverageOut",
         "description": "Primer y último día con ventas netas confirmadas, en la zona de la empresa (D27)."
       },
+      "CurrencyCategoriesOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "net_sales": {
+            "type": "string",
+            "title": "Net Sales"
+          },
+          "discounts": {
+            "type": "string",
+            "title": "Discounts"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategorySalesOut"
+            },
+            "type": "array",
+            "title": "Categories"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "net_sales",
+          "discounts",
+          "categories"
+        ],
+        "title": "CurrencyCategoriesOut"
+      },
       "CurrencyCountriesOut": {
         "properties": {
           "currency": {
@@ -3807,6 +4539,32 @@
           "net_sales_without_product"
         ],
         "title": "CurrencyProductsOut"
+      },
+      "CurrencyRegionsOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "net_sales": {
+            "type": "string",
+            "title": "Net Sales"
+          },
+          "regions": {
+            "items": {
+              "$ref": "#/components/schemas/RegionSalesOut"
+            },
+            "type": "array",
+            "title": "Regions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "net_sales",
+          "regions"
+        ],
+        "title": "CurrencyRegionsOut"
       },
       "CurrencyRfmOut": {
         "properties": {
@@ -5600,6 +6358,17 @@
             ],
             "title": "Product Name"
           },
+          "product_category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Category"
+          },
           "quantity": {
             "anyOf": [
               {
@@ -5643,6 +6412,17 @@
               }
             ],
             "title": "Country Label"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
           },
           "status": {
             "anyOf": [
@@ -5700,10 +6480,12 @@
           "customer_ref",
           "product_ref",
           "product_name",
+          "product_category",
           "quantity",
           "unit_price",
           "country_code",
           "country_label",
+          "region",
           "status",
           "status_label",
           "discount_amount",
@@ -5797,6 +6579,52 @@
         ],
         "title": "PreviewSummaryOut",
         "description": "Recuento de las filas de la vista previa. Sin importes: se sumarían monedas (D24)."
+      },
+      "ProductComparisonOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "granularity": {
+            "type": "string",
+            "title": "Granularity"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/ComparedProductOut"
+            },
+            "type": "array",
+            "title": "Products"
+          },
+          "definitions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Definitions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "country",
+          "granularity",
+          "products",
+          "definitions"
+        ],
+        "title": "ProductComparisonOut"
       },
       "ProductEvolutionOut": {
         "properties": {
@@ -6147,6 +6975,171 @@
         ],
         "title": "ReadingOut",
         "description": "Cómo se ha leído el archivo: lo indicado por el usuario o lo detectado."
+      },
+      "RegionEvolutionOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "country": {
+            "type": "string",
+            "title": "Country"
+          },
+          "region": {
+            "type": "string",
+            "title": "Region"
+          },
+          "granularity": {
+            "type": "string",
+            "title": "Granularity"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "country",
+          "region",
+          "granularity",
+          "points"
+        ],
+        "title": "RegionEvolutionOut"
+      },
+      "RegionSalesOut": {
+        "properties": {
+          "country_key": {
+            "type": "string",
+            "title": "Country Key"
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          },
+          "country_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Label"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "net_sales": {
+            "type": "string",
+            "title": "Net Sales"
+          },
+          "share_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Pct"
+          },
+          "orders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders"
+          },
+          "customers": {
+            "type": "integer",
+            "title": "Customers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "country_key",
+          "country_code",
+          "country_label",
+          "key",
+          "region",
+          "net_sales",
+          "share_pct",
+          "orders",
+          "customers"
+        ],
+        "title": "RegionSalesOut"
+      },
+      "RegionsOut": {
+        "properties": {
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "date_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Date From"
+          },
+          "date_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Date To"
+          },
+          "by_currency": {
+            "items": {
+              "$ref": "#/components/schemas/CurrencyRegionsOut"
+            },
+            "type": "array",
+            "title": "By Currency"
+          },
+          "definitions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Definitions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "timezone",
+          "date_from",
+          "date_to",
+          "by_currency",
+          "definitions"
+        ],
+        "title": "RegionsOut"
       },
       "RfmSummaryOut": {
         "properties": {

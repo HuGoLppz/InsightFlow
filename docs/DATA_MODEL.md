@@ -1,7 +1,7 @@
 # Modelo de datos
 
-**Versión:** 1.17 (migraciones `56d59407db06`, `66bb2b4083cc`, `18145a0c3b9f`, `ea558ac4ec6e`, `9b85c6e0aafc`, `c62714b8d6fa`, `3bfd708e7bd1`, `e2b898c81976`, `0af1b685c72e`, `615319379bb8`, `4de2bbca2c71`, `174259237041`, `c526ddfa23c4`, `31c5d39ad299` y `8b90f164643d`, tareas 2.2 a 2.7, 3.4, 3.6, E2, E4, E5, E7, E9, E11, el login de la Etapa 6 los importes del resumen por moneda, T37, las invitaciones, D44, y el ajuste de los analistas, D47). Desde `615319379bb8`, la propia base de datos trabaja en UTC (`ALTER DATABASE … SET TimeZone`), además de pedirlo cada conexión
-**Fecha:** 20 de diciembre de 2026
+**Versión:** 1.18 (migraciones `56d59407db06`, `66bb2b4083cc`, `18145a0c3b9f`, `ea558ac4ec6e`, `9b85c6e0aafc`, `c62714b8d6fa`, `3bfd708e7bd1`, `e2b898c81976`, `0af1b685c72e`, `615319379bb8`, `4de2bbca2c71`, `174259237041`, `c526ddfa23c4`, `31c5d39ad299`, `8b90f164643d` y `4f7a1c2e9d53`, tareas 2.2 a 2.7, 3.4, 3.6, E2, E4, E5, E7, E9, E11, el login de la Etapa 6 los importes del resumen por moneda, T37, las invitaciones, D44, el ajuste de los analistas, D47, y la categoría y la región, D55 y D56). Desde `615319379bb8`, la propia base de datos trabaja en UTC (`ALTER DATABASE … SET TimeZone`), además de pedirlo cada conexión
+**Fecha:** 21 de diciembre de 2026
 
 Describe las tablas de PostgreSQL y las reglas que garantiza la propia base de datos. El significado de cada campo de una línea de venta está en `docs/IMPORT_FORMAT.md` §1; aquí solo se indica cómo se guarda.
 
@@ -155,7 +155,7 @@ Las cargas creadas antes de la migración `ea558ac4ec6e` estaban en `completed`:
 | `currency` | `text` | No | Tres letras mayúsculas (ISO 4217) |
 | `country_code` | `text` | Sí | Dos letras mayúsculas (ISO 3166-1) |
 | `status` | `varchar` | Sí | Valores de `IMPORT_FORMAT.md` §1.1 |
-| `external_line_id`, `document_id`, `customer_ref`, `product_ref`, `product_name`, `country_label`, `status_label` | `text` | Sí | Tal como se describen en `IMPORT_FORMAT.md` §1.1 |
+| `external_line_id`, `document_id`, `customer_ref`, `product_ref`, `product_name`, `product_category`, `country_label`, `region`, `status_label` | `text` | Sí | Tal como se describen en `IMPORT_FORMAT.md` §1.1 |
 
 ### `sales_buckets` y `sales_documents`: totales precalculados (tarea E2)
 

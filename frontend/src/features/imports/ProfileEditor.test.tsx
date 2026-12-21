@@ -273,3 +273,25 @@ describe('corregir un perfil que no encaja (D40)', () => {
     expect(callsTo(fetch, `PUT ${PROFILE}`)).toHaveLength(0)
   })
 })
+
+describe('añadir columnas a un perfil que ya encaja (D57)', () => {
+  it('se abre desde el perfil elegido y guarda también la columna nueva', async () => {
+    const base = routes()
+    const withCategory = (call: Call) => json(200, inspection({
+      ...readBody(call), columns: ['Fecha', 'Importe', 'Socio', 'Familia'],
+      sample_rows: [['2025-01-01', '10', 'Ana', 'Hogar']], profiles: [fit('p2', 'TPV antiguo')],
+      suggestions: {} }))
+    const fetch = fakeFetch({ ...base, [INSPECT]: withCategory })
+    renderWizard(fetch)
+    const file = new File(['Fecha,Importe,Socio,Familia\n'], 'ventas.csv', { type: 'text/csv' })
+    await userEvent.upload(await screen.findByLabelText('Archivo CSV o Excel'), file)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Cambiar sus columnas' }))
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Categoría del producto' }), 'Familia')
+    await userEvent.click(screen.getByRole('button', { name: /^Guardar/ }))
+
+    await waitFor(() => expect(callsTo(fetch, `PUT ${PROFILE}`)).toHaveLength(1))
+    expect(callsTo(fetch, `PUT ${PROFILE}`)[0].json).toEqual({
+      ...definition, columns: { ...definition.columns, product_category: 'Familia' } })
+  })
+})

@@ -51,3 +51,63 @@ class ProductEvolutionOut(BaseModel):
     country: str | None
     granularity: str
     points: list[SeriesPoint]
+
+
+class ComparedProductOut(BaseModel):
+    product_ref: str
+    product_name: str | None
+    net_sales: Decimal
+    units: Decimal | None
+    share_pct: Decimal | None       # Sobre las ventas netas de todos los productos (D54).
+    points: list[SeriesPoint]
+
+
+class ProductComparisonOut(BaseModel):
+    currency: str
+    country: str | None
+    granularity: str
+    products: list[ComparedProductOut]      # En el orden pedido.
+    definitions: dict[str, str]
+
+
+class CategorySalesOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    key: str                        # «label:<texto>», o «none» para las líneas sin categoría.
+    category: str | None            # La forma más frecuente del texto (D55).
+    products: int
+    net_sales: Decimal
+    units: Decimal | None
+    share_pct: Decimal | None
+
+
+class CurrencyCategoriesOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    currency: str
+    net_sales: Decimal              # Suma de las categorías: sin descuentos (D34).
+    discounts: Decimal
+    categories: list[CategorySalesOut]
+
+
+class CategoriesOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    timezone: str
+    date_from: date
+    date_to: date
+    country: str | None
+    by_currency: list[CurrencyCategoriesOut]
+    definitions: dict[str, str]
+
+
+class ComparedCategoryOut(BaseModel):
+    key: str
+    points: list[SeriesPoint]
+
+
+class CategoryComparisonOut(BaseModel):
+    currency: str
+    country: str | None
+    granularity: str
+    categories: list[ComparedCategoryOut]   # En el orden pedido.

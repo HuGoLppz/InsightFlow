@@ -1,5 +1,6 @@
 /**
- * Pantalla «Países»: ventas por país y la evolución de uno (InsightFlow.md §7.3, D36).
+ * Pantalla «Países»: ventas por país, o por región (`?ver=regiones`, D56), y la
+ * evolución de uno (InsightFlow.md §7.3, D36).
  *
  * Cada moneda va en su bloque, sin convertir ni sumar (D24). Las cifras y las
  * definiciones llegan de la API; aquí solo se elige el periodo y el país, y se da
@@ -8,15 +9,18 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, CountrySales, CurrencyCountries } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
-import { formatAmount, formatCountry, formatDate, formatInteger, formatPercent } from '../../format'
+import { formatAmount, formatCountry, formatDate, formatInteger } from '../../format'
 import { NoSales } from '../panel/PanelPage'
 import { autoGranularity, type Granularity, type Period } from '../panel/period'
 import { PeriodBar } from '../panel/PeriodBar'
 import { usePeriod } from '../panel/usePeriod'
+import { RegionsView } from './RegionsView'
+import { ShareCell } from './ShareCell'
+import { ViewSwitch } from './ViewSwitch'
 import '../panel/Panel.css'
 import '../customers/Customers.css'
 import './Analysis.css'
@@ -34,7 +38,7 @@ export function CountriesPage({ company }: { company: Company }) {
     <>
       <header className="page-header">
         <h1>Países</h1>
-        <p className="muted">Ventas confirmadas de {company.name} por país, y la evolución de cada uno.</p>
+        <p className="muted">Ventas confirmadas de {company.name} por país o por región, y la evolución de cada uno.</p>
       </header>
       {coverage.isPending && <p className="muted">Cargando…</p>}
       {coverage.isError && <ErrorMessage error={coverage.error} />}
@@ -45,12 +49,36 @@ export function CountriesPage({ company }: { company: Company }) {
   )
 }
 
+const VIEWS = [{ id: 'paises', label: 'Países' }, { id: 'regiones', label: 'Regiones' }] as const
+
 function CountriesBody({ company, first, last }: { company: Company, first: string, last: string }) {
-  const api = useApi()
+  const [params, setParams] = useSearchParams()
+  const byRegion = params.get('ver') === 'regiones'
   const [chosenGranularity, setChosenGranularity] = useState<Granularity | null>(null)
   const periodState = usePeriod({ first, last }, 'last12m', () => setChosenGranularity(null))
   const { period } = periodState
   const granularity = chosenGranularity ?? autoGranularity(period)
+
+  return (
+    <div className="stack panel">
+      <PeriodBar state={periodState} />
+      <div className="card analysis-controls">
+        <ViewSwitch views={VIEWS} value={byRegion ? 'regiones' : 'paises'}
+                    onChange={(id) => setParams(id === 'regiones' ? { ver: id } : {})} />
+      </div>
+      {byRegion
+        ? <RegionsView company={company} period={period} granularity={granularity}
+                       onGranularity={setChosenGranularity} />
+        : <CountriesView company={company} period={period} granularity={granularity}
+                         onGranularity={setChosenGranularity} />}
+    </div>
+  )
+}
+
+function CountriesView({ company, period, granularity, onGranularity }: {
+  company: Company, period: Period, granularity: Granularity, onGranularity: (g: Granularity) => void,
+}) {
+  const api = useApi()
   const countries = useQuery({
     queryKey: ['countries', company.id, period.from, period.to],
     queryFn: () => api.listCountries(company.id, period),
@@ -59,8 +87,7 @@ function CountriesBody({ company, first, last }: { company: Company, first: stri
   const blocks = countries.data?.by_currency ?? []
 
   return (
-    <div className="stack panel">
-      <PeriodBar state={periodState} />
+    <>
       <ErrorMessage error={countries.error} />
       {countries.data && (
         <div className="stack" aria-busy={countries.isFetching}>
@@ -76,12 +103,12 @@ function CountriesBody({ company, first, last }: { company: Company, first: stri
           )}
           {blocks.map((block) => (
             <CurrencyBlock key={block.currency} company={company} period={period} block={block}
-                           granularity={granularity} onGranularity={setChosenGranularity} />
+                           granularity={granularity} onGranularity={onGranularity} />
           ))}
           <Definitions definitions={countries.data.definitions} />
         </div>
       )}
-    </div>
+    </>
   )
 }
 
@@ -166,16 +193,7 @@ function CountryRow({ company, country, selected, onSelect }: {
         )}
       </td>
       <td className="num">{formatAmount(country.net_sales)}</td>
-      <td>
-        {country.share_pct === null ? '—' : (
-          <span className="share-cell">
-            <span className="share-track" aria-hidden="true">
-              <span className="share-fill" style={{ width: `${Math.min(100, Math.max(0, Number(country.share_pct)))}%` }} />
-            </span>
-            <span className="num">{formatPercent(country.share_pct)}</span>
-          </span>
-        )}
-      </td>
+      <td><ShareCell share={country.share_pct} /></td>
       <td className="num">{country.orders === null ? '—' : formatInteger(country.orders)}</td>
       <td className="num">{formatInteger(country.customers)}</td>
       <td>

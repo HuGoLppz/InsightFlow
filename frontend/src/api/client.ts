@@ -11,7 +11,8 @@ import type {
   Profile, ProfileDefinition, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments, CustomerDistribution,
   CustomerOrder,
   Countries, CountryEvolution, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder,
-  ProductPage, ProductSummary, Member, Role, Invitation, CreatedInvitation, InvitationInfo,
+  ProductPage, ProductSummary, ProductComparison, Categories, CategoryComparison, Regions,
+  RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo,
 } from './types'
 
 export class ApiError extends Error {
@@ -37,10 +38,12 @@ type Body = { json: unknown } | { form: FormData }
 
 export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args) }: Options) {
   async function request<T>(method: string, path: string, body?: Body,
-                            query?: Record<string, string | number | undefined>): Promise<T> {
+                            query?: Record<string, string | number | string[] | undefined>): Promise<T> {
     const url = new URL(baseUrl.replace(/\/$/, '') + path, window.location.origin)
     for (const [key, value] of Object.entries(query ?? {})) {
-      if (value !== undefined) url.searchParams.set(key, String(value))
+      // Una lista repite el parámetro, uno por valor.
+      if (Array.isArray(value)) for (const item of value) url.searchParams.append(key, item)
+      else if (value !== undefined) url.searchParams.set(key, String(value))
     }
     const init: RequestInit = { method }
     if (body && 'json' in body) {
@@ -210,6 +213,29 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       request<ProductEvolution>('GET', `${company(companyId)}/products/evolution`, undefined,
                                 { date_from: period.from, date_to: period.to, currency,
                                   product_ref: productRef, granularity, country }),
+    // Hasta 5 a la vez (D54). De una categoría, su `key` en la lista (D55).
+    compareProducts: (companyId: string, period: { from: string, to: string }, currency: string,
+                      productRefs: string[], granularity: string, country?: string) =>
+      request<ProductComparison>('GET', `${company(companyId)}/products/comparison`, undefined,
+                                 { date_from: period.from, date_to: period.to, currency,
+                                   product_ref: productRefs, granularity, country }),
+    listCategories: (companyId: string, period: { from: string, to: string }, country?: string) =>
+      request<Categories>('GET', `${company(companyId)}/categories`, undefined,
+                          { date_from: period.from, date_to: period.to, country }),
+    compareCategories: (companyId: string, period: { from: string, to: string }, currency: string,
+                        categories: string[], granularity: string, country?: string) =>
+      request<CategoryComparison>('GET', `${company(companyId)}/categories/comparison`, undefined,
+                                  { date_from: period.from, date_to: period.to, currency,
+                                    category: categories, granularity, country }),
+    // Una región son dos claves: la de su país y la suya (D56).
+    listRegions: (companyId: string, period: { from: string, to: string }) =>
+      request<Regions>('GET', `${company(companyId)}/regions`, undefined,
+                       { date_from: period.from, date_to: period.to }),
+    getRegionEvolution: (companyId: string, period: { from: string, to: string }, currency: string,
+                         region: { country: string, region: string }, granularity: string) =>
+      request<RegionEvolution>('GET', `${company(companyId)}/regions/evolution`, undefined,
+                               { date_from: period.from, date_to: period.to, currency, ...region,
+                                 granularity }),
   }
 }
 

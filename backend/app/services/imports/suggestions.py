@@ -43,7 +43,12 @@ NAMES: dict[str, frozenset[str]] = {field: frozenset(names) for field, names in 
     "product_name": {
         "descripcion", "description", "producto", "product", "articulo", "nombreproducto",
         "productname", "concepto", "nombrearticulo", "itemname", "item"},
+    "product_category": {
+        "categoria", "category", "productcategory", "categoriaproducto", "familia",
+        "familiaproducto"},
     "country": {"pais", "country", "countrycode", "codigopais"},
+    "region": {
+        "region", "provincia", "province", "comunidadautonoma"},
     "currency": {"moneda", "currency", "divisa", "currencycode"},
     "status": {"estado", "status", "orderstatus", "estadopedido"},
     "discount_amount": {"descuento", "discount", "dto", "importedescuento", "discountamount"},

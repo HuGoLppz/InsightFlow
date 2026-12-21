@@ -1,4 +1,4 @@
-"""Análisis de productos (InsightFlow.md §7.2, D34 y D35).
+"""Análisis de productos (InsightFlow.md §7.2, D34, D35 y D54).
 
 - Ventas netas de un producto: ventas + anulaciones + devoluciones de su código.
   Los descuentos no son de ningún producto: se dan aparte, como lo que falta para
@@ -25,7 +25,8 @@ from sqlalchemy.orm import Session
 
 from app.models import SalesLine
 from app.services.access import CompanyAccess
-from app.services.analysis import filled_series, lines_in_period, local_period_start
+from app.services.analysis import (filled_series, lines_in_period, local_period_start,
+                                   most_frequent_forms, share)
 from app.services.geography import country_filter
 from app.services.imports.canonical import LineType
 from app.services.indicators import UNIT_TYPES, Granularity
@@ -33,6 +34,9 @@ from app.services.pagination import InvalidCursor, Page, decode_cursor, encode_c
 
 # D34: lo que cuenta en las ventas netas de un producto. Son los tipos de las unidades.
 PRODUCT_TYPES = UNIT_TYPES
+
+# D54: con más líneas, el gráfico no se lee.
+MAX_COMPARED = 5
 
 # Los productos sin unidades van al final al ordenar por unidades.
 _NO_UNITS = Decimal("-1e18")
@@ -48,6 +52,13 @@ DEFINITIONS = {
                  "de ningún producto.",
     "without_product": "Ventas, anulaciones o devoluciones sin código de producto: tampoco "
                        "están en la lista.",
+}
+
+COMPARISON_DEFINITIONS = {
+    "net_sales": DEFINITIONS["net_sales"],
+    "units": DEFINITIONS["units"],
+    "share": "Ventas netas del producto / ventas netas de todos los productos de la moneda × 100. "
+             "Sin porcentaje si el total es 0 o negativo.",
 }
 
 
@@ -82,6 +93,16 @@ class ProductSummary:
     date_to: date
     country: str | None
     by_currency: list[CurrencyProducts]
+
+
+@dataclass(frozen=True, slots=True)
+class ComparedProduct:
+    product_ref: str
+    product_name: str | None
+    net_sales: Decimal
+    units: Decimal | None
+    share_pct: Decimal | None
+    points: list[tuple[date, Decimal]]
 
 
 def summary(session: Session, *, access: CompanyAccess, date_from: date, date_to: date,
@@ -172,6 +193,51 @@ def product_evolution(session: Session, *, access: CompanyAccess, currency: str,
         .with_only_columns(start, func.sum(SalesLine.amount))
         .group_by(start)).all()
     return filled_series(rows, date_from, date_to, granularity)
+
+
+def comparison(session: Session, *, access: CompanyAccess, currency: str,
+               product_refs: list[str], date_from: date, date_to: date,
+               granularity: Granularity, country: str | None = None) -> list[ComparedProduct]:
+    """Varios productos en los mismos periodos, en el orden pedido (D54).
+
+    Uno sin ventas en el periodo sale con 0: sigue siendo parte de la comparación.
+    """
+    refs = list(dict.fromkeys(product_refs))
+    tz, lines = _lines(session, access, date_from, date_to, country)
+    lines = lines.where(SalesLine.currency == currency, SalesLine.line_type.in_(PRODUCT_TYPES),
+                        SalesLine.product_ref.is_not(None))
+    total = session.scalar(lines.with_only_columns(func.sum(SalesLine.amount))) or Decimal("0")
+    chosen = lines.where(SalesLine.product_ref.in_(refs))
+    names = most_frequent_forms(session.execute(
+        chosen.where(SalesLine.product_name.is_not(None))
+        .with_only_columns(SalesLine.product_ref, SalesLine.product_name, func.count(),
+                           func.max(SalesLine.transaction_date))
+        .group_by(SalesLine.product_ref, SalesLine.product_name)).all())
+    series = compared_series(session, chosen, SalesLine.product_ref, refs, tz, date_from, date_to,
+                             granularity)
+    return [ComparedProduct(ref, names.get(ref), net, units, share(net, total), points)
+            for ref, (net, units, points) in series.items()]
+
+
+def compared_series(session: Session, lines, group, keys: list, tz, date_from: date,
+                    date_to: date, granularity: Granularity) -> dict:
+    """De cada grupo de `keys`: ventas netas, unidades (D24) y ventas netas por periodo."""
+    start = local_period_start(granularity, tz)
+    amounts: dict = {key: {} for key in keys}
+    units: dict = {key: Decimal("0") for key in keys}
+    for key, day, net, quantity, without_quantity in session.execute(
+            lines.with_only_columns(group, start, func.sum(SalesLine.amount),
+                                    func.sum(SalesLine.quantity),
+                                    func.count().filter(SalesLine.quantity.is_(None)))
+            .group_by(group, start)):
+        amounts[key][day] = net
+        if without_quantity or units[key] is None:
+            units[key] = None
+        else:
+            units[key] += quantity
+    return {key: (sum(amounts[key].values(), Decimal("0")), units[key],
+                  filled_series(amounts[key].items(), date_from, date_to, granularity))
+            for key in keys}
 
 
 def _lines(session: Session, access: CompanyAccess, date_from: date, date_to: date,

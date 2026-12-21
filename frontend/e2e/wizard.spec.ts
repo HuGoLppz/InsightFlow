@@ -4,7 +4,7 @@
  * la base de datos de verdad.
  *
  * El archivo (backend/sample-data/examples/tienda_online_cases.csv) tiene columnas
- * en inglés, fechas ISO, moneda y estado en columnas, y estas 7 filas:
+ * en inglés, fechas ISO, moneda, estado, categoría y región en columnas, y estas 7 filas:
  *   O-1001  2 × 8,50 = 17,00  Paid       venta
  *   O-1002  1 × 20,00 = 20,00 Paid       venta
  *   O-1003 −1 × 8,50 = −8,50  Paid       devolución: va en negativo (D38)
@@ -14,6 +14,7 @@
  *   O-1007  30/02/2025                   error: la fecha no existe
  * Leídas 7, importadas 6, con error 1, con advertencias 1.
  * Ventas netas: 17 + 20 + 15 − 8,50 − 5 = 38,50 EUR. Pedidos con alguna venta: 3.
+ * Por categoría: Clothing 20; sin categoría (los pósteres) 15 − 5 = 10; Home 17 − 8,50 = 8,50.
  * Unidades: 2 + 1 + 3 − 1 − 1 = 4. Importe medio: 38,50 / 3 = 12,83 EUR.
  */
 
@@ -42,7 +43,7 @@ const column = (name: string) => page.getByRole('combobox', { name, exact: true 
 test('lee el archivo y propone sus columnas para un perfil nuevo', async () => {
   await goTo('Importar')
   await page.getByLabel('Archivo CSV o Excel').setInputFiles(SHOP_FILE)
-  await expect(page.getByText('CSV · 10 columnas · 7 filas')).toBeVisible()
+  await expect(page.getByText('CSV · 12 columnas · 7 filas')).toBeVisible()
   await page.getByRole('button', { name: 'Crear un perfil nuevo' }).click()
 
   // Sugerencias por el nombre de la columna (D39), marcadas para revisarlas.
@@ -51,6 +52,8 @@ test('lee el archivo y propone sus columnas para un perfil nuevo', async () => {
   await expect(column('Precio unitario')).toHaveValue('Unit Price')
   await expect(column('Moneda')).toHaveValue('Currency')
   await expect(column('Estado')).toHaveValue('Status')
+  await expect(column('Categoría del producto')).toHaveValue('Category')
+  await expect(column('Región o provincia')).toHaveValue('Region')
   await expect(page.getByRole('row', { name: /^Fecha/ })).toContainText('Sugerida')
   // Nada elegido de entrada sobre las devoluciones (D38).
   await expect(page.getByRole('list', { name: 'Falta para probarlo' }))
@@ -101,6 +104,39 @@ test('al confirmarla, el panel cuenta las ventas pero no el pedido pendiente', a
   await kpi('Pedidos', '3')
   await kpi('Unidades vendidas', '4')
   await kpi('Importe medio por pedido', '12,83')
+})
+
+test('«Productos» compara productos y categorías (D54, D55)', async () => {
+  await goTo('Productos')
+  await page.getByRole('checkbox', { name: 'Comparar Mug' }).check()
+  await page.getByRole('checkbox', { name: 'Comparar T-shirt' }).check()
+  const compared = page.getByRole('table', { name: 'Productos comparados en EUR' })
+  await expect(compared.getByRole('row', { name: /Mug/ })).toContainText(/8,50.*22,1/)
+  await expect(compared.getByRole('row', { name: /T-shirt/ })).toContainText(/20,00.*51,9/)
+  await expect(page.locator('.series-line .recharts-curve')).toHaveCount(2)
+
+  // En el móvil, las tablas se desplazan dentro de su recuadro, no la página entera.
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect.poll(() => page.evaluate<number>('document.documentElement.scrollWidth')).toBeLessThanOrEqual(390)
+  await page.setViewportSize({ width: 1280, height: 720 })
+
+  await page.getByRole('button', { name: 'Categorías' }).click()
+  // «home» y «Home» van juntas.
+  const rows = page.getByRole('table', { name: /Categorías en EUR/ }).locator('tbody tr')
+  await expect(rows).toHaveText([/Clothing.*20,00.*51,9/, /Sin categoría.*10,00.*26,0/, /Home.*8,50.*22,1/])
+  await page.getByRole('checkbox', { name: 'Comparar Clothing' }).check()
+  await page.getByRole('checkbox', { name: 'Comparar Home' }).check()
+  await expect(page.getByRole('heading', { name: 'Comparación de las ventas netas' })).toBeVisible()
+})
+
+test('«Países» reparte también por región, dentro de su país (D56)', async () => {
+  await goTo('Países')
+  await page.getByRole('button', { name: 'Regiones' }).click()
+  const rows = page.getByRole('table', { name: /Regiones con ventas en EUR/ }).locator('tbody tr')
+  await expect(rows).toHaveText([
+    /^Paris\s*Francia\s*15,00/, /^Sin región\s*Portugal\s*15,00/, /^Madrid\s*España\s*8,50/])
+  await page.getByRole('button', { name: 'Ver la evolución de Madrid (España)' }).click()
+  await expect(page.getByRole('heading', { name: 'Evolución de las ventas netas: Madrid (España)' })).toBeVisible()
 })
 
 test('al revertirla, el panel vuelve a estar vacío', async () => {

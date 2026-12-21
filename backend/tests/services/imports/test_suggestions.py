@@ -46,3 +46,13 @@ def test_tax_rate_and_tax_amount_are_told_apart():
 
 def test_columns_that_are_not_text_are_ignored():
     assert suggest_columns([2024, "Importe"]) == {"amount": "Importe"}
+
+
+def test_category_and_region_are_suggested_by_their_usual_names():
+    # D55 y D56.
+    assert suggest_columns(["Categoría", "Provincia"]) == {
+        "product_category": "Categoría", "region": "Provincia"}
+    assert suggest_columns(["Category", "Region"]) == {
+        "product_category": "Category", "region": "Region"}
+    # Dos niveles del mismo lugar: que elija el usuario.
+    assert suggest_columns(["Provincia", "Región"]) == {}

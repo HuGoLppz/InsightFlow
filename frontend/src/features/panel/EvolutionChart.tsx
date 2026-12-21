@@ -14,20 +14,14 @@ import {
 import type { EvolutionSeries } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatAmount } from '../../format'
-import { longLabel, shortLabel } from './chartLabels'
-import { isPartial, type Granularity, type Period } from './period'
-
-const GRANULARITIES: { id: Granularity, label: string }[] = [
-  { id: 'day', label: 'Día' },
-  { id: 'week', label: 'Semana' },
-  { id: 'month', label: 'Mes' },
-]
+import { compactAmount, longLabel, shortLabel } from './chartLabels'
+import { GRANULARITIES, isPartial, type Granularity, type Period } from './period'
 
 type Props = {
   currency: string
   /** Por defecto, «Evolución de las ventas netas»; un país o un producto lo nombran. */
   title?: string
-  series: EvolutionSeries | undefined
+  series: Pick<EvolutionSeries, 'points'> | undefined
   period: Period
   granularity: Granularity
   onGranularity: (granularity: Granularity) => void
@@ -141,12 +135,6 @@ function ChartTooltip({ active, datum, granularity, currency }: {
       {datum.partial && <p className="chart-tooltip-note">Incompleto: solo cuenta la parte del periodo elegido.</p>}
     </div>
   )
-}
-
-const compact = new Intl.NumberFormat('es-ES', { notation: 'compact', maximumFractionDigits: 1 })
-
-function compactAmount(value: number): string {
-  return compact.format(value)
 }
 
 function prefersReducedMotion(): boolean {

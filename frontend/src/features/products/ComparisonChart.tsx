@@ -1,0 +1,155 @@
+/**
+ * Las ventas netas de varios productos o categorías, una línea por cada uno (D54).
+ *
+ * Como el gráfico del panel: los colores salen de los tokens mediante clases
+ * (Products.css), con leyenda en texto, y debajo una tabla con los mismos datos
+ * formateados desde el texto exacto de la API.
+ */
+
+import { useId } from 'react'
+import {
+  CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
+} from 'recharts'
+import { ErrorMessage } from '../../components/ErrorMessage'
+import { formatAmount } from '../../format'
+import { compactAmount, longLabel, shortLabel } from '../panel/chartLabels'
+import { GRANULARITIES, isPartial, type Granularity, type Period } from '../panel/period'
+
+export type ComparedSeries = {
+  key: string
+  /** Su color, de 1 a 5: no cambia aunque se quiten otras series. */
+  slot: number
+  label: string
+  points: { period_start: string, net_sales: string }[]
+}
+
+type Props = {
+  currency: string
+  title: string
+  series: ComparedSeries[]
+  period: Period
+  /** La de los datos que se ven; al cambiarla, la elegida va por delante hasta que llegan. */
+  granularity: Granularity
+  chosenGranularity: Granularity
+  onGranularity: (granularity: Granularity) => void
+  loading: boolean
+  error: Error | null
+}
+
+type Datum = { start: string, partial: boolean, amounts: string[], values: number[] }
+
+// Con pocos puntos se marca cada uno; con muchos, los círculos taparían las líneas.
+const MAX_DOTS = 31
+
+export function ComparisonChart({
+  currency, title, series, period, granularity, chosenGranularity, onGranularity, loading, error,
+}: Props) {
+  const titleId = useId()
+  const data: Datum[] = (series[0]?.points ?? []).map((point, i) => ({
+    start: point.period_start,
+    partial: isPartial(point.period_start, granularity, period),
+    amounts: series.map((s) => s.points[i].net_sales),
+    values: series.map((s) => Number(s.points[i].net_sales)),
+  }))
+
+  return (
+    <section className="card chart-card" aria-labelledby={titleId} aria-busy={loading}>
+      <div className="chart-head">
+        <h3 id={titleId}>{title}</h3>
+        <div className="segmented" role="group" aria-label="Agrupar por">
+          {GRANULARITIES.map(({ id, label }) => (
+            <button key={id} type="button" className="segmented-item"
+                    aria-pressed={chosenGranularity === id} onClick={() => onGranularity(id)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <ErrorMessage error={error} />
+      {loading && data.length === 0 && <div className="chart-placeholder muted">Cargando…</div>}
+      {data.length > 0 && (
+        <>
+          <ul className="series-legend" aria-label="Leyenda">
+            {series.map((s) => (
+              <li key={s.key} className="series-name">
+                <span className={`swatch series-${s.slot}`} aria-hidden="true" /> {s.label}
+              </li>
+            ))}
+          </ul>
+          <div className="chart" aria-hidden="true">
+            <ResponsiveContainer width="100%" height={280} initialDimension={{ width: 800, height: 280 }}>
+              <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+                <CartesianGrid vertical={false} className="chart-grid" />
+                <XAxis dataKey="start" tickFormatter={(start: string) => shortLabel(start, granularity)}
+                       tickLine={false} axisLine={false} minTickGap={12} className="chart-axis"
+                       padding={{ left: 12, right: 12 }} />
+                <YAxis tickFormatter={compactAmount} tickLine={false} axisLine={false} width={64}
+                       className="chart-axis" />
+                <ReferenceLine y={0} className="chart-zero" />
+                <Tooltip isAnimationActive={false}
+                         content={({ active, payload }) => (
+                           <ChartTooltip active={active} datum={payload?.[0]?.payload as Datum | undefined}
+                                         series={series} granularity={granularity} currency={currency} />
+                         )} />
+                {series.map((s, i) => (
+                  <Line key={s.key} dataKey={(d: Datum) => d.values[i]} name={s.label} type="linear"
+                        className={`series-line series-${s.slot}`} strokeWidth={2} isAnimationActive={false}
+                        dot={data.length <= MAX_DOTS && { r: 4, className: `series-${s.slot}` }}
+                        activeDot={{ r: 5, className: `series-${s.slot}` }} />
+                ))}
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+          {data.some((d) => d.partial) && (
+            <p className="muted small">
+              Hay periodos incompletos: el periodo elegido solo cubre una parte de esa semana o ese
+              mes. Están señalados en la tabla.
+            </p>
+          )}
+          <details className="chart-table">
+            <summary>Ver los datos en una tabla</summary>
+            <div className="table-wrap">
+              <table className="table">
+                <caption className="visually-hidden">{title} por periodo, en {currency}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Periodo</th>
+                    {series.map((s) => <th key={s.key} scope="col" className="num">{s.label}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.map((d) => (
+                    <tr key={d.start}>
+                      <td>{longLabel(d.start, granularity)}{d.partial && ' (incompleto)'}</td>
+                      {series.map((s, i) => <td key={s.key} className="num">{formatAmount(d.amounts[i])}</td>)}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </>
+      )}
+    </section>
+  )
+}
+
+function ChartTooltip({ active, datum, series, granularity, currency }: {
+  active?: boolean, datum?: Datum, series: ComparedSeries[], granularity: Granularity, currency: string,
+}) {
+  if (!active || !datum) return null
+  return (
+    <div className="chart-tooltip">
+      <p className="chart-tooltip-label">{longLabel(datum.start, granularity)}</p>
+      {series.map((s, i) => (
+        <p key={s.key} className="series-tooltip">
+          <span className={`swatch series-${s.slot}`} />
+          <span>{s.label}</span>
+          <span className="chart-tooltip-value">{formatAmount(datum.amounts[i], currency)}</span>
+        </p>
+      ))}
+      {datum.partial && <p className="chart-tooltip-note">Incompleto: solo cuenta la parte del periodo elegido.</p>}
+    </div>
+  )
+}

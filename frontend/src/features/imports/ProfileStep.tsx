@@ -103,7 +103,8 @@ export function ProfileStep({ company, file, inspection: initial, preselectedId 
       {fits.length > 0 && (
         // La clave vuelve a montar el formulario si cambia el perfil que se marca.
         <UploadForm key={`${initialId}-${fits.length}`} company={company} file={file} fits={fits}
-                    initialId={initialId} onUploaded={onUploaded} />
+                    initialId={initialId} onUploaded={onUploaded}
+                    onCorrect={manages ? (id) => onCorrect(id, inspection) : null} />
       )}
       {misfits.length > 0 && (
         <Misfits profiles={misfits} onCorrect={manages ? (id) => onCorrect(id, inspection) : null} />
@@ -131,9 +132,11 @@ export function ProfileStep({ company, file, inspection: initial, preselectedId 
   )
 }
 
-function UploadForm({ company, file, fits, initialId, onUploaded }: {
+function UploadForm({ company, file, fits, initialId, onUploaded, onCorrect }: {
   company: Company, file: File, fits: ProfileFit[], initialId: string | null,
   onUploaded: (batchId: string) => void,
+  /** Para leer también una columna que el perfil no usaba, como la categoría o la región. */
+  onCorrect: ((profileId: string) => void) | null,
 }) {
   const api = useApi()
   const [chosenId, setChosenId] = useState(initialId)
@@ -171,6 +174,12 @@ function UploadForm({ company, file, fits, initialId, onUploaded }: {
         <button type="submit" className="btn btn-primary" disabled={!chosenId || upload.isPending}>
           Importar con este perfil
         </button>
+        {onCorrect && (
+          <button type="button" className="btn btn-ghost" disabled={!chosenId || upload.isPending}
+                  onClick={() => onCorrect(chosenId!)}>
+            Cambiar sus columnas
+          </button>
+        )}
         {upload.isPending && <span className="muted">Subiendo el archivo…</span>}
       </div>
       <ErrorMessage error={upload.error} />

@@ -18,6 +18,7 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 | 6. Endurecimiento y demo | En curso: login (D33), pruebas de punta a punta (T34), revisión de la experiencia, documento de arquitectura y demostración con capturas. Falta publicar la demo |
 | Análisis de productos y países (añadido) | Terminado: productos por ventas netas o unidades, ventas por país, la evolución de cada uno y el filtro por país (D34 a D36) |
 | Clientes nuevos y recurrentes (añadido) | Terminado: en «Clientes», cuántos son, sus ventas netas y su evolución, con aviso si hay poca historia (D37) |
+| Comparación, categorías y regiones (`InsightFlow.md` §7.2 y §7.3) | Terminado: comparar de 2 a 5 productos o categorías en un gráfico, y las ventas por categoría y por región, si el archivo las trae (D54 a D57) |
 | Distribución y orden de los clientes (`InsightFlow.md` §7.4) | Terminado: en «Clientes», qué parte de las ventas reúne cada décima parte de los clientes, cuántos hay por pedidos y por última compra, y la lista por ventas netas, pedidos, última compra o identificador (D50 a D52) |
 | Ajustes de la empresa (`InsightFlow.md` §5) | Terminado: el propietario y los administradores cambian el nombre y la zona horaria en «Ajustes» (D53) |
 | Analistas que importan (`InsightFlow.md` §5) | Terminado: el propietario decide en «Miembros» si los analistas importan; entonces importan, confirman y descartan con los perfiles que ya hay, sin revertir ni tocar perfiles (D47 a D49) |
@@ -43,9 +44,9 @@ Con Online Retail, un conjunto de datos público, importado en una empresa de de
 |---|---|
 | ![Miembros de la empresa con su rol, una invitación recién creada con su enlace para copiar y la lista de invitaciones pendientes](docs/screenshots/miembros.png) | ![Panel general en una pantalla estrecha](docs/screenshots/movil.png) |
 
-| Clientes: distribución de valor y actividad |
-|---|
-| ![Qué parte de las ventas netas reúne cada décima parte de los clientes, y cuántos hay por número de pedidos y por días desde la última compra](docs/screenshots/distribucion.png) |
+| Clientes: distribución de valor y actividad | Comparar productos |
+|---|---|
+| ![Qué parte de las ventas netas reúne cada décima parte de los clientes, y cuántos hay por número de pedidos y por días desde la última compra](docs/screenshots/distribucion.png) | ![Ventas netas de los cinco primeros productos, una línea por cada uno, con sus unidades, ventas y peso](docs/screenshots/comparacion.png) |
 
 Datos: Chen, D. (2015). *Online Retail* [Conjunto de datos]. UCI Machine Learning Repository. <https://doi.org/10.24432/C5BW33>. Licencia CC BY 4.0.
 
@@ -211,8 +212,9 @@ backend/
 ├── app/services/errors.py    # errores comunes (no encontrado, conflicto), traducidos a HTTP en main.py
 ├── app/services/sales.py     # líneas que cuentan en los análisis (solo cargas confirmadas)
 ├── app/services/indicators.py # indicadores del panel general y su evolución (D24)
-├── app/services/products.py # ventas por producto, sin descuentos, y su evolución (D34, D35)
-├── app/services/geography.py # ventas por país y su evolución (D36)
+├── app/services/products.py # ventas por producto, sin descuentos, su evolución y su comparación (D34, D35, D54)
+├── app/services/categories.py # ventas por categoría y su comparación (D55)
+├── app/services/geography.py # ventas por país y por región, y su evolución (D36, D56)
 ├── app/services/new_customers.py # clientes nuevos y recurrentes, y su evolución (D37)
 ├── app/services/rfm.py      # RFM: recencia, frecuencia y valor de cada cliente (D28)
 ├── app/services/segmentation.py # K-Means sobre el RFM: variables, evaluación, grupos y su descripción (D30 a D32)
@@ -247,8 +249,8 @@ frontend/                   # React + Vite + TypeScript (Etapa 4)
     ├── features/layout/    #   barra lateral con la empresa y las secciones
     ├── features/panel/     #   panel general: periodos, indicadores, evolución y procedencia
     ├── features/customers/ #   pantalla «Clientes»: cobertura, nuevos y recurrentes, segmentos, puntuaciones RFM y lista
-    ├── features/products/  #   pantalla «Productos»: lista, evolución y filtro por país
-    ├── features/geography/ #   pantalla «Países»: ventas por país y su evolución
+    ├── features/products/  #   pantalla «Productos»: lista, evolución, comparación, categorías y filtro por país
+    ├── features/geography/ #   pantalla «Países»: ventas por país o por región, y su evolución
     ├── features/imports/   #   asistente de importación: archivo, perfil y subida
     ├── features/batches/   #   historial de cargas y página de cada carga: revisión y revertir
     ├── features/members/   #   pantalla «Miembros»: roles, quitar a alguien, salir de la empresa, invitar y revocar (D44 a D46)

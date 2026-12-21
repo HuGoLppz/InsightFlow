@@ -1,0 +1,128 @@
+"""Ventas por categoría de producto (InsightFlow.md §7.2, D55).
+
+- Cada línea cuenta en la categoría con la que vino: si un producto cambia de
+  categoría, sus ventas anteriores se quedan donde estaban.
+- Los textos que solo cambian en mayúsculas o espacios van juntos; se muestra la
+  forma más frecuente. Las líneas sin categoría van en la suya, «none».
+- Las cifras son las de los productos (D34): sin descuentos, que no son de ninguno.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+
+from sqlalchemy import case, func, or_
+from sqlalchemy.orm import Session
+
+from app.models import SalesLine
+from app.services.access import CompanyAccess
+from app.services.analysis import (group_key, group_text, lines_in_period, most_frequent_forms,
+                                   share, text_key)
+from app.services.geography import country_filter
+from app.services.imports.canonical import LineType
+from app.services.indicators import Granularity
+from app.services.products import PRODUCT_TYPES, compared_series
+
+DEFINITIONS = {
+    "category": "La categoría que trae cada línea del archivo: si un producto cambia de "
+                "categoría, sus ventas anteriores se quedan en la antigua. No se distinguen "
+                "mayúsculas ni espacios sobrantes; se muestra la forma más frecuente (D55).",
+    "net_sales": "Ventas + anulaciones + devoluciones de la categoría. Sin descuentos, que no son "
+                 "de ningún producto (D34): por eso la suma de las categorías no es la del panel.",
+    "units": "Unidades vendidas menos las anuladas y las devueltas. Sin dato si alguna de esas "
+             "líneas no tiene cantidad.",
+    "products": "Códigos de producto distintos con alguna línea en la categoría.",
+    "share": "Ventas netas de la categoría / suma de las categorías de la moneda × 100. Sin "
+             "porcentaje si el total es 0 o negativo.",
+}
+
+
+@dataclass(frozen=True, slots=True)
+class CategorySales:
+    key: str
+    category: str | None            # La forma más frecuente del texto.
+    products: int
+    net_sales: Decimal
+    units: Decimal | None
+    share_pct: Decimal | None
+
+
+@dataclass(frozen=True, slots=True)
+class CurrencyCategories:
+    currency: str
+    net_sales: Decimal              # Suma de las categorías.
+    discounts: Decimal
+    categories: list[CategorySales]
+
+
+@dataclass(frozen=True, slots=True)
+class CategorySummary:
+    timezone: str
+    date_from: date
+    date_to: date
+    country: str | None
+    by_currency: list[CurrencyCategories]
+
+
+def categories(session: Session, *, access: CompanyAccess, date_from: date, date_to: date,
+               country: str | None = None) -> CategorySummary:
+    """Ventas netas, unidades y productos de cada categoría del periodo, por moneda."""
+    tz, lines = _lines(session, access, date_from, date_to, country)
+    category = text_key(SalesLine.product_category)
+    product_lines = lines.where(SalesLine.line_type.in_(PRODUCT_TYPES))
+    without_quantity = func.count().filter(SalesLine.quantity.is_(None))
+    rows = session.execute(product_lines.with_only_columns(
+        SalesLine.currency, category.label("category"),
+        func.count(SalesLine.product_ref.distinct()).label("products"),
+        func.sum(SalesLine.amount).label("net"),
+        case((without_quantity > 0, None), else_=func.sum(SalesLine.quantity)).label("units"))
+        .group_by(SalesLine.currency, category)).all()
+    forms = most_frequent_forms(session.execute(
+        product_lines.where(SalesLine.product_category.is_not(None))
+        .with_only_columns(category, SalesLine.product_category, func.count(),
+                           func.max(SalesLine.transaction_date))
+        .group_by(category, SalesLine.product_category)).all())
+    discounts = dict(session.execute(
+        lines.where(SalesLine.line_type == LineType.DISCOUNT)
+        .with_only_columns(SalesLine.currency, func.sum(SalesLine.amount))
+        .group_by(SalesLine.currency)).all())
+
+    by_currency: dict[str, list] = {currency: [] for currency in discounts}
+    for row in rows:
+        by_currency.setdefault(row.currency, []).append(row)
+    result = []
+    for currency in sorted(by_currency):
+        group = by_currency[currency]
+        total = sum((r.net for r in group), Decimal("0"))
+        items = [CategorySales(group_key(r.category), forms.get(r.category), r.products, r.net,
+                               r.units, share(r.net, total)) for r in group]
+        items.sort(key=lambda c: (-c.net_sales, c.category is None, c.key))
+        result.append(CurrencyCategories(currency, total, discounts.get(currency, Decimal("0")),
+                                         items))
+    return CategorySummary(tz.key, date_from, date_to, country, result)
+
+
+def comparison(session: Session, *, access: CompanyAccess, currency: str, keys: list[str],
+               date_from: date, date_to: date, granularity: Granularity,
+               country: str | None = None) -> dict[str, list[tuple[date, Decimal]]]:
+    """Ventas netas por periodo de varias categorías (por su clave), en el orden pedido (D54)."""
+    texts = {key: group_text(key, "la categoría no es válida: usa una clave de la lista de "
+                                  "categorías") for key in keys}
+    tz, lines = _lines(session, access, date_from, date_to, country)
+    category = text_key(SalesLine.product_category)
+    chosen = lines.where(
+        SalesLine.currency == currency, SalesLine.line_type.in_(PRODUCT_TYPES),
+        or_(*(SalesLine.product_category.is_(None) if text is None else category == text
+              for text in texts.values())))
+    series = compared_series(session, chosen, category, list(texts.values()), tz, date_from,
+                             date_to, granularity)
+    return {key: series[text][2] for key, text in texts.items()}
+
+
+def _lines(session: Session, access: CompanyAccess, date_from: date, date_to: date,
+           country: str | None):
+    condition = None if country is None else country_filter(country)
+    tz, lines = lines_in_period(session, access, date_from, date_to)
+    return tz, lines if condition is None else lines.where(condition)

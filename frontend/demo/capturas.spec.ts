@@ -20,6 +20,8 @@ const OUT = path.resolve(import.meta.dirname, '..', '..', 'docs', 'screenshots')
 async function capture(page: Page, name: string, maxHeight?: number) {
   await page.waitForLoadState('networkidle')
   await expect(page.getByText(/^Cargando/)).toHaveCount(0)
+  // Las barras crecen al aparecer: a media animación, la captura daría cifras falsas.
+  await page.waitForTimeout(2_000)
   const width = page.viewportSize()?.width ?? 1280
   const height = await page.evaluate<number>('document.documentElement.scrollHeight')
   await page.screenshot({
@@ -104,6 +106,12 @@ test('capturas de la demostración', async ({ page }) => {
   await goTo(page, 'Productos')
   await expect(page.getByRole('button', { name: /Ver la evolución de/ }).first()).toBeVisible()
   await capture(page, 'productos', 1900)
+  // Los cinco primeros, comparados: el gráfico y sus totales, sin la lista.
+  const rows = page.getByRole('table', { name: /Productos en GBP/ }).getByRole('checkbox')
+  for (let i = 0; i < 5; i++) await rows.nth(i).check()
+  await expect(page.getByRole('table', { name: 'Productos comparados en GBP' }).getByRole('row')).toHaveCount(6)
+  await page.evaluate('window.scrollTo(0, 0)')
+  await capture(page, 'comparacion', 1350)
 
   await goTo(page, 'Cargas')
   await capture(page, 'cargas')

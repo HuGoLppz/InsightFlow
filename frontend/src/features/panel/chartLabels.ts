@@ -22,3 +22,10 @@ export function longLabel(start: string, granularity: Granularity): string {
   if (granularity === 'week') return `Semana del ${formatDate(start)}`
   return formatDate(start)
 }
+
+/** Un importe del eje, abreviado: «12,5 mil». Solo para el dibujo. */
+const compact = new Intl.NumberFormat('es-ES', { notation: 'compact', maximumFractionDigits: 1 })
+
+export function compactAmount(value: number): string {
+  return compact.format(value)
+}

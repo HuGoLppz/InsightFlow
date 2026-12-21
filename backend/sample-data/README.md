@@ -6,7 +6,7 @@ Archivos pequeños e **inventados**, versionados en Git. Son los casos de prueba
 
 - `online_retail_cases.csv`: los 16 casos de `docs/IMPORT_FORMAT.md` §5, con la forma de Online Retail y un cliente ficticio (`12345`).
 - `tpv_tienda_cases.csv`: exportación ficticia del TPV de una tienda (`docs/IMPORT_FORMAT.md` §4). Está en codificación **cp1252**, con `;` como separador y una fila de título: no lo guardes desde un editor que lo convierta a UTF-8, o los tests fallarán (y deben fallar).
-- `tienda_online_cases.csv`: pedidos de una tienda online ficticia, con columnas en inglés, fechas ISO, moneda y estado en columnas y devoluciones en negativo. No tiene perfil incluido: las pruebas de punta a punta (`frontend/e2e/wizard.spec.ts`) se lo crean con el asistente y comprueban sus cifras, calculadas a mano. También sale en la captura `docs/screenshots/asistente.png`.
+- `tienda_online_cases.csv`: pedidos de una tienda online ficticia, con columnas en inglés, fechas ISO, moneda, estado, categoría y región en columnas y devoluciones en negativo. No tiene perfil incluido: las pruebas de punta a punta (`frontend/e2e/wizard.spec.ts`) se lo crean con el asistente y comprueban sus cifras, calculadas a mano. También sale en la captura `docs/screenshots/asistente.png`.
 
 ## `raw/` (fuera de Git)
 

@@ -108,10 +108,12 @@ class PreviewLineOut(BaseModel):
     customer_ref: str | None
     product_ref: str | None
     product_name: str | None
+    product_category: str | None
     quantity: Decimal | None
     unit_price: Decimal | None
     country_code: str | None
     country_label: str | None
+    region: str | None
     status: LineStatus | None
     status_label: str | None
     discount_amount: Decimal | None

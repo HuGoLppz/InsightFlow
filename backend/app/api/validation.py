@@ -42,6 +42,8 @@ FIELD_LABELS = {
     "limit": "Límite",
     "cursor": "Página",
     "country": "País",
+    "region": "Región",
+    "category": "Categoría",
     "product_ref": "Producto",
     "order": "Orden",
     "sheet_name": "Hoja",

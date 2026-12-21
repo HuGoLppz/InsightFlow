@@ -1,0 +1,171 @@
+/**
+ * Ventas por categoría, la evolución de una y la comparación de varias (InsightFlow.md
+ * §7.2, D54 y D55). Es la otra vista de «Productos», con su mismo filtro por país.
+ */
+
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { lazy, Suspense, useState } from 'react'
+import { useApi } from '../../api/context'
+import type { CategorySales, Company, CurrencyCategories } from '../../api/types'
+import { ErrorMessage } from '../../components/ErrorMessage'
+import {
+  countryFromKey, formatAmount, formatCountry, formatDate, formatInteger, formatQuantity,
+} from '../../format'
+import { Definitions } from '../geography/CountriesPage'
+import { ShareCell } from '../geography/ShareCell'
+import type { Granularity, Period } from '../panel/period'
+import { CompareCell, CompareStatus } from './CompareControls'
+import { useCompared } from './useCompared'
+
+const EvolutionChart = lazy(() => import('../panel/EvolutionChart').then((m) => ({ default: m.EvolutionChart })))
+const ComparisonChart = lazy(() => import('./ComparisonChart').then((m) => ({ default: m.ComparisonChart })))
+
+const SHOWN = 50
+
+type Props = {
+  company: Company, period: Period, country: string | undefined, granularity: Granularity,
+  onGranularity: (g: Granularity) => void,
+}
+
+const label = (category: CategorySales) => category.category ?? 'Sin categoría'
+
+export function CategoriesView({ company, period, country, granularity, onGranularity }: Props) {
+  const api = useApi()
+  const categories = useQuery({
+    queryKey: ['categories', company.id, period.from, period.to, country],
+    queryFn: () => api.listCategories(company.id, period, country),
+    placeholderData: keepPreviousData,
+  })
+  const blocks = categories.data?.by_currency ?? []
+  const anyCategory = blocks.some((block) => block.categories.some((c) => c.category !== null))
+
+  if (categories.isPending) return <p className="muted">Cargando categorías…</p>
+  return (
+    <>
+      <ErrorMessage error={categories.error} />
+      {categories.data && (
+        <div className="stack" aria-busy={categories.isFetching}>
+          <p className="period-summary">
+            <strong>{formatDate(categories.data.date_from)} – {formatDate(categories.data.date_to)}</strong>
+            {country && <span className="muted"> · Solo {formatCountry(countryFromKey(country))}</span>}
+          </p>
+          {blocks.length === 0 && <div className="notice">No hay ventas confirmadas en este periodo.</div>}
+          {blocks.length > 0 && !anyCategory && (
+            <div className="notice">
+              Las ventas de este periodo no traen categoría. Si el archivo de origen la tiene, indica su
+              columna en el perfil al importar; para las cargas ya hechas, revierte la carga y vuelve a
+              importar el archivo.
+            </div>
+          )}
+          {anyCategory && blocks.length > 1 && (
+            <div className="notice">
+              Hay ventas en {blocks.length} monedas. Cada una se muestra aparte: los importes de
+              monedas distintas no se convierten ni se suman.
+            </div>
+          )}
+          {anyCategory && blocks.map((block) => (
+            <CurrencyBlock key={block.currency} company={company} period={period} country={country}
+                           block={block} granularity={granularity} onGranularity={onGranularity} />
+          ))}
+          {anyCategory && <Definitions definitions={categories.data.definitions} />}
+        </div>
+      )}
+    </>
+  )
+}
+
+function CurrencyBlock({ company, period, country, block, granularity, onGranularity }: Props & {
+  block: CurrencyCategories,
+}) {
+  const api = useApi()
+  const [chosen, setChosen] = useState<string | null>(null)
+  const [shown, setShown] = useState(SHOWN)
+  const compared = useCompared()
+  const comparing = compared.items.length >= 2
+  const selected = block.categories.find((c) => c.key === chosen) ?? block.categories[0]
+  const keys = comparing ? compared.items.map((item) => item.key) : selected ? [selected.key] : []
+  const evolution = useQuery({
+    queryKey: ['category-comparison', company.id, block.currency, keys, period.from, period.to, granularity, country],
+    queryFn: () => api.compareCategories(company.id, period, block.currency, keys, granularity, country),
+    enabled: keys.length > 0,
+    placeholderData: keepPreviousData,
+  })
+  const slots = new Map(compared.items.map((item) => [item.key, item.slot]))
+  // Una categoría elegida puede no tener ventas en el periodo nuevo: su clave ya es su texto.
+  const labels = new Map(block.categories.map((c) => [c.key, label(c)]))
+  const nameOf = (key: string) => labels.get(key) ?? (key === 'none' ? 'Sin categoría' : key.replace(/^label:/, ''))
+  const received = evolution.data?.categories ?? []
+  const headingId = `categories-${block.currency}`
+
+  return (
+    <section aria-labelledby={headingId} className="currency-block">
+      <h2 id={headingId}>Categorías en {block.currency}</h2>
+      <p className="muted small">
+        {formatAmount(block.net_sales, block.currency)} de ventas netas. No incluyen los descuentos
+        ({formatAmount(block.discounts, block.currency)}), que no son de ningún producto.
+      </p>
+      <Suspense fallback={<div className="card chart-placeholder muted">Cargando el gráfico…</div>}>
+        {comparing && (
+          <ComparisonChart
+            currency={block.currency} title="Comparación de las ventas netas"
+            series={received.filter((c) => slots.has(c.key)).map((c) => (
+              { key: c.key, slot: slots.get(c.key)!, label: nameOf(c.key), points: c.points }))}
+            period={period} granularity={evolution.data?.granularity as Granularity ?? granularity}
+            chosenGranularity={granularity} onGranularity={onGranularity}
+            loading={evolution.isFetching} error={evolution.error} />
+        )}
+        {!comparing && selected && (
+          <EvolutionChart
+            currency={block.currency} title={`Evolución de las ventas netas: ${label(selected)}`}
+            series={received.find((c) => c.key === selected.key)} period={period} granularity={granularity}
+            onGranularity={onGranularity} definition={undefined} loading={evolution.isFetching}
+            error={evolution.error} />
+        )}
+      </Suspense>
+      <CompareStatus compared={compared} one="categoría" />
+      <div className="table-wrap">
+        <table className="table">
+          <caption>Categorías en {block.currency}, de más a menos ventas netas</caption>
+          <thead>
+            <tr>
+              <th scope="col">Comparar</th>
+              <th scope="col">Categoría</th>
+              <th scope="col" className="num">Productos</th>
+              <th scope="col" className="num">Unidades</th>
+              <th scope="col" className="num">Ventas netas</th>
+              <th scope="col">Peso</th>
+            </tr>
+          </thead>
+          <tbody>
+            {block.categories.slice(0, shown).map((c) => {
+              const isSelected = !comparing && c.key === selected?.key
+              return (
+                <tr key={c.key} className={isSelected ? 'row-selected' : undefined}>
+                  <CompareCell compared={compared} id={c.key} label={label(c)} />
+                  <td>
+                    <button type="button" className="link-button" aria-pressed={isSelected}
+                            aria-label={`Ver la evolución de ${label(c)}`}
+                            onClick={() => { setChosen(c.key); compared.clear() }}>
+                      {label(c)}
+                    </button>
+                  </td>
+                  <td className="num">{formatInteger(c.products)}</td>
+                  <td className="num">{c.units === null ? '—' : formatQuantity(c.units)}</td>
+                  <td className="num">{formatAmount(c.net_sales)}</td>
+                  <td><ShareCell share={c.share_pct} /></td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      {block.categories.length > shown && (
+        <div>
+          <button type="button" className="btn btn-secondary" onClick={() => setShown(shown + SHOWN)}>
+            Ver más categorías
+          </button>
+        </div>
+      )}
+    </section>
+  )
+}

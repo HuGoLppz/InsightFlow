@@ -567,6 +567,32 @@ De cada tramo: clientes, su % de los clientes, sus ventas netas y su % de las ve
 
 **Motivo:** el usuario pidió la pantalla el 21/12/2026. No cambia ninguna regla: el permiso y el efecto de la zona (D24) ya estaban decididos y en la API. No se puso en «Miembros» porque el administrador no gestiona miembros (D45).
 
+### D54 · 2026-12-21 · Elegida por el usuario: comparar de 2 a 5 productos
+
+**Decisión:** en la lista de «Productos» se marcan de 2 a 5 productos. Sus ventas netas salen como líneas en un mismo gráfico, con una tabla de unidades, ventas netas y peso de cada uno en las ventas de todos los productos. Con las categorías (D55) se hace igual. Cada moneda se compara por separado.
+
+**Motivo:** con más de 5 líneas el gráfico cuesta de leer. Alternativas descartadas: comparar siempre los 5 primeros, que no deja elegir, y comparar solo 2.
+
+### D55 · 2026-12-21 · Elegida por el usuario: la categoría es la de cada línea
+
+**Decisión:** el modelo canónico gana `product_category`, opcional. Cada venta cuenta en la categoría con la que vino en su línea, aunque el mismo producto traiga otra en otras líneas. Las líneas de producto sin categoría van a «Sin categoría». Como en los productos (D34), los descuentos quedan fuera.
+
+**Textos (también para D56):** dos textos que solo cambian en mayúsculas o en espacios sobrantes son el mismo grupo, que se muestra con su forma más frecuente. Las tildes sí distinguen. En la base de datos se guarda siempre el texto del origen.
+
+**Motivo:** no se inventa nada y, si un producto cambia de categoría, el pasado se queda como estaba. Alternativas descartadas: la categoría más frecuente del producto, que mueve ventas y cambia según el periodo; y agrupar el texto tal como viene, que parte un grupo en dos por una mayúscula.
+
+### D56 · 2026-12-21 · Elegida por el usuario: la región va dentro de su país
+
+**Decisión:** el modelo canónico gana `region`, opcional: provincia, comunidad, estado… Se agrupa por país y región: «Córdoba» de España y «Córdoba» de Argentina son distintas. Las líneas sin región van a «Sin región» de su país. Como en los países (D36), entran todas las líneas de las ventas netas, así que la suma coincide con la del panel.
+
+**Motivo:** agrupar solo por el nombre mezclaría lugares distintos.
+
+### D57 · 2026-12-21 · Tomada por el asistente, revisable: cambiar las columnas de un perfil que encaja
+
+**Decisión:** quien gestiona perfiles puede abrir también uno que encaja («Cambiar sus columnas»), con el mismo editor de D40.
+
+**Motivo:** D40 solo permitía corregir los que no encajan. Sin esto, un perfil ya creado no podría leer nunca la categoría o la región (D55 y D56) y habría que crear otro casi igual. Como en D40, las cargas anteriores no cambian: para que la traigan, hay que revertirlas y volver a importar el archivo.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

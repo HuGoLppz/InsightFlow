@@ -2,13 +2,13 @@
 
 Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qué decisiones hay que tomar antes de seguir. Se reescribe al cerrar cada sesión; el historial detallado está en [`PROGRESS.md`](PROGRESS.md).
 
-**Actualizado:** 21 de diciembre de 2026. Lo último, la pantalla «Ajustes» de la empresa (entrada 80, D53) y la distribución y el orden de los clientes (entrada 79, D50 a D52), que completa `InsightFlow.md` §7.4. Antes se terminaron los analistas que importan (75 a 78), la gestión de miembros (69 a 74) y el asistente de importación (59 a 64). De la Etapa 6 solo queda publicar la demo, que necesita decisiones del usuario.
+**Actualizado:** 21 de diciembre de 2026. Lo último, comparar productos, las categorías y las ventas por región (entrada 81, D54 a D57). Antes, la pantalla «Ajustes» de la empresa (entrada 80, D53) y la distribución y el orden de los clientes (entrada 79, D50 a D52), que completa `InsightFlow.md` §7.4. Antes se terminaron los analistas que importan (75 a 78), la gestión de miembros (69 a 74) y el asistente de importación (59 a 64). De la Etapa 6 solo queda publicar la demo, que necesita decisiones del usuario.
 
 ---
 
 ## 1. Dónde quedó todo
 
-- **Rama:** `master`. Subido a GitHub (`origin/master`) hasta la entrada 78, el 20/12/2026, con permiso del usuario; cada push nuevo se pide al usuario.
+- **Rama:** `master`. Subido a GitHub (`origin/master`) hasta la entrada 80, el 21/12/2026, con permiso del usuario; cada push nuevo se pide al usuario.
 - **Historial en `PROGRESS.md`:**
 
   | Qué | Entradas |
@@ -34,10 +34,11 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   | Analistas que importan | 75 a 78 |
   | Distribución y orden de los clientes | 79 |
   | Ajustes de la empresa | 80 |
+  | Comparación, categorías y regiones | 81 |
 - **Terminado:**
   - las etapas 0 a 5 y la etapa E de escalabilidad;
   - de la Etapa 6, todo salvo publicar la demo;
-  - el análisis de productos y de países de `InsightFlow.md` §7.2 y §7.3 (añadido);
+  - el análisis de productos y de países de `InsightFlow.md` §7.2 y §7.3 (añadido), con la comparación, las categorías y las regiones (D54 a D57);
   - los clientes nuevos y recurrentes de §7.4 (añadido), su distribución de valor y actividad, y la lista por ventas netas (D50 a D52);
   - el asistente de importación de §6.2: leer el archivo, elegir, corregir o crear un perfil y probarlo antes de guardarlo;
   - la gestión de miembros de §5: el propietario invita con un enlace, cambia roles y quita a alguien; cualquiera sale de la empresa (D44 a D46);
@@ -48,19 +49,19 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   - elegir o crear una empresa;
   - importar, revisar y confirmar un archivo, también de un origen nuevo, creando su perfil con el asistente;
   - el panel con su evolución y de dónde salen los datos;
-  - «Productos» (por ventas netas o unidades, con filtro por país) y «Países», cada uno con su evolución;
+  - «Productos» (por ventas netas o unidades, o por categorías, con filtro por país y comparación de hasta 5) y «Países» (o regiones), cada uno con su evolución;
   - el historial de cargas y revertir una;
   - en «Clientes», los nuevos y recurrentes, el RFM, los segmentos, la distribución de valor y actividad y la lista en el orden que se elija;
   - en «Miembros», invitar a alguien con un enlace, que esa persona acepta creando su cuenta o con la que ya tiene.
   - en «Ajustes», cambiar el nombre y la zona horaria de la empresa.
 - **Tests**, todos en verde con el último commit:
-  - **Backend:** 1109 (`pytest`, unos 2 min, con Ruff).
+  - **Backend:** 1151 (`pytest`, unos 2 min, con Ruff).
   - **Aceptación con Online Retail:** 15 (`pytest -m dataset`, unos 6 min).
-  - **Frontend:** 224 (`npm test`), con lint y build sin avisos.
-  - **Punta a punta:** 28 (`npm run e2e`, unos 50 s, en Chrome).
-  - **Recorrido de las capturas:** `npm run demo:capturas`, unos 2 min, y rehace `docs/screenshots/`, ahora también `distribucion.png`.
-- **Documentos:** D44 a D53 en `DECISIONS.md`; las tablas y el ajuste `analysts_can_import` en `DATA_MODEL.md`; `ARCHITECTURE.md`, `AGENTS.md` y el README al día.
-- **Base de datos de trabajo:** migrada hasta `8b90f164643d`, la última, el 20/12/2026, con permiso del usuario (entrada 76). Las dos empresas tienen el ajuste de los analistas desactivado. Tiene:
+  - **Frontend:** 232 (`npm test`), con lint y build sin avisos.
+  - **Punta a punta:** 30 (`npm run e2e`, unos 50 s, en Chrome).
+  - **Recorrido de las capturas:** `npm run demo:capturas`, unos 2 min, y rehace `docs/screenshots/`, ahora también `comparacion.png`.
+- **Documentos:** D44 a D57 en `DECISIONS.md`; las tablas y el ajuste `analysts_can_import` en `DATA_MODEL.md`; `ARCHITECTURE.md`, `AGENTS.md` y el README al día.
+- **Base de datos de trabajo:** migrada hasta `8b90f164643d`, el 20/12/2026, con permiso del usuario (entrada 76). **Falta aplicar `4f7a1c2e9d53`** (categoría y región), que necesita permiso: sin ella, la API de desarrollo falla al consultar ventas. Las dos empresas tienen el ajuste de los analistas desactivado. Tiene:
   - el usuario de desarrollo (`dev@insightflow.local`);
   - la «Empresa de demostración» (`01a280d6-a74c-7564-a445-086b369fa273`), con Online Retail confirmado;
   - otra empresa, «Prueba», que no se creó en estas sesiones. No se toca sin preguntar.
@@ -92,7 +93,7 @@ docker compose up -d --wait               # PostgreSQL (5432) y S3 (8333)
 cd backend
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt       # solo si hay dependencias nuevas (la última: argon2-cffi, ya instalada)
-alembic upgrade head                      # solo si hay migraciones nuevas (la última: 8b90f164643d, ya aplicada)
+alembic upgrade head                      # solo si hay migraciones nuevas (la última: 4f7a1c2e9d53, sin aplicar todavía)
 pytest                                    # comprobar que todo sigue en verde
 ```
 
@@ -193,8 +194,7 @@ Fuera del bloque: enviar las invitaciones por correo y borrar cuentas. Que el an
 | Un test del panel («muestra la variación con signo…») falló una vez con la máquina muy cargada. Causa probable: el gráfico se carga aparte y pasaba del segundo de espera; ahora se esperan 3 s | PROGRESS, entradas 47 y 53 | Si vuelve a fallar: buscar otra causa |
 | Productos y países se calculan desde las líneas, no desde los totales precalculados (hasta 1,3 s con Online Retail) | PROGRESS, entradas 51 y 52 | Si se vuelven lentos con más datos: totales precalculados por producto y por país |
 | Enviar las invitaciones por correo; hoy el propietario entrega el enlace (D44) | PROGRESS, entrada 70 | Cuando haya servidor de correo, a la vez que «He olvidado mi contraseña» |
-| Comparar productos entre sí, y categorías de producto, que el modelo canónico no tiene (`InsightFlow.md` §7.2) | Revisión de los documentos, 21/12/2026 | Cuando el usuario lo pida; las categorías, si un origen las trae |
-| Ventas por región; hoy solo por país (`InsightFlow.md` §7.3) | Revisión de los documentos, 21/12/2026 | Si un origen trae la región |
+| Recién confirmada una carga grande, una consulta puede tardar minutos: PostgreSQL aún no tiene estadísticas de las líneas nuevas (visto con nuevos y recurrentes y Online Retail) | PROGRESS, entrada 81 | Antes de una demo o un uso real. Idea: `ANALYZE sales_lines` en el trabajador al terminar de guardar |
 | Nuevos y recurrentes busca la primera venta de cada cliente en toda la historia en cada petición (0,25 s con Online Retail) | PROGRESS, entrada 56; `ARCHITECTURE.md` | Si se vuelve lento: guardar la primera venta de cada cliente al confirmar |
 
 ---

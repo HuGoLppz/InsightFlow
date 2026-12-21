@@ -104,7 +104,7 @@ El motor no sabe nada de Online Retail ni del TPV: un origen nuevo es un perfil 
 
 ### Productos y países
 
-Las ventas por producto (D34, D35) y por país (D36) se calculan al pedirlas desde las líneas confirmadas (`app/services/analysis.py`, `products.py` y `geography.py`), no desde los totales precalculados: estos no guardan ni el producto ni el país. Con Online Retail, un año entero tarda de 0,1 a 1,3 s. Los productos no incluyen los descuentos y los países sí, así que los países suman las ventas netas del panel y los productos no: la pantalla dice cuánto queda fuera.
+Las ventas por producto (D34, D35), categoría (D55), país (D36) y región (D56) se calculan al pedirlas desde las líneas confirmadas (`app/services/analysis.py`, `products.py`, `categories.py` y `geography.py`), no desde los totales precalculados: estos no guardan ni el producto, ni la categoría, ni el país, ni la región. Con Online Retail, un año entero tarda de 0,1 a 1,3 s. Los productos no incluyen los descuentos y los países sí, así que los países suman las ventas netas del panel y los productos no: la pantalla dice cuánto queda fuera.
 
 ### Clientes nuevos y recurrentes
 

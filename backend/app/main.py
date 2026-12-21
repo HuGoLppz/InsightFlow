@@ -75,7 +75,9 @@ def create_app() -> FastAPI:
     app.include_router(rfm.router)
     app.include_router(segments.router)
     app.include_router(geography.router)
+    app.include_router(geography.regions_router)
     app.include_router(products.router)
+    app.include_router(products.categories_router)
     app.include_router(new_customers.router)
     for error, status_code in SERVICE_ERRORS.items():
         app.add_exception_handler(error, _responds_with(status_code))

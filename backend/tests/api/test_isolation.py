@@ -143,7 +143,14 @@ def call(client, method, path, *, company, profile, batch, member, invitation):
     if path.endswith("/countries/evolution"):
         return client.get(url, params=PERIOD | {"currency": "GBP", "country": "GB",
                                                 "granularity": "day"})
-    if path.endswith("/indicators") or path.endswith("/rfm") or path.endswith("/countries"):
+    if path.endswith("/products/comparison"):
+        return client.get(url, params=PERIOD | {"currency": "GBP", "product_ref": ["85123A"]})
+    if path.endswith("/categories/comparison"):
+        return client.get(url, params=PERIOD | {"currency": "GBP", "category": ["none"]})
+    if path.endswith("/regions/evolution"):
+        return client.get(url, params=PERIOD | {"currency": "GBP", "country": "GB",
+                                                "region": "none"})
+    if path.endswith(("/indicators", "/rfm", "/countries", "/regions", "/categories")):
         return client.get(url, params=PERIOD)
     if path.endswith(("/rfm/customers", "/rfm/distribution")) or "/segments" in path:
         return client.get(url, params=PERIOD | {"currency": "GBP"})     # La moneda de B.
@@ -202,6 +209,11 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/products"): None,
     ("GET", "/companies/{company_id}/products/summary"): None,
     ("GET", "/companies/{company_id}/products/evolution"): None,
+    ("GET", "/companies/{company_id}/products/comparison"): None,
+    ("GET", "/companies/{company_id}/categories"): None,
+    ("GET", "/companies/{company_id}/categories/comparison"): None,
+    ("GET", "/companies/{company_id}/regions"): None,
+    ("GET", "/companies/{company_id}/regions/evolution"): None,
     ("GET", "/companies/{company_id}/new-customers"): None,
     ("GET", "/companies/{company_id}/new-customers/evolution"): None,
     ("GET", "/companies/{company_id}/members"): None,
@@ -238,6 +250,11 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/products"),
     ("GET", "/companies/{company_id}/products/summary"),
     ("GET", "/companies/{company_id}/products/evolution"),
+    ("GET", "/companies/{company_id}/products/comparison"),
+    ("GET", "/companies/{company_id}/categories"),
+    ("GET", "/companies/{company_id}/categories/comparison"),
+    ("GET", "/companies/{company_id}/regions"),
+    ("GET", "/companies/{company_id}/regions/evolution"),
     ("GET", "/companies/{company_id}/new-customers"),
     ("GET", "/companies/{company_id}/new-customers/evolution"),
     ("GET", "/companies/{company_id}/members"),

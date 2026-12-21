@@ -127,3 +127,49 @@ describe('pantalla de países', () => {
 function fetchWith(extra: Record<string, (call: Call) => Response> = {}) {
   return fakeFetch(routes(extra))
 }
+
+describe('ventas por región (D56)', () => {
+  const region = (country_key: string, name: string | null, net: string, orders: number | null) => ({
+    country_key, country_code: country_key, country_label: null, key: name ? `label:${name.toLowerCase()}` : 'none',
+    region: name, net_sales: net, share_pct: '25.0', orders, customers: 2 })
+  const regionsFor = (items: unknown[]) => (call: Call) => json(200, {
+    timezone: 'Europe/Madrid', date_from: call.url.searchParams.get('date_from'),
+    date_to: call.url.searchParams.get('date_to'),
+    by_currency: [{ currency: 'EUR', net_sales: '100.00', regions: items }],
+    definitions: { region: 'La región que trae el archivo, dentro de su país.' } })
+  const regionEvolution = (call: Call) => json(200, {
+    currency: 'EUR', country: call.url.searchParams.get('country'), region: call.url.searchParams.get('region'),
+    granularity: 'month', points: [{ period_start: '2011-11-01', net_sales: '5.00' }] })
+
+  it('distingue la misma región de dos países y pide la evolución con las dos claves', async () => {
+    const fetch = fetchWith({
+      'GET /companies/c1/regions': regionsFor([region('ES', 'Córdoba', '70.00', 3), region('AR', 'Córdoba', '20.00', null),
+                                               region('ES', null, '10.00', 1)]),
+      'GET /companies/c1/regions/evolution': regionEvolution,
+    })
+    renderWithApi(<CountriesPage company={company} />, fetch)
+    await table()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Regiones' }))
+
+    const rows = within(await screen.findByRole('table', { name: /Regiones con ventas en EUR/ })).getAllByRole('row').slice(1)
+    expect(rows.map((r) => plain(r.textContent))).toEqual([
+      expect.stringMatching(/^CórdobaEspaña70,00/), expect.stringMatching(/^CórdobaArgentina20,00.*—/),
+      expect.stringMatching(/^Sin regiónEspaña10,00/)])
+    await userEvent.click(screen.getByRole('button', { name: 'Ver la evolución de Córdoba (Argentina)' }))
+
+    expect(await screen.findByRole('heading', { name: 'Evolución de las ventas netas: Córdoba (Argentina)' }))
+      .toBeInTheDocument()
+    const asked = callsTo(fetch, 'GET /companies/c1/regions/evolution').at(-1)!.url.searchParams
+    expect([asked.get('country'), asked.get('region')]).toEqual(['AR', 'label:córdoba'])
+  })
+
+  it('si ninguna venta trae región, dice cómo tenerla', async () => {
+    renderWithApi(<CountriesPage company={company} />, fetchWith({
+      'GET /companies/c1/regions': regionsFor([region('ES', null, '100.00', 1)]),
+    }), { route: '/?ver=regiones' })
+
+    expect(await screen.findByText(/no traen región/)).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+})

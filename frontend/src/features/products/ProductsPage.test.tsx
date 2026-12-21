@@ -56,8 +56,43 @@ const countries = (call: Call) => json(200, {
   ] }],
 })
 
-function routes() {
+/** Con dos meses, y los totales de cada producto de la primera página. */
+function comparisonFor(call: Call) {
+  const p = call.url.searchParams
+  return json(200, {
+    currency: p.get('currency'), country: p.get('country'), granularity: p.get('granularity'), definitions: {},
+    products: p.getAll('product_ref').map((ref) => {
+      const found = FIRST_PAGE.find((item) => item.product_ref === ref)!
+      return { product_ref: ref, product_name: found.product_name, net_sales: found.net_sales, units: found.units,
+               share_pct: '1.7', points: [{ period_start: '2011-10-01', net_sales: '10.00' },
+                                          { period_start: '2011-11-01', net_sales: '1234.50' }] }
+    }),
+  })
+}
+
+const category = (key: string, name: string | null, net: string, share: string) =>
+  ({ key, category: name, products: 2, net_sales: net, units: '7', share_pct: share })
+
+const CATEGORIES = [category('label:hogar', 'Hogar', '80.00', '80.0'), category('none', null, '20.00', '20.0')]
+
+const categoriesFor = (items: unknown[]) => (call: Call) => json(200, {
+  timezone: 'Europe/Madrid', date_from: call.url.searchParams.get('date_from'),
+  date_to: call.url.searchParams.get('date_to'), country: call.url.searchParams.get('country'),
+  by_currency: [{ currency: 'GBP', net_sales: '100.00', discounts: '-5.00', categories: items }],
+  definitions: { category: 'La categoría que trae cada línea del archivo.' },
+})
+
+const categoryComparisonFor = (call: Call) => json(200, {
+  currency: 'GBP', country: null, granularity: call.url.searchParams.get('granularity'),
+  categories: call.url.searchParams.getAll('category').map((key) => (
+    { key, points: [{ period_start: '2011-11-01', net_sales: '55.00' }] })),
+})
+
+function routes(categories: unknown[] = CATEGORIES) {
   return fakeFetch({
+    'GET /companies/c1/products/comparison': comparisonFor,
+    'GET /companies/c1/categories': categoriesFor(categories),
+    'GET /companies/c1/categories/comparison': categoryComparisonFor,
     'GET /companies/c1/indicators/coverage': () => json(200, coverage),
     'GET /companies/c1/countries': countries,
     'GET /companies/c1/products/summary': summaryFor,
@@ -159,5 +194,103 @@ describe('pantalla de productos', () => {
     }))
 
     expect(await screen.findByRole('heading', { name: 'Aún no hay ventas confirmadas' })).toBeInTheDocument()
+  })
+})
+
+describe('comparar productos (D54)', () => {
+  const box = (name: string) => screen.getByRole('checkbox', { name: `Comparar ${name}` })
+
+  it('con dos elegidos, los pone en un mismo gráfico y da sus totales', async () => {
+    const fetch = routes()
+    renderWithApi(<ProductsPage company={company} />, fetch, { route: '/?pais=FR' })
+    await table()
+
+    await userEvent.click(box('Manual'))
+    expect(screen.getByText('Marca otro producto para comparar.')).toBeInTheDocument()
+    expect(callsTo(fetch, 'GET /companies/c1/products/comparison')).toHaveLength(0)
+    await userEvent.click(box('REGENCY CAKESTAND 3 TIER'))
+
+    const compared = within(await screen.findByRole('table', { name: 'Productos comparados en GBP' }))
+    const asked = lastCall(fetch, '/comparison')
+    expect([asked.getAll('product_ref'), asked.get('country')]).toEqual([['M', '22423'], 'FR'])
+    expect(plain(compared.getByRole('row', { name: /REGENCY/ }).textContent)).toContain('164.762,19')
+    expect(plain(compared.getByRole('row', { name: /REGENCY/ }).textContent)).toContain('1,7 %')
+    expect(within(await screen.findByRole('list', { name: 'Leyenda' })).getAllByRole('listitem').map((li) => li.textContent?.trim()))
+      .toEqual(['Manual', 'REGENCY CAKESTAND 3 TIER'])
+    expect(screen.queryByRole('heading', { name: /Evolución de las ventas netas/ })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByText('Ver los datos en una tabla'))
+    const data = screen.getByRole('table', { name: /Comparación de las ventas netas por periodo/ })
+    expect(plain(within(data).getByRole('row', { name: /noviembre de 2011/ }).textContent)).toContain('1.234,50')
+  })
+
+  it('al quitar uno, los demás conservan su color, y con uno solo vuelve su evolución', async () => {
+    renderWithApi(<ProductsPage company={company} />, routes())
+    await table()
+    for (const name of ['Manual', 'REGENCY CAKESTAND 3 TIER', 'WHITE HANGING HEART T-LIGHT HOLDER']) {
+      await userEvent.click(box(name))
+    }
+    const color = () => within(screen.getByRole('list', { name: 'Leyenda' }))
+      .getByText('REGENCY CAKESTAND 3 TIER').querySelector('.swatch')!.className
+    await screen.findByRole('button', { name: 'Quitar WHITE HANGING HEART T-LIGHT HOLDER de la comparación' })
+    const before = color()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar Manual de la comparación' }))
+    expect(color()).toBe(before)
+
+    await userEvent.click(box('REGENCY CAKESTAND 3 TIER'))
+    expect(await screen.findByRole('heading', { name: /Evolución de las ventas netas/ })).toBeInTheDocument()
+  })
+
+  it('no deja elegir más de cinco', async () => {
+    const many = Array.from({ length: 6 }, (_, i) => product(`P${i}`, `Producto ${i}`, 1, '1.00', '1'))
+    renderWithApi(<ProductsPage company={company} />, fakeFetch({
+      'GET /companies/c1/indicators/coverage': () => json(200, coverage),
+      'GET /companies/c1/countries': countries,
+      'GET /companies/c1/products/summary': summaryFor,
+      'GET /companies/c1/products': () => json(200, { items: many, next_cursor: null }),
+      'GET /companies/c1/products/evolution': evolutionFor,
+      'GET /companies/c1/products/comparison': () => json(200, {
+        currency: 'GBP', country: null, granularity: 'month', products: [], definitions: {} }),
+    }))
+    await screen.findByRole('checkbox', { name: 'Comparar Producto 0' })
+
+    for (let i = 0; i < 5; i++) await userEvent.click(box(`Producto ${i}`))
+
+    expect(box('Producto 5')).toBeDisabled()
+    expect(box('Producto 4')).toBeEnabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar la selección' }))
+    expect(box('Producto 5')).toBeEnabled()
+  })
+})
+
+describe('productos por categorías (D55)', () => {
+  it('las lista con su peso y compara las elegidas', async () => {
+    const fetch = routes()
+    renderWithApi(<ProductsPage company={company} />, fetch, { route: '/?pais=FR' })
+    await table()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Categorías' }))
+
+    const list = await screen.findByRole('table', { name: /Categorías en GBP/ })
+    expect(within(list).getAllByRole('row').slice(1).map((r) => plain(r.textContent))).toEqual([
+      expect.stringMatching(/Hogar.*80,00.*80,0 %/), expect.stringMatching(/Sin categoría.*20,00.*20,0 %/)])
+    expect(callsTo(fetch, 'GET /companies/c1/categories')[0].url.searchParams.get('country')).toBe('FR')
+    expect(await screen.findByRole('heading', { name: 'Evolución de las ventas netas: Hogar' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Comparar Sin categoría' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Comparar Hogar' }))
+
+    expect(await screen.findByRole('heading', { name: 'Comparación de las ventas netas' })).toBeInTheDocument()
+    expect(callsTo(fetch, 'GET /companies/c1/categories/comparison').at(-1)!.url.searchParams.getAll('category'))
+      .toEqual(['none', 'label:hogar'])
+  })
+
+  it('si ninguna venta trae categoría, dice cómo tenerla', async () => {
+    renderWithApi(<ProductsPage company={company} />, routes([category('none', null, '100.00', '100.0')]),
+                  { route: '/?ver=categorias' })
+
+    expect(await screen.findByText(/no traen categoría/)).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 })

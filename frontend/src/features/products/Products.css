@@ -1,0 +1,55 @@
+/* Comparar productos o categorías (D54). */
+
+/* Una serie es un color: la muestra de la leyenda lo usa de fondo y la línea, de trazo. */
+.series-1 { --series: var(--series-1); }
+.series-2 { --series: var(--series-2); }
+.series-3 { --series: var(--series-3); }
+.series-4 { --series: var(--series-4); }
+.series-5 { --series: var(--series-5); }
+
+.swatch[class*='series-'] {
+  background: var(--series);
+}
+
+.chart .series-line .recharts-curve {
+  stroke: var(--series);
+}
+
+.chart .recharts-dot {
+  fill: var(--series);
+  stroke: var(--surface);
+  stroke-width: 2px;
+}
+
+.series-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  list-style: none;
+}
+
+.series-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.series-tooltip {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.compare-status {
+  min-height: 30px;
+}
+
+.compare-cell {
+  width: 1%;
+  text-align: center;
+}

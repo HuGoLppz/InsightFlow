@@ -1,7 +1,7 @@
 # Formato de importación y modelo canónico
 
-**Versión:** 1.1
-**Fecha:** 16 de diciembre de 2026
+**Versión:** 1.2
+**Fecha:** 21 de diciembre de 2026
 **Estado:** aprobado. Las decisiones D1–D13 están registradas en `docs/DECISIONS.md`.
 
 Este documento fija el contrato de la Etapa 0 (ver `docs/InsightFlow.md`, secciones 6 y 11):
@@ -12,7 +12,7 @@ Este documento fija el contrato de la Etapa 0 (ver `docs/InsightFlow.md`, seccio
 4. El **perfil de ejemplo de un TPV** ficticio: un segundo origen muy distinto que demuestra que el motor es común.
 5. Los **ejemplos de entrada y salida** que sirven como pruebas.
 
-La versión 1.1 añade lo necesario para orígenes distintos de Online Retail: estados, devoluciones con importe positivo, impuestos y descuentos (D10–D13), formatos regionales, catálogo de países y perfiles guardados como JSON.
+La versión 1.1 añade lo necesario para orígenes distintos de Online Retail: estados, devoluciones con importe positivo, impuestos y descuentos (D10–D13), formatos regionales, catálogo de países y perfiles guardados como JSON. La 1.2 añade dos campos opcionales: la categoría del producto y la región (D55 y D56).
 
 Los datos que justifican cada regla están en `docs/inspection/online_retail.md`, un informe generado por el script de inspección de la Etapa 0, ya retirado del repositorio (se puede recuperar del commit `9ae2ef3`).
 
@@ -34,18 +34,20 @@ Cada registro representa **una línea** de un documento de venta (pedido, ticket
 | `customer_ref` | texto | Sí | Identificador de cliente en el origen. Siempre texto, nunca número. |
 | `product_ref` | texto | Sí | Código de producto o concepto en el origen. |
 | `product_name` | texto | Sí | Descripción tal como venía, sin espacios sobrantes. |
+| `product_category` | texto | Sí | Categoría del producto en esa línea, tal como venía, sin espacios sobrantes (D55). |
 | `quantity` | `NUMERIC(14,3)` | Sí | Con signo. Admite decimales para negocios que venden por peso o medida. |
 | `unit_price` | `NUMERIC(18,4)` | Sí | Precio unitario tal como viene en el origen, con o sin impuestos. |
 | `amount` | `NUMERIC(18,4)` | No | Importe de la línea con signo, **sin impuestos y después de descuentos** (D10, D11). Positivo suma, negativo resta. Cálculo en §1.4. |
 | `currency` | texto ISO 4217 | No | Por ejemplo, `GBP` o `EUR`. |
 | `country_code` | texto ISO 3166-1 alfa-2 | Sí | País normalizado, por ejemplo `IE`. |
 | `country_label` | texto | Sí | País tal como venía en el origen, por ejemplo `EIRE`. |
+| `region` | texto | Sí | Región, provincia o estado dentro del país, tal como venía, sin espacios sobrantes (D56). |
 | `status` | `completed`, `pending`, `cancelled`, `returned`, `refunded` | Sí | Estado normalizado. Cada perfil traduce a estos valores los de su origen. |
 | `status_label` | texto | Sí | Estado tal como venía en el origen, por ejemplo `Devuelto`. |
 | `discount_amount` | `NUMERIC(18,4)` | Sí | Descuento total de la línea, siempre positivo (D11). |
 | `tax_amount` | `NUMERIC(18,4)` | Sí | Impuesto de la línea, con el mismo signo que `amount`: `amount + tax_amount` es el importe con impuestos. Nulo si no se conoce. |
 
-Respecto a `docs/InsightFlow.md` §6.4, este modelo añade `source_row_number`, `external_line_id`, `line_type` y `status_label`, y divide `country` en `country_code` y `country_label`. Los campos `company_id` e `import_batch_id` se añadirán en la Etapa 2, al guardar en base de datos.
+Respecto a `docs/InsightFlow.md` §6.4, este modelo añade `source_row_number`, `external_line_id`, `line_type`, `status_label`, `product_category` y `region`, y divide `country` en `country_code` y `country_label`. Los campos `company_id` e `import_batch_id` se añadirán en la Etapa 2, al guardar en base de datos.
 
 **Decisión D7. Precisión numérica.**
 - Online Retail tiene 4 precios con 3 decimales (`0.001`), así que dos decimales no bastan.
@@ -195,7 +197,7 @@ Un perfil es un archivo JSON, no código: se puede crear o modificar sin program
 2. Devoluciones, según lo elegido sin nada marcado de entrada (D38): con el importe en negativo → `return`; con un estado («devuelto» o «reembolsado») → `return` en negativo; si el archivo no tiene devoluciones, una línea en negativo → `other`, con aviso (D42).
 3. Venta: importe positivo y, si hay columna de estado, «completado».
 
-Una línea que no cumple ninguna queda como `other`, con aviso. El ejemplo es `backend/sample-data/examples/tienda_online_cases.csv`, una tienda online inventada con columnas en inglés, fechas ISO y devoluciones en negativo; no tiene perfil incluido: las pruebas de punta a punta (`frontend/e2e/wizard.spec.ts`) se lo crean con el asistente.
+Una línea que no cumple ninguna queda como `other`, con aviso. El ejemplo es `backend/sample-data/examples/tienda_online_cases.csv`, una tienda online inventada con columnas en inglés (también categoría y región), fechas ISO y devoluciones en negativo; no tiene perfil incluido: las pruebas de punta a punta (`frontend/e2e/wizard.spec.ts`) se lo crean con el asistente.
 
 ---
 

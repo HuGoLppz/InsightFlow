@@ -18,6 +18,12 @@ export const PRESETS: { id: Preset, label: string }[] = [
 
 export type Granularity = 'day' | 'week' | 'month'
 
+export const GRANULARITIES: { id: Granularity, label: string }[] = [
+  { id: 'day', label: 'Día' },
+  { id: 'week', label: 'Semana' },
+  { id: 'month', label: 'Mes' },
+]
+
 /** T30: hasta 31 días, por día; hasta 183, por semana; más largo, por mes. */
 export function autoGranularity(period: Period): Granularity {
   const days = daysBetween(period.from, period.to) + 1

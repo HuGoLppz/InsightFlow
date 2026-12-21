@@ -48,3 +48,45 @@ class CountryEvolutionOut(BaseModel):
     country: str
     granularity: str
     points: list[SeriesPoint]
+
+
+class RegionSalesOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    # Las dos claves para pedir la evolución: la del país, como en CountrySalesOut, y la de
+    # la región, «label:<texto>» o «none» para las líneas sin región.
+    country_key: str
+    country_code: str | None
+    country_label: str | None
+    key: str
+    region: str | None              # La forma más frecuente del texto (D56).
+    net_sales: Decimal
+    share_pct: Decimal | None
+    orders: int | None
+    customers: int
+
+
+class CurrencyRegionsOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    currency: str
+    net_sales: Decimal
+    regions: list[RegionSalesOut]
+
+
+class RegionsOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    timezone: str
+    date_from: date
+    date_to: date
+    by_currency: list[CurrencyRegionsOut]
+    definitions: dict[str, str]
+
+
+class RegionEvolutionOut(BaseModel):
+    currency: str
+    country: str
+    region: str
+    granularity: str
+    points: list[SeriesPoint]

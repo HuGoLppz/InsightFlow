@@ -23,7 +23,8 @@ const preview: Preview = {
   lines: [{
     source_row_number: 2, transaction_date: '2025-01-01T09:00:00Z', line_type: 'sale', amount: '10.00',
     currency: 'EUR', external_line_id: null, document_id: 'P1', customer_ref: 'Ana', product_ref: 'A1',
-    product_name: 'Taza', quantity: '1', unit_price: '10', country_code: null, country_label: null,
+    product_name: 'Taza', product_category: null, quantity: '1', unit_price: '10', country_code: null,
+    country_label: null, region: null,
     status: 'completed', status_label: 'Pagado', discount_amount: null, tax_amount: null,
   }],
   issues: [{ level: 'error', code: 'invalid_value', message: 'fecha no válida: «32/01/2025»', row: 3,

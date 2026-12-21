@@ -51,7 +51,9 @@ MAPPABLE_FIELDS = frozenset({
     "customer_ref",
     "product_ref",
     "product_name",
+    "product_category",
     "country",
+    "region",
     "currency",
     "status",
     "discount_amount",
@@ -77,10 +79,12 @@ class CanonicalLine:
     customer_ref: str | None = None
     product_ref: str | None = None
     product_name: str | None = None
+    product_category: str | None = None   # Tal como venía: los análisis lo agrupan (D55).
     quantity: Decimal | None = None
     unit_price: Decimal | None = None
     country_code: str | None = None
     country_label: str | None = None
+    region: str | None = None             # Tal como venía, dentro de su país (D56).
     status: LineStatus | None = None
     status_label: str | None = None
     discount_amount: Decimal | None = None   # Descuento total de la línea, siempre positivo (D11).
