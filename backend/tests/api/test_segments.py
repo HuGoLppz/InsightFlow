@@ -65,6 +65,16 @@ def test_the_customers_come_with_their_segment_and_can_be_filtered(client, compa
         4, 30, Decimal("30000.00"), 4)
 
 
+def test_the_customers_can_be_ordered(client, company):
+    url = f"/companies/{company.id}/segments/customers"
+
+    def first(**extra):
+        return client.get(url, params=PERIOD | {"limit": 1} | extra).json()["items"][0]["customer_ref"]
+
+    assert first() == "D0"                          # Por defecto, más ventas netas (D52).
+    assert first(order="customer") == "A0"
+
+
 def test_without_enough_customers_the_reason_is_given(client, company):
     response = client.get(f"/companies/{company.id}/segments",
                           params=PERIOD | {"date_from": "2026-03-31"})     # Solo el día 31.
@@ -82,6 +92,7 @@ def test_without_enough_customers_the_reason_is_given(client, company):
     ("/segments/customers", PERIOD | {"segment": 5}),
     ("/segments/customers", PERIOD | {"cursor": "no-es-un-cursor"}),
     ("/segments/customers", PERIOD | {"limit": 1001}),
-], ids=["periodo-al-reves", "sin-moneda", "segmento-0", "segmento-5", "cursor", "limite"])
+    ("/segments/customers", PERIOD | {"order": "nombre"}),
+], ids=["periodo-al-reves", "sin-moneda", "segmento-0", "segmento-5", "cursor", "limite", "orden"])
 def test_wrong_requests_are_rejected(client, company, path, params):
     assert client.get(f"/companies/{company.id}{path}", params=params).status_code == 422

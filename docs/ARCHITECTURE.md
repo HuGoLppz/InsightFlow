@@ -112,7 +112,7 @@ También se calculan al pedirlos, desde las líneas confirmadas (`app/services/n
 
 ### RFM y segmentos
 
-El RFM y los segmentos de K-Means se calculan al pedirlos (D32), desde las líneas confirmadas con cliente. Con Online Retail tardan unos 4 s. Si se vuelve lento, el siguiente paso es guardarlos: es un pendiente conocido (`NEXT_STEPS.md`). La descripción y la evaluación de los segmentos está en [`SEGMENTATION.md`](SEGMENTATION.md).
+El RFM y los segmentos de K-Means se calculan al pedirlos (D32), desde las líneas confirmadas con cliente. Con Online Retail tardan unos 4 s. Si se vuelve lento, el siguiente paso es guardarlos: es un pendiente conocido (`NEXT_STEPS.md`). La distribución de valor y actividad (`app/services/customer_distribution.py`, D50 y D51) sale de los mismos clientes, también al pedirla: 1,1 s. La descripción y la evaluación de los segmentos está en [`SEGMENTATION.md`](SEGMENTATION.md).
 
 ---
 

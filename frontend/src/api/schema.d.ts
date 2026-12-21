@@ -676,6 +676,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/rfm/distribution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Distribution
+         * @description Cómo se reparten los clientes del RFM de una moneda: su valor, en 10 grupos iguales
+         *     (D50), y su actividad, por pedidos y por días desde la última compra (D51).
+         */
+        get: operations["get_distribution_companies__company_id__rfm_distribution_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/segments": {
         parameters: {
             query?: never;
@@ -706,8 +727,8 @@ export interface paths {
         };
         /**
          * List Customers
-         * @description Los clientes del RFM con su segmento, por orden de identificador; con `segment`,
-         *     solo los de ese segmento. Por páginas: se envía como `cursor` el `next_cursor`.
+         * @description Los clientes del RFM con su segmento, por defecto de más a menos ventas netas (D52);
+         *     con `segment`, solo los de ese segmento. Por páginas: se envía como `cursor` el `next_cursor`.
          */
         get: operations["list_customers_companies__company_id__segments_customers_get"];
         put?: never;
@@ -866,6 +887,24 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * BandOut
+         * @description Los clientes de un tramo de pedidos o de días (D51).
+         */
+        BandOut: {
+            /** Min */
+            min: number;
+            /** Max */
+            max: number | null;
+            /** Customers */
+            customers: number;
+            /** Share Pct */
+            share_pct: string;
+            /** Net Sales */
+            net_sales: string;
+            /** Net Sales Share Pct */
+            net_sales_share_pct: string;
+        };
         /** BatchOut */
         BatchOut: {
             /**
@@ -1212,6 +1251,29 @@ export interface components {
             /** Monetary */
             monetary: components["schemas"]["ScoreGroupOut"][];
         };
+        /** CustomerDistributionOut */
+        CustomerDistributionOut: {
+            /** Currency */
+            currency: string;
+            /** Available */
+            available: boolean;
+            /** Reason */
+            reason: string | null;
+            /** Customers */
+            customers: number;
+            /** Value */
+            value: components["schemas"]["TenthOut"][];
+            /** Value Reason */
+            value_reason: string | null;
+            /** Orders */
+            orders: components["schemas"]["BandOut"][];
+            /** Recency */
+            recency: components["schemas"]["BandOut"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+        };
         /** CustomerGroupOut */
         CustomerGroupOut: {
             /** Customers */
@@ -1223,6 +1285,12 @@ export interface components {
             /** Net Sales Share Pct */
             net_sales_share_pct: string | null;
         };
+        /**
+         * CustomerOrder
+         * @description Orden de la lista de clientes (D52). Los empates van por identificador.
+         * @enum {string}
+         */
+        CustomerOrder: "net_sales" | "orders" | "last_purchase" | "customer";
         /** CustomerRfmOut */
         CustomerRfmOut: {
             /** Customer Ref */
@@ -2140,6 +2208,26 @@ export interface components {
             definitions: {
                 [key: string]: string;
             };
+        };
+        /**
+         * TenthOut
+         * @description Una décima parte de los clientes, por sus ventas netas (D50).
+         */
+        TenthOut: {
+            /** Number */
+            number: number;
+            /** Customers */
+            customers: number;
+            /** Min */
+            min: string;
+            /** Max */
+            max: string;
+            /** Net Sales */
+            net_sales: string;
+            /** Net Sales Share Pct */
+            net_sales_share_pct: string;
+            /** Cumulative Share Pct */
+            cumulative_share_pct: string;
         };
         /** UserOut */
         UserOut: {
@@ -3365,6 +3453,41 @@ export interface operations {
             };
         };
     };
+    get_distribution_companies__company_id__rfm_distribution_get: {
+        parameters: {
+            query: {
+                currency: string;
+                date_from: string;
+                date_to: string;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerDistributionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_segments_companies__company_id__segments_get: {
         parameters: {
             query: {
@@ -3407,6 +3530,7 @@ export interface operations {
                 date_from: string;
                 date_to: string;
                 segment?: number | null;
+                order?: components["schemas"]["CustomerOrder"];
                 limit?: number;
                 cursor?: string | null;
             };

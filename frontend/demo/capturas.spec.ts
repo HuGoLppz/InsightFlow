@@ -92,6 +92,10 @@ test('capturas de la demostración', async ({ page }) => {
     .first()).toBeAttached()
   // Hasta los segmentos: debajo vienen las puntuaciones y la tabla de clientes, muy larga.
   await capture(page, 'clientes', 2300)
+  // La distribución de valor y actividad, que queda más abajo, en su propia captura.
+  const distribution = page.getByRole('region', { name: 'Distribución de valor y actividad' })
+  await expect(distribution.getByRole('table', { name: /^Valor/ })).toBeVisible()
+  await distribution.screenshot({ path: path.join(OUT, 'distribucion.png') })
 
   // Países y productos: abren con los últimos 12 meses.
   await goTo(page, 'Países')

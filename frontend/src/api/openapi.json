@@ -1899,6 +1899,79 @@
         }
       }
     },
+    "/companies/{company_id}/rfm/distribution": {
+      "get": {
+        "tags": [
+          "rfm"
+        ],
+        "summary": "Get Distribution",
+        "description": "Cómo se reparten los clientes del RFM de una moneda: su valor, en 10 grupos iguales\n(D50), y su actividad, por pedidos y por días desde la última compra (D51).",
+        "operationId": "get_distribution_companies__company_id__rfm_distribution_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerDistributionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/companies/{company_id}/segments": {
       "get": {
         "tags": [
@@ -1978,7 +2051,7 @@
           "segmentos"
         ],
         "summary": "List Customers",
-        "description": "Los clientes del RFM con su segmento, por orden de identificador; con `segment`,\nsolo los de ese segmento. Por páginas: se envía como `cursor` el `next_cursor`.",
+        "description": "Los clientes del RFM con su segmento, por defecto de más a menos ventas netas (D52);\ncon `segment`, solo los de ese segmento. Por páginas: se envía como `cursor` el `next_cursor`.",
         "operationId": "list_customers_companies__company_id__segments_customers_get",
         "parameters": [
           {
@@ -2035,6 +2108,15 @@
                 }
               ],
               "title": "Segment"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/CustomerOrder",
+              "default": "net_sales"
             }
           },
           {
@@ -2707,6 +2789,52 @@
   },
   "components": {
     "schemas": {
+      "BandOut": {
+        "properties": {
+          "min": {
+            "type": "integer",
+            "title": "Min"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          },
+          "customers": {
+            "type": "integer",
+            "title": "Customers"
+          },
+          "share_pct": {
+            "type": "string",
+            "title": "Share Pct"
+          },
+          "net_sales": {
+            "type": "string",
+            "title": "Net Sales"
+          },
+          "net_sales_share_pct": {
+            "type": "string",
+            "title": "Net Sales Share Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "min",
+          "max",
+          "customers",
+          "share_pct",
+          "net_sales",
+          "net_sales_share_pct"
+        ],
+        "title": "BandOut",
+        "description": "Los clientes de un tramo de pedidos o de días (D51)."
+      },
       "BatchOut": {
         "properties": {
           "id": {
@@ -3800,6 +3928,85 @@
         ],
         "title": "CurrencyRfmOut"
       },
+      "CustomerDistributionOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "customers": {
+            "type": "integer",
+            "title": "Customers"
+          },
+          "value": {
+            "items": {
+              "$ref": "#/components/schemas/TenthOut"
+            },
+            "type": "array",
+            "title": "Value"
+          },
+          "value_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Reason"
+          },
+          "orders": {
+            "items": {
+              "$ref": "#/components/schemas/BandOut"
+            },
+            "type": "array",
+            "title": "Orders"
+          },
+          "recency": {
+            "items": {
+              "$ref": "#/components/schemas/BandOut"
+            },
+            "type": "array",
+            "title": "Recency"
+          },
+          "definitions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Definitions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "available",
+          "reason",
+          "customers",
+          "value",
+          "value_reason",
+          "orders",
+          "recency",
+          "definitions"
+        ],
+        "title": "CustomerDistributionOut"
+      },
       "CustomerGroupOut": {
         "properties": {
           "customers": {
@@ -3841,6 +4048,17 @@
           "net_sales_share_pct"
         ],
         "title": "CustomerGroupOut"
+      },
+      "CustomerOrder": {
+        "type": "string",
+        "enum": [
+          "net_sales",
+          "orders",
+          "last_purchase",
+          "customer"
+        ],
+        "title": "CustomerOrder",
+        "description": "Orden de la lista de clientes (D52). Los empates van por identificador."
       },
       "CustomerRfmOut": {
         "properties": {
@@ -6337,6 +6555,50 @@
           "definitions"
         ],
         "title": "SummaryOut"
+      },
+      "TenthOut": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "customers": {
+            "type": "integer",
+            "title": "Customers"
+          },
+          "min": {
+            "type": "string",
+            "title": "Min"
+          },
+          "max": {
+            "type": "string",
+            "title": "Max"
+          },
+          "net_sales": {
+            "type": "string",
+            "title": "Net Sales"
+          },
+          "net_sales_share_pct": {
+            "type": "string",
+            "title": "Net Sales Share Pct"
+          },
+          "cumulative_share_pct": {
+            "type": "string",
+            "title": "Cumulative Share Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "customers",
+          "min",
+          "max",
+          "net_sales",
+          "net_sales_share_pct",
+          "cumulative_share_pct"
+        ],
+        "title": "TenthOut",
+        "description": "Una décima parte de los clientes, por sus ventas netas (D50)."
       },
       "UserOut": {
         "properties": {

@@ -61,7 +61,7 @@ Las cuentas se crean con `backend/scripts/users.py`; no hay registro (D33).
 | `last_seen_at` | `timestamptz` | No | Última actividad, escrita como mucho una vez por minuto. Sin uso durante 8 horas, la sesión caduca |
 | `expires_at` | `timestamptz` | No | Inicio más 7 días: la sesión caduca aunque se use |
 
-Ni `users` ni `user_sessions` pertenecen a una empresa: no llevan seguridad a nivel de fila. El login ocurre antes de entrar en ninguna empresa. Una sesión caducada se borra cuando alguien intenta usarla; las que nadie vuelve a usar se quedan en la tabla (pendiente: limpiarlas periódicamente).
+Ni `users` ni `user_sessions` pertenecen a una empresa: no llevan seguridad a nivel de fila. El login ocurre antes de entrar en ninguna empresa. Una sesión caducada se borra cuando alguien intenta usarla; las que nadie vuelve a usar las borra el trabajador, como mucho una vez por hora.
 
 ### `company_memberships`: quién accede a qué empresa
 

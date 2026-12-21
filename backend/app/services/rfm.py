@@ -211,6 +211,17 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date,
     return RfmSummary(tz.key, date_from, date_to, by_currency)
 
 
+def currency_block(session: Session, *, access: CompanyAccess, currency: str, date_from: date,
+                   date_to: date) -> CurrencyRfm | None:
+    """El resumen de una sola moneda; None si no tiene ventas confirmadas en el periodo."""
+    result = summary(session, access=access, date_from=date_from, date_to=date_to)
+    return next((b for b in result.by_currency if b.currency == currency), None)
+
+
+def no_sales_reason(currency: str) -> str:
+    return f"no hay ventas confirmadas en {currency} en el periodo"
+
+
 def customers(session: Session, *, access: CompanyAccess, currency: str, date_from: date,
               date_to: date, limit: int | None = 50,
               after: str | None = None) -> Page[CustomerRfm]:

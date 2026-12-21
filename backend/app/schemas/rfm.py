@@ -68,3 +68,36 @@ class CustomerRfmPage(BaseModel):
     items: list[CustomerRfmOut]
     # Para la página siguiente: se envía como `cursor`. Vacío si no hay más.
     next_cursor: str | None
+
+
+class TenthOut(BaseModel):
+    """Una décima parte de los clientes, por sus ventas netas (D50)."""
+    number: int                     # 1 es la de los clientes con más ventas netas.
+    customers: int
+    min: Decimal
+    max: Decimal
+    net_sales: Decimal
+    net_sales_share_pct: Decimal
+    cumulative_share_pct: Decimal   # La parte de este grupo y de los anteriores.
+
+
+class BandOut(BaseModel):
+    """Los clientes de un tramo de pedidos o de días (D51)."""
+    min: int
+    max: int | None                 # Vacío: sin límite.
+    customers: int
+    share_pct: Decimal
+    net_sales: Decimal
+    net_sales_share_pct: Decimal
+
+
+class CustomerDistributionOut(BaseModel):
+    currency: str
+    available: bool
+    reason: str | None              # Por qué no está disponible: el motivo del RFM.
+    customers: int
+    value: list[TenthOut]
+    value_reason: str | None        # Por qué no hay décimas partes (menos de 10 clientes).
+    orders: list[BandOut]
+    recency: list[BandOut]
+    definitions: dict[str, str]

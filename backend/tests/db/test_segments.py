@@ -8,8 +8,8 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from app.models import BatchStatus, Role
-from app.services.pagination import InvalidCursor
-from app.services.segmentation import segment_customers, segments
+from app.services.pagination import InvalidCursor, encode_cursor
+from app.services.segmentation import CustomerOrder, segment_customers, segments
 
 pytestmark = pytest.mark.db
 
@@ -169,3 +169,61 @@ def test_the_limitations_give_the_coverage_of_net_sales(db, owner, twelve, sale)
     (_, text) = segments(db, access=owner, currency="EUR", **MARCH).limitations[1]
 
     assert "El 90,0 % de las ventas netas" in text
+
+
+# --- Orden de la lista (D52) --------------------------------------------------------
+
+def refs_by_pages(db, owner, order, limit=2):
+    refs, cursor = [], None
+    while True:
+        page = segment_customers(db, access=owner, currency="EUR", order=order, limit=limit,
+                                 after=cursor, **MARCH)
+        refs += [c.customer_ref for c in page.items]
+        cursor = page.next_cursor
+        if cursor is None:
+            return refs
+
+
+@pytest.fixture
+def assorted(sale):
+    """b: 300 en 1 pedido, día 5. A: 90 en 3 pedidos, día 20. C: 90 en 1 pedido, día 30.
+    D: 1.000 en 2 pedidos, día 5."""
+    sale("b", 5, "300.00")
+    for day in (18, 19, 20):
+        sale("A", day, "30.00")
+    sale("C", 30, "90.00")
+    sale("D", 4, "400.00")
+    sale("D", 5, "600.00")
+
+
+@pytest.mark.parametrize("order, expected", [
+    (CustomerOrder.NET_SALES, ["D", "b", "A", "C"]),            # A y C empatan a 90.
+    (CustomerOrder.ORDERS, ["A", "D", "C", "b"]),               # C y b empatan a 1 pedido.
+    (CustomerOrder.LAST_PURCHASE, ["C", "A", "D", "b"]),        # D y b empatan en el día 5.
+    (CustomerOrder.CUSTOMER, ["A", "C", "D", "b"]),
+])
+@pytest.mark.parametrize("limit", [1, 2, 3, 4])
+def test_the_list_keeps_its_order_across_pages(db, owner, assorted, order, expected, limit):
+    assert refs_by_pages(db, owner, order, limit) == expected
+
+
+def test_the_list_opens_with_the_customers_with_most_net_sales(db, owner, assorted):
+    page = segment_customers(db, access=owner, currency="EUR", limit=1, **MARCH)
+
+    assert [c.customer_ref for c in page.items] == ["D"]
+
+
+def test_a_cursor_only_works_with_its_own_order(db, owner, assorted):
+    first = segment_customers(db, access=owner, currency="EUR", limit=1, **MARCH)
+
+    with pytest.raises(InvalidCursor):
+        segment_customers(db, access=owner, currency="EUR", order=CustomerOrder.ORDERS,
+                          after=first.next_cursor, **MARCH)
+
+
+@pytest.mark.parametrize("values", [["D"], [1, "D"], ["x", "D"], ["NaN", "D"], ["1", 2]])
+def test_a_tampered_cursor_is_rejected(db, owner, assorted, values):
+    cursor = encode_cursor("segment-customers:EUR:all:net_sales", values)
+
+    with pytest.raises(InvalidCursor):
+        segment_customers(db, access=owner, currency="EUR", after=cursor, **MARCH)

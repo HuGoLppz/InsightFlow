@@ -80,3 +80,41 @@ def test_the_customers_come_in_pages_with_their_measures_and_scores(client, comp
 def test_wrong_requests_are_rejected(client, company, path, params):
     response = client.get(f"/companies/{company.id}{path}", params=params)
     assert response.status_code == 422
+
+
+# --- Distribución (D50 y D51) ----------------------------------------------------
+
+def test_the_distribution_gives_value_and_activity_with_definitions(client, company):
+    response = client.get(f"/companies/{company.id}/rfm/distribution",
+                          params=MARCH | {"currency": "EUR"})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert (body["currency"], body["available"], body["reason"], body["customers"]) == (
+        "EUR", True, None, 3)
+    assert body["value"] == [] and "al menos 10 clientes" in body["value_reason"]
+    assert (body["orders"][0]["customers"], Decimal(body["orders"][0]["net_sales"])) == (
+        3, Decimal("200.00"))
+    assert (body["recency"][-1]["min"], body["recency"][-1]["max"]) == (366, None)
+    assert set(body["definitions"]) == {"value", "orders", "recency"}
+
+
+def test_without_rfm_the_distribution_gives_the_reason(client, company):
+    url = f"/companies/{company.id}/rfm/distribution"
+
+    other = client.get(url, params=MARCH | {"currency": "USD"}).json()
+    # Solo el día 5: la única venta no tiene cliente (cobertura del 0 %, D29).
+    uncovered = client.get(url, params={"currency": "EUR", "date_from": "2026-03-05",
+                                        "date_to": "2026-03-05"}).json()
+
+    assert (other["available"], other["orders"]) == (False, [])
+    assert "USD" in other["reason"]
+    assert uncovered["available"] is False and "50 %" in uncovered["reason"]
+
+
+@pytest.mark.parametrize("params", [
+    MARCH, {"date_from": "2026-03-31", "date_to": "2026-03-01", "currency": "EUR"},
+], ids=["sin-moneda", "periodo-al-reves"])
+def test_wrong_distribution_requests_are_rejected(client, company, params):
+    assert client.get(f"/companies/{company.id}/rfm/distribution",
+                      params=params).status_code == 422

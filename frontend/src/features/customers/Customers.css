@@ -168,6 +168,7 @@
 
 .customers .table tbody th {
   background: none;
+  border-top: 1px solid var(--border);
   font-weight: 600;
   color: var(--ink);
 }
@@ -221,4 +222,46 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+}
+
+/* Distribución (D50 y D51): el valor a todo el ancho y las dos de actividad, a la par. */
+.distribution-headline {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.distribution-headline strong {
+  color: var(--ink);
+}
+
+.activity-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .activity-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* A media pantalla: celdas y barras más estrechas para que quepan las cuatro columnas. */
+.activity-grid .table th,
+.activity-grid .table td {
+  padding-inline: var(--space-3);
+}
+
+.activity-grid .table thead th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+
+.activity-grid .share-cell .share-track {
+  width: var(--space-10);
+}
+
+.customers-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
 }

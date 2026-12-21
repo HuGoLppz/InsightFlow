@@ -2,13 +2,13 @@
 
 Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qué decisiones hay que tomar antes de seguir. Se reescribe al cerrar cada sesión; el historial detallado está en [`PROGRESS.md`](PROGRESS.md).
 
-**Actualizado:** 20 de diciembre de 2026. En curso la gestión de miembros (`InsightFlow.md` §5), en cinco tareas; hechas la 1 a la 4: las API de miembros y de invitaciones, la pantalla «Miembros» e invitar y aceptar desde la aplicación (entradas 69 a 72, D44 a D46). Antes se terminó el asistente de importación (entradas 59 a 64), productos y países (51 a 55) y clientes nuevos y recurrentes (56 a 58). De la Etapa 6 solo queda publicar la demo, que necesita decisiones del usuario.
+**Actualizado:** 21 de diciembre de 2026. Lo último, la distribución y el orden de los clientes (entrada 79, D50 a D52), que completa `InsightFlow.md` §7.4. Antes se terminaron los analistas que importan (75 a 78), la gestión de miembros (69 a 74) y el asistente de importación (59 a 64). De la Etapa 6 solo queda publicar la demo, que necesita decisiones del usuario.
 
 ---
 
 ## 1. Dónde quedó todo
 
-- **Rama:** `master`. Último commit: el de la entrada 78 («Analistas que importan, tarea 3: pruebas de punta a punta, captura y documentos»). Todo subido a GitHub (`origin/master`) el 20/12/2026, con permiso del usuario; cada push nuevo se pide al usuario.
+- **Rama:** `master`. Subido a GitHub (`origin/master`) hasta la entrada 78, el 20/12/2026, con permiso del usuario; cada push nuevo se pide al usuario.
 - **Historial en `PROGRESS.md`:**
 
   | Qué | Entradas |
@@ -32,11 +32,12 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   | Cobertura por encima del 100 % | 68 |
   | Gestión de miembros | 69 a 74 |
   | Analistas que importan | 75 a 78 |
+  | Distribución y orden de los clientes | 79 |
 - **Terminado:**
   - las etapas 0 a 5 y la etapa E de escalabilidad;
   - de la Etapa 6, todo salvo publicar la demo;
   - el análisis de productos y de países de `InsightFlow.md` §7.2 y §7.3 (añadido);
-  - los clientes nuevos y recurrentes de §7.4 (añadido);
+  - los clientes nuevos y recurrentes de §7.4 (añadido), su distribución de valor y actividad, y la lista por ventas netas (D50 a D52);
   - el asistente de importación de §6.2: leer el archivo, elegir, corregir o crear un perfil y probarlo antes de guardarlo;
   - la gestión de miembros de §5: el propietario invita con un enlace, cambia roles y quita a alguien; cualquiera sale de la empresa (D44 a D46);
   - que los analistas importen, si el propietario lo permite (§5, D47 a D49).
@@ -48,15 +49,15 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   - el panel con su evolución y de dónde salen los datos;
   - «Productos» (por ventas netas o unidades, con filtro por país) y «Países», cada uno con su evolución;
   - el historial de cargas y revertir una;
-  - en «Clientes», los nuevos y recurrentes, el RFM y los segmentos;
+  - en «Clientes», los nuevos y recurrentes, el RFM, los segmentos, la distribución de valor y actividad y la lista en el orden que se elija;
   - en «Miembros», invitar a alguien con un enlace, que esa persona acepta creando su cuenta o con la que ya tiene.
 - **Tests**, todos en verde con el último commit:
-  - **Backend:** 1071 (`pytest`, unos 2 min, con Ruff).
+  - **Backend:** 1109 (`pytest`, unos 2 min, con Ruff).
   - **Aceptación con Online Retail:** 15 (`pytest -m dataset`, unos 6 min).
-  - **Frontend:** 214 (`npm test`), con lint y build sin avisos.
+  - **Frontend:** 218 (`npm test`), con lint y build sin avisos.
   - **Punta a punta:** 27 (`npm run e2e`, unos 50 s, en Chrome).
-  - **Recorrido de las capturas:** `npm run demo:capturas`, unos 2 min, y rehace `docs/screenshots/`, ahora también `miembros.png`.
-- **Documentos:** D44 a D49 en `DECISIONS.md`; las tablas y el ajuste `analysts_can_import` en `DATA_MODEL.md`; `ARCHITECTURE.md`, `AGENTS.md` y el README al día.
+  - **Recorrido de las capturas:** `npm run demo:capturas`, unos 2 min, y rehace `docs/screenshots/`, ahora también `distribucion.png`.
+- **Documentos:** D44 a D52 en `DECISIONS.md`; las tablas y el ajuste `analysts_can_import` en `DATA_MODEL.md`; `ARCHITECTURE.md`, `AGENTS.md` y el README al día.
 - **Base de datos de trabajo:** migrada hasta `8b90f164643d`, la última, el 20/12/2026, con permiso del usuario (entrada 76). Las dos empresas tienen el ajuste de los analistas desactivado. Tiene:
   - el usuario de desarrollo (`dev@insightflow.local`);
   - la «Empresa de demostración» (`01a280d6-a74c-7564-a445-086b369fa273`), con Online Retail confirmado;
@@ -66,7 +67,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
 ### Cómo retomar en una sesión nueva
 
 1. Lee esta hoja entera y [`AGENTS.md`](AGENTS.md); para el detalle, la entrada de `PROGRESS.md` y la decisión de `DECISIONS.md`.
-2. Comprueba que el repositorio está como lo deja esta hoja: `git status` limpio y `git log -1` en el commit de la entrada 68, o en uno posterior que tenga su entrada en `PROGRESS.md`.
+2. Comprueba que el repositorio está como lo deja esta hoja: `git status` limpio y `git log -1` en el de la última entrada, o en uno posterior que tenga la suya en `PROGRESS.md`.
 3. Arranca el entorno (apartado 2) y pasa `pytest` en `backend/`, y `npm test`, `npm run build` y `npm run e2e` en `frontend/` (nunca `pytest` y `npm run e2e` a la vez: el candado para al segundo). Si algo no está en verde, se arregla antes de seguir.
 4. Pregunta al usuario las decisiones del apartado 4.
 
@@ -89,7 +90,7 @@ docker compose up -d --wait               # PostgreSQL (5432) y S3 (8333)
 cd backend
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt       # solo si hay dependencias nuevas (la última: argon2-cffi, ya instalada)
-alembic upgrade head                      # solo si hay migraciones nuevas (la última: c526ddfa23c4, ya aplicada)
+alembic upgrade head                      # solo si hay migraciones nuevas (la última: 8b90f164643d, ya aplicada)
 pytest                                    # comprobar que todo sigue en verde
 ```
 
@@ -139,7 +140,7 @@ Las cinco tareas están hechas (entradas 39 a 43 de `PROGRESS.md`, D28 a D32): e
 
 ### Clientes nuevos y recurrentes (añadido): terminado
 
-`InsightFlow.md` §7.4, en tres tareas (entradas 56 a 58, D37): la API, la sección en «Clientes» y las pruebas, las capturas y los documentos. De §7.4 falta «distribución de valor y actividad de clientes». Elegir la hoja de un Excel (§6.1) llegó con la tarea 4 del asistente.
+`InsightFlow.md` §7.4, en tres tareas (entradas 56 a 58, D37): la API, la sección en «Clientes» y las pruebas, las capturas y los documentos. La «distribución de valor y actividad de clientes» de §7.4 se hizo después (entrada 79). Elegir la hoja de un Excel (§6.1) llegó con la tarea 4 del asistente.
 
 ### Asistente de importación completo: terminado
 
@@ -190,7 +191,9 @@ Fuera del bloque: enviar las invitaciones por correo y borrar cuentas. Que el an
 | Un test del panel («muestra la variación con signo…») falló una vez con la máquina muy cargada. Causa probable: el gráfico se carga aparte y pasaba del segundo de espera; ahora se esperan 3 s | PROGRESS, entradas 47 y 53 | Si vuelve a fallar: buscar otra causa |
 | Productos y países se calculan desde las líneas, no desde los totales precalculados (hasta 1,3 s con Online Retail) | PROGRESS, entradas 51 y 52 | Si se vuelven lentos con más datos: totales precalculados por producto y por país |
 | Enviar las invitaciones por correo; hoy el propietario entrega el enlace (D44) | PROGRESS, entrada 70 | Cuando haya servidor de correo, a la vez que «He olvidado mi contraseña» |
-| Distribución del valor y de la actividad de los clientes (`InsightFlow.md` §7.4) | Respuesta «qué falta», 17/12/2026 | Cuando el usuario lo pida. Elegir la hoja de un Excel (§6.1): hecho en la tarea 4 del asistente (entrada 62) |
+| Editar el nombre y la zona horaria de la empresa: la API lo permite, pero no hay pantalla (`InsightFlow.md` §5) | Revisión de los documentos, 21/12/2026 | Cuando el usuario lo pida |
+| Comparar productos entre sí, y categorías de producto, que el modelo canónico no tiene (`InsightFlow.md` §7.2) | Revisión de los documentos, 21/12/2026 | Cuando el usuario lo pida; las categorías, si un origen las trae |
+| Ventas por región; hoy solo por país (`InsightFlow.md` §7.3) | Revisión de los documentos, 21/12/2026 | Si un origen trae la región |
 | Nuevos y recurrentes busca la primera venta de cada cliente en toda la historia en cada petición (0,25 s con Online Retail) | PROGRESS, entrada 56; `ARCHITECTURE.md` | Si se vuelve lento: guardar la primera venta de cada cliente al confirmar |
 
 ---

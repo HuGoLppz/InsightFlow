@@ -24,7 +24,8 @@ import statistics
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import date
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from enum import StrEnum
 
 import numpy as np
 from sklearn.cluster import KMeans
@@ -241,13 +242,43 @@ class SegmentedCustomer:
     segment: int | None     # None si no hay segmentos (menos de 5 clientes).
 
 
+class CustomerOrder(StrEnum):
+    """Orden de la lista de clientes (D52). Los empates van por identificador."""
+    NET_SALES = "net_sales"             # De más a menos.
+    ORDERS = "orders"                   # De más a menos.
+    LAST_PURCHASE = "last_purchase"     # La más reciente primero.
+    CUSTOMER = "customer"               # Por identificador.
+
+
+def _sort_key(customer: CustomerRfm | SegmentedCustomer, order: CustomerOrder) -> tuple[Decimal, str]:
+    """Clave de menor a mayor; la misma ordena la lista y dice dónde sigue una página."""
+    value = {CustomerOrder.NET_SALES: -customer.monetary,
+             CustomerOrder.ORDERS: -customer.frequency,
+             CustomerOrder.LAST_PURCHASE: customer.recency_days,
+             CustomerOrder.CUSTOMER: 0}[order]
+    return Decimal(value), customer.customer_ref
+
+
+def _cursor_key(cursor: str, kind: str) -> tuple[Decimal, str]:
+    values = decode_cursor(cursor, kind)
+    if len(values) != 2 or not all(isinstance(v, str) for v in values):
+        raise InvalidCursor()
+    try:
+        number = Decimal(values[0])
+    except InvalidOperation:
+        raise InvalidCursor() from None
+    if not number.is_finite():
+        raise InvalidCursor()
+    return number, values[1]
+
+
 def segments(session: Session, *, access: CompanyAccess, currency: str, date_from: date,
              date_to: date) -> SegmentsResult:
     """Los segmentos (D31) de los clientes del RFM de un periodo y una moneda (D32)."""
-    block = _rfm_block(session, access, currency, date_from, date_to)
+    block = rfm.currency_block(session, access=access, currency=currency, date_from=date_from,
+                               date_to=date_to)
     if block is None:
-        return SegmentsResult(currency, False, f"no hay ventas confirmadas en {currency} en el "
-                                               "periodo", None, [])
+        return SegmentsResult(currency, False, rfm.no_sales_reason(currency), None, [])
     if not block.available:
         return SegmentsResult(currency, False, block.reason, None, [])
     customers = load_customers(session, access=access, currency=currency, date_from=date_from,
@@ -262,33 +293,30 @@ def segments(session: Session, *, access: CompanyAccess, currency: str, date_fro
 
 def segment_customers(session: Session, *, access: CompanyAccess, currency: str,
                       date_from: date, date_to: date, segment: int | None = None,
-                      limit: int = 100, after: str | None = None) -> Page[SegmentedCustomer]:
-    """Los clientes del RFM con su segmento, por orden de identificador y por páginas.
+                      order: CustomerOrder = CustomerOrder.NET_SALES, limit: int = 100, after: str | None = None) -> Page[SegmentedCustomer]:
+    """Los clientes del RFM con su segmento, en el orden pedido (D52) y por páginas.
 
     Con `segment`, solo los de ese segmento. Sin segmentos (menos de 5 clientes),
     los clientes llevan el segmento vacío. Vacía si el RFM no está disponible.
     """
     if segment is not None and not 1 <= segment <= GROUPS:
         raise ValueError(f"el segmento tiene que estar entre 1 y {GROUPS}")
-    kind = f"segment-customers:{currency}:{segment or 'all'}"
-    start = None
-    if after is not None:
-        values = decode_cursor(after, kind)
-        if len(values) != 1 or not isinstance(values[0], str):
-            raise InvalidCursor()
-        start = values[0]
+    kind = f"segment-customers:{currency}:{segment or 'all'}:{order.value}"
+    start = _cursor_key(after, kind) if after is not None else None
     customers = load_customers(session, access=access, currency=currency, date_from=date_from,
                                date_to=date_to)
     assignments = describe(customers).assignments if len(customers) > GROUPS else {}
     chosen = [SegmentedCustomer(c.customer_ref, c.last_purchase, c.recency_days, c.frequency,
                                 c.monetary, c.r_score, c.f_score, c.m_score,
                                 assignments.get(c.customer_ref))
-              for c in customers
+              for c in sorted(customers, key=lambda c: _sort_key(c, order))
               if (segment is None or assignments.get(c.customer_ref) == segment)
-              and (start is None or c.customer_ref > start)]
+              and (start is None or _sort_key(c, order) > start)]
     items, more = chosen[:limit], len(chosen) > limit
-    return Page(items=items,
-                next_cursor=encode_cursor(kind, [items[-1].customer_ref]) if more else None)
+    if not more:
+        return Page(items=items, next_cursor=None)
+    value, ref = _sort_key(items[-1], order)
+    return Page(items=items, next_cursor=encode_cursor(kind, [str(value), ref]))
 
 
 def limitations(block: CurrencyRfm, result: Segmentation) -> list[tuple[str, str]]:
@@ -329,12 +357,6 @@ def _structure(silhouette: float) -> str:
     if silhouette < 0.7:
         return "Entre 0,50 y 0,70 la estructura es razonable: los grupos están separados."
     return "Desde 0,70 la estructura es fuerte: los grupos están bien separados."
-
-
-def _rfm_block(session: Session, access: CompanyAccess, currency: str, date_from: date,
-               date_to: date) -> CurrencyRfm | None:
-    summary = rfm.summary(session, access=access, date_from=date_from, date_to=date_to)
-    return next((b for b in summary.by_currency if b.currency == currency), None)
 
 
 def _thousands(value: int) -> str:

@@ -3,7 +3,8 @@
  *
  * En cada moneda, de arriba abajo: la cobertura de los identificadores (D29),
  * los segmentos de K-Means frente a todos los clientes (D31), el reparto de las
- * puntuaciones RFM (D28) y la lista de clientes con su segmento. Todas las
+ * puntuaciones RFM (D28), la distribución de valor y actividad (D50 y D51) y la
+ * lista de clientes con su segmento, por ventas netas (D52). Todas las
  * cifras y los textos de las limitaciones llegan de la API: aquí solo se da formato.
  */
 
@@ -11,7 +12,7 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-qu
 import { lazy, Suspense, useState } from 'react'
 import { useApi } from '../../api/context'
 import type {
-  Company, CurrencyNewReturning, CurrencyRfm, CustomerGroup, ScoreGroup, SegmentGroup, SegmentOverall, Segments,
+  Company, CurrencyNewReturning, CurrencyRfm, CustomerGroup, CustomerOrder, ScoreGroup, SegmentGroup, SegmentOverall, Segments,
 } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import {
@@ -21,6 +22,7 @@ import { NoSales } from '../panel/PanelPage'
 import { autoGranularity, type Granularity, type Period } from '../panel/period'
 import { PeriodBar } from '../panel/PeriodBar'
 import { usePeriod } from '../panel/usePeriod'
+import { DistributionSection } from './DistributionSection'
 import '../panel/Panel.css'
 import './Customers.css'
 
@@ -32,6 +34,14 @@ const GRANULARITIES: { id: Granularity, label: string }[] = [
   { id: 'day', label: 'Día' },
   { id: 'week', label: 'Semana' },
   { id: 'month', label: 'Mes' },
+]
+
+// D52. El título de la tabla dice en qué orden está.
+const ORDERS: { id: CustomerOrder, label: string, caption: string }[] = [
+  { id: 'net_sales', label: 'Ventas netas', caption: 'de más a menos ventas netas' },
+  { id: 'orders', label: 'Pedidos', caption: 'de más a menos pedidos' },
+  { id: 'last_purchase', label: 'Última compra', caption: 'de la compra más reciente a la más antigua' },
+  { id: 'customer', label: 'Identificador', caption: 'por identificador' },
 ]
 
 export function CustomersPage({ company }: { company: Company }) {
@@ -127,6 +137,7 @@ function CurrencyBlock({ company, period, block, tenure }: {
           {segments.isPending && <p className="muted">Calculando los segmentos…</p>}
           {segments.data && <SegmentsView data={segments.data} currency={block.currency} />}
           <ScoreTable block={block} />
+          <DistributionSection company={company} period={period} currency={block.currency} />
           <CustomerList company={company} period={period} currency={block.currency}
                         segments={segments.data?.available ? segments.data.k ?? 0 : 0} />
         </>
@@ -374,11 +385,13 @@ function CustomerList({ company, period, currency, segments }: {
 }) {
   const api = useApi()
   const [segment, setSegment] = useState<number | null>(null)
+  const [order, setOrder] = useState<CustomerOrder>('net_sales')
   const filterId = `segment-filter-${currency}`
+  const orderId = `customer-order-${currency}`
   const customers = useInfiniteQuery({
-    queryKey: ['segment-customers', company.id, currency, period.from, period.to, segment],
+    queryKey: ['segment-customers', company.id, currency, period.from, period.to, segment, order],
     queryFn: ({ pageParam }) => api.listSegmentCustomers(company.id, period, currency, {
-      segment: segment ?? undefined, cursor: pageParam, limit: PAGE_SIZE,
+      segment: segment ?? undefined, order, cursor: pageParam, limit: PAGE_SIZE,
     }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.next_cursor ?? undefined,
@@ -387,22 +400,31 @@ function CustomerList({ company, period, currency, segments }: {
 
   return (
     <div className="stack-sm">
-      {segments > 0 && (
+      <div className="customers-controls">
         <div className="field customers-filter">
-          <label htmlFor={filterId}>Segmento</label>
-          <select id={filterId} className="select" value={segment ?? ''}
-                  onChange={(e) => setSegment(e.target.value ? Number(e.target.value) : null)}>
-            <option value="">Todos</option>
-            {Array.from({ length: segments }, (_, i) => i + 1).map((n) => (
-              <option key={n} value={n}>Segmento {n}</option>
-            ))}
+          <label htmlFor={orderId}>Ordenar por</label>
+          <select id={orderId} className="select" value={order}
+                  onChange={(e) => setOrder(e.target.value as CustomerOrder)}>
+            {ORDERS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
           </select>
         </div>
-      )}
+        {segments > 0 && (
+          <div className="field customers-filter">
+            <label htmlFor={filterId}>Segmento</label>
+            <select id={filterId} className="select" value={segment ?? ''}
+                    onChange={(e) => setSegment(e.target.value ? Number(e.target.value) : null)}>
+              <option value="">Todos</option>
+              {Array.from({ length: segments }, (_, i) => i + 1).map((n) => (
+                <option key={n} value={n}>Segmento {n}</option>
+              ))}
+            </select>
+          </div>
+        )}
+      </div>
       <ErrorMessage error={customers.error} />
       <div className="table-wrap">
         <table className="table" aria-busy={customers.isFetching}>
-          <caption>Clientes en {currency}, por identificador</caption>
+          <caption>Clientes en {currency}, {ORDERS.find(({ id }) => id === order)!.caption}</caption>
           <thead>
             <tr>
               <th scope="col">Cliente</th>

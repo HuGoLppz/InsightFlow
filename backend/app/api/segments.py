@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Query, status
 from app.api.deps import CompanyAccessDep, SessionDep
 from app.schemas.segments import LimitationOut, SegmentedCustomerPage, SegmentsOut
 from app.services import segmentation
+from app.services.segmentation import CustomerOrder
 
 router = APIRouter(prefix="/companies/{company_id}/segments", tags=["segmentos"])
 
@@ -32,12 +33,13 @@ def get_segments(currency: str, date_from: date, date_to: date, access: CompanyA
 @router.get("/customers", response_model=SegmentedCustomerPage)
 def list_customers(currency: str, date_from: date, date_to: date, access: CompanyAccessDep,
                    session: SessionDep, segment: Annotated[int | None, Query(ge=1)] = None,
+                   order: CustomerOrder = CustomerOrder.NET_SALES,
                    limit: Annotated[int, Query(ge=1, le=1000)] = 100, cursor: str | None = None):
-    """Los clientes del RFM con su segmento, por orden de identificador; con `segment`,
-    solo los de ese segmento. Por páginas: se envía como `cursor` el `next_cursor`."""
+    """Los clientes del RFM con su segmento, por defecto de más a menos ventas netas (D52);
+    con `segment`, solo los de ese segmento. Por páginas: se envía como `cursor` el `next_cursor`."""
     page = _or_422(lambda: segmentation.segment_customers(
         session, access=access, currency=currency, date_from=date_from, date_to=date_to,
-        segment=segment, limit=limit, after=cursor))
+        segment=segment, order=order, limit=limit, after=cursor))
     return SegmentedCustomerPage(items=page.items, next_cursor=page.next_cursor)
 
 

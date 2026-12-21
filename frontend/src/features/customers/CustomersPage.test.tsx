@@ -103,12 +103,30 @@ function newReturningEvolution(call: Call) {
   })
 }
 
+const band = (min: number, max: number | null, customers: number, share: string, netShare: string) =>
+  ({ min, max, customers, share_pct: share, net_sales: '1000.00', net_sales_share_pct: netShare })
+
+function distributionFor(call: Call, overrides: Record<string, unknown> = {}) {
+  return json(200, {
+    currency: call.url.searchParams.get('currency'), available: true, reason: null, customers: 4245,
+    value: Array.from({ length: 10 }, (_, i) => ({
+      number: i + 1, customers: i < 5 ? 425 : 424, min: '3500.10', max: '278571.62', net_sales: '4865000.50',
+      net_sales_share_pct: i === 0 ? '61.0' : '4.3', cumulative_share_pct: i === 1 ? '65.4' : '61.0' })),
+    value_reason: null,
+    orders: [band(1, 1, 1499, '35.3', '8.0'), band(4, 5, 480, '11.3', '9.1'), band(21, null, 0, '0.0', '0.0')],
+    recency: [band(0, 30, 1650, '38.9', '70.2'), band(366, null, 0, '0.0', '0.0')],
+    definitions: { value: 'Los clientes en 10 grupos (D50).' },
+    ...overrides,
+  })
+}
+
 function routes(extra: Record<string, (call: Call) => Response> = {}) {
   return {
     'GET /companies/c1/indicators/coverage': () => json(200, coverage),
     'GET /companies/c1/new-customers': (call: Call) => newReturningFor(call),
     'GET /companies/c1/new-customers/evolution': newReturningEvolution,
     'GET /companies/c1/rfm': (call: Call) => rfmFor(call),
+    'GET /companies/c1/rfm/distribution': (call: Call) => distributionFor(call),
     'GET /companies/c1/segments': (call: Call) => segmentsFor(call),
     'GET /companies/c1/segments/customers': () => json(200, {
       items: [customer('12347', 4), customer('12348', 3)], next_cursor: null }),
@@ -256,6 +274,63 @@ describe('pantalla de clientes', () => {
     expect([last.get('cursor'), last.get('segment')]).toEqual(['k1', '2'])
   })
 
+  it('abre la lista por ventas netas y deja cambiar el orden (D52)', async () => {
+    const fetch = fakeFetch(routes())
+    renderWithApi(<CustomersPage company={company} />, fetch)
+
+    expect(await screen.findByRole('table', { name: 'Clientes en GBP, de más a menos ventas netas' })).toBeInTheDocument()
+    const asked = () => callsTo(fetch, 'GET /companies/c1/segments/customers').at(-1)!.url.searchParams.get('order')
+    expect(asked()).toBe('net_sales')
+
+    await userEvent.selectOptions(screen.getByLabelText('Ordenar por'), 'Pedidos')
+
+    expect(await screen.findByRole('table', { name: 'Clientes en GBP, de más a menos pedidos' })).toBeInTheDocument()
+    await waitFor(() => expect(asked()).toBe('orders'))
+  })
+
+  describe('distribución de valor y actividad (D50 y D51)', () => {
+    const cells = (table: HTMLElement, header: string) =>
+      within(within(table).getByRole('rowheader', { name: header }).closest('tr')!)
+        .getAllByRole('cell').map((c) => plain(c.textContent))
+
+    it('reparte el valor en 10 grupos y dice cuánto reúne el primero', async () => {
+      const fetch = fakeFetch(routes())
+      renderWithApi(<CustomersPage company={company} />, fetch)
+
+      const table = await screen.findByRole('table', { name: /^Valor: clientes en 10 grupos/ })
+      expect(cells(table, '1')).toEqual(['425', '3.500,10 – 278.571,62', '4.865.000,50', '61,0 %', '61,0 %'])
+      expect(cells(table, '2').at(-1)).toBe('65,4 %')
+      const section = screen.getByRole('region', { name: 'Distribución de valor y actividad' })
+      expect(plain(section.textContent)).toContain('Los 425 clientes con más ventas netas reúnen el 61,0 % del total')
+      const asked = callsTo(fetch, 'GET /companies/c1/rfm/distribution')[0].url.searchParams
+      expect([asked.get('currency'), asked.get('date_from'), asked.get('date_to')])
+        .toEqual(['GBP', '2010-12-10', '2011-12-09'])
+    })
+
+    it('reparte los clientes por pedidos y por días desde la última compra', async () => {
+      renderWithApi(<CustomersPage company={company} />, fakeFetch(routes()))
+
+      const orders = await screen.findByRole('table', { name: 'Actividad: pedidos en el periodo' })
+      expect(cells(orders, '1 pedido')).toEqual(['1.499', '35,3 %', '8,0 %'])
+      expect(cells(orders, '4 – 5 pedidos')[0]).toBe('480')
+      expect(cells(orders, 'Más de 20 pedidos')[0]).toBe('0')
+      const recency = screen.getByRole('table', { name: 'Actividad: días desde la última compra' })
+      expect(cells(recency, '0 – 30 días')).toEqual(['1.650', '38,9 %', '70,2 %'])
+      expect(cells(recency, 'Más de 365 días')[0]).toBe('0')
+    })
+
+    it('con pocos clientes da el motivo y mantiene la actividad', async () => {
+      renderWithApi(<CustomersPage company={company} />, fakeFetch(routes({
+        'GET /companies/c1/rfm/distribution': (call) => distributionFor(call, {
+          value: [], value_reason: 'hacen falta al menos 10 clientes para repartirlos en 10 grupos' }),
+      })))
+
+      expect(await screen.findByText(/No hay reparto por valor: hacen falta al menos 10 clientes/)).toBeInTheDocument()
+      expect(screen.queryByRole('table', { name: /^Valor/ })).not.toBeInTheDocument()
+      expect(screen.getByRole('table', { name: 'Actividad: pedidos en el periodo' })).toBeInTheDocument()
+    })
+  })
+
   it('sin segmentos da el motivo y sigue mostrando el RFM y los clientes', async () => {
     const fetch = fakeFetch(routes({
       'GET /companies/c1/segments': (call) => segmentsFor(call, {
@@ -284,6 +359,7 @@ describe('pantalla de clientes', () => {
     expect(await screen.findByText(/hace falta al menos el 50 %/)).toBeInTheDocument()
     expect(callsTo(fetch, 'GET /companies/c1/segments')).toHaveLength(0)
     expect(callsTo(fetch, 'GET /companies/c1/segments/customers')).toHaveLength(0)
+    expect(callsTo(fetch, 'GET /companies/c1/rfm/distribution')).toHaveLength(0)
     expect(screen.queryByRole('table', { name: /Puntuaciones/ })).not.toBeInTheDocument()
   })
 

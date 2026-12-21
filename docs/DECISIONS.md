@@ -528,6 +528,37 @@ Lo que no encaja en ninguna se importa como `other` con una advertencia, como ha
 
 **Alternativa descartada:** que también lo cambie el administrador, en una pantalla nueva de ajustes de la empresa.
 
+## Distribución y orden de los clientes (InsightFlow.md §7.4)
+
+### D50 · 2026-12-21 · Aprobada: distribución del valor por décimas partes
+
+**Decisión:**
+- **Clientes:** los que entran en el RFM (D28 y D29), con el mismo periodo y por moneda. Si el RFM no está disponible, la distribución tampoco, con el mismo motivo.
+- **Reparto:** ordenados de más a menos ventas netas y partidos en 10 grupos con el mismo número de clientes. Si no es múltiplo de 10, los primeros grupos tienen uno más.
+- **De cada grupo:** cuántos clientes tiene, su rango de ventas netas, cuánto suman, su % de las ventas netas de estos clientes y el % acumulado desde el primer grupo.
+- **Empates:** se ordenan por identificador, así que dos clientes con el mismo importe pueden caer en grupos vecinos. A diferencia de las puntuaciones (D28), aquí los grupos tienen que ser iguales para poder comparar su parte.
+- **Con menos de 10 clientes no hay décimas partes:** se dice el motivo. La distribución de la actividad sí se muestra.
+
+**Motivo:** el usuario eligió la opción recomendada el 21/12/2026. Muestra cuánto dependen las ventas de unos pocos clientes y sirve para cualquier empresa o moneda. El mínimo de 10 clientes, los empates y el reparto del resto los concretó el asistente al implementarlo.
+
+**Alternativa descartada:** tramos fijos de importe (0–100, 100–250…), que encajan mal según la empresa y la moneda.
+
+### D51 · 2026-12-21 · Aprobada: distribución de la actividad por pedidos y última compra
+
+**Decisión:** los mismos clientes de D50, repartidos en tramos fijos:
+- **por pedidos** (la frecuencia de D28): 1, 2, 3, 4–5, 6–10, 11–20 y más de 20;
+- **por días desde la última compra** (la recencia de D28): 0–30, 31–60, 61–90, 91–180, 181–365 y más de 365.
+
+De cada tramo: clientes, su % de los clientes, sus ventas netas y su % de las ventas netas de estos clientes. Los tramos sin clientes se muestran a 0.
+
+**Motivo:** el usuario eligió la opción recomendada el 21/12/2026. Pedidos y días significan lo mismo en cualquier empresa, así que los tramos fijos sirven y se leen mejor que los quintiles.
+
+### D52 · 2026-12-21 · Aprobada: la lista de clientes abre por ventas netas
+
+**Decisión:** la lista de «Clientes» se ordena por ventas netas (de más a menos, por defecto), pedidos (de más a menos), última compra (la más reciente primero) o identificador. Los empates van por identificador.
+
+**Motivo:** el usuario eligió la opción recomendada el 21/12/2026: responde a «clientes con mayor importe acumulado» (§7.4). Antes solo salían por identificador (D32).
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

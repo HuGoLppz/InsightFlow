@@ -7,8 +7,8 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query, status
 
 from app.api.deps import CompanyAccessDep, SessionDep
-from app.schemas.rfm import CustomerRfmPage, RfmSummaryOut
-from app.services import rfm
+from app.schemas.rfm import CustomerDistributionOut, CustomerRfmPage, RfmSummaryOut
+from app.services import customer_distribution, rfm
 
 router = APIRouter(prefix="/companies/{company_id}/rfm", tags=["rfm"])
 
@@ -34,6 +34,19 @@ def list_customers(currency: str, date_from: date, date_to: date, access: Compan
                                          date_from=date_from, date_to=date_to, limit=limit,
                                          after=cursor))
     return CustomerRfmPage(items=page.items, next_cursor=page.next_cursor)
+
+
+@router.get("/distribution", response_model=CustomerDistributionOut)
+def get_distribution(currency: str, date_from: date, date_to: date, access: CompanyAccessDep,
+                     session: SessionDep):
+    """Cómo se reparten los clientes del RFM de una moneda: su valor, en 10 grupos iguales
+    (D50), y su actividad, por pedidos y por días desde la última compra (D51)."""
+    result = _or_422(lambda: customer_distribution.distribution(
+        session, access=access, currency=currency, date_from=date_from, date_to=date_to))
+    return CustomerDistributionOut(
+        currency=result.currency, available=result.available, reason=result.reason,
+        customers=result.customers, **asdict(result.distribution),
+        definitions=customer_distribution.DEFINITIONS)
 
 
 def _or_422(compute):

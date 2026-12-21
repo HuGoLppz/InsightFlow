@@ -17,7 +17,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 ## Estado actual
 
-**Actualizado:** 20 de diciembre de 2026
+**Actualizado:** 21 de diciembre de 2026
 
 | Etapa (`InsightFlow.md` §11) | Estado |
 |---|---|
@@ -31,6 +31,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | 6. Endurecimiento y demostración | En curso: login (entrada 44), pruebas de punta a punta (45), linter (46), revisión de la experiencia (47), documento de arquitectura (48), limpieza de sesiones (49) y demostración con capturas (50). Falta publicar la demo |
 | Productos y países (añadido) | Terminado: API (entradas 51 y 52), pantallas «Países» y «Productos» (53 y 54), pruebas, capturas y documentos (55); D34 a D36 |
 | Clientes nuevos y recurrentes (añadido) | Terminado: la API (entrada 56), la sección en «Clientes» (57), y las pruebas, la captura y los documentos (58); D37 |
+| Distribución y orden de los clientes (`InsightFlow.md` §7.4) | Terminado: valor por décimas partes, actividad por pedidos y última compra, y la lista por ventas netas (entrada 79); D50 a D52 |
 | Asistente de importación completo (`InsightFlow.md` §6.2) | Terminado: leer el archivo, probar un perfil sin guardar nada, empezar por el archivo, corregir un perfil, crear uno nuevo, y las pruebas, la captura y los documentos (entradas 59 a 64); D38 a D42 y T36 |
 | Analistas que importan (`InsightFlow.md` §5) | Terminado: el ajuste y los permisos en la API (entrada 75), la interfaz (77) y las pruebas de punta a punta (78); D47 a D49 |
 | Gestión de miembros (`InsightFlow.md` §5) | Terminada: la API de miembros (entrada 69), la de invitaciones (70), la pantalla «Miembros» (71), invitar y aceptar (72) y las pruebas de punta a punta (73); D44 a D46 |
@@ -39,16 +40,16 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 1071, en unos 2 min, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 1109, en unos 2 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 214, en unos 10 s |
+| Tests del frontend (`npm test`, desde `frontend/`) | 218, en unos 10 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 27, en unos 50 s, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D49 de negocio y T1–T37 técnicas |
+| Decisiones registradas | D1–D52 de negocio y T1–T37 técnicas |
 | Tablas en la base de datos | 11, con 15 migraciones (la última, `8b90f164643d`: el ajuste de los analistas) |
-| Endpoints de la API | 45, todos comprobados en `tests/api/test_isolation.py` |
+| Endpoints de la API | 46, todos comprobados en `tests/api/test_isolation.py` |
 
 **Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir para cerrar la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45; el análisis de productos y países, en las entradas 51 a 55.
 
@@ -83,6 +84,25 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 79 · 21/12/2026 · Distribución de valor y actividad de los clientes, y orden de la lista
+
+**Objetivo:** completar `InsightFlow.md` §7.4. Faltaban la «distribución de valor y actividad» y los «clientes con mayor importe acumulado»: la lista existía, pero solo por identificador.
+
+**Decisiones del usuario:** D50 (valor por décimas partes), D51 (actividad por pedidos y última compra) y D52 (la lista abre por ventas netas).
+
+**Qué se hizo**
+- **API:**
+  - `GET …/rfm/distribution`, nuevo, en `app/services/customer_distribution.py`. Usa los clientes y las medidas del RFM, así que las cifras cuadran con él; sin RFM, da su mismo motivo;
+  - `GET …/segments/customers` acepta `order` (`net_sales`, por defecto; `orders`, `last_purchase` o `customer`). El cursor guarda la clave de orden y solo vale con el mismo orden y filtro. `GET …/rfm/customers` no cambia: sigue por identificador.
+- **Pantalla «Clientes»:** la sección «Distribución de valor y actividad», con una barra en cada porcentaje, y «Ordenar por» encima de la lista, cuyo título dice en qué orden está.
+- **Riesgo evitado de paso:** la lista venía ordenada por PostgreSQL y las páginas se cortaban comparando en Python. En esta instalación los dos ordenan igual, así que no fallaba; con un PostgreSQL que ordene mayúsculas y minúsculas de otra forma se habrían podido saltar clientes. Ahora la misma clave ordena y corta.
+
+**Verificación**
+- `pytest`: 1109 (38 nuevos), con Ruff. `npm test`: 218 (4 nuevos), con lint y build sin avisos. `npm run e2e`: 27, con las cifras del TPV calculadas a mano.
+- `npm run demo:capturas`: captura nueva, `distribucion.png`, y `clientes.png` al día; las demás no cambian de contenido y se dejaron como estaban. La captura enseñó que, a 1.280 px, las tablas de actividad cortaban su última columna, y que a las cabeceras de fila les faltaba la línea separadora: corregido.
+- **Con Online Retail** (12 meses, GBP, base de datos de trabajo en solo lectura), 1,1 s: 4.245 clientes. Los 425 con más ventas netas reúnen el 59,8 %; la mitad con más ventas, el 91,8 %. 1.499 clientes (35,3 %) hicieron un solo pedido y suman el 6,8 % de las ventas; los 86 con más de 20 pedidos, el 30,2 %. Los tramos suman 4.245 clientes, y 1.499 con un pedido es la misma cifra que da la puntuación F del RFM.
+- La suite de aceptación (`pytest -m dataset`) no se ha repetido: no cambian la importación ni los indicadores.
 
 ### 78 · 20/12/2026 · Analistas que importan, tarea 3: pruebas de punta a punta, captura y documentos
 

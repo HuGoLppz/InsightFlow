@@ -8,7 +8,8 @@
 
 import type {
   Batch, BatchPage, Company, Inspection, Preview, CompanyCreate, CompanyUpdate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
-  Profile, ProfileDefinition, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments,
+  Profile, ProfileDefinition, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments, CustomerDistribution,
+  CustomerOrder,
   Countries, CountryEvolution, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder,
   ProductPage, ProductSummary, Member, Role, Invitation, CreatedInvitation, InvitationInfo,
 } from './types'
@@ -169,11 +170,15 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     getRfm: (companyId: string, period: { from: string, to: string }) =>
       request<RfmSummary>('GET', `${company(companyId)}/rfm`, undefined,
                           { date_from: period.from, date_to: period.to }),
+    // Distribución de valor y actividad de los clientes del RFM (D50 y D51).
+    getCustomerDistribution: (companyId: string, period: { from: string, to: string }, currency: string) =>
+      request<CustomerDistribution>('GET', `${company(companyId)}/rfm/distribution`, undefined,
+                                    { date_from: period.from, date_to: period.to, currency }),
     getSegments: (companyId: string, period: { from: string, to: string }, currency: string) =>
       request<Segments>('GET', `${company(companyId)}/segments`, undefined,
                         { date_from: period.from, date_to: period.to, currency }),
     listSegmentCustomers: (companyId: string, period: { from: string, to: string }, currency: string,
-                           page: { segment?: number, cursor?: string, limit?: number } = {}) =>
+                           page: { segment?: number, order?: CustomerOrder, cursor?: string, limit?: number } = {}) =>
       request<SegmentedCustomerPage>('GET', `${company(companyId)}/segments/customers`, undefined,
                                      { date_from: period.from, date_to: period.to, currency, ...page }),
     // Clientes nuevos y recurrentes (D37).

@@ -26,6 +26,9 @@
  *   periodo, así que los 3 clientes con alguna venta son nuevos: C-001 (19,6694 + 1.187,0192),
  *   C-005 (13,2231) y C-009 (10,2479 + 10,2479), 1.240,41 EUR. C-002 solo devuelve y
  *   C-003 solo tiene el vale y un pedido pendiente: no entran.
+ * Orden y distribución de los clientes (D50 a D52): por ventas netas, C-001 (1.206,69),
+ *   C-009 (20,50) y C-005 (13,22). C-009 tiene 2 pedidos (el 33,3 % de los clientes y
+ *   20,50 / 1.240,41 = 1,7 % de las ventas); los otros dos, 1 (66,7 % y 98,3 %).
  *
  * Los pasos dependen unos de otros (la carga que se confirma es la que se revierte),
  * así que van en orden y en la misma página.
@@ -94,8 +97,17 @@ test('«Clientes» muestra los clientes de la carga', async () => {
   await goTo('Clientes')
 
   await expect(page.getByRole('heading', { name: 'Clientes en EUR' })).toBeVisible()
-  const customers = page.getByRole('table', { name: 'Clientes en EUR, por identificador' })
-  await expect(customers.getByRole('cell', { name: 'C-001', exact: true })).toBeVisible()
+  const customers = page.getByRole('table', { name: 'Clientes en EUR, de más a menos ventas netas' })
+  await expect(customers.locator('tbody tr td:first-child')).toHaveText(['C-001', 'C-009', 'C-005'])
+  await page.getByLabel('Ordenar por').selectOption('Identificador')
+  await expect(page.getByRole('table', { name: 'Clientes en EUR, por identificador' })
+    .locator('tbody tr td:first-child')).toHaveText(['C-001', 'C-005', 'C-009'])
+
+  const distribution = page.getByRole('region', { name: 'Distribución de valor y actividad' })
+  await expect(distribution).toContainText('hacen falta al menos 10 clientes')
+  const orders = distribution.getByRole('table', { name: 'Actividad: pedidos en el periodo' })
+  await expect(orders.getByRole('row', { name: /^1 pedido/ })).toHaveText(/2\s*66,7\s%\s*98,3\s%/)
+  await expect(orders.getByRole('row', { name: /^2 pedidos/ })).toHaveText(/1\s*33,3\s%\s*1,7\s%/)
 
   // D43: la única línea sin cliente es la anulación de −30,74, que resta. Con cliente:
   // 1.196,94 + 30,74 = 1.227,68 de 1.196,94 de ventas netas, el 102,6 %, con su nota.
