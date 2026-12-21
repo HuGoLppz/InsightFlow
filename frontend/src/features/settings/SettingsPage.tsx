@@ -1,0 +1,107 @@
+/**
+ * Ajustes de una empresa: su nombre y su zona horaria (InsightFlow.md §5, D53).
+ *
+ * Los cambian el propietario y los administradores (permiso `manage_company`, D19).
+ * Lo que los analistas pueden hacer se decide en «Miembros» (D49).
+ */
+
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState, type FormEvent } from 'react'
+import { useApi } from '../../api/context'
+import type { Company, CompanyUpdate } from '../../api/types'
+import { ErrorMessage } from '../../components/ErrorMessage'
+import { ROLE_LABELS } from '../../labels'
+import { canManageCompany } from '../../permissions'
+import './Settings.css'
+
+// Sugerencias al escribir; la que vale es la comprobación de la API.
+const TIMEZONES = Intl.supportedValuesOf('timeZone')
+
+export function SettingsPage({ company }: { company: Company }) {
+  return (
+    <>
+      <header className="page-header">
+        <h1>Ajustes</h1>
+        <p className="muted">Los datos de {company.name}.</p>
+      </header>
+      {canManageCompany(company)
+        // Con `key`, al cambiar de empresa no queda lo escrito para la anterior.
+        ? <CompanyForm key={company.id} company={company} />
+        : (
+          <p className="notice">
+            Tu rol ({ROLE_LABELS[company.role]}) no permite cambiar los datos de la empresa. Pide al
+            propietario o a un administrador que lo haga.
+          </p>
+        )}
+    </>
+  )
+}
+
+function CompanyForm({ company }: { company: Company }) {
+  const api = useApi()
+  const queryClient = useQueryClient()
+  const [name, setName] = useState(company.name)
+  const [timezone, setTimezone] = useState(company.timezone)
+
+  const update = useMutation({
+    mutationFn: (changes: CompanyUpdate) => api.updateCompany(company.id, changes),
+    onSuccess: (updated) => {
+      if (updated.timezone !== company.timezone) {
+        // Los días cambian con la zona: lo calculado con la anterior ya no vale.
+        queryClient.removeQueries({ predicate: ({ queryKey }) => queryKey[1] === company.id })
+      }
+      setName(updated.name)
+      setTimezone(updated.timezone)
+      // La respuesta ya es la empresa cambiada: se ve al momento en la barra lateral.
+      queryClient.setQueryData<Company[]>(['companies'], (companies) =>
+        companies?.map((c) => (c.id === updated.id ? updated : c)))
+      void queryClient.invalidateQueries({ queryKey: ['companies'] })
+    },
+  })
+
+  // Solo se envía lo que cambia.
+  const changes: CompanyUpdate = {
+    ...(name.trim() !== company.name && { name }),
+    ...(timezone.trim() !== company.timezone && { timezone: timezone.trim() }),
+  }
+  const changed = Object.keys(changes).length > 0
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    update.mutate(changes)
+  }
+
+  return (
+    <section className="card settings" aria-labelledby="company-data">
+      <h2 id="company-data" className="card-title">Datos de la empresa</h2>
+      <form onSubmit={submit} className="stack">
+        <div className="field">
+          <label htmlFor="settings-name">Nombre</label>
+          <input id="settings-name" className="input" value={name} required maxLength={200}
+                 onChange={(e) => { setName(e.target.value); update.reset() }} />
+        </div>
+        <div className="field">
+          <label htmlFor="settings-timezone">Zona horaria (nombre IANA)</label>
+          <input id="settings-timezone" className="input" value={timezone} required
+                 list="timezones" aria-describedby="settings-timezone-hint"
+                 onChange={(e) => { setTimezone(e.target.value); update.reset() }} />
+          <datalist id="timezones">
+            {TIMEZONES.map((zone) => <option key={zone} value={zone} />)}
+          </datalist>
+          <span id="settings-timezone-hint" className="field-hint">
+            Los análisis agrupan las ventas por día, semana y mes en esta zona. Al cambiarla, las
+            ventas cercanas a medianoche pueden pasar a otro día. Las ventas guardadas no cambian, y
+            los perfiles de importación conservan su propia zona.
+          </span>
+        </div>
+        <ErrorMessage error={update.error} />
+        {update.isSuccess && <p role="status" className="notice">Cambios guardados.</p>}
+        <div>
+          <button type="submit" className="btn btn-primary" disabled={!changed || update.isPending}>
+            Guardar los cambios
+          </button>
+        </div>
+      </form>
+    </section>
+  )
+}

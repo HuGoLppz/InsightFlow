@@ -27,6 +27,7 @@ import { CustomersPage } from './features/customers/CustomersPage'
 import { MembersPage } from './features/members/MembersPage'
 import { CountriesPage } from './features/geography/CountriesPage'
 import { ProductsPage } from './features/products/ProductsPage'
+import { SettingsPage } from './features/settings/SettingsPage'
 import { ImportWizard } from './features/imports/ImportWizard'
 import { CompanyLayout } from './features/layout/CompanyLayout'
 import { PanelPage } from './features/panel/PanelPage'
@@ -62,6 +63,7 @@ export default function App({ pollMs = 1500 }: Props) {
         <Route path="cargas" element={<HistoryRoute />} />
         <Route path="cargas/:batchId" element={<BatchRoute pollMs={pollMs} />} />
         <Route path="miembros" element={<MembersRoute />} />
+        <Route path="ajustes" element={<SettingsRoute />} />
       </Route>
       <Route path="*" element={<NotFound />} />
     </Routes>
@@ -136,6 +138,10 @@ function BatchRoute({ pollMs }: { pollMs: number }) {
 
 function MembersRoute() {
   return <MembersPage company={useOutletContext<Company>()} />
+}
+
+function SettingsRoute() {
+  return <SettingsPage company={useOutletContext<Company>()} />
 }
 
 function NotFound() {

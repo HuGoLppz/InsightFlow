@@ -30,6 +30,11 @@ export function canManageProfiles(company: Company): boolean {
   return has(company, 'manage_profiles')
 }
 
+/** Cambiar el nombre y la zona horaria de la empresa (D19, D53). */
+export function canManageCompany(company: Company): boolean {
+  return has(company, 'manage_company')
+}
+
 /** Ver los miembros, invitar, cambiar roles, quitar a alguien (D45) y el ajuste de D49. */
 export function canManageMembers(company: Company): boolean {
   return has(company, 'manage_members')

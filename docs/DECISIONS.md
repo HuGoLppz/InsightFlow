@@ -559,6 +559,14 @@ De cada tramo: clientes, su % de los clientes, sus ventas netas y su % de las ve
 
 **Motivo:** el usuario eligió la opción recomendada el 21/12/2026: responde a «clientes con mayor importe acumulado» (§7.4). Antes solo salían por identificador (D32).
 
+## Ajustes de la empresa (InsightFlow.md §5)
+
+### D53 · 2026-12-21 · Tomada por el asistente, revisable: pantalla «Ajustes»
+
+**Decisión:** el nombre y la zona horaria se cambian en una pantalla propia, «Ajustes», que solo ven quienes tienen el permiso `manage_company` (propietario y administrador, D19). «Los analistas pueden importar» sigue en «Miembros» (D49). Cambiar la zona no pide confirmación, porque se puede volver atrás sin perder nada: la pantalla explica su efecto.
+
+**Motivo:** el usuario pidió la pantalla el 21/12/2026. No cambia ninguna regla: el permiso y el efecto de la zona (D24) ya estaban decididos y en la API. No se puso en «Miembros» porque el administrador no gestiona miembros (D45).
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

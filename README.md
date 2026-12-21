@@ -19,6 +19,7 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 | Análisis de productos y países (añadido) | Terminado: productos por ventas netas o unidades, ventas por país, la evolución de cada uno y el filtro por país (D34 a D36) |
 | Clientes nuevos y recurrentes (añadido) | Terminado: en «Clientes», cuántos son, sus ventas netas y su evolución, con aviso si hay poca historia (D37) |
 | Distribución y orden de los clientes (`InsightFlow.md` §7.4) | Terminado: en «Clientes», qué parte de las ventas reúne cada décima parte de los clientes, cuántos hay por pedidos y por última compra, y la lista por ventas netas, pedidos, última compra o identificador (D50 a D52) |
+| Ajustes de la empresa (`InsightFlow.md` §5) | Terminado: el propietario y los administradores cambian el nombre y la zona horaria en «Ajustes» (D53) |
 | Analistas que importan (`InsightFlow.md` §5) | Terminado: el propietario decide en «Miembros» si los analistas importan; entonces importan, confirman y descartan con los perfiles que ya hay, sin revertir ni tocar perfiles (D47 a D49) |
 | Gestión de miembros (`InsightFlow.md` §5) | Terminada: en «Miembros», el propietario invita con un enlace, cambia roles y quita a alguien; cualquiera sale de la empresa. La invitación se acepta creando la cuenta o con la que ya hay (D44 a D46) |
 
@@ -131,7 +132,8 @@ Vite reenvía las peticiones a `/api` hacia la API en el puerto 8000, así que l
 - `/empresas/<id>`: panel general, con ventas netas, pedidos, unidades e importe medio por moneda, la variación frente al periodo anterior y atajos de periodo;
 - `/empresas/<id>`: además, la evolución de las ventas netas por día, semana o mes, y de qué cargas salen los datos;
 - `/empresas/<id>/importar`: importar un archivo. Primero se elige el archivo, y después uno de los perfiles que encajan con él o uno nuevo, desde una plantilla o asignando las columnas a mano y probándolo con el archivo antes de guardarlo. Un perfil que no encaja se puede corregir: cómo leer el archivo y qué columna es cada dato;
-- `/empresas/<id>/cargas`: el historial de cargas. Cada carga tiene su página, con su resumen y sus incidencias, para confirmarla, descartarla o revertirla.
+- `/empresas/<id>/cargas`: el historial de cargas. Cada carga tiene su página, con su resumen y sus incidencias, para confirmarla, descartarla o revertirla;
+- `/empresas/<id>/ajustes`: el nombre y la zona horaria de la empresa, para el propietario y los administradores.
 
 Un lector o un analista no ve lo que su rol no permite: importar, confirmar, descartar ni revertir.
 

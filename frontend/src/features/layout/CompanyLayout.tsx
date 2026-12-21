@@ -6,9 +6,9 @@
 import { useEffect } from 'react'
 import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router'
 import type { Company } from '../../api/types'
-import { BatchesIcon, BrandMark, CountriesIcon, CustomersIcon, ImportIcon, MembersIcon, PanelIcon, ProductsIcon } from '../../components/icons'
+import { BatchesIcon, BrandMark, CountriesIcon, CustomersIcon, ImportIcon, MembersIcon, PanelIcon, ProductsIcon, SettingsIcon } from '../../components/icons'
 import { ROLE_LABELS } from '../../labels'
-import { canImport } from '../../permissions'
+import { canImport, canManageCompany } from '../../permissions'
 import { SELECTED_COMPANY_KEY } from '../../selectedCompany'
 import { SessionMenu } from '../auth/SessionMenu'
 
@@ -70,6 +70,9 @@ export function CompanyLayout({ companies }: { companies: Company[] }) {
           )}
           {/* Todos: la lista solo la ve el propietario, pero salir de la empresa puede cualquiera. */}
           <NavLink to={`${base}/miembros`} className="nav-link"><MembersIcon />Miembros</NavLink>
+          {canManageCompany(company) && (
+            <NavLink to={`${base}/ajustes`} className="nav-link"><SettingsIcon />Ajustes</NavLink>
+          )}
         </nav>
 
         <SessionMenu />

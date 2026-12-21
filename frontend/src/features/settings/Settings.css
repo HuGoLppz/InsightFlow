@@ -1,0 +1,9 @@
+/* Pantalla «Ajustes»: un formulario corto, sin ocupar todo el ancho. */
+
+.settings {
+  max-width: 640px;
+}
+
+.settings .notice {
+  margin: 0;
+}

@@ -32,6 +32,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Productos y países (añadido) | Terminado: API (entradas 51 y 52), pantallas «Países» y «Productos» (53 y 54), pruebas, capturas y documentos (55); D34 a D36 |
 | Clientes nuevos y recurrentes (añadido) | Terminado: la API (entrada 56), la sección en «Clientes» (57), y las pruebas, la captura y los documentos (58); D37 |
 | Distribución y orden de los clientes (`InsightFlow.md` §7.4) | Terminado: valor por décimas partes, actividad por pedidos y última compra, y la lista por ventas netas (entrada 79); D50 a D52 |
+| Ajustes de la empresa (`InsightFlow.md` §5) | Terminado: la pantalla «Ajustes», para el nombre y la zona horaria (entrada 80); D53 |
 | Asistente de importación completo (`InsightFlow.md` §6.2) | Terminado: leer el archivo, probar un perfil sin guardar nada, empezar por el archivo, corregir un perfil, crear uno nuevo, y las pruebas, la captura y los documentos (entradas 59 a 64); D38 a D42 y T36 |
 | Analistas que importan (`InsightFlow.md` §5) | Terminado: el ajuste y los permisos en la API (entrada 75), la interfaz (77) y las pruebas de punta a punta (78); D47 a D49 |
 | Gestión de miembros (`InsightFlow.md` §5) | Terminada: la API de miembros (entrada 69), la de invitaciones (70), la pantalla «Miembros» (71), invitar y aceptar (72) y las pruebas de punta a punta (73); D44 a D46 |
@@ -42,12 +43,12 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 |---|---|
 | Tests de la suite habitual (`pytest`) | 1109, en unos 2 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 218, en unos 10 s |
-| Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 27, en unos 50 s, con Chrome |
+| Tests del frontend (`npm test`, desde `frontend/`) | 224, en unos 10 s |
+| Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 28, en unos 50 s, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D52 de negocio y T1–T37 técnicas |
+| Decisiones registradas | D1–D53 de negocio y T1–T37 técnicas |
 | Tablas en la base de datos | 11, con 15 migraciones (la última, `8b90f164643d`: el ajuste de los analistas) |
 | Endpoints de la API | 46, todos comprobados en `tests/api/test_isolation.py` |
 
@@ -84,6 +85,24 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 80 · 21/12/2026 · Pantalla «Ajustes»: nombre y zona horaria de la empresa
+
+**Objetivo:** que el propietario y los administradores puedan cambiar los datos de la empresa (`InsightFlow.md` §5). La API lo permitía desde la tarea 3.6, pero no había pantalla.
+
+**Qué se hizo**
+- **`/empresas/<id>/ajustes`** (`features/settings/`), con su enlace en la barra lateral solo para quien tiene el permiso `manage_company`; a los demás, la dirección les explica quién puede (D53).
+- **La zona horaria** se escribe con sugerencias del navegador; la comprueba la API. La pantalla explica qué cambia: las ventas cercanas a medianoche pueden pasar a otro día.
+- **Solo se envía lo que cambia.** Al cambiar la zona se olvida lo ya consultado de esa empresa, para no enseñar ni un momento cifras de la zona anterior.
+- **La barra lateral se desplaza si no cabe:** con un enlace más, en ventanas de unos 720 px de alto «Cerrar sesión» quedaba cortado.
+- La API no cambia. Tampoco hay que recalcular los totales precalculados: van en tramos de 15 minutos, que valen para cualquier zona (`tests/db/test_sales_aggregates.py`).
+
+**Verificación**
+- `npm test`: 224 (6 nuevos, que se vieron fallar antes de escribir la pantalla), con lint y build sin avisos. El de la caché se comprobó quitando el borrado: falla.
+- `npm run e2e`: 28 (1 nueva, `settings.spec.ts`): una zona que no existe no cambia nada, el cambio sigue al recargar y la empresa queda como estaba.
+- El backend no se ha tocado, así que no se ha repetido `pytest`.
+
+**Problema encontrado:** en la prueba de punta a punta, la etiqueta «Nombre» también casaba con «Zona horaria (nombre IANA)»; ahora se busca exacta.
 
 ### 79 · 21/12/2026 · Distribución de valor y actividad de los clientes, y orden de la lista
 
