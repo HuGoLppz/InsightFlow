@@ -15,6 +15,7 @@ Reglas aprobadas por el usuario para esta tarea:
 """
 
 import logging
+import random
 import uuid
 from pathlib import Path
 
@@ -25,6 +26,7 @@ from app.models import BatchStatus, Company, ImportBatch, ImportIssue, Role, Sal
 from app.services.access import AccessDenied
 from app.services.imports.persistence import (BatchNotFound, FileAlreadyImported, ImportRejected,
                                               load_batch_issues, revert_batch)
+from app.services.imports.profile import ImportProfile
 from app.services.imports.profiles import load_builtin_profile
 from app.services.imports.queue import (MAX_ATTEMPTS, BatchNotReady, claim_next_batch,
                                         confirm_batch, discard_batch, enqueue_import,
@@ -483,3 +485,33 @@ def test_confirming_and_then_reverting_stops_the_lines_counting(db, owner, proce
 def test_an_unknown_batch_is_not_found(db, owner, storage):
     with pytest.raises(BatchNotFound):
         discard_batch(db, access=owner, batch_id=uuid.uuid7())
+
+
+# --- Lo que acepta el importador cabe en la base de datos -----------------------------------
+
+def test_the_largest_accepted_values_can_be_stored_and_the_rest_are_row_errors(db, owner, storage,
+                                                                               tmp_path):
+    # COPY guarda la carga entera o nada: una celda que no cabe la haría fallar sin decir cuál.
+    rng = random.Random(0)
+    longest = "".join(chr(rng.randrange(0x20000, 0x2A000)) for _ in range(500))   # 4 bytes cada uno.
+    path = tmp_path / "limites.csv"
+    path.write_text("Fecha,Doc,Ref,Uds,Precio\n"
+                    f"2025-06-14,{longest},R,99999999999.999,1\n"
+                    "0002-01-01,T2,R,1,99999999999999.9999\n"
+                    "9998-12-31,T3,R,1,2\n"
+                    "2025-06-14,T4,R,8412345678905,2\n"
+                    "2025-06-14,T\x005,R,1,2\n"
+                    "0001-01-01,T6,R,1,2\n", encoding="utf-8")
+    profile = ImportProfile.model_validate({
+        "name": "Límites", "currency": "EUR", "timezone": "Europe/Berlin",
+        "columns": {"transaction_date": "Fecha", "document_id": "Doc", "product_ref": "Ref",
+                    "quantity": "Uds", "unit_price": "Precio"},
+        "classification_rules": [{"line_type": "sale", "description": "Venta",
+                                  "amount_sign": "positive"}]})
+    batch = enqueue_import(db, access=owner, path=path, profile=profile, storage=storage)
+
+    assert process_batch(db, claim_next_batch(db), storage=storage) is BatchStatus.PENDING_REVIEW
+
+    summary = db.get(ImportBatch, batch.id).summary
+    assert (summary["rows_imported"], summary["rows_with_errors"]) == (3, 3)
+    assert lines_of(db, batch) == 3

@@ -50,6 +50,9 @@ _ISO_4217 = re.compile(r"[A-Z]{3}")
 # Una línea `other`, con el nombre que le da la pantalla (D1: no entra en las ventas netas).
 _IMPORTED_AS_OTHER = "se importa en «Otras», que no cuentan en las ventas"
 _FOUR_DECIMALS = Decimal("0.0001")   # D7
+# Lo máximo que cabe en las columnas de sales_lines: Numeric(18, 4) y Numeric(14, 3).
+_MAX_MONEY = Decimal("99999999999999.9999")
+_MAX_QUANTITY = Decimal("99999999999.999")
 
 
 __all__ = ["CHUNK_ROWS", "ImportResult", "ImportSink", "ImportSummary", "SourceFormatError",
@@ -189,6 +192,13 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
     def warn(code: str, name: str | None, message: str) -> None:
         warnings.append(Issue(Level.WARNING, code, message, row, name))
 
+    def check_fits(name: str, value: Decimal | None) -> None:
+        # copy_abs() no redondea ni falla con ningún exponente, y abs() sí.
+        largest = _MAX_QUANTITY if name == "quantity" else _MAX_MONEY
+        if value is not None and value.copy_abs() > largest:
+            error("invalid_value", name, f"el número es demasiado grande: el máximo es {largest:f}. "
+                                         "¿Es la columna correcta?")
+
     # 1. Interpretar cada valor -------------------------------------------
     dec, thousands = profile.decimal_separator, profile.thousands_separator
     local_date = read("transaction_date", parse_local_datetime, profile.date_format, profile.numeric_dates)
@@ -209,6 +219,10 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
     tax_value = read("tax_amount", parse_decimal, dec, thousands)
     tax_rate = read("tax_rate", parse_decimal, dec, thousands)
     currency_value = read("currency", parse_text)
+    # Antes de operar con ellos: con números enormes, los cálculos también fallan.
+    for name, value in (("quantity", quantity), ("unit_price", unit_price), ("amount", amount),
+                        ("discount_amount", discount_value), ("tax_amount", tax_value)):
+        check_fits(name, value)
 
     # 2. Fecha y hora (§2.2) ------------------------------------------------
     transaction_date = None
@@ -241,7 +255,9 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
     # 4. Importe de origen (§2.3) -----------------------------------------
     if amount is None and not failed("amount"):
         if quantity is not None and unit_price is not None:
-            amount = quantity * unit_price
+            if not failed("quantity", "unit_price"):
+                amount = quantity * unit_price
+                check_fits("amount", amount)
         elif not failed("quantity", "unit_price"):
             error("missing_value", "amount",
                   "no se puede calcular el importe: falta la cantidad o el precio unitario")
@@ -325,6 +341,8 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
             elif rate is not None:
                 tax_amount = (amount * rate / 100).quantize(_FOUR_DECIMALS, rounding=ROUND_HALF_UP)
 
+    if not errors:
+        check_fits("discount_amount", discount_amount)      # Por unidad, se multiplica por la cantidad.
     if errors:
         return _RowOutcome(None, errors)
     if amount == 0:

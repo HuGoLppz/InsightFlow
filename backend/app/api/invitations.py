@@ -11,6 +11,7 @@ from fastapi import APIRouter, HTTPException, Response, status
 
 from app.api.auth import set_session_cookie
 from app.api.deps import CompanyAccessDep, MailerDep, SessionDep
+from app.api.login_throttle import LoginThrottleDep
 from app.core.config import get_settings
 from app.models import Role
 from app.schemas.auth import UserOut
@@ -88,11 +89,13 @@ def register(data: InvitationRegister, response: Response, session: SessionDep):
 
 
 @router.post("/invitations/accept", response_model=UserOut)
-def accept(data: InvitationAccept, response: Response, session: SessionDep):
+def accept(data: InvitationAccept, response: Response, session: SessionDep,
+           throttle: LoginThrottleDep):
     """Entra con la cuenta del email invitado y la une a la empresa. Con una contraseña
     incorrecta responde como el login: 401, siempre con el mismo mensaje."""
     try:
-        result = invitations.accept(session, data.token, password=data.password)
+        with throttle:
+            result = invitations.accept(session, data.token, password=data.password)
     except auth.LoginFailed as exc:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, str(exc)) from None
     set_session_cookie(response, result.token)

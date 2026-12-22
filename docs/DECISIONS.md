@@ -1084,3 +1084,29 @@ Si hay cargas pendientes de revisar, recuerda que no cuentan y enlaza a «Cargas
 **Decisión:** la API publica el resumen como `BatchSummaryOut`, con todos sus campos, y el frontend toma el tipo de ahí en lugar de escribirlo a mano. Un test exige que el esquema tenga exactamente los campos del resumen que produce el importador.
 
 **Motivo:** pendiente de la entrada 36. Si el resumen cambia, ahora fallan la comprobación de tipos o un test, y no la pantalla. En la base de datos sigue siendo el mismo JSON: no hizo falta ninguna migración.
+
+### T39 · 2026-12-22 · Lo que no se puede guardar es un error de su fila, y un Excel se mide antes de abrirlo
+
+**Decisión:**
+- **Celdas imposibles:** un número que no cabe en su columna, un carácter nulo, un identificador de más de 500 caracteres y una fecha del año 1 o del 9999 son errores de su fila (D17). Antes hacían fallar la carga entera con «error inesperado».
+- **Excel:** antes de abrirlo se suman los tamaños que declara el ZIP. Se rechaza con más de 1 GB de hojas o 50 MB de lo demás (textos compartidos y estilos, que se cargan enteros en memoria), o con una parte de más de 10 MB comprimida más de 100 veces. Al leerlo, se para tras 1.048.576 filas.
+
+**Motivo:** el límite de D16 mira el archivo comprimido. Uno de 175 KB hecho a propósito ocupaba la API 28 s y unos 300 MB, y otro con un número de fila falso no terminaba nunca. Online Retail (541.909 filas) tiene 176 MB de hoja, comprimida 8 veces, y 0,3 MB de lo demás: cabe con margen.
+
+**Límite conocido:** un archivo preparado puede quedarse justo por debajo y seguir costando segundos y memoria, y `/inspect` y `/preview` lo leen en el proceso de la API. Solo puede enviarlo alguien con permiso para importar.
+
+### T40 · 2026-12-22 · Límite de intentos de login por dirección IP, y el intento se cuenta antes de comprobarlo
+
+**Decisión:**
+- **Por cuenta (D33):** el intento se apunta con un solo `UPDATE` antes de mirar la contraseña, y un login correcto lo borra. Antes se contaba después, leyendo y escribiendo: con 10 intentos a la vez, solo quedaban 2.
+- **Por dirección:** 30 fallos cada 15 minutos (`LOGIN_MAX_FAILURES_PER_IP`), sea cual sea la cuenta. Después, 429 con el tiempo de espera, también al aceptar una invitación. En IPv6 cuenta la red /64. Un login correcto no gasta intentos.
+
+**Motivo:** la espera de D33 protege una cuenta, pero no frena a quien prueba una contraseña en muchas. 30 deja sitio a una oficina que comparte dirección.
+
+**Límites conocidos:** el recuento por dirección está en la memoria de cada proceso: con N procesos, el límite real es hasta N veces mayor. Detrás de un proxy hay que decirle a uvicorn de cuál fiarse (`--forwarded-allow-ips`), o todos los usuarios parecerán el mismo. **Alternativa descartada:** guardarlo en PostgreSQL, que pide otra tabla y guardar direcciones IP.
+
+### T41 · 2026-12-22 · El archivo original se borra antes de dar la carga por borrada
+
+**Decisión:** el trabajador borra el archivo y después marca `purged_at`. Si no puede, la carga sigue pendiente (`pending_purge` en `/health`) y se reintenta a los 5 minutos; mientras, pasa a las demás. Cambia el orden de la tarea E4.
+
+**Motivo:** al marcarla antes, un fallo del disco o de S3 dejaba el archivo del cliente guardado para siempre, aunque la aplicación dijera que se había borrado. La espera está en la memoria del trabajador: al reiniciarlo, lo intenta otra vez.

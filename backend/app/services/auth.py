@@ -19,7 +19,7 @@ from datetime import datetime, timedelta, timezone
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
-from sqlalchemy import delete, select
+from sqlalchemy import case, delete, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.models import Company, CompanyMembership, PasswordReset, Role, User, UserSession
@@ -100,20 +100,37 @@ def login(session: Session, *, email: str, password: str, now: datetime | None =
     if user is None or user.password_hash is None:
         _verify(_DUMMY_HASH, password)
         raise LoginFailed()
-    if user.locked_until is not None and user.locked_until > now:
+    password_hash = user.password_hash
+    if not _claim_attempt(session, user, now):
         _verify(_DUMMY_HASH, password)          # Ni se mira la contraseña ni se alarga la espera.
         raise LoginFailed()
-    if not _verify(user.password_hash, password):
-        user.failed_logins += 1
-        if user.failed_logins >= MAX_FAILURES:
-            user.failed_logins, user.locked_until = 0, now + LOCKOUT
-        session.commit()
+    if not _verify(password_hash, password):
         raise LoginFailed()
 
     user.failed_logins, user.locked_until = 0, None
     if _hasher.check_needs_rehash(user.password_hash):
         user.password_hash = _hasher.hash(password)
     return LoginResult(user=user, token=open_session(session, user, now=now))
+
+
+def _claim_attempt(session: Session, user: User, now: datetime) -> bool:
+    """Apunta un intento antes de mirar la contraseña; False si la cuenta está en espera.
+
+    Se cuenta como fallido, y un login correcto lo borra. Contarlo después dejaría que
+    muchas peticiones a la vez probaran más contraseñas que las permitidas. Es un solo
+    UPDATE: PostgreSQL las pone en fila y ninguna cuenta se pierde. El quinto intento
+    deja ya puesta la espera, así que tampoco se pierde si el proceso se cae.
+    """
+    last = User.failed_logins + 1 >= MAX_FAILURES
+    claimed = session.scalar(
+        update(User)
+        .where(User.id == user.id, or_(User.locked_until.is_(None), User.locked_until <= now))
+        .values(failed_logins=case((last, 0), else_=User.failed_logins + 1),
+                locked_until=case((last, now + LOCKOUT), else_=None))
+        .returning(User.id)
+        .execution_options(synchronize_session=False))
+    session.commit()        # Suelta la fila antes de verificar, que es lento. Y recarga `user`.
+    return claimed is not None
 
 
 def open_session(session: Session, user: User, *, now: datetime | None = None) -> str:

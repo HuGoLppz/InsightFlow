@@ -287,3 +287,39 @@ def test_date_that_already_has_a_time_cannot_take_another_one():
 def test_to_utc_uses_the_profile_zone_for_local_times():
     assert to_utc(datetime(2011, 6, 14, 10, 37), ZoneInfo("Europe/Madrid")) == datetime(
         2011, 6, 14, 8, 37, tzinfo=timezone.utc)
+
+
+# --- Valores que no se pueden guardar: error de la fila, no de la carga -----------------
+
+@pytest.mark.parametrize("parse", [parse_text, parse_identifier, parse_decimal,
+                                   parse_local_datetime, parse_time])
+def test_a_null_character_is_an_error_that_does_not_repeat_it(parse):
+    # PostgreSQL no admite el carácter nulo, tampoco dentro del mensaje de la incidencia.
+    with pytest.raises(ParseError, match="carácter nulo") as error:
+        parse("ab\x00c")
+    assert "\x00" not in str(error.value)
+
+
+def test_an_identifier_can_have_500_characters_but_no_more():
+    assert parse_identifier("x" * 500) == "x" * 500
+    with pytest.raises(ParseError, match="501 caracteres"):
+        parse_identifier("x" * 501)
+
+
+@pytest.mark.parametrize("value", [99_999_999, 10**400, 1e300, "99999999", "9" * 400])
+def test_an_excel_serial_out_of_the_calendar_is_an_error(value):
+    with pytest.raises(ParseError):
+        parse_local_datetime(value, numeric_dates="excel_serial")
+
+
+def test_a_huge_number_is_not_a_time():
+    with pytest.raises(ParseError):
+        parse_time(10**400, numeric_dates="excel_serial")
+
+
+@pytest.mark.parametrize("zone", ["Europe/Madrid", "Europe/Berlin", "America/New_York", "UTC"])
+@pytest.mark.parametrize("text", ["0001-01-01", "9999-12-31T23:59:59", "0001-01-01T00:00+14:00"])
+def test_the_first_and_last_years_of_the_calendar_are_not_real_dates(zone, text):
+    # Muchos programas los escriben para decir «sin fecha».
+    with pytest.raises(ParseError, match="no es una fecha real"):
+        parse_datetime(text, ZoneInfo(zone))

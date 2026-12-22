@@ -43,20 +43,20 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 1252, en unos 3 min, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 1299, en unos 4 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
 | Tests del frontend (`npm test`, desde `frontend/`) | 253, en unos 10 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 34, en unos 55 s, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D65 de negocio y T1–T38 técnicas |
+| Decisiones registradas | D1–D65 de negocio y T1–T41 técnicas |
 | Tablas en la base de datos | 12, con 19 migraciones (la última, `e83c51d0f6ba`: archivar perfiles) |
 | Endpoints de la API | 62, todos comprobados en `tests/api/test_isolation.py` |
 
 **Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir para cerrar la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45; el análisis de productos y países, en las entradas 51 a 55.
 
-**Rama de trabajo:** `master`, subida a GitHub (`origin/master`) hasta la entrada 81, el 21/12/2026, con permiso del usuario. El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
+**Rama de trabajo:** `master`, subida a GitHub (`origin/master`) hasta la entrada 82, el 22/12/2026, con permiso del usuario. El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
 
 **Escalabilidad (etapa E, entre la 3 y la 4).** El 16/12/2026 se revisó qué problemas tendría el código al crecer (entrada 21) y el usuario pidió resolverlos todos antes de empezar la interfaz. El plan de la Etapa 3 está en las entradas 14 a 20 del historial.
 
@@ -87,6 +87,35 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 84 · 22/12/2026 · Cuatro migraciones aplicadas a la base de datos de trabajo
+
+- **Con permiso del usuario,** `alembic upgrade head` llevó la base de datos de trabajo de `8b90f164643d` a `e83c51d0f6ba`: la categoría y la región (entrada 81), los enlaces para restablecer la contraseña, el borrado de empresas y los perfiles archivados (entrada 82).
+- **Copia antes de migrar:** `20261222T095918Z`, en `backups/`, de 13,6 MB y comprobada con `scripts/backup.py comprobar`. Es la primera copia de esta base de datos.
+- **Comprobado:** `alembic check` no encuentra diferencias. Hay los mismos datos que antes: 2 empresas, 2 usuarios, 2 perfiles, 1 carga, 541.909 líneas que suman lo mismo y 6.668 incidencias. `/health` responde, y el panel, los productos, las categorías, los países y las regiones se calculan; las ventas netas por país y por región coinciden con las del panel.
+- **Sin categoría ni región:** ninguna línea las tiene, porque Online Retail no las trae.
+- **Pruebas antes del commit de las entradas 83 y 84:** `pytest` 1299, `pytest -m dataset` 15, `npm test` 253 y `npm run e2e` 34. Con otro programa ocupando unos 6 núcleos, fallaron 4 del frontend y 4 de punta a punta; repetidas sin cambiar el código (las del frontend con `--maxWorkers=3`), pasan todas.
+
+### 83 · 22/12/2026 · Los cuatro fallos críticos de la revisión del código
+
+**Objetivo:** corregir los cuatro fallos que una revisión del código encontró y reprodujo. El usuario pidió corregirlos. Los detalles de T39 a T41 los eligió el asistente y se pueden revisar.
+
+**Qué se hizo**
+- **Importación (T39):** una celda que no se puede guardar (número demasiado grande, carácter nulo, identificador de más de 500 caracteres, fecha del año 1 o 9999) es un error de su fila. Antes fallaba la carga entera con «error inesperado».
+- **Excel (T39):** se comprueba el tamaño descomprimido antes de abrirlo, y las filas al leerlo.
+- **Login (T40):** el intento se cuenta con un solo `UPDATE` antes de mirar la contraseña. Además, 30 fallos por dirección IP cada 15 minutos.
+- **Borrado (T41):** el archivo original se borra antes de marcar `purged_at`; si falla, se reintenta a los 5 minutos sin frenar a las demás cargas.
+
+**Verificación**
+- Los tests se escribieron antes y se vieron fallar, salvo los del login y el borrado, que se ejecutaron ya con el arreglo porque Docker estaba parado; esos dos fallos se habían reproducido antes con pruebas aparte.
+- `pytest`: 1299 (47 nuevos), con Ruff. `pytest -m dataset`: 15. `npm test`: 253, con lint y tipos sin avisos. `npm run e2e`: 34.
+- Un Excel de 175 KB que ocupaba la API 28 s se rechaza al instante.
+
+**Problemas encontrados**
+- openpyxl rellena los huecos entre filas: una hoja con una fila número 2.000.000.000 no terminaba nunca. Su test se quedaba colgado con el código anterior.
+- Dos tests del frontend fallaron con varias suites a la vez y pasaron las dos veces siguientes, en solitario. Es el mismo síntoma ya anotado en `NEXT_STEPS.md`.
+
+**Pendiente:** el resto de la revisión, en «Pendientes conocidos» de `NEXT_STEPS.md`. No cambia la base de datos: no hay migraciones nuevas.
 
 ### 82 · 22/12/2026 · Cuentas, correo, borrados, reglas avanzadas y copias de seguridad
 

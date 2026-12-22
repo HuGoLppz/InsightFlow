@@ -130,7 +130,8 @@ flowchart LR
 - **Sesión (D33, T33):**
   - la contraseña se cifra con Argon2id;
   - la sesión es un token aleatorio en una cookie `HttpOnly`, y en la base de datos solo se guarda su SHA-256;
-  - se puede cerrar de verdad: al salir, al cambiar la contraseña o al caducar.
+  - se puede cerrar de verdad: al salir, al cambiar la contraseña o al caducar;
+  - los intentos fallidos se limitan por cuenta (D33) y por dirección IP (T40, `app/api/login_throttle.py`).
 - **Acceso a una empresa (D14, D19):** cada operación recibe un `CompanyAccess` con el rol del usuario y el ajuste de la empresa que lo amplía (los analistas que importan, D47), nunca un identificador de empresa suelto. La API devuelve con cada empresa lo que el usuario puede hacer en ella (`permissions`). Una empresa ajena responde 404, igual que una que no existe, para no revelar cuáles hay.
 - **Invitaciones (D44):** `app/services/invitations.py`. El enlace lleva un token aleatorio del que solo se guarda el SHA-256, como el de las sesiones. Aceptarlo es público: crea la cuenta o pide la contraseña de la existente, y en los dos casos deja la sesión iniciada. El token viaja en el cuerpo de la petición, no en la ruta, para que no quede en los registros.
 - **Correo (D59):** `app/services/mail.py`. Por SMTP, a archivos (`MAIL_DIR`) o ninguno. Si falla, la operación sigue adelante y la pantalla lo dice.
@@ -164,7 +165,7 @@ flowchart LR
 |---|---|---|---|
 | Unidad | Motor de importación, formatos, traducción de errores | `backend/tests/services/`, `frontend/src/**/*.test.ts` | Segundos |
 | Base de datos | Servicios contra PostgreSQL de verdad, con las migraciones | `backend/tests/db/` | |
-| API | Endpoints con sesión real, aislamiento y contrato OpenAPI | `backend/tests/api/` | `pytest`: 1252 en unos 3 min |
+| API | Endpoints con sesión real, aislamiento y contrato OpenAPI | `backend/tests/api/` | `pytest`: 1299 en unos 4 min |
 | Pantallas | Componentes con la API simulada | `frontend/src/**/*.test.tsx` | `npm test`: 253 en unos 10 s |
 | Aceptación | Online Retail completo: 541.909 filas, cifras de referencia | `pytest -m dataset` | 15 en unos 6 min |
 | Punta a punta | La aplicación montada en Chrome: login, importar, crear un perfil con el asistente, panel, clientes (con nuevos y recurrentes), países, productos, revertir, aislamiento, invitar y quitar miembros, analistas que importan, recuperar la contraseña, borrar y recuperar una empresa, archivar un perfil | `frontend/e2e/` (T34) | `npm run e2e`: 34 en unos 50 s |

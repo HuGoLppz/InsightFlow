@@ -110,10 +110,12 @@ El importe canónico se obtiene en este orden:
 
 - Formatos: CSV y Excel `.xlsx`. Si el Excel tiene varias hojas, el perfil indica cuál.
 - CSV: el perfil indica el separador (`csv_delimiter`, por ejemplo `;`) y la codificación (`encoding`, por ejemplo `cp1252` para programas de Windows en español). Si la codificación no corresponde, la importación se detiene con una explicación; no se leen caracteres mal interpretados.
+- Un Excel no se abre si descomprimido es demasiado grande: 1 GB de hojas o 50 MB de lo demás, una parte comprimida más de 100 veces, o una hoja que dice tener más filas de las que admite Excel (T39). La importación se detiene con una explicación.
+- Un valor con un carácter nulo da **error** en su fila: no se puede guardar.
 - `skip_rows`: filas que se omiten antes de la cabecera, como títulos o fechas del informe.
 - Si una fila de datos de un CSV tiene más campos que la cabecera, la importación se detiene y dice en qué línea. Suele ser un separador o un `skip_rows` equivocados. Antes, si era la primera fila, pandas tomaba los campos de más como índice y desplazaba los valores de columna sin avisar (entrada 59 de `PROGRESS.md`).
 - Si falta una columna del perfil, la importación se detiene antes de leer ninguna fila.
-- Las columnas de identificadores (documento, línea, cliente, producto) se leen como texto. Si Excel los guarda como número entero, `17850.0` pasa a `"17850"`. Si un valor tuviera decimales reales, sería un error.
+- Las columnas de identificadores (documento, línea, cliente, producto) se leen como texto. Si Excel los guarda como número entero, `17850.0` pasa a `"17850"`. Si un valor tuviera decimales reales, sería un error. También si pasa de 500 caracteres.
 - A todos los textos se les quitan los espacios del principio y del final. En Online Retail, 113.452 descripciones tienen espacios sobrantes.
 - Un texto vacío después de quitar espacios se trata como nulo. Una fila completamente vacía se descarta.
 
@@ -121,6 +123,7 @@ El importe canónico se obtiene en este orden:
 
 - La fecha es obligatoria. Si falta o no se puede interpretar, la fila da **error**.
 - Formato: fecha nativa de Excel, texto ISO 8601 o el formato del perfil (`date_format`, por ejemplo `%d/%m/%Y`).
+- Una fecha del año 1 o del 9999 da **error**: muchos programas las escriben para decir «sin fecha» (T39).
 - Un número en la columna de fecha solo se acepta si el perfil lo indica: `numeric_dates = "excel_serial"` (días de Excel) o un `date_format` como `%Y%m%d`. Sin esa indicación es un **error**: un número no se adivina como fecha.
 - La hora puede venir en otra columna (`transaction_time`, con `time_format` opcional). Si esa columna está vacía, la fecha se toma a las 00:00 con una **advertencia**. Si la fecha ya trae una hora y además hay columna de hora, es un **error**.
 - Si el origen no indica zona horaria, se aplica la del perfil y se guarda en UTC.
@@ -131,6 +134,7 @@ El importe canónico se obtiene en este orden:
 - Separador decimal (`.` o `,`) y de miles (`.`, `,`, espacio o `'`) según el perfil. El separador de miles tiene que estar bien colocado: con `.` como separador, `1.5` es un **error** y no 15.
 - Se aceptan el símbolo de moneda (`12,50 €`), los negativos entre paréntesis (`(3,00)`) y el signo menos al final (`5,00-`).
 - El importe canónico se calcula como indica §1.4. Si no hay importe ni las dos columnas para calcularlo, la fila da **error**.
+- Un número que no cabe en la base de datos da **error** en su fila: cantidades hasta 99.999.999.999,999 e importes hasta 99.999.999.999.999,9999. Suele ser una columna mal elegida, como un código de barras en la de cantidad.
 
 ### 2.4. Identificadores ausentes
 
@@ -161,7 +165,7 @@ El importe canónico se obtiene en este orden:
 
 | Nivel | Cuándo | Efecto |
 |---|---|---|
-| Error | La fila no se puede importar con seguridad: sin fecha, sin importe calculable, número o separador de miles no válido, identificador con decimales reales, hora ambigua, estado desconocido, identificador de línea en conflicto, descuento o impuesto mayor que el importe. | La fila no se importa. Se informa de la fila y el campo afectados. |
+| Error | La fila no se puede importar con seguridad: sin fecha, sin importe calculable, número o separador de miles no válido, número demasiado grande, carácter nulo, fecha del año 1 o 9999, identificador con decimales reales, hora ambigua, estado desconocido, identificador de línea en conflicto, descuento o impuesto mayor que el importe. | La fila no se importa. Se informa de la fila y el campo afectados. |
 | Advertencia | La fila se importa, pero tiene una limitación: posible duplicado, `line_type = other`, país no reconocido, venta con importe 0, falta la hora. | Se importa y se cuenta en el resumen. |
 | Información | Datos agregados de la carga y filas descartadas por ser copias exactas con el mismo identificador. | Aparece en el resumen. |
 

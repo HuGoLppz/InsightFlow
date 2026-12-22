@@ -32,7 +32,7 @@
           "sesión"
         ],
         "summary": "Login",
-        "description": "Inicia sesión. Con email o contraseña incorrectos, o con la cuenta en espera\ntras 5 fallos, responde 401 siempre con el mismo mensaje.",
+        "description": "Inicia sesión. Con email o contraseña incorrectos, o con la cuenta en espera\ntras 5 fallos, responde 401 siempre con el mismo mensaje. Con demasiados\nfallos desde la misma dirección, 429 (T40).",
         "operationId": "login_auth_login_post",
         "requestBody": {
           "content": {

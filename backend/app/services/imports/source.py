@@ -21,6 +21,7 @@ antes de que exista un perfil (inspection.py).
 
 from __future__ import annotations
 
+import math
 import re
 import zipfile
 from collections.abc import Iterator
@@ -34,6 +35,16 @@ from app.services.imports.profile import ImportProfile
 
 CHUNK_ROWS = 10_000
 _PANDAS_FIELD_COUNT = re.compile(r"Expected (\d+) fields in line (\d+), saw (\d+)")
+
+# Un .xlsx es un ZIP: con poco tamaño puede ocupar muchísimo al abrirlo (T39). Online
+# Retail, con 541.909 filas, tiene 176 MB de hoja y 0,3 MB de lo demás. Las hojas se leen
+# por partes; los textos compartidos y los estilos, enteros en memoria: su límite es menor.
+MAX_SHEET_BYTES = 1024 * 1024 * 1024
+MAX_OTHER_PARTS_BYTES = 50 * 1024 * 1024
+# Un Excel normal se comprime unas 10 veces. Las partes pequeñas no se miran.
+MAX_COMPRESSION_RATIO = 100
+_RATIO_CHECKED_FROM = 10 * 1024 * 1024
+MAX_EXCEL_ROWS = 1_048_576      # Las que admite una hoja de Excel.
 
 # Textos que pandas.read_excel trata como celda vacía (pandas._libs.parsers.STR_NA_VALUES).
 _NA_TEXTS = frozenset({
@@ -166,6 +177,7 @@ def open_workbook(path: Path):
     import openpyxl
     from openpyxl.utils.exceptions import InvalidFileException
     try:
+        _check_decompressed_size(path)
         book = openpyxl.load_workbook(path, read_only=True, data_only=True, keep_links=False)
     except (zipfile.BadZipFile, InvalidFileException, KeyError):
         raise SourceFormatError("no se puede leer el archivo como Excel (.xlsx): está dañado o "
@@ -174,6 +186,27 @@ def open_workbook(path: Path):
         yield book
     finally:
         book.close()
+
+
+def _check_decompressed_size(path: Path) -> None:
+    """Rechaza el archivo antes de abrirlo si descomprimido es demasiado grande.
+
+    Basta con los tamaños que declara el ZIP: zipfile no lee de cada parte más de lo
+    declarado."""
+    sheets = others = 0
+    with zipfile.ZipFile(path) as parts:
+        for part in parts.infolist():
+            if part.filename.startswith("xl/worksheets/"):
+                sheets += part.file_size
+            else:
+                others += part.file_size
+            if (part.file_size > _RATIO_CHECKED_FROM
+                    and part.file_size > part.compress_size * MAX_COMPRESSION_RATIO):
+                raise SourceFormatError("no se puede leer el Excel: está comprimido mucho más de lo "
+                                        "normal. Ábrelo y guárdalo de nuevo, o expórtalo como CSV")
+    if sheets > MAX_SHEET_BYTES or others > MAX_OTHER_PARTS_BYTES:
+        raise SourceFormatError("el Excel es demasiado grande una vez descomprimido: divídelo en "
+                                "varios archivos o expórtalo como CSV")
 
 
 def worksheet(book, sheet: str | int):
@@ -190,12 +223,22 @@ def worksheet(book, sheet: str | int):
 
 
 def _excel_source(book, sheet: str | int, skip_rows: int) -> Source:
-    raw_rows = worksheet(book, sheet).iter_rows()
+    raw_rows = _limited(worksheet(book, sheet).iter_rows())
     for _ in range(skip_rows):
         next(raw_rows, None)
     header = _converted(next(raw_rows, ()))
     columns = _column_names(header)
     return Source(columns, _excel_rows(raw_rows, len(columns)))
+
+
+def _limited(raw_rows) -> Iterator:
+    """openpyxl da una fila vacía por cada una que falte hasta el número que diga el
+    archivo: con uno falso, no terminaría nunca."""
+    for position, cells in enumerate(raw_rows, start=1):
+        if position > MAX_EXCEL_ROWS:
+            raise SourceFormatError("no se puede leer el Excel: la hoja dice tener más de "
+                                    "1.048.576 filas, que es el máximo de Excel")
+        yield cells
 
 
 def _excel_rows(raw_rows, width: int) -> Iterator[tuple]:
@@ -224,6 +267,8 @@ def _cell_value(cell):
     if value is None or cell.data_type == "e":          # Vacía o con error (#DIV/0!…).
         return None
     if cell.data_type == "n" and not isinstance(value, bool):
+        if not math.isfinite(value):        # 1E400 en el archivo: lo rechaza parsing.py.
+            return value
         as_int = int(value)
         return as_int if as_int == value else float(value)
     if isinstance(value, str) and value in _NA_TEXTS:

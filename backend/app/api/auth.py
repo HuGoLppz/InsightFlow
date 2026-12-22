@@ -10,6 +10,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import SESSION_COOKIE, CurrentUser, MailerDep, SessionDep, SessionTokenDep
+from app.api.login_throttle import LoginThrottleDep
 from app.core.config import get_settings
 from app.schemas.auth import (AccountDeletionIn, LoginIn, PasswordChangeIn, PasswordForgotIn,
                               PasswordResetIn, UserOut)
@@ -24,11 +25,13 @@ NO_MAIL = ("Esta instalación no puede enviar correos. Pide al administrador de 
 
 
 @router.post("/login", response_model=UserOut)
-def login(data: LoginIn, response: Response, session: SessionDep):
+def login(data: LoginIn, response: Response, session: SessionDep, throttle: LoginThrottleDep):
     """Inicia sesión. Con email o contraseña incorrectos, o con la cuenta en espera
-    tras 5 fallos, responde 401 siempre con el mismo mensaje."""
+    tras 5 fallos, responde 401 siempre con el mismo mensaje. Con demasiados
+    fallos desde la misma dirección, 429 (T40)."""
     try:
-        result = auth.login(session, email=data.email, password=data.password)
+        with throttle:
+            result = auth.login(session, email=data.email, password=data.password)
     except auth.LoginFailed as exc:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, str(exc)) from None
     set_session_cookie(response, result.token)

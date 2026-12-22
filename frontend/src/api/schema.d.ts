@@ -39,7 +39,8 @@ export interface paths {
         /**
          * Login
          * @description Inicia sesión. Con email o contraseña incorrectos, o con la cuenta en espera
-         *     tras 5 fallos, responde 401 siempre con el mismo mensaje.
+         *     tras 5 fallos, responde 401 siempre con el mismo mensaje. Con demasiados
+         *     fallos desde la misma dirección, 429 (T40).
          */
         post: operations["login_auth_login_post"];
         delete?: never;

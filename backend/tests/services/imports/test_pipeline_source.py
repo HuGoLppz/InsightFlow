@@ -1,11 +1,13 @@
 """Lectura del archivo de origen: columnas ausentes, filas vacías y cancelaciones."""
 
+import zipfile
 from decimal import Decimal
 from pathlib import Path
 
 import openpyxl
 import pytest
 
+from app.services.imports import source
 from app.services.imports.canonical import LineType
 from app.services.imports.pipeline import SourceFormatError, run_import
 from app.services.imports.profile import ImportProfile
@@ -192,3 +194,90 @@ def test_amounts_by_line_type_are_kept_apart_per_currency(tmp_path):
         "EUR": {LineType.SALE: Decimal("15.00"), LineType.RETURN: Decimal("-2.00")},
         "USD": {LineType.SALE: Decimal("7.50")},
     }
+
+
+# --- Una celda imposible de guardar es un error de su fila (D17) ------------------------
+
+@pytest.mark.parametrize("row, field", [
+    ("2025-06-15,T2,R,8412345678905,2", "quantity"),       # Un código de barras como cantidad.
+    ("2025-06-15,T2,R,1,1e30", "unit_price"),
+    ("2025-06-15,T2,R,1,1e999999", "unit_price"),
+    ("2025-06-15,T2,R,99999999999,99999999", "amount"),    # Caben por separado; el producto, no.
+    ("2025-06-15,T\x002,R,1,2", "document_id"),
+    ("0001-01-01,T2,R,1,2", "transaction_date"),
+])
+def test_a_cell_that_cannot_be_stored_only_rejects_its_row(tmp_path, row, field):
+    path = write_csv(tmp_path, f"2025-06-14,T1,R,1,2\n{row}\n", header="Fecha,Doc,Ref,Uds,Precio\n")
+    result = run_import(path, simple_profile())
+
+    assert (result.summary.rows_imported, result.summary.rows_with_errors) == (1, 1)
+    [error] = [i for i in result.issues if i.level == "error"]
+    assert (error.row, error.field) == (3, field)
+
+
+def test_the_largest_values_that_fit_are_accepted(tmp_path):
+    path = write_csv(tmp_path, "2025-06-14,T1,R,99999999999.999,1\n2025-06-14,T2,R,1,99999999999999.9999\n",
+                     header="Fecha,Doc,Ref,Uds,Precio\n")
+    assert run_import(path, simple_profile()).summary.rows_imported == 2
+
+
+def test_an_infinite_number_in_excel_only_rejects_its_row(tmp_path):
+    path = tmp_path / "datos.xlsx"
+    book = openpyxl.Workbook()
+    for values in (["Fecha", "Doc", "Ref", "Uds", "Precio"], ["2025-06-14", "T1", "R", 1, 2],
+                   ["2025-06-14", "T2", "R", 1, 12345]):
+        book.active.append(values)
+    book.save(path)
+    rewrite_part(path, "xl/worksheets/sheet1.xml", lambda xml: xml.replace(b"12345", b"1E400"))
+
+    summary = run_import(path, simple_profile()).summary
+    assert (summary.rows_imported, summary.rows_with_errors) == (1, 1)
+
+
+# --- Un Excel que se expande al abrirlo -------------------------------------------------
+
+def rewrite_part(path: Path, name: str, change) -> None:
+    with zipfile.ZipFile(path) as book:
+        parts = {info.filename: book.read(info) for info in book.infolist()}
+    parts[name] = change(parts.get(name, b""))
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as book:
+        for part, content in parts.items():
+            book.writestr(part, content)
+
+
+@pytest.fixture
+def workbook(tmp_path) -> Path:
+    path = tmp_path / "datos.xlsx"
+    book = openpyxl.Workbook()
+    book.active.append(["Fecha", "Doc", "Ref", "Uds", "Precio"])
+    book.active.append(["2025-06-14", "T1", "R", 1, 2])
+    book.save(path)
+    return path
+
+
+@pytest.mark.parametrize("part, limit", [("xl/worksheets/sheet1.xml", "MAX_SHEET_BYTES"),
+                                         ("xl/sharedStrings.xml", "MAX_OTHER_PARTS_BYTES")])
+def test_an_excel_too_big_once_decompressed_is_not_opened(workbook, monkeypatch, part, limit):
+    monkeypatch.setattr(source, limit, 50_000)
+    rewrite_part(workbook, part, lambda xml: xml + b" " * 60_000)
+    monkeypatch.setattr(openpyxl, "load_workbook", lambda *a, **k: pytest.fail("no debe abrirlo"))
+
+    with pytest.raises(SourceFormatError, match="demasiado grande"):
+        run_import(workbook, simple_profile())
+
+
+def test_an_excel_compressed_beyond_what_is_normal_is_not_opened(workbook):
+    # 12 MB de espacios caben en unos KB: ningún programa de hojas de cálculo lo produce.
+    rewrite_part(workbook, "xl/worksheets/sheet1.xml", lambda xml: xml + b" " * (12 * 1024 * 1024))
+
+    with pytest.raises(SourceFormatError, match="comprimido"):
+        run_import(workbook, simple_profile())
+
+
+def test_a_row_number_beyond_what_excel_allows_does_not_fill_the_gap(workbook):
+    # openpyxl devuelve una fila vacía por cada una que falta hasta la 2.000.000.000.
+    rewrite_part(workbook, "xl/worksheets/sheet1.xml",
+                 lambda xml: xml.replace(b'<row r="2"', b'<row r="2000000000"'))
+
+    with pytest.raises(SourceFormatError, match="1.048.576 filas"):
+        run_import(workbook, simple_profile())

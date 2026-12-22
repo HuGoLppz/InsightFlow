@@ -305,7 +305,7 @@ El trabajador es `python -m app.worker`: un bucle de `claim_next_batch` y `proce
 2. Si la carga no existe en esa empresa, lanza `BatchNotFound`. Es el mismo error si existe en otra empresa, para no revelar su existencia.
 3. Si ya estaba revertida, no hace nada. Si no está `confirmed`, lanza `BatchNotReady`: una carga sin confirmar se descarta, no se revierte.
 4. Marca la carga como `reverted`, con la fecha en `reverted_at`, y hace commit. Desde ese momento sus líneas no cuentan. Es inmediato: no borra nada en la petición (tarea E4).
-5. Después, el trabajador (`cleanup.purge_next`) borra sus líneas en bloques de 50.000, cada uno en una transacción corta. Cuando no queda ninguna, marca `purged_at` y, después del commit, borra la carpeta del archivo original (D15): las filas se pueden recuperar con un rollback, un archivo borrado no. Si el borrado del archivo falla, se registra un aviso con la ruta.
+5. Después, el trabajador (`cleanup.purge_next`) borra sus líneas en bloques de 50.000, cada uno en una transacción corta. Cuando no queda ninguna, borra la carpeta del archivo original (D15) y solo entonces marca `purged_at`. Si el archivo no se puede borrar, se registra un aviso con la ruta, la carga sigue pendiente y se reintenta a los 5 minutos, sin frenar a las demás (T41).
 
 Descartar funciona igual: cambia el estado y el trabajador borra después. El trabajador solo borra cuando no hay importaciones en cola, porque en una importación alguien espera el resultado. Varios trabajadores a la vez no borran la misma carga (`FOR UPDATE SKIP LOCKED`). `/health` dice cuántas cargas quedan por borrar (`pending_purge`).
 

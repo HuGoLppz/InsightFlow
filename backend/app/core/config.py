@@ -60,6 +60,11 @@ class Settings(BaseSettings):
     # en local, sin HTTPS, tiene que ser false o el navegador no la enviaría.
     cookie_secure: bool = False
 
+    # Intentos de login fallidos por dirección IP cada 15 minutos (T40), en cada proceso
+    # de la API. Detrás de un proxy, uvicorn necesita saber de cuál fiarse
+    # (--forwarded-allow-ips) o todos los usuarios parecerán la misma dirección.
+    login_max_failures_per_ip: int = Field(30, ge=1)
+
     # Dirección de la web, para los enlaces de los correos (D59).
     app_url: str = "http://localhost:5173"
 

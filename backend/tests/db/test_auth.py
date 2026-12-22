@@ -1,10 +1,13 @@
 """Login, sesiones y contraseñas (Etapa 6, D33 y T33)."""
 
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 import pytest
 from argon2 import PasswordHasher
 from sqlalchemy import func, select, update
+from sqlalchemy.orm import Session
 
 from app.models import Role, User, UserSession
 from app.services import auth
@@ -131,6 +134,44 @@ def test_a_wrong_password_while_waiting_does_not_extend_the_wait(db, ana):
 
     assert auth.login(db, email="ana@tienda.example", password="secreta-de-ana",
                       now=T0 + timedelta(minutes=15)).user == ana
+
+
+def test_simultaneous_failures_are_all_counted(engine):
+    """Hacen falta conexiones y commits reales: dos peticiones a la vez leían el mismo contador."""
+    email, attempts = "a-la-vez@tienda.example", 8
+    with Session(engine) as session:
+        user_id = auth.create_user(session, email=email, display_name="X", password="secreta-de-x").id
+    ready = threading.Barrier(attempts)
+
+    def fail(_):
+        with Session(engine) as session:
+            ready.wait()
+            with pytest.raises(auth.LoginFailed):
+                auth.login(session, email=email, password="mal", now=T0)
+
+    try:
+        with ThreadPoolExecutor(attempts) as pool:
+            list(pool.map(fail, range(attempts)))
+        with Session(engine) as session:
+            assert session.get(User, user_id).locked_until == T0 + timedelta(minutes=15)
+            with pytest.raises(auth.LoginFailed):
+                auth.login(session, email=email, password="secreta-de-x", now=T0)
+    finally:
+        with Session(engine) as session:
+            session.delete(session.get(User, user_id))
+            session.commit()
+
+
+def test_an_attempt_counts_before_its_password_is_checked(db, ana, monkeypatch):
+    # Así, muchas peticiones a la vez no prueban más contraseñas que las permitidas.
+    seen = []
+    monkeypatch.setattr(auth, "_verify", lambda *_: seen.append(
+        db.scalar(select(User.failed_logins).where(User.id == ana.id))) or False)
+
+    with pytest.raises(auth.LoginFailed):
+        auth.login(db, email="ana@tienda.example", password="mal", now=T0)
+
+    assert seen == [1]
 
 
 # --- Duración de la sesión -----------------------------------------------------------

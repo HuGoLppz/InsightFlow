@@ -27,6 +27,12 @@ _CURRENCY_SYMBOLS = "€$£¥"
 _SPACE_VARIANTS = str.maketrans({" ": " ", " ": " "})
 # Día 0 de las fechas de Excel (sistema 1900, ya corregido el falso 29/02/1900).
 _EXCEL_EPOCH = datetime(1899, 12, 30)
+# La última fecha de Excel es el 31/12/9999.
+_EXCEL_END = (datetime(9999, 12, 31) - _EXCEL_EPOCH).days
+
+# Un identificador más largo no lo es: suele ser un texto con las comillas sin cerrar.
+# Además, el documento va en un índice, y PostgreSQL limita su tamaño.
+MAX_IDENTIFIER_LENGTH = 500
 
 NumericDates = Literal["excel_serial"] | None
 
@@ -47,10 +53,18 @@ def is_missing(value: object) -> bool:
         return False
 
 
+def _reject_null_character(value: object) -> None:
+    """PostgreSQL no puede guardar el carácter nulo: es un error de la fila y no de la
+    carga. El mensaje no repite el valor, porque también se guarda."""
+    if isinstance(value, str) and "\0" in value:
+        raise ParseError("el valor contiene un carácter nulo, que no se puede guardar")
+
+
 def parse_text(value: object) -> str | None:
     """Texto sin espacios al inicio ni al final. Vacío equivale a nulo."""
     if is_missing(value):
         return None
+    _reject_null_character(value)
     if isinstance(value, float) and value.is_integer():
         return str(int(value))
     return str(value).strip()
@@ -64,6 +78,7 @@ def parse_identifier(value: object) -> str | None:
     """
     if is_missing(value):
         return None
+    _reject_null_character(value)
     if isinstance(value, bool):
         raise ParseError(f"{value!r} no es un identificador válido")
     if isinstance(value, numbers.Integral):
@@ -74,6 +89,9 @@ def parse_identifier(value: object) -> str | None:
         return str(int(value))
 
     text = str(value).strip()
+    if len(text) > MAX_IDENTIFIER_LENGTH:
+        raise ParseError(f"el identificador tiene {len(text)} caracteres y el máximo es "
+                         f"{MAX_IDENTIFIER_LENGTH}")
     match = _NUMERIC_WITH_DECIMALS.fullmatch(text)
     if match:
         whole, decimals = match.groups()
@@ -97,6 +115,7 @@ def parse_decimal(
     """
     if is_missing(value):
         return None
+    _reject_null_character(value)
     if isinstance(value, bool):
         raise ParseError(f"{value!r} no es un número válido")
     if isinstance(value, numbers.Integral):
@@ -157,6 +176,7 @@ def parse_local_datetime(
     """
     if is_missing(value):
         return None
+    _reject_null_character(value)
     if isinstance(value, pd.Timestamp):
         return value.to_pydatetime()
     if isinstance(value, datetime):
@@ -181,7 +201,7 @@ def parse_local_datetime(
 
 def _numeric_date(value: numbers.Real, date_format: str | None, numeric_dates: NumericDates) -> datetime:
     if numeric_dates == "excel_serial":
-        return _from_excel_serial(float(value))
+        return _from_excel_serial(value)
     if date_format and float(value).is_integer():
         try:
             return datetime.strptime(str(int(value)), date_format)
@@ -190,9 +210,10 @@ def _numeric_date(value: numbers.Real, date_format: str | None, numeric_dates: N
     raise ParseError(f"{value} es un número y el perfil no indica cómo interpretar fechas numéricas")
 
 
-def _from_excel_serial(days: float) -> datetime:
-    if not math.isfinite(days) or days < 1:
+def _from_excel_serial(days: numbers.Real) -> datetime:
+    if not 1 <= days < _EXCEL_END:      # También falso con NaN.
         raise ParseError(f"{days} no es una fecha de Excel válida")
+    days = float(days)
     moment = _EXCEL_EPOCH + timedelta(days=days)
     # Las fracciones de día arrastran errores de coma flotante: se redondea al segundo.
     return (moment + timedelta(microseconds=500_000)).replace(microsecond=0)
@@ -206,10 +227,11 @@ def parse_time(
     """Hora de una columna separada de la fecha."""
     if is_missing(value):
         return None
+    _reject_null_character(value)
     if isinstance(value, time):
         return value
     if (numeric_dates == "excel_serial" and isinstance(value, numbers.Real)
-            and not isinstance(value, bool) and 0 <= float(value) < 1):
+            and not isinstance(value, bool) and 0 <= value < 1):
         return _from_excel_serial(1 + float(value)).time()
     if isinstance(value, str):
         text = value.strip()
@@ -233,8 +255,12 @@ def to_utc(moment: datetime, tz: ZoneInfo) -> datetime:
     """Convierte a UTC. Si la hora no indica zona, se interpreta en `tz`.
 
     Si esa hora es ambigua o no existe por un cambio de horario, se lanza
-    ParseError en lugar de adivinar.
+    ParseError en lugar de adivinar. El primer y el último año del calendario tampoco
+    valen: son el «sin fecha» de muchos programas, y al cambiar de zona se saldrían de él.
     """
+    if moment.year in (date.min.year, date.max.year):
+        raise ParseError(f"el año {moment.year:04d} no es una fecha real: el programa de origen lo "
+                         "usa para decir que no hay fecha")
     if moment.tzinfo is None:
         moment = _localize(moment, tz)
     return moment.astimezone(timezone.utc)

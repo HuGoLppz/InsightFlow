@@ -7,7 +7,8 @@ transacción larga dentro de la petición del usuario.
 """
 
 import logging
-from datetime import date
+import shutil
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -27,6 +28,7 @@ pytestmark = pytest.mark.db
 EXAMPLES = Path(__file__).resolve().parents[2] / "sample-data" / "examples"
 TPV_CASES = EXAMPLES / "tpv_tienda_cases.csv"
 TPV_VALID_LINES = 9
+NOW = datetime(2026, 12, 22, 9, 0, tzinfo=timezone.utc)
 
 
 @pytest.fixture
@@ -135,21 +137,53 @@ def test_other_batches_are_untouched(db, owner, confirmed, storage):
     assert stored(db, kept).status is BatchStatus.CONFIRMED
 
 
-def test_if_the_file_cannot_be_deleted_the_purge_ends_with_a_warning(db, owner, confirmed,
-                                                                    storage, monkeypatch, caplog):
+@pytest.fixture
+def broken_disk():
+    """El disco no deja borrar. Devuelve cómo arreglarlo."""
+    def failing_rmtree(path, *args, **kwargs):
+        raise PermissionError("archivo en uso")
+    patch = pytest.MonkeyPatch()
+    patch.setattr("app.services.storage.shutil.rmtree", failing_rmtree)
+    yield patch.undo
+    patch.undo()
+
+
+def test_if_the_file_cannot_be_deleted_the_batch_stays_pending_and_is_retried(
+        db, owner, confirmed, storage, broken_disk, caplog):
     batch = confirmed()
     revert_batch(db, access=owner, batch_id=batch.id)
 
-    def failing_rmtree(path, *args, **kwargs):
-        raise PermissionError("archivo en uso")
-    monkeypatch.setattr("app.services.storage.shutil.rmtree", failing_rmtree)
-
     with caplog.at_level(logging.WARNING):
-        purge_all(db, storage=storage)
+        assert purge_all(db, storage=storage, now=NOW) == 1         # No insiste sin parar.
 
-    assert stored(db, batch).purged_at is not None
     assert lines_of(db, batch) == 0
+    assert stored(db, batch).purged_at is None                      # Aún falta el archivo.
     assert str(original_dir(storage, batch)) in caplog.text
+
+    broken_disk()
+    assert purge_next(db, storage=storage, now=NOW + timedelta(minutes=4)) is None
+    assert purge_next(db, storage=storage, now=NOW + timedelta(minutes=5)) == batch.id
+    assert stored(db, batch).purged_at is not None
+    assert not original_dir(storage, batch).exists()
+
+
+def test_a_file_that_cannot_be_deleted_does_not_hold_back_the_other_batches(
+        db, owner, confirmed, storage, monkeypatch):
+    stuck, other = confirmed(), confirmed()
+    for batch in (stuck, other):
+        revert_batch(db, access=owner, batch_id=batch.id)
+    rmtree = shutil.rmtree
+
+    def rmtree_except_stuck(path, *args, **kwargs):
+        if str(stuck.id) in str(path):
+            raise PermissionError("archivo en uso")
+        return rmtree(path, *args, **kwargs)
+    monkeypatch.setattr("app.services.storage.shutil.rmtree", rmtree_except_stuck)
+
+    purge_all(db, storage=storage)
+
+    assert stored(db, stuck).purged_at is None
+    assert stored(db, other).purged_at is not None
 
 
 def test_the_worker_imports_first_and_purges_when_there_is_nothing_to_import(db, owner,

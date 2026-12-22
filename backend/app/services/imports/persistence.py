@@ -294,19 +294,18 @@ def delete_issues(session: Session, batch: ImportBatch) -> int:
     ).rowcount
 
 
-def remove_original(storage: Storage | Path, batch: ImportBatch, action: str) -> None:
-    """Borra el archivo original después del commit.
-
-    Las filas se pueden recuperar con un rollback, un archivo borrado no. Si el
-    borrado falla (disco o S3), la operación ya es correcta y queda un aviso.
-    """
+def remove_original(storage: Storage | Path, batch: ImportBatch, action: str) -> bool:
+    """Borra el archivo original. Si falla (disco o S3), avisa y devuelve False:
+    quien llama tiene que reintentarlo."""
     storage = as_storage(storage)
     prefix = batch_prefix(batch)
     try:
         storage.delete_prefix(prefix)
     except Exception as exc:    # noqa: BLE001 — OSError en disco, ClientError en S3.
-        logger.warning("Carga %s %s, pero no se pudo borrar su archivo original en %s: %s",
-                       batch.id, action, storage.where(prefix), exc)
+        logger.warning("Carga %s %s, pero no se pudo borrar su archivo original en %s; se "
+                       "reintentará: %s", batch.id, action, storage.where(prefix), exc)
+        return False
+    return True
 
 
 def file_lock_key(company_id: uuid.UUID, sha256: str) -> int:

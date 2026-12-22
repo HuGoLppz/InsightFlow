@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse
 from app.api import (auth, companies, company_deletions, geography, health, imports, indicators, invitations,
                      members, new_customers, products, profiles, rfm, segments)
 from app.api.limits import BodySizeLimitMiddleware
+from app.api.login_throttle import LoginThrottle, TooManyLogins
 from app.api.observability import RequestLogMiddleware
 from app.api.validation import validation_error_in_spanish
 from app.core.config import get_settings
@@ -64,6 +65,7 @@ def create_app() -> FastAPI:
         description="Importación y análisis de ventas por empresa.",
         lifespan=lifespan,
     )
+    app.state.login_throttle = LoginThrottle(settings.login_max_failures_per_ip)
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(companies.router)
@@ -83,6 +85,7 @@ def create_app() -> FastAPI:
     for error, status_code in SERVICE_ERRORS.items():
         app.add_exception_handler(error, _responds_with(status_code))
     app.add_exception_handler(FileAlreadyImported, _file_already_imported)
+    app.add_exception_handler(TooManyLogins, _too_many_logins)
     # Peticiones mal formadas: los mensajes de Pydantic, en español (entrada 47).
     app.add_exception_handler(RequestValidationError, validation_error_in_spanish)
     app.add_middleware(BodySizeLimitMiddleware, max_bytes=MAX_FILE_BYTES + BODY_MARGIN_BYTES)
@@ -94,6 +97,11 @@ def _file_already_imported(request: Request, exc: FileAlreadyImported) -> JSONRe
     # D4: no es un error del archivo; se puede importar de nuevo confirmándolo.
     return JSONResponse({"detail": str(exc), "previous_batch_id": str(exc.previous_batch_id)},
                         status_code=status.HTTP_409_CONFLICT)
+
+
+def _too_many_logins(request: Request, exc: TooManyLogins) -> JSONResponse:
+    return JSONResponse({"detail": str(exc)}, status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                        headers={"Retry-After": str(exc.retry_after)})
 
 
 def _responds_with(status_code: int):
