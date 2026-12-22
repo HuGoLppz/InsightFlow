@@ -32,9 +32,11 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import psycopg
 from pydantic import ValidationError
 from sqlalchemy import Text, cast, func, select, update
 from sqlalchemy.dialects.postgresql import distinct_on
+from sqlalchemy.exc import InterfaceError, OperationalError
 from sqlalchemy.orm import Session
 
 from app.models import BatchStatus, ImportBatch
@@ -42,7 +44,7 @@ from app.services.access import CompanyAccess, Permission
 from app.services.imports.persistence import (
     MAX_FILE_BYTES, MAX_ROWS, STATUS_LABELS, BatchNotReady, check_file_size, check_not_imported,
     delete_issues, delete_lines, discard_stored, insert_issues, insert_lines, locked_batch,
-    new_batch, open_original, store_original, write_summary)
+    new_batch, open_original, refresh_statistics, store_original, write_summary)
 from app.services.storage import Storage, as_storage
 from app.services.imports.canonical import CanonicalLine
 from app.services.imports.issues import Issue
@@ -67,6 +69,10 @@ _CANDIDATE_COMPANIES = 20
 # Espacios de nombres de los bloqueos consultivos por empresa (pg_advisory_xact_lock).
 _ENQUEUE_LOCK = 1
 _CLAIM_LOCK = 2
+
+
+# PostgreSQL no responde o ha cortado la conexión. Las de psycopg, sin envolver, salen de COPY.
+DATABASE_DOWN = (OperationalError, InterfaceError, psycopg.OperationalError, psycopg.InterfaceError)
 
 
 class TooManyImports(Exception):
@@ -257,6 +263,9 @@ def process_batch(session: Session, claim: ClaimedBatch, *, storage: Storage | P
     Termina pendiente de revisar o fallida, con el motivo. Si mientras tanto otro
     trabajador retomó la carga (este se dio por caído), deja de escribir y devuelve
     None: lo que haya escrito lo borra el otro al empezar.
+
+    Si es la base de datos la que falla (DATABASE_DOWN), lanza el error y la carga se queda
+    «procesando»: no es culpa del archivo, y sin latido se retoma sola (regla 4, T42).
     """
     batch = session.get(ImportBatch, claim.batch_id)
     company_id = batch.company_id
@@ -278,6 +287,8 @@ def process_batch(session: Session, claim: ClaimedBatch, *, storage: Storage | P
         logger.error("No está el archivo original de la carga %s", claim.batch_id)
         return _finish_failed(session, claim, "no se encuentra el archivo original de la carga: "
                                               "vuelve a importarlo")
+    except DATABASE_DOWN:
+        raise
     except Exception:
         session.rollback()
         logger.exception("Error inesperado al procesar la carga %s", claim.batch_id)
@@ -295,9 +306,12 @@ def process_batch(session: Session, claim: ClaimedBatch, *, storage: Storage | P
                          "Revisa los errores del informe")
             session.commit()
             return BatchStatus.FAILED
+        refresh_statistics(session)     # Antes de que alguien pueda confirmarla.
         batch.status = BatchStatus.PENDING_REVIEW
         session.commit()
         return BatchStatus.PENDING_REVIEW
+    except DATABASE_DOWN:
+        raise
     except Exception:
         session.rollback()
         logger.exception("Error inesperado al guardar la carga %s", claim.batch_id)

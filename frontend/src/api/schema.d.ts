@@ -2835,6 +2835,11 @@ export interface components {
             email: string;
             /** Display Name */
             display_name: string;
+            /**
+             * Shared
+             * @description Si es la cuenta compartida de la demo, que solo puede consultar (D66).
+             */
+            readonly shared: boolean;
         };
         /** ValidationError */
         ValidationError: {

@@ -158,6 +158,7 @@ def save_import(
 
         stored = store_original(storage, batch, path)
         write_result(session, batch, result)
+        refresh_statistics(session)
         session.commit()
     except BaseException:
         session.rollback()
@@ -342,6 +343,15 @@ def insert_lines(session: Session, company_id: uuid.UUID, batch_id: uuid.UUID,
     _copy_rows(session, SalesLine.__tablename__, columns, (
         (company_id, batch_id, *(getattr(line, name) for name in _CANONICAL_FIELDS))
         for line in lines))
+
+
+def refresh_statistics(session: Session) -> None:
+    """Pone al día lo que PostgreSQL sabe de las líneas, después de guardar una carga (T43).
+
+    Él también lo hace, pero hasta un minuto después. Mientras, con una carga grande recién
+    guardada elige planes pésimos: la evolución de clientes nuevos y recurrentes con Online
+    Retail pasaba de 0,3 s a minutos. Mira una muestra: tarda lo mismo con más líneas."""
+    session.execute(text(f"ANALYZE {SalesLine.__tablename__}"))
 
 
 def insert_issues(session: Session, company_id: uuid.UUID, batch_id: uuid.UUID,

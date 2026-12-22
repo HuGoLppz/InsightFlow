@@ -8279,13 +8279,20 @@
           "display_name": {
             "type": "string",
             "title": "Display Name"
+          },
+          "shared": {
+            "type": "boolean",
+            "title": "Shared",
+            "description": "Si es la cuenta compartida de la demo, que solo puede consultar (D66).",
+            "readOnly": true
           }
         },
         "type": "object",
         "required": [
           "id",
           "email",
-          "display_name"
+          "display_name",
+          "shared"
         ],
         "title": "UserOut"
       },

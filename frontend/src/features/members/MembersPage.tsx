@@ -20,11 +20,12 @@ import { canManageMembers } from '../../permissions'
 import { SELECTED_COMPANY_KEY } from '../../selectedCompany'
 import { Invitations } from './Invitations'
 import './Members.css'
-import { ME } from '../auth/session'
+import { ME, useIsShared } from '../auth/session'
 
 const ROLES: Role[] = ['owner', 'admin', 'analyst', 'reader']
 
 export function MembersPage({ company }: { company: Company }) {
+  const shared = useIsShared()
   // Fuera de la lista: si el propietario se quita su propio rol, la lista
   // desaparece, pero el aviso de lo que ha pasado se queda.
   const [done, setDone] = useState<string | null>(null)
@@ -54,7 +55,7 @@ export function MembersPage({ company }: { company: Company }) {
             </p>
           )}
 
-        <LeaveCompany company={company} />
+        {!shared && <LeaveCompany company={company} />}
       </div>
     </>
   )

@@ -22,6 +22,7 @@ from argon2.exceptions import InvalidHashError, VerificationError
 from sqlalchemy import case, delete, or_, select, update
 from sqlalchemy.orm import Session
 
+from app.core.config import Settings
 from app.models import Company, CompanyMembership, PasswordReset, Role, User, UserSession
 
 IDLE_TIMEOUT = timedelta(hours=8)
@@ -94,14 +95,16 @@ def grant(session: Session, user: User, company: Company, role: Role) -> None:
 
 # --- Login y sesiones -------------------------------------------------------------------
 
-def login(session: Session, *, email: str, password: str, now: datetime | None = None) -> LoginResult:
+def login(session: Session, *, email: str, password: str, now: datetime | None = None,
+          lockout: bool = True) -> LoginResult:
+    """Sin `lockout`, los fallos no se cuentan ni hacen esperar a la cuenta (D66)."""
     now = now or _now()
     user = session.scalar(select(User).where(User.email == normalize_email(email)))
     if user is None or user.password_hash is None:
         _verify(_DUMMY_HASH, password)
         raise LoginFailed()
     password_hash = user.password_hash
-    if not _claim_attempt(session, user, now):
+    if lockout and not _claim_attempt(session, user, now):
         _verify(_DUMMY_HASH, password)          # Ni se mira la contraseña ni se alarga la espera.
         raise LoginFailed()
     if not _verify(password_hash, password):
@@ -111,6 +114,12 @@ def login(session: Session, *, email: str, password: str, now: datetime | None =
     if _hasher.check_needs_rehash(user.password_hash):
         user.password_hash = _hasher.hash(password)
     return LoginResult(user=user, token=open_session(session, user, now=now))
+
+
+def is_shared_account(settings: Settings, email: str) -> bool:
+    """Si es la cuenta compartida de una demo pública (D66)."""
+    shared = settings.shared_account_email
+    return bool(shared) and normalize_email(shared) == normalize_email(email)
 
 
 def _claim_attempt(session: Session, user: User, now: datetime) -> bool:

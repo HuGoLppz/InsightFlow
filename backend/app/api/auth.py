@@ -31,7 +31,10 @@ def login(data: LoginIn, response: Response, session: SessionDep, throttle: Logi
     fallos desde la misma dirección, 429 (T40)."""
     try:
         with throttle:
-            result = auth.login(session, email=data.email, password=data.password)
+            # La contraseña de la cuenta compartida es pública: la espera tras 5 fallos solo
+            # serviría para que cualquiera la cerrara a los demás (D66).
+            result = auth.login(session, email=data.email, password=data.password,
+                                lockout=not auth.is_shared_account(get_settings(), data.email))
     except auth.LoginFailed as exc:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, str(exc)) from None
     set_session_cookie(response, result.token)
@@ -97,7 +100,8 @@ def forgot_password(data: PasswordForgotIn, tasks: BackgroundTasks, session: Ses
     """
     if mailer is None:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, NO_MAIL)
-    tasks.add_task(_send_reset_link, session, mailer, auth.normalize_email(data.email))
+    if not auth.is_shared_account(get_settings(), data.email):       # D66.
+        tasks.add_task(_send_reset_link, session, mailer, auth.normalize_email(data.email))
     return Response(status_code=status.HTTP_202_ACCEPTED, background=tasks)
 
 

@@ -43,20 +43,20 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 1299, en unos 4 min, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 1315, en unos 4 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 253, en unos 10 s |
+| Tests del frontend (`npm test`, desde `frontend/`) | 255, en unos 10 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 34, en unos 55 s, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D65 de negocio y T1–T41 técnicas |
+| Decisiones registradas | D1–D66 de negocio y T1–T43 técnicas |
 | Tablas en la base de datos | 12, con 19 migraciones (la última, `e83c51d0f6ba`: archivar perfiles) |
 | Endpoints de la API | 62, todos comprobados en `tests/api/test_isolation.py` |
 
 **Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir para cerrar la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45; el análisis de productos y países, en las entradas 51 a 55.
 
-**Rama de trabajo:** `master`, subida a GitHub (`origin/master`) hasta la entrada 82, el 22/12/2026, con permiso del usuario. El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
+**Rama de trabajo:** `master`, subida a GitHub (`origin/master`) hasta la entrada 84, el 22/12/2026, con permiso del usuario. El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
 
 **Escalabilidad (etapa E, entre la 3 y la 4).** El 16/12/2026 se revisó qué problemas tendría el código al crecer (entrada 21) y el usuario pidió resolverlos todos antes de empezar la interfaz. El plan de la Etapa 3 está en las entradas 14 a 20 del historial.
 
@@ -87,6 +87,22 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 85 · 22/12/2026 · Tres arreglos antes de publicar la demo
+
+**Objetivo:** lo imprescindible en el código antes de una demo pública: proteger la cuenta compartida, que el trabajador aguante una caída de PostgreSQL y la consulta que tardaba minutos tras una carga grande. D66, T42 y T43 las tomó el asistente y se pueden revisar.
+
+**Qué se hizo**
+- **Cuenta compartida (D66):** `SHARED_ACCOUNT_EMAIL`. Solo consulta, y nadie puede cerrarla a los demás.
+- **Trabajador (T42):** espera a PostgreSQL y sigue; la carga que tenía a medias se retoma sola.
+- **Consulta lenta (T43):** `ANALYZE sales_lines` al guardar cada carga.
+
+**Verificación**
+- **Consulta, reproducida antes de arreglarla:** con las líneas de Online Retail recién copiadas a la base de datos de tests, la evolución de clientes nuevos y recurrentes no terminó en 25 s; tras `ANALYZE` (0,25 s), 0,3 s. Los demás análisis también mejoran, pero ya tardaban 1 s.
+- **Trabajador:** un test corta de verdad la conexión a mitad de una importación. Sin el arreglo, la carga queda fallida; con él, pendiente de revisar en el segundo intento.
+- Los tests se escribieron antes y se vieron fallar. `pytest`: 1315 (16 nuevos), con Ruff. `pytest -m dataset`: 15. `npm test`: 255 (2 nuevos), con lint y build sin avisos. `npm run e2e`: 34.
+
+**Pendiente:** decidir dónde se aloja la demo. No hay migraciones nuevas.
 
 ### 84 · 22/12/2026 · Cuatro migraciones aplicadas a la base de datos de trabajo
 

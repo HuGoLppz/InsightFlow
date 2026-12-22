@@ -2,13 +2,13 @@
 
 Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qué decisiones hay que tomar antes de seguir. Se reescribe al cerrar cada sesión; el historial detallado está en [`PROGRESS.md`](PROGRESS.md).
 
-**Actualizado:** 22 de diciembre de 2026. Lo último, los cuatro fallos críticos de una revisión del código (entrada 83, T39 a T41) y las cuatro migraciones aplicadas a la base de datos de trabajo (entrada 84). Antes, cuentas, correo, borrados, reglas avanzadas y copias de seguridad (entrada 82, D58 a D65). Antes, comparar productos, las categorías y las ventas por región (entrada 81, D54 a D57). Antes, la pantalla «Ajustes» de la empresa (entrada 80, D53) y la distribución y el orden de los clientes (entrada 79, D50 a D52), que completa `InsightFlow.md` §7.4. Antes se terminaron los analistas que importan (75 a 78), la gestión de miembros (69 a 74) y el asistente de importación (59 a 64). De la Etapa 6 solo queda publicar la demo, que necesita decisiones del usuario.
+**Actualizado:** 22 de diciembre de 2026. Lo último, tres arreglos antes de publicar la demo: la cuenta compartida, las caídas de PostgreSQL y la consulta lenta tras una carga grande (entrada 85, D66, T42 y T43). Antes, los cuatro fallos críticos de una revisión del código (entrada 83, T39 a T41) y las cuatro migraciones aplicadas a la base de datos de trabajo (entrada 84). Antes, cuentas, correo, borrados, reglas avanzadas y copias de seguridad (entrada 82, D58 a D65). Antes, comparar productos, las categorías y las ventas por región (entrada 81, D54 a D57). Antes, la pantalla «Ajustes» de la empresa (entrada 80, D53) y la distribución y el orden de los clientes (entrada 79, D50 a D52), que completa `InsightFlow.md` §7.4. Antes se terminaron los analistas que importan (75 a 78), la gestión de miembros (69 a 74) y el asistente de importación (59 a 64). De la Etapa 6 solo queda publicar la demo, que necesita decisiones del usuario.
 
 ---
 
 ## 1. Dónde quedó todo
 
-- **Rama:** `master`. Subido a GitHub (`origin/master`) hasta la entrada 82, el 22/12/2026, con permiso del usuario; cada push nuevo se pide al usuario.
+- **Rama:** `master`. Subido a GitHub (`origin/master`) hasta la entrada 84, el 22/12/2026, con permiso del usuario; cada push nuevo se pide al usuario.
 - **Historial en `PROGRESS.md`:**
 
   | Qué | Entradas |
@@ -56,13 +56,13 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   - en «Miembros», invitar a alguien con un enlace, que esa persona acepta creando su cuenta o con la que ya tiene.
   - en «Ajustes», cambiar el nombre y la zona horaria de la empresa, borrar o archivar perfiles y borrar la empresa;
   - recuperar la contraseña con un enlace por correo, y borrar la propia cuenta.
-- **Tests**, todos en verde con la entrada 83:
-  - **Backend:** 1299 (`pytest`, unos 4 min, con Ruff).
+- **Tests**, todos en verde con la entrada 85:
+  - **Backend:** 1315 (`pytest`, unos 4 min, con Ruff).
   - **Aceptación con Online Retail:** 15 (`pytest -m dataset`, unos 6 min).
-  - **Frontend:** 253 (`npm test`), con lint y build sin avisos.
+  - **Frontend:** 255 (`npm test`), con lint y build sin avisos.
   - **Punta a punta:** 34 (`npm run e2e`, unos 55 s, en Chrome).
   - **Recorrido de las capturas:** `npm run demo:capturas`, unos 2 min, y rehace `docs/screenshots/`, ahora también `comparacion.png`. No se han rehecho tras la entrada 82.
-- **Documentos:** D44 a D65 y T38 a T41 en `DECISIONS.md`; las tablas y el ajuste `analysts_can_import` en `DATA_MODEL.md`; `ARCHITECTURE.md`, `AGENTS.md` y el README al día.
+- **Documentos:** D44 a D66 y T38 a T43 en `DECISIONS.md`; las tablas y el ajuste `analysts_can_import` en `DATA_MODEL.md`; `ARCHITECTURE.md`, `AGENTS.md` y el README al día.
 - **Base de datos de trabajo:** migrada hasta `e83c51d0f6ba`, la última, el 22/12/2026, con permiso del usuario (entrada 84). La copia de antes de migrar es `backups/20261222T095918Z`. Las dos empresas tienen el ajuste de los analistas desactivado. Tiene:
   - el usuario de desarrollo (`dev@insightflow.local`);
   - la «Empresa de demostración» (`01a280d6-a74c-7564-a445-086b369fa273`), con Online Retail confirmado;
@@ -193,14 +193,13 @@ Entrada 82, D58 a D65 y T38: contraseñas de 12 caracteres, «He olvidado mi con
 | Programar las copias de seguridad cada día y guardarlas en otro disco: el script no se ejecuta solo | D65 | Al desplegar, o antes si la base de trabajo guarda algo que no se pueda volver a importar |
 | Configurar un servidor de correo: solo se ha probado escribiendo los correos en archivos y con un servidor SMTP simulado | D59 | Al desplegar |
 | Las opciones avanzadas solo se eligen al crear un perfil; al corregir uno no se tocan sus reglas (D40) | D64 | Si alguien necesita cambiarlas sin crear otro perfil |
-| Lo que queda de la revisión del código: el trabajador se para si PostgreSQL deja de responder; una empresa cuyos archivos no se pueden borrar frena a las siguientes; perfiles con una codificación o un separador imposibles rompen el asistente; fechas como 9999-12-31 en los análisis dan 500; la subida a S3 va con la transacción abierta; `COOKIE_SECURE` no avisa; sin integración continua | PROGRESS, entrada 83 | Antes de publicar la demo |
+| Lo que queda de la revisión del código: una empresa cuyos archivos no se pueden borrar frena a las siguientes; perfiles con una codificación o un separador imposibles rompen el asistente; fechas como 9999-12-31 en los análisis dan 500; la subida a S3 va con la transacción abierta; `COOKIE_SECURE` no avisa; sin integración continua | PROGRESS, entrada 83 | Antes de publicar la demo |
 | El límite de logins por dirección está en memoria de cada proceso y necesita `--forwarded-allow-ips` detrás de un proxy | T40 | Al desplegar |
 | CORS para desplegar frontend y API en orígenes distintos | `DECISIONS.md`, T26 | Al desplegar |
 | La segmentación se calcula en cada petición (unos 4 s con Online Retail) y la lista de clientes la repite | PROGRESS, entrada 43; D32 | Si se vuelve lenta: compartir el cálculo entre las dos peticiones o guardarlo |
 | Las pruebas de punta a punta no corren en integración continua; faltan recorridos como descartar una carga o los roles sin permiso para importar | PROGRESS, entrada 45 | Cuando haya integración continua, o al tocar esos recorridos |
 | Un test del panel («muestra la variación con signo…») falló una vez con la máquina muy cargada. Causa probable: el gráfico se carga aparte y pasaba del segundo de espera; ahora se esperan 3 s | PROGRESS, entradas 47 y 53 | Si vuelve a fallar: buscar otra causa |
 | Productos y países se calculan desde las líneas, no desde los totales precalculados (hasta 1,3 s con Online Retail) | PROGRESS, entradas 51 y 52 | Si se vuelven lentos con más datos: totales precalculados por producto y por país |
-| Recién confirmada una carga grande, una consulta puede tardar minutos: PostgreSQL aún no tiene estadísticas de las líneas nuevas (visto con nuevos y recurrentes y Online Retail) | PROGRESS, entrada 81 | Antes de una demo o un uso real. Idea: `ANALYZE sales_lines` en el trabajador al terminar de guardar |
 | Nuevos y recurrentes busca la primera venta de cada cliente en toda la historia en cada petición (0,25 s con Online Retail) | PROGRESS, entrada 56; `ARCHITECTURE.md` | Si se vuelve lento: guardar la primera venta de cada cliente al confirmar |
 
 ---
@@ -211,7 +210,7 @@ Lo que queda de la Etapa 6 lo decide el usuario (`AGENTS.md`, apartado 1):
 
 | # | Decisión | Comentario |
 |---|---|---|
-| 1 | ¿Publicar una demo en internet? Dónde y cómo | Hace falta alojar la API, el trabajador, PostgreSQL y el frontend; algunas opciones cuestan dinero. Recomendado: una sola máquina con Docker Compose, con Online Retail precargado, y los visitantes con el rol `reader`, que no importa ni revierte. Los datos se restauran cada noche. Antes: HTTPS (`COOKIE_SECURE=true`). Además, con una cuenta compartida, cualquier visitante puede cambiar su contraseña, o borrarla (D62), y dejar fuera a los demás: hay que impedirlo para esa cuenta o restaurarla cada poco. Ver `ARCHITECTURE.md`, apartado 7. |
+| 1 | ¿Publicar una demo en internet? Dónde y cómo | Hace falta alojar la API, el trabajador, PostgreSQL y el frontend; algunas opciones cuestan dinero. Recomendado: una sola máquina con Docker Compose, con Online Retail precargado, y los visitantes con el rol `reader`, que no importa ni revierte. Los datos se restauran cada noche. Antes: HTTPS (`COOKIE_SECURE=true`). Y poner el email de la cuenta compartida en `SHARED_ACCOUNT_EMAIL` (D66): así solo consulta, y nadie puede cerrarla a los demás. Ver `ARCHITECTURE.md`, apartado 7. |
 
 ---
 

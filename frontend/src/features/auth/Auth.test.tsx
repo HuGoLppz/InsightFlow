@@ -205,3 +205,28 @@ describe('cambiar la contraseña', () => {
     expect(callsTo(fetch, 'POST /auth/password')).toHaveLength(0)
   })
 })
+
+describe('cuenta compartida de una demo (D66)', () => {
+  const demo = { ...ana, display_name: 'Demo', shared: true }
+  const api = (extra = {}) => sessionApi({ loggedIn: true, extra: { 'GET /auth/me': () => json(200, demo), ...extra } })
+
+  it('al elegir empresa no ofrece crear otra ni borrar la cuenta', async () => {
+    renderWithApi(app(), api())
+
+    await screen.findByRole('heading', { name: 'Elige una empresa' })
+    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Crear una empresa' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Borrar mi cuenta' })).not.toBeInTheDocument()
+  })
+
+  it('dentro, no ofrece cambiar la contraseña ni salir de la empresa', async () => {
+    renderWithApi(app(), api({ 'GET /companies': () => json(200, [{ ...company, role: 'reader', permissions: ['view'] }]) }),
+                  { route: '/empresas/c1/miembros' })
+
+    expect(await screen.findByText('Cuenta compartida: solo consulta.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
+    for (const name of ['Cambiar contraseña', 'Borrar mi cuenta', 'Salir de la empresa']) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+    }
+  })
+})

@@ -31,6 +31,7 @@ SessionDep = Annotated[Session, Depends(get_session)]
 
 SESSION_COOKIE = "insightflow_session"
 NOT_LOGGED_IN = "Inicia sesión para continuar."
+READ_ONLY = "Esta es la cuenta compartida de la demostración: solo puede consultar."
 
 
 def get_session_token(request: Request) -> str:
@@ -41,14 +42,18 @@ def get_session_token(request: Request) -> str:
 SessionTokenDep = Annotated[str, Depends(get_session_token)]
 
 
-def get_current_user(session: SessionDep, token: SessionTokenDep) -> User:
+def get_current_user(request: Request, session: SessionDep, token: SessionTokenDep) -> User:
     """El usuario de la sesión abierta en este navegador (D33). Sin sesión válida, 401.
 
     Todos los endpoints de datos dependen de esta función: ninguno responde sin sesión.
+    Por eso se frena aquí a la cuenta compartida de una demo (D66): también en los
+    endpoints que se añadan después. Cerrar la sesión no pasa por aquí.
     """
     user = auth.resolve(session, token)
     if user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, NOT_LOGGED_IN)
+    if request.method not in ("GET", "HEAD") and auth.is_shared_account(get_settings(), user.email):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, READ_ONLY)
     return user
 
 

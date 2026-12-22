@@ -17,6 +17,7 @@ import argparse
 import logging
 import time
 import uuid
+from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -30,11 +31,12 @@ from app.services import auth, password_reset
 from app.services.company_deletion import purge_next_company
 from app.services.imports.cleanup import purge_next
 from app.services.storage import Storage, storage_from_settings
-from app.services.imports.queue import (HEARTBEAT_EVERY, MAX_PROCESSING_PER_COMPANY,
+from app.services.imports.queue import (DATABASE_DOWN, HEARTBEAT_EVERY, MAX_PROCESSING_PER_COMPANY,
                                         ClaimedBatch, Heartbeat, beat, claim_next_batch,
                                         process_batch)
 
 logger = logging.getLogger("insightflow.worker")
+MAX_DATABASE_WAIT_S = 30     # Entre dos intentos mientras PostgreSQL no responde (T42).
 SESSION_SWEEP_EVERY = timedelta(hours=1)      # Limpieza de sesiones caducadas (entrada 49).
 
 
@@ -99,6 +101,36 @@ class SessionSweeper:
         return purged
 
 
+def run(engine: Engine, *, storage: Storage | Path, poll: float, max_processing: int,
+        sleep: Callable[[float], None] = time.sleep) -> None:
+    """Atiende la cola hasta que lo paren.
+
+    Si PostgreSQL deja de responder, espera cada vez más, hasta MAX_DATABASE_WAIT_S, y
+    vuelve a probar: un reinicio de la base de datos no tiene que parar las importaciones.
+    Cualquier otro error inesperado sí lo para.
+    """
+    sweeper = SessionSweeper()
+    failures = 0
+    while True:
+        wait = 0.0
+        try:
+            with Session(engine) as session:
+                if work_once(session, storage=storage, heartbeat_engine=engine,
+                             max_processing=max_processing) is None:
+                    sweeper.run_if_due(session)
+                    wait = poll
+            if failures:
+                logger.info("La base de datos vuelve a responder")
+                failures = 0
+        except DATABASE_DOWN as exc:
+            wait = min(poll * 2 ** min(failures, 10), MAX_DATABASE_WAIT_S)
+            failures += 1
+            logger.warning("La base de datos no responde; se reintenta en %s s: %s", wait,
+                           str(exc).splitlines()[0], extra={"failures": failures})
+        if wait:
+            sleep(wait)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Procesa las importaciones en cola.")
     parser.add_argument("--poll", type=float, default=2.0,
@@ -108,15 +140,10 @@ def main() -> None:
     configure_logging(level=settings.log_level, fmt=settings.log_format)
 
     storage = storage_from_settings(settings)
-    sweeper = SessionSweeper()
     logger.info("Trabajador en marcha. Archivos en %s. Ctrl+C para parar.", storage.where(""))
     try:
-        while True:
-            with Session(get_engine()) as session:
-                if work_once(session, storage=storage, heartbeat_engine=get_engine(),
-                             max_processing=settings.import_max_processing_per_company) is None:
-                    sweeper.run_if_due(session)
-                    time.sleep(args.poll)
+        run(get_engine(), storage=storage, poll=args.poll,
+            max_processing=settings.import_max_processing_per_company)
     except KeyboardInterrupt:
         logger.info("Trabajador detenido.")
 

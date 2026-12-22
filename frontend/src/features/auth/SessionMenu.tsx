@@ -18,18 +18,23 @@ export function SessionMenu() {
       <strong className="session-name">{session.user.display_name}</strong>
       <span className="muted small session-email">{session.user.email}</span>
       <div className="session-actions">
-        <button type="button" className="btn btn-ghost btn-sm"
-                onClick={() => { setChanged(false); setChanging(true) }}>
-          Cambiar contraseña
-        </button>
+        {!session.user.shared && (
+          <button type="button" className="btn btn-ghost btn-sm"
+                  onClick={() => { setChanged(false); setChanging(true) }}>
+            Cambiar contraseña
+          </button>
+        )}
         <button type="button" className="btn btn-ghost btn-sm" onClick={session.logout}
                 disabled={session.loggingOut}>
           Cerrar sesión
         </button>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDeleting(true)}>
-          Borrar mi cuenta
-        </button>
+        {!session.user.shared && (
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDeleting(true)}>
+            Borrar mi cuenta
+          </button>
+        )}
       </div>
+      {session.user.shared && <p className="muted small session-status">Cuenta compartida: solo consulta.</p>}
       {deleting && <DeleteAccountDialog onCancel={() => setDeleting(false)} />}
       {changed && (
         <p role="status" className="small session-status">
@@ -55,8 +60,13 @@ export function SessionLine() {
         Has entrado como {session.user.email} ·{' '}
         <button type="button" className="link-button" onClick={session.logout} disabled={session.loggingOut}>
           Cerrar sesión
-        </button>{' '}·{' '}
-        <button type="button" className="link-button" onClick={() => setDeleting(true)}>Borrar mi cuenta</button>
+        </button>
+        {!session.user.shared && (
+          <>
+            {' '}·{' '}
+            <button type="button" className="link-button" onClick={() => setDeleting(true)}>Borrar mi cuenta</button>
+          </>
+        )}
       </p>
       {deleting && <DeleteAccountDialog onCancel={() => setDeleting(false)} />}
     </>

@@ -8,6 +8,7 @@ import type { Company } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { BrandMark } from '../../components/icons'
 import { ROLE_LABELS } from '../../labels'
+import { useIsShared } from '../auth/session'
 import { SessionLine } from '../auth/SessionMenu'
 import { PendingDeletions } from './PendingDeletions'
 import './CompanyPicker.css'
@@ -21,6 +22,7 @@ type Props = {
 }
 
 export function CompanyPicker({ companies, onCreated }: Props) {
+  const shared = useIsShared()
   return (
     <main className="picker">
       <div className="picker-brand"><BrandMark /><span>InsightFlow</span></div>
@@ -28,7 +30,7 @@ export function CompanyPicker({ companies, onCreated }: Props) {
       <section className="card picker-card" aria-labelledby="picker-title">
         <h1 id="picker-title">Elige una empresa</h1>
         {companies.length === 0
-          ? <p className="muted">Todavía no tienes ninguna empresa. Crea la primera.</p>
+          ? <p className="muted">Todavía no tienes ninguna empresa.{!shared && ' Crea la primera.'}</p>
           : (
             <ul className="company-list">
               {companies.map((company) => (
@@ -50,7 +52,7 @@ export function CompanyPicker({ companies, onCreated }: Props) {
       </section>
 
       <PendingDeletions />
-      <CreateCompanyForm onCreated={onCreated} />
+      {!shared && <CreateCompanyForm onCreated={onCreated} />}
       <SessionLine />
     </main>
   )

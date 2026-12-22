@@ -654,6 +654,16 @@ El usuario eligió las opciones recomendadas de D58, D59, D61, D63, D64 y D65 el
 
 **Alternativas:** solo 7 diarias, sin arreglo para un problema descubierto tarde; añadir 12 mensuales, que conserva un año los datos borrados.
 
+### D66 · 2026-12-22 · Tomada por el asistente, revisable: la cuenta compartida de una demo solo consulta
+
+**Decisión:** `SHARED_ACCOUNT_EMAIL` indica la cuenta cuya contraseña se publica con la demo. Con ella se puede consultar y cerrar la sesión, y nada más, aunque su rol permita otra cosa: ni cambiar la contraseña, ni borrar la cuenta, ni salir de la empresa, ni crear otra, ni importar. La API responde 403 y la pantalla no enseña esos botones. Además, los fallos de contraseña no la hacen esperar (D33) y no se le envían enlaces para restablecerla (D60). El límite por dirección IP (T40) sigue valiendo.
+
+**Motivo:** con una contraseña pública, cualquiera podría dejar fuera a los demás: cambiándola, borrando la cuenta o fallando 5 veces cada 15 minutos. Tampoco conviene que un visitante suba archivos que verán los siguientes. El freno está en `get_current_user`, por donde pasa todo lo que pide sesión: cubre también los endpoints futuros.
+
+**Alternativas descartadas:** dejar que los visitantes importen y restaurar los datos cada noche; y una columna en `users`, que pide una migración para algo que solo usa la demo.
+
+**Al publicarla:** la cuenta debe ser, además, lectora (`reader`). Con otro rol, la pantalla enseñaría botones que responden 403.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`
@@ -1110,3 +1120,15 @@ Si hay cargas pendientes de revisar, recuerda que no cuentan y enlaza a «Cargas
 **Decisión:** el trabajador borra el archivo y después marca `purged_at`. Si no puede, la carga sigue pendiente (`pending_purge` en `/health`) y se reintenta a los 5 minutos; mientras, pasa a las demás. Cambia el orden de la tarea E4.
 
 **Motivo:** al marcarla antes, un fallo del disco o de S3 dejaba el archivo del cliente guardado para siempre, aunque la aplicación dijera que se había borrado. La espera está en la memoria del trabajador: al reiniciarlo, lo intenta otra vez.
+
+### T42 · 2026-12-22 · El trabajador espera a PostgreSQL en vez de pararse
+
+**Decisión:** si la base de datos no responde o corta la conexión, el trabajador lo registra, espera (2, 4, 8… hasta 30 s) y vuelve a probar. Una carga a medias se queda «procesando» y se retoma sola a los 2 minutos sin latido (regla 4 de D20), en vez de quedar fallida. Cualquier otro error inesperado sigue parándolo.
+
+**Motivo:** un reinicio de PostgreSQL detenía las importaciones hasta que alguien arrancara el trabajador otra vez, y podía dar por fallido un archivo correcto. **Límite:** el corte gasta uno de los dos intentos de la carga; con dos cortes seguidos queda fallida y hay que volver a importarla.
+
+### T43 · 2026-12-22 · `ANALYZE sales_lines` al terminar de guardar una carga
+
+**Decisión:** se ejecuta antes de dejar la carga pendiente de revisar, y también en la importación directa.
+
+**Motivo:** PostgreSQL actualiza sus estadísticas hasta un minuto después. Mientras tanto, con Online Retail recién guardado, la evolución de clientes nuevos y recurrentes no terminaba en 25 s; con las estadísticas al día tarda 0,3 s. `ANALYZE` tardó 0,25 s, y apenas crece con la tabla porque mira una muestra. **Alternativa descartada:** reescribir la consulta, que arreglaría solo esa.

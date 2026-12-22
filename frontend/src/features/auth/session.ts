@@ -17,6 +17,11 @@ export function useSession(): Session | null {
   return useContext(SessionContext)
 }
 
+/** Si es la cuenta compartida de una demo, que solo puede consultar (D66): la API rechaza lo demás. */
+export function useIsShared(): boolean {
+  return useSession()?.user.shared ?? false
+}
+
 /** Clave de la caché para el usuario de la sesión: null si no hay sesión. */
 export const ME = ['me'] as const
 

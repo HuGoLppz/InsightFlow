@@ -2,9 +2,10 @@
 
 import uuid
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
-from app.services.auth import MIN_PASSWORD_LENGTH
+from app.core.config import get_settings
+from app.services.auth import MIN_PASSWORD_LENGTH, is_shared_account
 
 
 class LoginIn(BaseModel):
@@ -18,6 +19,12 @@ class UserOut(BaseModel):
     id: uuid.UUID
     email: str
     display_name: str
+
+    @computed_field
+    @property
+    def shared(self) -> bool:
+        """Si es la cuenta compartida de la demo, que solo puede consultar (D66)."""
+        return is_shared_account(get_settings(), self.email)
 
 
 class AccountDeletionIn(BaseModel):

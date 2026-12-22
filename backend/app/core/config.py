@@ -65,6 +65,9 @@ class Settings(BaseSettings):
     # (--forwarded-allow-ips) o todos los usuarios parecerán la misma dirección.
     login_max_failures_per_ip: int = Field(30, ge=1)
 
+    # Cuenta compartida de una demo pública (D66): solo consulta, aunque su rol permita más.
+    shared_account_email: str | None = None
+
     # Dirección de la web, para los enlaces de los correos (D59).
     app_url: str = "http://localhost:5173"
 
