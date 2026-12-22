@@ -1,14 +1,14 @@
 # Mejoras propuestas
 
 **Fecha:** 22 de diciembre de 2026
-**Estado:** decidida. Hechas: la 1 y la 2. Las demás, sin implementar. El usuario respondió a la decisión principal de cada mejora el 22/12/2026: 15 se harán y la 12 queda aplazada. Los números y detalles que solo aparecen en «Instrucciones» los propone el asistente y se pueden revisar.
+**Estado:** decidida. Hechas: la 1, la 2 y la 3. Las demás, sin implementar. El usuario respondió a la decisión principal de cada mejora el 22/12/2026: 15 se harán y la 12 queda aplazada. Los números y detalles que solo aparecen en «Instrucciones» los propone el asistente y se pueden revisar.
 
 Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La especificación (`InsightFlow.md`) ya está cumplida, salvo publicar la demo; esto va más allá.
 
 ## Cómo usar este documento
 
 1. Se elige la siguiente mejora, según el orden de abajo.
-2. Al empezarla, su decisión pasa a `DECISIONS.md` con su número D (el siguiente libre es D74), y aquí se anota.
+2. Al empezarla, su decisión pasa a `DECISIONS.md` con su número D (el siguiente libre es D75), y aquí se anota.
 3. Se implementa según sus instrucciones y las convenciones de `AGENTS.md`: los tests primero y los documentos en el mismo commit.
 
 **Vale para todas:**
@@ -24,7 +24,7 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 |---|---|---|---|---|
 | 1 | Exportar a Excel y CSV (**hecha**, D72) | Llevarse los datos a otra herramienta | M | — |
 | 2 | Ficha de cliente (**hecha**, D73) | Ver qué compra un cliente y cuándo | M | — |
-| 3 | Comparar con el mismo periodo del año anterior | Quitar el efecto de la temporada | S | — |
+| 3 | Comparar con el mismo periodo del año anterior (**hecha**, D74) | Quitar el efecto de la temporada | S | — |
 | 4 | Márgenes | Saber qué deja dinero, no solo qué se vende | L | Que haya datos de coste |
 | 5 | Objetivos de ventas | Saber si se va bien | M | — |
 | 6 | Avisos | Enterarse sin entrar a mirar | M | Correo, si se envían |
@@ -79,6 +79,8 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 **Hecho cuando:** las cifras de un cliente coinciden con su fila en la lista para el mismo periodo.
 
 ### 3. Comparar con el mismo periodo del año anterior
+
+**Hecha** el 22/12/2026 (D74, entrada 93 de `PROGRESS.md`).
 
 **Qué:** un selector en el panel: «periodo anterior» (como ahora, D26) o «mismo periodo del año anterior».
 

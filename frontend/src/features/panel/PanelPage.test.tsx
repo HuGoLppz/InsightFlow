@@ -2,6 +2,7 @@
 
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useLocation } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { callsTo, fakeFetch, json, type Call } from '../../test/fakeApi'
 import { batch, company, countriesFor, regionsFor, summary } from '../../test/fixtures'
@@ -70,6 +71,10 @@ function panelRoutes(overrides: Record<string, unknown> = {}, extra: Record<stri
   }
 }
 
+function Address() {
+  return <output aria-label="dirección">{useLocation().search}</output>
+}
+
 const tile = (name: string) => screen.getByRole('group', { name })
 
 describe('panel general', () => {
@@ -108,6 +113,27 @@ describe('panel general', () => {
     expect(within(tile('Pedidos')).getByText(/baja/i)).toBeInTheDocument()
     expect(within(tile('Importe medio por pedido')).getByText(/el periodo anterior es 0/)).toBeInTheDocument()
     expect(screen.getByText(/11\/10\/2011 – 09\/11\/2011/)).toBeInTheDocument()
+  })
+
+  it('se puede comparar con el mismo periodo del año anterior, y la elección va en la dirección (D74)', async () => {
+    const fetch = fakeFetch(panelRoutes())
+    const compared = () => callsTo(fetch, 'GET /companies/c1/indicators').map((c) => c.url.searchParams.get('compare'))
+    const { unmount } = renderWithApi(<><PanelPage company={company} /><Address /></>, fetch, { route: '/?pais=ES' })
+    await screen.findByRole('group', { name: 'Ventas netas' })
+    expect(screen.getByRole('button', { name: 'Periodo anterior', pressed: true })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mismo periodo del año anterior' }))
+
+    await waitFor(() => expect(compared()).toEqual([null, 'year']))
+    expect(screen.getByRole('status', { name: 'dirección' })).toHaveTextContent('?pais=ES&comparar=anual')
+    await userEvent.click(screen.getByRole('button', { name: 'Periodo anterior' }))
+    expect(screen.getByRole('status', { name: 'dirección' })).toHaveTextContent(/^\?pais=ES$/)
+    unmount()
+
+    const again = fakeFetch(panelRoutes())
+    renderWithApi(<PanelPage company={company} />, again, { route: '/?comparar=anual' })
+    expect(await screen.findByRole('button', { name: 'Mismo periodo del año anterior', pressed: true })).toBeInTheDocument()
+    await waitFor(() => expect(callsTo(again, 'GET /companies/c1/indicators')[0].url.searchParams.get('compare')).toBe('year'))
   })
 
   it('un indicador no disponible da el motivo en vez de un número', async () => {

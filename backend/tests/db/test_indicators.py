@@ -12,7 +12,7 @@ import pytest
 
 from app.models import BatchStatus, Role
 from app.services.imports.canonical import LineType
-from app.services.indicators import Granularity, coverage, evolution, summary
+from app.services.indicators import Comparison, Granularity, coverage, evolution, summary
 
 pytestmark = pytest.mark.db
 
@@ -206,6 +206,64 @@ def test_no_comparison_when_the_data_do_not_cover_the_previous_period(db, owner,
     assert result.comparison_unavailable_reason == (
         "los datos empiezan el 10/02/2026 y no cubren entero el periodo anterior "
         "(29/01/2026 – 28/02/2026)")
+
+
+# --- Comparación con el año anterior (D74) -----------------------------------
+
+@pytest.mark.parametrize("period, year_before", [
+    ((date(2026, 3, 1), date(2026, 3, 31)), (date(2025, 3, 1), date(2025, 3, 31))),
+    # Año bisiesto: el 29 de febrero pasa al 28, también si es el único día.
+    ((date(2024, 2, 1), date(2024, 2, 29)), (date(2023, 2, 1), date(2023, 2, 28))),
+    ((date(2024, 2, 29), date(2024, 2, 29)), (date(2023, 2, 28), date(2023, 2, 28))),
+    # Las mismas fechas: el año anterior bisiesto no añade su día 29.
+    ((date(2025, 2, 1), date(2025, 2, 28)), (date(2024, 2, 1), date(2024, 2, 28))),
+    # Un periodo que cruza el año.
+    ((date(2025, 12, 15), date(2026, 1, 14)), (date(2024, 12, 15), date(2025, 1, 14))),
+])
+def test_the_same_dates_a_year_before(db, owner, company, batch, line, period, year_before):
+    b = batch(company)
+    line(b, at(2020, 1, 15), "1.00")
+    (now_from, now_to), (then_from, then_to) = period, year_before
+    line(b, datetime(now_to.year, now_to.month, now_to.day, 23, 30, tzinfo=MADRID), "150.00")
+    for day, amount in ((then_from, "60.00"), (then_to, "40.00")):
+        line(b, at(day.year, day.month, day.day), amount, doc=f"P-{amount}")
+    for day in (date.fromordinal(then_from.toordinal() - 1), date.fromordinal(then_to.toordinal() + 1)):
+        line(b, at(day.year, day.month, day.day), "999.00", doc=f"X-{day}")     # Fuera.
+
+    result = summary(db, access=owner, date_from=now_from, date_to=now_to, compare=Comparison.YEAR)
+
+    assert (result.previous.date_from, result.previous.date_to) == year_before
+    (previous,), (change,) = result.previous.by_currency, result.changes
+    assert previous.net_sales.value == Decimal("100.00")
+    assert change.net_sales.value == Decimal("50")
+
+
+def test_no_year_comparison_when_the_history_is_incomplete(db, owner, company, batch, line):
+    b = batch(company)
+    line(b, at(2025, 3, 2), "40.00")         # Falta el 1 de marzo de 2025.
+    line(b, at(2026, 3, 2), "100.00")
+
+    result = march(db, owner, compare=Comparison.YEAR)
+
+    assert result.previous is None and result.changes is None
+    assert result.comparison_unavailable_reason == (
+        "los datos empiezan el 02/03/2025 y no cubren entero el mismo periodo del año anterior "
+        "(01/03/2025 – 31/03/2025)")
+
+
+def test_the_reasons_name_the_year_before(db, owner, company, batch, line):
+    b = batch(company)
+    line(b, at(2025, 1, 2), "1.00")
+    line(b, at(2025, 3, 2), "10.00", doc="A")
+    line(b, at(2025, 3, 3), "-10.00", doc="A", line_type=LineType.RETURN)
+    line(b, at(2026, 3, 2), "100.00")
+    line(b, at(2026, 3, 2), "5.00", currency="USD")
+
+    eur, usd = march(db, owner, compare=Comparison.YEAR).changes
+
+    assert eur.net_sales.reason == (
+        "el mismo periodo del año anterior es 0: no se puede calcular un porcentaje")
+    assert usd.net_sales.reason == "no hay datos en USD en el mismo periodo del año anterior"
 
 
 # --- Evolución ---------------------------------------------------------------

@@ -774,7 +774,8 @@ export interface paths {
         };
         /**
          * Get Summary
-         * @description Indicadores de un periodo (ambas fechas incluidas) y comparación con el anterior.
+         * @description Indicadores de un periodo (ambas fechas incluidas) y comparación con el anterior o, con
+         *     `compare=year`, con las mismas fechas del año anterior (D74).
          */
         get: operations["get_summary_companies__company_id__indicators_get"];
         put?: never;
@@ -1773,6 +1774,13 @@ export interface components {
             /** Points */
             points: components["schemas"]["SeriesPoint"][];
         };
+        /**
+         * Comparison
+         * @description Con qué se compara un periodo: el inmediatamente anterior (D24) o el mismo del año
+         *     anterior (D74).
+         * @enum {string}
+         */
+        Comparison: "previous" | "year";
         /** CountriesOut */
         CountriesOut: {
             /** Timezone */
@@ -4501,6 +4509,7 @@ export interface operations {
             query: {
                 date_from: string;
                 date_to: string;
+                compare?: components["schemas"]["Comparison"];
                 country?: string | null;
                 region?: string | null;
             };

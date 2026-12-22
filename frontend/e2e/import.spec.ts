@@ -94,6 +94,13 @@ test('al confirmarla, el panel muestra sus cifras', async () => {
   await kpi('Ventas netas', '1.196,94')
   await kpi('Pedidos', '4')
   await kpi('Unidades vendidas', '3')
+
+  // El archivo solo tiene unos días: con el año anterior no hay comparación, y se dice (D74).
+  await page.getByRole('button', { name: 'Mismo periodo del año anterior' }).click()
+  await expect(page.getByText(/no cubren entero el mismo periodo del año anterior/)).toBeVisible()
+  await expect(page).toHaveURL(/comparar=anual/)
+  await page.getByRole('button', { name: 'Periodo anterior' }).click()
+  await kpi('Ventas netas', '1.196,94')
   await kpi('Importe medio por pedido', '299,23')
 
   // Solo España (D67): 20,17, como en «Países».

@@ -100,6 +100,38 @@ def test_the_summary_gives_the_change_against_the_previous_period(client, compan
     assert eur["average_order_value"]["reason"]
 
 
+def test_the_summary_can_be_compared_with_the_year_before(client, company):
+    # Del 3/03/2027 al 9/03/2027 frente a las mismas fechas de 2026: 50 netos.
+    params = {"date_from": "2027-03-03", "date_to": "2027-03-09"}
+    url = f"/companies/{company.id}/indicators"
+
+    by_default = client.get(url, params=params).json()
+    a_year = client.get(url, params=params | {"compare": "year"}).json()
+
+    assert by_default["previous"]["date_from"] == "2027-02-24"
+    assert (a_year["previous"]["date_from"], a_year["previous"]["date_to"]) == (
+        "2026-03-03", "2026-03-09")
+    (eur,) = a_year["previous"]["by_currency"]
+    assert Decimal(eur["net_sales"]["value"]) == Decimal("50.00")
+
+
+def test_an_unknown_comparison_is_explained(client, company):
+    response = client.get(f"/companies/{company.id}/indicators", params={
+        "date_from": "2026-03-01", "date_to": "2026-03-31", "compare": "month"})
+    assert response.status_code == 422
+    assert "Comparación" in response.text
+
+
+def test_the_first_year_of_the_calendar_has_no_year_before(client, company, db):
+    company.timezone = "UTC"
+    db.flush()
+    response = client.get(f"/companies/{company.id}/indicators", params={
+        "date_from": "0002-03-01", "date_to": "0002-03-31", "compare": "year"})
+    assert response.status_code == 200, response.text
+    assert response.json()["previous"] is None
+    assert "antiguo" in response.json()["comparison_unavailable_reason"]
+
+
 def test_without_comparison_there_are_no_changes(client, company):
     response = client.get(f"/companies/{company.id}/indicators",
                           params={"date_from": "2026-03-01", "date_to": "2026-03-31"})

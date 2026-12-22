@@ -181,8 +181,8 @@ flowchart LR
 |---|---|---|---|
 | Unidad | Motor de importación, formatos, traducción de errores | `backend/tests/services/`, `frontend/src/**/*.test.ts` | Segundos |
 | Base de datos | Servicios contra PostgreSQL de verdad, con las migraciones | `backend/tests/db/` | |
-| API | Endpoints con sesión real, aislamiento y contrato OpenAPI | `backend/tests/api/` | `pytest`: 1566 en unos 5 min |
-| Pantallas | Componentes con la API simulada | `frontend/src/**/*.test.tsx` | `npm test`: 290 en unos 15 s |
+| API | Endpoints con sesión real, aislamiento y contrato OpenAPI | `backend/tests/api/` | `pytest`: 1576 en unos 5 min |
+| Pantallas | Componentes con la API simulada | `frontend/src/**/*.test.tsx` | `npm test`: 291 en unos 15 s |
 | Aceptación | Online Retail completo: 541.909 filas, cifras de referencia | `pytest -m dataset` | 15 en unos 6 min |
 | Punta a punta | La aplicación montada en Chrome: login, importar, crear un perfil con el asistente, panel, clientes (con nuevos y recurrentes), países, productos, el filtro por país, exportar, la ficha de un cliente, descartar una carga repetida, revertir, lo que un lector no puede hacer, aislamiento, invitar y quitar miembros, analistas que importan, recuperar la contraseña, borrar y recuperar una empresa, archivar un perfil | `frontend/e2e/` (T34) | `npm run e2e`: 38 en unos 70 s |
 

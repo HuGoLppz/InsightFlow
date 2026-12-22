@@ -1999,7 +1999,7 @@
           "indicadores"
         ],
         "summary": "Get Summary",
-        "description": "Indicadores de un periodo (ambas fechas incluidas) y comparación con el anterior.",
+        "description": "Indicadores de un periodo (ambas fechas incluidas) y comparación con el anterior o, con\n`compare=year`, con las mismas fechas del año anterior (D74).",
         "operationId": "get_summary_companies__company_id__indicators_get",
         "parameters": [
           {
@@ -2030,6 +2030,15 @@
               "type": "string",
               "format": "date",
               "title": "Date To"
+            }
+          },
+          {
+            "name": "compare",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Comparison",
+              "default": "previous"
             }
           },
           {
@@ -6326,6 +6335,15 @@
           "points"
         ],
         "title": "ComparedProductOut"
+      },
+      "Comparison": {
+        "type": "string",
+        "enum": [
+          "previous",
+          "year"
+        ],
+        "title": "Comparison",
+        "description": "Con qué se compara un periodo: el inmediatamente anterior (D24) o el mismo del año\nanterior (D74)."
       },
       "CountriesOut": {
         "properties": {

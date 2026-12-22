@@ -734,6 +734,16 @@ La guía de las dos cosas es `MAIL_AND_BACKUPS.md`.
 - La tabla de documentos incluye las anulaciones, las devoluciones y los descuentos, para que sume las ventas netas. Solo se llaman pedidos los que tienen alguna venta. Las líneas sin número de documento van juntas, en la última fila.
 - Una moneda a la vez (D24).
 
+### D74 · 2026-12-22 · Elegida por el usuario: comparar con el mismo periodo del año anterior
+
+**Decisión:** el panel se abre comparando con el periodo anterior (D24, D26), y se puede cambiar a «Mismo periodo del año anterior». La elección va en la dirección de la página (`comparar=anual`).
+- **Fechas:** las mismas, un año antes; el 29 de febrero pasa al 28.
+- **Sin comparación:** como en D24, si los datos no cubren entero el otro periodo no hay comparación, y se dice por qué.
+
+**Motivo:** quita el efecto de la temporada, pero con menos de un año de historia no se puede calcular; por eso no es la que se abre.
+
+**Detalles del asistente, revisables:** la variación se calcula como en D26, y sus motivos nombran el periodo elegido. Se comparan fechas, no días de la semana: un mismo mes puede tener un sábado más o menos. En un año bisiesto, del 1 al 28 de febrero se compara con las mismas fechas, sin añadir el 29.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

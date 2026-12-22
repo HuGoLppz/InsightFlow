@@ -61,9 +61,23 @@ DEFINITIONS = {
                  "de la empresa.",
     "comparison": "El periodo inmediatamente anterior, de la misma duración. Solo si los datos "
                   "de la empresa lo cubren entero.",
+    "comparison_year": "Las mismas fechas un año antes; el 29 de febrero pasa al 28. Solo si "
+                       "los datos de la empresa las cubren enteras (D74).",
     "change": "(actual − anterior) / anterior × 100. No disponible si el valor anterior es 0 o "
               "negativo (D26).",
 }
+
+
+class Comparison(StrEnum):
+    """Con qué se compara un periodo: el inmediatamente anterior (D24) o el mismo del año
+    anterior (D74)."""
+    PREVIOUS = "previous"
+    YEAR = "year"
+
+
+# Cómo se nombra en los motivos el periodo con el que se compara.
+_COMPARED_WITH = {Comparison.PREVIOUS: "el periodo anterior",
+                  Comparison.YEAR: "el mismo periodo del año anterior"}
 
 
 class Granularity(StrEnum):
@@ -101,7 +115,7 @@ class PeriodIndicators:
 
 @dataclass(frozen=True, slots=True)
 class CurrencyChanges:
-    """Variación en % de cada indicador frente al periodo anterior (D26)."""
+    """Variación en % de cada indicador frente al periodo con el que se compara (D26)."""
     currency: str
     net_sales: Indicator
     orders: Indicator
@@ -134,8 +148,10 @@ class EvolutionSeries:
 
 
 def summary(session: Session, *, access: CompanyAccess, date_from: date, date_to: date,
-            place: Place = EVERYWHERE) -> IndicatorSummary:
-    """Indicadores de un periodo, de `date_from` a `date_to` incluidos, y del anterior."""
+            place: Place = EVERYWHERE,
+            compare: Comparison = Comparison.PREVIOUS) -> IndicatorSummary:
+    """Indicadores de un periodo, de `date_from` a `date_to` incluidos, y de aquel con el que
+    se compara."""
     check_period(date_from, date_to)
     tz = _company_timezone(session, access)
     current = _period(session, access, tz, date_from, date_to, place)
@@ -144,19 +160,39 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date, date_to
         func.min(SalesBucket.first_transaction_at)))
     if first is None:
         return IndicatorSummary(tz.key, current, None, "no hay datos confirmados")
-    length = date_to - date_from + timedelta(days=1)
-    if length > date_from - FIRST_DAY:
+    other = _compared_period(date_from, date_to, compare)
+    if other is None:
         return IndicatorSummary(tz.key, current, None,
-                                "el periodo es demasiado largo para compararlo con el anterior")
-    prev_from, prev_to = date_from - length, date_from - timedelta(days=1)
+                                "el periodo es demasiado largo o antiguo para compararlo")
+    prev_from, prev_to = other
     if first > _start_of(prev_from, tz):
         first_day = first.astimezone(tz).strftime("%d/%m/%Y")
         return IndicatorSummary(
             tz.key, current, None,
-            f"los datos empiezan el {first_day} y no cubren entero el periodo anterior "
+            f"los datos empiezan el {first_day} y no cubren entero {_COMPARED_WITH[compare]} "
             f"({prev_from:%d/%m/%Y} – {prev_to:%d/%m/%Y})")
     previous = _period(session, access, tz, prev_from, prev_to, place)
-    return IndicatorSummary(tz.key, current, previous, None, _changes(current, previous))
+    return IndicatorSummary(tz.key, current, previous, None,
+                            _changes(current, previous, _COMPARED_WITH[compare]))
+
+
+def _compared_period(date_from: date, date_to: date,
+                     compare: Comparison) -> tuple[date, date] | None:
+    """El otro periodo, o None si empezaría antes del primer día que se puede pedir."""
+    if compare is Comparison.YEAR:
+        if date_from.year <= FIRST_DAY.year:
+            return None
+        return _year_before(date_from), _year_before(date_to)
+    length = date_to - date_from + timedelta(days=1)
+    if length > date_from - FIRST_DAY:
+        return None
+    return date_from - length, date_from - timedelta(days=1)
+
+
+def _year_before(day: date) -> date:
+    if (day.month, day.day) == (2, 29):
+        day = day.replace(day=28)
+    return day.replace(year=day.year - 1)
 
 
 def coverage(session: Session, *, access: CompanyAccess) -> Coverage:
@@ -224,29 +260,31 @@ def period_starts(date_from: date, date_to: date, granularity: Granularity) -> l
 _INDICATORS = ("net_sales", "orders", "units", "average_order_value")
 
 
-def _changes(current: PeriodIndicators, previous: PeriodIndicators) -> list[CurrencyChanges]:
+def _changes(current: PeriodIndicators, previous: PeriodIndicators,
+             compared_with: str) -> list[CurrencyChanges]:
     before = {block.currency: block for block in previous.by_currency}
     changes = []
     for block in current.by_currency:
         prev = before.get(block.currency)
         if prev is None:
             missing = Indicator.unavailable(
-                f"no hay datos en {block.currency} en el periodo anterior")
+                f"no hay datos en {block.currency} en {compared_with}")
             changes.append(CurrencyChanges(block.currency, *[missing] * len(_INDICATORS)))
         else:
             changes.append(CurrencyChanges(block.currency, *[
-                _change(getattr(block, name), getattr(prev, name)) for name in _INDICATORS]))
+                _change(getattr(block, name), getattr(prev, name), compared_with)
+                for name in _INDICATORS]))
     return changes
 
 
-def _change(now: Indicator, before: Indicator) -> Indicator:
+def _change(now: Indicator, before: Indicator, compared_with: str) -> Indicator:
     """D26: sin redondear; se redondea al mostrar."""
     if not (now.available and before.available):
         return Indicator.unavailable("el indicador no está disponible en alguno de los dos periodos")
     if before.value == 0:
-        return Indicator.unavailable("el periodo anterior es 0: no se puede calcular un porcentaje")
+        return Indicator.unavailable(f"{compared_with} es 0: no se puede calcular un porcentaje")
     if before.value < 0:
-        return Indicator.unavailable("el periodo anterior es negativo: el porcentaje engañaría")
+        return Indicator.unavailable(f"{compared_with} es negativo: el porcentaje engañaría")
     return Indicator((Decimal(now.value) - Decimal(before.value)) / Decimal(before.value) * 100)
 
 def _period(session: Session, access: CompanyAccess, tz: ZoneInfo, date_from: date,

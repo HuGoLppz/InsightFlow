@@ -10,7 +10,7 @@ from app.api.deps import CompanyAccessDep, SessionDep
 from app.schemas.indicators import (CoverageOut, EvolutionOut, EvolutionPoint,
                                     EvolutionSeriesOut, SummaryOut)
 from app.services import indicators
-from app.services.indicators import DEFINITIONS, Granularity
+from app.services.indicators import DEFINITIONS, Comparison, Granularity
 
 router = APIRouter(prefix="/companies/{company_id}/indicators", tags=["indicadores"])
 
@@ -20,11 +20,12 @@ router = APIRouter(prefix="/companies/{company_id}/indicators", tags=["indicador
 
 @router.get("", response_model=SummaryOut)
 def get_summary(date_from: date, date_to: date, access: CompanyAccessDep, session: SessionDep,
-                place: PlaceDep, saved: SavedDep):
-    """Indicadores de un periodo (ambas fechas incluidas) y comparación con el anterior."""
+                place: PlaceDep, saved: SavedDep, compare: Comparison = Comparison.PREVIOUS):
+    """Indicadores de un periodo (ambas fechas incluidas) y comparación con el anterior o, con
+    `compare=year`, con las mismas fechas del año anterior (D74)."""
     def build() -> SummaryOut:
         result = indicators.summary(session, access=access, date_from=date_from, date_to=date_to,
-                                    place=place)
+                                    place=place, compare=compare)
         return SummaryOut(**asdict(result), definitions=DEFINITIONS)
     return saved.respond(build) if place else or_422(build)
 

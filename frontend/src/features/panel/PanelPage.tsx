@@ -3,14 +3,15 @@
  *
  * Todas las cifras salen de la API: aquí solo se eligen las fechas y se da
  * formato. Cada moneda va en su bloque, sin convertir ni sumar (D24); la
- * variación llega calculada (D26) y el periodo inicial es el de D27.
+ * variación llega calculada (D26), frente al periodo anterior o al mismo del año
+ * anterior (D74), y el periodo inicial es el de D27.
  */
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router'
 import { useApi } from '../../api/context'
-import type { Company, Evolution, IndicatorSummary } from '../../api/types'
+import type { Company, Comparison, Evolution, IndicatorSummary } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatDate } from '../../format'
 import { canImport } from '../../permissions'
@@ -19,6 +20,7 @@ import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
 import { KpiTile, type KpiKind } from './KpiTile'
 import { autoGranularity, type Granularity } from './period'
 import { PeriodBar } from './PeriodBar'
+import { useComparison } from './useComparison'
 import { usePeriod } from './usePeriod'
 import { Provenance } from './Provenance'
 import './Panel.css'
@@ -62,18 +64,24 @@ export function NoSales({ company }: { company: Company }) {
   )
 }
 
+const COMPARISONS: { value: Comparison, label: string }[] = [
+  { value: 'previous', label: 'Periodo anterior' },
+  { value: 'year', label: 'Mismo periodo del año anterior' },
+]
+
 function PanelBody({ company, first, last }: { company: Company, first: string, last: string }) {
   const api = useApi()
   // T30: sin elección del usuario, la agrupación depende de la duración del periodo.
   const [chosenGranularity, setChosenGranularity] = useState<Granularity | null>(null)
   const periodState = usePeriod({ first, last }, 'last30', () => setChosenGranularity(null))
   const [place, setPlace] = usePlace()
+  const [comparison, setComparison] = useComparison()
   const period: Scope = { ...periodState.period, ...place }
   const granularity = chosenGranularity ?? autoGranularity(period)
 
   const summary = useQuery({
-    queryKey: ['indicators', company.id, period],
-    queryFn: () => api.getIndicators(company.id, period),
+    queryKey: ['indicators', company.id, period, comparison],
+    queryFn: () => api.getIndicators(company.id, period, comparison === 'year' ? 'year' : undefined),
     // Al cambiar de periodo, las cifras anteriores siguen a la vista hasta que llegan las nuevas.
     placeholderData: keepPreviousData,
   })
@@ -93,6 +101,17 @@ function PanelBody({ company, first, last }: { company: Company, first: string, 
       <PeriodBar state={periodState} />
       <div className="card analysis-controls">
         <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
+        <div className="field">
+          <span className="field-label" id="comparison-label">Comparar con</span>
+          <div className="segmented" role="group" aria-labelledby="comparison-label">
+            {COMPARISONS.map(({ value, label }) => (
+              <button key={value} type="button" className="segmented-item" aria-pressed={value === comparison}
+                      onClick={() => setComparison(value)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
       <ErrorMessage error={summary.error} />
       {summary.data && <Summary company={company} data={summary.data} busy={summary.isFetching} chart={chart} />}

@@ -1,6 +1,6 @@
 /**
- * Una tarjeta de indicador: nombre, cifra, variación frente al periodo anterior
- * y cómo se calcula. La dirección de la variación se dice con flecha y texto,
+ * Una tarjeta de indicador: nombre, cifra, variación frente al periodo con el
+ * que se compara y cómo se calcula. La dirección de la variación se dice con flecha y texto,
  * no solo con el color.
  */
 

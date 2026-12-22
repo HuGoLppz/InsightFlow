@@ -9,7 +9,7 @@
 import type {
   Batch, BatchPage, Overlaps, Company, Inspection, Preview, CompanyCreate, CompanyUpdate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
   Profile, ProfileDefinition, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments, CustomerDistribution,
-  CustomerOrder, CustomerDetail, CustomerDocumentPage, CustomerSegment,
+  Comparison, CustomerOrder, CustomerDetail, CustomerDocumentPage, CustomerSegment,
   Countries, CountryEvolution, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder,
   ProductPage, ProductSummary, ProductComparison, Categories, CategoryComparison, Regions,
   RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
@@ -203,9 +203,10 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
 
     getCoverage: (companyId: string) =>
       request<Coverage>('GET', `${company(companyId)}/indicators/coverage`),
-    getIndicators: (companyId: string, scope: Scope) =>
+    // Sin `compare`, la API compara con el periodo anterior; con 'year', con el mismo del año anterior (D74).
+    getIndicators: (companyId: string, scope: Scope, compare?: Comparison) =>
       request<IndicatorSummary>('GET', `${company(companyId)}/indicators`, undefined,
-                                inScope(scope)),
+                                { ...inScope(scope), compare }),
     getEvolution: (companyId: string, scope: Scope, granularity: string) =>
       request<Evolution>('GET', `${company(companyId)}/indicators/evolution`, undefined,
                          { ...inScope(scope), granularity }),
