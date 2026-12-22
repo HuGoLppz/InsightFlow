@@ -1181,6 +1181,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/cohorts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Retention
+         * @description Qué parte de los clientes vuelve a comprar en los meses siguientes a su primera compra
+         *     (D77). Mira toda la historia, no un periodo.
+         */
+        get: operations["get_retention_companies__company_id__cohorts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/customers/lapsing": {
         parameters: {
             query?: never;
@@ -1729,6 +1750,31 @@ export interface components {
             amount_sign?: ("positive" | "negative") | null;
             /** Force Sign */
             force_sign?: ("positive" | "negative") | null;
+        };
+        /** CohortMonthOut */
+        CohortMonthOut: {
+            /** Customers */
+            customers: number;
+            /** Share Pct */
+            share_pct: string | null;
+            /** Complete */
+            complete: boolean;
+        };
+        /** CohortOut */
+        CohortOut: {
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /** Customers */
+            customers: number;
+            /** Complete */
+            complete: boolean;
+            /** Short History */
+            short_history: boolean;
+            /** Months */
+            months: components["schemas"]["CohortMonthOut"][];
         };
         /** CompanyCreate */
         CompanyCreate: {
@@ -3038,6 +3084,19 @@ export interface components {
             date_to: string;
             /** By Currency */
             by_currency: components["schemas"]["CurrencyRegionsOut"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+        };
+        /** RetentionOut */
+        RetentionOut: {
+            /** Last Day */
+            last_day: string | null;
+            /** History From */
+            history_from: string | null;
+            /** Cohorts */
+            cohorts: components["schemas"]["CohortOut"][];
             /** Definitions */
             definitions: {
                 [key: string]: string;
@@ -5286,6 +5345,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NewReturningEvolutionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_retention_companies__company_id__cohorts_get: {
+        parameters: {
+            query: {
+                currency: string;
+                country?: string | null;
+                region?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetentionOut"];
                 };
             };
             /** @description Validation Error */

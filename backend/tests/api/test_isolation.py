@@ -147,6 +147,8 @@ def call(client, method, path, *, company, profile, batch, member, invitation):
         return client.get(url, params=PERIOD)
     if path.endswith("/new-customers/evolution"):
         return client.get(url, params=PERIOD | {"currency": "GBP", "granularity": "day"})
+    if path.endswith("/cohorts"):
+        return client.get(url, params={"currency": "GBP"})
     if path.endswith("/new-customers"):
         return client.get(url, params=PERIOD)
     if path.endswith("/countries/evolution"):
@@ -247,6 +249,7 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/customers/segment"): None,
     ("GET", "/companies/{company_id}/customers/lapsing"): None,
     ("GET", "/companies/{company_id}/new-customers"): None,
+    ("GET", "/companies/{company_id}/cohorts"): None,
     ("GET", "/companies/{company_id}/new-customers/evolution"): None,
     ("GET", "/companies/{company_id}/members"): None,
     ("PATCH", "/companies/{company_id}/members/{user_id}"): None,
@@ -298,6 +301,7 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/customers/segment"),
     ("GET", "/companies/{company_id}/customers/lapsing"),
     ("GET", "/companies/{company_id}/new-customers"),
+    ("GET", "/companies/{company_id}/cohorts"),
     ("GET", "/companies/{company_id}/new-customers/evolution"),
     ("GET", "/companies/{company_id}/members"),
     ("GET", "/companies/{company_id}/invitations"),

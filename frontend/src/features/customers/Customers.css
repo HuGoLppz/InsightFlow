@@ -285,3 +285,27 @@
 .customer-segment h2 {
   font-size: var(--text-lg);
 }
+
+/* Cuántos vuelven (D77): un solo color, más intenso cuantos más; la cifra, en la celda.
+   Celdas estrechas, para que quepan los 12 meses en una pantalla de 1280 px. */
+.retention th,
+.retention td {
+  padding-inline: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.retention tr > :first-child {
+  padding-left: var(--space-4);
+}
+
+.retention .retention-after {
+  text-align: center;
+}
+
+.retention .retention-cell {
+  background: color-mix(in srgb, var(--accent) var(--tint), var(--surface));
+}
+
+.retention .unfinished {
+  font-style: italic;
+}

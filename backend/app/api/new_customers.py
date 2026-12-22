@@ -1,4 +1,4 @@
-"""Endpoints de clientes nuevos y recurrentes (InsightFlow.md §7.4, D37)."""
+"""Endpoints de clientes nuevos y recurrentes (InsightFlow.md §7.4, D37) y de su retención (D77)."""
 
 from dataclasses import asdict
 from datetime import date
@@ -7,11 +7,13 @@ from fastapi import APIRouter
 
 from app.api.analysis import PlaceDep, SavedDep, check_points
 from app.api.deps import CompanyAccessDep, SessionDep
-from app.schemas.new_customers import NewReturningEvolutionOut, NewReturningOut, NewReturningPoint
-from app.services import new_customers
+from app.schemas.new_customers import (NewReturningEvolutionOut, NewReturningOut, NewReturningPoint,
+                                       RetentionOut)
+from app.services import cohorts, new_customers
 from app.services.indicators import Granularity
 
 router = APIRouter(prefix="/companies/{company_id}/new-customers", tags=["clientes"])
+cohorts_router = APIRouter(prefix="/companies/{company_id}/cohorts", tags=["clientes"])
 
 
 @router.get("", response_model=NewReturningOut)
@@ -39,4 +41,15 @@ def get_evolution(currency: str, date_from: date, date_to: date, access: Company
         return NewReturningEvolutionOut(
             currency=currency, granularity=granularity.value,
             points=[NewReturningPoint.model_validate(p) for p in points])
+    return saved.respond(build)
+
+
+@cohorts_router.get("", response_model=RetentionOut)
+def get_retention(currency: str, access: CompanyAccessDep, session: SessionDep, place: PlaceDep,
+                  saved: SavedDep):
+    """Qué parte de los clientes vuelve a comprar en los meses siguientes a su primera compra
+    (D77). Mira toda la historia, no un periodo."""
+    def build() -> RetentionOut:
+        result = cohorts.retention(session, access=access, currency=currency, place=place)
+        return RetentionOut(**asdict(result), definitions=cohorts.DEFINITIONS)
     return saved.respond(build)

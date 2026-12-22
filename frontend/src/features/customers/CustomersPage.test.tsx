@@ -132,6 +132,23 @@ function lapsingPage(overrides: Record<string, unknown> = {}) {
   }
 }
 
+const cohort = (month: string, customers: number, months: (string | null)[], overrides = {}) => ({
+  month, customers, complete: true, short_history: false,
+  months: months.map((share_pct) => ({ customers: 3, share_pct, complete: true })), ...overrides,
+})
+
+function retentionData(overrides: Record<string, unknown> = {}) {
+  return {
+    last_day: '2011-12-09', history_from: '2010-12-01',
+    cohorts: [
+      cohort('2011-01-01', 1417, ['20.0', '40.0'], { short_history: true }),
+      cohort('2011-02-01', 9, [null]),
+      cohort('2011-03-01', 12, [], { complete: false }),
+    ],
+    definitions: { cohort: 'Cada fila reúne a los clientes de un mes (D77).' }, ...overrides,
+  }
+}
+
 function routes(extra: Record<string, (call: Call) => Response> = {}) {
   return {
     'GET /companies/c1/indicators/coverage': () => json(200, coverage),
@@ -141,6 +158,7 @@ function routes(extra: Record<string, (call: Call) => Response> = {}) {
     'GET /companies/c1/rfm/distribution': (call: Call) => distributionFor(call),
     'GET /companies/c1/segments': (call: Call) => segmentsFor(call),
     'GET /companies/c1/customers/lapsing': () => json(200, lapsingPage()),
+    'GET /companies/c1/cohorts': () => json(200, retentionData()),
     'GET /companies/c1/segments/customers': () => json(200, {
       items: [customer('12347', 4), customer('12348', 3)], next_cursor: null }),
     'GET /companies/c1/countries': countriesFor,
@@ -287,6 +305,46 @@ describe('pantalla de clientes', () => {
     expect(await within(table).findByText('12350')).toBeInTheDocument()
     const last = callsTo(fetch, 'GET /companies/c1/segments/customers').at(-1)!.url.searchParams
     expect([last.get('cursor'), last.get('segment')]).toEqual(['k1', '2'])
+  })
+
+  it('enseña cuántos clientes vuelven, por mes de su primera compra (D77)', async () => {
+    const data = retentionData()
+    data.cohorts[0].months[1].complete = false
+    const fetch = fakeFetch(routes({ 'GET /companies/c1/cohorts': () => json(200, data) }))
+    renderWithApi(<CustomersPage company={company} />, fetch, { route: '/?pais=ES' })
+
+    const section = await screen.findByRole('region', { name: 'Cuántos clientes vuelven' })
+    const table = await within(section).findByRole('table')
+    const texts = within(table).getAllByRole('row').map((r) =>
+      [...r.children].map((cell) => plain(cell.textContent)))
+    expect(texts).toEqual([
+      ['Primera compra', 'Clientes', 'Meses después'], ['1', '2'],
+      ['ene 2011 †', '1.417', '20,0 %', '40,0 % *'],
+      ['feb 2011', '9', '—', ''],
+      ['mar 2011', '12 *', ''],
+    ])
+    // Más intenso cuantos más vuelven.
+    const tint = (text: string) => within(table).getByText((_, el) =>
+      el?.tagName === 'TD' && plain(el.textContent) === text).style.getPropertyValue('--tint')
+    expect([tint('20,0 %'), tint('40,0 % *'), tint('—')]).toEqual(['27.5%', '55%', '0%'])
+    expect(within(table).getAllByTitle('3 de 1.417 clientes')).toHaveLength(2)
+    expect(section).toHaveTextContent('Hay datos desde el 01/12/2010')
+    expect(section).toHaveTextContent('* Mes sin terminar: hay datos hasta el 09/12/2011')
+    expect(callsTo(fetch, 'GET /companies/c1/cohorts').map((c) => c.url.search))
+      .toEqual(['?country=ES&currency=GBP'])
+  })
+
+  it.each([
+    ['No hay compras con cliente identificado', []],
+    ['hacen falta datos de más de un mes', [cohort('2011-12-01', 5, [], { complete: false })]],
+  ])('si no se puede saber cuántos vuelven, dice por qué: %s', async (message, cohorts) => {
+    renderWithApi(<CustomersPage company={company} />, fakeFetch(routes({
+      'GET /companies/c1/cohorts': () => json(200, retentionData({ cohorts })),
+    })))
+
+    const section = await screen.findByRole('region', { name: 'Cuántos clientes vuelven' })
+    expect(await within(section).findByText(new RegExp(message))).toBeInTheDocument()
+    expect(within(section).queryByRole('table')).not.toBeInTheDocument()
   })
 
   it('enseña los clientes que se están perdiendo, con los números que lo explican (D76)', async () => {

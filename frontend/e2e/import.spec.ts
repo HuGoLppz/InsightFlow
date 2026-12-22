@@ -136,6 +136,10 @@ test('«Clientes» muestra los clientes de la carga', async () => {
   await expect(page.getByRole('region', { name: 'Clientes que se están perdiendo' }))
     .toContainText('Ningún cliente cumple la regla')
 
+  // D77: los datos son de un solo mes, así que aún no se sabe cuántos vuelven.
+  await expect(page.getByRole('region', { name: 'Cuántos clientes vuelven' }))
+    .toContainText('hacen falta datos de más de un mes')
+
   const tenure = page.getByRole('region', { name: 'Clientes nuevos y recurrentes' })
   await expect(tenure).toContainText('Los datos empiezan el 14/06/2025, dentro del periodo')
   await expect(tenure.getByRole('group', { name: 'Nuevos' })).toContainText(/3\s*clientes · 100,0\s%/)

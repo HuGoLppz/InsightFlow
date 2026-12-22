@@ -89,6 +89,7 @@ def create_app() -> FastAPI:
     app.include_router(products.router)
     app.include_router(products.categories_router)
     app.include_router(new_customers.router)
+    app.include_router(new_customers.cohorts_router)
     app.include_router(customers.router)
     app.include_router(exports.router)
     for error, status_code in SERVICE_ERRORS.items():

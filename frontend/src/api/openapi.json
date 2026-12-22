@@ -4087,6 +4087,91 @@
         }
       }
     },
+    "/companies/{company_id}/cohorts": {
+      "get": {
+        "tags": [
+          "clientes"
+        ],
+        "summary": "Get Retention",
+        "description": "Qué parte de los clientes vuelve a comprar en los meses siguientes a su primera compra\n(D77). Mira toda la historia, no un periodo.",
+        "operationId": "get_retention_companies__company_id__cohorts_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetentionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/companies/{company_id}/customers/lapsing": {
       "get": {
         "tags": [
@@ -6245,6 +6330,73 @@
         ],
         "title": "ClassificationRule",
         "description": "Asigna un tipo de línea cuando se cumplen todas sus condiciones.\n\nLas condiciones que valen None no se comprueban. Los códigos y prefijos se\ncomparan sin distinguir mayúsculas y minúsculas.\n\n`force_sign` es una acción, no una condición: deja la cantidad y el importe\ncon ese signo. Sirve para orígenes que exportan las devoluciones con\nimporte positivo y las marcan solo con un estado (carencia 1)."
+      },
+      "CohortMonthOut": {
+        "properties": {
+          "customers": {
+            "type": "integer",
+            "title": "Customers"
+          },
+          "share_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Pct"
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete"
+          }
+        },
+        "type": "object",
+        "required": [
+          "customers",
+          "share_pct",
+          "complete"
+        ],
+        "title": "CohortMonthOut"
+      },
+      "CohortOut": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date",
+            "title": "Month"
+          },
+          "customers": {
+            "type": "integer",
+            "title": "Customers"
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete"
+          },
+          "short_history": {
+            "type": "boolean",
+            "title": "Short History"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/CohortMonthOut"
+            },
+            "type": "array",
+            "title": "Months"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "customers",
+          "complete",
+          "short_history",
+          "months"
+        ],
+        "title": "CohortOut"
       },
       "CompanyCreate": {
         "properties": {
@@ -9922,6 +10074,56 @@
           "definitions"
         ],
         "title": "RegionsOut"
+      },
+      "RetentionOut": {
+        "properties": {
+          "last_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Day"
+          },
+          "history_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History From"
+          },
+          "cohorts": {
+            "items": {
+              "$ref": "#/components/schemas/CohortOut"
+            },
+            "type": "array",
+            "title": "Cohorts"
+          },
+          "definitions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Definitions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "last_day",
+          "history_from",
+          "cohorts",
+          "definitions"
+        ],
+        "title": "RetentionOut"
       },
       "RfmSummaryOut": {
         "properties": {

@@ -114,6 +114,10 @@ Todos aceptan `country` y `region` (D67, `app/services/places.py`). Con filtro, 
 
 `…/customers/detail`, `documents`, `products` y `segment` (D73, `app/services/customer_detail.py`). El identificador va como parámetro, porque puede llevar «/». Los indicadores y los productos salen de las mismas funciones que el panel y «Productos», con las líneas de ese cliente. No hay índice por cliente: la consulta del que más líneas tiene en Online Retail (7.983) tarda unos 50 ms.
 
+### Retención
+
+`…/cohorts` (D77, `app/services/cohorts.py`). Una sola consulta sobre toda la historia: los meses con alguna venta de cada cliente y, de ellos, el primero, que es su grupo. Los porcentajes salen de esos recuentos.
+
 ### Clientes que se están perdiendo
 
 `…/customers/lapsing` (D76, `app/services/lapsing.py`). Una sola consulta sobre toda la historia de la empresa: las compras de cada cliente por día, los días entre ellas y su mediana. La respuesta se guarda como las demás (D68).
@@ -185,8 +189,8 @@ flowchart LR
 |---|---|---|---|
 | Unidad | Motor de importación, formatos, traducción de errores | `backend/tests/services/`, `frontend/src/**/*.test.ts` | Segundos |
 | Base de datos | Servicios contra PostgreSQL de verdad, con las migraciones | `backend/tests/db/` | |
-| API | Endpoints con sesión real, aislamiento y contrato OpenAPI | `backend/tests/api/` | `pytest`: 1603 en unos 5 min |
-| Pantallas | Componentes con la API simulada | `frontend/src/**/*.test.tsx` | `npm test`: 293 en unos 15 s |
+| API | Endpoints con sesión real, aislamiento y contrato OpenAPI | `backend/tests/api/` | `pytest`: 1617 en unos 5 min |
+| Pantallas | Componentes con la API simulada | `frontend/src/**/*.test.tsx` | `npm test`: 296 en unos 15 s |
 | Aceptación | Online Retail completo: 541.909 filas, cifras de referencia | `pytest -m dataset` | 15 en unos 6 min |
 | Punta a punta | La aplicación montada en Chrome: login, importar, crear un perfil con el asistente, panel, clientes (con nuevos y recurrentes), países, productos, el filtro por país, exportar, la ficha de un cliente, descartar una carga repetida, revertir, lo que un lector no puede hacer, aislamiento, invitar y quitar miembros, analistas que importan, recuperar la contraseña, borrar y recuperar una empresa, archivar un perfil | `frontend/e2e/` (T34) | `npm run e2e`: 38 en unos 70 s |
 

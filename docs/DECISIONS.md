@@ -768,6 +768,23 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Una devolución posterior a la última compra no resta del gasto, porque queda fuera de esos 12 meses.
 - No depende de que se pueda calcular el RFM (D29), ni hace falta el número de documento.
 
+### D77 · 2026-12-22 · Elegida por el usuario: retención por cohortes
+
+**Decisión** (las respuestas a la mejora 8 de `IMPROVEMENTS.md`):
+- Los clientes se agrupan por el **mes de su primera compra** en esa moneda, en toda la historia confirmada: el mismo «nuevo» de D37. Por eso el tamaño de cada grupo es el número de clientes nuevos de ese mes.
+- De cada grupo se enseña qué porcentaje tiene alguna venta en cada uno de los meses siguientes.
+- Los grupos de **menos de 10 clientes** no llevan porcentajes: un solo cliente los cambiaría demasiado.
+- El mes que aún no ha terminado se marca, y se avisa de que al principio de la historia muchos «nuevos» ya eran clientes.
+
+**Motivo:** es lo habitual en comercio y, con un año de datos, salen unas 12 filas.
+
+**Detalles del asistente, revisables:**
+- Cada mes se mira por separado: quien no compra en marzo y sí en abril cuenta en abril.
+- Un mes está sin terminar si el último día con ventas de la empresa no es el último del mes.
+- El aviso del principio marca los grupos que empiezan con menos de 90 días de historia, el mismo límite de D37.
+- Se enseñan los 24 últimos grupos y los 12 meses siguientes a cada uno, para que la tabla quepa. Los meses sin clientes nuevos salen con 0.
+- No depende del periodo elegido en «Clientes». El filtro por lugar sí cuenta (D67): el grupo es el mes de la primera compra en ese lugar.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

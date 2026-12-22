@@ -1,4 +1,4 @@
-"""Formato de clientes nuevos y recurrentes en la API (D37). Los importes van como texto."""
+"""Formato de clientes nuevos y recurrentes (D37) y de la retención (D77) en la API. Los importes van como texto."""
 
 from datetime import date
 from decimal import Decimal
@@ -48,3 +48,30 @@ class NewReturningEvolutionOut(BaseModel):
     currency: str
     granularity: str
     points: list[NewReturningPoint]
+
+
+class CohortMonthOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    customers: int
+    share_pct: Decimal | None               # Del tamaño del grupo; None si es pequeño.
+    complete: bool                          # False si los datos acaban antes que el mes.
+
+
+class CohortOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    month: date                             # Mes de la primera compra.
+    customers: int
+    complete: bool
+    short_history: bool                     # Muchos ya podían ser clientes antes de los datos.
+    months: list[CohortMonthOut]            # Desde el mes siguiente al de la primera compra.
+
+
+class RetentionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    last_day: date | None
+    history_from: date | None
+    cohorts: list[CohortOut]
+    definitions: dict[str, str]

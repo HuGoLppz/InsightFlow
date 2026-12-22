@@ -1,14 +1,14 @@
 # Mejoras propuestas
 
 **Fecha:** 22 de diciembre de 2026
-**Estado:** decidida. Hechas: la 1, la 2, la 3 y la 9. Las demás, sin implementar. El usuario respondió a la decisión principal de cada mejora el 22/12/2026: 15 se harán y la 12 queda aplazada. Los números y detalles que solo aparecen en «Instrucciones» los propone el asistente y se pueden revisar.
+**Estado:** decidida. Hechas: la 1, la 2, la 3, la 8 y la 9. Las demás, sin implementar. El usuario respondió a la decisión principal de cada mejora el 22/12/2026: 15 se harán y la 12 queda aplazada. Los números y detalles que solo aparecen en «Instrucciones» los propone el asistente y se pueden revisar.
 
 Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La especificación (`InsightFlow.md`) ya está cumplida, salvo publicar la demo; esto va más allá.
 
 ## Cómo usar este documento
 
 1. Se elige la siguiente mejora, según el orden de abajo.
-2. Al empezarla, su decisión pasa a `DECISIONS.md` con su número D (el siguiente libre es D77), y aquí se anota.
+2. Al empezarla, su decisión pasa a `DECISIONS.md` con su número D (el siguiente libre es D78), y aquí se anota.
 3. Se implementa según sus instrucciones y las convenciones de `AGENTS.md`: los tests primero y los documentos en el mismo commit.
 
 **Vale para todas:**
@@ -29,7 +29,7 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 | 5 | Objetivos de ventas | Saber si se va bien | M | — |
 | 6 | Avisos | Enterarse sin entrar a mirar | M | Correo, si se envían |
 | 7 | Informe mensual | Compartir los resultados | M | — |
-| 8 | Retención por cohortes | Ver si los clientes vuelven | M | — |
+| 8 | Retención por cohortes (**hecha**, D77) | Ver si los clientes vuelven | M | — |
 | 9 | Clientes que se están perdiendo (**hecha**, D76) | Saber a quién recuperar | M | Mejor tras la 2 |
 | 10 | Productos que se compran juntos | Ideas de packs y de colocación | M | — |
 | 11 | Devoluciones y descuentos | Ver dónde se pierde venta | M | — |
@@ -153,6 +153,8 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 ## B. Entender mejor el negocio
 
 ### 8. Retención por cohortes
+
+**Hecha** el 22/12/2026 (D77, entrada 96 de `PROGRESS.md`).
 
 **Qué:** una tabla con los clientes agrupados por el mes de su primera compra y qué porcentaje vuelve cada mes siguiente.
 

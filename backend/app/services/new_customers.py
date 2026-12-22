@@ -118,7 +118,7 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date, date_to
     groups: dict[str, dict[bool, tuple[int, Decimal]]] = {}
     for currency, new, count, net in rows:
         groups.setdefault(currency, {})[new] = (count, net)
-    history = _history_from(session, access, tz, list(groups))
+    history = history_from(session, access, tz, list(groups))
 
     blocks = []
     for currency in sorted(groups):
@@ -137,7 +137,7 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date, date_to
                                by_currency=blocks)
 
 
-def _history_from(session: Session, access: CompanyAccess, tz,
+def history_from(session: Session, access: CompanyAccess, tz,
                   currencies: list[str]) -> dict[str, date]:
     """Primer día con alguna línea confirmada (de cualquier tipo) en cada moneda.
 

@@ -2,8 +2,8 @@
  * Tarea 5.5: pantalla «Clientes» (InsightFlow.md §7.5, D32).
  *
  * En cada moneda, de arriba abajo: la cobertura de los identificadores (D29),
- * los nuevos y recurrentes (D37), los segmentos de K-Means frente a todos los
- * clientes (D31), el reparto de las puntuaciones RFM (D28), la distribución de valor y
+ * los nuevos y recurrentes (D37), cuántos vuelven (D77), los segmentos de K-Means
+ * frente a todos los clientes (D31), el reparto de las puntuaciones RFM (D28), la distribución de valor y
  * actividad (D50 y D51), los que se están perdiendo (D76) y la lista de clientes con su
  * segmento, por ventas netas (D52). Todas las cifras y los textos de las limitaciones llegan de la API: aquí solo se da formato.
  */
@@ -29,6 +29,7 @@ import { usePeriod } from '../panel/usePeriod'
 import { customerPath, periodInAddress } from './customerLink'
 import { DistributionSection } from './DistributionSection'
 import { LapsingSection } from './LapsingSection'
+import { RetentionSection } from './RetentionSection'
 import '../panel/Panel.css'
 import './Customers.css'
 
@@ -150,6 +151,7 @@ function CurrencyBlock({ company, period, block, tenure }: {
       <h2 id={headingId}>Clientes en {block.currency}</h2>
       <Coverage block={block} />
       {tenure && <NewReturningSection company={company} period={period} data={tenure} />}
+      <RetentionSection company={company} period={period} currency={block.currency} />
       {block.available && (
         <>
           <ErrorMessage error={segments.error} />

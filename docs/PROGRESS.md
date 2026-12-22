@@ -36,6 +36,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Distribución y orden de los clientes (`InsightFlow.md` §7.4) | Terminado: valor por décimas partes, actividad por pedidos y última compra, y la lista por ventas netas (entrada 79); D50 a D52 |
 | Filtro por país y región (`InsightFlow.md` §7.3) y mejoras aplazadas | Terminado: el filtro en tres pantallas, resultados guardados, líneas repetidas entre archivos, opciones avanzadas de perfiles ya creados, copia diaria y guía de correo (entrada 88); D67 a D71 |
 | Exportar a Excel y CSV (mejora 1) | Terminado: las cinco tablas, para todos menos los lectores (entrada 91); D72 |
+| Retención por cohortes (mejora 8) | Terminado: sección «Cuántos clientes vuelven» en «Clientes» (entrada 96); D77 |
 | Clientes que se están perdiendo (mejora 9) | Terminado: sección en «Clientes» (entrada 95); D76 |
 | Comparar con el año anterior (mejora 3) | Terminado: selector en el panel (entradas 93 y 94); D74 y D75 |
 | Ficha de cliente (mejora 2) | Terminado: cifras, segmento, evolución, productos y documentos de un cliente (entrada 92); D73 |
@@ -48,20 +49,20 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 1603, en unos 5 min, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 1617, en unos 5 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 293, en unos 15 s |
+| Tests del frontend (`npm test`, desde `frontend/`) | 296, en unos 15 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 38, en unos 70 s, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D76 de negocio y T1–T46 técnicas |
+| Decisiones registradas | D1–D77 de negocio y T1–T46 técnicas |
 | Tablas en la base de datos | 13, con 20 migraciones (la última, `9c2e7b41d8a5`: resultados guardados) |
-| Endpoints de la API | 73, todos comprobados en `tests/api/test_isolation.py` |
+| Endpoints de la API | 74, todos comprobados en `tests/api/test_isolation.py` |
 
 **Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir para cerrar la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45; el análisis de productos y países, en las entradas 51 a 55.
 
-**Rama de trabajo:** `master`, subida a GitHub (`origin/master`) hasta la entrada 95, el 22/12/2026, con permiso del usuario. El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
+**Rama de trabajo:** `master`, subida a GitHub (`origin/master`) hasta la entrada 96, el 22/12/2026, con permiso del usuario. El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
 
 **Escalabilidad (etapa E, entre la 3 y la 4).** El 16/12/2026 se revisó qué problemas tendría el código al crecer (entrada 21) y el usuario pidió resolverlos todos antes de empezar la interfaz. El plan de la Etapa 3 está en las entradas 14 a 20 del historial.
 
@@ -92,6 +93,25 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 96 · 22/12/2026 · Retención: cuántos clientes vuelven
+
+**Objetivo:** la mejora 8 de `IMPROVEMENTS.md`, pedida por el usuario.
+
+**Qué se hizo**
+- **API:** `GET …/cohorts` (D77): los clientes por mes de su primera compra, cuántos son y qué parte compra en cada uno de los 12 meses siguientes.
+- **Pantalla:** la sección «Cuántos clientes vuelven» en «Clientes», debajo de los nuevos y recurrentes. Un mapa de calor de un solo color con la cifra en cada celda. Marca los meses sin terminar y los grupos del principio de la historia.
+
+**Verificación**
+- Backend 1617, aceptación 15, frontend 296 y punta a punta 38. Doce errores provocados en la consulta, todos detectados.
+- Con Online Retail, los 13 grupos coinciden con un cálculo aparte, en Python, desde las 396.374 ventas con cliente: tamaños, recuentos y porcentajes. Los tamaños son los clientes nuevos de cada mes (D37) y suman los 4.335. Tarda 0,3 s la primera vez.
+- Captura nueva, `retencion.png`, y `clientes.png` rehecha.
+
+**Problemas encontrados**
+- La primera versión de la tabla se cortaba en una ventana de 1280 px: se vio en la captura y se estrecharon las celdas.
+- El recorrido de las capturas daba 5 segundos a los segmentos y falló con el equipo cargado: ahora espera hasta un minuto, como con los demás cálculos.
+
+**No incluido:** la tabla no se puede exportar (D72 no la nombra).
 
 ### 95 · 22/12/2026 · Clientes que se están perdiendo
 

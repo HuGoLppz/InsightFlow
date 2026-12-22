@@ -82,6 +82,7 @@ export type NewReturning = Schemas['NewReturningOut']
 export type CurrencyNewReturning = Schemas['CurrencyNewReturningOut']
 export type CustomerGroup = Schemas['CustomerGroupOut']
 export type NewReturningEvolution = Schemas['NewReturningEvolutionOut']
+export type Retention = Schemas['RetentionOut']
 
 // El resumen de una carga (T38). Los importes llegan como texto para no perder precisión.
 export type ImportSummary = Schemas['BatchSummaryOut']

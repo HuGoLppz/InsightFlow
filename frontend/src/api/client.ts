@@ -10,7 +10,7 @@ import type {
   Batch, BatchPage, Overlaps, Company, Inspection, Preview, CompanyCreate, CompanyUpdate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
   Profile, ProfileDefinition, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments, CustomerDistribution,
   Comparison, CustomerOrder, LapsingCustomers, CustomerDetail, CustomerDocumentPage, CustomerSegment,
-  Countries, CountryEvolution, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder,
+  Countries, CountryEvolution, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder, Retention,
   ProductPage, ProductSummary, ProductComparison, Categories, CategoryComparison, Regions,
   RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
 } from './types'
@@ -253,6 +253,10 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
                                granularity: string) =>
       request<NewReturningEvolution>('GET', `${company(companyId)}/new-customers/evolution`, undefined,
                                      { ...inScope(scope), currency, granularity }),
+    // Qué parte vuelve a comprar (D77). Mira toda la historia: no lleva periodo.
+    getRetention: (companyId: string, place: Pick<Scope, 'country' | 'region'>, currency: string) =>
+      request<Retention>('GET', `${company(companyId)}/cohorts`, undefined,
+                         { country: place.country, region: place.region, currency }),
 
     // Análisis geográfico y de productos (D34, D35 y D36). `country` es la `key` de un país.
     listCountries: (companyId: string, period: Period) =>

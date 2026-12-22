@@ -87,17 +87,22 @@ test('capturas de la demostración', async ({ page }) => {
   // Clientes: RFM y segmentos del mismo periodo.
   await goTo(page, 'Clientes')
   await page.getByRole('button', { name: 'Últimos 12 meses' }).click()
-  await expect(page.getByRole('heading', { name: 'Segmentos' }).first()).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Segmentos' }).first()).toBeVisible({ timeout: 60_000 })
   await expect(page.getByText('Calculando los segmentos…')).toHaveCount(0, { timeout: 60_000 })
   await expect(page.getByRole('region', { name: 'Clientes nuevos y recurrentes' }).getByRole('img')
     .or(page.getByRole('region', { name: 'Clientes nuevos y recurrentes' }).locator('.recharts-surface'))
     .first()).toBeAttached()
   // Hasta los segmentos: debajo vienen las puntuaciones y la tabla de clientes, muy larga.
-  await capture(page, 'clientes', 2300)
+  await capture(page, 'clientes', 3000)
   // La distribución de valor y actividad, que queda más abajo, en su propia captura.
   const distribution = page.getByRole('region', { name: 'Distribución de valor y actividad' })
   await expect(distribution.getByRole('table', { name: /^Valor/ })).toBeVisible()
   await distribution.screenshot({ path: path.join(OUT, 'distribucion.png') })
+
+  // Cuántos vuelven (D77): solo su sección.
+  const retention = page.getByRole('region', { name: 'Cuántos clientes vuelven' })
+  await expect(retention.getByRole('row').nth(2)).toBeVisible({ timeout: 60_000 })
+  await retention.screenshot({ path: path.join(OUT, 'retencion.png') })
 
   // Los que se están perdiendo (D76): solo su sección.
   const lapsing = page.getByRole('region', { name: 'Clientes que se están perdiendo' })
