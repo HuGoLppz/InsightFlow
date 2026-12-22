@@ -40,9 +40,10 @@ from sqlalchemy.exc import InterfaceError, OperationalError
 from sqlalchemy.orm import Session
 
 from app.models import BatchStatus, ImportBatch
+from app.services import saved_results
 from app.services.access import CompanyAccess, Permission
 from app.services.imports.persistence import (
-    MAX_FILE_BYTES, MAX_ROWS, STATUS_LABELS, BatchNotReady, check_file_size, check_not_imported,
+    MAX_FILE_BYTES, MAX_ROWS, STATUS_LABELS, BatchNotReady, batch_prefix, check_file_size, check_not_imported,
     delete_issues, delete_lines, discard_stored, insert_issues, insert_lines, locked_batch,
     new_batch, open_original, refresh_statistics, store_original, write_summary)
 from app.services.storage import Storage, as_storage
@@ -107,27 +108,40 @@ def enqueue_import(
     tamaño máximo, FileAlreadyImported si la empresa ya lo tiene en una carga
     activa, salvo que `allow_duplicate_file` lo confirme (D4), y TooManyImports si
     ya tiene `max_unfinished` cargas sin terminar de procesar (D25). Hace commit.
+
+    El archivo se guarda fuera de toda transacción (T45): subirlo a S3 puede tardar, y
+    mientras tanto ocuparía una conexión y bloquearía las demás subidas de la empresa.
+    Por eso se comprueba dos veces: antes, para no subirlo en balde, y al guardar la carga.
     """
     access.require(Permission.IMPORT)
     path = Path(path)
     size = check_file_size(path, max_bytes)
 
     storage = as_storage(storage)
-    stored: str | None = None
-    try:
+    sha256 = file_sha256(path)
+
+    def check() -> None:
         _check_quota(session, access.company_id, max_unfinished)
-        sha256 = file_sha256(path)
         check_not_imported(session, access.company_id, sha256, allow_duplicate_file)
-        batch = new_batch(access, profile=profile, profile_id=profile_id, path=path,
-                          original_filename=original_filename, sha256=sha256, size=size)
+
+    try:
+        check()
+        session.commit()        # Suelta la conexión y los bloqueos antes de subirlo.
+    except BaseException:
+        session.rollback()
+        raise
+
+    batch = new_batch(access, profile=profile, profile_id=profile_id, path=path,
+                      original_filename=original_filename, sha256=sha256, size=size)
+    batch.id = uuid.uuid7()     # El archivo se guarda antes que la fila: hace falta ya.
+    try:
+        store_original(storage, batch, path)
+        check()
         session.add(batch)
-        session.flush()
-        stored = store_original(storage, batch, path)
         session.commit()
     except BaseException:
         session.rollback()
-        if stored is not None:
-            discard_stored(storage, stored)
+        discard_stored(storage, batch_prefix(batch))
         raise
     return batch
 
@@ -330,6 +344,7 @@ def confirm_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUI
         if batch.status is BatchStatus.PENDING_REVIEW:
             batch.status = BatchStatus.CONFIRMED
             batch.confirmed_at = datetime.now(timezone.utc)
+            saved_results.forget(session, access.company_id)
         elif batch.status is not BatchStatus.CONFIRMED:
             raise BatchNotReady(f"la carga está {STATUS_LABELS[batch.status]}: solo se puede "
                                 "confirmar una carga pendiente de revisar")

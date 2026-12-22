@@ -7,6 +7,7 @@ Instrucciones para cualquier persona o agente (Claude u otro) que trabaje en Ins
 | Documento | Para qué |
 |---|---|
 | [`InsightFlow.md`](InsightFlow.md) | Qué se quiere construir, el alcance y el plan por etapas (§11) |
+| [`IMPROVEMENTS.md`](IMPROVEMENTS.md) | Mejoras decididas y sin hacer, con sus instrucciones |
 | [`IMPORT_FORMAT.md`](IMPORT_FORMAT.md) | Modelo canónico y reglas de importación vigentes |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Vista de conjunto: piezas, flujo de una importación, aislamiento, pruebas y despliegue |
 | [`DATA_MODEL.md`](DATA_MODEL.md) | Tablas, restricciones y cómo cambiar el esquema |
@@ -89,7 +90,8 @@ Desde `backend/`, con el entorno activado (`.\.venv\Scripts\Activate.ps1`) y los
 | Trabajador de la cola | `python -m app.worker` |
 | Usuario y empresa de desarrollo | `python scripts/seed_dev.py` (contraseña: `DEV_USER_PASSWORD` de `.env`) |
 | Crear cuentas, restablecer contraseñas, dar acceso | `python scripts/users.py crear …`, `clave …` o `acceso …` |
-| Copias de seguridad (D65) | `python scripts/backup.py crear`, `listar`, `comprobar …` o `restaurar …` |
+| Copias de seguridad (D65) | `python scripts/backup.py crear`, `listar`, `comprobar …` o `restaurar …`; la diaria, `scripts/schedule_backup.ps1` ([guía](MAIL_AND_BACKUPS.md)) |
+| Probar el correo (D71) | `python scripts/send_test_mail.py <dirección>` |
 | Medir importación e indicadores | `python scripts/benchmark.py` |
 | Linter (también lo ejecuta `pytest`, en `tests/test_lint.py`) | `ruff check .` (`--fix` corrige lo que puede) |
 
@@ -145,6 +147,7 @@ Desde `backend/`, con el entorno activado (`.\.venv\Scripts\Activate.ps1`) y los
 - **Fechas con zona horaria.** Se guardan en UTC y se agrupan en la zona horaria de la empresa.
 - **Las reglas de importación salen del perfil.** No hay nada específico de Online Retail en el motor: un origen nuevo es un perfil nuevo.
 - **Solo cuentan en los análisis las cargas confirmadas.**
+- **Un análisis nuevo** acepta el lugar (`PlaceDep`, D67) y responde con `saved.respond(…)` (`SavedDep`, D68), de `app/api/analysis.py`.
 - **Los archivos originales se manejan con la interfaz `Storage`** (`app/services/storage.py`), nunca con rutas directas. Así funcionan igual en disco y en S3.
 - **Esquema:** solo con migraciones de Alembic, generadas y revisadas a mano (`DATA_MODEL.md` §5). Una migración aplicada no se modifica: se crea otra.
 

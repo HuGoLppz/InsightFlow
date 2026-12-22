@@ -1777,6 +1777,60 @@
         }
       }
     },
+    "/companies/{company_id}/imports/{batch_id}/overlaps": {
+      "get": {
+        "tags": [
+          "importaciones"
+        ],
+        "summary": "Get Overlaps",
+        "description": "Líneas de la carga que ya están en otras confirmadas (D69), para avisar antes de confirmarla.",
+        "operationId": "get_overlaps_companies__company_id__imports__batch_id__overlaps_get",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Batch Id"
+            }
+          },
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverlapsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/companies/{company_id}/imports/{batch_id}/confirm": {
       "post": {
         "tags": [
@@ -1977,6 +2031,38 @@
               "format": "date",
               "title": "Date To"
             }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
           }
         ],
         "responses": {
@@ -2094,6 +2180,38 @@
               "$ref": "#/components/schemas/Granularity",
               "default": "month"
             }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
           }
         ],
         "responses": {
@@ -2157,6 +2275,38 @@
               "type": "string",
               "format": "date",
               "title": "Date To"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
             }
           }
         ],
@@ -2259,6 +2409,38 @@
               ],
               "title": "Cursor"
             }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
           }
         ],
         "responses": {
@@ -2332,6 +2514,38 @@
               "format": "date",
               "title": "Date To"
             }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
           }
         ],
         "responses": {
@@ -2404,6 +2618,38 @@
               "type": "string",
               "format": "date",
               "title": "Date To"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
             }
           }
         ],
@@ -2531,6 +2777,38 @@
                 }
               ],
               "title": "Cursor"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
             }
           }
         ],
@@ -2935,22 +3213,6 @@
             }
           },
           {
-            "name": "country",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Country"
-            }
-          },
-          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -2976,6 +3238,38 @@
                 }
               ],
               "title": "Cursor"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
             }
           }
         ],
@@ -3056,6 +3350,22 @@
                 }
               ],
               "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
             }
           }
         ],
@@ -3163,6 +3473,22 @@
                 }
               ],
               "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
             }
           }
         ],
@@ -3276,6 +3602,22 @@
               ],
               "title": "Country"
             }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
           }
         ],
         "responses": {
@@ -3355,6 +3697,22 @@
                 }
               ],
               "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
             }
           }
         ],
@@ -3468,6 +3826,22 @@
               ],
               "title": "Country"
             }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
           }
         ],
         "responses": {
@@ -3531,6 +3905,38 @@
               "type": "string",
               "format": "date",
               "title": "Date To"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
             }
           }
         ],
@@ -3613,6 +4019,38 @@
             "schema": {
               "$ref": "#/components/schemas/Granularity",
               "default": "month"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
             }
           }
         ],
@@ -4170,6 +4608,17 @@
             ],
             "title": "Country"
           },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
           "by_currency": {
             "items": {
               "$ref": "#/components/schemas/CurrencyCategoriesOut"
@@ -4191,6 +4640,7 @@
           "date_from",
           "date_to",
           "country",
+          "region",
           "by_currency",
           "definitions"
         ],
@@ -4213,6 +4663,17 @@
             ],
             "title": "Country"
           },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
           "granularity": {
             "type": "string",
             "title": "Granularity"
@@ -4229,6 +4690,7 @@
         "required": [
           "currency",
           "country",
+          "region",
           "granularity",
           "categories"
         ],
@@ -6800,6 +7262,64 @@
         "title": "OverallOut",
         "description": "Todos los clientes segmentados juntos, para comparar cada grupo."
       },
+      "OverlappingBatchOut": {
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Batch Id"
+          },
+          "source_filename": {
+            "type": "string",
+            "title": "Source Filename"
+          },
+          "lines": {
+            "type": "integer",
+            "title": "Lines"
+          },
+          "first_day": {
+            "type": "string",
+            "format": "date",
+            "title": "First Day"
+          },
+          "last_day": {
+            "type": "string",
+            "format": "date",
+            "title": "Last Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "batch_id",
+          "source_filename",
+          "lines",
+          "first_day",
+          "last_day"
+        ],
+        "title": "OverlappingBatchOut"
+      },
+      "OverlapsOut": {
+        "properties": {
+          "lines": {
+            "type": "integer",
+            "title": "Lines"
+          },
+          "batches": {
+            "items": {
+              "$ref": "#/components/schemas/OverlappingBatchOut"
+            },
+            "type": "array",
+            "title": "Batches"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lines",
+          "batches"
+        ],
+        "title": "OverlapsOut",
+        "description": "Líneas de una carga que ya están en otras confirmadas (D69)."
+      },
       "PasswordChangeIn": {
         "properties": {
           "current_password": {
@@ -7238,6 +7758,17 @@
             ],
             "title": "Country"
           },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
           "granularity": {
             "type": "string",
             "title": "Granularity"
@@ -7261,6 +7792,7 @@
         "required": [
           "currency",
           "country",
+          "region",
           "granularity",
           "products",
           "definitions"
@@ -7288,6 +7820,17 @@
             ],
             "title": "Country"
           },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
           "granularity": {
             "type": "string",
             "title": "Granularity"
@@ -7305,6 +7848,7 @@
           "currency",
           "product_ref",
           "country",
+          "region",
           "granularity",
           "points"
         ],
@@ -7420,6 +7964,17 @@
             ],
             "title": "Country"
           },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
           "by_currency": {
             "items": {
               "$ref": "#/components/schemas/CurrencyProductsOut"
@@ -7441,6 +7996,7 @@
           "date_from",
           "date_to",
           "country",
+          "region",
           "by_currency",
           "definitions"
         ],

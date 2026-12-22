@@ -34,6 +34,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Comparación, categorías y regiones (`InsightFlow.md` §7.2 y §7.3) | Terminado: comparar de 2 a 5 productos o categorías, y ventas por categoría y por región (entrada 81); D54 a D57 |
 | Cuentas, correo, borrados y copias (`InsightFlow.md` §13) | Terminado: contraseña mínima, recuperarla por correo, invitaciones por correo, borrar cuentas y empresas, archivar perfiles, reglas avanzadas y copias de seguridad (entrada 82); D58 a D65 y T38 |
 | Distribución y orden de los clientes (`InsightFlow.md` §7.4) | Terminado: valor por décimas partes, actividad por pedidos y última compra, y la lista por ventas netas (entrada 79); D50 a D52 |
+| Filtro por país y región (`InsightFlow.md` §7.3) y mejoras aplazadas | Terminado: el filtro en tres pantallas, resultados guardados, líneas repetidas entre archivos, opciones avanzadas de perfiles ya creados, copia diaria y guía de correo (entrada 88); D67 a D71 |
 | Ajustes de la empresa (`InsightFlow.md` §5) | Terminado: la pantalla «Ajustes», para el nombre y la zona horaria (entrada 80); D53 |
 | Asistente de importación completo (`InsightFlow.md` §6.2) | Terminado: leer el archivo, probar un perfil sin guardar nada, empezar por el archivo, corregir un perfil, crear uno nuevo, y las pruebas, la captura y los documentos (entradas 59 a 64); D38 a D42 y T36 |
 | Analistas que importan (`InsightFlow.md` §5) | Terminado: el ajuste y los permisos en la API (entrada 75), la interfaz (77) y las pruebas de punta a punta (78); D47 a D49 |
@@ -43,20 +44,20 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 1315, en unos 4 min, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 1484, en unos 4 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 255, en unos 10 s |
-| Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 34, en unos 55 s, con Chrome |
+| Tests del frontend (`npm test`, desde `frontend/`) | 280, en unos 15 s |
+| Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 36, en unos 65 s, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D66 de negocio y T1–T44 técnicas |
-| Tablas en la base de datos | 12, con 19 migraciones (la última, `e83c51d0f6ba`: archivar perfiles) |
-| Endpoints de la API | 62, todos comprobados en `tests/api/test_isolation.py` |
+| Decisiones registradas | D1–D71 de negocio y T1–T46 técnicas |
+| Tablas en la base de datos | 13, con 20 migraciones (la última, `9c2e7b41d8a5`: resultados guardados) |
+| Endpoints de la API | 63, todos comprobados en `tests/api/test_isolation.py` |
 
 **Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir para cerrar la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45; el análisis de productos y países, en las entradas 51 a 55.
 
-**Rama de trabajo:** `master`, subida a GitHub (`origin/master`) hasta la entrada 86, el 22/12/2026, con permiso del usuario. El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
+**Rama de trabajo:** `master`, subida a GitHub (`origin/master`) hasta la entrada 89, el 22/12/2026, con permiso del usuario. El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
 
 **Escalabilidad (etapa E, entre la 3 y la 4).** El 16/12/2026 se revisó qué problemas tendría el código al crecer (entrada 21) y el usuario pidió resolverlos todos antes de empezar la interfaz. El plan de la Etapa 3 está en las entradas 14 a 20 del historial.
 
@@ -79,7 +80,7 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 
 **Pendientes conocidos** (anotados en las entradas que se indican):
 - Borrar perfiles: un perfil ya usado no se puede borrar; habrá que decidir si se archivan (entrada 16).
-- Archivos distintos que se solapan en el tiempo, sin identificador de línea (`IMPORT_FORMAT.md` §2.6).
+- Archivos distintos que se solapan en el tiempo, sin identificador de línea (`IMPORT_FORMAT.md` §2.6). **Resuelto en la entrada 88.**
 - El resumen de una carga suma los importes por tipo de línea sin separar monedas (entrada 36). El frontend no los muestra cuando hay varias.
 - La API publica el resumen de una carga sin forma fija en OpenAPI; el frontend escribe su tipo a mano (entrada 36).
 - Los permisos por rol están dos veces: en la API (D19) y, solo para ocultar botones, en `frontend/src/permissions.ts` (T29). Si la API los publicara con la empresa, el frontend no tendría que repetirlos (entrada 38). **Resuelto en la entrada 77.**
@@ -87,6 +88,57 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 89 · 22/12/2026 · Documento de mejoras y migración de la base de datos de trabajo
+
+**Qué se hizo**
+- **Mejoras:** [`IMPROVEMENTS.md`](IMPROVEMENTS.md), con 16 mejoras más allá de la especificación, sus instrucciones y la decisión del usuario en cada una. 15 se harán, empezando por exportar, la ficha de cliente, la comparación con el año anterior y los clientes que se pierden; la previsión queda aplazada. Ninguna está implementada.
+- **Migración `9c2e7b41d8a5`** aplicada a la base de datos de trabajo, con permiso del usuario y una copia comprobada antes (`20261222T132045Z`).
+
+**Verificación:** antes y después de migrar hay lo mismo: 2 empresas, 2 usuarios, 2 perfiles, 1 carga y 541.909 líneas con el mismo importe.
+
+### 88 · 22/12/2026 · Filtro por país y región, y las mejoras aplazadas
+
+**Objetivo:** hacer todo lo que quedaba según los documentos, salvo el despliegue, que el usuario ha dejado para más adelante. Las dudas se le preguntaron antes (D67 a D71).
+
+**Qué se hizo**
+- **Filtro por lugar (D67):** país y región en el panel, «Clientes» y «Productos». Desde «Países», cada región enlaza con sus productos.
+- **Resultados guardados (D68):** tabla `analysis_results`, migración `9c2e7b41d8a5`.
+- **Líneas repetidas entre archivos (D69):** `GET …/imports/{id}/overlaps` y el aviso en la revisión.
+- **Opciones avanzadas de un perfil ya creado (D70):** en «Corregir el perfil».
+- **Copia diaria (D71):** tarea de Windows a las 14:00, creada con permiso del usuario y ejecutada una vez: la copia se hizo bien. Al ser del mismo día, sustituyó a la de antes de migrar (`20261222T095918Z`), como manda D65.
+- **Correo (D71):** comando de prueba y guía. Sigue sin configurar.
+- **Punta a punta:** descartar una carga repetida, el filtro por país y que un lector no puede importar.
+- **Al confirmar o revertir una carga** se vuelven a pedir todos los análisis; antes, solo los del panel.
+- Las capturas del README, rehechas.
+
+**Tiempos** con Online Retail, un año, la primera vez y repetido: segmentos 1,4 s y 0,02 s; distribución 1,0 s y 0,02 s; países 0,95 s y 0,02 s; panel del Reino Unido 0,5 s y 0,02 s.
+
+**Verificación**
+- `pytest`: 1484, con Ruff. `pytest -m dataset`: 15. `npm test`: 280, con lint y build. `npm run e2e`: 36. `alembic check`, sin diferencias.
+- Los tests del filtro, los resultados guardados y las líneas repetidas se escribieron junto al código. Para comprobar que vigilan algo, se estropeó el código a propósito y fallaron.
+
+**Problemas encontrados**
+- La prueba de restaurar una copia no se puede pasar contra un segundo PostgreSQL: `pg_dump` se ejecuta siempre en el contenedor del proyecto. Se pasa aparte, con el principal.
+
+**Pendiente:** aplicar la migración `9c2e7b41d8a5` a la base de datos de trabajo. Hasta entonces, los análisis fallan en local con el código nuevo. Configurar un proveedor de correo y, si hay otro disco, `BACKUP_DIR`.
+
+### 87 · 22/12/2026 · Los cinco fallos menores de la revisión del código
+
+**Objetivo:** corregir lo que quedaba de la revisión de la entrada 83. Los detalles (T45 y T46) los eligió el asistente y se pueden revisar.
+
+**Qué se hizo**
+- **Fechas:** un periodo en los años 1 o 9999 responde 422 con el motivo, en todos los análisis. Antes, error 500.
+- **Perfiles:** una codificación o un separador con los que no se puede leer ningún archivo se rechazan al guardar y al inspeccionar. Un perfil así ya guardado no rompe el asistente.
+- **Borrado de empresas:** si los archivos de una no se pueden borrar, se reintenta a los 5 minutos y mientras se borran las demás.
+- **S3:** el archivo se sube sin transacción abierta (T45).
+- **Cookie:** aviso al arrancar la API si `COOKIE_SECURE` está desactivado.
+
+**Verificación**
+- Los tests se escribieron antes: 48 de los 50 nuevos se vieron fallar; los otros dos comprueban lo que ya iba bien.
+- `pytest`: 1365, con Ruff. `pytest -m dataset`: 15. `npm test`: 255, con lint. `npm run e2e`: 34.
+
+**Pendiente:** nada de la revisión. No hay migraciones nuevas ni cambia la API.
 
 ### 86 · 22/12/2026 · Integración continua con GitHub Actions
 

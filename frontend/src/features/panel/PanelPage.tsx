@@ -14,8 +14,10 @@ import type { Company, Evolution, IndicatorSummary } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatDate } from '../../format'
 import { canImport } from '../../permissions'
+import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
+import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
 import { KpiTile, type KpiKind } from './KpiTile'
-import { autoGranularity, type Granularity, type Period } from './period'
+import { autoGranularity, type Granularity } from './period'
 import { PeriodBar } from './PeriodBar'
 import { usePeriod } from './usePeriod'
 import { Provenance } from './Provenance'
@@ -65,17 +67,18 @@ function PanelBody({ company, first, last }: { company: Company, first: string, 
   // T30: sin elección del usuario, la agrupación depende de la duración del periodo.
   const [chosenGranularity, setChosenGranularity] = useState<Granularity | null>(null)
   const periodState = usePeriod({ first, last }, 'last30', () => setChosenGranularity(null))
-  const { period } = periodState
+  const [place, setPlace] = usePlace()
+  const period: Scope = { ...periodState.period, ...place }
   const granularity = chosenGranularity ?? autoGranularity(period)
 
   const summary = useQuery({
-    queryKey: ['indicators', company.id, period.from, period.to],
+    queryKey: ['indicators', company.id, period],
     queryFn: () => api.getIndicators(company.id, period),
     // Al cambiar de periodo, las cifras anteriores siguen a la vista hasta que llegan las nuevas.
     placeholderData: keepPreviousData,
   })
   const evolution = useQuery({
-    queryKey: ['evolution', company.id, period.from, period.to, granularity],
+    queryKey: ['evolution', company.id, period, granularity],
     queryFn: () => api.getEvolution(company.id, period, granularity),
     placeholderData: keepPreviousData,
   })
@@ -88,8 +91,11 @@ function PanelBody({ company, first, last }: { company: Company, first: string, 
   return (
     <div className="stack panel">
       <PeriodBar state={periodState} />
+      <div className="card analysis-controls">
+        <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
+      </div>
       <ErrorMessage error={summary.error} />
-      {summary.data && <Summary data={summary.data} busy={summary.isFetching} chart={chart} />}
+      {summary.data && <Summary company={company} data={summary.data} busy={summary.isFetching} chart={chart} />}
       <Provenance company={company} period={period} />
     </div>
   )
@@ -101,17 +107,20 @@ type ChartState = {
   evolution: Evolution | undefined
   loading: boolean
   error: Error | null
-  period: Period
+  period: Scope
   granularity: Granularity
   onGranularity: (granularity: Granularity) => void
 }
 
-function Summary({ data, busy, chart }: { data: IndicatorSummary, busy: boolean, chart: ChartState }) {
+function Summary({ company, data, busy, chart }: {
+  company: Company, data: IndicatorSummary, busy: boolean, chart: ChartState,
+}) {
   const currencies = data.current.by_currency
   return (
     <div className="stack panel-summary" aria-busy={busy}>
       <p className="period-summary">
         <strong>{formatDate(data.current.date_from)} – {formatDate(data.current.date_to)}</strong>
+        <PlaceSummary company={company} period={chart.period} place={chart.period} />
         {data.previous
           ? <span className="muted"> · frente a {formatDate(data.previous.date_from)} – {formatDate(data.previous.date_to)}</span>
           : data.comparison_unavailable_reason
@@ -119,7 +128,7 @@ function Summary({ data, busy, chart }: { data: IndicatorSummary, busy: boolean,
       </p>
 
       {currencies.length === 0 && (
-        <div className="notice">No hay ventas confirmadas en este periodo.</div>
+        <div className="notice">{noSalesMessage(chart.period)}</div>
       )}
       {currencies.length > 1 && (
         <div className="notice">

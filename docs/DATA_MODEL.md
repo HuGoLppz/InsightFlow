@@ -1,6 +1,6 @@
 # Modelo de datos
 
-**Versión:** 1.19 (migraciones `56d59407db06`, `66bb2b4083cc`, `18145a0c3b9f`, `ea558ac4ec6e`, `9b85c6e0aafc`, `c62714b8d6fa`, `3bfd708e7bd1`, `e2b898c81976`, `0af1b685c72e`, `615319379bb8`, `4de2bbca2c71`, `174259237041`, `c526ddfa23c4`, `31c5d39ad299`, `8b90f164643d`, `4f7a1c2e9d53`, `6a1f0c3b7d24`, `b2d94e7a5f18` y `e83c51d0f6ba`, tareas 2.2 a 2.7, 3.4, 3.6, E2, E4, E5, E7, E9, E11, el login de la Etapa 6 los importes del resumen por moneda, T37, las invitaciones, D44, el ajuste de los analistas, D47, la categoría y la región, D55 y D56, y restablecer la contraseña, borrar empresas y archivar perfiles, D60, D61 y D63). Desde `615319379bb8`, la propia base de datos trabaja en UTC (`ALTER DATABASE … SET TimeZone`), además de pedirlo cada conexión
+**Versión:** 1.20 (migraciones `56d59407db06`, `66bb2b4083cc`, `18145a0c3b9f`, `ea558ac4ec6e`, `9b85c6e0aafc`, `c62714b8d6fa`, `3bfd708e7bd1`, `e2b898c81976`, `0af1b685c72e`, `615319379bb8`, `4de2bbca2c71`, `174259237041`, `c526ddfa23c4`, `31c5d39ad299`, `8b90f164643d`, `4f7a1c2e9d53`, `6a1f0c3b7d24`, `b2d94e7a5f18`, `e83c51d0f6ba` y `9c2e7b41d8a5`, tareas 2.2 a 2.7, 3.4, 3.6, E2, E4, E5, E7, E9, E11, el login de la Etapa 6 los importes del resumen por moneda, T37, las invitaciones, D44, el ajuste de los analistas, D47, la categoría y la región, D55 y D56, y restablecer la contraseña, borrar empresas y archivar perfiles, D60, D61 y D63, y los resultados guardados, D68). Desde `615319379bb8`, la propia base de datos trabaja en UTC (`ALTER DATABASE … SET TimeZone`), además de pedirlo cada conexión
 **Fecha:** 22 de diciembre de 2026
 
 Describe las tablas de PostgreSQL y las reglas que garantiza la propia base de datos. El significado de cada campo de una línea de venta está en `docs/IMPORT_FORMAT.md` §1; aquí solo se indica cómo se guarda.
@@ -17,6 +17,7 @@ Describe las tablas de PostgreSQL y las reglas que garantiza la propia base de d
 companies ─┬─< company_memberships >── users ─┬─< user_sessions
            │                              └── password_resets
            ├─< invitations
+           ├─< analysis_results
            ├─< import_profiles
            │        │ (opcional)
            └─< import_batches ─┬─< sales_lines ··> sales_buckets, sales_documents
@@ -188,6 +189,13 @@ Los indicadores no recorren las líneas, que pueden ser millones: leen estas dos
 
 Así es imposible olvidarse de actualizarlos desde el código. Cuesta unos 2 s por cada 541.909 líneas insertadas. Las listas de tipos de línea que usan los disparadores copian las de `indicators.py`; un test comprueba que coinciden.
 
+### `analysis_results`: resultados guardados de los análisis (D68)
+
+La respuesta de cada análisis ya calculado, para no repetirlo. Es una caché: vaciarla no pierde nada.
+- **Clave:** la empresa y lo que se pidió (ruta y parámetros).
+- **Huella:** las cargas confirmadas, la zona horaria y el código que lo calcula. Si no coincide con la actual, el resultado no se usa.
+- **Limpieza:** se borran los de la empresa al confirmar o revertir una carga y al cambiar la zona horaria; como mucho quedan 500 por empresa. Las copias de seguridad no los incluyen.
+
 ### `import_issues`: errores, advertencias y notas de cada carga
 
 Se guardan todas las incidencias de la importación, también las de las filas con error que no llegaron a ser líneas (D17): la carga explica por qué falta cada fila.
@@ -280,7 +288,7 @@ Si algo falla en cualquier paso, se deshace la transacción y se borra la copia 
 
 Funciones de `queue.py`. Todas hacen commit.
 
-1. **`enqueue_import`** (permiso de importar): si la empresa ya tiene 10 cargas en `queued` o `processing`, lanza `TooManyImports` y la API responde 429 (D25). Después, rechaza el archivo si supera 50 MB, comprueba si ya está importado (igual que `save_import`, con el mismo bloqueo), crea la carga en `queued` y copia el archivo original. No lo lee: es inmediato.
+1. **`enqueue_import`** (permiso de importar): si la empresa ya tiene 10 cargas en `queued` o `processing`, lanza `TooManyImports` y la API responde 429 (D25). Después, rechaza el archivo si supera 50 MB, comprueba si ya está importado (igual que `save_import`, con el mismo bloqueo), copia el archivo original fuera de la transacción y, en otra, repite las comprobaciones y crea la carga en `queued` (T45). No lo lee: es inmediato.
 2. **`claim_next_batch`** (trabajador): toma una carga en `queued`, por turnos entre empresas, y la pasa a `processing`, sumando un intento. Le toca a la empresa con menos cargas procesándose y, a igualdad, a la que tiene la carga en cola más antigua. Una empresa con 2 cargas procesándose espera (D25). Un bloqueo consultivo por empresa (`pg_try_advisory_xact_lock`) impide que dos trabajadores superen ese límite a la vez; si otro trabajador está tomando una carga de esa empresa, se pasa a la siguiente, sin esperar. Usa `SELECT … FOR UPDATE SKIP LOCKED`: varios trabajadores a la vez nunca toman la misma carga, y ninguno espera a otro. También retoma las cargas en `processing` que llevan más de 2 minutos sin latido, porque su trabajador se cayó; si ya se intentaron 2 veces, quedan `failed` (D23). Mientras procesa, el trabajador renueva `heartbeat_at` cada 30 segundos desde un hilo aparte y con su propia conexión, solo si la carga sigue siendo suya (mismo estado y mismo intento). Así una carga enorme puede tardar lo que haga falta sin que otro trabajador la retome a mitad (tarea E5).
 3. **`process_batch`** (trabajador): importa el archivo guardado con la copia del perfil, **por bloques** (tarea E3).
    - Lee el archivo fila a fila y escribe cada bloque de 10.000 líneas, con sus incidencias, en una transacción corta. Mientras dura, la carga está `processing` y sus líneas no cuentan, así que el resultado sigue siendo todo o nada.
@@ -321,7 +329,7 @@ Las operaciones (`save_import`, `load_batch_issues` y `revert_batch`) no reciben
 2. Cada operación comprueba que el rol tiene el permiso necesario (D19) y filtra siempre por la empresa del acceso.
 3. **Segunda barrera, en PostgreSQL (tarea E11).** En la API, tras comprobar el acceso, la petición entra en la empresa (`app/db/tenancy.py`).
    - **Qué hace.** Cada transacción de la sesión empieza con `SET LOCAL ROLE insightflow_app` y `app.company_id` = la empresa.
-   - **Qué impone.** Las 9 tablas con datos de una empresa (`companies`, `company_memberships`, `invitations`, `import_profiles`, `import_batches`, `import_issues`, `sales_lines`, `sales_buckets` y `sales_documents`) tienen seguridad a nivel de fila con la política `company_isolation`. Ese rol solo ve y escribe filas de esa empresa, aunque una consulta olvide el filtro, y sin empresa no ve nada.
+   - **Qué impone.** Las 10 tablas con datos de una empresa (`companies`, `company_memberships`, `invitations`, `import_profiles`, `import_batches`, `import_issues`, `sales_lines`, `sales_buckets`, `sales_documents` y `analysis_results`) tienen seguridad a nivel de fila con la política `company_isolation`. Ese rol solo ve y escribe filas de esa empresa, aunque una consulta olvide el filtro, y sin empresa no ve nada.
    - **Quién no está sujeto.** El trabajador y los scripts no entran en ninguna empresa: trabajan con el rol propietario de las tablas, al que las políticas no se aplican (sin `FORCE`), y pueden usar `COPY`.
    - **Tablas futuras.** Un test exige la política en toda tabla nueva con `company_id`.
 

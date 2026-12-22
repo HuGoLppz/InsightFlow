@@ -1,6 +1,6 @@
 /**
  * Ventas por categoría, la evolución de una y la comparación de varias (InsightFlow.md
- * §7.2, D54 y D55). Es la otra vista de «Productos», con su mismo filtro por país.
+ * §7.2, D54 y D55). Es la otra vista de «Productos», con su mismo filtro por país y región.
  */
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
@@ -8,12 +8,12 @@ import { lazy, Suspense, useState } from 'react'
 import { useApi } from '../../api/context'
 import type { CategorySales, Company, CurrencyCategories } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
-import {
-  countryFromKey, formatAmount, formatCountry, formatDate, formatInteger, formatQuantity,
-} from '../../format'
+import { formatAmount, formatDate, formatInteger, formatQuantity } from '../../format'
 import { Definitions } from '../geography/CountriesPage'
+import { PlaceSummary } from '../geography/PlaceFilter'
 import { ShareCell } from '../geography/ShareCell'
-import type { Granularity, Period } from '../panel/period'
+import { noSalesMessage, type Scope } from '../geography/usePlace'
+import type { Granularity } from '../panel/period'
 import { CompareCell, CompareStatus } from './CompareControls'
 import { useCompared } from './useCompared'
 
@@ -23,17 +23,17 @@ const ComparisonChart = lazy(() => import('./ComparisonChart').then((m) => ({ de
 const SHOWN = 50
 
 type Props = {
-  company: Company, period: Period, country: string | undefined, granularity: Granularity,
+  company: Company, period: Scope, granularity: Granularity,
   onGranularity: (g: Granularity) => void,
 }
 
 const label = (category: CategorySales) => category.category ?? 'Sin categoría'
 
-export function CategoriesView({ company, period, country, granularity, onGranularity }: Props) {
+export function CategoriesView({ company, period, granularity, onGranularity }: Props) {
   const api = useApi()
   const categories = useQuery({
-    queryKey: ['categories', company.id, period.from, period.to, country],
-    queryFn: () => api.listCategories(company.id, period, country),
+    queryKey: ['categories', company.id, period],
+    queryFn: () => api.listCategories(company.id, period),
     placeholderData: keepPreviousData,
   })
   const blocks = categories.data?.by_currency ?? []
@@ -47,9 +47,9 @@ export function CategoriesView({ company, period, country, granularity, onGranul
         <div className="stack" aria-busy={categories.isFetching}>
           <p className="period-summary">
             <strong>{formatDate(categories.data.date_from)} – {formatDate(categories.data.date_to)}</strong>
-            {country && <span className="muted"> · Solo {formatCountry(countryFromKey(country))}</span>}
+            <PlaceSummary company={company} period={period} place={period} />
           </p>
-          {blocks.length === 0 && <div className="notice">No hay ventas confirmadas en este periodo.</div>}
+          {blocks.length === 0 && <div className="notice">{noSalesMessage(period)}</div>}
           {blocks.length > 0 && !anyCategory && (
             <div className="notice">
               Las ventas de este periodo no traen categoría. Si el archivo de origen la tiene, indica su
@@ -64,7 +64,7 @@ export function CategoriesView({ company, period, country, granularity, onGranul
             </div>
           )}
           {anyCategory && blocks.map((block) => (
-            <CurrencyBlock key={block.currency} company={company} period={period} country={country}
+            <CurrencyBlock key={block.currency} company={company} period={period}
                            block={block} granularity={granularity} onGranularity={onGranularity} />
           ))}
           {anyCategory && <Definitions definitions={categories.data.definitions} />}
@@ -74,7 +74,7 @@ export function CategoriesView({ company, period, country, granularity, onGranul
   )
 }
 
-function CurrencyBlock({ company, period, country, block, granularity, onGranularity }: Props & {
+function CurrencyBlock({ company, period, block, granularity, onGranularity }: Props & {
   block: CurrencyCategories,
 }) {
   const api = useApi()
@@ -85,8 +85,8 @@ function CurrencyBlock({ company, period, country, block, granularity, onGranula
   const selected = block.categories.find((c) => c.key === chosen) ?? block.categories[0]
   const keys = comparing ? compared.items.map((item) => item.key) : selected ? [selected.key] : []
   const evolution = useQuery({
-    queryKey: ['category-comparison', company.id, block.currency, keys, period.from, period.to, granularity, country],
-    queryFn: () => api.compareCategories(company.id, period, block.currency, keys, granularity, country),
+    queryKey: ['category-comparison', company.id, block.currency, keys, period, granularity],
+    queryFn: () => api.compareCategories(company.id, period, block.currency, keys, granularity),
     enabled: keys.length > 0,
     placeholderData: keepPreviousData,
   })

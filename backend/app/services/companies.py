@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Company, CompanyMembership, Role
 from app.models.company import DEFAULT_TIMEZONE
+from app.services import saved_results
 from app.services.access import CompanyAccess, Permission, permissions_for
 
 
@@ -75,6 +76,7 @@ def update_company(session: Session, *, access: CompanyAccess, name: str | None 
         company.name = name
     if timezone is not None:
         company.timezone = timezone
+        saved_results.forget(session, company.id)
     if analysts_can_import is not None:
         company.analysts_can_import = analysts_can_import
     session.commit()

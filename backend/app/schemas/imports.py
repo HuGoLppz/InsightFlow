@@ -1,7 +1,7 @@
 """Formato de las cargas y sus incidencias en la API."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
@@ -70,6 +70,24 @@ class IssueOut(BaseModel):
     message: str
     row: int | None      # Fila del archivo; vacía si la incidencia es de toda la carga.
     field: str | None
+
+
+class OverlappingBatchOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    batch_id: uuid.UUID
+    source_filename: str
+    lines: int           # Líneas de la carga consultada que ya están en esta otra.
+    first_day: date      # En la zona horaria de la empresa.
+    last_day: date
+
+
+class OverlapsOut(BaseModel):
+    """Líneas de una carga que ya están en otras confirmadas (D69)."""
+    model_config = ConfigDict(from_attributes=True)
+
+    lines: int           # Cada línea una vez, aunque esté en varias cargas.
+    batches: list[OverlappingBatchOut]
 
 
 class IssuePage(BaseModel):

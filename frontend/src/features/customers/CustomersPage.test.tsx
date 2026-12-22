@@ -4,7 +4,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { callsTo, fakeFetch, json, type Call } from '../../test/fakeApi'
-import { company } from '../../test/fixtures'
+import { company, countriesFor, regionsFor } from '../../test/fixtures'
 import { renderWithApi } from '../../test/render'
 import { CustomersPage } from './CustomersPage'
 
@@ -130,6 +130,8 @@ function routes(extra: Record<string, (call: Call) => Response> = {}) {
     'GET /companies/c1/segments': (call: Call) => segmentsFor(call),
     'GET /companies/c1/segments/customers': () => json(200, {
       items: [customer('12347', 4), customer('12348', 3)], next_cursor: null }),
+    'GET /companies/c1/countries': countriesFor,
+    'GET /companies/c1/regions': regionsFor,
     ...extra,
   }
 }

@@ -13,6 +13,7 @@ import { callsTo, fakeFetch, json } from '../../test/fakeApi'
 import { company, fit, inspection, template } from '../../test/fixtures'
 import { renderWithApi } from '../../test/render'
 import { ImportWizard } from './ImportWizard'
+import { classificationRules } from './newProfile'
 
 const INSPECT = 'POST /companies/c1/imports/inspect'
 const PROFILE = '/companies/c1/profiles/p2'
@@ -293,5 +294,47 @@ describe('añadir columnas a un perfil que ya encaja (D57)', () => {
     await waitFor(() => expect(callsTo(fetch, `PUT ${PROFILE}`)).toHaveLength(1))
     expect(callsTo(fetch, `PUT ${PROFILE}`)[0].json).toEqual({
       ...definition, columns: { ...definition.columns, product_category: 'Familia' } })
+  })
+})
+
+describe('opciones avanzadas de un perfil ya creado (D70)', () => {
+  const openAdvanced = () => userEvent.click(screen.getByText(/^Opciones avanzadas/))
+
+  it('en un perfil del asistente cambia las referencias y rehace sus reglas', async () => {
+    const own = { ...definition, columns: { ...definition.columns, product_ref: 'Cliente nuevo' },
+                  classification_rules: classificationRules(false, 'negative') }
+    const fetch = fakeFetch(routes({
+      [`GET ${PROFILE}`]: () => json(200, { id: 'p2', name: 'TPV antiguo', definition: own }) }))
+    renderWizard(fetch)
+    await openEditor()
+    await openAdvanced()
+
+    await userEvent.type(screen.getByLabelText('Envíos'), 'POST')
+    await userEvent.click(screen.getByRole('checkbox', { name: /He revisado/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar el perfil' }))
+
+    await waitFor(() => expect(callsTo(fetch, `PUT ${PROFILE}`)).toHaveLength(1))
+    const saved = callsTo(fetch, `PUT ${PROFILE}`)[0].json as typeof definition
+    expect(saved.classification_rules[0]).toMatchObject({ line_type: 'shipping', product_refs: ['POST'] })
+  })
+
+  it('en uno con otras reglas las enseña sin dejar cambiarlas, y sí deja cambiar los duplicados', async () => {
+    const rules = [{ line_type: 'shipping', description: 'Transporte', product_refs: ['DOT', 'POST'] },
+                   ...definition.classification_rules]
+    const fetch = fakeFetch(routes({ [`GET ${PROFILE}`]: () => json(200, {
+      id: 'p2', name: 'TPV antiguo', definition: { ...definition, classification_rules: rules } }) }))
+    renderWizard(fetch)
+    await openEditor()
+    await openAdvanced()
+
+    expect(screen.getByText('Transporte: DOT, POST')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Envíos')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Fecha' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: /He revisado/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar el perfil' }))
+
+    await waitFor(() => expect(callsTo(fetch, `PUT ${PROFILE}`)).toHaveLength(1))
+    expect(callsTo(fetch, `PUT ${PROFILE}`)[0].json).toMatchObject({
+      classification_rules: rules, duplicate_key: ['transaction_date'] })
   })
 })

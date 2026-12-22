@@ -1,6 +1,6 @@
 /** Tarea 4.3: historial de cargas, página de una carga, revertir y permisos (D23, T29). */
 
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import App from '../../App'
@@ -15,6 +15,7 @@ function routes(companies = [company], extra: Record<string, (call: Call) => Res
   return {
     'GET /companies': () => json(200, companies),
     'GET /companies/c1/imports/b1/issues': noIssues,
+    'GET /companies/c1/imports/b1/overlaps': () => json(200, { lines: 0, batches: [] }),
     ...extra,
   }
 }
@@ -63,6 +64,43 @@ describe('historial de cargas', () => {
 
     expect(await screen.findByText(/Aún no hay cargas/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Importar un archivo' })).toHaveAttribute('href', '/empresas/c1/importar')
+  })
+})
+
+describe('líneas que ya están en otra carga (D69)', () => {
+  const overlap = { batch_id: 'b0', source_filename: 'enero.csv', lines: 12, first_day: '2026-01-30', last_day: '2026-01-31' }
+  const review = (overlaps: () => Response) => fakeFetch(routes([company], {
+    'GET /companies/c1/imports/b1': () => json(200, batch('pending_review')),
+    'GET /companies/c1/imports/b1/overlaps': overlaps,
+    'POST /companies/c1/imports/b1/confirm': () => json(200, batch('confirmed')),
+  }))
+
+  it('avisa de cuántas, en qué carga y qué días, y deja confirmar', async () => {
+    const fetch = review(() => json(200, { lines: 12, batches: [overlap] }))
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/cargas/b1' })
+
+    const warning = await screen.findByRole('region', { name: 'Líneas que ya están en otra carga' })
+    expect(warning).toHaveTextContent('12 de 1.200 líneas ya están en otra carga confirmada.')
+    expect(warning).toHaveTextContent('enero.csv: 12 líneas, entre el 30/01/2026 y el 31/01/2026')
+    expect(within(warning).getByRole('link', { name: 'enero.csv' })).toHaveAttribute('href', '/empresas/c1/cargas/b0')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar la carga' }))
+    expect(await screen.findByText(/Carga confirmada/)).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Líneas que ya están en otra carga' })).not.toBeInTheDocument()
+  })
+
+  it('sin coincidencias no dice nada', async () => {
+    renderWithApi(<App />, review(() => json(200, { lines: 0, batches: [] })), { route: '/empresas/c1/cargas/b1' })
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Confirmar la carga' })).toBeEnabled())
+    expect(screen.queryByRole('region', { name: 'Líneas que ya están en otra carga' })).not.toBeInTheDocument()
+  })
+
+  it('si no se puede comprobar, lo dice y no impide confirmar', async () => {
+    renderWithApi(<App />, review(() => json(500, { detail: 'error' })), { route: '/empresas/c1/cargas/b1' })
+
+    expect(await screen.findByText(/No se ha podido comprobar/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Confirmar la carga' })).toBeEnabled()
   })
 })
 

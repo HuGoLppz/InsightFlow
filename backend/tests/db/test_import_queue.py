@@ -35,6 +35,7 @@ from app.services.imports import pipeline, queue
 from app.services.imports.cleanup import purge_all
 from app.services.imports.pipeline import transform_row
 from app.services.sales import counted_sales_lines
+from app.services.storage import LocalStorage
 from app.worker import work_once
 
 pytestmark = pytest.mark.db
@@ -59,7 +60,7 @@ def owner(access_to, make_company):
 def enqueue(db, storage):
     def run(access, path=TPV_CASES, profile="tpv_tienda", **options):
         return enqueue_import(db, access=access, path=path, profile=load_builtin_profile(profile),
-                              storage=storage, **options)
+                              **{"storage": storage, **options})
     return run
 
 
@@ -107,6 +108,38 @@ def test_enqueuing_stores_the_file_and_leaves_the_batch_waiting(db, owner, enque
     assert batch.summary is None
     assert lines_of(db, batch) == 0
     assert original_file(storage, batch).read_bytes() == TPV_CASES.read_bytes()
+
+
+class WatchedStorage(LocalStorage):
+    """Llama a `on_save` justo antes de guardar cada archivo."""
+
+    def __init__(self, root, on_save):
+        super().__init__(root)
+        self.on_save = on_save
+
+    def save(self, key, source):
+        self.on_save()
+        super().save(key, source)
+
+
+def test_the_file_is_stored_without_an_open_transaction(db, owner, enqueue, storage):
+    # Subirlo a S3 puede tardar: mientras, ni conexión ocupada ni empresa bloqueada (T45).
+    seen = []
+    watched = WatchedStorage(storage, lambda: seen.append(db.in_transaction()))
+
+    enqueue(owner, storage=watched)
+
+    assert seen == [False]
+
+
+def test_the_same_file_queued_while_storing_is_noticed_and_leaves_no_copy(db, owner, enqueue, storage):
+    others = []
+    watched = WatchedStorage(storage, lambda: others.append(enqueue(owner)))
+
+    with pytest.raises(FileAlreadyImported):
+        enqueue(owner, storage=watched)
+
+    assert [p.parent.name for p in storage.rglob("original.csv")] == [str(others[0].id)]
 
 
 def test_only_roles_that_can_import_may_enqueue(access_to, make_company, enqueue):

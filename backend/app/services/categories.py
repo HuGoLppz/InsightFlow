@@ -18,11 +18,10 @@ from sqlalchemy.orm import Session
 
 from app.models import SalesLine
 from app.services.access import CompanyAccess
-from app.services.analysis import (group_key, group_text, lines_in_period, most_frequent_forms,
-                                   share, text_key)
-from app.services.geography import country_filter
+from app.services.analysis import lines_in_period, most_frequent_forms, share
 from app.services.imports.canonical import LineType
 from app.services.indicators import Granularity
+from app.services.places import EVERYWHERE, Place, group_key, group_text, text_key
 from app.services.products import PRODUCT_TYPES, compared_series
 
 DEFINITIONS = {
@@ -63,13 +62,14 @@ class CategorySummary:
     date_from: date
     date_to: date
     country: str | None
+    region: str | None
     by_currency: list[CurrencyCategories]
 
 
 def categories(session: Session, *, access: CompanyAccess, date_from: date, date_to: date,
-               country: str | None = None) -> CategorySummary:
+               place: Place = EVERYWHERE) -> CategorySummary:
     """Ventas netas, unidades y productos de cada categoría del periodo, por moneda."""
-    tz, lines = _lines(session, access, date_from, date_to, country)
+    tz, lines = lines_in_period(session, access, date_from, date_to, place)
     category = text_key(SalesLine.product_category)
     product_lines = lines.where(SalesLine.line_type.in_(PRODUCT_TYPES))
     without_quantity = func.count().filter(SalesLine.quantity.is_(None))
@@ -101,16 +101,16 @@ def categories(session: Session, *, access: CompanyAccess, date_from: date, date
         items.sort(key=lambda c: (-c.net_sales, c.category is None, c.key))
         result.append(CurrencyCategories(currency, total, discounts.get(currency, Decimal("0")),
                                          items))
-    return CategorySummary(tz.key, date_from, date_to, country, result)
+    return CategorySummary(tz.key, date_from, date_to, place.country, place.region, result)
 
 
 def comparison(session: Session, *, access: CompanyAccess, currency: str, keys: list[str],
                date_from: date, date_to: date, granularity: Granularity,
-               country: str | None = None) -> dict[str, list[tuple[date, Decimal]]]:
+               place: Place = EVERYWHERE) -> dict[str, list[tuple[date, Decimal]]]:
     """Ventas netas por periodo de varias categorías (por su clave), en el orden pedido (D54)."""
     texts = {key: group_text(key, "la categoría no es válida: usa una clave de la lista de "
                                   "categorías") for key in keys}
-    tz, lines = _lines(session, access, date_from, date_to, country)
+    tz, lines = lines_in_period(session, access, date_from, date_to, place)
     category = text_key(SalesLine.product_category)
     chosen = lines.where(
         SalesLine.currency == currency, SalesLine.line_type.in_(PRODUCT_TYPES),
@@ -119,10 +119,3 @@ def comparison(session: Session, *, access: CompanyAccess, currency: str, keys: 
     series = compared_series(session, chosen, category, list(texts.values()), tz, date_from,
                              date_to, granularity)
     return {key: series[text][2] for key, text in texts.items()}
-
-
-def _lines(session: Session, access: CompanyAccess, date_from: date, date_to: date,
-           country: str | None):
-    condition = None if country is None else country_filter(country)
-    tz, lines = lines_in_period(session, access, date_from, date_to)
-    return tz, lines if condition is None else lines.where(condition)

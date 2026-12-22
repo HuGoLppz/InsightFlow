@@ -1,11 +1,11 @@
 /**
  * Pantalla «Productos» (InsightFlow.md §7.2, D34 y D35), con el filtro por país
- * de §7.3. En la lista se eligen de 2 a 5 productos para compararlos (D54); con
+ * y región de §7.3. En la lista se eligen de 2 a 5 productos para compararlos (D54); con
  * `?ver=categorias`, la pantalla va por categorías (D55).
  *
  * Por moneda (D24): lo que suman los productos y lo que la lista no incluye
  * (descuentos y ventas sin código), la evolución del producto elegido y la lista,
- * por ventas netas o por unidades. El país va en la dirección (`?pais=`), para
+ * por ventas netas o por unidades. El lugar va en la dirección (`?pais=&region=`), para
  * llegar desde «Países». Todas las cifras llegan de la API.
  */
 
@@ -15,14 +15,14 @@ import { useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, CurrencyProducts, ProductOrder, ProductSales } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
-import {
-  countryFromKey, formatAmount, formatCountry, formatDate, formatInteger, formatQuantity,
-} from '../../format'
+import { formatAmount, formatDate, formatInteger, formatQuantity } from '../../format'
 import { Definitions } from '../geography/CountriesPage'
+import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
 import { ShareCell } from '../geography/ShareCell'
+import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
 import { ViewSwitch } from '../geography/ViewSwitch'
 import { NoSales } from '../panel/PanelPage'
-import { autoGranularity, type Granularity, type Period } from '../panel/period'
+import { autoGranularity, type Granularity } from '../panel/period'
 import { PeriodBar } from '../panel/PeriodBar'
 import { usePeriod } from '../panel/usePeriod'
 import { CategoriesView } from './CategoriesView'
@@ -70,12 +70,12 @@ export function ProductsPage({ company }: { company: Company }) {
 
 function ProductsBody({ company, first, last }: { company: Company, first: string, last: string }) {
   const [params, setParams] = useSearchParams()
-  const country = params.get('pais') ?? undefined
+  const [place, setPlace] = usePlace()
   const byCategory = params.get('ver') === 'categorias'
   const [order, setOrder] = useState<ProductOrder>('net_sales')
   const [chosenGranularity, setChosenGranularity] = useState<Granularity | null>(null)
   const periodState = usePeriod({ first, last }, 'last12m', () => setChosenGranularity(null))
-  const { period } = periodState
+  const period: Scope = { ...periodState.period, ...place }
   const granularity = chosenGranularity ?? autoGranularity(period)
 
   function setParam(name: string, value: string | undefined) {
@@ -93,8 +93,7 @@ function ProductsBody({ company, first, last }: { company: Company, first: strin
       <div className="card analysis-controls">
         <ViewSwitch views={VIEWS} value={byCategory ? 'categorias' : 'productos'}
                     onChange={(id) => setParam('ver', id === 'categorias' ? id : undefined)} />
-        <CountryFilter company={company} period={period} value={country}
-                       onChange={(key) => setParam('pais', key)} />
+        <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
         {!byCategory && (
           <div className="field">
             <span className="field-label" id="order-label">Ordenar por</span>
@@ -110,22 +109,22 @@ function ProductsBody({ company, first, last }: { company: Company, first: strin
         )}
       </div>
       {byCategory
-        ? <CategoriesView company={company} period={period} country={country} granularity={granularity}
+        ? <CategoriesView company={company} period={period} granularity={granularity}
                           onGranularity={setChosenGranularity} />
-        : <ProductsView company={company} period={period} country={country} order={order}
+        : <ProductsView company={company} period={period} order={order}
                         granularity={granularity} onGranularity={setChosenGranularity} />}
     </div>
   )
 }
 
-function ProductsView({ company, period, country, order, granularity, onGranularity }: {
-  company: Company, period: Period, country: string | undefined, order: ProductOrder,
+function ProductsView({ company, period, order, granularity, onGranularity }: {
+  company: Company, period: Scope, order: ProductOrder,
   granularity: Granularity, onGranularity: (g: Granularity) => void,
 }) {
   const api = useApi()
   const summary = useQuery({
-    queryKey: ['product-summary', company.id, period.from, period.to, country],
-    queryFn: () => api.getProductSummary(company.id, period, country),
+    queryKey: ['product-summary', company.id, period],
+    queryFn: () => api.getProductSummary(company.id, period),
     placeholderData: keepPreviousData,
   })
   const blocks = summary.data?.by_currency ?? []
@@ -137,9 +136,9 @@ function ProductsView({ company, period, country, order, granularity, onGranular
         <div className="stack" aria-busy={summary.isFetching}>
           <p className="period-summary">
             <strong>{formatDate(summary.data.date_from)} – {formatDate(summary.data.date_to)}</strong>
-            {country && <span className="muted"> · Solo {formatCountry(countryFromKey(country))}</span>}
+            <PlaceSummary company={company} period={period} place={period} />
           </p>
-          {blocks.length === 0 && <div className="notice">No hay ventas confirmadas en este periodo.</div>}
+          {blocks.length === 0 && <div className="notice">{noSalesMessage(period)}</div>}
           {blocks.length > 1 && (
             <div className="notice">
               Hay ventas en {blocks.length} monedas. Cada una se muestra aparte: los importes de
@@ -148,7 +147,7 @@ function ProductsView({ company, period, country, order, granularity, onGranular
           )}
           {blocks.map((block) => (
             <CurrencyBlock key={block.currency} company={company} period={period} block={block}
-                           country={country} order={order} granularity={granularity}
+                           order={order} granularity={granularity}
                            onGranularity={onGranularity} />
           ))}
           <Definitions definitions={summary.data.definitions} />
@@ -158,36 +157,8 @@ function ProductsView({ company, period, country, order, granularity, onGranular
   )
 }
 
-/** Los países con ventas en el periodo, de todas las monedas, y el de la dirección. */
-function CountryFilter({ company, period, value, onChange }: {
-  company: Company, period: Period, value: string | undefined, onChange: (key: string | undefined) => void,
-}) {
-  const api = useApi()
-  const countries = useQuery({
-    queryKey: ['countries', company.id, period.from, period.to],
-    queryFn: () => api.listCountries(company.id, period),
-    placeholderData: keepPreviousData,
-  })
-  const keys = new Set(countries.data?.by_currency.flatMap((b) => b.countries.map((c) => c.key)) ?? [])
-  if (value) keys.add(value)
-  const options = [...keys]
-    .map((key) => ({ key, name: formatCountry(countryFromKey(key)) }))
-    .sort((a, b) => a.name.localeCompare(b.name, 'es'))
-
-  return (
-    <div className="field">
-      <label htmlFor="product-country">País</label>
-      <select id="product-country" className="select" value={value ?? ''}
-              onChange={(e) => onChange(e.target.value || undefined)}>
-        <option value="">Todos los países</option>
-        {options.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}
-      </select>
-    </div>
-  )
-}
-
-function CurrencyBlock({ company, period, block, country, order, granularity, onGranularity }: {
-  company: Company, period: Period, block: CurrencyProducts, country: string | undefined,
+function CurrencyBlock({ company, period, block, order, granularity, onGranularity }: {
+  company: Company, period: Scope, block: CurrencyProducts,
   order: ProductOrder, granularity: Granularity, onGranularity: (g: Granularity) => void,
 }) {
   const api = useApi()
@@ -195,9 +166,9 @@ function CurrencyBlock({ company, period, block, country, order, granularity, on
   const compared = useCompared()
   const comparing = compared.items.length >= 2
   const products = useInfiniteQuery({
-    queryKey: ['products', company.id, block.currency, period.from, period.to, order, country],
+    queryKey: ['products', company.id, block.currency, period, order],
     queryFn: ({ pageParam }) => api.listProducts(company.id, period, block.currency, {
-      order, country, cursor: pageParam, limit: PAGE_SIZE,
+      order, cursor: pageParam, limit: PAGE_SIZE,
     }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.next_cursor ?? undefined,
@@ -205,10 +176,9 @@ function CurrencyBlock({ company, period, block, country, order, granularity, on
   const items = products.data?.pages.flatMap((page) => page.items) ?? []
   const selected = items.find((p) => p.product_ref === chosen) ?? items[0]
   const evolution = useQuery({
-    queryKey: ['product-evolution', company.id, block.currency, selected?.product_ref, period.from,
-               period.to, granularity, country],
+    queryKey: ['product-evolution', company.id, block.currency, selected?.product_ref, period, granularity],
     queryFn: () => api.getProductEvolution(company.id, period, block.currency, selected!.product_ref,
-                                           granularity, country),
+                                           granularity),
     enabled: selected !== undefined && !comparing,
     placeholderData: keepPreviousData,
   })
@@ -228,7 +198,7 @@ function CurrencyBlock({ company, period, block, country, order, granularity, on
         )}.
       </p>
       {comparing && (
-        <ProductComparison company={company} period={period} currency={block.currency} country={country}
+        <ProductComparison company={company} period={period} currency={block.currency}
                            compared={compared} granularity={granularity} onGranularity={onGranularity} />
       )}
       {selected && !comparing && (
@@ -281,15 +251,15 @@ function CurrencyBlock({ company, period, block, country, order, granularity, on
 }
 
 /** Los productos elegidos en un mismo gráfico, y sus totales del periodo (D54). */
-function ProductComparison({ company, period, currency, country, compared, granularity, onGranularity }: {
-  company: Company, period: Period, currency: string, country: string | undefined, compared: Compared,
+function ProductComparison({ company, period, currency, compared, granularity, onGranularity }: {
+  company: Company, period: Scope, currency: string, compared: Compared,
   granularity: Granularity, onGranularity: (g: Granularity) => void,
 }) {
   const api = useApi()
   const refs = compared.items.map((item) => item.key)
   const comparison = useQuery({
-    queryKey: ['product-comparison', company.id, currency, refs, period.from, period.to, granularity, country],
-    queryFn: () => api.compareProducts(company.id, period, currency, refs, granularity, country),
+    queryKey: ['product-comparison', company.id, currency, refs, period, granularity],
+    queryFn: () => api.compareProducts(company.id, period, currency, refs, granularity),
     placeholderData: keepPreviousData,
   })
   const slots = new Map(compared.items.map((item) => [item.key, item.slot]))

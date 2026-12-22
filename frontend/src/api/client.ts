@@ -7,7 +7,7 @@
  */
 
 import type {
-  Batch, BatchPage, Company, Inspection, Preview, CompanyCreate, CompanyUpdate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
+  Batch, BatchPage, Overlaps, Company, Inspection, Preview, CompanyCreate, CompanyUpdate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
   Profile, ProfileDefinition, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments, CustomerDistribution,
   CustomerOrder,
   Countries, CountryEvolution, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder,
@@ -28,6 +28,13 @@ export class ApiError extends Error {
     this.body = body
   }
 }
+
+type Period = { from: string, to: string }
+/** Lo que abarca un análisis: un periodo y, si se filtra, un lugar (D67), con las `key` de la API. */
+export type Scope = Period & { country?: string, region?: string }
+
+const inPeriod = (period: Period) => ({ date_from: period.from, date_to: period.to })
+const inScope = (scope: Scope) => ({ ...inPeriod(scope), country: scope.country, region: scope.region })
 
 type Options = {
   baseUrl: string
@@ -174,6 +181,9 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     listIssues: (companyId: string, batchId: string,
                  page: { level?: IssueLevel, cursor?: string, limit?: number } = {}) =>
       request<IssuePage>('GET', `${batch(companyId, batchId)}/issues`, undefined, page),
+    // Líneas que ya están en otra carga confirmada (D69).
+    getOverlaps: (companyId: string, batchId: string) =>
+      request<Overlaps>('GET', `${batch(companyId, batchId)}/overlaps`),
     confirmBatch: (companyId: string, batchId: string) =>
       request<Batch>('POST', `${batch(companyId, batchId)}/confirm`),
     discardBatch: (companyId: string, batchId: string) =>
@@ -183,78 +193,78 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
 
     getCoverage: (companyId: string) =>
       request<Coverage>('GET', `${company(companyId)}/indicators/coverage`),
-    getIndicators: (companyId: string, period: { from: string, to: string }) =>
+    getIndicators: (companyId: string, scope: Scope) =>
       request<IndicatorSummary>('GET', `${company(companyId)}/indicators`, undefined,
-                                { date_from: period.from, date_to: period.to }),
-    getEvolution: (companyId: string, period: { from: string, to: string }, granularity: string) =>
+                                inScope(scope)),
+    getEvolution: (companyId: string, scope: Scope, granularity: string) =>
       request<Evolution>('GET', `${company(companyId)}/indicators/evolution`, undefined,
-                         { date_from: period.from, date_to: period.to, granularity }),
+                         { ...inScope(scope), granularity }),
 
-    getRfm: (companyId: string, period: { from: string, to: string }) =>
+    getRfm: (companyId: string, scope: Scope) =>
       request<RfmSummary>('GET', `${company(companyId)}/rfm`, undefined,
-                          { date_from: period.from, date_to: period.to }),
+                          inScope(scope)),
     // Distribución de valor y actividad de los clientes del RFM (D50 y D51).
-    getCustomerDistribution: (companyId: string, period: { from: string, to: string }, currency: string) =>
+    getCustomerDistribution: (companyId: string, scope: Scope, currency: string) =>
       request<CustomerDistribution>('GET', `${company(companyId)}/rfm/distribution`, undefined,
-                                    { date_from: period.from, date_to: period.to, currency }),
-    getSegments: (companyId: string, period: { from: string, to: string }, currency: string) =>
+                                    { ...inScope(scope), currency }),
+    getSegments: (companyId: string, scope: Scope, currency: string) =>
       request<Segments>('GET', `${company(companyId)}/segments`, undefined,
-                        { date_from: period.from, date_to: period.to, currency }),
-    listSegmentCustomers: (companyId: string, period: { from: string, to: string }, currency: string,
+                        { ...inScope(scope), currency }),
+    listSegmentCustomers: (companyId: string, scope: Scope, currency: string,
                            page: { segment?: number, order?: CustomerOrder, cursor?: string, limit?: number } = {}) =>
       request<SegmentedCustomerPage>('GET', `${company(companyId)}/segments/customers`, undefined,
-                                     { date_from: period.from, date_to: period.to, currency, ...page }),
+                                     { ...inScope(scope), currency, ...page }),
     // Clientes nuevos y recurrentes (D37).
-    getNewReturning: (companyId: string, period: { from: string, to: string }) =>
+    getNewReturning: (companyId: string, scope: Scope) =>
       request<NewReturning>('GET', `${company(companyId)}/new-customers`, undefined,
-                            { date_from: period.from, date_to: period.to }),
-    getNewReturningEvolution: (companyId: string, period: { from: string, to: string }, currency: string,
+                            inScope(scope)),
+    getNewReturningEvolution: (companyId: string, scope: Scope, currency: string,
                                granularity: string) =>
       request<NewReturningEvolution>('GET', `${company(companyId)}/new-customers/evolution`, undefined,
-                                     { date_from: period.from, date_to: period.to, currency, granularity }),
+                                     { ...inScope(scope), currency, granularity }),
 
     // Análisis geográfico y de productos (D34, D35 y D36). `country` es la `key` de un país.
-    listCountries: (companyId: string, period: { from: string, to: string }) =>
+    listCountries: (companyId: string, period: Period) =>
       request<Countries>('GET', `${company(companyId)}/countries`, undefined,
-                         { date_from: period.from, date_to: period.to }),
-    getCountryEvolution: (companyId: string, period: { from: string, to: string }, currency: string,
+                         inPeriod(period)),
+    getCountryEvolution: (companyId: string, period: Period, currency: string,
                           country: string, granularity: string) =>
       request<CountryEvolution>('GET', `${company(companyId)}/countries/evolution`, undefined,
-                                { date_from: period.from, date_to: period.to, currency, country, granularity }),
-    getProductSummary: (companyId: string, period: { from: string, to: string }, country?: string) =>
+                                { ...inPeriod(period), currency, country, granularity }),
+    getProductSummary: (companyId: string, scope: Scope) =>
       request<ProductSummary>('GET', `${company(companyId)}/products/summary`, undefined,
-                              { date_from: period.from, date_to: period.to, country }),
-    listProducts: (companyId: string, period: { from: string, to: string }, currency: string,
-                   page: { order?: ProductOrder, country?: string, cursor?: string, limit?: number } = {}) =>
+                              inScope(scope)),
+    listProducts: (companyId: string, scope: Scope, currency: string,
+                   page: { order?: ProductOrder, cursor?: string, limit?: number } = {}) =>
       request<ProductPage>('GET', `${company(companyId)}/products`, undefined,
-                           { date_from: period.from, date_to: period.to, currency, ...page }),
-    getProductEvolution: (companyId: string, period: { from: string, to: string }, currency: string,
-                          productRef: string, granularity: string, country?: string) =>
+                           { ...inScope(scope), currency, ...page }),
+    getProductEvolution: (companyId: string, scope: Scope, currency: string,
+                          productRef: string, granularity: string) =>
       request<ProductEvolution>('GET', `${company(companyId)}/products/evolution`, undefined,
-                                { date_from: period.from, date_to: period.to, currency,
-                                  product_ref: productRef, granularity, country }),
+                                { ...inScope(scope), currency,
+                                  product_ref: productRef, granularity }),
     // Hasta 5 a la vez (D54). De una categoría, su `key` en la lista (D55).
-    compareProducts: (companyId: string, period: { from: string, to: string }, currency: string,
-                      productRefs: string[], granularity: string, country?: string) =>
+    compareProducts: (companyId: string, scope: Scope, currency: string,
+                      productRefs: string[], granularity: string) =>
       request<ProductComparison>('GET', `${company(companyId)}/products/comparison`, undefined,
-                                 { date_from: period.from, date_to: period.to, currency,
-                                   product_ref: productRefs, granularity, country }),
-    listCategories: (companyId: string, period: { from: string, to: string }, country?: string) =>
+                                 { ...inScope(scope), currency,
+                                   product_ref: productRefs, granularity }),
+    listCategories: (companyId: string, scope: Scope) =>
       request<Categories>('GET', `${company(companyId)}/categories`, undefined,
-                          { date_from: period.from, date_to: period.to, country }),
-    compareCategories: (companyId: string, period: { from: string, to: string }, currency: string,
-                        categories: string[], granularity: string, country?: string) =>
+                          inScope(scope)),
+    compareCategories: (companyId: string, scope: Scope, currency: string,
+                        categories: string[], granularity: string) =>
       request<CategoryComparison>('GET', `${company(companyId)}/categories/comparison`, undefined,
-                                  { date_from: period.from, date_to: period.to, currency,
-                                    category: categories, granularity, country }),
+                                  { ...inScope(scope), currency,
+                                    category: categories, granularity }),
     // Una región son dos claves: la de su país y la suya (D56).
-    listRegions: (companyId: string, period: { from: string, to: string }) =>
+    listRegions: (companyId: string, period: Period) =>
       request<Regions>('GET', `${company(companyId)}/regions`, undefined,
-                       { date_from: period.from, date_to: period.to }),
-    getRegionEvolution: (companyId: string, period: { from: string, to: string }, currency: string,
+                       inPeriod(period)),
+    getRegionEvolution: (companyId: string, period: Period, currency: string,
                          region: { country: string, region: string }, granularity: string) =>
       request<RegionEvolution>('GET', `${company(companyId)}/regions/evolution`, undefined,
-                               { date_from: period.from, date_to: period.to, currency, ...region,
+                               { ...inPeriod(period), currency, ...region,
                                  granularity }),
   }
 }

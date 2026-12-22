@@ -183,9 +183,33 @@ def test_if_the_files_cannot_be_deleted_the_company_stays_to_retry(db, olga, sho
     db.expire_all()
     assert db.get(Company, shop.id) is not None
 
-    purge(db, storage, now=AFTER)
+    purge(db, storage, now=AFTER + company_deletion.RETRY_AFTER)
     db.expire_all()
     assert db.scalar(select(func.count()).select_from(Company)) == 0
+
+
+def test_a_company_whose_files_cannot_be_deleted_does_not_hold_the_others(db, olga, shop, tmp_path):
+    second = db.get(Company, companies.create_company(db, user_id=olga.id, name="Tienda Sur").id)
+    first_id, second_id = shop.id, second.id
+
+    class BrokenForTheFirst:
+        def delete_prefix(self, prefix):
+            if prefix.startswith(str(first_id)):
+                raise OSError("permiso denegado")
+
+        def where(self, prefix):
+            return prefix
+
+    close(db, olga, shop)
+    close(db, olga, second, name="Tienda Sur", now=T0 + timedelta(minutes=1))
+    now = AFTER + timedelta(minutes=2)
+
+    for _ in range(3):
+        company_deletion.purge_next_company(db, storage=BrokenForTheFirst(), now=now)
+
+    db.expire_all()
+    assert db.get(Company, first_id) is not None
+    assert db.get(Company, second_id) is None
 
 
 # --- La cuenta ---------------------------------------------------------------------------

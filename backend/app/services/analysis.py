@@ -11,22 +11,22 @@ from datetime import date, datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import Date, Select, cast, func, literal_column
+from sqlalchemy import Date, Select, cast, func
 from sqlalchemy.orm import Session
 
 from app.models import Company, SalesLine
 from app.services.access import CompanyAccess
-from app.services.indicators import Granularity, period_starts
+from app.services.indicators import Granularity, check_period, period_starts
+from app.services.places import EVERYWHERE, Place
 from app.services.sales import counted_sales_lines
 
 
 def lines_in_period(session: Session, access: CompanyAccess, date_from: date,
-                    date_to: date) -> tuple[ZoneInfo, Select]:
-    """Las líneas que cuentan (cargas confirmadas) del periodo, en la zona de la empresa."""
-    if date_to < date_from:
-        raise ValueError(f"el final del periodo ({date_to:%d/%m/%Y}) es anterior a su inicio "
-                         f"({date_from:%d/%m/%Y})")
-    query = counted_sales_lines(access)        # Comprueba el permiso de consultar.
+                    date_to: date, place: Place = EVERYWHERE) -> tuple[ZoneInfo, Select]:
+    """Las líneas que cuentan (cargas confirmadas) del periodo, en la zona de la empresa; con
+    `place`, solo las de ese lugar (D67)."""
+    check_period(date_from, date_to)
+    query = place.limit(counted_sales_lines(access))     # Comprueba el permiso de consultar.
     tz = ZoneInfo(session.get(Company, access.company_id).timezone)
     start = datetime.combine(date_from, time.min, tzinfo=tz)
     end = datetime.combine(date_to + timedelta(days=1), time.min, tzinfo=tz)
@@ -52,35 +52,6 @@ def share(part: Decimal, whole: Decimal) -> Decimal | None:
     if whole <= 0:
         return None
     return (part * 100 / whole).quantize(Decimal("0.1"), ROUND_HALF_UP)
-
-
-# --- Textos libres del archivo: categorías y regiones (D55 y D56) -----------------
-
-NO_TEXT = "none"
-_LABEL = "label:"
-
-
-def text_key(column):
-    """El texto sin distinguir mayúsculas ni espacios sobrantes: lo que se agrupa junto (D55)."""
-    # Constantes y no parámetros: la expresión se repite en SELECT y en GROUP BY.
-    one_space = func.regexp_replace(column, literal_column(r"'\s+'"), literal_column("' '"),
-                                    literal_column("'g'"))
-    return func.lower(func.btrim(one_space))
-
-
-def group_key(text: str | None) -> str:
-    """La clave de la API de un grupo: «label:<texto agrupado>», o «none» si no hay texto."""
-    return NO_TEXT if text is None else _LABEL + text
-
-
-def group_text(key: str, message: str) -> str | None:
-    """El texto agrupado de una clave de la API; None es «sin texto». `message`, si no vale."""
-    if key == NO_TEXT:
-        return None
-    text = key.removeprefix(_LABEL)
-    if not key.startswith(_LABEL) or not text:
-        raise ValueError(message)
-    return text
 
 
 def most_frequent_forms(rows) -> dict:

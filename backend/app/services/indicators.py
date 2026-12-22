@@ -11,6 +11,9 @@ horaria actual es una suma exacta de tramos, así que las cifras son las mismas
 que sumando las líneas; con más datos, la consulta no crece con las líneas sino
 con los tramos (como mucho 96 por día y moneda).
 
+Los totales no distinguen el lugar: con filtro por país o región (D67) sí se recorren
+las líneas, con el mismo resultado.
+
 Un indicador que no se puede calcular de forma fiable con los datos que hay se
 devuelve como no disponible, con el motivo, en lugar de con un número dudoso.
 """
@@ -26,12 +29,19 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import Date, Select, cast, func, select
 from sqlalchemy.orm import Session
 
-from app.models import BatchStatus, Company, ImportBatch, SalesBucket, SalesDocument
+from app.models import (BatchStatus, Company, ImportBatch, SalesBucket, SalesDocument,
+                        SalesLine)
 from app.services.access import CompanyAccess, Permission
 from app.services.imports.canonical import LineType
+from app.services.places import EVERYWHERE, Place
+from app.services.sales import counted_sales_lines
 
 # Tramos de los totales precalculados (migración c62714b8d6fa).
 BUCKET_SECONDS = 15 * 60
+
+# Los periodos que se pueden pedir. Un día más allá, los límites del calendario de Python
+# desbordan al sumar o restar; la importación tampoco admite los años 1 y 9999 (T39).
+FIRST_DAY, LAST_DAY = date(2, 1, 1), date(9998, 12, 31)
 
 # D1: lo que cuenta como ventas netas de producto.
 NET_SALES_TYPES = (LineType.SALE, LineType.CANCELLATION, LineType.RETURN, LineType.DISCOUNT)
@@ -123,26 +133,29 @@ class EvolutionSeries:
     points: list[tuple[date, Decimal]]     # (inicio del periodo, ventas netas)
 
 
-def summary(session: Session, *, access: CompanyAccess, date_from: date,
-            date_to: date) -> IndicatorSummary:
+def summary(session: Session, *, access: CompanyAccess, date_from: date, date_to: date,
+            place: Place = EVERYWHERE) -> IndicatorSummary:
     """Indicadores de un periodo, de `date_from` a `date_to` incluidos, y del anterior."""
-    _check_period(date_from, date_to)
+    check_period(date_from, date_to)
     tz = _company_timezone(session, access)
-    current = _period(session, access, tz, date_from, date_to)
+    current = _period(session, access, tz, date_from, date_to, place)
 
-    length = date_to - date_from + timedelta(days=1)
-    prev_from, prev_to = date_from - length, date_from - timedelta(days=1)
     first = session.scalar(_counted(SalesBucket, access).with_only_columns(
         func.min(SalesBucket.first_transaction_at)))
     if first is None:
         return IndicatorSummary(tz.key, current, None, "no hay datos confirmados")
+    length = date_to - date_from + timedelta(days=1)
+    if length > date_from - FIRST_DAY:
+        return IndicatorSummary(tz.key, current, None,
+                                "el periodo es demasiado largo para compararlo con el anterior")
+    prev_from, prev_to = date_from - length, date_from - timedelta(days=1)
     if first > _start_of(prev_from, tz):
         first_day = first.astimezone(tz).strftime("%d/%m/%Y")
         return IndicatorSummary(
             tz.key, current, None,
             f"los datos empiezan el {first_day} y no cubren entero el periodo anterior "
             f"({prev_from:%d/%m/%Y} – {prev_to:%d/%m/%Y})")
-    previous = _period(session, access, tz, prev_from, prev_to)
+    previous = _period(session, access, tz, prev_from, prev_to, place)
     return IndicatorSummary(tz.key, current, previous, None, _changes(current, previous))
 
 
@@ -163,17 +176,22 @@ def coverage(session: Session, *, access: CompanyAccess) -> Coverage:
 
 
 def evolution(session: Session, *, access: CompanyAccess, date_from: date, date_to: date,
-              granularity: Granularity) -> list[EvolutionSeries]:
+              granularity: Granularity, place: Place = EVERYWHERE) -> list[EvolutionSeries]:
     """Ventas netas por periodo y moneda. Los periodos sin ventas aparecen con 0."""
-    _check_period(date_from, date_to)
+    check_period(date_from, date_to)
     tz = _company_timezone(session, access)
-    local = func.timezone(tz.key, SalesBucket.bucket_start)       # Hora local, sin zona.
+    if place:
+        source, moment, amount = SalesLine, SalesLine.transaction_date, SalesLine.amount
+        query = _lines_of(access, place, tz, date_from, date_to).where(
+            SalesLine.line_type.in_(NET_SALES_TYPES))
+    else:
+        source, moment, amount = SalesBucket, SalesBucket.bucket_start, SalesBucket.net_amount
+        query = (_in_period(_counted(SalesBucket, access), SalesBucket, tz, date_from, date_to)
+                 .where(SalesBucket.net_line_count > 0))
+    local = func.timezone(tz.key, moment)                         # Hora local, sin zona.
     bucket = cast(func.date_trunc(granularity.value, local), Date)
-    rows = session.execute(
-        _in_period(_counted(SalesBucket, access), SalesBucket, tz, date_from, date_to)
-        .where(SalesBucket.net_line_count > 0)
-        .with_only_columns(SalesBucket.currency, bucket, func.sum(SalesBucket.net_amount))
-        .group_by(SalesBucket.currency, bucket)).all()
+    rows = session.execute(query.with_only_columns(source.currency, bucket, func.sum(amount))
+                           .group_by(source.currency, bucket)).all()
 
     totals: dict[str, dict[date, Decimal]] = {}
     for currency, start, amount in rows:
@@ -232,7 +250,9 @@ def _change(now: Indicator, before: Indicator) -> Indicator:
     return Indicator((Decimal(now.value) - Decimal(before.value)) / Decimal(before.value) * 100)
 
 def _period(session: Session, access: CompanyAccess, tz: ZoneInfo, date_from: date,
-            date_to: date) -> PeriodIndicators:
+            date_to: date, place: Place) -> PeriodIndicators:
+    if place:
+        return _period_from_lines(session, access, tz, date_from, date_to, place)
     totals = session.execute(
         _in_period(_counted(SalesBucket, access), SalesBucket, tz, date_from, date_to)
         .with_only_columns(SalesBucket.currency,
@@ -252,6 +272,31 @@ def _period(session: Session, access: CompanyAccess, tz: ZoneInfo, date_from: da
         _block(currency, net, orders.get(currency, 0), int(without_document), units,
                int(without_quantity))
         for currency, net, without_document, units, without_quantity in totals])
+
+
+def _period_from_lines(session: Session, access: CompanyAccess, tz: ZoneInfo, date_from: date,
+                       date_to: date, place: Place) -> PeriodIndicators:
+    """Lo mismo que `_period`, sumando las líneas de un lugar."""
+    is_sale = SalesLine.line_type == LineType.SALE
+    is_unit = SalesLine.line_type.in_(UNIT_TYPES)
+    rows = session.execute(
+        _lines_of(access, place, tz, date_from, date_to).with_only_columns(
+            SalesLine.currency,
+            func.coalesce(func.sum(SalesLine.amount)
+                          .filter(SalesLine.line_type.in_(NET_SALES_TYPES)), 0),
+            func.count(SalesLine.document_id.distinct()).filter(is_sale),
+            func.count().filter(is_sale, SalesLine.document_id.is_(None)),
+            func.coalesce(func.sum(SalesLine.quantity).filter(is_unit), 0),
+            func.count().filter(is_unit, SalesLine.quantity.is_(None)))
+        .group_by(SalesLine.currency).order_by(SalesLine.currency)).all()
+    return PeriodIndicators(date_from, date_to, [_block(*row) for row in rows])
+
+
+def _lines_of(access: CompanyAccess, place: Place, tz: ZoneInfo, date_from: date,
+              date_to: date) -> Select:
+    return place.limit(counted_sales_lines(access)).where(
+        SalesLine.transaction_date >= _start_of(date_from, tz),
+        SalesLine.transaction_date < _start_of(date_to + timedelta(days=1), tz))
 
 
 def _block(currency: str, net: Decimal, orders: int, sales_without_document: int,
@@ -301,7 +346,10 @@ def _company_timezone(session: Session, access: CompanyAccess) -> ZoneInfo:
     return ZoneInfo(session.get(Company, access.company_id).timezone)
 
 
-def _check_period(date_from: date, date_to: date) -> None:
+def check_period(date_from: date, date_to: date) -> None:
+    """Que el periodo tenga sentido. Todos los análisis pasan por aquí antes de calcular."""
     if date_to < date_from:
         raise ValueError(f"el final del periodo ({date_to:%d/%m/%Y}) es anterior a su inicio "
                          f"({date_from:%d/%m/%Y})")
+    if date_from < FIRST_DAY or date_to > LAST_DAY:
+        raise ValueError("el periodo tiene que estar entre los años 0002 y 9998")

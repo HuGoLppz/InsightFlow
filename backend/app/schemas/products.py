@@ -26,6 +26,7 @@ class ProductSummaryOut(BaseModel):
     date_from: date
     date_to: date
     country: str | None
+    region: str | None
     by_currency: list[CurrencyProductsOut]
     definitions: dict[str, str]
 
@@ -49,6 +50,7 @@ class ProductEvolutionOut(BaseModel):
     currency: str
     product_ref: str
     country: str | None
+    region: str | None
     granularity: str
     points: list[SeriesPoint]
 
@@ -65,6 +67,7 @@ class ComparedProductOut(BaseModel):
 class ProductComparisonOut(BaseModel):
     currency: str
     country: str | None
+    region: str | None
     granularity: str
     products: list[ComparedProductOut]      # En el orden pedido.
     definitions: dict[str, str]
@@ -97,6 +100,7 @@ class CategoriesOut(BaseModel):
     date_from: date
     date_to: date
     country: str | None
+    region: str | None
     by_currency: list[CurrencyCategoriesOut]
     definitions: dict[str, str]
 
@@ -109,5 +113,6 @@ class ComparedCategoryOut(BaseModel):
 class CategoryComparisonOut(BaseModel):
     currency: str
     country: str | None
+    region: str | None
     granularity: str
     categories: list[ComparedCategoryOut]   # En el orden pedido.

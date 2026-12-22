@@ -81,6 +81,17 @@ test('quien ya tiene cuenta entra con su contraseña y acepta', async ({ browser
 
   await expect(page.getByRole('heading', { name: 'Panel general' })).toBeVisible()
   await expect(page.getByText(`Lector · ${ana.company.timezone}`, { exact: true })).toBeVisible()
+
+  // Un lector consulta, pero no importa: ni desde el menú, ni por la dirección, ni con la API.
+  await expect(page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Importar' })).toHaveCount(0)
+  await page.goto(`/empresas/${ana.company.id}/importar`)
+  await expect(page.getByLabel('Archivo CSV o Excel')).toHaveCount(0)
+  const upload = await page.request.post(`/api/companies/${ana.company.id}/imports/inspect`, {
+    headers: { Origin: new URL(page.url()).origin },
+    multipart: { file: { name: 'ventas.csv', mimeType: 'text/csv', buffer: Buffer.from('Fecha,Importe\n') } },
+  })
+  expect(upload.status()).toBe(403)
+  expect((await upload.json()).detail).toContain('no permite importar')
   await page.context().close()
 
   // Para la propietaria, ya no está pendiente: es miembro.

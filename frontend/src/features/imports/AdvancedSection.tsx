@@ -1,16 +1,21 @@
-/** Las opciones avanzadas de un perfil nuevo (D64), plegadas: casi ningún archivo las necesita. */
+/**
+ * Las opciones avanzadas de un perfil (D64 y D70), plegadas: casi ningún archivo las necesita.
+ * Con `references`, las referencias especiales solo se ven: sus reglas no las hizo el asistente.
+ */
 
 import { PREFIX_STATUSES, SPECIAL_KINDS, type AdvancedOptions } from './advanced'
 import { fieldLabel } from './fields'
 
-export function AdvancedSection({ columns, value, onChange }: {
+export function AdvancedSection({ columns, value, onChange, references }: {
   columns: Record<string, string>, value: AdvancedOptions, onChange: (value: AdvancedOptions) => void,
+  references?: { description: string, refs: string }[],
 }) {
   return (
     <details className="option-group advanced">
       <summary>Opciones avanzadas: envíos, prefijos de pedido, países y duplicados</summary>
       <div className="stack">
-        <fieldset className="option-group stack">
+        {references && <FixedReferences references={references} />}
+        {!references && <fieldset className="option-group stack">
           <legend className="field-label">Referencias que no son productos</legend>
           <p className="muted small">
             Separadas por comas. Con un asterisco al final, todas las que empiezan así: «ENV*». Si el pedido
@@ -25,7 +30,7 @@ export function AdvancedSection({ columns, value, onChange }: {
               </div>
             ))}
           </div>
-        </fieldset>
+        </fieldset>}
 
         <fieldset className="option-group stack">
           <legend className="field-label">Prefijos del número de pedido o ticket</legend>
@@ -79,5 +84,23 @@ export function AdvancedSection({ columns, value, onChange }: {
         </fieldset>
       </div>
     </details>
+  )
+}
+
+function FixedReferences({ references }: { references: { description: string, refs: string }[] }) {
+  return (
+    <section className="option-group stack" aria-labelledby="fixed-references">
+      <h3 id="fixed-references" className="field-label">Referencias que no son productos</h3>
+      <p className="muted small">
+        Las reglas de este perfil no las hizo el asistente: aquí se ven, pero no se pueden cambiar. Para usar
+        otras, crea un perfil nuevo.
+      </p>
+      {references.length === 0 && <p className="small">Este perfil no aparta ninguna referencia.</p>}
+      {references.length > 0 && (
+        <ul className="small">
+          {references.map((r) => <li key={`${r.description} ${r.refs}`}>{r.description}: {r.refs}</li>)}
+        </ul>
+      )}
+    </section>
   )
 }

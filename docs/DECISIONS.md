@@ -30,7 +30,7 @@ Detalle completo en `docs/IMPORT_FORMAT.md`. Los datos que las justifican están
 
 ### D4 · 2026-12-16 · Aprobada: duplicados
 
-**Decisión:** las filas idénticas se importan todas, con una advertencia de «posible duplicado» en cada repetición. Importar dos veces el mismo archivo se detecta por su SHA-256. El solapamiento entre archivos distintos queda pendiente hasta que exista un caso real.
+**Decisión:** las filas idénticas se importan todas, con una advertencia de «posible duplicado» en cada repetición. Importar dos veces el mismo archivo se detecta por su SHA-256. El solapamiento entre archivos distintos quedó pendiente; lo resuelve D69.
 
 **Motivo:** el archivo no tiene identificador de línea y ninguna combinación de columnas es única. Borrar automáticamente podría eliminar ventas legítimas (`InsightFlow.md` §6.7).
 
@@ -664,6 +664,52 @@ El usuario eligió las opciones recomendadas de D58, D59, D61, D63, D64 y D65 el
 
 **Al publicarla:** la cuenta debe ser, además, lectora (`reader`). Con otro rol, la pantalla enseñaría botones que responden 403.
 
+### D67 · 2026-12-22 · Elegida por el usuario: filtro por país y región en el panel, «Clientes» y «Productos»
+
+**Decisión:** las tres pantallas tienen un selector de país y, si el país elegido tiene regiones, otro de región (`InsightFlow.md` §7.3). Todo se recalcula solo con las ventas de ese lugar:
+- **Clientes:** el RFM, los segmentos, la distribución y la lista usan las compras hechas allí. Quien compra en dos países puede tener segmentos distintos según el filtro. La pantalla lo dice.
+- **Nuevos y recurrentes:** es nuevo quien compra por primera vez en ese lugar, aunque ya fuera cliente en otro. El aviso de poca historia mira la historia de toda la empresa.
+
+**Motivo:** así las cifras coinciden con las de «Países». Alternativas descartadas: contar todas las compras de los clientes de ese lugar, que no cuadra con «Países», y filtrar solo por país.
+
+**Detalles del asistente, revisables:** el lugar va en la dirección (`?pais=ES&region=label:madrid`). «De dónde salen los datos», en el panel, no se filtra.
+
+### D68 · 2026-12-22 · Elegida por el usuario: cada resultado de un análisis se guarda
+
+**Decisión:** la primera consulta de un análisis se calcula y se guarda; las siguientes iguales (misma pantalla, periodo, moneda, lugar y orden) usan lo guardado. Se descarta al confirmar o revertir una carga y al cambiar la zona horaria. Vale para cualquier periodo y filtro.
+
+**Alternativas descartadas:** guardar solo los segmentos, lo más lento; y calcular al confirmar, que solo sirve para el periodo con el que se abre cada pantalla.
+
+**Cómo** (elegido por el asistente, revisable): tabla `analysis_results`, con la seguridad por empresa de las demás. Cada resultado lleva una huella de las cargas confirmadas, la zona horaria y el código que lo calcula: si algo cambia, no se usa, aunque se olvidara borrarlo. Como mucho 500 por empresa. No entran en las copias de seguridad. El panel sin filtro no se guarda: ya usa totales precalculados.
+
+### D69 · 2026-12-22 · Elegida por el usuario: avisar de las líneas que ya están en otra carga
+
+**Decisión:** al revisar una carga, se avisa de cuántas de sus líneas ya están en otra confirmada, en cuál y qué días. No se omite ni se borra ninguna: el usuario confirma o descarta. Completa D4.
+
+**Cuándo es la misma línea:** coinciden la fecha y hora, el pedido, el producto, el cliente, la cantidad, el importe y la moneda; un dato que falta en las dos también coincide. Con identificadores de línea distintos, son líneas distintas.
+
+**Motivo:** sin identificador de línea no hay una regla segura (dos ventas idénticas pueden ser reales). Alternativas descartadas: un botón para omitirlas, que podría perder ventas, e impedir confirmar.
+
+**Detalles del asistente, revisables:** se comprueba al abrir la revisión y no al procesar, porque entre medias se puede confirmar o revertir otra carga. Mientras se comprueba no se puede confirmar; si la comprobación falla, se dice y se puede confirmar. Con 541.909 líneas repetidas, 2,6 s.
+
+### D70 · 2026-12-22 · Elegida por el usuario: cambiar las opciones avanzadas de un perfil ya creado
+
+**Decisión:** «Corregir el perfil» y «Cambiar sus columnas» incluyen las opciones avanzadas de D64. Si las reglas del perfil son las que escribe el asistente, se edita todo. Si no (las plantillas de Online Retail y del TPV, o un perfil escrito a mano), se cambian prefijos, países y duplicados, y las referencias se ven pero no se tocan. Amplía D40.
+
+**Motivo:** rehacer las reglas de un perfil ajeno cambiaría cómo se clasifican sus próximas cargas. Las ya hechas no cambian nunca: guardan su copia.
+
+**Detalles del asistente, revisables:** un perfil es «del asistente» si, al rehacer sus reglas con lo que se lee de él, salen exactamente iguales. Solo se guarda lo que se cambia. Si se añade un prefijo a un perfil ajeno y sus reglas no miran ese estado, la pantalla avisa de que no cambiaría nada.
+
+### D71 · 2026-12-22 · Elegida por el usuario: copia diaria a las 14:00 y correo preparado
+
+**Decisión:**
+- **Copias:** una tarea del Programador de tareas de Windows las hace cada día a las 14:00; si el equipo está apagado, al encenderlo. `backend/scripts/schedule_backup.ps1` la crea, la cambia o la quita, y cada resultado queda en `backups/registro.log`.
+- **Correo:** no se configura ningún proveedor todavía. `backend/scripts/send_test_mail.py` envía un correo de prueba y dice qué revisar si falla.
+
+La guía de las dos cosas es `MAIL_AND_BACKUPS.md`.
+
+**Límites conocidos:** el equipo solo tiene un disco, así que la copia no protege si falla. La tarea necesita Docker en marcha y la sesión del usuario iniciada, para no guardar su contraseña de Windows.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`
@@ -1140,3 +1186,15 @@ Si hay cargas pendientes de revisar, recuerda que no cuentan y enlaza a «Cargas
 **Lo que no cubre:** la aceptación con Online Retail, porque el archivo no está en Git: se pasa en local si se toca la importación o los indicadores. Tampoco impide subir a `master` con pruebas en rojo: avisa después.
 
 **Motivo:** el repositorio ya está en GitHub, es público y no tiene coste. De paso, las pruebas corren en Linux, donde se desplegará, y no solo en Windows.
+
+### T45 · 2026-12-22 · El archivo se guarda fuera de la transacción
+
+**Decisión:** `enqueue_import` comprueba la cuota y el archivo repetido, cierra la transacción, guarda el archivo y, en otra transacción, repite las comprobaciones y crea la carga. Si algo falla después de guardarlo, borra la copia. El id de la carga lo genera ahora la API (UUID v7), porque el archivo se guarda antes que la fila.
+
+**Motivo:** subir un archivo grande a S3 puede tardar. Mientras tanto, la petición ocupaba una conexión a PostgreSQL y bloqueaba las demás subidas de la empresa. **Límite:** si la API se corta entre guardar el archivo y crear la carga, queda una copia sin carga; ya podía pasar antes.
+
+### T46 · 2026-12-22 · Límites de lo que se acepta: periodos, perfiles y cookie
+
+- **Periodos:** los análisis admiten los años 0002 a 9998, como la importación (T39); fuera de ahí, 422. Si el periodo es tan largo que el anterior caería antes del año 2, no hay comparación y se dice por qué.
+- **Perfiles:** no se admiten codificaciones que no son de texto (base64, rot13…) ni, como separador, la comilla doble, un salto de línea o el carácter nulo. Un perfil ya guardado con algo así no se usa: el asistente lo enseña como que no encaja, e importar con él responde 409.
+- **Cookie:** la API avisa en el registro, al arrancar, si `COOKIE_SECURE` está desactivado. También en local, donde es lo normal: no puede saber si está publicada.

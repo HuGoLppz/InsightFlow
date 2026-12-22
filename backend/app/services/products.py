@@ -27,10 +27,10 @@ from app.models import SalesLine
 from app.services.access import CompanyAccess
 from app.services.analysis import (filled_series, lines_in_period, local_period_start,
                                    most_frequent_forms, share)
-from app.services.geography import country_filter
 from app.services.imports.canonical import LineType
 from app.services.indicators import UNIT_TYPES, Granularity
 from app.services.pagination import InvalidCursor, Page, decode_cursor, encode_cursor
+from app.services.places import EVERYWHERE, Place
 
 # D34: lo que cuenta en las ventas netas de un producto. Son los tipos de las unidades.
 PRODUCT_TYPES = UNIT_TYPES
@@ -92,6 +92,7 @@ class ProductSummary:
     date_from: date
     date_to: date
     country: str | None
+    region: str | None
     by_currency: list[CurrencyProducts]
 
 
@@ -106,9 +107,9 @@ class ComparedProduct:
 
 
 def summary(session: Session, *, access: CompanyAccess, date_from: date, date_to: date,
-            country: str | None = None) -> ProductSummary:
+            place: Place = EVERYWHERE) -> ProductSummary:
     """Por moneda: cuántos productos hay, cuánto suman y lo que queda fuera de la lista."""
-    tz, lines = _lines(session, access, date_from, date_to, country)
+    tz, lines = lines_in_period(session, access, date_from, date_to, place)
     is_product_line = SalesLine.line_type.in_(PRODUCT_TYPES)
     has_ref = SalesLine.product_ref.is_not(None)
     zero = literal(Decimal("0"))
@@ -123,19 +124,19 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date, date_to
             func.count().filter(is_product_line, ~has_ref),
             func.coalesce(func.sum(SalesLine.amount).filter(is_product_line, ~has_ref), zero))
         .group_by(SalesLine.currency).order_by(SalesLine.currency)).all()
-    return ProductSummary(tz.key, date_from, date_to, country,
+    return ProductSummary(tz.key, date_from, date_to, place.country, place.region,
                           [CurrencyProducts(*row) for row in rows])
 
 
 def ranking(session: Session, *, access: CompanyAccess, currency: str, date_from: date,
             date_to: date, order: ProductOrder = ProductOrder.NET_SALES,
-            country: str | None = None, limit: int = 50,
+            place: Place = EVERYWHERE, limit: int = 50,
             after: str | None = None) -> Page[ProductSales]:
     """Los productos de una moneda, de más a menos ventas netas o unidades, por páginas.
 
     Los empates se ordenan por código. `after` es el `next_cursor` de la página anterior.
     """
-    _, lines = _lines(session, access, date_from, date_to, country)
+    _, lines = lines_in_period(session, access, date_from, date_to, place)
     lines = lines.where(SalesLine.currency == currency, SalesLine.line_type.in_(PRODUCT_TYPES),
                         SalesLine.product_ref.is_not(None))
     without_quantity = func.count().filter(SalesLine.quantity.is_(None))
@@ -162,7 +163,7 @@ def ranking(session: Session, *, access: CompanyAccess, currency: str, date_from
              .outerjoin(ranked, (ranked.c.ref == totals.c.ref) & (ranked.c.position == 1))
              .order_by(sort.desc(), totals.c.ref.asc())
              .limit(limit + 1))
-    kind = f"products:{currency}:{order.value}:{country or ''}"
+    kind = f"products:{currency}:{order.value}:{place.country or ''}:{place.region or ''}"
     if after is not None:
         values = decode_cursor(after, kind)
         if len(values) != 2 or not all(isinstance(v, str) for v in values):
@@ -183,9 +184,9 @@ def ranking(session: Session, *, access: CompanyAccess, currency: str, date_from
 def product_evolution(session: Session, *, access: CompanyAccess, currency: str,
                       product_ref: str, date_from: date, date_to: date,
                       granularity: Granularity,
-                      country: str | None = None) -> list[tuple[date, Decimal]]:
+                      place: Place = EVERYWHERE) -> list[tuple[date, Decimal]]:
     """Ventas netas de un producto por día, semana o mes; los periodos sin ventas, con 0."""
-    tz, lines = _lines(session, access, date_from, date_to, country)
+    tz, lines = lines_in_period(session, access, date_from, date_to, place)
     start = local_period_start(granularity, tz)
     rows = session.execute(
         lines.where(SalesLine.currency == currency, SalesLine.product_ref == product_ref,
@@ -197,13 +198,13 @@ def product_evolution(session: Session, *, access: CompanyAccess, currency: str,
 
 def comparison(session: Session, *, access: CompanyAccess, currency: str,
                product_refs: list[str], date_from: date, date_to: date,
-               granularity: Granularity, country: str | None = None) -> list[ComparedProduct]:
+               granularity: Granularity, place: Place = EVERYWHERE) -> list[ComparedProduct]:
     """Varios productos en los mismos periodos, en el orden pedido (D54).
 
     Uno sin ventas en el periodo sale con 0: sigue siendo parte de la comparación.
     """
     refs = list(dict.fromkeys(product_refs))
-    tz, lines = _lines(session, access, date_from, date_to, country)
+    tz, lines = lines_in_period(session, access, date_from, date_to, place)
     lines = lines.where(SalesLine.currency == currency, SalesLine.line_type.in_(PRODUCT_TYPES),
                         SalesLine.product_ref.is_not(None))
     total = session.scalar(lines.with_only_columns(func.sum(SalesLine.amount))) or Decimal("0")
@@ -238,10 +239,3 @@ def compared_series(session: Session, lines, group, keys: list, tz, date_from: d
     return {key: (sum(amounts[key].values(), Decimal("0")), units[key],
                   filled_series(amounts[key].items(), date_from, date_to, granularity))
             for key in keys}
-
-
-def _lines(session: Session, access: CompanyAccess, date_from: date, date_to: date,
-           country: str | None):
-    condition = None if country is None else country_filter(country)
-    tz, lines = lines_in_period(session, access, date_from, date_to)
-    return tz, lines if condition is None else lines.where(condition)

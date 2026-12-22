@@ -1,7 +1,7 @@
 # Formato de importación y modelo canónico
 
-**Versión:** 1.2
-**Fecha:** 21 de diciembre de 2026
+**Versión:** 1.3
+**Fecha:** 22 de diciembre de 2026
 **Estado:** aprobado. Las decisiones D1–D13 están registradas en `docs/DECISIONS.md`.
 
 Este documento fija el contrato de la Etapa 0 (ver `docs/InsightFlow.md`, secciones 6 y 11):
@@ -153,7 +153,7 @@ El importe canónico se obtiene en este orden:
 - **Filas idénticas dentro del mismo archivo:** se importan todas y cada una genera una **advertencia** de «posible duplicado». No se borra nada automáticamente (`InsightFlow.md` §6.7). Motivo: en Online Retail ninguna combinación de columnas identifica una línea, ni siquiera documento + producto + cantidad + precio, así que no hay base fiable para decidir que una copia sobra.
 - **Clave configurable:** el perfil puede indicar qué campos identifican una línea (`duplicate_key`, por ejemplo documento + producto). Entonces se comparan esos campos en lugar de la fila completa. El efecto es el mismo: advertencia, sin borrar nada.
 - **El mismo archivo importado dos veces:** se detecta por la huella SHA-256 del contenido, sea cual sea su nombre, y la importación se detiene con un aviso que indica la carga anterior y su fecha. Se puede importar igualmente si el usuario lo confirma. Solo cuentan las cargas activas de la misma empresa: una carga revertida, o el mismo archivo en otra empresa, no es una repetición. Detalle en `DATA_MODEL.md` §4.
-- **Archivos distintos que se solapan,** por ejemplo dos exportaciones mensuales que comparten días: queda pendiente para cuando exista un caso real. Sin identificador de línea, no hay una regla segura.
+- **Archivos distintos que se solapan,** por ejemplo dos exportaciones mensuales que comparten días: sin identificador de línea, no hay una regla segura para quitar las repetidas. Al revisar la carga se **avisa** de cuántas de sus líneas ya están en otra confirmada, en cuál y qué días, y decide el usuario (D69). Son la misma línea si coinciden la fecha y hora, el pedido, el producto, el cliente, la cantidad, el importe y la moneda, salvo que tengan identificadores de línea distintos.
 
 **Decisión D13. Identificador de línea repetido.** Cuando el origen tiene identificador de línea (`external_line_id`), es la referencia para detectar duplicados (`InsightFlow.md` §6.7, opción 1):
 

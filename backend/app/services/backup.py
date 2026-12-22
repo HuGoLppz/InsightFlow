@@ -49,6 +49,10 @@ _PARTIAL = ".incompleta-"
 _ROLE = "insightflow_app"       # El de las políticas por empresa; pg_dump no copia los roles.
 
 
+# En Windows, la copia programada no abre una ventana de consola. En los demás no existe.
+_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
 class BackupError(Exception):
     """Un problema que se explica tal cual a quien ejecuta el script."""
 
@@ -80,7 +84,7 @@ def _command(settings: Settings, program: str, url: URL, *args: str) -> tuple[li
 
 def _run(command: list[str], env: dict[str, str], **streams) -> None:
     try:
-        done = subprocess.run(command, env=env, stderr=subprocess.PIPE, **streams)
+        done = subprocess.run(command, env=env, stderr=subprocess.PIPE, creationflags=_NO_WINDOW, **streams)
     except FileNotFoundError:
         raise BackupError(f"no se encuentra el programa «{command[0]}»; revisa PG_TOOLS en .env") from None
     if done.returncode != 0:
@@ -106,6 +110,8 @@ def create(settings: Settings, storage: Storage, *, now: datetime | None = None,
         # Primero la base de datos: así están los archivos de todas las cargas que nombra.
         with (partial / "database.dump").open("wb") as dump:
             command, env = _command(settings, "pg_dump", url, "--format=custom", "--no-owner",
+                                    # Se vuelven a calcular (D68).
+                                    "--exclude-table-data=analysis_results",
                                     "--dbname", url.database or "")
             _run(command, env, stdin=subprocess.DEVNULL, stdout=dump)
 

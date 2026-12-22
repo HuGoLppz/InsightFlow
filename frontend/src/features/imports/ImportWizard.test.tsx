@@ -360,6 +360,7 @@ describe('pasos 3 y 4: seguir, revisar y decidir', () => {
       'POST /companies/c1/imports': () => json(202, batch('queued')),
       'GET /companies/c1/imports/b1': () => json(200, states[Math.min(polls++, states.length - 1)]),
       'GET /companies/c1/imports/b1/issues': () => json(200, { total: 0, items: [], next_cursor: null }),
+      'GET /companies/c1/imports/b1/overlaps': () => json(200, { lines: 0, batches: [] }),
       ...extra,
     }
   }

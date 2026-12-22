@@ -22,6 +22,7 @@ export type InvitationInfo = Schemas['InvitationInfoOut']
 export type ProfileSummary = Schemas['ProfileListItemOut']
 export type Profile = Schemas['ProfileOut']
 export type ProfileTemplate = Schemas['ProfileTemplateOut']
+export type Overlaps = Schemas['OverlapsOut']
 export type ProfileDefinition = Schemas['ImportProfile-Input']
 export type Batch = Schemas['BatchOut']
 // Lo que el asistente sabe del archivo antes de importarlo (T36) y si encaja cada perfil.

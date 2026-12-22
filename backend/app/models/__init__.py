@@ -4,9 +4,11 @@ from .base import Base
 from .company import Company, CompanyMembership, Invitation, PasswordReset, Role, User, UserSession
 from .imports import (ACTIVE_BATCH_STATUSES, BatchStatus, ImportBatch, ImportIssue, ImportProfile,
                       SalesBucket, SalesDocument, SalesLine)
+from .results import AnalysisResult
 
 __all__ = [
     "ACTIVE_BATCH_STATUSES",
+    "AnalysisResult",
     "Base",
     "BatchStatus",
     "Company",

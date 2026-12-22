@@ -32,6 +32,11 @@ from app.services.storage import Storage, as_storage
 DELETION_MARGIN = timedelta(days=7)
 PURGE_CHUNK_ROWS = 50_000
 
+# Como en cleanup.py: si sus archivos no se pueden borrar, cuánto se espera para
+# reintentarlo, y cuándo le toca a cada empresa. En memoria de este proceso.
+RETRY_AFTER = timedelta(minutes=5)
+_retry_at: dict[uuid.UUID, datetime] = {}
+
 logger = logging.getLogger(__name__)
 
 
@@ -103,10 +108,13 @@ def purge_next_company(session: Session, *, storage: Storage | Path, now: dateti
     """Borra un bloque de la siguiente empresa cuyo margen ha pasado. Hace commit.
 
     Devuelve el id de la empresa, o None si no hay nada que borrar ahora. Varios
-    trabajadores a la vez no atienden la misma: FOR UPDATE SKIP LOCKED.
+    trabajadores a la vez no atienden la misma: FOR UPDATE SKIP LOCKED. Si los archivos
+    de una no se pueden borrar, se pasa a las demás durante RETRY_AFTER.
     """
+    now = now or _now()
+    waiting = [waiting_id for waiting_id, retry_at in _retry_at.items() if now < retry_at]
     company_id = session.scalar(
-        select(Company.id).where(Company.delete_after <= (now or _now()))
+        select(Company.id).where(Company.delete_after <= now, Company.id.not_in(waiting))
         .order_by(Company.delete_after, Company.id).limit(1).with_for_update(skip_locked=True))
     if company_id is None:
         session.commit()
@@ -126,6 +134,7 @@ def purge_next_company(session: Session, *, storage: Storage | Path, now: dateti
         storage.delete_prefix(prefix)
     except Exception as exc:    # noqa: BLE001 — OSError en disco, ClientError en S3.
         session.rollback()
+        _retry_at[company_id] = now + RETRY_AFTER
         logger.error("Empresa %s: no se pudieron borrar sus archivos en %s; se reintentará: %s",
                      company_id, storage.where(prefix), exc)
         return None
@@ -133,6 +142,7 @@ def purge_next_company(session: Session, *, storage: Storage | Path, now: dateti
     session.execute(delete(ImportBatch).where(ImportBatch.company_id == company_id))
     session.execute(delete(Company).where(Company.id == company_id))
     session.commit()
+    _retry_at.pop(company_id, None)
     logger.info("Empresa %s: borrada con todos sus datos", company_id,
                 extra={"company_id": company_id})
     return company_id

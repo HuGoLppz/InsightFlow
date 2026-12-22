@@ -21,10 +21,10 @@ from pydantic import ValidationError
 
 from app.api.deps import CompanyAccessDep, SessionDep, StorageDep
 from app.core.config import get_settings
-from app.schemas.imports import BatchOut, BatchPage, InspectionOut, IssuePage, PreviewOut
+from app.schemas.imports import BatchOut, BatchPage, InspectionOut, IssuePage, OverlapsOut, PreviewOut
 from app.services import profiles
 from app.services.access import Permission
-from app.services.imports import inspection, persistence, preview, queue
+from app.services.imports import inspection, overlaps, persistence, preview, queue
 from app.services.imports.issues import Level
 from app.services.imports.persistence import MAX_FILE_BYTES
 from app.services.imports.profile import ImportProfile
@@ -53,7 +53,9 @@ def upload_file(
     access.require(Permission.IMPORT)       # Antes de copiar nada.
     filename, suffix = _supported_name(file)
     row = profiles.get_usable_profile(session, access=access, profile_id=profile_id)
-    profile = ImportProfile.model_validate(row.definition)
+    profile = profiles.parse_definition(row)
+    if profile is None:
+        raise profiles.ProfileInvalid()
 
     with tempfile.TemporaryDirectory(prefix="insightflow-") as tmp:
         path = Path(tmp) / f"subida{suffix}"
@@ -84,7 +86,7 @@ def inspect_file(
     access.require(Permission.IMPORT)
     _, suffix = _supported_name(file)
     candidates = [inspection.ProfileCandidate(id=row.id, name=row.name,
-                                              profile=ImportProfile.model_validate(row.definition))
+                                              profile=profiles.parse_definition(row))
                   for row in profiles.list_profiles(session, access=access)]
     choices = inspection.ReadingChoices(sheet_name=sheet_name, encoding=encoding,
                                         csv_delimiter=csv_delimiter, skip_rows=skip_rows)
@@ -145,6 +147,12 @@ def list_issues(batch_id: uuid.UUID, access: CompanyAccessDep, session: SessionD
     return IssuePage(
         total=persistence.count_batch_issues(session, access=access, batch_id=batch_id, level=level),
         items=page.items, next_cursor=page.next_cursor)
+
+
+@router.get("/{batch_id}/overlaps", response_model=OverlapsOut)
+def get_overlaps(batch_id: uuid.UUID, access: CompanyAccessDep, session: SessionDep):
+    """Líneas de la carga que ya están en otras confirmadas (D69), para avisar antes de confirmarla."""
+    return overlaps.find(session, access=access, batch_id=batch_id)
 
 
 @router.post("/{batch_id}/confirm", response_model=BatchOut)

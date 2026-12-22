@@ -4,7 +4,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { callsTo, fakeFetch, json, type Call } from '../../test/fakeApi'
-import { batch, company, summary } from '../../test/fixtures'
+import { batch, company, countriesFor, regionsFor, summary } from '../../test/fixtures'
 import { renderWithApi } from '../../test/render'
 import { PanelPage } from './PanelPage'
 
@@ -64,6 +64,8 @@ function panelRoutes(overrides: Record<string, unknown> = {}, extra: Record<stri
     'GET /companies/c1/indicators': (call: Call) => summaryFor(call, overrides),
     'GET /companies/c1/indicators/evolution': (call: Call) => evolutionFor(call),
     'GET /companies/c1/imports': noBatches,
+    'GET /companies/c1/countries': countriesFor,
+    'GET /companies/c1/regions': regionsFor,
     ...extra,
   }
 }

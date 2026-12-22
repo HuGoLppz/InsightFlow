@@ -12,6 +12,7 @@ import pytest
 
 from app.models import BatchStatus
 from app.services import categories, geography, products
+from app.services.places import Place
 from app.services.imports.canonical import LineType
 from app.services.indicators import Granularity, summary
 
@@ -113,7 +114,7 @@ def test_a_repeated_product_is_compared_once_and_the_country_filters(db, owner, 
     line(b, "10.00", ref="A", code="FR")
     line(b, "90.00", ref="A", code="ES")
 
-    (only,) = compare(db, owner, ["A", "A"], country="FR")
+    (only,) = compare(db, owner, ["A", "A"], place=Place("FR"))
 
     assert (only.net_sales, only.share_pct) == (D("10.00"), D("100.0"))
 
@@ -184,9 +185,9 @@ def test_the_country_filters_the_categories(db, owner, batch, line):
     line(b, "10.00", category="Hogar", code="FR")
     line(b, "90.00", category="Hogar", code="ES")
 
-    (eur,) = categories.categories(db, access=owner, country="FR", **QUARTER).by_currency
+    (eur,) = categories.categories(db, access=owner, place=Place("FR"), **QUARTER).by_currency
     series = categories.comparison(db, access=owner, currency="EUR", keys=["label:hogar"],
-                                   country="FR", **QUARTER | MONTH)
+                                   place=Place("FR"), **QUARTER | MONTH)
 
     assert eur.net_sales == D("10.00")
     assert sum(amount for _, amount in series["label:hogar"]) == D("10.00")

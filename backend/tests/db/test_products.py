@@ -13,6 +13,7 @@ import pytest
 from app.models import BatchStatus
 from app.services.imports.canonical import LineType
 from app.services.indicators import Granularity
+from app.services.places import Place
 from app.services.pagination import InvalidCursor
 from app.services.products import ProductOrder, product_evolution, ranking, summary
 
@@ -156,7 +157,7 @@ def test_a_cursor_only_works_for_its_own_listing(db, owner, batch, line):
     cursor = ranking(db, access=owner, currency="EUR", order=ProductOrder.NET_SALES, limit=1,
                      **PERIOD).next_cursor
 
-    for other in ({"order": ProductOrder.UNITS}, {"order": ProductOrder.NET_SALES, "country": "FR"}):
+    for other in ({"order": ProductOrder.UNITS}, {"order": ProductOrder.NET_SALES, "place": Place("FR")}):
         with pytest.raises(InvalidCursor):
             ranking(db, access=owner, currency="EUR", limit=1, after=cursor, **PERIOD | other)
 
@@ -168,12 +169,12 @@ def test_the_country_filter_limits_products_summary_and_evolution(db, owner, bat
     line(b, "B", "20.00", code=None)
     line(b, "D", "-3.00", kind=DISCOUNT, code="FR", qty=None)
 
-    assert [(p.product_ref, p.net_sales) for p in products(db, owner, country="FR")] == [
+    assert [(p.product_ref, p.net_sales) for p in products(db, owner, place=Place("FR"))] == [
         ("A", Decimal("10.00"))]
-    assert [p.product_ref for p in products(db, owner, country="none")] == ["B"]
-    (eur,) = summary(db, access=owner, country="FR", **PERIOD).by_currency
+    assert [p.product_ref for p in products(db, owner, place=Place("none"))] == ["B"]
+    (eur,) = summary(db, access=owner, place=Place("FR"), **PERIOD).by_currency
     assert (eur.products, eur.net_sales, eur.discounts) == (1, Decimal("10.00"), Decimal("-3.00"))
-    series = product_evolution(db, access=owner, currency="EUR", product_ref="A", country="FR",
+    series = product_evolution(db, access=owner, currency="EUR", product_ref="A", place=Place("FR"),
                                granularity=Granularity.MONTH, **PERIOD)
     assert series == [(date(2026, 3, 1), Decimal("10.00"))]
 

@@ -28,13 +28,11 @@ from sqlalchemy.orm import Session
 
 from app.models import SalesLine
 from app.services.access import CompanyAccess
-from app.services.analysis import (filled_series, group_key, group_text, lines_in_period,
-                                   local_period_start, most_frequent_forms, share, text_key)
+from app.services.analysis import (filled_series, lines_in_period, local_period_start,
+                                   most_frequent_forms, share)
 from app.services.imports.canonical import LineType
 from app.services.indicators import NET_SALES_TYPES, Granularity
-
-NO_COUNTRY = "none"
-_LABEL = "label:"
+from app.services.places import NO_COUNTRY, Place, country_key, group_key, text_key
 
 DEFINITIONS = {
     "country": "Por código ISO cuando el archivo lo permite (EIRE e Ireland van juntos). Sin "
@@ -118,26 +116,6 @@ class RegionSummary:
     by_currency: list[CurrencyRegions]
 
 
-def country_key(code: str | None, label: str | None) -> str:
-    if code:
-        return code
-    return _LABEL + label if label else NO_COUNTRY
-
-
-def country_filter(key: str):
-    """La condición de SQL de las líneas de un país, a partir de su clave."""
-    if key == NO_COUNTRY:
-        return SalesLine.country_code.is_(None) & SalesLine.country_label.is_(None)
-    if key.startswith(_LABEL):
-        label = key.removeprefix(_LABEL)
-        if not label:
-            raise ValueError("el país no es válido: usa una clave de la lista de países")
-        return SalesLine.country_code.is_(None) & (SalesLine.country_label == label)
-    if not key:
-        raise ValueError("el país no es válido: usa una clave de la lista de países")
-    return SalesLine.country_code == key
-
-
 def countries(session: Session, *, access: CompanyAccess, date_from: date,
               date_to: date) -> CountrySummary:
     """Ventas netas, pedidos y clientes de cada país del periodo, por moneda."""
@@ -181,21 +159,13 @@ def country_evolution(session: Session, *, access: CompanyAccess, currency: str,
                       date_from: date, date_to: date,
                       granularity: Granularity) -> list[tuple[date, Decimal]]:
     """Ventas netas de un país por día, semana o mes; los periodos sin ventas, con 0."""
-    condition = country_filter(country)
-    tz, lines = lines_in_period(session, access, date_from, date_to)
+    tz, lines = lines_in_period(session, access, date_from, date_to, Place(country))
     start = local_period_start(granularity, tz)
     rows = session.execute(
-        lines.where(SalesLine.line_type.in_(NET_SALES_TYPES), SalesLine.currency == currency,
-                    condition)
+        lines.where(SalesLine.line_type.in_(NET_SALES_TYPES), SalesLine.currency == currency)
         .with_only_columns(start, func.sum(SalesLine.amount))
         .group_by(start)).all()
     return filled_series(rows, date_from, date_to, granularity)
-
-
-def region_filter(key: str):
-    """La condición de SQL de las líneas de una región (sin la de su país), por su clave."""
-    text = group_text(key, "la región no es válida: usa una clave de la lista de regiones")
-    return SalesLine.region.is_(None) if text is None else text_key(SalesLine.region) == text
 
 
 def regions(session: Session, *, access: CompanyAccess, date_from: date,
@@ -246,12 +216,10 @@ def region_evolution(session: Session, *, access: CompanyAccess, currency: str, 
                      region: str, date_from: date, date_to: date,
                      granularity: Granularity) -> list[tuple[date, Decimal]]:
     """Ventas netas de una región de un país por día, semana o mes; sin ventas, 0."""
-    conditions = country_filter(country), region_filter(region)
-    tz, lines = lines_in_period(session, access, date_from, date_to)
+    tz, lines = lines_in_period(session, access, date_from, date_to, Place(country, region))
     start = local_period_start(granularity, tz)
     rows = session.execute(
-        lines.where(SalesLine.line_type.in_(NET_SALES_TYPES), SalesLine.currency == currency,
-                    *conditions)
+        lines.where(SalesLine.line_type.in_(NET_SALES_TYPES), SalesLine.currency == currency)
         .with_only_columns(start, func.sum(SalesLine.amount))
         .group_by(start)).all()
     return filled_series(rows, date_from, date_to, granularity)

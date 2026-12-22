@@ -18,8 +18,10 @@ import { ErrorMessage } from '../../components/ErrorMessage'
 import {
   asSentence, formatAmount, formatDate, formatInteger, formatPercent, formatQuantity, formatScore,
 } from '../../format'
+import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
+import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
 import { NoSales } from '../panel/PanelPage'
-import { autoGranularity, type Granularity, type Period } from '../panel/period'
+import { autoGranularity, type Granularity } from '../panel/period'
 import { PeriodBar } from '../panel/PeriodBar'
 import { usePeriod } from '../panel/usePeriod'
 import { DistributionSection } from './DistributionSection'
@@ -72,15 +74,16 @@ function CustomersBody({ company, first, last }: { company: Company, first: stri
   const api = useApi()
   // D28: el RFM abre con los 12 meses que terminan en la última venta.
   const periodState = usePeriod({ first, last }, 'last12m')
-  const { period } = periodState
+  const [place, setPlace] = usePlace()
+  const period: Scope = { ...periodState.period, ...place }
   const rfm = useQuery({
-    queryKey: ['rfm', company.id, period.from, period.to],
+    queryKey: ['rfm', company.id, period],
     queryFn: () => api.getRfm(company.id, period),
     placeholderData: keepPreviousData,
   })
   // D37: nuevos y recurrentes, con el mismo periodo.
   const newReturning = useQuery({
-    queryKey: ['new-customers', company.id, period.from, period.to],
+    queryKey: ['new-customers', company.id, period],
     queryFn: () => api.getNewReturning(company.id, period),
     placeholderData: keepPreviousData,
   })
@@ -89,15 +92,25 @@ function CustomersBody({ company, first, last }: { company: Company, first: stri
   return (
     <div className="stack panel">
       <PeriodBar state={periodState} />
+      <div className="card analysis-controls">
+        <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
+      </div>
       <ErrorMessage error={rfm.error} />
       <ErrorMessage error={newReturning.error} />
       {rfm.data && (
         <div className="stack customers" aria-busy={rfm.isFetching}>
           <p className="period-summary">
             <strong>{formatDate(rfm.data.date_from)} – {formatDate(rfm.data.date_to)}</strong>
+            <PlaceSummary company={company} period={period} place={place} />
             <span className="muted"> · La recencia se cuenta hasta el {formatDate(rfm.data.date_to)}.</span>
           </p>
-          {blocks.length === 0 && <div className="notice">No hay ventas confirmadas en este periodo.</div>}
+          {place.country && (
+            <div className="notice">
+              Todo se calcula solo con las compras hechas en este lugar: un cliente que también compra
+              fuera puede tener aquí otras puntuaciones y otro segmento.
+            </div>
+          )}
+          {blocks.length === 0 && <div className="notice">{noSalesMessage(place)}</div>}
           {blocks.length > 1 && (
             <div className="notice">
               Hay ventas en {blocks.length} monedas. Cada una tiene su propio RFM y sus propios
@@ -115,12 +128,12 @@ function CustomersBody({ company, first, last }: { company: Company, first: stri
 }
 
 function CurrencyBlock({ company, period, block, tenure }: {
-  company: Company, period: Period, block: CurrencyRfm, tenure: CurrencyNewReturning | undefined,
+  company: Company, period: Scope, block: CurrencyRfm, tenure: CurrencyNewReturning | undefined,
 }) {
   const api = useApi()
   const headingId = `customers-${block.currency}`
   const segments = useQuery({
-    queryKey: ['segments', company.id, block.currency, period.from, period.to],
+    queryKey: ['segments', company.id, block.currency, period],
     queryFn: () => api.getSegments(company.id, period, block.currency),
     enabled: block.available,
     placeholderData: keepPreviousData,
@@ -148,14 +161,14 @@ function CurrencyBlock({ company, period, block, tenure }: {
 
 /** D37: clientes nuevos frente a recurrentes en el periodo, y su evolución. */
 function NewReturningSection({ company, period, data }: {
-  company: Company, period: Period, data: CurrencyNewReturning,
+  company: Company, period: Scope, data: CurrencyNewReturning,
 }) {
   const api = useApi()
   const id = `new-returning-${data.currency}`
   const [chosen, setChosen] = useState<Granularity | null>(null)
   const granularity = chosen ?? autoGranularity(period)
   const evolution = useQuery({
-    queryKey: ['new-customers-evolution', company.id, data.currency, period.from, period.to, granularity],
+    queryKey: ['new-customers-evolution', company.id, data.currency, period, granularity],
     queryFn: () => api.getNewReturningEvolution(company.id, period, data.currency, granularity),
     placeholderData: keepPreviousData,
   })
@@ -166,8 +179,8 @@ function NewReturningSection({ company, period, data }: {
         <div className="section-head">
           <h3 id={id}>Clientes nuevos y recurrentes</h3>
           <p className="muted small">
-            Nuevo: su primera compra en {data.currency} es de este periodo. Recurrente: ya había
-            comprado antes. Hay ventas confirmadas en {data.currency} desde el {formatDate(data.history_from)}.
+            Nuevo: su primera compra en {data.currency}{period.country && ' en este lugar'} es de este periodo. Recurrente: ya había
+            comprado{period.country && ' aquí'} antes. Hay ventas confirmadas en {data.currency} desde el {formatDate(data.history_from)}.
           </p>
         </div>
         <div className="segmented" role="group" aria-label="Agrupar por">
@@ -381,7 +394,7 @@ function ScoreTable({ block }: { block: CurrencyRfm }) {
 }
 
 function CustomerList({ company, period, currency, segments }: {
-  company: Company, period: Period, currency: string, segments: number,
+  company: Company, period: Scope, currency: string, segments: number,
 }) {
   const api = useApi()
   const [segment, setSegment] = useState<number | null>(null)
@@ -389,7 +402,7 @@ function CustomerList({ company, period, currency, segments }: {
   const filterId = `segment-filter-${currency}`
   const orderId = `customer-order-${currency}`
   const customers = useInfiniteQuery({
-    queryKey: ['segment-customers', company.id, currency, period.from, period.to, segment, order],
+    queryKey: ['segment-customers', company.id, currency, period, segment, order],
     queryFn: ({ pageParam }) => api.listSegmentCustomers(company.id, period, currency, {
       segment: segment ?? undefined, order, cursor: pageParam, limit: PAGE_SIZE,
     }),

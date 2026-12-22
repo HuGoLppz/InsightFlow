@@ -9,16 +9,16 @@ import { useApi } from '../../api/context'
 import type { Company, CustomerDistribution, DistributionBand } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatAmount, formatInteger, formatPercent } from '../../format'
-import type { Period } from '../panel/period'
+import type { Scope } from '../geography/usePlace'
 import '../geography/Analysis.css'
 
 export function DistributionSection({ company, period, currency }: {
-  company: Company, period: Period, currency: string,
+  company: Company, period: Scope, currency: string,
 }) {
   const api = useApi()
   const id = `distribution-${currency}`
   const distribution = useQuery({
-    queryKey: ['customer-distribution', company.id, currency, period.from, period.to],
+    queryKey: ['customer-distribution', company.id, currency, period],
     queryFn: () => api.getCustomerDistribution(company.id, period, currency),
     placeholderData: keepPreviousData,
   })

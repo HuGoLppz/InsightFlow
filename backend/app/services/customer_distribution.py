@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.services import rfm
 from app.services.access import CompanyAccess
+from app.services.places import EVERYWHERE, Place
 from app.services.rfm import CustomerRfm
 
 TENTHS = 10
@@ -77,15 +78,15 @@ class DistributionResult:
 
 
 def distribution(session: Session, *, access: CompanyAccess, currency: str, date_from: date,
-                 date_to: date) -> DistributionResult:
+                 date_to: date, place: Place = EVERYWHERE) -> DistributionResult:
     """La distribución de los clientes del RFM de un periodo y una moneda."""
     block = rfm.currency_block(session, access=access, currency=currency, date_from=date_from,
-                               date_to=date_to)
+                               date_to=date_to, place=place)
     if block is None or not block.available:
         reason = block.reason if block else rfm.no_sales_reason(currency)
         return DistributionResult(currency, False, reason, 0, Distribution())
     customers = rfm.customers(session, access=access, currency=currency, date_from=date_from,
-                              date_to=date_to, limit=None).items
+                              date_to=date_to, limit=None, place=place).items
     return DistributionResult(currency, True, None, len(customers), distribute(customers))
 
 

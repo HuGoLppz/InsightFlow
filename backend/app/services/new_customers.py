@@ -23,6 +23,7 @@ from app.services.access import CompanyAccess
 from app.services.analysis import lines_in_period, local_period_start, share
 from app.services.imports.canonical import LineType
 from app.services.indicators import NET_SALES_TYPES, Granularity, period_starts
+from app.services.places import EVERYWHERE, Place
 from app.services.sales import counted_sales_lines
 
 # Con menos días de historia antes del periodo se avisa (D37).
@@ -83,19 +84,19 @@ def _local_day(tz):
     return cast(func.timezone(tz.key, SalesLine.transaction_date), Date)
 
 
-def _first_sales(access: CompanyAccess, tz):
-    """Día de la primera venta confirmada de cada cliente en cada moneda."""
-    lines = counted_sales_lines(access).where(SalesLine.line_type == LineType.SALE,
-                                              SalesLine.customer_ref.is_not(None))
+def _first_sales(access: CompanyAccess, tz, place: Place):
+    """Día de la primera venta confirmada de cada cliente en cada moneda, en ese lugar (D67)."""
+    lines = place.limit(counted_sales_lines(access)).where(
+        SalesLine.line_type == LineType.SALE, SalesLine.customer_ref.is_not(None))
     return (lines.with_only_columns(SalesLine.currency, SalesLine.customer_ref,
                                     func.min(_local_day(tz)).label("first_day"))
             .group_by(SalesLine.currency, SalesLine.customer_ref)
             .subquery("first_sales"))
 
 
-def summary(session: Session, *, access: CompanyAccess, date_from: date,
-            date_to: date) -> NewReturningSummary:
-    tz, lines = lines_in_period(session, access, date_from, date_to)
+def summary(session: Session, *, access: CompanyAccess, date_from: date, date_to: date,
+            place: Place = EVERYWHERE) -> NewReturningSummary:
+    tz, lines = lines_in_period(session, access, date_from, date_to, place)
     is_sale = SalesLine.line_type == LineType.SALE
     per_customer = (
         lines.where(SalesLine.customer_ref.is_not(None))
@@ -106,7 +107,7 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date,
         .group_by(SalesLine.currency, SalesLine.customer_ref)
         .having(func.bool_or(is_sale))
         .subquery("per_customer"))
-    first = _first_sales(access, tz)
+    first = _first_sales(access, tz, place)
     is_new = (first.c.first_day >= date_from).label("is_new")
     rows = session.execute(
         select(per_customer.c.currency, is_new, func.count(), func.sum(per_customer.c.net_sales))
@@ -138,7 +139,10 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date,
 
 def _history_from(session: Session, access: CompanyAccess, tz,
                   currencies: list[str]) -> dict[str, date]:
-    """Primer día con alguna línea confirmada (de cualquier tipo) en cada moneda."""
+    """Primer día con alguna línea confirmada (de cualquier tipo) en cada moneda.
+
+    De toda la empresa, también con filtro: si hay datos desde entonces, se sabe que en
+    ese lugar no se había vendido antes."""
     if not currencies:
         return {}
     query = (counted_sales_lines(access).where(SalesLine.currency.in_(currencies))
@@ -148,15 +152,16 @@ def _history_from(session: Session, access: CompanyAccess, tz,
 
 
 def evolution(session: Session, *, access: CompanyAccess, currency: str, date_from: date,
-              date_to: date, granularity: Granularity) -> list[EvolutionPoint]:
-    tz, lines = lines_in_period(session, access, date_from, date_to)
+              date_to: date, granularity: Granularity,
+              place: Place = EVERYWHERE) -> list[EvolutionPoint]:
+    tz, lines = lines_in_period(session, access, date_from, date_to, place)
     period_start = local_period_start(granularity, tz).label("period_start")
     active = (lines.where(SalesLine.currency == currency, SalesLine.line_type == LineType.SALE,
                           SalesLine.customer_ref.is_not(None))
               .with_only_columns(period_start, SalesLine.customer_ref)
               .distinct()
               .subquery("active"))
-    first = _first_sales(access, tz)
+    first = _first_sales(access, tz, place)
     is_new = (first.c.first_day >= active.c.period_start).label("is_new")
     rows = session.execute(
         select(active.c.period_start, is_new, func.count())

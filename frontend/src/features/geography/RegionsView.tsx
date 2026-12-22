@@ -5,6 +5,7 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useState } from 'react'
+import { Link } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, CurrencyRegions, RegionSales } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
@@ -103,6 +104,7 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
               <th scope="col">Peso</th>
               <th scope="col" className="num">Pedidos</th>
               <th scope="col" className="num">Clientes</th>
+              <th scope="col"><span className="visually-hidden">Enlaces</span></th>
             </tr>
           </thead>
           <tbody>
@@ -119,6 +121,12 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
                 <td><ShareCell share={r.share_pct} /></td>
                 <td className="num">{r.orders === null ? '—' : formatInteger(r.orders)}</td>
                 <td className="num">{formatInteger(r.customers)}</td>
+                <td>
+                  <Link to={`/empresas/${company.id}/productos?${new URLSearchParams({ pais: r.country_key, region: r.key })}`}
+                        aria-label={`Productos de ${name(r)}`}>
+                    Productos
+                  </Link>
+                </td>
               </tr>
             ))}
           </tbody>

@@ -209,6 +209,7 @@ COMPANY_ROUTES = {
     ("POST", "/companies/{company_id}/imports/preview"): None,
     ("GET", "/companies/{company_id}/imports/{batch_id}"): "confirmed",
     ("GET", "/companies/{company_id}/imports/{batch_id}/issues"): "confirmed",
+    ("GET", "/companies/{company_id}/imports/{batch_id}/overlaps"): "confirmed",
     ("POST", "/companies/{company_id}/imports/{batch_id}/confirm"): "pending",
     ("POST", "/companies/{company_id}/imports/{batch_id}/discard"): "pending",
     ("POST", "/companies/{company_id}/imports/{batch_id}/revert"): "confirmed",

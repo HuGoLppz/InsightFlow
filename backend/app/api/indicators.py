@@ -3,8 +3,9 @@
 from dataclasses import asdict
 from datetime import date
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter
 
+from app.api.analysis import PlaceDep, SavedDep, check_points, or_422
 from app.api.deps import CompanyAccessDep, SessionDep
 from app.schemas.indicators import (CoverageOut, EvolutionOut, EvolutionPoint,
                                     EvolutionSeriesOut, SummaryOut)
@@ -13,16 +14,19 @@ from app.services.indicators import DEFINITIONS, Granularity
 
 router = APIRouter(prefix="/companies/{company_id}/indicators", tags=["indicadores"])
 
-# Un gráfico con más puntos no se lee; además limita el coste de la consulta.
-MAX_POINTS = 1000
+# Sin filtro, el panel lee los totales precalculados y es inmediato: no hace falta guardar
+# sus respuestas. Con filtro por lugar recorre las líneas, y sí se guardan.
 
 
 @router.get("", response_model=SummaryOut)
-def get_summary(date_from: date, date_to: date, access: CompanyAccessDep, session: SessionDep):
+def get_summary(date_from: date, date_to: date, access: CompanyAccessDep, session: SessionDep,
+                place: PlaceDep, saved: SavedDep):
     """Indicadores de un periodo (ambas fechas incluidas) y comparación con el anterior."""
-    result = or_422(lambda: indicators.summary(session, access=access, date_from=date_from,
-                                                date_to=date_to))
-    return SummaryOut(**asdict(result), definitions=DEFINITIONS)
+    def build() -> SummaryOut:
+        result = indicators.summary(session, access=access, date_from=date_from, date_to=date_to,
+                                    place=place)
+        return SummaryOut(**asdict(result), definitions=DEFINITIONS)
+    return saved.respond(build) if place else or_422(build)
 
 
 @router.get("/coverage", response_model=CoverageOut)
@@ -35,31 +39,17 @@ def get_coverage(access: CompanyAccessDep, session: SessionDep):
 
 @router.get("/evolution", response_model=EvolutionOut)
 def get_evolution(date_from: date, date_to: date, access: CompanyAccessDep, session: SessionDep,
-                  granularity: Granularity = Granularity.MONTH):
+                  place: PlaceDep, saved: SavedDep, granularity: Granularity = Granularity.MONTH):
     """Ventas netas por día, semana o mes, en la zona horaria de la empresa."""
     check_points(date_from, date_to, granularity)
-    series = or_422(lambda: indicators.evolution(session, access=access, date_from=date_from,
-                                                  date_to=date_to, granularity=granularity))
-    return EvolutionOut(
-        granularity=granularity.value, definition=DEFINITIONS["evolution"],
-        series=[EvolutionSeriesOut(currency=s.currency,
-                                   points=[EvolutionPoint(period_start=start, net_sales=amount)
-                                           for start, amount in s.points])
-                for s in series])
 
-
-def check_points(date_from: date, date_to: date, granularity: Granularity) -> None:
-    """Una serie con más de MAX_POINTS puntos se rechaza con 422: no se lee y cuesta más."""
-    if date_to >= date_from and \
-            len(indicators.period_starts(date_from, date_to, granularity)) > MAX_POINTS:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
-                            f"el periodo tiene más de {MAX_POINTS} puntos con esta granularidad: "
-                            "agrupa por semana o por mes, o acorta el periodo")
-
-
-def or_422(compute):
-    """Un ValueError del servicio (periodo al revés, clave no válida…) es un 422."""
-    try:
-        return compute()
-    except ValueError as exc:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from None
+    def build() -> EvolutionOut:
+        series = indicators.evolution(session, access=access, date_from=date_from,
+                                      date_to=date_to, granularity=granularity, place=place)
+        return EvolutionOut(
+            granularity=granularity.value, definition=DEFINITIONS["evolution"],
+            series=[EvolutionSeriesOut(
+                currency=s.currency,
+                points=[EvolutionPoint(period_start=start, net_sales=amount)
+                        for start, amount in s.points]) for s in series])
+    return saved.respond(build) if place else or_422(build)

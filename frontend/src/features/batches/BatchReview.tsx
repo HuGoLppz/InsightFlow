@@ -6,14 +6,14 @@
  * una confirmada se puede revertir, tras confirmarlo en una ventana.
  */
 
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useApi } from '../../api/context'
-import type { Batch, Company } from '../../api/types'
+import type { Batch, Company, Overlaps } from '../../api/types'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorMessage } from '../../components/ErrorMessage'
-import { formatBytes, formatInteger } from '../../format'
+import { formatBytes, formatDate, formatInteger } from '../../format'
 import { BATCH_STATUS_LABELS } from '../../labels'
 import { canImport, canRevert } from '../../permissions'
 import { BatchSummary } from './BatchSummary'
@@ -37,9 +37,10 @@ export function BatchReview({ company, batch }: Props) {
   // del panel y el historial cambian, así que se vuelven a pedir.
   const onDecided = (updated: Batch) => {
     queryClient.setQueryData(['batch', company.id, batch.id], updated)
-    for (const key of ['coverage', 'indicators', 'evolution', 'batches', 'all-batches']) {
-      void queryClient.invalidateQueries({ queryKey: [key, company.id] })
-    }
+    // Todas las consultas de la empresa llevan su id en segundo lugar. La carga ya está al día.
+    void queryClient.invalidateQueries({
+      predicate: ({ queryKey }) => queryKey[1] === company.id && queryKey[0] !== 'batch',
+    })
   }
   const confirm = useMutation({ mutationFn: () => api.confirmBatch(company.id, batch.id), onSuccess: onDecided })
   const discard = useMutation({ mutationFn: () => api.discardBatch(company.id, batch.id), onSuccess: onDecided })
@@ -50,6 +51,12 @@ export function BatchReview({ company, batch }: Props) {
   const deciding = confirm.isPending || discard.isPending
 
   const { status } = batch
+  // Se comprueba al abrir la revisión: otra carga se puede confirmar o revertir entre medias (D69).
+  const overlaps = useQuery({
+    queryKey: ['overlaps', company.id, batch.id],
+    queryFn: () => api.getOverlaps(company.id, batch.id),
+    enabled: status === 'pending_review',
+  })
   const summary = batch.summary
   const actions = (allowed && DISCARDABLE.includes(status)) || (revertAllowed && status === 'confirmed')
   // Tras una carga terminada o fallida se ofrece importar otro archivo con el mismo perfil.
@@ -95,10 +102,23 @@ export function BatchReview({ company, batch }: Props) {
           {status === 'reverted' && <p>Carga revertida: sus líneas ya no cuentan en los análisis.</p>}
         </div>
 
+        {status === 'pending_review' && overlaps.isPending && (
+          <p className="muted small">Comprobando si alguna línea ya está en otra carga…</p>
+        )}
+        {status === 'pending_review' && overlaps.isError && (
+          <div className="stack">
+            <p>No se ha podido comprobar si alguna línea ya está en otra carga.</p>
+            <ErrorMessage error={overlaps.error} />
+          </div>
+        )}
+        {status === 'pending_review' && overlaps.data && overlaps.data.lines > 0 && (
+          <OverlapWarning company={company} overlaps={overlaps.data} imported={summary?.rows_imported ?? null} />
+        )}
+
         {(actions || (allowed && canImportAnother)) && (
           <div className="row">
             {allowed && status === 'pending_review' && (
-              <button type="button" className="btn btn-primary" disabled={deciding}
+              <button type="button" className="btn btn-primary" disabled={deciding || overlaps.isPending}
                       onClick={() => confirm.mutate()}>
                 Confirmar la carga
               </button>
@@ -150,5 +170,38 @@ export function BatchReview({ company, batch }: Props) {
         </>
       )}
     </div>
+  )
+}
+
+/** D69: se avisa y decide el usuario; no se borra ni se omite ninguna línea. */
+function OverlapWarning({ company, overlaps, imported }: {
+  company: Company, overlaps: Overlaps, imported: number | null,
+}) {
+  const one = overlaps.lines === 1
+  return (
+    <section className="alert stack" aria-label="Líneas que ya están en otra carga">
+      <p>
+        <strong>
+          {formatInteger(overlaps.lines)}{imported !== null && ` de ${formatInteger(imported)}`}
+          {one ? ' línea ya está' : ' líneas ya están'} en otra carga confirmada.
+        </strong>
+        {' '}Coinciden la fecha, el pedido, el producto, el cliente, la cantidad y el importe. Si confirmas
+        esta carga, contarán dos veces.
+      </p>
+      <ul>
+        {overlaps.batches.map((b) => (
+          <li key={b.batch_id}>
+            <Link to={`/empresas/${company.id}/cargas/${b.batch_id}`}>{b.source_filename}</Link>
+            : {formatInteger(b.lines)} {b.lines === 1 ? 'línea' : 'líneas'}, {b.first_day === b.last_day
+              ? `del ${formatDate(b.first_day)}`
+              : `entre el ${formatDate(b.first_day)} y el ${formatDate(b.last_day)}`}
+          </li>
+        ))}
+      </ul>
+      <p>
+        Si son las mismas ventas, descarta esta carga e importa un archivo sin esos días, o revierte la anterior.
+        Si son ventas distintas que coinciden en todo, puedes confirmarla.
+      </p>
+    </section>
   )
 }

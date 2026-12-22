@@ -8,7 +8,6 @@ introduce un usuario. Ver docs/InsightFlow.md §6.3 y docs/IMPORT_FORMAT.md §3.
 
 from __future__ import annotations
 
-import codecs
 import re
 from decimal import Decimal
 from pathlib import Path
@@ -23,6 +22,21 @@ from app.services.imports.canonical import MAPPABLE_FIELDS, LineStatus, LineType
 _ISO_4217 = re.compile(r"[A-Z]{3}")
 _ISO_3166 = re.compile(r"[A-Z]{2}")
 Sign = Literal["positive", "negative"]
+
+
+# El csv de Python y pandas no admiten las comillas ni los saltos de línea como separador;
+# el carácter nulo no se puede guardar en PostgreSQL.
+UNUSABLE_DELIMITERS = frozenset('"\r\n\0')
+
+
+def is_text_encoding(name: str) -> bool:
+    """Si Python conoce la codificación y sirve para leer texto. `codecs.lookup` acepta
+    también transformaciones como base64 o rot13, que fallan después, al leer el archivo."""
+    try:
+        "a".encode(name)
+    except (LookupError, ValueError):    # Desconocida, no es de texto o «undefined».
+        return False
+    return True
 
 
 def _sign_matches(value: Decimal | None, sign: Sign) -> bool:
@@ -159,10 +173,16 @@ class ImportProfile(BaseModel):
     @field_validator("encoding")
     @classmethod
     def _valid_encoding(cls, value: str) -> str:
-        try:
-            codecs.lookup(value)
-        except LookupError:
-            raise ValueError(f"codificación de caracteres desconocida: {value}") from None
+        if not is_text_encoding(value):
+            raise ValueError(f"codificación de caracteres desconocida: {value}")
+        return value
+
+    @field_validator("csv_delimiter")
+    @classmethod
+    def _usable_delimiter(cls, value: str) -> str:
+        if value in UNUSABLE_DELIMITERS:
+            raise ValueError("el separador no puede ser una comilla doble, un salto de línea "
+                             "ni un carácter nulo")
         return value
 
     @field_validator("currency")

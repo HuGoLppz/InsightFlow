@@ -28,14 +28,16 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from enum import StrEnum
 
 import numpy as np
+from pydantic import TypeAdapter
 from sklearn.cluster import KMeans
 from sklearn.metrics import adjusted_rand_score, silhouette_samples
 from sklearn.preprocessing import StandardScaler
 from sqlalchemy.orm import Session
 
-from app.services import rfm
+from app.services import rfm, saved_results
 from app.services.access import CompanyAccess
 from app.services.pagination import InvalidCursor, Page, decode_cursor, encode_cursor
+from app.services.places import EVERYWHERE, Place
 from app.services.rfm import CurrencyRfm, CustomerRfm
 
 GROUP_COUNTS = range(2, 9)
@@ -100,8 +102,8 @@ class Segmentation:
 
 
 def load_customers(session: Session, *, access: CompanyAccess, currency: str,
-                   date_from: date, date_to: date,
-                   page_size: int | None = None) -> list[CustomerRfm]:
+                   date_from: date, date_to: date, page_size: int | None = None,
+                   place: Place = EVERYWHERE) -> list[CustomerRfm]:
     """Todos los clientes del RFM de un periodo y una moneda.
 
     Sin `page_size`, en una sola consulta; con él, recorriendo sus páginas.
@@ -110,7 +112,7 @@ def load_customers(session: Session, *, access: CompanyAccess, currency: str,
     cursor = None
     while True:
         page = rfm.customers(session, access=access, currency=currency, date_from=date_from,
-                             date_to=date_to, limit=page_size, after=cursor)
+                             date_to=date_to, limit=page_size, after=cursor, place=place)
         customers.extend(page.items)
         if page.next_cursor is None:
             return customers
@@ -273,27 +275,29 @@ def _cursor_key(cursor: str, kind: str) -> tuple[Decimal, str]:
 
 
 def segments(session: Session, *, access: CompanyAccess, currency: str, date_from: date,
-             date_to: date) -> SegmentsResult:
+             date_to: date, place: Place = EVERYWHERE) -> SegmentsResult:
     """Los segmentos (D31) de los clientes del RFM de un periodo y una moneda (D32)."""
     block = rfm.currency_block(session, access=access, currency=currency, date_from=date_from,
-                               date_to=date_to)
+                               date_to=date_to, place=place)
     if block is None:
         return SegmentsResult(currency, False, rfm.no_sales_reason(currency), None, [])
     if not block.available:
         return SegmentsResult(currency, False, block.reason, None, [])
     customers = load_customers(session, access=access, currency=currency, date_from=date_from,
-                               date_to=date_to)
+                               date_to=date_to, place=place)
     if len(customers) <= GROUPS:
         return SegmentsResult(
             currency, False, f"hacen falta al menos {GROUPS + 1} clientes para formar "
                              f"{GROUPS} grupos; en el periodo hay {len(customers)}", None, [])
-    result = describe(customers)
+    result = _described(session, access, currency, date_from, date_to, place, customers)
     return SegmentsResult(currency, True, None, result, limitations(block, result))
 
 
 def segment_customers(session: Session, *, access: CompanyAccess, currency: str,
                       date_from: date, date_to: date, segment: int | None = None,
-                      order: CustomerOrder = CustomerOrder.NET_SALES, limit: int = 100, after: str | None = None) -> Page[SegmentedCustomer]:
+                      order: CustomerOrder = CustomerOrder.NET_SALES, limit: int = 100,
+                      after: str | None = None,
+                      place: Place = EVERYWHERE) -> Page[SegmentedCustomer]:
     """Los clientes del RFM con su segmento, en el orden pedido (D52) y por páginas.
 
     Con `segment`, solo los de ese segmento. Sin segmentos (menos de 5 clientes),
@@ -304,8 +308,9 @@ def segment_customers(session: Session, *, access: CompanyAccess, currency: str,
     kind = f"segment-customers:{currency}:{segment or 'all'}:{order.value}"
     start = _cursor_key(after, kind) if after is not None else None
     customers = load_customers(session, access=access, currency=currency, date_from=date_from,
-                               date_to=date_to)
-    assignments = describe(customers).assignments if len(customers) > GROUPS else {}
+                               date_to=date_to, place=place)
+    assignments = (_described(session, access, currency, date_from, date_to, place,
+                              customers).assignments if len(customers) > GROUPS else {})
     chosen = [SegmentedCustomer(c.customer_ref, c.last_purchase, c.recency_days, c.frequency,
                                 c.monetary, c.r_score, c.f_score, c.m_score,
                                 assignments.get(c.customer_ref))
@@ -317,6 +322,19 @@ def segment_customers(session: Session, *, access: CompanyAccess, currency: str,
         return Page(items=items, next_cursor=None)
     value, ref = _sort_key(items[-1], order)
     return Page(items=items, next_cursor=encode_cursor(kind, [str(value), ref]))
+
+
+_SEGMENTATION = TypeAdapter(Segmentation)
+
+
+def _described(session: Session, access: CompanyAccess, currency: str, date_from: date,
+               date_to: date, place: Place, customers: Sequence[CustomerRfm]) -> Segmentation:
+    """`describe`, guardado (D68): es lo más lento, y lo comparten los segmentos y cada
+    página, orden y segmento de la lista de clientes."""
+    request = repr(("segmentation", currency, date_from, date_to, place))
+    return _SEGMENTATION.validate_json(saved_results.get(
+        session, access, request,
+        lambda: _SEGMENTATION.dump_json(describe(customers)).decode()))
 
 
 def limitations(block: CurrencyRfm, result: Segmentation) -> list[tuple[str, str]]:

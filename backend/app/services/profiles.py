@@ -10,10 +10,12 @@ importar ni se puede cambiar, el historial lo conserva y se puede recuperar (D63
 
 from __future__ import annotations
 
+import logging
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
+from pydantic import ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -22,8 +24,11 @@ from app.models import ImportBatch
 from app.models import ImportProfile as ProfileRow
 from app.services.access import CompanyAccess, Permission
 from app.services.errors import Conflict, NotFound
+from app.services.imports.inspection import INVALID_PROFILE
 from app.services.imports.profile import ImportProfile
 from app.services.imports.profiles import builtin_profile_names, load_builtin_profile
+
+logger = logging.getLogger(__name__)
 
 _UNIQUE_NAME = "uq_import_profiles_company_id_name"
 
@@ -44,6 +49,22 @@ class ProfileNameTaken(Conflict):
 class ProfileInUse(Conflict):
     def __init__(self) -> None:
         super().__init__("alguna carga usó este perfil, así que no se puede borrar: archívalo")
+
+
+class ProfileInvalid(Conflict):
+    """Se guardó antes de que se comprobara algo que hoy se exige."""
+
+    def __init__(self) -> None:
+        super().__init__(INVALID_PROFILE)
+
+
+def parse_definition(row: ProfileRow) -> ImportProfile | None:
+    """La definición guardada, o None si con las reglas de hoy ya no es válida."""
+    try:
+        return ImportProfile.model_validate(row.definition)
+    except ValidationError:
+        logger.warning("Perfil %s: su definición guardada no es válida", row.id)
+        return None
 
 
 class ProfileArchived(Conflict):

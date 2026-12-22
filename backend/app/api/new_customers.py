@@ -5,8 +5,8 @@ from datetime import date
 
 from fastapi import APIRouter
 
+from app.api.analysis import PlaceDep, SavedDep, check_points
 from app.api.deps import CompanyAccessDep, SessionDep
-from app.api.indicators import check_points, or_422
 from app.schemas.new_customers import NewReturningEvolutionOut, NewReturningOut, NewReturningPoint
 from app.services import new_customers
 from app.services.indicators import Granularity
@@ -15,21 +15,28 @@ router = APIRouter(prefix="/companies/{company_id}/new-customers", tags=["client
 
 
 @router.get("", response_model=NewReturningOut)
-def get_summary(date_from: date, date_to: date, access: CompanyAccessDep, session: SessionDep):
+def get_summary(date_from: date, date_to: date, access: CompanyAccessDep, session: SessionDep,
+                place: PlaceDep, saved: SavedDep):
     """Clientes nuevos y recurrentes del periodo, por moneda, con desde cuándo hay historia."""
-    result = or_422(lambda: new_customers.summary(session, access=access, date_from=date_from,
-                                                  date_to=date_to))
-    return NewReturningOut(**asdict(result), definitions=new_customers.DEFINITIONS)
+    def build() -> NewReturningOut:
+        result = new_customers.summary(session, access=access, date_from=date_from,
+                                       date_to=date_to, place=place)
+        return NewReturningOut(**asdict(result), definitions=new_customers.DEFINITIONS)
+    return saved.respond(build)
 
 
 @router.get("/evolution", response_model=NewReturningEvolutionOut)
 def get_evolution(currency: str, date_from: date, date_to: date, access: CompanyAccessDep,
-                  session: SessionDep, granularity: Granularity = Granularity.MONTH):
+                  session: SessionDep, place: PlaceDep, saved: SavedDep,
+                  granularity: Granularity = Granularity.MONTH):
     """Clientes nuevos y recurrentes de una moneda por día, semana o mes."""
     check_points(date_from, date_to, granularity)
-    points = or_422(lambda: new_customers.evolution(
-        session, access=access, currency=currency, date_from=date_from, date_to=date_to,
-        granularity=granularity))
-    return NewReturningEvolutionOut(
-        currency=currency, granularity=granularity.value,
-        points=[NewReturningPoint.model_validate(p) for p in points])
+
+    def build() -> NewReturningEvolutionOut:
+        points = new_customers.evolution(
+            session, access=access, currency=currency, date_from=date_from, date_to=date_to,
+            granularity=granularity, place=place)
+        return NewReturningEvolutionOut(
+            currency=currency, granularity=granularity.value,
+            points=[NewReturningPoint.model_validate(p) for p in points])
+    return saved.respond(build)

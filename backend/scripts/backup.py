@@ -7,8 +7,9 @@ Uso (desde backend/ con el entorno virtual activado):
     python scripts/backup.py comprobar 20261222T031500Z
     python scripts/backup.py restaurar 20261222T031500Z --base insightflow_restaurada --archivos C:/ruta
 
-Se conservan 7 copias diarias y 4 semanales, en BACKUP_DIR. Hay que programarlo una vez
-al día (cron, o el Programador de tareas de Windows): no se ejecuta solo.
+Se conservan 7 copias diarias y 4 semanales, en BACKUP_DIR. No se ejecuta solo: en Windows lo
+programa scripts/schedule_backup.ps1; en Linux, cron. Con «crear --registro», el resultado se
+añade también a BACKUP_DIR/registro.log.
 
 «restaurar» solo escribe en una base de datos vacía, que crea si no existe. Los archivos van a
 la carpeta de --archivos o, con --al-almacenamiento, al de la aplicación (STORAGE_BACKEND).
@@ -16,20 +17,48 @@ la carpeta de --archivos o, con --al-almacenamiento, al de la aplicación (STORA
 
 import argparse
 import sys
+from datetime import datetime
 from pathlib import Path
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND_DIR))
 
-from app.core.config import get_settings  # noqa: E402
+from app.core.config import Settings, get_settings  # noqa: E402
 from app.services import backup  # noqa: E402
 from app.services.storage import LocalStorage, storage_from_settings  # noqa: E402
+
+
+def create_copy(settings: Settings) -> list[str]:
+    """Hace la copia, borra las caducadas y dice qué ha hecho."""
+    root = settings.backup_dir
+    made = backup.create(settings, storage_from_settings(settings))
+    done = [f"Copia {made.name} creada en {root}, con {len(made.files)} archivos originales."]
+    if made.skipped:
+        done.append(f"{len(made.skipped)} archivos se borraron en la aplicación mientras se copiaba.")
+    return done + [f"Copia {name} borrada: ha caducado." for name in backup.prune(root)]
+
+
+def create_and_record(settings: Settings) -> None:
+    """Como «crear», y lo apunta: en una tarea programada nadie ve la pantalla."""
+    try:
+        message, failed = " ".join(create_copy(settings)), False
+    except Exception as exc:        # También lo imprevisto: si no se apunta, nadie se entera.
+        known = isinstance(exc, backup.BackupError)
+        message, failed = f"ERROR: {exc if known else f'{type(exc).__name__}: {exc}'}", True
+    settings.backup_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+    with (settings.backup_dir / "registro.log").open("a", encoding="utf-8") as log:
+        log.write(f"{datetime.now().astimezone():%Y-%m-%d %H:%M:%S %z}  {' '.join(message.split())}\n")
+    print(message)
+    if failed:
+        sys.exit(1)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Copias de seguridad de InsightFlow.")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("crear", help="hace una copia y borra las caducadas")
+    create = commands.add_parser("crear", help="hace una copia y borra las caducadas")
+    create.add_argument("--registro", action="store_true",
+                        help="añade el resultado a registro.log, para la copia programada")
     commands.add_parser("listar", help="enseña las copias que hay")
     check = commands.add_parser("comprobar", help="comprueba que una copia está completa")
     check.add_argument("copia")
@@ -44,14 +73,13 @@ def main() -> None:
 
     settings = get_settings()
     root = settings.backup_dir
+    if args.command == "crear" and args.registro:
+        create_and_record(settings)
+        return
     try:
         if args.command == "crear":
-            made = backup.create(settings, storage_from_settings(settings))
-            print(f"Copia {made.name} creada en {root}, con {len(made.files)} archivos originales.")
-            if made.skipped:
-                print(f"{len(made.skipped)} archivos se borraron en la aplicación mientras se copiaba.")
-            for name in backup.prune(root):
-                print(f"Copia {name} borrada: ha caducado.")
+            for line in create_copy(settings):
+                print(line)
         elif args.command == "listar":
             found = backup.list_backups(root)
             for item in found:

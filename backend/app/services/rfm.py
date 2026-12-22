@@ -35,8 +35,9 @@ from sqlalchemy.orm import Session
 from app.models import BatchStatus, Company, ImportBatch, SalesLine
 from app.services.access import CompanyAccess, Permission
 from app.services.imports.canonical import LineType
-from app.services.indicators import NET_SALES_TYPES
+from app.services.indicators import NET_SALES_TYPES, check_period
 from app.services.pagination import InvalidCursor, Page, decode_cursor, encode_cursor
+from app.services.places import EVERYWHERE, Place
 
 SCORES = (1, 2, 3, 4, 5)
 
@@ -115,14 +116,14 @@ class RfmSummary:
     by_currency: list[CurrencyRfm]
 
 
-def summary(session: Session, *, access: CompanyAccess, date_from: date,
-            date_to: date) -> RfmSummary:
+def summary(session: Session, *, access: CompanyAccess, date_from: date, date_to: date,
+            place: Place = EVERYWHERE) -> RfmSummary:
     """RFM de un periodo (ambas fechas incluidas), resumido por moneda.
 
     Una sola consulta: las líneas del periodo se recorren una vez para calcular
     las medidas de cada cliente, y todo lo demás sale de esas medidas.
     """
-    tz, lines = _lines(session, access, date_from, date_to)
+    tz, lines = _lines(session, access, date_from, date_to, place)
     measures = _measures(lines, date_to, tz).cte("measures")
     identified = measures.c.customer_ref.is_not(None)
     totals = (select(
@@ -212,9 +213,9 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date,
 
 
 def currency_block(session: Session, *, access: CompanyAccess, currency: str, date_from: date,
-                   date_to: date) -> CurrencyRfm | None:
+                   date_to: date, place: Place = EVERYWHERE) -> CurrencyRfm | None:
     """El resumen de una sola moneda; None si no tiene ventas confirmadas en el periodo."""
-    result = summary(session, access=access, date_from=date_from, date_to=date_to)
+    result = summary(session, access=access, date_from=date_from, date_to=date_to, place=place)
     return next((b for b in result.by_currency if b.currency == currency), None)
 
 
@@ -223,15 +224,15 @@ def no_sales_reason(currency: str) -> str:
 
 
 def customers(session: Session, *, access: CompanyAccess, currency: str, date_from: date,
-              date_to: date, limit: int | None = 50,
-              after: str | None = None) -> Page[CustomerRfm]:
+              date_to: date, limit: int | None = 50, after: str | None = None,
+              place: Place = EVERYWHERE) -> Page[CustomerRfm]:
     """Los clientes que entran en el RFM de una moneda, por orden de identificador.
 
     `after` es el `next_cursor` de la página anterior; sin `limit`, todos de una vez.
     Vacío si el RFM de esa
     moneda no está disponible (ver `summary`): sin documento o con poca cobertura.
     """
-    tz, lines = _lines(session, access, date_from, date_to, currency=currency)
+    tz, lines = _lines(session, access, date_from, date_to, place, currency=currency)
     measures = _measures(lines, date_to, tz).cte("measures")
     scored = _scored(measures).subquery("scored")
     without_document = (select(measures.c.customer_ref)
@@ -265,17 +266,16 @@ def customers(session: Session, *, access: CompanyAccess, currency: str, date_fr
 
 # --- Consultas ------------------------------------------------------------------
 
-def _lines(session: Session, access: CompanyAccess, date_from: date, date_to: date, *,
-           currency: str | None = None):
+def _lines(session: Session, access: CompanyAccess, date_from: date, date_to: date,
+           place: Place, *, currency: str | None = None):
     """Las líneas de ventas netas (D1) confirmadas del periodo, como subconsulta."""
     access.require(Permission.VIEW)
-    if date_to < date_from:
-        raise ValueError(f"el final del periodo ({date_to:%d/%m/%Y}) es anterior a su inicio "
-                         f"({date_from:%d/%m/%Y})")
+    check_period(date_from, date_to)
     tz = ZoneInfo(session.get(Company, access.company_id).timezone)
     start = datetime.combine(date_from, time.min, tzinfo=tz)
     end = datetime.combine(date_to + timedelta(days=1), time.min, tzinfo=tz)
-    query = (select(SalesLine.customer_ref, SalesLine.document_id, SalesLine.line_type,
+    query = place.limit(
+             select(SalesLine.customer_ref, SalesLine.document_id, SalesLine.line_type,
                     SalesLine.amount, SalesLine.currency, SalesLine.transaction_date)
              .join(ImportBatch, (ImportBatch.id == SalesLine.import_batch_id)
                    & (ImportBatch.company_id == SalesLine.company_id))

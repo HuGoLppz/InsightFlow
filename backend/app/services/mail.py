@@ -106,7 +106,31 @@ def mailer_from_settings(settings: Settings) -> Mailer | None:
     return None
 
 
+def advice(error: MailError) -> str:
+    """Qué mirar en .env según el fallo, para quien prueba la configuración."""
+    cause = error.__cause__
+    if isinstance(cause, smtplib.SMTPAuthenticationError):
+        return ("No ha aceptado SMTP_USER o SMTP_PASSWORD. Muchos proveedores piden una contraseña de "
+                "aplicación en lugar de la normal.")
+    if isinstance(cause, smtplib.SMTPSenderRefused | smtplib.SMTPRecipientsRefused | smtplib.SMTPDataError):
+        return "Ha rechazado el remitente o el destinatario: comprueba que MAIL_FROM es una dirección tuya en él."
+    if isinstance(cause, ssl.SSLError | smtplib.SMTPNotSupportedError):
+        return "Revisa SMTP_SECURITY: suele ser starttls con el puerto 587 y ssl con el 465."
+    if isinstance(cause, OSError):
+        return "No se llega al servidor: revisa SMTP_HOST, SMTP_PORT y SMTP_SECURITY."
+    return ""
+
+
 # --- Los correos ------------------------------------------------------------------------
+
+def check_mail(settings: Settings, *, to: str) -> Mail:
+    return Mail(to=to, subject="Correo de prueba de InsightFlow", text=f"""Hola:
+
+Si lees esto, InsightFlow ya puede enviar invitaciones y enlaces para recuperar la contraseña.
+
+Los enlaces de los correos llevarán a {settings.app_url}. Si no es la dirección de la web, cambia APP_URL en .env.
+""")
+
 
 def invitation_mail(settings: Settings, *, to: str, company: str, invited_by: str | None,
                     role: str, token: str) -> Mail:

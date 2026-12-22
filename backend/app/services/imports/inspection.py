@@ -28,7 +28,7 @@ from itertools import islice
 from pathlib import Path
 from typing import Literal
 
-from app.services.imports.profile import ImportProfile
+from app.services.imports.profile import UNUSABLE_DELIMITERS, ImportProfile, is_text_encoding
 from app.services.imports.source import (ReadOptions, SourceFormatError, open_table, open_workbook,
                                          python_encoding, worksheet, wrong_encoding)
 from app.services.imports.suggestions import suggest_columns
@@ -41,6 +41,8 @@ DELIMITERS = (",", ";", "\t", "|")
 _HEAD_BYTES = 64 * 1024         # Lo que se lee del CSV para detectar el separador y el título.
 _HEADER_SEARCH_ROWS = 20        # Filas en las que se busca la cabecera.
 _DECODE_CHUNK = 1024 * 1024
+INVALID_PROFILE = ("este perfil no es válido: se guardó con una opción que ya no se admite. "
+                   "Crea otro para importar el archivo")
 
 
 @dataclass(frozen=True)
@@ -67,7 +69,7 @@ class Reading:
 class ProfileCandidate:
     id: uuid.UUID
     name: str
-    profile: ImportProfile
+    profile: ImportProfile | None      # None: se guardó con reglas que ya no son válidas.
 
 
 @dataclass(frozen=True)
@@ -129,6 +131,11 @@ def inspect_file(path: Path | str, choices: ReadingChoices = ReadingChoices(),
 # --- CSV -----------------------------------------------------------------------
 
 def _csv_reading(path: Path, choices: ReadingChoices) -> Reading:
+    if choices.encoding is not None and not is_text_encoding(choices.encoding):
+        raise SourceFormatError(f"codificación de caracteres desconocida: «{choices.encoding}»")
+    if choices.csv_delimiter is not None and choices.csv_delimiter in UNUSABLE_DELIMITERS:
+        raise SourceFormatError("el separador no puede ser una comilla doble, un salto de línea "
+                                "ni un carácter nulo")
     encoding = choices.encoding or detect_encoding(path)
     head = _head_text(path, encoding)
     delimiter = choices.csv_delimiter or detect_delimiter(head)
@@ -155,7 +162,7 @@ def _decodes(path: Path, encoding: str) -> bool:
             while chunk := file.read(_DECODE_CHUNK):
                 decoder.decode(chunk)
         decoder.decode(b"", final=True)
-    except UnicodeDecodeError:
+    except UnicodeError:
         return False
     return True
 
@@ -168,9 +175,7 @@ def _head_text(path: Path, encoding: str) -> str:
     try:
         decoder = codecs.getincrementaldecoder(python_encoding(encoding))()
         text = decoder.decode(data, final=not truncated)
-    except LookupError:
-        raise SourceFormatError(f"codificación de caracteres desconocida: «{encoding}»") from None
-    except UnicodeDecodeError:
+    except UnicodeError:
         raise wrong_encoding(encoding) from None
     if not text.strip():
         raise SourceFormatError("el archivo está vacío: no tiene ni siquiera la fila de cabecera")
@@ -254,6 +259,9 @@ def _distinct_values(columns: list[str], rows: list[list[str | None]]) -> dict[s
 
 def _fit(path: Path, candidate: ProfileCandidate) -> ProfileFit:
     profile = candidate.profile
+    if profile is None:
+        return ProfileFit(id=candidate.id, name=candidate.name, missing_columns=[],
+                          problem=INVALID_PROFILE)
     try:
         with open_table(path, ReadOptions.of(profile)) as source:
             columns = source.columns

@@ -122,7 +122,7 @@ def _csv_source(path: Path, read: ReadOptions, chunk_rows: int) -> Source:
     try:
         columns = list(pd.read_csv(path, nrows=0, **options).columns)
         _check_first_row_width(path, options, len(columns))
-    except UnicodeDecodeError:
+    except UnicodeError:
         raise wrong_encoding(read.encoding) from None
     except pd.errors.EmptyDataError:
         raise SourceFormatError("el archivo está vacío: no tiene ni siquiera la fila de cabecera") \
@@ -132,7 +132,7 @@ def _csv_source(path: Path, read: ReadOptions, chunk_rows: int) -> Source:
         try:
             for chunk in pd.read_csv(path, chunksize=chunk_rows, **options):
                 yield from chunk.itertuples(index=False, name=None)
-        except UnicodeDecodeError:
+        except UnicodeError:
             raise wrong_encoding(read.encoding) from None
         except pd.errors.ParserError as exc:
             raise _unreadable_csv(exc) from None

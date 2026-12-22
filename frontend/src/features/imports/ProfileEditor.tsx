@@ -1,6 +1,7 @@
 /**
  * Corregir un perfil que no encaja con el archivo (D40): cómo leerlo y qué columna
- * es cada campo. El resto del perfil (formatos, reglas, moneda...) no cambia.
+ * es cada campo, y sus opciones avanzadas (D70). El resto del perfil (formatos,
+ * moneda, estados...) no cambia.
  *
  * Cada cambio de lectura vuelve a leer el archivo (T36), así que las columnas y los
  * ejemplos son siempre los de la lectura elegida. Las columnas sugeridas por su
@@ -13,6 +14,8 @@ import { useApi } from '../../api/context'
 import type { InspectChoices } from '../../api/client'
 import type { Company, Inspection, Profile, ProfileDefinition } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
+import { AdvancedSection } from './AdvancedSection'
+import { advancedChanges, editProblems, readAdvanced, unusedPrefixes, type EditableDefinition } from './editAdvanced'
 import { ColumnsSection, ReviewSuggestions, type Mapping } from './editorParts'
 import { FIELDS } from './fields'
 import { PreviewPanel } from './PreviewPanel'
@@ -43,7 +46,8 @@ export function ProfileEditor({ company, file, inspection, profileId, onSaved, o
         <div>
           <h2>Corregir el perfil «{name}»</h2>
           <p className="muted">
-            Indica cómo leer el archivo y qué columna es cada dato. El resto del perfil no cambia, y
+            Indica cómo leer el archivo, qué columna es cada dato y, si hace falta, las opciones avanzadas. El
+            resto del perfil no cambia, y
             las cargas ya hechas conservan su propia copia.
           </p>
         </div>
@@ -77,7 +81,14 @@ function EditorForm({ company, file, detected, profile, onSaved }: {
   const state = useFileColumns(company, file, () => initialChoices(definition, detected, profile.id),
                                (inspection) => initialMapping(definition, inspection))
   const [reviewed, setReviewed] = useState(false)
-  const updated = { ...definition, ...readingOf(excel, state.choices), columns: state.chosen } as ProfileDefinition
+  const stored = definition as unknown as EditableDefinition
+  const [start] = useState(() => readAdvanced(stored))
+  const [advanced, setAdvanced] = useState(start.options)
+  const updated = {
+    ...definition, ...readingOf(excel, state.choices), columns: state.chosen,
+    ...(state.mapping ? advancedChanges(stored, start, advanced, state.chosen) : {}),
+  } as ProfileDefinition
+  const unused = unusedPrefixes(stored, start, advanced)
 
   const save = useMutation({
     mutationFn: async () => {
@@ -97,12 +108,21 @@ function EditorForm({ company, file, detected, profile, onSaved }: {
   if (state.mapping && !state.chosen.currency && !definition.currency) {
     missing.push('Falta la columna de la moneda: el perfil no tiene una moneda fija.')
   }
+  missing.push(...editProblems(start, advanced, state.chosen))
   const valid = state.loaded && missing.length === 0 && !state.absent
   const ready = valid && (!state.pendingSuggestions || reviewed)
 
   return (
     <form className="stack" onSubmit={(e) => { e.preventDefault(); if (ready) save.mutate() }}>
       <ColumnsSection state={state} excel={excel} sheets={detected.sheets} profileColumns={definition.columns} />
+      <AdvancedSection columns={state.chosen} value={advanced} onChange={setAdvanced}
+                       references={start.wizard ? undefined : start.references} />
+      {unused.length > 0 && (
+        <p className="notice">
+          Las reglas de este perfil no miran el estado de los pedidos que empiezan por {unused.join(', ')}: se
+          clasificarán igual que ahora. Pruébalo con el archivo antes de guardar.
+        </p>
+      )}
       {missing.map((message) => <p key={message} className="notice">{message}</p>)}
       {state.pendingSuggestions && <ReviewSuggestions checked={reviewed} onChange={setReviewed} />}
       <div className="row">

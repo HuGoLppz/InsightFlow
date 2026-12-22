@@ -1,5 +1,6 @@
 /** Datos de prueba con la forma de las respuestas de la API. */
 
+import { json, type Call } from './fakeApi'
 import type {
   Batch, BatchStatus, Company, ImportSummary, Inspection, Issue, Profile, ProfileFit, ProfileSummary,
   ProfileTemplate,
@@ -86,3 +87,21 @@ export function batch(status: BatchStatus, overrides: Partial<Batch> = {}): Batc
 export function issue(row: number | null, message: string, level: Issue['level'] = 'error'): Issue {
   return { level, code: 'invalid_date', message, row, field: row === null ? null : 'transaction_date' }
 }
+
+/** Países y regiones para el filtro por lugar (D67): España tiene regiones; Francia, no. */
+const place = (extra: Record<string, unknown>) =>
+  ({ country_label: null, net_sales: '10.00', share_pct: '50.0', orders: 1, customers: 1, ...extra })
+
+function placesFor(call: Call, name: 'countries' | 'regions', items: unknown[]) {
+  const p = call.url.searchParams
+  return json(200, { timezone: 'Europe/Madrid', date_from: p.get('date_from'), date_to: p.get('date_to'),
+                     definitions: {}, by_currency: [{ currency: 'GBP', net_sales: '20.00', [name]: items }] })
+}
+
+export const countriesFor = (call: Call) => placesFor(call, 'countries', [
+  place({ key: 'ES', country_code: 'ES' }), place({ key: 'FR', country_code: 'FR' })])
+
+export const regionsFor = (call: Call) => placesFor(call, 'regions', [
+  place({ country_key: 'ES', country_code: 'ES', key: 'label:madrid', region: 'Madrid' }),
+  place({ country_key: 'ES', country_code: 'ES', key: 'none', region: null }),
+  place({ country_key: 'FR', country_code: 'FR', key: 'none', region: null })])

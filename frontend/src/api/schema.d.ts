@@ -681,6 +681,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/imports/{batch_id}/overlaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Overlaps
+         * @description Líneas de la carga que ya están en otras confirmadas (D69), para avisar antes de confirmarla.
+         */
+        get: operations["get_overlaps_companies__company_id__imports__batch_id__overlaps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/imports/{batch_id}/confirm": {
         parameters: {
             query?: never;
@@ -1403,6 +1423,8 @@ export interface components {
             date_to: string;
             /** Country */
             country: string | null;
+            /** Region */
+            region: string | null;
             /** By Currency */
             by_currency: components["schemas"]["CurrencyCategoriesOut"][];
             /** Definitions */
@@ -1416,6 +1438,8 @@ export interface components {
             currency: string;
             /** Country */
             country: string | null;
+            /** Region */
+            region: string | null;
             /** Granularity */
             granularity: string;
             /** Categories */
@@ -2328,6 +2352,38 @@ export interface components {
             /** Net Sales */
             net_sales: string;
         };
+        /** OverlappingBatchOut */
+        OverlappingBatchOut: {
+            /**
+             * Batch Id
+             * Format: uuid
+             */
+            batch_id: string;
+            /** Source Filename */
+            source_filename: string;
+            /** Lines */
+            lines: number;
+            /**
+             * First Day
+             * Format: date
+             */
+            first_day: string;
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
+        };
+        /**
+         * OverlapsOut
+         * @description Líneas de una carga que ya están en otras confirmadas (D69).
+         */
+        OverlapsOut: {
+            /** Lines */
+            lines: number;
+            /** Batches */
+            batches: components["schemas"]["OverlappingBatchOut"][];
+        };
         /** PasswordChangeIn */
         PasswordChangeIn: {
             /** Current Password */
@@ -2469,6 +2525,8 @@ export interface components {
             currency: string;
             /** Country */
             country: string | null;
+            /** Region */
+            region: string | null;
             /** Granularity */
             granularity: string;
             /** Products */
@@ -2486,6 +2544,8 @@ export interface components {
             product_ref: string;
             /** Country */
             country: string | null;
+            /** Region */
+            region: string | null;
             /** Granularity */
             granularity: string;
             /** Points */
@@ -2532,6 +2592,8 @@ export interface components {
             date_to: string;
             /** Country */
             country: string | null;
+            /** Region */
+            region: string | null;
             /** By Currency */
             by_currency: components["schemas"]["CurrencyProductsOut"][];
             /** Definitions */
@@ -4059,6 +4121,38 @@ export interface operations {
             };
         };
     };
+    get_overlaps_companies__company_id__imports__batch_id__overlaps_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverlapsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     confirm_batch_companies__company_id__imports__batch_id__confirm_post: {
         parameters: {
             query?: never;
@@ -4160,6 +4254,8 @@ export interface operations {
             query: {
                 date_from: string;
                 date_to: string;
+                country?: string | null;
+                region?: string | null;
             };
             header?: never;
             path: {
@@ -4226,6 +4322,8 @@ export interface operations {
                 date_from: string;
                 date_to: string;
                 granularity?: components["schemas"]["Granularity"];
+                country?: string | null;
+                region?: string | null;
             };
             header?: never;
             path: {
@@ -4260,6 +4358,8 @@ export interface operations {
             query: {
                 date_from: string;
                 date_to: string;
+                country?: string | null;
+                region?: string | null;
             };
             header?: never;
             path: {
@@ -4297,6 +4397,8 @@ export interface operations {
                 date_to: string;
                 limit?: number;
                 cursor?: string | null;
+                country?: string | null;
+                region?: string | null;
             };
             header?: never;
             path: {
@@ -4332,6 +4434,8 @@ export interface operations {
                 currency: string;
                 date_from: string;
                 date_to: string;
+                country?: string | null;
+                region?: string | null;
             };
             header?: never;
             path: {
@@ -4367,6 +4471,8 @@ export interface operations {
                 currency: string;
                 date_from: string;
                 date_to: string;
+                country?: string | null;
+                region?: string | null;
             };
             header?: never;
             path: {
@@ -4406,6 +4512,8 @@ export interface operations {
                 order?: components["schemas"]["CustomerOrder"];
                 limit?: number;
                 cursor?: string | null;
+                country?: string | null;
+                region?: string | null;
             };
             header?: never;
             path: {
@@ -4585,9 +4693,10 @@ export interface operations {
                 date_from: string;
                 date_to: string;
                 order?: components["schemas"]["ProductOrder"];
-                country?: string | null;
                 limit?: number;
                 cursor?: string | null;
+                country?: string | null;
+                region?: string | null;
             };
             header?: never;
             path: {
@@ -4623,6 +4732,7 @@ export interface operations {
                 date_from: string;
                 date_to: string;
                 country?: string | null;
+                region?: string | null;
             };
             header?: never;
             path: {
@@ -4661,6 +4771,7 @@ export interface operations {
                 date_to: string;
                 granularity?: components["schemas"]["Granularity"];
                 country?: string | null;
+                region?: string | null;
             };
             header?: never;
             path: {
@@ -4699,6 +4810,7 @@ export interface operations {
                 date_to: string;
                 granularity?: components["schemas"]["Granularity"];
                 country?: string | null;
+                region?: string | null;
             };
             header?: never;
             path: {
@@ -4734,6 +4846,7 @@ export interface operations {
                 date_from: string;
                 date_to: string;
                 country?: string | null;
+                region?: string | null;
             };
             header?: never;
             path: {
@@ -4772,6 +4885,7 @@ export interface operations {
                 date_to: string;
                 granularity?: components["schemas"]["Granularity"];
                 country?: string | null;
+                region?: string | null;
             };
             header?: never;
             path: {
@@ -4806,6 +4920,8 @@ export interface operations {
             query: {
                 date_from: string;
                 date_to: string;
+                country?: string | null;
+                region?: string | null;
             };
             header?: never;
             path: {
@@ -4842,6 +4958,8 @@ export interface operations {
                 date_from: string;
                 date_to: string;
                 granularity?: components["schemas"]["Granularity"];
+                country?: string | null;
+                region?: string | null;
             };
             header?: never;
             path: {

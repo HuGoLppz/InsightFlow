@@ -97,10 +97,18 @@ El motor no sabe nada de Online Retail ni del TPV: un origen nuevo es un perfil 
 
 **4. Monedas (D24).** Cada moneda va por su lado de principio a fin: nunca se suman importes de monedas distintas.
 
+**Líneas repetidas entre archivos (D69).** Al revisar una carga, `GET …/imports/{id}/overlaps` dice cuántas de sus líneas ya están en otra confirmada (`app/services/imports/overlaps.py`). Solo avisa.
+
 **5. La cola es justa (D25):**
 - reparto por turnos entre empresas;
 - como mucho 2 cargas de una empresa procesándose a la vez, y 10 sin terminar;
 - un latido del trabajador distingue una carga lenta de una abandonada (E5).
+
+### Resultados guardados y filtro por lugar
+
+Los análisis se calculan la primera vez y se guardan (D68, `app/services/saved_results.py`): repetir la misma consulta no vuelve a recorrer las líneas. Los tiempos de los apartados siguientes son los de esa primera vez.
+
+Todos aceptan `country` y `region` (D67, `app/services/places.py`). Con filtro, el panel también suma las líneas: los totales precalculados no guardan el lugar.
 
 ### Productos y países
 
@@ -108,11 +116,11 @@ Las ventas por producto (D34, D35), categoría (D55), país (D36) y región (D56
 
 ### Clientes nuevos y recurrentes
 
-También se calculan al pedirlos, desde las líneas confirmadas (`app/services/new_customers.py`, D37). La primera venta de cada cliente se busca en toda la historia confirmada, no solo en el periodo, así que la consulta recorre todas las ventas con cliente de la empresa: unos 0,25 s con Online Retail. Si crece mucho, el paso natural es guardar la primera venta de cada cliente al confirmar una carga.
+También se calculan al pedirlos, desde las líneas confirmadas (`app/services/new_customers.py`, D37). La primera venta de cada cliente se busca en toda la historia confirmada, no solo en el periodo, así que la consulta recorre todas las ventas con cliente de la empresa: unos 0,25 s con Online Retail.
 
 ### RFM y segmentos
 
-El RFM y los segmentos de K-Means se calculan al pedirlos (D32), desde las líneas confirmadas con cliente. Con Online Retail tardan unos 4 s. Si se vuelve lento, el siguiente paso es guardarlos: es un pendiente conocido (`NEXT_STEPS.md`). La distribución de valor y actividad (`app/services/customer_distribution.py`, D50 y D51) sale de los mismos clientes, también al pedirla: 1,1 s. La descripción y la evaluación de los segmentos está en [`SEGMENTATION.md`](SEGMENTATION.md).
+El RFM y los segmentos de K-Means se calculan al pedirlos (D32), desde las líneas confirmadas con cliente. Con Online Retail tardan unos 4 s. Los segmentos se guardan aparte, así que la lista de clientes no los repite. La distribución de valor y actividad (`app/services/customer_distribution.py`, D50 y D51) sale de los mismos clientes, también al pedirla: 1,1 s. La descripción y la evaluación de los segmentos está en [`SEGMENTATION.md`](SEGMENTATION.md).
 
 ---
 
@@ -165,10 +173,10 @@ flowchart LR
 |---|---|---|---|
 | Unidad | Motor de importación, formatos, traducción de errores | `backend/tests/services/`, `frontend/src/**/*.test.ts` | Segundos |
 | Base de datos | Servicios contra PostgreSQL de verdad, con las migraciones | `backend/tests/db/` | |
-| API | Endpoints con sesión real, aislamiento y contrato OpenAPI | `backend/tests/api/` | `pytest`: 1315 en unos 4 min |
-| Pantallas | Componentes con la API simulada | `frontend/src/**/*.test.tsx` | `npm test`: 255 en unos 10 s |
+| API | Endpoints con sesión real, aislamiento y contrato OpenAPI | `backend/tests/api/` | `pytest`: 1484 en unos 4 min |
+| Pantallas | Componentes con la API simulada | `frontend/src/**/*.test.tsx` | `npm test`: 280 en unos 15 s |
 | Aceptación | Online Retail completo: 541.909 filas, cifras de referencia | `pytest -m dataset` | 15 en unos 6 min |
-| Punta a punta | La aplicación montada en Chrome: login, importar, crear un perfil con el asistente, panel, clientes (con nuevos y recurrentes), países, productos, revertir, aislamiento, invitar y quitar miembros, analistas que importan, recuperar la contraseña, borrar y recuperar una empresa, archivar un perfil | `frontend/e2e/` (T34) | `npm run e2e`: 34 en unos 50 s |
+| Punta a punta | La aplicación montada en Chrome: login, importar, crear un perfil con el asistente, panel, clientes (con nuevos y recurrentes), países, productos, el filtro por país, descartar una carga repetida, revertir, lo que un lector no puede hacer, aislamiento, invitar y quitar miembros, analistas que importan, recuperar la contraseña, borrar y recuperar una empresa, archivar un perfil | `frontend/e2e/` (T34) | `npm run e2e`: 36 en unos 65 s |
 
 Además, `pytest` ejecuta el linter (Ruff) y falla si encuentra nombres sin definir o importaciones sin usar.
 
@@ -190,8 +198,8 @@ Lo que hace falta, y lo que falta por decidir:
 - **Conexiones:** cada proceso abre como mucho `DB_POOL_SIZE + DB_MAX_OVERFLOW` (5 + 10). Con muchos procesos: PgBouncer en modo transacción (`DB_PGBOUNCER=true`, E9).
 - **Demo pública (D66):** `SHARED_ACCOUNT_EMAIL` con el email de la cuenta compartida, que tiene que ser lectora de su empresa.
 - **HTTPS y la cookie:** `COOKIE_SECURE=true`.
-- **Correo:** `SMTP_*`, `MAIL_FROM` y `APP_URL`, la dirección pública de la web. Sin él, no hay «He olvidado mi contraseña».
-- **Copias de seguridad (D65):** `python scripts/backup.py crear`, programado una vez al día, con `BACKUP_DIR` en otro disco o máquina y `PG_TOOLS=local` si `pg_dump` está instalado. Contienen datos de clientes: hay que restringir quién las lee, y probar de vez en cuando a restaurar una.
+- **Correo:** `SMTP_*`, `MAIL_FROM` y `APP_URL`, la dirección pública de la web. Sin él, no hay «He olvidado mi contraseña». Cómo configurarlo y probarlo: [guía](MAIL_AND_BACKUPS.md).
+- **Copias de seguridad (D65):** `python scripts/backup.py crear`, programado una vez al día ([guía](MAIL_AND_BACKUPS.md)), con `BACKUP_DIR` en otro disco o máquina y `PG_TOOLS=local` si `pg_dump` está instalado. Contienen datos de clientes: hay que restringir quién las lee, y probar de vez en cuando a restaurar una.
 - **Reinicios de PostgreSQL:** el trabajador espera y sigue solo (T42).
 - **Registros:** `LOG_FORMAT=json` para el agregador de registros. `GET /health` da el estado de la base de datos y de la cola.
 - **Pendiente:** si el frontend y la API van en orígenes distintos, hay que configurar CORS (T26).

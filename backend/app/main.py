@@ -7,6 +7,7 @@ Desde backend/, con el entorno activado:
 La documentación interactiva queda en http://127.0.0.1:8000/docs.
 """
 
+import logging
 from contextlib import asynccontextmanager
 
 import anyio.to_thread
@@ -28,6 +29,8 @@ from app.services.imports.persistence import MAX_FILE_BYTES, FileAlreadyImported
 from app.services.imports.queue import TooManyImports
 from app.services.imports.source import SourceFormatError
 from app.services.pagination import InvalidCursor
+
+logger = logging.getLogger(__name__)
 
 # Errores del servicio y la respuesta HTTP que les corresponde (app/services/errors.py).
 SERVICE_ERRORS = {
@@ -52,7 +55,11 @@ BODY_MARGIN_BYTES = 1024 * 1024
 async def lifespan(app: FastAPI):
     # Los endpoints son síncronos (T10): cada petición ocupa un hilo mientras dura.
     # 40 por defecto; API_THREADS en .env (tarea E8).
-    anyio.to_thread.current_default_thread_limiter().total_tokens = get_settings().api_threads
+    settings = get_settings()
+    anyio.to_thread.current_default_thread_limiter().total_tokens = settings.api_threads
+    if not settings.cookie_secure:
+        logger.warning("COOKIE_SECURE está desactivado: la cookie de sesión también viaja sin "
+                       "HTTPS. Es lo normal en local; al publicar la aplicación, ponlo en true.")
     yield
 
 

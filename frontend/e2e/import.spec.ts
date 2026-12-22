@@ -35,6 +35,7 @@
  */
 
 import { expect, test, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
 import { ana, logInToCompany, TPV_FILE } from './helpers.ts'
 
 test.describe.configure({ mode: 'serial' })
@@ -91,6 +92,12 @@ test('al confirmarla, el panel muestra sus cifras', async () => {
   await kpi('Pedidos', '4')
   await kpi('Unidades vendidas', '3')
   await kpi('Importe medio por pedido', '299,23')
+
+  // Solo España (D67): 20,17, como en «Países».
+  await page.getByLabel('País', { exact: true }).selectOption({ label: 'España' })
+  await kpi('Ventas netas', '20,17')
+  await page.getByLabel('País', { exact: true }).selectOption({ label: 'Todos los países' })
+  await kpi('Ventas netas', '1.196,94')
 })
 
 test('«Clientes» muestra los clientes de la carga', async () => {
@@ -152,6 +159,40 @@ test('«Productos» de un país, y de todos por unidades', async () => {
 
   await page.getByRole('button', { name: 'Unidades' }).click()
   await expect(products).toHaveText(['Taza', 'Libro de arte', 'Camiseta básica'])
+})
+
+test('«Clientes» de un país solo cuenta sus compras', async () => {
+  await goTo('Clientes')
+  await page.getByLabel('País', { exact: true }).selectOption({ label: 'España' })
+
+  // De C-001, solo su compra en España (19,67) y no la de Francia.
+  const customers = page.getByRole('table', { name: 'Clientes en EUR, de más a menos ventas netas' })
+  await expect(customers.getByRole('row', { name: /C-001/ })).toContainText('19,67')
+  await expect(customers.locator('tbody tr')).toHaveCount(2)
+  await expect(page.getByText('Todo se calcula solo con las compras hechas en este lugar')).toBeVisible()
+})
+
+test('al repetir el archivo avisa de las líneas repetidas, y descartarla no cambia el panel', async () => {
+  await goTo('Importar')
+  await page.getByLabel('Archivo CSV o Excel').setInputFiles({
+    name: 'repetido.csv', mimeType: 'text/csv', buffer: readFileSync(TPV_FILE) })
+  await page.getByRole('radio', { name: 'Ejemplo ficticio: TPV de tienda' }).check()
+  await page.getByRole('button', { name: 'Importar con este perfil' }).click()
+  await page.getByRole('button', { name: 'Importarlo de todas formas' }).click()
+
+  const warning = page.getByRole('region', { name: 'Líneas que ya están en otra carga' })
+  await expect(warning).toContainText('9 de 9 líneas ya están en otra carga confirmada.', { timeout: 30_000 })
+  await expect(warning.getByRole('link', { name: 'tpv_tienda_cases.csv' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Descartar la carga' }).click()
+  await expect(page.getByText('Carga descartada: no cuenta en los análisis')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Confirmar la carga' })).toHaveCount(0)
+
+  await goTo('Cargas')
+  await expect(page.getByRole('row', { name: /repetido\.csv/ })).toContainText('Descartada')
+  await goTo('Panel general')
+  await expect(page.getByRole('region', { name: 'Ventas en EUR' }).getByRole('group', { name: 'Ventas netas' }))
+    .toContainText('1.196,94')
 })
 
 test('al revertirla, sus ventas dejan de contar en el panel', async () => {
