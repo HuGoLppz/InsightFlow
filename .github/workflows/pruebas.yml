@@ -1,0 +1,116 @@
+# Integración continua (T44): las mismas pruebas que en local, con cada subida a master
+# y en cada pull request. La aceptación con Online Retail (pytest -m dataset) no corre
+# aquí: el archivo no está en el repositorio. Hay que pasarla en local.
+name: Pruebas
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Una subida nueva a la misma rama cancela las pruebas de la anterior.
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+# Las acciones van fijadas por commit: una etiqueta se puede mover, un commit no.
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      # Las contraseñas de .env.example son de ejemplo y solo valen dentro de esta máquina.
+      - name: Arrancar PostgreSQL y el servidor S3
+        run: |
+          cp ../.env.example ../.env
+          docker compose up -d --wait
+          # El contenedor de S3 no dice cuándo está listo: vale cualquier respuesta, también un 403.
+          curl --silent --output /dev/null --retry 30 --retry-delay 1 --retry-all-errors http://localhost:8333
+      - run: pytest
+      - name: Registros de los contenedores
+        if: failure()
+        run: docker compose logs --tail 200
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test
+      # El esquema de la API lo comprueba un test del backend; aquí, los tipos que salen de él.
+      - name: Los tipos de la API están al día
+        run: |
+          npm run api:types
+          git diff --exit-code src/api/schema.d.ts
+
+  e2e:
+    name: Punta a punta
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      E2E_PYTHON: python
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: pip install -r ../backend/requirements.txt
+      - run: npm ci
+      - name: Arrancar PostgreSQL
+        run: |
+          cp ../.env.example ../.env
+          docker compose up -d --wait db
+      # Con el Chrome que ya trae la máquina de GitHub.
+      - run: npm run e2e
+      - name: Guardar el informe si algo falla
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: informe-punta-a-punta
+          path: |
+            frontend/e2e-report
+            frontend/e2e-results
+          retention-days: 7

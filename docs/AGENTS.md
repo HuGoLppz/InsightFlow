@@ -62,7 +62,8 @@ Instrucciones para cualquier persona o agente (Claude u otro) que trabaje en Ins
   - las pruebas de punta a punta (`npm run e2e`), si se toca un recorrido que cubren: login, importación, panel, «Clientes» (también nuevos y recurrentes), «Países», «Productos», reversión, aislamiento, miembros e invitaciones, los analistas que importan, «Ajustes» (con perfiles y borrar la empresa) o recuperar la contraseña;
   - la suite de aceptación, si se toca la importación o los indicadores;
   - `alembic check`, si se toca el esquema;
-  - la API arrancada, si se toca un endpoint.
+  - la API arrancada, si se toca un endpoint;
+  - después de subir, que las pruebas de GitHub Actions pasen (T44). No incluyen la suite de aceptación.
 
   Contra la base de datos de trabajo, solo consultas que no dejen datos de prueba.
 - **Idioma:**

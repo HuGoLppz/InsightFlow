@@ -50,13 +50,13 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D66 de negocio y T1–T43 técnicas |
+| Decisiones registradas | D1–D66 de negocio y T1–T44 técnicas |
 | Tablas en la base de datos | 12, con 19 migraciones (la última, `e83c51d0f6ba`: archivar perfiles) |
 | Endpoints de la API | 62, todos comprobados en `tests/api/test_isolation.py` |
 
 **Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir para cerrar la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45; el análisis de productos y países, en las entradas 51 a 55.
 
-**Rama de trabajo:** `master`, subida a GitHub (`origin/master`) hasta la entrada 84, el 22/12/2026, con permiso del usuario. El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
+**Rama de trabajo:** `master`, subida a GitHub (`origin/master`) hasta la entrada 86, el 22/12/2026, con permiso del usuario. El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
 
 **Escalabilidad (etapa E, entre la 3 y la 4).** El 16/12/2026 se revisó qué problemas tendría el código al crecer (entrada 21) y el usuario pidió resolverlos todos antes de empezar la interfaz. El plan de la Etapa 3 está en las entradas 14 a 20 del historial.
 
@@ -87,6 +87,12 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 86 · 22/12/2026 · Integración continua con GitHub Actions
+
+**Qué se hizo:** `.github/workflows/pruebas.yml` (T44): backend, frontend y punta a punta con cada subida a `master` y en cada pull request. El README enseña si pasan.
+
+**Verificación, antes de subirlo:** el flujo es válido según `actionlint`. En contenedores Linux limpios, con el código del último commit: `pytest`, todo menos la copia y restauración reales, que necesitan Docker; y lint, build, tests y tipos del frontend. Esa prueba de las copias y las de punta a punta se estrenan en Linux en la primera ejecución en GitHub.
 
 ### 85 · 22/12/2026 · Tres arreglos antes de publicar la demo
 

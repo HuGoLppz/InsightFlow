@@ -172,6 +172,8 @@ flowchart LR
 
 Además, `pytest` ejecuta el linter (Ruff) y falla si encuentra nombres sin definir o importaciones sin usar.
 
+**Integración continua (T44).** `.github/workflows/pruebas.yml` las ejecuta en GitHub, en Linux, con cada subida a `master` y en cada pull request; todas menos la aceptación.
+
 **Base de datos de las pruebas.** Todas las pruebas usan `insightflow_test`, nunca la de trabajo, y la reconstruyen con las migraciones al empezar. Un candado de PostgreSQL impide que `pytest` y las pruebas de punta a punta la usen a la vez.
 
 ---

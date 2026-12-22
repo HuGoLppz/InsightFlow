@@ -1132,3 +1132,11 @@ Si hay cargas pendientes de revisar, recuerda que no cuentan y enlaza a «Cargas
 **Decisión:** se ejecuta antes de dejar la carga pendiente de revisar, y también en la importación directa.
 
 **Motivo:** PostgreSQL actualiza sus estadísticas hasta un minuto después. Mientras tanto, con Online Retail recién guardado, la evolución de clientes nuevos y recurrentes no terminaba en 25 s; con las estadísticas al día tarda 0,3 s. `ANALYZE` tardó 0,25 s, y apenas crece con la tabla porque mira una muestra. **Alternativa descartada:** reescribir la consulta, que arreglaría solo esa.
+
+### T44 · 2026-12-22 · Integración continua con GitHub Actions
+
+**Decisión:** `.github/workflows/pruebas.yml` ejecuta, con cada subida a `master` y en cada pull request, tres trabajos en paralelo: backend (`pytest`, con PostgreSQL y S3 de `docker-compose.yml`), frontend (lint, build, tests y que los tipos de la API estén al día) y punta a punta. No usa ningún secreto: las contraseñas son las de ejemplo de `.env.example`. Las acciones van fijadas por commit y solo pueden leer el repositorio.
+
+**Lo que no cubre:** la aceptación con Online Retail, porque el archivo no está en Git: se pasa en local si se toca la importación o los indicadores. Tampoco impide subir a `master` con pruebas en rojo: avisa después.
+
+**Motivo:** el repositorio ya está en GitHub, es público y no tiene coste. De paso, las pruebas corren en Linux, donde se desplegará, y no solo en Windows.

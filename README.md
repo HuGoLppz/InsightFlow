@@ -1,5 +1,7 @@
 # InsightFlow
 
+[![Pruebas](https://github.com/HuGoLppz/InsightFlow/actions/workflows/pruebas.yml/badge.svg)](https://github.com/HuGoLppz/InsightFlow/actions/workflows/pruebas.yml)
+
 Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa importa sus propios archivos de ventas, que se transforman a un **modelo de datos canónico** común. Así, los mismos análisis sirven para archivos de origen distintos.
 
 > Distintos archivos de origen, un mismo modelo interno de datos y los mismos criterios de análisis.
