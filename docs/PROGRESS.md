@@ -89,6 +89,14 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 
 ## Historial
 
+### 90 · 22/12/2026 · Las pruebas de punta a punta esperan a la sección nueva
+
+**Problema:** al subir las entradas 87 a 89 (`dd15247`), GitHub pasó el backend y el frontend, y falló la punta a punta. Reproducido en un contenedor Linux: 4 fallos. La prueba de «Clientes» elegía el país cuando «Productos» seguía en pantalla, y eso anulaba el cambio de sección. Los otros tres desaparecieron al corregirlo.
+
+**Arreglo:** al ir a una sección, las pruebas esperan a que el menú la marque como la actual, y no solo a hacer clic. Es la misma clase de fallo de la entrada 86, ahora resuelta para todas. La aplicación no cambia.
+
+**Verificación:** las 36 pasan cuatro veces en Linux y una en Windows.
+
 ### 89 · 22/12/2026 · Documento de mejoras y migración de la base de datos de trabajo
 
 **Qué se hizo**

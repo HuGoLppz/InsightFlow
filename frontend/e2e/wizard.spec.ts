@@ -35,7 +35,10 @@ test.afterAll(async () => {
 })
 
 async function goTo(section: string) {
-  await page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: section, exact: true }).click()
+  const link = page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: section, exact: true })
+  await link.click()
+  // La página anterior sigue en pantalla un momento: tocar entonces sus filtros anularía el cambio.
+  await expect(link).toHaveAttribute('aria-current', 'page')
 }
 
 const column = (name: string) => page.getByRole('combobox', { name, exact: true })

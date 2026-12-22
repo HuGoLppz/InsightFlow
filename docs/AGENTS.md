@@ -187,6 +187,7 @@ Desde `backend/`, con el entorno activado (`.\.venv\Scripts\Activate.ps1`) y los
 - **Gráficos (T30):** con Recharts, siempre con una tabla con los mismos datos. Los colores se ponen con clases que usan los tokens, no escritos en el código. El componente se carga con `lazy`, para no engordar el paquete principal.
 - **Acciones que no se deshacen:** se confirman con `ConfirmDialog`.
 - **Pruebas de punta a punta (T34):** en `e2e/`, con Playwright, contra la API y el trabajador de verdad sobre `insightflow_test`. Los usuarios y las empresas salen de `e2e/seed.json`, que también lee el backend para crearlos. Las cifras esperadas se calculan a mano desde el archivo, no se copian de la API.
+  - Tras ir a otra sección, se espera a que el menú la marque como la actual antes de tocar nada (`goTo`): la página anterior sigue en pantalla un momento.
   - Los archivos se ejecutan de uno en uno, por orden alfabético, y comparten la base de datos: cada uno deja las empresas como las encontró, y si depende de otro anterior lo dice en su comentario inicial (como `members-analysts.spec.ts`, que usa el perfil que crea `import.spec.ts`).
 - **Dependencias:** fijadas en `package-lock.json`, justificadas en `PROGRESS.md`.
 

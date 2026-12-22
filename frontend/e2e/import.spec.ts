@@ -53,7 +53,10 @@ test.afterAll(async () => {
 
 /** Una sección, desde el menú de la barra lateral. */
 async function goTo(section: string) {
-  await page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: section, exact: true }).click()
+  const link = page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: section, exact: true })
+  await link.click()
+  // La página anterior sigue en pantalla un momento: tocar entonces sus filtros anularía el cambio.
+  await expect(link).toHaveAttribute('aria-current', 'page')
 }
 
 test('sin cargas confirmadas, el panel está vacío', async () => {
