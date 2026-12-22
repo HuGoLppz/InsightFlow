@@ -1,0 +1,80 @@
+"""La ficha de un cliente (D73). El identificador va como parámetro: puede llevar «/»."""
+
+from datetime import date
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query
+
+from app.api.analysis import PlaceDep, SavedDep, check_points
+from app.api.deps import CompanyAccessDep, SessionDep
+from app.schemas.customers import (CustomerDetailOut, CustomerDocumentOut, CustomerDocumentPage,
+                                   CustomerSegmentOut)
+from app.schemas.geography import SeriesPoint
+from app.schemas.indicators import CurrencyIndicatorsOut
+from app.schemas.products import ProductPage
+from app.services import customer_detail, products, segmentation
+from app.services.indicators import Granularity
+
+router = APIRouter(prefix="/companies/{company_id}/customers", tags=["clientes"])
+
+
+def _asked(access: CompanyAccessDep, place: PlaceDep,
+           customer: Annotated[str, Query(min_length=1)], currency: str, date_from: date,
+           date_to: date) -> dict:
+    """Lo que piden todas: qué cliente, en qué moneda, periodo y lugar."""
+    return {"access": access, "customer": customer, "currency": currency,
+            "date_from": date_from, "date_to": date_to, "place": place}
+
+
+AskedDep = Annotated[dict, Depends(_asked)]
+PageLimit = Annotated[int, Query(ge=1, le=500)]
+
+
+@router.get("/detail", response_model=CustomerDetailOut)
+def get_detail(asked: AskedDep, session: SessionDep, saved: SavedDep,
+               granularity: Granularity = Granularity.MONTH):
+    """Ventas netas, pedidos, unidades, última compra y evolución de un cliente."""
+    check_points(asked["date_from"], asked["date_to"], granularity)
+
+    def build() -> CustomerDetailOut:
+        result = customer_detail.detail(session, **asked, granularity=granularity)
+        return CustomerDetailOut(
+            customer_ref=asked["customer"], currency=asked["currency"],
+            currencies=result.currencies, date_from=asked["date_from"], date_to=asked["date_to"],
+            indicators=CurrencyIndicatorsOut.model_validate(result.indicators),
+            first_purchase=result.first_purchase, last_purchase=result.last_purchase,
+            recency_days=result.recency_days, granularity=granularity.value,
+            points=[SeriesPoint(period_start=start, net_sales=net) for start, net in result.points],
+            definitions=customer_detail.DEFINITIONS)
+    return saved.respond(build)
+
+
+@router.get("/documents", response_model=CustomerDocumentPage)
+def list_documents(asked: AskedDep, session: SessionDep, saved: SavedDep, limit: PageLimit = 20,
+                   cursor: str | None = None):
+    """Los pedidos y las devoluciones de un cliente, del más reciente al más antiguo. Por páginas."""
+    def build() -> CustomerDocumentPage:
+        page = customer_detail.documents(session, **asked, limit=limit, after=cursor)
+        return CustomerDocumentPage(
+            items=[CustomerDocumentOut.model_validate(item) for item in page.items],
+            next_cursor=page.next_cursor)
+    return saved.respond(build)
+
+
+@router.get("/products", response_model=ProductPage)
+def list_products(asked: AskedDep, session: SessionDep, saved: SavedDep, limit: PageLimit = 20,
+                  cursor: str | None = None):
+    """Los productos de un cliente, de más a menos ventas netas. Por páginas."""
+    def build() -> ProductPage:
+        page = products.ranking(session, **asked, limit=limit, after=cursor)
+        return ProductPage(items=page.items, next_cursor=page.next_cursor)
+    return saved.respond(build)
+
+
+@router.get("/segment", response_model=CustomerSegmentOut)
+def get_segment(asked: AskedDep, session: SessionDep, saved: SavedDep):
+    """La fila de un cliente en la lista de «Clientes»: sus puntuaciones y su segmento."""
+    def build() -> CustomerSegmentOut:
+        customer, reason = segmentation.customer_segment(session, **asked)
+        return CustomerSegmentOut(customer=customer, reason=reason)
+    return saved.respond(build)

@@ -1,0 +1,124 @@
+/** La ficha de un cliente (D73). */
+
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { callsTo, fakeFetch, json, type Call } from '../../test/fakeApi'
+import { company, countriesFor, regionsFor } from '../../test/fixtures'
+import { renderWithApi } from '../../test/render'
+import { CustomerPage } from './CustomerPage'
+
+const plain = (text: string | null) => (text ?? '').replace(/\u00a0/g, ' ')
+const BASE = 'GET /companies/c1/customers'
+const FROM_LIST = '/?cliente=ana%2F1&moneda=EUR&desde=2026-01-01&hasta=2026-06-30'
+
+const indicator = (value: string | number) => ({ value, available: true, reason: null })
+
+function detailFor(call: Call, overrides: Record<string, unknown> = {}) {
+  const p = call.url.searchParams
+  return json(200, {
+    customer_ref: p.get('customer'), currency: p.get('currency'), currencies: ['EUR', 'USD'],
+    date_from: p.get('date_from'), date_to: p.get('date_to'),
+    indicators: { currency: p.get('currency'), net_sales: indicator('1234.50'), orders: indicator(3),
+                  units: indicator('12'), average_order_value: indicator('411.50') },
+    first_purchase: '2025-02-01', last_purchase: '2026-06-10', recency_days: 20,
+    granularity: p.get('granularity'), points: [{ period_start: '2026-06-01', net_sales: '1234.50' }],
+    definitions: { net_sales: 'Ventas netas (D1).' }, ...overrides,
+  })
+}
+
+const segmentRow = { customer_ref: 'ana/1', last_purchase: '2026-06-10', recency_days: 20, frequency: 2,
+                     monetary: '900.00', r_score: 5, f_score: 3, m_score: 4, segment: 4 }
+
+function routes(extra: Record<string, (call: Call) => Response> = {}) {
+  return {
+    'GET /companies/c1/indicators/coverage': () =>
+      json(200, { timezone: 'Europe/Madrid', first_day: '2025-01-15', last_day: '2026-06-30' }),
+    'GET /companies/c1/countries': countriesFor, 'GET /companies/c1/regions': regionsFor,
+    [`${BASE}/detail`]: (call: Call) => detailFor(call),
+    [`${BASE}/segment`]: () => json(200, { customer: segmentRow, reason: null }),
+    [`${BASE}/products`]: () => json(200, { next_cursor: null, items: [
+      { product_ref: 'A', product_name: 'Taza', names: 1, net_sales: '700.00', units: '10' }] }),
+    [`${BASE}/documents`]: (call: Call) => json(200, call.url.searchParams.get('cursor')
+      ? { next_cursor: null, items: [
+        { document_id: null, day: null, is_order: true, lines: 2, units: null, net_sales: '5.00' }] }
+      : { next_cursor: 'k1', items: [
+        { document_id: 'D1', day: '2026-06-12', is_order: false, lines: 1, units: '-1', net_sales: '-50.00' },
+        { document_id: 'F2', day: '2026-06-10', is_order: true, lines: 4, units: '3', net_sales: '300.00' }] }),
+    ...extra,
+  }
+}
+
+describe('ficha de cliente', () => {
+  it('se abre con toda su historia y el segmento del periodo de «Clientes»', async () => {
+    const fetch = fakeFetch(routes())
+    renderWithApi(<CustomerPage company={company} />, fetch, { route: FROM_LIST })
+
+    expect(await screen.findByRole('heading', { name: 'Cliente ana/1' })).toBeInTheDocument()
+    expect(plain((await screen.findByRole('group', { name: 'Ventas netas' })).textContent)).toContain('1.234,50 EUR')
+    expect(await screen.findByRole('heading', { name: 'Segmento 4' })).toBeInTheDocument()
+    expect(screen.getByText(/Es el del periodo elegido en «Clientes», del 01\/01\/2026 al 30\/06\/2026/)).toBeInTheDocument()
+
+    const asked = (what: string) => Object.fromEntries(callsTo(fetch, `${BASE}/${what}`)[0].url.searchParams)
+    expect(asked('detail')).toMatchObject({ customer: 'ana/1', currency: 'EUR',
+                                            date_from: '2025-01-15', date_to: '2026-06-30' })
+    expect(asked('segment')).toMatchObject({ date_from: '2026-01-01', date_to: '2026-06-30' })
+  })
+
+  it('al acotar el periodo cambian las cifras, pero no el segmento', async () => {
+    const fetch = fakeFetch(routes())
+    renderWithApi(<CustomerPage company={company} />, fetch, { route: FROM_LIST })
+    await screen.findByRole('heading', { name: 'Segmento 4' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Últimos 30 días' }))
+
+    expect(await screen.findByText('01/06/2026 – 30/06/2026')).toBeInTheDocument()
+    expect(callsTo(fetch, `${BASE}/products`).at(-1)!.url.searchParams.get('date_from')).toBe('2026-06-01')
+    expect(callsTo(fetch, `${BASE}/segment`)).toHaveLength(1)
+  })
+
+  it('distingue los pedidos de las devoluciones y pide más páginas', async () => {
+    renderWithApi(<CustomerPage company={company} />, fakeFetch(routes()), { route: FROM_LIST })
+
+    const table = await screen.findByRole('table', { name: /Pedidos y devoluciones/ })
+    expect(await within(table).findByRole('row', { name: /^F2 10\/06\/2026 Pedido/ })).toBeInTheDocument()
+    expect(within(table).getByRole('row', { name: /^D1 12\/06\/2026 Anulación, devolución o descuento/ })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Ver más documentos' }))
+
+    expect(await within(table).findByRole('row', { name: /^Sin número de documento Varias/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Ver más documentos' })).not.toBeInTheDocument()
+  })
+
+  it('cambia de moneda y vuelve a «Clientes» con su periodo y su lugar', async () => {
+    const fetch = fakeFetch(routes())
+    renderWithApi(<CustomerPage company={company} />, fetch, { route: `${FROM_LIST}&pais=ES` })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'USD' }))
+
+    expect(await screen.findByRole('button', { name: 'USD', pressed: true })).toBeInTheDocument()
+    expect(callsTo(fetch, `${BASE}/segment`).at(-1)!.url.searchParams.get('currency')).toBe('USD')
+    expect(screen.getByRole('link', { name: '← Clientes' }))
+      .toHaveAttribute('href', '/empresas/c1/clientes?desde=2026-01-01&hasta=2026-06-30&pais=ES')
+  })
+
+  it('sin compras en el periodo ni segmento, lo explica', async () => {
+    renderWithApi(<CustomerPage company={company} />, fakeFetch(routes({
+      [`${BASE}/detail`]: (call) => detailFor(call, { first_purchase: null, last_purchase: null, recency_days: null }),
+      [`${BASE}/segment`]: () => json(200, { customer: null, reason: 'no tiene ventas en el periodo' }),
+    })), { route: FROM_LIST })
+
+    expect(await screen.findByText('No hizo ninguna compra en EUR en este periodo.')).toBeInTheDocument()
+    expect(await screen.findByText('Sin puntuaciones ni segmento: no tiene ventas en el periodo.')).toBeInTheDocument()
+  })
+
+  it('un cliente que no existe, o una dirección sin cliente, se explican', async () => {
+    const { unmount } = renderWithApi(<CustomerPage company={company} />, fakeFetch(routes({
+      [`${BASE}/detail`]: () => json(404, { detail: 'este cliente no tiene ventas confirmadas en la empresa' }),
+    })), { route: FROM_LIST })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Este cliente no tiene ventas confirmadas')
+    unmount()
+
+    renderWithApi(<CustomerPage company={company} />, fakeFetch(routes()), { route: '/' })
+    expect(await screen.findByText(/Falta el cliente/)).toBeInTheDocument()
+  })
+})

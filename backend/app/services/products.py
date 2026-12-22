@@ -130,15 +130,18 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date, date_to
 
 def ranking(session: Session, *, access: CompanyAccess, currency: str, date_from: date,
             date_to: date, order: ProductOrder = ProductOrder.NET_SALES,
-            place: Place = EVERYWHERE, limit: int = 50,
-            after: str | None = None) -> Page[ProductSales]:
+            place: Place = EVERYWHERE, limit: int = 50, after: str | None = None,
+            customer: str | None = None) -> Page[ProductSales]:
     """Los productos de una moneda, de más a menos ventas netas o unidades, por páginas.
 
     Los empates se ordenan por código. `after` es el `next_cursor` de la página anterior.
+    Con `customer`, solo lo que ha comprado ese cliente (D73).
     """
     _, lines = lines_in_period(session, access, date_from, date_to, place)
     lines = lines.where(SalesLine.currency == currency, SalesLine.line_type.in_(PRODUCT_TYPES),
                         SalesLine.product_ref.is_not(None))
+    if customer is not None:
+        lines = lines.where(SalesLine.customer_ref == customer)
     without_quantity = func.count().filter(SalesLine.quantity.is_(None))
     totals = (lines.with_only_columns(
         SalesLine.product_ref.label("ref"),
@@ -164,6 +167,8 @@ def ranking(session: Session, *, access: CompanyAccess, currency: str, date_from
              .order_by(sort.desc(), totals.c.ref.asc())
              .limit(limit + 1))
     kind = f"products:{currency}:{order.value}:{place.country or ''}:{place.region or ''}"
+    if customer is not None:
+        kind += f":customer:{customer}"
     if after is not None:
         values = decode_cursor(after, kind)
         if len(values) != 2 or not all(isinstance(v, str) for v in values):

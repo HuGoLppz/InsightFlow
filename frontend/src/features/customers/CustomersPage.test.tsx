@@ -276,6 +276,15 @@ describe('pantalla de clientes', () => {
     expect([last.get('cursor'), last.get('segment')]).toEqual(['k1', '2'])
   })
 
+  it('cada cliente enlaza con su ficha, con el periodo de la lista (D73)', async () => {
+    renderWithApi(<CustomersPage company={company} />, fakeFetch(routes()),
+                  { route: '/?desde=2011-01-01&hasta=2011-06-30' })
+
+    // El periodo de la dirección es el de la lista: así se vuelve de una ficha.
+    expect(await screen.findByRole('link', { name: '12347' })).toHaveAttribute('href',
+      '/empresas/c1/clientes/ficha?desde=2011-01-01&hasta=2011-06-30&cliente=12347&moneda=GBP')
+  })
+
   it('abre la lista por ventas netas y deja cambiar el orden (D52)', async () => {
     const fetch = fakeFetch(routes())
     renderWithApi(<CustomersPage company={company} />, fetch)

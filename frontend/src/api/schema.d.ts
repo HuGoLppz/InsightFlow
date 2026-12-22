@@ -1180,6 +1180,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/customers/detail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Detail
+         * @description Ventas netas, pedidos, unidades, última compra y evolución de un cliente.
+         */
+        get: operations["get_detail_companies__company_id__customers_detail_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/customers/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Documents
+         * @description Los pedidos y las devoluciones de un cliente, del más reciente al más antiguo. Por páginas.
+         */
+        get: operations["list_documents_companies__company_id__customers_documents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/customers/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Products
+         * @description Los productos de un cliente, de más a menos ventas netas. Por páginas.
+         */
+        get: operations["list_products_companies__company_id__customers_products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/customers/segment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Segment
+         * @description La fila de un cliente en la lista de «Clientes»: sus puntuaciones y su segmento.
+         */
+        get: operations["get_segment_companies__company_id__customers_segment_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/products/export": {
         parameters: {
             query?: never;
@@ -1856,6 +1936,40 @@ export interface components {
             /** Monetary */
             monetary: components["schemas"]["ScoreGroupOut"][];
         };
+        /** CustomerDetailOut */
+        CustomerDetailOut: {
+            /** Customer Ref */
+            customer_ref: string;
+            /** Currency */
+            currency: string;
+            /** Currencies */
+            currencies: string[];
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            indicators: components["schemas"]["CurrencyIndicatorsOut"];
+            /** First Purchase */
+            first_purchase: string | null;
+            /** Last Purchase */
+            last_purchase: string | null;
+            /** Recency Days */
+            recency_days: number | null;
+            /** Granularity */
+            granularity: string;
+            /** Points */
+            points: components["schemas"]["SeriesPoint"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+        };
         /** CustomerDistributionOut */
         CustomerDistributionOut: {
             /** Currency */
@@ -1878,6 +1992,28 @@ export interface components {
             definitions: {
                 [key: string]: string;
             };
+        };
+        /** CustomerDocumentOut */
+        CustomerDocumentOut: {
+            /** Document Id */
+            document_id: string | null;
+            /** Day */
+            day: string | null;
+            /** Is Order */
+            is_order: boolean;
+            /** Lines */
+            lines: number;
+            /** Units */
+            units: string | null;
+            /** Net Sales */
+            net_sales: string;
+        };
+        /** CustomerDocumentPage */
+        CustomerDocumentPage: {
+            /** Items */
+            items: components["schemas"]["CustomerDocumentOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** CustomerGroupOut */
         CustomerGroupOut: {
@@ -1924,6 +2060,12 @@ export interface components {
             items: components["schemas"]["CustomerRfmOut"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /** CustomerSegmentOut */
+        CustomerSegmentOut: {
+            customer: components["schemas"]["SegmentedCustomerOut"] | null;
+            /** Reason */
+            reason: string | null;
         };
         /** EvolutionOut */
         EvolutionOut: {
@@ -5081,6 +5223,163 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NewReturningEvolutionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_detail_companies__company_id__customers_detail_get: {
+        parameters: {
+            query: {
+                granularity?: components["schemas"]["Granularity"];
+                customer: string;
+                currency: string;
+                date_from: string;
+                date_to: string;
+                country?: string | null;
+                region?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_documents_companies__company_id__customers_documents_get: {
+        parameters: {
+            query: {
+                limit?: number;
+                cursor?: string | null;
+                customer: string;
+                currency: string;
+                date_from: string;
+                date_to: string;
+                country?: string | null;
+                region?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerDocumentPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_products_companies__company_id__customers_products_get: {
+        parameters: {
+            query: {
+                limit?: number;
+                cursor?: string | null;
+                customer: string;
+                currency: string;
+                date_from: string;
+                date_to: string;
+                country?: string | null;
+                region?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_segment_companies__company_id__customers_segment_get: {
+        parameters: {
+            query: {
+                customer: string;
+                currency: string;
+                date_from: string;
+                date_to: string;
+                country?: string | null;
+                region?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerSegmentOut"];
                 };
             };
             /** @description Validation Error */

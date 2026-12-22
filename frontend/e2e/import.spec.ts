@@ -190,6 +190,24 @@ test('«Clientes» de un país solo cuenta sus compras', async () => {
   await expect(page.getByText('Todo se calcula solo con las compras hechas en este lugar')).toBeVisible()
 })
 
+test('la ficha de un cliente enseña toda su historia (D73)', async () => {
+  // Desde «Clientes», aún solo con España.
+  await page.getByRole('link', { name: 'C-001' }).click()
+
+  await expect(page.getByRole('heading', { name: 'Cliente C-001' })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Ventas netas' })).toContainText(/19,67\sEUR/)
+  // Con todos los países, la misma cifra que en la lista: 1.206,69.
+  await page.getByLabel('País', { exact: true }).selectOption({ label: 'Todos los países' })
+  await expect(page.getByRole('group', { name: 'Ventas netas' })).toContainText(/1\.206,69\sEUR/)
+  await expect(page.getByRole('region', { name: 'Segmento' })).toContainText('hacen falta al menos 5 clientes')
+  const documents = page.getByRole('table', { name: /Pedidos y devoluciones/ })
+  // Sus dos líneas, la de España y la de Francia, son del mismo tique.
+  await expect(documents.locator('tbody tr')).toHaveText([/^T1001\s*14\/06\/2025\s*Pedido\s*2\s*3\s*1\.206,69$/])
+
+  await page.getByRole('link', { name: '← Clientes' }).click()
+  await expect(page.getByRole('heading', { name: 'Clientes', exact: true })).toBeVisible()
+})
+
 test('al repetir el archivo avisa de las líneas repetidas, y descartarla no cambia el panel', async () => {
   await goTo('Importar')
   await page.getByLabel('Archivo CSV o Excel').setInputFiles({

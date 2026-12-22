@@ -136,6 +136,9 @@ def call(client, method, path, *, company, profile, batch, member, invitation):
     if path.endswith("/products/evolution"):
         return client.get(url, params=PERIOD | {"currency": "GBP", "product_ref": "85123A",
                                                 "granularity": "day"})
+    if "/customers/" in path and "/rfm" not in path and "/segments" not in path:
+        # Un cliente de B: su ficha no debe existir para A.
+        return client.get(url, params=PERIOD | {"currency": "GBP", "customer": MARKER_CUSTOMER})
     if path.endswith("/export"):
         return client.get(url, params=PERIOD | {"currency": "GBP"})     # La moneda de B.
     if path.endswith("/products"):
@@ -238,6 +241,10 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/countries/export"): None,
     ("GET", "/companies/{company_id}/regions/export"): None,
     ("GET", "/companies/{company_id}/segments/customers/export"): None,
+    ("GET", "/companies/{company_id}/customers/detail"): None,
+    ("GET", "/companies/{company_id}/customers/documents"): None,
+    ("GET", "/companies/{company_id}/customers/products"): None,
+    ("GET", "/companies/{company_id}/customers/segment"): None,
     ("GET", "/companies/{company_id}/new-customers"): None,
     ("GET", "/companies/{company_id}/new-customers/evolution"): None,
     ("GET", "/companies/{company_id}/members"): None,
@@ -253,7 +260,8 @@ COMPANY_ROUTES = {
 NESTED_ROUTES = {route for route in COMPANY_ROUTES
                  if "{profile_id}" in route[1] or "{batch_id}" in route[1]
                  or "{user_id}" in route[1] or "{invitation_id}" in route[1]
-                 or route == ("POST", "/companies/{company_id}/imports")}
+                 or route in {("POST", "/companies/{company_id}/imports"),
+                              ("GET", "/companies/{company_id}/customers/detail")}}
 
 # Listados y agregados de una empresa.
 LISTING_ROUTES = {
@@ -284,6 +292,9 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/countries/export"),
     ("GET", "/companies/{company_id}/regions/export"),
     ("GET", "/companies/{company_id}/segments/customers/export"),
+    ("GET", "/companies/{company_id}/customers/documents"),
+    ("GET", "/companies/{company_id}/customers/products"),
+    ("GET", "/companies/{company_id}/customers/segment"),
     ("GET", "/companies/{company_id}/new-customers"),
     ("GET", "/companies/{company_id}/new-customers/evolution"),
     ("GET", "/companies/{company_id}/members"),

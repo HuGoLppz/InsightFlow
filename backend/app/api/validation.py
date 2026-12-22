@@ -48,6 +48,7 @@ FIELD_LABELS = {
     "region": "Región",
     "category": "Categoría",
     "product_ref": "Producto",
+    "customer": "Cliente",
     "order": "Orden",
     "format": "Formato",
     "sheet_name": "Hoja",

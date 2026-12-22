@@ -277,10 +277,16 @@ def _period(session: Session, access: CompanyAccess, tz: ZoneInfo, date_from: da
 def _period_from_lines(session: Session, access: CompanyAccess, tz: ZoneInfo, date_from: date,
                        date_to: date, place: Place) -> PeriodIndicators:
     """Lo mismo que `_period`, sumando las líneas de un lugar."""
+    return PeriodIndicators(date_from, date_to,
+                            of_lines(session, _lines_of(access, place, tz, date_from, date_to)))
+
+
+def of_lines(session: Session, lines: Select) -> list[CurrencyIndicators]:
+    """Los indicadores de cada moneda de una consulta de líneas (`counted_sales_lines`)."""
     is_sale = SalesLine.line_type == LineType.SALE
     is_unit = SalesLine.line_type.in_(UNIT_TYPES)
     rows = session.execute(
-        _lines_of(access, place, tz, date_from, date_to).with_only_columns(
+        lines.with_only_columns(
             SalesLine.currency,
             func.coalesce(func.sum(SalesLine.amount)
                           .filter(SalesLine.line_type.in_(NET_SALES_TYPES)), 0),
@@ -289,7 +295,12 @@ def _period_from_lines(session: Session, access: CompanyAccess, tz: ZoneInfo, da
             func.coalesce(func.sum(SalesLine.quantity).filter(is_unit), 0),
             func.count().filter(is_unit, SalesLine.quantity.is_(None)))
         .group_by(SalesLine.currency).order_by(SalesLine.currency)).all()
-    return PeriodIndicators(date_from, date_to, [_block(*row) for row in rows])
+    return [_block(*row) for row in rows]
+
+
+def without_sales(currency: str) -> CurrencyIndicators:
+    """Los de una moneda sin ninguna línea: todo a 0."""
+    return _block(currency, Decimal("0"), 0, 0, Decimal("0"), 0)
 
 
 def _lines_of(access: CompanyAccess, place: Place, tz: ZoneInfo, date_from: date,

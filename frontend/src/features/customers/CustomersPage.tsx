@@ -10,6 +10,7 @@
 
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
 import type {
   Company, CurrencyNewReturning, CurrencyRfm, CustomerGroup, CustomerOrder, ScoreGroup, SegmentGroup, SegmentOverall, Segments,
@@ -25,6 +26,7 @@ import { NoSales } from '../panel/PanelPage'
 import { autoGranularity, type Granularity } from '../panel/period'
 import { PeriodBar } from '../panel/PeriodBar'
 import { usePeriod } from '../panel/usePeriod'
+import { customerPath, periodInAddress } from './customerLink'
 import { DistributionSection } from './DistributionSection'
 import '../panel/Panel.css'
 import './Customers.css'
@@ -73,8 +75,10 @@ export function CustomersPage({ company }: { company: Company }) {
 
 function CustomersBody({ company, first, last }: { company: Company, first: string, last: string }) {
   const api = useApi()
-  // D28: el RFM abre con los 12 meses que terminan en la última venta.
-  const periodState = usePeriod({ first, last }, 'last12m')
+  const [params] = useSearchParams()
+  // D28: el RFM abre con los 12 meses que terminan en la última venta; al volver de una
+  // ficha, con el periodo que había.
+  const periodState = usePeriod({ first, last }, periodInAddress(params) ?? 'last12m')
   const [place, setPlace] = usePlace()
   const period: Scope = { ...periodState.period, ...place }
   const rfm = useQuery({
@@ -459,7 +463,7 @@ function CustomerList({ company, period, currency, segments }: {
           <tbody>
             {items.map((c) => (
               <tr key={c.customer_ref}>
-                <td>{c.customer_ref}</td>
+                <td><Link to={customerPath(company, c.customer_ref, currency, period)}>{c.customer_ref}</Link></td>
                 <td className="nowrap">{formatDate(c.last_purchase)}</td>
                 <td className="num">{formatInteger(c.recency_days)}</td>
                 <td className="num">{formatInteger(c.frequency)}</td>

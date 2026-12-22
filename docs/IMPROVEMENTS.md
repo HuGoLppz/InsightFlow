@@ -1,14 +1,14 @@
 # Mejoras propuestas
 
 **Fecha:** 22 de diciembre de 2026
-**Estado:** decidida. Hecha: la 1. Las demás, sin implementar. El usuario respondió a la decisión principal de cada mejora el 22/12/2026: 15 se harán y la 12 queda aplazada. Los números y detalles que solo aparecen en «Instrucciones» los propone el asistente y se pueden revisar.
+**Estado:** decidida. Hechas: la 1 y la 2. Las demás, sin implementar. El usuario respondió a la decisión principal de cada mejora el 22/12/2026: 15 se harán y la 12 queda aplazada. Los números y detalles que solo aparecen en «Instrucciones» los propone el asistente y se pueden revisar.
 
 Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La especificación (`InsightFlow.md`) ya está cumplida, salvo publicar la demo; esto va más allá.
 
 ## Cómo usar este documento
 
 1. Se elige la siguiente mejora, según el orden de abajo.
-2. Al empezarla, su decisión pasa a `DECISIONS.md` con su número D (el siguiente libre es D73), y aquí se anota.
+2. Al empezarla, su decisión pasa a `DECISIONS.md` con su número D (el siguiente libre es D74), y aquí se anota.
 3. Se implementa según sus instrucciones y las convenciones de `AGENTS.md`: los tests primero y los documentos en el mismo commit.
 
 **Vale para todas:**
@@ -23,7 +23,7 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 | # | Mejora | Para qué | Tamaño | Depende de |
 |---|---|---|---|---|
 | 1 | Exportar a Excel y CSV (**hecha**, D72) | Llevarse los datos a otra herramienta | M | — |
-| 2 | Ficha de cliente | Ver qué compra un cliente y cuándo | M | — |
+| 2 | Ficha de cliente (**hecha**, D73) | Ver qué compra un cliente y cuándo | M | — |
 | 3 | Comparar con el mismo periodo del año anterior | Quitar el efecto de la temporada | S | — |
 | 4 | Márgenes | Saber qué deja dinero, no solo qué se vende | L | Que haya datos de coste |
 | 5 | Objetivos de ventas | Saber si se va bien | M | — |
@@ -63,6 +63,8 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 **Hecho cuando:** el total del archivo coincide con el de la pantalla, un lector recibe 403 y hay un test con un producto llamado `=1+1`.
 
 ### 2. Ficha de cliente
+
+**Hecha** el 22/12/2026 (D73, entrada 92 de `PROGRESS.md`). Sin índice nuevo: no hizo falta.
 
 **Qué:** al pulsar un cliente de la lista se abre su página, con sus ventas netas, pedidos, última compra, segmento, evolución, productos más comprados y pedidos.
 

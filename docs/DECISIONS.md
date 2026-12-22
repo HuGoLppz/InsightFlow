@@ -722,6 +722,18 @@ La guía de las dos cosas es `MAIL_AND_BACKUPS.md`.
 - El de Excel tiene una segunda hoja, «Información», con la empresa, el periodo, el lugar y cómo se calcula cada cifra. El CSV solo lleva la tabla, para poder leerlo con otros programas; el periodo y el lugar van en su nombre.
 - Un texto que empieza por `=`, `+`, `-` o `@` se guarda como texto, para que Excel no lo ejecute como fórmula. En el CSV lleva delante un apóstrofo.
 
+### D73 · 2026-12-22 · Elegida por el usuario: la ficha de cliente se abre con toda su historia
+
+**Decisión:** al pulsar un cliente de la lista se abre su ficha con toda su historia, y se puede acotar a un periodo. El segmento es el del periodo elegido en «Clientes», y la ficha dice cuál es.
+
+**Motivo:** así se ve al cliente completo. Alternativa descartada: abrirla con el periodo de «Clientes», que no enseñaría lo anterior.
+
+**Detalles del asistente, revisables:**
+- Las cifras siguen las reglas que ya había: ventas netas (D1), pedidos y unidades (D24), última compra (D28) y productos sin descuentos (D34). Con el mismo periodo coinciden con la fila del cliente en la lista.
+- El filtro por lugar de «Clientes» se mantiene en la ficha, y se aplica también al segmento (D67).
+- La tabla de documentos incluye las anulaciones, las devoluciones y los descuentos, para que sume las ventas netas. Solo se llaman pedidos los que tienen alguna venta. Las líneas sin número de documento van juntas, en la última fila.
+- Una moneda a la vez (D24).
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

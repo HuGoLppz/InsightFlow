@@ -16,9 +16,10 @@ export type PeriodState = {
   applyDraft: () => void
 }
 
-/** El periodo elegido; `onChange` se avisa cada vez que el usuario lo cambia. */
-export function usePeriod(coverage: Coverage, initial: Preset, onChange?: () => void): PeriodState {
-  const [selection, setSelection] = useState<Selection>({ preset: initial })
+/** El periodo elegido, que empieza en un atajo o en unas fechas; `onChange` se avisa cada vez que el usuario lo cambia. */
+export function usePeriod(coverage: Coverage, initial: Preset | Period, onChange?: () => void): PeriodState {
+  const [selection, setSelection] = useState<Selection>(
+    typeof initial === 'string' ? { preset: initial } : { custom: initial })
   const period = 'preset' in selection ? presetPeriod(selection.preset, coverage) : selection.custom
   const [draft, setDraft] = useState<Period>(period)
   return {

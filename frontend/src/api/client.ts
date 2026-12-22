@@ -9,7 +9,7 @@
 import type {
   Batch, BatchPage, Overlaps, Company, Inspection, Preview, CompanyCreate, CompanyUpdate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
   Profile, ProfileDefinition, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments, CustomerDistribution,
-  CustomerOrder,
+  CustomerOrder, CustomerDetail, CustomerDocumentPage, CustomerSegment,
   Countries, CountryEvolution, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder,
   ProductPage, ProductSummary, ProductComparison, Categories, CategoryComparison, Regions,
   RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
@@ -224,6 +224,21 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
                            page: { segment?: number, order?: CustomerOrder, cursor?: string, limit?: number } = {}) =>
       request<SegmentedCustomerPage>('GET', `${company(companyId)}/segments/customers`, undefined,
                                      { ...inScope(scope), currency, ...page }),
+    // La ficha de un cliente (D73). El identificador va como parámetro: puede llevar «/».
+    getCustomer: (companyId: string, scope: Scope, currency: string, customer: string, granularity: string) =>
+      request<CustomerDetail>('GET', `${company(companyId)}/customers/detail`, undefined,
+                              { ...inScope(scope), currency, customer, granularity }),
+    getCustomerSegment: (companyId: string, scope: Scope, currency: string, customer: string) =>
+      request<CustomerSegment>('GET', `${company(companyId)}/customers/segment`, undefined,
+                               { ...inScope(scope), currency, customer }),
+    listCustomerProducts: (companyId: string, scope: Scope, currency: string, customer: string,
+                           page: { cursor?: string, limit?: number } = {}) =>
+      request<ProductPage>('GET', `${company(companyId)}/customers/products`, undefined,
+                           { ...inScope(scope), currency, customer, ...page }),
+    listCustomerDocuments: (companyId: string, scope: Scope, currency: string, customer: string,
+                            page: { cursor?: string, limit?: number } = {}) =>
+      request<CustomerDocumentPage>('GET', `${company(companyId)}/customers/documents`, undefined,
+                                    { ...inScope(scope), currency, customer, ...page }),
     // Clientes nuevos y recurrentes (D37).
     getNewReturning: (companyId: string, scope: Scope) =>
       request<NewReturning>('GET', `${company(companyId)}/new-customers`, undefined,

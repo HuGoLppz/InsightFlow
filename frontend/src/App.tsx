@@ -4,6 +4,7 @@
  *   /                           elegir o crear una empresa (tarea 4.1)
  *   /empresas/:id               panel general (tarea 4.4)
  *   /empresas/:id/clientes      RFM y segmentos de clientes (tarea 5.5)
+ *   /empresas/:id/clientes/ficha  un cliente, con ?cliente=&moneda= (D73)
  *   /empresas/:id/importar      asistente de importación (tarea 4.2)
  *   /empresas/:id/cargas        historial de cargas (tarea 4.3)
  *   /empresas/:id/cargas/:carga una carga: revisarla, confirmarla, descartarla o revertirla
@@ -23,6 +24,7 @@ import { ErrorMessage } from './components/ErrorMessage'
 import { BatchHistory } from './features/batches/BatchHistory'
 import { BatchPage } from './features/batches/BatchPage'
 import { CompanyPicker } from './features/companies/CompanyPicker'
+import { CustomerPage } from './features/customers/CustomerPage'
 import { CustomersPage } from './features/customers/CustomersPage'
 import { MembersPage } from './features/members/MembersPage'
 import { CountriesPage } from './features/geography/CountriesPage'
@@ -59,6 +61,7 @@ export default function App({ pollMs = 1500 }: Props) {
         <Route path="productos" element={<ProductsRoute />} />
         <Route path="paises" element={<CountriesRoute />} />
         <Route path="clientes" element={<CustomersRoute />} />
+        <Route path="clientes/ficha" element={<CustomerRoute />} />
         <Route path="importar" element={<ImportRoute />} />
         <Route path="cargas" element={<HistoryRoute />} />
         <Route path="cargas/:batchId" element={<BatchRoute pollMs={pollMs} />} />
@@ -100,6 +103,10 @@ function CountriesRoute() {
 
 function CustomersRoute() {
   return <CustomersPage company={useOutletContext<Company>()} />
+}
+
+function CustomerRoute() {
+  return <CustomerPage company={useOutletContext<Company>()} />
 }
 
 function ImportRoute() {

@@ -36,6 +36,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Distribución y orden de los clientes (`InsightFlow.md` §7.4) | Terminado: valor por décimas partes, actividad por pedidos y última compra, y la lista por ventas netas (entrada 79); D50 a D52 |
 | Filtro por país y región (`InsightFlow.md` §7.3) y mejoras aplazadas | Terminado: el filtro en tres pantallas, resultados guardados, líneas repetidas entre archivos, opciones avanzadas de perfiles ya creados, copia diaria y guía de correo (entrada 88); D67 a D71 |
 | Exportar a Excel y CSV (mejora 1) | Terminado: las cinco tablas, para todos menos los lectores (entrada 91); D72 |
+| Ficha de cliente (mejora 2) | Terminado: cifras, segmento, evolución, productos y documentos de un cliente (entrada 92); D73 |
 | Ajustes de la empresa (`InsightFlow.md` §5) | Terminado: la pantalla «Ajustes», para el nombre y la zona horaria (entrada 80); D53 |
 | Asistente de importación completo (`InsightFlow.md` §6.2) | Terminado: leer el archivo, probar un perfil sin guardar nada, empezar por el archivo, corregir un perfil, crear uno nuevo, y las pruebas, la captura y los documentos (entradas 59 a 64); D38 a D42 y T36 |
 | Analistas que importan (`InsightFlow.md` §5) | Terminado: el ajuste y los permisos en la API (entrada 75), la interfaz (77) y las pruebas de punta a punta (78); D47 a D49 |
@@ -45,20 +46,20 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 1540, en unos 4 min, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 1566, en unos 5 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 283, en unos 15 s |
-| Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 37, en unos 65 s, con Chrome |
+| Tests del frontend (`npm test`, desde `frontend/`) | 290, en unos 15 s |
+| Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 38, en unos 70 s, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D72 de negocio y T1–T46 técnicas |
+| Decisiones registradas | D1–D73 de negocio y T1–T46 técnicas |
 | Tablas en la base de datos | 13, con 20 migraciones (la última, `9c2e7b41d8a5`: resultados guardados) |
-| Endpoints de la API | 68, todos comprobados en `tests/api/test_isolation.py` |
+| Endpoints de la API | 72, todos comprobados en `tests/api/test_isolation.py` |
 
 **Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir para cerrar la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45; el análisis de productos y países, en las entradas 51 a 55.
 
-**Rama de trabajo:** `master`, subida a GitHub (`origin/master`) hasta la entrada 91, el 22/12/2026, con permiso del usuario. El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
+**Rama de trabajo:** `master`, subida a GitHub (`origin/master`) hasta la entrada 92, el 22/12/2026, con permiso del usuario. El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
 
 **Escalabilidad (etapa E, entre la 3 y la 4).** El 16/12/2026 se revisó qué problemas tendría el código al crecer (entrada 21) y el usuario pidió resolverlos todos antes de empezar la interfaz. El plan de la Etapa 3 está en las entradas 14 a 20 del historial.
 
@@ -89,6 +90,22 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 92 · 22/12/2026 · Ficha de cliente
+
+**Objetivo:** la mejora 2 de `IMPROVEMENTS.md`, pedida por el usuario (D73).
+
+**Qué se hizo**
+- **API:** `…/customers/detail`, `documents`, `products` y `segment`. Los indicadores y los productos salen de las funciones del panel y de «Productos», con las líneas de ese cliente.
+- **Pantalla:** cada cliente de la lista enlaza con su ficha: cifras, última compra, segmento, evolución, productos y documentos. Se abre con toda su historia; el segmento es el del periodo de «Clientes», que va en la dirección. Al volver, «Clientes» conserva el periodo y el lugar.
+- **Sin migración:** el cliente con más líneas de Online Retail (7.983) se consulta en unos 50 ms sin un índice propio.
+
+**Verificación**
+- Backend 1566, aceptación 15, frontend 290 y punta a punta 38. Siete errores provocados en la API: los tests detectaron seis, y se añadió uno para el séptimo.
+- Con Online Retail, la ficha de 55 clientes coincide con su fila en la lista en ventas netas, pedidos, última compra y días. Los documentos del primero suman sus ventas netas. La ficha tarda unos 0,3 s, y el segmento, alrededor de 1 s la primera vez.
+- Captura nueva, `cliente.png`.
+
+**Problemas encontrados:** la primera pasada de punta a punta dio 4 fallos. La prueba nueva esperaba dos pedidos donde hay un solo tique; al pararse dejó una carga sin revertir, y eso hizo fallar las otras tres. Corregida la prueba, pasan las 38.
 
 ### 91 · 22/12/2026 · Exportar a Excel y CSV
 

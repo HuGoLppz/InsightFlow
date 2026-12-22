@@ -286,9 +286,7 @@ def segments(session: Session, *, access: CompanyAccess, currency: str, date_fro
     customers = load_customers(session, access=access, currency=currency, date_from=date_from,
                                date_to=date_to, place=place)
     if len(customers) <= GROUPS:
-        return SegmentsResult(
-            currency, False, f"hacen falta al menos {GROUPS + 1} clientes para formar "
-                             f"{GROUPS} grupos; en el periodo hay {len(customers)}", None, [])
+        return SegmentsResult(currency, False, _too_few(len(customers)), None, [])
     result = _described(session, access, currency, date_from, date_to, place, customers)
     return SegmentsResult(currency, True, None, result, limitations(block, result))
 
@@ -322,6 +320,35 @@ def segment_customers(session: Session, *, access: CompanyAccess, currency: str,
         return Page(items=items, next_cursor=None)
     value, ref = _sort_key(items[-1], order)
     return Page(items=items, next_cursor=encode_cursor(kind, [str(value), ref]))
+
+
+def customer_segment(session: Session, *, access: CompanyAccess, customer: str, currency: str,
+                     date_from: date, date_to: date, place: Place = EVERYWHERE
+                     ) -> tuple[SegmentedCustomer | None, str | None]:
+    """La fila de un cliente en `segment_customers`, y por qué falta ella o su segmento (D73)."""
+    period = {"access": access, "currency": currency, "date_from": date_from, "date_to": date_to,
+              "place": place}
+    customers = load_customers(session, **period)
+    found = next((c for c in customers if c.customer_ref == customer), None)
+    if found is None:
+        block = rfm.currency_block(session, **period)
+        if block is None:
+            return None, rfm.no_sales_reason(currency)
+        return None, block.reason or ("el cliente no tiene ninguna venta en el periodo, o sus "
+                                      "ventas netas son 0 o negativas")
+    segment = None
+    if len(customers) > GROUPS:
+        segment = _described(session, access, currency, date_from, date_to, place,
+                             customers).assignments[customer]
+    return (SegmentedCustomer(found.customer_ref, found.last_purchase, found.recency_days,
+                              found.frequency, found.monetary, found.r_score, found.f_score,
+                              found.m_score, segment),
+            None if segment else _too_few(len(customers)))
+
+
+def _too_few(customers: int) -> str:
+    return (f"hacen falta al menos {GROUPS + 1} clientes para formar {GROUPS} grupos; en el "
+            f"periodo hay {customers}")
 
 
 _SEGMENTATION = TypeAdapter(Segmentation)

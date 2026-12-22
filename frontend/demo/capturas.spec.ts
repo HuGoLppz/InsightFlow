@@ -99,6 +99,12 @@ test('capturas de la demostración', async ({ page }) => {
   await expect(distribution.getByRole('table', { name: /^Valor/ })).toBeVisible()
   await distribution.screenshot({ path: path.join(OUT, 'distribucion.png') })
 
+  // La ficha del primer cliente de la lista: el de más ventas netas.
+  await page.getByRole('table', { name: /^Clientes en GBP/ }).getByRole('link').first().click()
+  await expect(page.getByRole('heading', { name: /^Segmento \d/ })).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByRole('table', { name: /Pedidos y devoluciones/ }).getByRole('row').nth(1)).toBeVisible()
+  await capture(page, 'cliente', 1900)
+
   // Países y productos: abren con los últimos 12 meses.
   await goTo(page, 'Países')
   await expect(page.getByRole('heading', { name: /Evolución de las ventas netas: Reino Unido/ })).toBeVisible()
