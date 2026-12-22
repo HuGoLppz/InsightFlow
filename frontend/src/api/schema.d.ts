@@ -1180,6 +1180,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/products/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Products
+         * @description Los productos de una moneda, en el orden de su lista.
+         */
+        get: operations["export_products_companies__company_id__products_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/categories/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Categories
+         * @description Las categorías de una moneda, de más a menos ventas netas.
+         */
+        get: operations["export_categories_companies__company_id__categories_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/countries/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Countries
+         * @description Los países de una moneda, de más a menos ventas netas.
+         */
+        get: operations["export_countries_companies__company_id__countries_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/regions/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Regions
+         * @description Las regiones de una moneda, con su país, de más a menos ventas netas.
+         */
+        get: operations["export_regions_companies__company_id__regions_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/segments/customers/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Customers
+         * @description Los clientes del RFM de una moneda con su segmento, en el orden de su lista.
+         */
+        get: operations["export_customers_companies__company_id__segments_customers_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1852,6 +1952,11 @@ export interface components {
             points: components["schemas"]["EvolutionPoint"][];
         };
         /**
+         * ExportFormat
+         * @enum {string}
+         */
+        ExportFormat: "csv" | "xlsx";
+        /**
          * Granularity
          * @enum {string}
          */
@@ -2439,7 +2544,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "view" | "import" | "revert" | "manage_profiles" | "manage_company" | "manage_members" | "delete_company";
+        Permission: "view" | "export" | "import" | "revert" | "manage_profiles" | "manage_company" | "manage_members" | "delete_company";
         /**
          * PreviewLineOut
          * @description Una línea como quedaría al importarla (IMPORT_FORMAT.md §1). Importes como texto.
@@ -4976,6 +5081,200 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NewReturningEvolutionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_products_companies__company_id__products_export_get: {
+        parameters: {
+            query: {
+                order?: components["schemas"]["ProductOrder"];
+                currency: string;
+                date_from: string;
+                date_to: string;
+                format?: components["schemas"]["ExportFormat"];
+                country?: string | null;
+                region?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_categories_companies__company_id__categories_export_get: {
+        parameters: {
+            query: {
+                currency: string;
+                date_from: string;
+                date_to: string;
+                format?: components["schemas"]["ExportFormat"];
+                country?: string | null;
+                region?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_countries_companies__company_id__countries_export_get: {
+        parameters: {
+            query: {
+                currency: string;
+                date_from: string;
+                date_to: string;
+                format?: components["schemas"]["ExportFormat"];
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_regions_companies__company_id__regions_export_get: {
+        parameters: {
+            query: {
+                currency: string;
+                date_from: string;
+                date_to: string;
+                format?: components["schemas"]["ExportFormat"];
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_customers_companies__company_id__segments_customers_export_get: {
+        parameters: {
+            query: {
+                segment?: number | null;
+                order?: components["schemas"]["CustomerOrder"];
+                currency: string;
+                date_from: string;
+                date_to: string;
+                format?: components["schemas"]["ExportFormat"];
+                country?: string | null;
+                region?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
                 };
             };
             /** @description Validation Error */

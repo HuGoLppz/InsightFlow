@@ -110,7 +110,7 @@ def test_only_owners_and_admins_can_edit_the_company(client, dev_user, make_comp
 
 # --- Los analistas pueden importar (D47 a D49) -------------------------------
 
-ALL = ["delete_company", "import", "manage_company", "manage_members", "manage_profiles", "revert", "view"]
+ALL = ["delete_company", "export", "import", "manage_company", "manage_members", "manage_profiles", "revert", "view"]
 
 
 def test_each_company_says_what_the_user_can_do_in_it(client, dev_user, make_company, join):
@@ -121,7 +121,7 @@ def test_each_company_says_what_the_user_can_do_in_it(client, dev_user, make_com
 
     # Así el frontend no repite la tabla de permisos (T29).
     assert [(c["analysts_can_import"], c["permissions"]) for c in companies] == [
-        (False, ALL), (False, ["view"])]
+        (False, ALL), (False, ["export", "view"])]
     created = client.post("/companies", json={"name": "Nueva"}).json()
     assert (created["analysts_can_import"], created["permissions"]) == (False, ALL)
 
@@ -138,7 +138,7 @@ def test_the_owner_lets_analysts_import_and_their_permissions_change(
     assert response.json()["permissions"] == ALL   # El propietario ya podía todo.
     db.get(CompanyMembership, (company.id, dev_user.id)).role = Role.ANALYST
     db.flush()
-    assert client.get(f"/companies/{company.id}").json()["permissions"] == ["import", "view"]
+    assert client.get(f"/companies/{company.id}").json()["permissions"] == ["export", "import", "view"]
 
     db.get(CompanyMembership, (company.id, dev_user.id)).role = Role.OWNER
     db.flush()

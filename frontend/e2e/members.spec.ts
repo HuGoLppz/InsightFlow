@@ -92,6 +92,9 @@ test('quien ya tiene cuenta entra con su contraseña y acepta', async ({ browser
   })
   expect(upload.status()).toBe(403)
   expect((await upload.json()).detail).toContain('no permite importar')
+  const exported = await page.request.get(`/api/companies/${ana.company.id}/products/export`, {
+    params: { currency: 'EUR', date_from: '2025-01-01', date_to: '2025-12-31' } })
+  expect(exported.status()).toBe(403)     // Ni exporta (D72).
   await page.context().close()
 
   // Para la propietaria, ya no está pendiente: es miembro.

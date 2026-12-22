@@ -15,6 +15,7 @@ import type {
   Company, CurrencyNewReturning, CurrencyRfm, CustomerGroup, CustomerOrder, ScoreGroup, SegmentGroup, SegmentOverall, Segments,
 } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
+import { ExportButtons } from '../../components/ExportButtons'
 import {
   asSentence, formatAmount, formatDate, formatInteger, formatPercent, formatQuantity, formatScore,
 } from '../../format'
@@ -434,6 +435,10 @@ function CustomerList({ company, period, currency, segments }: {
           </div>
         )}
       </div>
+      {items.length > 0 && (
+        <ExportButtons company={company} table="segments/customers" what={`clientes en ${currency}`}
+                       scope={period} currency={currency} query={{ order, segment: segment ?? undefined }} />
+      )}
       <ErrorMessage error={customers.error} />
       <div className="table-wrap">
         <table className="table" aria-busy={customers.isFetching}>

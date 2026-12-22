@@ -110,6 +110,10 @@ Los análisis se calculan la primera vez y se guardan (D68, `app/services/saved_
 
 Todos aceptan `country` y `region` (D67, `app/services/places.py`). Con filtro, el panel también suma las líneas: los totales precalculados no guardan el lugar.
 
+### Exportar
+
+Cada tabla tiene su `…/export` (D72, `app/api/exports.py`): pide las filas al mismo servicio que la pantalla, sin paginar, y `app/services/export.py` las escribe en CSV o Excel. Exige el permiso `export`. El archivo no se guarda.
+
 ### Productos y países
 
 Las ventas por producto (D34, D35), categoría (D55), país (D36) y región (D56) se calculan al pedirlas desde las líneas confirmadas (`app/services/analysis.py`, `products.py`, `categories.py` y `geography.py`), no desde los totales precalculados: estos no guardan ni el producto, ni la categoría, ni el país, ni la región. Con Online Retail, un año entero tarda de 0,1 a 1,3 s. Los productos no incluyen los descuentos y los países sí, así que los países suman las ventas netas del panel y los productos no: la pantalla dice cuánto queda fuera.
@@ -173,10 +177,10 @@ flowchart LR
 |---|---|---|---|
 | Unidad | Motor de importación, formatos, traducción de errores | `backend/tests/services/`, `frontend/src/**/*.test.ts` | Segundos |
 | Base de datos | Servicios contra PostgreSQL de verdad, con las migraciones | `backend/tests/db/` | |
-| API | Endpoints con sesión real, aislamiento y contrato OpenAPI | `backend/tests/api/` | `pytest`: 1484 en unos 4 min |
-| Pantallas | Componentes con la API simulada | `frontend/src/**/*.test.tsx` | `npm test`: 280 en unos 15 s |
+| API | Endpoints con sesión real, aislamiento y contrato OpenAPI | `backend/tests/api/` | `pytest`: 1540 en unos 4 min |
+| Pantallas | Componentes con la API simulada | `frontend/src/**/*.test.tsx` | `npm test`: 283 en unos 15 s |
 | Aceptación | Online Retail completo: 541.909 filas, cifras de referencia | `pytest -m dataset` | 15 en unos 6 min |
-| Punta a punta | La aplicación montada en Chrome: login, importar, crear un perfil con el asistente, panel, clientes (con nuevos y recurrentes), países, productos, el filtro por país, descartar una carga repetida, revertir, lo que un lector no puede hacer, aislamiento, invitar y quitar miembros, analistas que importan, recuperar la contraseña, borrar y recuperar una empresa, archivar un perfil | `frontend/e2e/` (T34) | `npm run e2e`: 36 en unos 65 s |
+| Punta a punta | La aplicación montada en Chrome: login, importar, crear un perfil con el asistente, panel, clientes (con nuevos y recurrentes), países, productos, el filtro por país, exportar, descartar una carga repetida, revertir, lo que un lector no puede hacer, aislamiento, invitar y quitar miembros, analistas que importan, recuperar la contraseña, borrar y recuperar una empresa, archivar un perfil | `frontend/e2e/` (T34) | `npm run e2e`: 37 en unos 65 s |
 
 Además, `pytest` ejecuta el linter (Ruff) y falla si encuentra nombres sin definir o importaciones sin usar.
 

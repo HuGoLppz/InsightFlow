@@ -8,7 +8,7 @@ import type {
 
 /** Lo que puede hacer cada rol, como lo devuelve la API (D19, D45, D48). */
 export const OWNER_PERMISSIONS: Company['permissions'] =
-  ['delete_company', 'import', 'manage_company', 'manage_members', 'manage_profiles', 'revert', 'view']
+  ['delete_company', 'export', 'import', 'manage_company', 'manage_members', 'manage_profiles', 'revert', 'view']
 
 export const company: Company = {
   id: 'c1', name: 'Empresa de demostración', timezone: 'Europe/Madrid', role: 'owner',
@@ -17,7 +17,7 @@ export const company: Company = {
 
 /** Un analista de una empresa que deja importar a sus analistas (D47, D48). */
 export const importingAnalyst: Company = {
-  ...company, role: 'analyst', analysts_can_import: true, permissions: ['import', 'view'],
+  ...company, role: 'analyst', analysts_can_import: true, permissions: ['export', 'import', 'view'],
 }
 
 export const otherCompany: Company = {

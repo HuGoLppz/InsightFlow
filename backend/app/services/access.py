@@ -24,6 +24,7 @@ from app.models import Company, CompanyMembership, Role
 
 class Permission(StrEnum):
     VIEW = "view"                       # Consultar datos, cargas e incidencias.
+    EXPORT = "export"                   # Descargar las tablas en CSV o Excel (D72).
     IMPORT = "import"                   # Importar archivos, confirmar y descartar cargas.
     REVERT = "revert"                   # Revertir cargas confirmadas (D48).
     MANAGE_PROFILES = "manage_profiles"  # Crear y modificar perfiles de importación.
@@ -38,12 +39,14 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
     Role.OWNER: frozenset(Permission),
     # D45: el administrador no gestiona a las personas de la empresa. D61: ni la borra.
     Role.ADMIN: frozenset(Permission) - {Permission.MANAGE_MEMBERS, Permission.DELETE_COMPANY},
-    Role.ANALYST: frozenset({Permission.VIEW}),
+    # D72: el lector solo ve los datos en pantalla; un archivo descargado ya no se controla.
+    Role.ANALYST: frozenset({Permission.VIEW, Permission.EXPORT}),
     Role.READER: frozenset({Permission.VIEW}),
 }
 
 _ACTIONS = {
     Permission.VIEW: "consultar los datos",
+    Permission.EXPORT: "exportar los datos",
     Permission.IMPORT: "importar archivos",
     Permission.REVERT: "revertir cargas",
     Permission.MANAGE_PROFILES: "gestionar los perfiles de importación",

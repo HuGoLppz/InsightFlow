@@ -36,8 +36,13 @@ def _normalize(label: str) -> str:
 
 
 @lru_cache(maxsize=1)
+def _spanish() -> gettext.NullTranslations:
+    return gettext.translation("iso3166-1", pycountry.LOCALES_DIR, languages=["es"])
+
+
+@lru_cache(maxsize=1)
 def _index() -> dict[str, str]:
-    spanish = gettext.translation("iso3166-1", pycountry.LOCALES_DIR, languages=["es"])
+    spanish = _spanish()
     candidates: dict[str, set[str]] = {}
 
     def add(label: str | None, code: str) -> None:
@@ -58,6 +63,14 @@ def _index() -> dict[str, str]:
 
     # Un texto que corresponde a dos países no se resuelve: sería adivinar.
     return {key: next(iter(codes)) for key, codes in candidates.items() if len(codes) == 1}
+
+
+def country_name(code: str) -> str:
+    """El nombre en español de un código ISO 3166-1 alfa-2; si no existe, el propio código."""
+    country = pycountry.countries.get(alpha_2=code)
+    if country is None:
+        return code
+    return _spanish().gettext(getattr(country, "common_name", country.name))
 
 
 def lookup_country(label: str) -> str | None:

@@ -124,7 +124,7 @@ describe('borrar la empresa', () => {
 
   it('un administrador no lo ve', async () => {
     const admin: Company = { ...company, role: 'admin',
-                             permissions: ['import', 'manage_company', 'manage_profiles', 'view'] }
+                             permissions: ['export', 'import', 'manage_company', 'manage_profiles', 'view'] }
     renderWithApi(<App />, fakeFetch(routes(admin)), { route })
     expect(await screen.findByRole('heading', { name: 'Perfiles de importación' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Borrar la empresa…' })).not.toBeInTheDocument()

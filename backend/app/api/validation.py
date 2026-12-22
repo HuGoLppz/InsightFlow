@@ -49,6 +49,7 @@ FIELD_LABELS = {
     "category": "Categoría",
     "product_ref": "Producto",
     "order": "Orden",
+    "format": "Formato",
     "sheet_name": "Hoja",
     "encoding": "Codificación",
     "csv_delimiter": "Separador",

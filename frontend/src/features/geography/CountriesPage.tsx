@@ -13,6 +13,7 @@ import { Link, useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, CountrySales, CurrencyCountries } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
+import { ExportButtons } from '../../components/ExportButtons'
 import { formatAmount, formatCountry, formatDate, formatInteger } from '../../format'
 import { NoSales } from '../panel/PanelPage'
 import { autoGranularity, type Granularity, type Period } from '../panel/period'
@@ -143,6 +144,8 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
             definition={undefined} loading={evolution.isFetching} error={evolution.error} />
         </Suspense>
       )}
+      <ExportButtons company={company} table="countries" what={`países en ${block.currency}`}
+                     scope={period} currency={block.currency} />
       <CountryTable company={company} block={block} selected={selected?.key} onSelect={setChosen} />
     </section>
   )

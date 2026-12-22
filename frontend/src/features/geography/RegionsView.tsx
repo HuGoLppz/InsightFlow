@@ -9,6 +9,7 @@ import { Link } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, CurrencyRegions, RegionSales } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
+import { ExportButtons } from '../../components/ExportButtons'
 import { formatAmount, formatCountry, formatDate, formatInteger } from '../../format'
 import type { Granularity, Period } from '../panel/period'
 import { Definitions } from './CountriesPage'
@@ -93,6 +94,8 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
           series={evolution.data} period={period} granularity={granularity} onGranularity={onGranularity}
           definition={undefined} loading={evolution.isFetching} error={evolution.error} />
       </Suspense>
+      <ExportButtons company={company} table="regions" what={`regiones en ${block.currency}`}
+                     scope={period} currency={block.currency} />
       <div className="table-wrap">
         <table className="table">
           <caption>Regiones con ventas en {block.currency}, de más a menos ventas netas</caption>

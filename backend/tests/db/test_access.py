@@ -47,15 +47,15 @@ def test_an_unknown_company_gives_the_same_answer_as_a_foreign_one(db, make_comp
 
 # D19, D45 y D48: qué puede hacer cada rol, sin y con «los analistas pueden importar».
 EXPECTED = {
-    Role.OWNER: {Permission.VIEW, Permission.IMPORT, Permission.REVERT, Permission.MANAGE_PROFILES,
+    Role.OWNER: {Permission.VIEW, Permission.EXPORT, Permission.IMPORT, Permission.REVERT, Permission.MANAGE_PROFILES,
                  Permission.MANAGE_COMPANY, Permission.MANAGE_MEMBERS, Permission.DELETE_COMPANY},
-    Role.ADMIN: {Permission.VIEW, Permission.IMPORT, Permission.REVERT, Permission.MANAGE_PROFILES,
+    Role.ADMIN: {Permission.VIEW, Permission.EXPORT, Permission.IMPORT, Permission.REVERT, Permission.MANAGE_PROFILES,
                  Permission.MANAGE_COMPANY},
-    Role.ANALYST: {Permission.VIEW},
+    Role.ANALYST: {Permission.VIEW, Permission.EXPORT},     # D72: el lector no exporta.
     Role.READER: {Permission.VIEW},
 }
 # D48: el analista solo gana importar, con los perfiles que ya hay. Nadie más cambia.
-EXPECTED_WHEN_ANALYSTS_IMPORT = {**EXPECTED, Role.ANALYST: {Permission.VIEW, Permission.IMPORT}}
+EXPECTED_WHEN_ANALYSTS_IMPORT = {**EXPECTED, Role.ANALYST: {Permission.VIEW, Permission.EXPORT, Permission.IMPORT}}
 
 
 @pytest.mark.parametrize("analysts_can_import", [False, True])

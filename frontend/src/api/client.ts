@@ -36,6 +36,11 @@ export type Scope = Period & { country?: string, region?: string }
 const inPeriod = (period: Period) => ({ date_from: period.from, date_to: period.to })
 const inScope = (scope: Scope) => ({ ...inPeriod(scope), country: scope.country, region: scope.region })
 
+/** Las tablas que se exportan y sus parámetros propios (D72). */
+export type ExportTable = 'products' | 'categories' | 'countries' | 'regions' | 'segments/customers'
+export type ExportFormat = 'csv' | 'xlsx'
+export type ExportQuery = { order?: ProductOrder | CustomerOrder, segment?: number }
+
 type Options = {
   baseUrl: string
   fetch?: typeof fetch
@@ -44,8 +49,8 @@ type Options = {
 type Body = { json: unknown } | { form: FormData }
 
 export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args) }: Options) {
-  async function request<T>(method: string, path: string, body?: Body,
-                            query?: Record<string, string | number | string[] | undefined>): Promise<T> {
+  async function send(method: string, path: string, body?: Body,
+                      query?: Record<string, string | number | string[] | undefined>): Promise<Response> {
     const url = new URL(baseUrl.replace(/\/$/, '') + path, window.location.origin)
     for (const [key, value] of Object.entries(query ?? {})) {
       // Una lista repite el parámetro, uno por valor.
@@ -68,6 +73,11 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
         + '(desde backend/: «uvicorn app.main:app --reload»).')
     }
     if (!response.ok) throw await toApiError(response)
+    return response
+  }
+
+  async function request<T>(...args: Parameters<typeof send>): Promise<T> {
+    const response = await send(...args)
     // Sin cuerpo: cerrar sesión, cambiar la contraseña, pedir un enlace…
     const text = await response.text()
     return (text ? JSON.parse(text) : undefined) as T
@@ -266,6 +276,15 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       request<RegionEvolution>('GET', `${company(companyId)}/regions/evolution`, undefined,
                                { ...inPeriod(period), currency, ...region,
                                  granularity }),
+
+    // Una tabla entera en un archivo (D72), con el nombre que le da la API.
+    exportTable: async (companyId: string, table: ExportTable, scope: Scope, currency: string,
+                        format: ExportFormat, query: ExportQuery = {}) => {
+      const response = await send('GET', `${company(companyId)}/${table}/export`, undefined,
+                                  { ...inScope(scope), currency, format, ...query })
+      const filename = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1]
+      return { blob: await response.blob(), filename: filename ?? `datos.${format}` }
+    },
   }
 }
 

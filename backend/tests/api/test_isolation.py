@@ -136,6 +136,8 @@ def call(client, method, path, *, company, profile, batch, member, invitation):
     if path.endswith("/products/evolution"):
         return client.get(url, params=PERIOD | {"currency": "GBP", "product_ref": "85123A",
                                                 "granularity": "day"})
+    if path.endswith("/export"):
+        return client.get(url, params=PERIOD | {"currency": "GBP"})     # La moneda de B.
     if path.endswith("/products"):
         return client.get(url, params=PERIOD | {"currency": "GBP"})
     if path.endswith("/products/summary"):
@@ -231,6 +233,11 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/categories/comparison"): None,
     ("GET", "/companies/{company_id}/regions"): None,
     ("GET", "/companies/{company_id}/regions/evolution"): None,
+    ("GET", "/companies/{company_id}/products/export"): None,
+    ("GET", "/companies/{company_id}/categories/export"): None,
+    ("GET", "/companies/{company_id}/countries/export"): None,
+    ("GET", "/companies/{company_id}/regions/export"): None,
+    ("GET", "/companies/{company_id}/segments/customers/export"): None,
     ("GET", "/companies/{company_id}/new-customers"): None,
     ("GET", "/companies/{company_id}/new-customers/evolution"): None,
     ("GET", "/companies/{company_id}/members"): None,
@@ -272,6 +279,11 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/categories/comparison"),
     ("GET", "/companies/{company_id}/regions"),
     ("GET", "/companies/{company_id}/regions/evolution"),
+    ("GET", "/companies/{company_id}/products/export"),
+    ("GET", "/companies/{company_id}/categories/export"),
+    ("GET", "/companies/{company_id}/countries/export"),
+    ("GET", "/companies/{company_id}/regions/export"),
+    ("GET", "/companies/{company_id}/segments/customers/export"),
     ("GET", "/companies/{company_id}/new-customers"),
     ("GET", "/companies/{company_id}/new-customers/evolution"),
     ("GET", "/companies/{company_id}/members"),

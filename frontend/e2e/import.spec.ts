@@ -164,6 +164,21 @@ test('«Productos» de un país, y de todos por unidades', async () => {
   await expect(products).toHaveText(['Taza', 'Libro de arte', 'Camiseta básica'])
 })
 
+test('exportar los productos descarga todas sus filas (D72)', async () => {
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('group', { name: 'Exportar productos en EUR' }).getByRole('button', { name: 'CSV' }).click(),
+  ])
+
+  expect(download.suggestedFilename()).toMatch(/^tienda-centro-pruebas_productos_eur_.*\.csv$/)
+  const lines = readFileSync(await download.path(), 'utf-8').replace(/^\ufeff/, '').trim().split('\r\n')
+  // En pantalla están por unidades, y el archivo va en el mismo orden.
+  expect(lines[0]).toBe('Código;Producto;Unidades;Ventas netas;Moneda')
+  expect(lines.slice(1).map((line) => line.split(';')[1])).toEqual(['Taza', 'Libro de arte', 'Camiseta básica'])
+  const total = lines.slice(1).reduce((sum, line) => sum + Number(line.split(';')[3].replace(',', '.')), 0)
+  expect(total).toBeCloseTo(1199.42, 2)
+})
+
 test('«Clientes» de un país solo cuenta sus compras', async () => {
   await goTo('Clientes')
   await page.getByLabel('País', { exact: true }).selectOption({ label: 'España' })

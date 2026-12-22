@@ -15,6 +15,11 @@ function has(company: Company, permission: Permission): boolean {
   return company.permissions.includes(permission)
 }
 
+/** Descargar las tablas en Excel o CSV: todos menos los lectores (D72). */
+export function canExport(company: Company): boolean {
+  return has(company, 'export')
+}
+
 /** Importar archivos, y confirmar o descartar cargas. */
 export function canImport(company: Company): boolean {
   return has(company, 'import')

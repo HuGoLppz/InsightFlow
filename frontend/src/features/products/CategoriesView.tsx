@@ -8,6 +8,7 @@ import { lazy, Suspense, useState } from 'react'
 import { useApi } from '../../api/context'
 import type { CategorySales, Company, CurrencyCategories } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
+import { ExportButtons } from '../../components/ExportButtons'
 import { formatAmount, formatDate, formatInteger, formatQuantity } from '../../format'
 import { Definitions } from '../geography/CountriesPage'
 import { PlaceSummary } from '../geography/PlaceFilter'
@@ -123,6 +124,8 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
         )}
       </Suspense>
       <CompareStatus compared={compared} one="categoría" />
+      <ExportButtons company={company} table="categories" what={`categorías en ${block.currency}`}
+                     scope={period} currency={block.currency} />
       <div className="table-wrap">
         <table className="table">
           <caption>Categorías en {block.currency}, de más a menos ventas netas</caption>

@@ -710,6 +710,18 @@ La guía de las dos cosas es `MAIL_AND_BACKUPS.md`.
 
 **Límites conocidos:** el equipo solo tiene un disco, así que la copia no protege si falla. La tarea necesita Docker en marcha y la sesión del usuario iniciada, para no guardar su contraseña de Windows.
 
+### D72 · 2026-12-22 · Elegida por el usuario: los lectores no exportan
+
+**Decisión:** las tablas de productos, categorías, países, regiones y clientes se descargan en Excel o CSV. Pueden hacerlo el propietario, los administradores y los analistas; los lectores solo ven los datos en pantalla. Es un permiso nuevo, `export`, y amplía D19.
+
+**Motivo:** la tabla de clientes lleva sus identificadores, y un archivo descargado ya no se controla. Alternativas descartadas: que exporten todos, o solo el propietario y los administradores.
+
+**Detalles del asistente, revisables:**
+- El archivo lleva todas las filas del filtro puesto, en el orden de la pantalla, con los importes sin redondear. Uno por moneda.
+- El CSV va con «;», coma decimal y BOM, para que Excel en español lo abra bien. Aun así, Excel quita los ceros de delante de un código («00123») al abrir un CSV; en el de Excel se conservan.
+- El de Excel tiene una segunda hoja, «Información», con la empresa, el periodo, el lugar y cómo se calcula cada cifra. El CSV solo lleva la tabla, para poder leerlo con otros programas; el periodo y el lugar van en su nombre.
+- Un texto que empieza por `=`, `+`, `-` o `@` se guarda como texto, para que Excel no lo ejecute como fórmula. En el CSV lleva delante un apóstrofo.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

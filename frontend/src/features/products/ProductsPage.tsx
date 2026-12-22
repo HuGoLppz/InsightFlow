@@ -15,6 +15,7 @@ import { useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, CurrencyProducts, ProductOrder, ProductSales } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
+import { ExportButtons } from '../../components/ExportButtons'
 import { formatAmount, formatDate, formatInteger, formatQuantity } from '../../format'
 import { Definitions } from '../geography/CountriesPage'
 import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
@@ -211,6 +212,10 @@ function CurrencyBlock({ company, period, block, order, granularity, onGranulari
       )}
       <ErrorMessage error={products.error} />
       <CompareStatus compared={compared} one="producto" />
+      {items.length > 0 && (
+        <ExportButtons company={company} table="products" what={`productos en ${block.currency}`}
+                       scope={period} currency={block.currency} query={{ order }} />
+      )}
       <div className="table-wrap">
         <table className="table" aria-busy={products.isFetching}>
           <caption>

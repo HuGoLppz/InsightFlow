@@ -1,0 +1,180 @@
+"""Exportar las tablas de los análisis a CSV o Excel (D72).
+
+Cada tabla tiene su `…/export`, con los mismos filtros que su lista: la moneda, el periodo,
+el lugar y el orden. Lleva todas las filas, no una página.
+"""
+
+from collections.abc import Callable
+from datetime import date, datetime
+from typing import Annotated
+from zoneinfo import ZoneInfo
+
+from fastapi import APIRouter, Depends, Query, Response
+
+from app.api.analysis import PlaceDep, or_422
+from app.api.deps import CompanyAccessDep, SessionDep
+from app.models import Company
+from app.services import categories, export, geography, products, segmentation
+from app.services.access import Permission
+from app.services.export import MAX_ROWS, Column, ExportFormat, Kind, Table
+from app.services.imports.countries import country_name
+from app.services.places import EVERYWHERE, NO_COUNTRY, NO_TEXT, Place
+from app.services.products import ProductOrder
+from app.services.segmentation import CustomerOrder
+
+router = APIRouter(prefix="/companies/{company_id}", tags=["exportar"])
+
+_FILES = {200: {"description": "El archivo", "content": {
+    media.split(";")[0]: {"schema": {"type": "string", "format": "binary"}}
+    for media in export.MEDIA_TYPES.values()}}}
+
+_CURRENCY = Column("Moneda", Kind.TEXT)
+_NET_SALES = Column("Ventas netas", Kind.AMOUNT)
+_SHARE = Column("Peso (%)", Kind.NUMBER)
+_UNITS = Column("Unidades", Kind.NUMBER)
+_COUNTRY = [Column("País", Kind.TEXT), Column("Código ISO", Kind.TEXT)]
+_SALES = [_NET_SALES, _SHARE, Column("Pedidos", Kind.NUMBER), Column("Clientes", Kind.NUMBER)]
+
+_CUSTOMER_ORDERS = {CustomerOrder.NET_SALES: "De más a menos ventas netas",
+                    CustomerOrder.ORDERS: "De más a menos pedidos",
+                    CustomerOrder.LAST_PURCHASE: "De la compra más reciente a la más antigua",
+                    CustomerOrder.CUSTOMER: "Por identificador"}
+
+
+class Export:
+    """Lo común a todas: el permiso, el formato y qué se pide."""
+
+    def __init__(self, access: CompanyAccessDep, session: SessionDep, currency: str,
+                 date_from: date, date_to: date,
+                 format: ExportFormat = ExportFormat.CSV) -> None:
+        access.require(Permission.EXPORT)
+        self.access, self.session, self.currency, self.format = access, session, currency, format
+        self.date_from, self.date_to = date_from, date_to
+
+    @property
+    def period(self) -> dict:
+        return {"access": self.access, "date_from": self.date_from, "date_to": self.date_to}
+
+    def block(self, by_currency: list):
+        """Lo de la moneda pedida, o None si no tiene ventas."""
+        return next((b for b in by_currency if b.currency == self.currency), None)
+
+    def respond(self, build: Callable[[], Table], *, definitions: dict[str, str] | None = None,
+                place: Place = EVERYWHERE, notes: list[tuple[str, str]] | None = None) -> Response:
+        table = or_422(build)
+        company = self.session.get(Company, self.access.company_id)
+        if self.format is ExportFormat.CSV:
+            content = export.to_csv(table)
+        else:
+            now = datetime.now(ZoneInfo(company.timezone))
+            content = export.to_xlsx(table, [
+                ("Empresa", company.name),
+                ("Periodo", f"Del {self.date_from:%d/%m/%Y} al {self.date_to:%d/%m/%Y}"),
+                ("Zona horaria", company.timezone),
+                ("Lugar", _place_name(place)),
+                ("Moneda", self.currency),
+                *(notes or []),
+                ("Exportado", f"{now:%d/%m/%Y %H:%M}"),
+                *(("Cómo se calcula", text) for text in (definitions or {}).values())])
+        name = export.file_name([company.name, table.name, self.currency, f"{self.date_from}",
+                                 f"{self.date_to}", place.country, place.region], self.format.value)
+        return Response(content, media_type=export.MEDIA_TYPES[self.format], headers={
+            "Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})
+
+
+ExportDep = Annotated[Export, Depends()]
+
+
+@router.get("/products/export", response_class=Response, responses=_FILES)
+def export_products(ask: ExportDep, place: PlaceDep, order: ProductOrder = ProductOrder.NET_SALES):
+    """Los productos de una moneda, en el orden de su lista."""
+    def build() -> Table:
+        items = _whole(products.ranking(ask.session, **ask.period, currency=ask.currency,
+                                        order=order, place=place, limit=MAX_ROWS))
+        return Table("productos", [Column("Código", Kind.TEXT), Column("Producto", Kind.TEXT),
+                                   _UNITS, _NET_SALES, _CURRENCY],
+                     [(p.product_ref, p.product_name, p.units, p.net_sales, ask.currency)
+                      for p in items])
+    by = "unidades" if order is ProductOrder.UNITS else "ventas netas"
+    return ask.respond(build, definitions=products.DEFINITIONS, place=place,
+                       notes=[("Orden", f"De más a menos {by}")])
+
+
+@router.get("/categories/export", response_class=Response, responses=_FILES)
+def export_categories(ask: ExportDep, place: PlaceDep):
+    """Las categorías de una moneda, de más a menos ventas netas."""
+    def build() -> Table:
+        block = ask.block(categories.categories(ask.session, **ask.period, place=place).by_currency)
+        return Table("categorias", [Column("Categoría", Kind.TEXT), Column("Productos", Kind.NUMBER),
+                                    _UNITS, _NET_SALES, _SHARE, _CURRENCY],
+                     [(c.category or "Sin categoría", c.products, c.units, c.net_sales, c.share_pct,
+                       ask.currency) for c in (block.categories if block else [])])
+    return ask.respond(build, definitions=categories.DEFINITIONS, place=place)
+
+
+@router.get("/countries/export", response_class=Response, responses=_FILES)
+def export_countries(ask: ExportDep):
+    """Los países de una moneda, de más a menos ventas netas."""
+    def build() -> Table:
+        block = ask.block(geography.countries(ask.session, **ask.period).by_currency)
+        return Table("paises", [*_COUNTRY, *_SALES, _CURRENCY],
+                     [(_country(c), c.country_code, c.net_sales, c.share_pct, c.orders, c.customers,
+                       ask.currency) for c in (block.countries if block else [])])
+    return ask.respond(build, definitions=geography.DEFINITIONS)
+
+
+@router.get("/regions/export", response_class=Response, responses=_FILES)
+def export_regions(ask: ExportDep):
+    """Las regiones de una moneda, con su país, de más a menos ventas netas."""
+    def build() -> Table:
+        block = ask.block(geography.regions(ask.session, **ask.period).by_currency)
+        return Table("regiones", [Column("Región", Kind.TEXT), *_COUNTRY, *_SALES, _CURRENCY],
+                     [(r.region or "Sin región", _country(r), r.country_code, r.net_sales,
+                       r.share_pct, r.orders, r.customers, ask.currency)
+                      for r in (block.regions if block else [])])
+    return ask.respond(build, definitions=geography.REGION_DEFINITIONS)
+
+
+@router.get("/segments/customers/export", response_class=Response, responses=_FILES)
+def export_customers(ask: ExportDep, place: PlaceDep,
+                     segment: Annotated[int | None, Query(ge=1)] = None,
+                     order: CustomerOrder = CustomerOrder.NET_SALES):
+    """Los clientes del RFM de una moneda con su segmento, en el orden de su lista."""
+    def build() -> Table:
+        items = _whole(segmentation.segment_customers(
+            ask.session, **ask.period, currency=ask.currency, segment=segment, order=order,
+            place=place, limit=MAX_ROWS))
+        scores = [Column(name, Kind.NUMBER) for name in ("R", "F", "M", "Segmento")]
+        return Table("clientes" if segment is None else f"clientes-segmento-{segment}",
+                     [Column("Cliente", Kind.TEXT), Column("Última compra", Kind.DATE),
+                      Column("Días desde la última compra", Kind.NUMBER),
+                      Column("Pedidos", Kind.NUMBER), _NET_SALES, *scores, _CURRENCY],
+                     [(c.customer_ref, c.last_purchase, c.recency_days, c.frequency, c.monetary,
+                       c.r_score, c.f_score, c.m_score, c.segment, ask.currency) for c in items])
+    return ask.respond(build, definitions=segmentation.DEFINITIONS, place=place, notes=[
+        ("Orden", _CUSTOMER_ORDERS[order]),
+        ("Segmento", "Todos" if segment is None else f"Solo el {segment}")])
+
+
+def _whole(page) -> list:
+    if page.next_cursor is not None:
+        raise ValueError(f"hay más de {MAX_ROWS} filas y no caben en una hoja: acorta el periodo "
+                         "o filtra por país")
+    return page.items
+
+
+def _country(row) -> str:
+    """El nombre de un país, o el texto del archivo si no tiene código ISO (D36)."""
+    return country_name(row.country_code) if row.country_code else row.country_label or "Sin país"
+
+
+def _place_name(place: Place) -> str:
+    if place.country is None:
+        return "Todos los países"
+    label = place.country.removeprefix("label:")
+    country = ("Sin país" if place.country == NO_COUNTRY
+               else label if place.country.startswith("label:") else country_name(label))
+    if place.region is None:
+        return country
+    region = "Sin región" if place.region == NO_TEXT else place.region.removeprefix("label:")
+    return f"{country}, región: {region}"
