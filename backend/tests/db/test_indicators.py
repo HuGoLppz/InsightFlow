@@ -208,6 +208,39 @@ def test_no_comparison_when_the_data_do_not_cover_the_previous_period(db, owner,
         "(29/01/2026 – 28/02/2026)")
 
 
+@pytest.mark.parametrize("compare, first_day", [
+    (Comparison.PREVIOUS, date(2026, 1, 29)), (Comparison.YEAR, date(2025, 3, 1))])
+@pytest.mark.parametrize("hour, minute", [(0, 30), (23, 45)])
+def test_there_is_comparison_when_the_data_start_on_its_first_day(
+        db, owner, company, batch, line, compare, first_day, hour, minute):
+    # D75: cuenta el día, en la zona de la empresa, no la hora de la primera venta. A las
+    # 00:30 de Madrid, en UTC aún es el día anterior.
+    b = batch(company)
+    line(b, at(first_day.year, first_day.month, first_day.day, hour, minute), "40.00")
+    line(b, at(2026, 3, 2), "100.00")
+
+    result = march(db, owner, compare=compare)
+
+    assert result.comparison_unavailable_reason is None
+    assert result.previous.date_from == first_day
+    (previous,) = result.previous.by_currency
+    assert previous.net_sales.value == Decimal("40.00")
+
+
+@pytest.mark.parametrize("compare, second_day", [
+    (Comparison.PREVIOUS, date(2026, 1, 30)), (Comparison.YEAR, date(2025, 3, 2))])
+def test_no_comparison_when_the_data_start_a_day_late(db, owner, company, batch, line, compare,
+                                                      second_day):
+    b = batch(company)
+    line(b, at(second_day.year, second_day.month, second_day.day, 0, 0), "40.00")
+    line(b, at(2026, 3, 2), "100.00")
+
+    result = march(db, owner, compare=compare)
+
+    assert result.previous is None and result.changes is None
+    assert f"empiezan el {second_day:%d/%m/%Y}" in result.comparison_unavailable_reason
+
+
 # --- Comparación con el año anterior (D74) -----------------------------------
 
 @pytest.mark.parametrize("period, year_before", [

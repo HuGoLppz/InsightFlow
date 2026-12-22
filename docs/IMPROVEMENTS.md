@@ -8,7 +8,7 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 ## Cómo usar este documento
 
 1. Se elige la siguiente mejora, según el orden de abajo.
-2. Al empezarla, su decisión pasa a `DECISIONS.md` con su número D (el siguiente libre es D75), y aquí se anota.
+2. Al empezarla, su decisión pasa a `DECISIONS.md` con su número D (el siguiente libre es D76), y aquí se anota.
 3. Se implementa según sus instrucciones y las convenciones de `AGENTS.md`: los tests primero y los documentos en el mismo commit.
 
 **Vale para todas:**

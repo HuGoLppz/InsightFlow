@@ -165,11 +165,12 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date, date_to
         return IndicatorSummary(tz.key, current, None,
                                 "el periodo es demasiado largo o antiguo para compararlo")
     prev_from, prev_to = other
-    if first > _start_of(prev_from, tz):
-        first_day = first.astimezone(tz).strftime("%d/%m/%Y")
+    # D75: basta con que los datos empiecen el primer día del otro periodo, a cualquier hora.
+    first_day = first.astimezone(tz).date()
+    if first_day > prev_from:
         return IndicatorSummary(
             tz.key, current, None,
-            f"los datos empiezan el {first_day} y no cubren entero {_COMPARED_WITH[compare]} "
+            f"los datos empiezan el {first_day:%d/%m/%Y} y no cubren entero {_COMPARED_WITH[compare]} "
             f"({prev_from:%d/%m/%Y} – {prev_to:%d/%m/%Y})")
     previous = _period(session, access, tz, prev_from, prev_to, place)
     return IndicatorSummary(tz.key, current, previous, None,

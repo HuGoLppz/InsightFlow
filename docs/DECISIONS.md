@@ -191,7 +191,7 @@ Se pueden descartar las cargas en cola, pendientes de revisar o fallidas. Una co
 3. **Unidades vendidas:** netas, vendidas menos anuladas y devueltas (5.318.951; las brutas serían 5.590.981). **No disponible** si alguna de esas líneas no tiene cantidad.
 4. **Importe medio por pedido:** ventas netas entre pedidos (494,89). No disponible si los pedidos no lo están o son 0.
 5. **Evolución:** ventas netas por día, semana (de lunes a domingo) o mes, en la **zona horaria de la empresa**: Europe/Madrid por defecto, editable. Los periodos sin ventas aparecen con 0.
-6. **Comparación:** el periodo inmediatamente anterior de la misma duración, solo si los datos confirmados de la empresa empiezan antes de ese periodo. Si no, se indica por qué falta.
+6. **Comparación:** el periodo inmediatamente anterior de la misma duración, solo si los datos confirmados de la empresa empiezan antes de ese periodo o en su primer día (cambiada por D75). Si no, se indica por qué falta.
 7. **Monedas:** nunca se suman importes de monedas distintas; los indicadores van por moneda.
 
 Además, cada indicador devuelve su definición (§7.1) y, si no está disponible, el motivo en lugar de un valor.
@@ -743,6 +743,14 @@ La guía de las dos cosas es `MAIL_AND_BACKUPS.md`.
 **Motivo:** quita el efecto de la temporada, pero con menos de un año de historia no se puede calcular; por eso no es la que se abre.
 
 **Detalles del asistente, revisables:** la variación se calcula como en D26, y sus motivos nombran el periodo elegido. Se comparan fechas, no días de la semana: un mismo mes puede tener un sábado más o menos. En un año bisiesto, del 1 al 28 de febrero se compara con las mismas fechas, sin añadir el 29.
+
+### D75 · 2026-12-22 · Aprobada: también hay comparación si los datos empiezan el primer día del otro periodo
+
+**Decisión:** cambia la regla 6 de D24, que pedía que los datos empezaran antes. Ahora basta con que empiecen en el primer día del periodo con el que se compara, en la zona horaria de la empresa y a cualquier hora. Vale para el periodo anterior y para el mismo del año anterior (D74).
+
+**Motivo:** la primera venta de un día nunca es a medianoche, así que un archivo que empieza ese día casi siempre lo trae entero. Además, el motivo que se mostraba se contradecía: «los datos empiezan el 01/12/2010 y no cubren entero» un periodo que empezaba el 01/12/2010.
+
+**Riesgo aceptado:** si el archivo empezara a media jornada, ese primer día contaría incompleto. No se puede saber con los datos.
 
 ## Decisiones técnicas
 
