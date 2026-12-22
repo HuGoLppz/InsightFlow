@@ -92,7 +92,9 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 
 **Qué se hizo:** `.github/workflows/pruebas.yml` (T44): backend, frontend y punta a punta con cada subida a `master` y en cada pull request. El README enseña si pasan.
 
-**Verificación, antes de subirlo:** el flujo es válido según `actionlint`. En contenedores Linux limpios, con el código del último commit: `pytest`, todo menos la copia y restauración reales, que necesitan Docker; y lint, build, tests y tipos del frontend. Esa prueba de las copias y las de punta a punta se estrenan en Linux en la primera ejecución en GitHub.
+**Verificación, antes de subirlo:** el flujo es válido según `actionlint`. En contenedores Linux limpios, con el código del último commit: `pytest`, todo menos la copia y restauración reales, que necesitan Docker; y lint, build, tests y tipos del frontend. Esa prueba de las copias y las de punta a punta se estrenaron en Linux en la primera ejecución en GitHub.
+
+**Primera ejecución en GitHub:** backend (con la restauración real) y frontend, bien; punta a punta, 4 fallos. Reproducidos en un contenedor Linux: el fallo estaba en la prueba de «Productos», no en la aplicación. `getByLabel('País')` también encuentra etiquetas que contienen ese texto, como las de «Países», y fallaba si la página anterior seguía en pantalla. Con `exact: true` pasan las 34, dos veces seguidas; los otros tres fallos eran consecuencia del primero.
 
 ### 85 · 22/12/2026 · Tres arreglos antes de publicar la demo
 

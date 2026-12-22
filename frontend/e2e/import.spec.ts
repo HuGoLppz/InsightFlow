@@ -139,12 +139,12 @@ test('«Productos» de un país, y de todos por unidades', async () => {
   const products = page.getByRole('table', { name: /Productos en EUR/ }).getByRole('button')
 
   await page.getByRole('link', { name: 'Productos de España' }).click()
-  await expect(page.getByLabel('País')).toHaveValue('ES')
+  await expect(page.getByLabel('País', { exact: true })).toHaveValue('ES')
   await expect(products).toHaveText(['Taza', 'Camiseta básica'])
   await expect(page.getByRole('table', { name: /Productos en EUR/ }).getByRole('row', { name: /Camiseta/ }))
     .toContainText('9,42')
 
-  await page.getByLabel('País').selectOption({ label: 'Todos los países' })
+  await page.getByLabel('País', { exact: true }).selectOption({ label: 'Todos los países' })
   await expect(products).toHaveText(['Libro de arte', 'Taza', 'Camiseta básica'])
   const block = page.getByRole('region', { name: 'Productos en EUR' })
   await expect(block).toContainText(/3 productos con 1\.199,42\sEUR de ventas netas/)
