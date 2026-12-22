@@ -1,4 +1,4 @@
-"""La ficha de un cliente (D73). El identificador va como parámetro: puede llevar «/»."""
+"""La ficha de un cliente (D73) y los que se están perdiendo (D76). El identificador va como parámetro: puede llevar «/»."""
 
 from datetime import date
 from typing import Annotated
@@ -8,11 +8,11 @@ from fastapi import APIRouter, Depends, Query
 from app.api.analysis import PlaceDep, SavedDep, check_points
 from app.api.deps import CompanyAccessDep, SessionDep
 from app.schemas.customers import (CustomerDetailOut, CustomerDocumentOut, CustomerDocumentPage,
-                                   CustomerSegmentOut)
+                                   CustomerSegmentOut, LapsingCustomerOut, LapsingPageOut)
 from app.schemas.geography import SeriesPoint
 from app.schemas.indicators import CurrencyIndicatorsOut
 from app.schemas.products import ProductPage
-from app.services import customer_detail, products, segmentation
+from app.services import customer_detail, lapsing, products, segmentation
 from app.services.indicators import Granularity
 
 router = APIRouter(prefix="/companies/{company_id}/customers", tags=["clientes"])
@@ -28,6 +28,21 @@ def _asked(access: CompanyAccessDep, place: PlaceDep,
 
 AskedDep = Annotated[dict, Depends(_asked)]
 PageLimit = Annotated[int, Query(ge=1, le=500)]
+
+
+@router.get("/lapsing", response_model=LapsingPageOut)
+def list_lapsing(currency: str, access: CompanyAccessDep, place: PlaceDep, session: SessionDep,
+                 saved: SavedDep, limit: PageLimit = 20, cursor: str | None = None):
+    """Los clientes que compraban con regularidad y han dejado de hacerlo (D76), de más a menos
+    ventas netas. Mira toda la historia, no un periodo. Por páginas."""
+    def build() -> LapsingPageOut:
+        page = lapsing.customers(session, access=access, currency=currency, place=place,
+                                 limit=limit, after=cursor)
+        return LapsingPageOut(
+            last_day=page.last_day, total=page.total, next_cursor=page.next_cursor,
+            items=[LapsingCustomerOut.model_validate(item) for item in page.items],
+            definitions=lapsing.DEFINITIONS)
+    return saved.respond(build)
 
 
 @router.get("/detail", response_model=CustomerDetailOut)

@@ -9,7 +9,7 @@
 import type {
   Batch, BatchPage, Overlaps, Company, Inspection, Preview, CompanyCreate, CompanyUpdate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
   Profile, ProfileDefinition, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments, CustomerDistribution,
-  Comparison, CustomerOrder, CustomerDetail, CustomerDocumentPage, CustomerSegment,
+  Comparison, CustomerOrder, LapsingCustomers, CustomerDetail, CustomerDocumentPage, CustomerSegment,
   Countries, CountryEvolution, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder,
   ProductPage, ProductSummary, ProductComparison, Categories, CategoryComparison, Regions,
   RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
@@ -240,6 +240,11 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
                             page: { cursor?: string, limit?: number } = {}) =>
       request<CustomerDocumentPage>('GET', `${company(companyId)}/customers/documents`, undefined,
                                     { ...inScope(scope), currency, customer, ...page }),
+    // Los que se están perdiendo (D76): miran toda la historia, no un periodo.
+    listLapsingCustomers: (companyId: string, place: Pick<Scope, 'country' | 'region'>, currency: string,
+                           page: { cursor?: string, limit?: number } = {}) =>
+      request<LapsingCustomers>('GET', `${company(companyId)}/customers/lapsing`, undefined,
+                                { country: place.country, region: place.region, currency, ...page }),
     // Clientes nuevos y recurrentes (D37).
     getNewReturning: (companyId: string, scope: Scope) =>
       request<NewReturning>('GET', `${company(companyId)}/new-customers`, undefined,

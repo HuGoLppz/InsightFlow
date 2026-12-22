@@ -120,6 +120,18 @@ function distributionFor(call: Call, overrides: Record<string, unknown> = {}) {
   })
 }
 
+const lapsingCustomer = (ref: string, overrides: Record<string, unknown> = {}) => ({
+  customer_ref: ref, purchase_days: 7, usual_interval_days: '24.5', last_purchase: '2011-09-01',
+  days_without: 99, net_sales: '5400.10', ...overrides,
+})
+
+function lapsingPage(overrides: Record<string, unknown> = {}) {
+  return {
+    last_day: '2011-12-09', total: 21, items: [lapsingCustomer('12400')], next_cursor: null,
+    definitions: { lapsing: 'Clientes que han comprado en 3 días distintos o más (D76).' }, ...overrides,
+  }
+}
+
 function routes(extra: Record<string, (call: Call) => Response> = {}) {
   return {
     'GET /companies/c1/indicators/coverage': () => json(200, coverage),
@@ -128,6 +140,7 @@ function routes(extra: Record<string, (call: Call) => Response> = {}) {
     'GET /companies/c1/rfm': (call: Call) => rfmFor(call),
     'GET /companies/c1/rfm/distribution': (call: Call) => distributionFor(call),
     'GET /companies/c1/segments': (call: Call) => segmentsFor(call),
+    'GET /companies/c1/customers/lapsing': () => json(200, lapsingPage()),
     'GET /companies/c1/segments/customers': () => json(200, {
       items: [customer('12347', 4), customer('12348', 3)], next_cursor: null }),
     'GET /companies/c1/countries': countriesFor,
@@ -274,6 +287,45 @@ describe('pantalla de clientes', () => {
     expect(await within(table).findByText('12350')).toBeInTheDocument()
     const last = callsTo(fetch, 'GET /companies/c1/segments/customers').at(-1)!.url.searchParams
     expect([last.get('cursor'), last.get('segment')]).toEqual(['k1', '2'])
+  })
+
+  it('enseña los clientes que se están perdiendo, con los números que lo explican (D76)', async () => {
+    const fetch = fakeFetch(routes({
+      'GET /companies/c1/customers/lapsing': (call) => json(200, call.url.searchParams.get('cursor')
+        ? lapsingPage({ items: [lapsingCustomer('12500', { usual_interval_days: '1' })] })
+        : lapsingPage({ next_cursor: 'k1' })),
+    }))
+    renderWithApi(<CustomersPage company={company} />, fetch, { route: '/?pais=ES' })
+
+    const section = await screen.findByRole('region', { name: 'Clientes que se están perdiendo' })
+    const row = await within(section).findByRole('row', { name: /^12400/ })
+    expect(plain(row.textContent)).toBe('12400cada 24,5 días701/09/201199 días5.400,10')
+    expect(section).toHaveTextContent('21 clientes compraban con regularidad')
+    expect(section).toHaveTextContent('hasta el 09/12/2011')
+    expect(within(section).getByRole('link', { name: '12400' })).toHaveAttribute('href',
+      expect.stringMatching(/clientes\/ficha\?.*pais=ES&cliente=12400&moneda=GBP$/))
+    expect(within(section).getByText(/en 3 días distintos o más/)).toBeInTheDocument()
+
+    await userEvent.click(within(section).getByRole('button', { name: 'Ver más clientes que se están perdiendo' }))
+    expect(plain((await within(section).findByRole('row', { name: /^12500/ })).textContent)).toContain('cada día')
+    const asked = callsTo(fetch, 'GET /companies/c1/customers/lapsing')
+    expect(asked.map((c) => c.url.search)).toEqual([
+      '?country=ES&currency=GBP&limit=20', '?country=ES&currency=GBP&cursor=k1&limit=20'])
+
+    // No depende del periodo: al cambiarlo no se vuelve a pedir.
+    await userEvent.click(screen.getByRole('button', { name: 'Últimos 30 días' }))
+    await screen.findByText(/10\/11\/2011 – 09\/12\/2011/)
+    expect(callsTo(fetch, 'GET /companies/c1/customers/lapsing')).toHaveLength(2)
+  })
+
+  it('si nadie se está perdiendo, lo dice', async () => {
+    renderWithApi(<CustomersPage company={company} />, fakeFetch(routes({
+      'GET /companies/c1/customers/lapsing': () => json(200, lapsingPage({ total: 0, items: [] })),
+    })))
+
+    const section = await screen.findByRole('region', { name: 'Clientes que se están perdiendo' })
+    expect(await within(section).findByText(/Ningún cliente cumple la regla/)).toBeInTheDocument()
+    expect(within(section).queryByRole('table')).not.toBeInTheDocument()
   })
 
   it('cada cliente enlaza con su ficha, con el periodo de la lista (D73)', async () => {

@@ -1181,6 +1181,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/customers/lapsing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Lapsing
+         * @description Los clientes que compraban con regularidad y han dejado de hacerlo (D76), de más a menos
+         *     ventas netas. Mira toda la historia, no un periodo. Por páginas.
+         */
+        get: operations["list_lapsing_companies__company_id__customers_lapsing_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/customers/detail": {
         parameters: {
             query?: never;
@@ -2498,6 +2519,39 @@ export interface components {
             items: components["schemas"]["IssueOut"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /** LapsingCustomerOut */
+        LapsingCustomerOut: {
+            /** Customer Ref */
+            customer_ref: string;
+            /** Purchase Days */
+            purchase_days: number;
+            /** Usual Interval Days */
+            usual_interval_days: string;
+            /**
+             * Last Purchase
+             * Format: date
+             */
+            last_purchase: string;
+            /** Days Without */
+            days_without: number;
+            /** Net Sales */
+            net_sales: string;
+        };
+        /** LapsingPageOut */
+        LapsingPageOut: {
+            /** Last Day */
+            last_day: string | null;
+            /** Total */
+            total: number;
+            /** Items */
+            items: components["schemas"]["LapsingCustomerOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
         };
         /**
          * Level
@@ -5232,6 +5286,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NewReturningEvolutionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_lapsing_companies__company_id__customers_lapsing_get: {
+        parameters: {
+            query: {
+                currency: string;
+                limit?: number;
+                cursor?: string | null;
+                country?: string | null;
+                region?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LapsingPageOut"];
                 };
             };
             /** @description Validation Error */

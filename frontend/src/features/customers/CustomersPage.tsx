@@ -2,10 +2,10 @@
  * Tarea 5.5: pantalla «Clientes» (InsightFlow.md §7.5, D32).
  *
  * En cada moneda, de arriba abajo: la cobertura de los identificadores (D29),
- * los segmentos de K-Means frente a todos los clientes (D31), el reparto de las
- * puntuaciones RFM (D28), la distribución de valor y actividad (D50 y D51) y la
- * lista de clientes con su segmento, por ventas netas (D52). Todas las
- * cifras y los textos de las limitaciones llegan de la API: aquí solo se da formato.
+ * los nuevos y recurrentes (D37), los segmentos de K-Means frente a todos los
+ * clientes (D31), el reparto de las puntuaciones RFM (D28), la distribución de valor y
+ * actividad (D50 y D51), los que se están perdiendo (D76) y la lista de clientes con su
+ * segmento, por ventas netas (D52). Todas las cifras y los textos de las limitaciones llegan de la API: aquí solo se da formato.
  */
 
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
@@ -28,6 +28,7 @@ import { PeriodBar } from '../panel/PeriodBar'
 import { usePeriod } from '../panel/usePeriod'
 import { customerPath, periodInAddress } from './customerLink'
 import { DistributionSection } from './DistributionSection'
+import { LapsingSection } from './LapsingSection'
 import '../panel/Panel.css'
 import './Customers.css'
 
@@ -156,9 +157,13 @@ function CurrencyBlock({ company, period, block, tenure }: {
           {segments.data && <SegmentsView data={segments.data} currency={block.currency} />}
           <ScoreTable block={block} />
           <DistributionSection company={company} period={period} currency={block.currency} />
-          <CustomerList company={company} period={period} currency={block.currency}
-                        segments={segments.data?.available ? segments.data.k ?? 0 : 0} />
         </>
+      )}
+      {/* No depende del RFM: también está cuando no se puede calcular. */}
+      <LapsingSection company={company} period={period} currency={block.currency} />
+      {block.available && (
+        <CustomerList company={company} period={period} currency={block.currency}
+                      segments={segments.data?.available ? segments.data.k ?? 0 : 0} />
       )}
     </section>
   )

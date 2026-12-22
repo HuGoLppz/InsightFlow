@@ -36,6 +36,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Distribución y orden de los clientes (`InsightFlow.md` §7.4) | Terminado: valor por décimas partes, actividad por pedidos y última compra, y la lista por ventas netas (entrada 79); D50 a D52 |
 | Filtro por país y región (`InsightFlow.md` §7.3) y mejoras aplazadas | Terminado: el filtro en tres pantallas, resultados guardados, líneas repetidas entre archivos, opciones avanzadas de perfiles ya creados, copia diaria y guía de correo (entrada 88); D67 a D71 |
 | Exportar a Excel y CSV (mejora 1) | Terminado: las cinco tablas, para todos menos los lectores (entrada 91); D72 |
+| Clientes que se están perdiendo (mejora 9) | Terminado: sección en «Clientes» (entrada 95); D76 |
 | Comparar con el año anterior (mejora 3) | Terminado: selector en el panel (entradas 93 y 94); D74 y D75 |
 | Ficha de cliente (mejora 2) | Terminado: cifras, segmento, evolución, productos y documentos de un cliente (entrada 92); D73 |
 | Ajustes de la empresa (`InsightFlow.md` §5) | Terminado: la pantalla «Ajustes», para el nombre y la zona horaria (entrada 80); D53 |
@@ -47,20 +48,20 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 1582, en unos 5 min, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 1603, en unos 5 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 291, en unos 15 s |
+| Tests del frontend (`npm test`, desde `frontend/`) | 293, en unos 15 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 38, en unos 70 s, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D75 de negocio y T1–T46 técnicas |
+| Decisiones registradas | D1–D76 de negocio y T1–T46 técnicas |
 | Tablas en la base de datos | 13, con 20 migraciones (la última, `9c2e7b41d8a5`: resultados guardados) |
-| Endpoints de la API | 72, todos comprobados en `tests/api/test_isolation.py` |
+| Endpoints de la API | 73, todos comprobados en `tests/api/test_isolation.py` |
 
 **Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir para cerrar la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45; el análisis de productos y países, en las entradas 51 a 55.
 
-**Rama de trabajo:** `master`, subida a GitHub (`origin/master`) hasta la entrada 94, el 22/12/2026, con permiso del usuario. El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
+**Rama de trabajo:** `master`, subida a GitHub (`origin/master`) hasta la entrada 95, el 22/12/2026, con permiso del usuario. El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
 
 **Escalabilidad (etapa E, entre la 3 y la 4).** El 16/12/2026 se revisó qué problemas tendría el código al crecer (entrada 21) y el usuario pidió resolverlos todos antes de empezar la interfaz. El plan de la Etapa 3 está en las entradas 14 a 20 del historial.
 
@@ -91,6 +92,22 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 95 · 22/12/2026 · Clientes que se están perdiendo
+
+**Objetivo:** la mejora 9 de `IMPROVEMENTS.md`, pedida por el usuario. Con ella termina el grupo de uso diario (1, 2, 3 y 9).
+
+**Qué se hizo**
+- **Regla (D76):** el usuario decidió tres detalles que faltaban, con su efecto medido en Online Retail: contar días de compra, el gasto de los 12 meses hasta la última compra y dejar de avisar a los 12 meses.
+- **API:** `GET …/customers/lapsing`, por páginas y con el total.
+- **Pantalla:** una sección en «Clientes», antes de la lista, con cada cuánto compraba cada uno, cuánto lleva sin comprar y su gasto. Enlaza con la ficha.
+
+**Verificación**
+- Backend 1603, aceptación 15, frontend 293 y punta a punta 38. Nueve errores provocados: los tests detectaron ocho, y el noveno era un `DISTINCT` que sobraba en la consulta y se quitó.
+- Con Online Retail, la lista entera (219 clientes de 4.335) coincide con un cálculo aparte, en Python, desde las 404.990 líneas: clientes, días de compra, intervalo, última compra y gasto. Tarda 0,4 s la primera vez.
+- Captura nueva, `perdidos.png`.
+
+**No incluido:** la lista no se puede exportar (D72 no la nombra).
 
 ### 94 · 22/12/2026 · También se compara si los datos empiezan el primer día del otro periodo
 

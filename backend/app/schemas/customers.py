@@ -1,4 +1,4 @@
-"""Formato de la ficha de un cliente en la API (D73). Los importes van como texto."""
+"""Formato de la ficha de un cliente (D73) y de los que se están perdiendo (D76) en la API. Los importes van como texto."""
 
 from datetime import date
 from decimal import Decimal
@@ -44,3 +44,22 @@ class CustomerDocumentPage(BaseModel):
 class CustomerSegmentOut(BaseModel):
     customer: SegmentedCustomerOut | None   # Vacío si no entra en el RFM del periodo.
     reason: str | None                      # Por qué no entra o no tiene segmento.
+
+
+class LapsingCustomerOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    customer_ref: str
+    purchase_days: int              # Días distintos con alguna compra.
+    usual_interval_days: Decimal    # Mediana de los días entre compras.
+    last_purchase: date
+    days_without: int               # Hasta `last_day`.
+    net_sales: Decimal              # De los 12 meses hasta su última compra.
+
+
+class LapsingPageOut(BaseModel):
+    last_day: date | None
+    total: int
+    items: list[LapsingCustomerOut]
+    next_cursor: str | None
+    definitions: dict[str, str]

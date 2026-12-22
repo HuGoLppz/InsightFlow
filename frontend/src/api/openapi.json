@@ -4087,6 +4087,119 @@
         }
       }
     },
+    "/companies/{company_id}/customers/lapsing": {
+      "get": {
+        "tags": [
+          "clientes"
+        ],
+        "summary": "List Lapsing",
+        "description": "Los clientes que compraban con regularidad y han dejado de hacerlo (D76), de más a menos\nventas netas. Mira toda la historia, no un periodo. Por páginas.",
+        "operationId": "list_lapsing_companies__company_id__customers_lapsing_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LapsingPageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/companies/{company_id}/customers/detail": {
       "get": {
         "tags": [
@@ -8367,6 +8480,99 @@
           "next_cursor"
         ],
         "title": "IssuePage"
+      },
+      "LapsingCustomerOut": {
+        "properties": {
+          "customer_ref": {
+            "type": "string",
+            "title": "Customer Ref"
+          },
+          "purchase_days": {
+            "type": "integer",
+            "title": "Purchase Days"
+          },
+          "usual_interval_days": {
+            "type": "string",
+            "title": "Usual Interval Days"
+          },
+          "last_purchase": {
+            "type": "string",
+            "format": "date",
+            "title": "Last Purchase"
+          },
+          "days_without": {
+            "type": "integer",
+            "title": "Days Without"
+          },
+          "net_sales": {
+            "type": "string",
+            "title": "Net Sales"
+          }
+        },
+        "type": "object",
+        "required": [
+          "customer_ref",
+          "purchase_days",
+          "usual_interval_days",
+          "last_purchase",
+          "days_without",
+          "net_sales"
+        ],
+        "title": "LapsingCustomerOut"
+      },
+      "LapsingPageOut": {
+        "properties": {
+          "last_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Day"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LapsingCustomerOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "definitions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Definitions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "last_day",
+          "total",
+          "items",
+          "next_cursor",
+          "definitions"
+        ],
+        "title": "LapsingPageOut"
       },
       "Level": {
         "type": "string",

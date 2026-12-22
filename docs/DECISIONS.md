@@ -752,6 +752,22 @@ La guía de las dos cosas es `MAIL_AND_BACKUPS.md`.
 
 **Riesgo aceptado:** si el archivo empezara a media jornada, ese primer día contaría incompleto. No se puede saber con los datos.
 
+### D76 · 2026-12-22 · Elegida por el usuario: qué clientes se están perdiendo
+
+**Decisión:** en cada moneda, entra en la lista quien:
+- ha comprado en **3 días distintos o más**. Varios pedidos del mismo día son una sola compra;
+- lleva sin comprar **más del doble de su intervalo habitual**, la mediana de los días entre sus compras;
+- lleva sin comprar **al menos 30 días y menos de 12 meses**. Después ya no se está perdiendo: está perdido.
+
+La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que terminan el día de su última compra**. Los días sin comprar se cuentan hasta el último día con ventas de la empresa, no hasta hoy.
+
+**Motivo:** una regla que se puede explicar con los números de cada cliente, sin aprendizaje automático, y que se adapta a su ritmo. Medido con Online Retail (4.335 clientes): contando días de compra salen 219; contando cada pedido saldrían 288, 69 más, algunos con un ritmo de «cada 0 días». El gasto hasta su última compra no baja por el tiempo que lleva sin venir. Sin el límite de 12 meses, la lista acumularía a todos los antiguos clientes.
+
+**Detalles del asistente, revisables:**
+- Mira toda la historia, no el periodo elegido en «Clientes». El filtro por lugar sí cuenta (D67): solo mira las compras hechas en él.
+- Una devolución posterior a la última compra no resta del gasto, porque queda fuera de esos 12 meses.
+- No depende de que se pueda calcular el RFM (D29), ni hace falta el número de documento.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

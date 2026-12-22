@@ -99,6 +99,11 @@ test('capturas de la demostración', async ({ page }) => {
   await expect(distribution.getByRole('table', { name: /^Valor/ })).toBeVisible()
   await distribution.screenshot({ path: path.join(OUT, 'distribucion.png') })
 
+  // Los que se están perdiendo (D76): solo su sección.
+  const lapsing = page.getByRole('region', { name: 'Clientes que se están perdiendo' })
+  await expect(lapsing.getByRole('row').nth(1)).toBeVisible({ timeout: 60_000 })
+  await lapsing.screenshot({ path: path.join(OUT, 'perdidos.png') })
+
   // La ficha del primer cliente de la lista: el de más ventas netas.
   await page.getByRole('table', { name: /^Clientes en GBP/ }).getByRole('link').first().click()
   await expect(page.getByRole('heading', { name: /^Segmento \d/ })).toBeVisible({ timeout: 60_000 })
