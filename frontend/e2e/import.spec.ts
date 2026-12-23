@@ -194,6 +194,35 @@ test('exportar los productos descarga todas sus filas (D72)', async () => {
   expect(total).toBeCloseTo(1199.42, 2)
 })
 
+test('«Devoluciones» separa lo devuelto y lo anulado, y cuadra con el panel (D78)', async () => {
+  await goTo('Devoluciones')
+  const block = page.getByRole('region', { name: 'Devoluciones en EUR' })
+  const tile = (name: string) => block.getByRole('group', { name, exact: true })
+
+  // Sin IVA: 12,40 devueltos (T1002), 37,20 anulados (T1003) y el vale de 3,00 (T1004).
+  await expect(tile('Devoluciones')).toContainText('10,25')
+  await expect(tile('Anulaciones')).toContainText('30,74')
+  await expect(tile('Descuentos')).toContainText('2,48')
+  await expect(tile('Tasa de devolución')).toContainText('No disponible')     // Solo hay 5 ventas.
+  await expect(block).toContainText(/Se vendió por 1\.240,41\sEUR.*quedan 1\.196,94\sEUR de ventas netas/)
+  await expect(block).toContainText(/ya llevan restados 1,00\sEUR de descuentos en el precio/)
+  await expect(page.locator('.bar-cancelled path').first()).toBeVisible()
+
+  const rows = page.getByRole('table', { name: /Productos con devoluciones o descuentos en EUR/ }).locator('tbody tr')
+  await expect(rows).toHaveText([/^Camiseta básica\s*A100 · 3 ventas\s*40,17\s*10,25\s*30,74\s*—\s*1,00$/])
+  await page.getByRole('button', { name: 'Categorías' }).click()
+  await expect(page.getByText(/no traen categoría/)).toBeVisible()
+
+  // Solo España: la devolución, y no la anulación, que es de Portugal.
+  await page.getByLabel('País', { exact: true }).selectOption({ label: 'España' })
+  await expect(tile('Anulaciones')).toContainText('0,00')
+  await expect(tile('Devoluciones')).toContainText('10,25')
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect.poll(() => page.evaluate<number>('document.documentElement.scrollWidth')).toBeLessThanOrEqual(390)
+  await page.setViewportSize({ width: 1280, height: 720 })
+})
+
 test('«Clientes» de un país solo cuenta sus compras', async () => {
   await goTo('Clientes')
   await page.getByLabel('País', { exact: true }).selectOption({ label: 'España' })

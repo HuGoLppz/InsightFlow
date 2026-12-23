@@ -3877,6 +3877,463 @@
         }
       }
     },
+    "/companies/{company_id}/returns": {
+      "get": {
+        "tags": [
+          "devoluciones"
+        ],
+        "summary": "Get Summary",
+        "description": "Por moneda: cuánto se vende, se devuelve, se anula y se descuenta, y la tasa.",
+        "operationId": "get_summary_companies__company_id__returns_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/returns/evolution": {
+      "get": {
+        "tags": [
+          "devoluciones"
+        ],
+        "summary": "Get Evolution",
+        "description": "Las mismas cifras de una moneda por día, semana o mes.",
+        "operationId": "get_evolution_companies__company_id__returns_evolution_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "granularity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Granularity",
+              "default": "month"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnsEvolutionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/returns/products": {
+      "get": {
+        "tags": [
+          "devoluciones"
+        ],
+        "summary": "List Products",
+        "description": "Los productos con algo devuelto, anulado o descontado en el precio: de más a menos\nimporte devuelto y anulado, tasa o descuento. Por páginas.",
+        "operationId": "list_products_companies__company_id__returns_products_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ReturnOrder",
+              "default": "amount"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductReturnsPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/returns/categories": {
+      "get": {
+        "tags": [
+          "devoluciones"
+        ],
+        "summary": "List Categories",
+        "description": "Las mismas cifras de cada categoría, de más a menos devuelto y anulado.",
+        "operationId": "list_categories_companies__company_id__returns_categories_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryReturnsList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/companies/{company_id}/new-customers": {
       "get": {
         "tags": [
@@ -6004,6 +6461,96 @@
         ],
         "title": "CategoryComparisonOut"
       },
+      "CategoryReturnsList": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryReturnsOut"
+            },
+            "type": "array",
+            "title": "Categories"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "categories"
+        ],
+        "title": "CategoryReturnsList"
+      },
+      "CategoryReturnsOut": {
+        "properties": {
+          "sales": {
+            "type": "string",
+            "title": "Sales"
+          },
+          "returned": {
+            "type": "string",
+            "title": "Returned"
+          },
+          "cancelled": {
+            "type": "string",
+            "title": "Cancelled"
+          },
+          "sale_lines": {
+            "type": "integer",
+            "title": "Sale Lines"
+          },
+          "rate_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Pct"
+          },
+          "price_discounts": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Discounts"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sales",
+          "returned",
+          "cancelled",
+          "sale_lines",
+          "rate_pct",
+          "price_discounts",
+          "key",
+          "category"
+        ],
+        "title": "CategoryReturnsOut"
+      },
       "CategorySalesOut": {
         "properties": {
           "key": {
@@ -6979,6 +7526,78 @@
           "regions"
         ],
         "title": "CurrencyRegionsOut"
+      },
+      "CurrencyReturnsOut": {
+        "properties": {
+          "sales": {
+            "type": "string",
+            "title": "Sales"
+          },
+          "returned": {
+            "type": "string",
+            "title": "Returned"
+          },
+          "cancelled": {
+            "type": "string",
+            "title": "Cancelled"
+          },
+          "sale_lines": {
+            "type": "integer",
+            "title": "Sale Lines"
+          },
+          "rate_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Pct"
+          },
+          "price_discounts": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Discounts"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "discounts": {
+            "type": "string",
+            "title": "Discounts"
+          },
+          "net_sales": {
+            "type": "string",
+            "title": "Net Sales"
+          },
+          "undone_without_product": {
+            "type": "string",
+            "title": "Undone Without Product"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sales",
+          "returned",
+          "cancelled",
+          "sale_lines",
+          "rate_pct",
+          "price_discounts",
+          "currency",
+          "discounts",
+          "net_sales",
+          "undone_without_product"
+        ],
+        "title": "CurrencyReturnsOut"
       },
       "CurrencyRfmOut": {
         "properties": {
@@ -9596,6 +10215,103 @@
         ],
         "title": "ProductPage"
       },
+      "ProductReturnsOut": {
+        "properties": {
+          "sales": {
+            "type": "string",
+            "title": "Sales"
+          },
+          "returned": {
+            "type": "string",
+            "title": "Returned"
+          },
+          "cancelled": {
+            "type": "string",
+            "title": "Cancelled"
+          },
+          "sale_lines": {
+            "type": "integer",
+            "title": "Sale Lines"
+          },
+          "rate_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Pct"
+          },
+          "price_discounts": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Discounts"
+          },
+          "product_ref": {
+            "type": "string",
+            "title": "Product Ref"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sales",
+          "returned",
+          "cancelled",
+          "sale_lines",
+          "rate_pct",
+          "price_discounts",
+          "product_ref",
+          "product_name"
+        ],
+        "title": "ProductReturnsOut"
+      },
+      "ProductReturnsPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProductReturnsOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "ProductReturnsPage"
+      },
       "ProductSalesOut": {
         "properties": {
           "product_ref": {
@@ -10124,6 +10840,145 @@
           "definitions"
         ],
         "title": "RetentionOut"
+      },
+      "ReturnOrder": {
+        "type": "string",
+        "enum": [
+          "amount",
+          "rate",
+          "price_discounts"
+        ],
+        "title": "ReturnOrder"
+      },
+      "ReturnsEvolutionOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "granularity": {
+            "type": "string",
+            "title": "Granularity"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/ReturnsPointOut"
+            },
+            "type": "array",
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "granularity",
+          "points"
+        ],
+        "title": "ReturnsEvolutionOut"
+      },
+      "ReturnsOut": {
+        "properties": {
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "date_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Date From"
+          },
+          "date_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Date To"
+          },
+          "by_currency": {
+            "items": {
+              "$ref": "#/components/schemas/CurrencyReturnsOut"
+            },
+            "type": "array",
+            "title": "By Currency"
+          },
+          "definitions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Definitions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "timezone",
+          "date_from",
+          "date_to",
+          "by_currency",
+          "definitions"
+        ],
+        "title": "ReturnsOut"
+      },
+      "ReturnsPointOut": {
+        "properties": {
+          "sales": {
+            "type": "string",
+            "title": "Sales"
+          },
+          "returned": {
+            "type": "string",
+            "title": "Returned"
+          },
+          "cancelled": {
+            "type": "string",
+            "title": "Cancelled"
+          },
+          "sale_lines": {
+            "type": "integer",
+            "title": "Sale Lines"
+          },
+          "rate_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Pct"
+          },
+          "price_discounts": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Discounts"
+          },
+          "period_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Period Start"
+          },
+          "discounts": {
+            "type": "string",
+            "title": "Discounts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sales",
+          "returned",
+          "cancelled",
+          "sale_lines",
+          "rate_pct",
+          "price_discounts",
+          "period_start",
+          "discounts"
+        ],
+        "title": "ReturnsPointOut"
       },
       "RfmSummaryOut": {
         "properties": {

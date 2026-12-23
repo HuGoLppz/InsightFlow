@@ -6,6 +6,7 @@ import { useLocation } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { callsTo, fakeFetch, json, type Call } from '../../test/fakeApi'
 import { batch, company, countriesFor, regionsFor, summary } from '../../test/fixtures'
+import '../../test/charts'
 import { renderWithApi } from '../../test/render'
 import { PanelPage } from './PanelPage'
 

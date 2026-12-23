@@ -1,0 +1,21 @@
+/* Pantalla «Devoluciones» (D78): dos colores, uno para cada cosa, con su leyenda. */
+.chart .bar-returned {
+  fill: var(--accent);
+}
+
+.chart .bar-cancelled {
+  fill: var(--ink-3);
+}
+
+.swatch-returned {
+  background: var(--accent);
+}
+
+.swatch-cancelled {
+  background: var(--ink-3);
+}
+
+/* El selector ocupa lo que miden sus botones, no todo el ancho de la columna. */
+.returns-order {
+  align-items: flex-start;
+}

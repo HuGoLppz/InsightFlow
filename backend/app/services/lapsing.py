@@ -27,7 +27,7 @@ from app.services.access import CompanyAccess
 from app.services.analysis import lines_in_period
 from app.services.imports.canonical import LineType
 from app.services.indicators import NET_SALES_TYPES
-from app.services.pagination import InvalidCursor, decode_cursor, encode_cursor
+from app.services.pagination import decode_number_cursor, encode_cursor
 from app.services.places import EVERYWHERE, Place
 
 MIN_PURCHASE_DAYS = 3
@@ -107,7 +107,7 @@ def customers(session: Session, *, access: CompanyAccess, currency: str,
     page = (select(spent).order_by(spent.c.net.desc(), spent.c.ref).limit(limit + 1))
     kind = repr(("lapsing", currency, place, last_day))
     if after is not None:
-        net, ref = _cursor(after, kind)
+        net, ref = decode_number_cursor(after, kind)
         page = page.where(or_(spent.c.net < net, (spent.c.net == net) & (spent.c.ref > ref)))
     rows = session.execute(page).all()
     more, rows = len(rows) > limit, rows[:limit]
@@ -116,16 +116,3 @@ def customers(session: Session, *, access: CompanyAccess, currency: str,
         items=[LapsingCustomer(r.ref, r.purchase_days, r.usual, r.last, r.days_without, r.net)
                for r in rows],
         next_cursor=encode_cursor(kind, [str(rows[-1].net), rows[-1].ref]) if more else None)
-
-
-def _cursor(cursor: str, kind: str) -> tuple[Decimal, str]:
-    values = decode_cursor(cursor, kind)
-    if len(values) != 2 or not all(isinstance(v, str) for v in values):
-        raise InvalidCursor()
-    try:
-        net = Decimal(values[0])
-    except ArithmeticError:
-        raise InvalidCursor() from None
-    if not net.is_finite():
-        raise InvalidCursor()
-    return net, values[1]

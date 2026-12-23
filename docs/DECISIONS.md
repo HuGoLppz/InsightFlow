@@ -785,6 +785,23 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Se enseñan los 24 últimos grupos y los 12 meses siguientes a cada uno, para que la tabla quepa. Los meses sin clientes nuevos salen con 0.
 - No depende del periodo elegido en «Clientes». El filtro por lugar sí cuenta (D67): el grupo es el mes de la primera compra en ese lugar.
 
+### D78 · 2026-12-22 · Elegida por el usuario: devoluciones, anulaciones y descuentos
+
+**Decisión:**
+- La **tasa de devolución** es el importe devuelto o anulado entre el importe vendido en lo mismo que se mira (periodo, producto, categoría, mes). No se empareja con su venta (D3), así que puede pasar del 100 %.
+- Devoluciones y anulaciones se enseñan **por separado**: significan cosas distintas.
+- Los productos con **menos de 10 ventas** salen en la lista con sus importes, pero **sin tasa**. La mejora decía no enseñarlos; al medirlo, el usuario eligió enseñarlos.
+- Hay dos descuentos, que no se suman. Los de **línea propia** (`discount`) restan de las ventas netas. Los que la venta **ya lleva restados en el precio** (`discount_amount`, D11) se enseñan aparte, y solo los de las ventas: los de líneas devueltas o anuladas no cuentan, porque esa venta no se llegó a cobrar.
+
+**Motivo:** en Online Retail, el producto con más importe anulado (168.469,60 GBP, el 35 % del total) tiene una venta y una anulación. Sin los productos de menos de 10 ventas quedarían fuera 74 productos con 170.248,09 GBP.
+
+**Detalles del asistente, revisables:**
+- «10 ventas» son 10 líneas de venta. El mismo mínimo se aplica a las categorías, a cada punto de la evolución y al total.
+- La lista de productos lleva los que tienen algo devuelto, anulado o descontado en el precio. Se abre por importe devuelto y anulado; también se puede ordenar por tasa o por descuento en el precio.
+- Como en los productos (D34), los descuentos de línea propia no son de ningún producto ni categoría: solo salen en el total y por periodo.
+- Si ninguna venta trae el descuento en el precio, se dice que no hay dato, no que sea 0.
+- El descuento en el precio se enseña tal como se guardó (D11): si los precios del archivo incluyen impuestos, los lleva, aunque las ventas se cuenten sin ellos (D10). Se dice en pantalla. Por eso no se da como porcentaje de lo vendido.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

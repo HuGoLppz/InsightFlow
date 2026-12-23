@@ -1141,6 +1141,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Summary
+         * @description Por moneda: cuánto se vende, se devuelve, se anula y se descuenta, y la tasa.
+         */
+        get: operations["get_summary_companies__company_id__returns_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/returns/evolution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Evolution
+         * @description Las mismas cifras de una moneda por día, semana o mes.
+         */
+        get: operations["get_evolution_companies__company_id__returns_evolution_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/returns/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Products
+         * @description Los productos con algo devuelto, anulado o descontado en el precio: de más a menos
+         *     importe devuelto y anulado, tasa o descuento. Por páginas.
+         */
+        get: operations["list_products_companies__company_id__returns_products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/returns/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Categories
+         * @description Las mismas cifras de cada categoría, de más a menos devuelto y anulado.
+         */
+        get: operations["list_categories_companies__company_id__returns_categories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/new-customers": {
         parameters: {
             query?: never;
@@ -1668,6 +1749,32 @@ export interface components {
             /** Categories */
             categories: components["schemas"]["ComparedCategoryOut"][];
         };
+        /** CategoryReturnsList */
+        CategoryReturnsList: {
+            /** Currency */
+            currency: string;
+            /** Categories */
+            categories: components["schemas"]["CategoryReturnsOut"][];
+        };
+        /** CategoryReturnsOut */
+        CategoryReturnsOut: {
+            /** Sales */
+            sales: string;
+            /** Returned */
+            returned: string;
+            /** Cancelled */
+            cancelled: string;
+            /** Sale Lines */
+            sale_lines: number;
+            /** Rate Pct */
+            rate_pct: string | null;
+            /** Price Discounts */
+            price_discounts: string | null;
+            /** Key */
+            key: string;
+            /** Category */
+            category: string | null;
+        };
         /** CategorySalesOut */
         CategorySalesOut: {
             /** Key */
@@ -1977,6 +2084,29 @@ export interface components {
             net_sales: string;
             /** Regions */
             regions: components["schemas"]["RegionSalesOut"][];
+        };
+        /** CurrencyReturnsOut */
+        CurrencyReturnsOut: {
+            /** Sales */
+            sales: string;
+            /** Returned */
+            returned: string;
+            /** Cancelled */
+            cancelled: string;
+            /** Sale Lines */
+            sale_lines: number;
+            /** Rate Pct */
+            rate_pct: string | null;
+            /** Price Discounts */
+            price_discounts: string | null;
+            /** Currency */
+            currency: string;
+            /** Discounts */
+            discounts: string;
+            /** Net Sales */
+            net_sales: string;
+            /** Undone Without Product */
+            undone_without_product: string;
         };
         /** CurrencyRfmOut */
         CurrencyRfmOut: {
@@ -2918,6 +3048,32 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
+        /** ProductReturnsOut */
+        ProductReturnsOut: {
+            /** Sales */
+            sales: string;
+            /** Returned */
+            returned: string;
+            /** Cancelled */
+            cancelled: string;
+            /** Sale Lines */
+            sale_lines: number;
+            /** Rate Pct */
+            rate_pct: string | null;
+            /** Price Discounts */
+            price_discounts: string | null;
+            /** Product Ref */
+            product_ref: string;
+            /** Product Name */
+            product_name: string | null;
+        };
+        /** ProductReturnsPage */
+        ProductReturnsPage: {
+            /** Items */
+            items: components["schemas"]["ProductReturnsOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** ProductSalesOut */
         ProductSalesOut: {
             /** Product Ref */
@@ -3101,6 +3257,63 @@ export interface components {
             definitions: {
                 [key: string]: string;
             };
+        };
+        /**
+         * ReturnOrder
+         * @enum {string}
+         */
+        ReturnOrder: "amount" | "rate" | "price_discounts";
+        /** ReturnsEvolutionOut */
+        ReturnsEvolutionOut: {
+            /** Currency */
+            currency: string;
+            /** Granularity */
+            granularity: string;
+            /** Points */
+            points: components["schemas"]["ReturnsPointOut"][];
+        };
+        /** ReturnsOut */
+        ReturnsOut: {
+            /** Timezone */
+            timezone: string;
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** By Currency */
+            by_currency: components["schemas"]["CurrencyReturnsOut"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+        };
+        /** ReturnsPointOut */
+        ReturnsPointOut: {
+            /** Sales */
+            sales: string;
+            /** Returned */
+            returned: string;
+            /** Cancelled */
+            cancelled: string;
+            /** Sale Lines */
+            sale_lines: number;
+            /** Rate Pct */
+            rate_pct: string | null;
+            /** Price Discounts */
+            price_discounts: string | null;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /** Discounts */
+            discounts: string;
         };
         /** RfmSummaryOut */
         RfmSummaryOut: {
@@ -5271,6 +5484,157 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CategoryComparisonOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_summary_companies__company_id__returns_get: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+                country?: string | null;
+                region?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_evolution_companies__company_id__returns_evolution_get: {
+        parameters: {
+            query: {
+                currency: string;
+                date_from: string;
+                date_to: string;
+                granularity?: components["schemas"]["Granularity"];
+                country?: string | null;
+                region?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnsEvolutionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_products_companies__company_id__returns_products_get: {
+        parameters: {
+            query: {
+                currency: string;
+                date_from: string;
+                date_to: string;
+                order?: components["schemas"]["ReturnOrder"];
+                limit?: number;
+                cursor?: string | null;
+                country?: string | null;
+                region?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductReturnsPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_categories_companies__company_id__returns_categories_get: {
+        parameters: {
+            query: {
+                currency: string;
+                date_from: string;
+                date_to: string;
+                country?: string | null;
+                region?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryReturnsList"];
                 };
             };
             /** @description Validation Error */

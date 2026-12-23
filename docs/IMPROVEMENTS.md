@@ -1,14 +1,14 @@
 # Mejoras propuestas
 
 **Fecha:** 22 de diciembre de 2026
-**Estado:** decidida. Hechas: la 1, la 2, la 3, la 8 y la 9. Las demás, sin implementar. El usuario respondió a la decisión principal de cada mejora el 22/12/2026: 15 se harán y la 12 queda aplazada. Los números y detalles que solo aparecen en «Instrucciones» los propone el asistente y se pueden revisar.
+**Estado:** decidida. Hechas: la 1, la 2, la 3, la 8, la 9 y la 11. Las demás, sin implementar. El usuario respondió a la decisión principal de cada mejora el 22/12/2026: 15 se harán y la 12 queda aplazada. Los números y detalles que solo aparecen en «Instrucciones» los propone el asistente y se pueden revisar.
 
 Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La especificación (`InsightFlow.md`) ya está cumplida, salvo publicar la demo; esto va más allá.
 
 ## Cómo usar este documento
 
 1. Se elige la siguiente mejora, según el orden de abajo.
-2. Al empezarla, su decisión pasa a `DECISIONS.md` con su número D (el siguiente libre es D78), y aquí se anota.
+2. Al empezarla, su decisión pasa a `DECISIONS.md` con su número D (el siguiente libre es D79), y aquí se anota.
 3. Se implementa según sus instrucciones y las convenciones de `AGENTS.md`: los tests primero y los documentos en el mismo commit.
 
 **Vale para todas:**
@@ -32,7 +32,7 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 | 8 | Retención por cohortes (**hecha**, D77) | Ver si los clientes vuelven | M | — |
 | 9 | Clientes que se están perdiendo (**hecha**, D76) | Saber a quién recuperar | M | Mejor tras la 2 |
 | 10 | Productos que se compran juntos | Ideas de packs y de colocación | M | — |
-| 11 | Devoluciones y descuentos | Ver dónde se pierde venta | M | — |
+| 11 | Devoluciones y descuentos (**hecha**, D78) | Ver dónde se pierde venta | M | — |
 | 12 | Previsión de ventas | Anticipar los próximos meses | L | 24 meses de historia |
 | 13 | Importación automática | No subir el archivo a mano | L | — |
 | 14 | Verificación en dos pasos | Proteger las cuentas | M | — |
@@ -198,6 +198,8 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 **Hecho cuando:** los números de una pareja se comprueban a mano con un archivo pequeño. Medir el tiempo con Online Retail.
 
 ### 11. Devoluciones y descuentos
+
+**Hecha** el 22/12/2026 (D78, entrada 97 de `PROGRESS.md`). Al hacerla, el usuario eligió enseñar también los productos con menos de 10 ventas, sin tasa.
 
 **Qué:** cuánto se devuelve, se anula y se descuenta, por producto, categoría y mes.
 

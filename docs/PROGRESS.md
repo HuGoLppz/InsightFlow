@@ -37,6 +37,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Filtro por país y región (`InsightFlow.md` §7.3) y mejoras aplazadas | Terminado: el filtro en tres pantallas, resultados guardados, líneas repetidas entre archivos, opciones avanzadas de perfiles ya creados, copia diaria y guía de correo (entrada 88); D67 a D71 |
 | Exportar a Excel y CSV (mejora 1) | Terminado: las cinco tablas, para todos menos los lectores (entrada 91); D72 |
 | Retención por cohortes (mejora 8) | Terminado: sección «Cuántos clientes vuelven» en «Clientes» (entrada 96); D77 |
+| Devoluciones y descuentos (mejora 11) | Terminado: pantalla «Devoluciones», por producto, categoría y mes (entrada 97); D78 |
 | Clientes que se están perdiendo (mejora 9) | Terminado: sección en «Clientes» (entrada 95); D76 |
 | Comparar con el año anterior (mejora 3) | Terminado: selector en el panel (entradas 93 y 94); D74 y D75 |
 | Ficha de cliente (mejora 2) | Terminado: cifras, segmento, evolución, productos y documentos de un cliente (entrada 92); D73 |
@@ -49,20 +50,20 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 1617, en unos 5 min, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 1647, en unos 5 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 296, en unos 15 s |
-| Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 38, en unos 70 s, con Chrome |
+| Tests del frontend (`npm test`, desde `frontend/`) | 306, en unos 15 s |
+| Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 39, en unos 70 s, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D77 de negocio y T1–T46 técnicas |
+| Decisiones registradas | D1–D78 de negocio y T1–T46 técnicas |
 | Tablas en la base de datos | 13, con 20 migraciones (la última, `9c2e7b41d8a5`: resultados guardados) |
-| Endpoints de la API | 74, todos comprobados en `tests/api/test_isolation.py` |
+| Endpoints de la API | 78, todos comprobados en `tests/api/test_isolation.py` |
 
 **Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir para cerrar la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45; el análisis de productos y países, en las entradas 51 a 55.
 
-**Rama de trabajo:** `master`, subida a GitHub (`origin/master`) hasta la entrada 96, el 22/12/2026, con permiso del usuario. El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
+**Rama de trabajo:** `master`, subida a GitHub (`origin/master`) hasta la entrada 97, el 23/12/2026, con permiso del usuario. El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
 
 **Escalabilidad (etapa E, entre la 3 y la 4).** El 16/12/2026 se revisó qué problemas tendría el código al crecer (entrada 21) y el usuario pidió resolverlos todos antes de empezar la interfaz. El plan de la Etapa 3 está en las entradas 14 a 20 del historial.
 
@@ -93,6 +94,30 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 97 · 22/12/2026 · Devoluciones y descuentos
+
+**Objetivo:** la mejora 11 de `IMPROVEMENTS.md`, pedida por el usuario.
+
+**Qué se hizo**
+- **Regla (D78):** el usuario decidió dos detalles que faltaban. Los productos con menos de 10 ventas salen con sus importes, pero sin tasa. Los descuentos ya restados en el precio se enseñan aparte y solo los de las ventas.
+- **API:** `GET …/returns`, con el total de cada moneda, y `/evolution`, `/products` (por páginas) y `/categories`. Todos aceptan el filtro por país y región.
+- **Pantalla:** «Devoluciones», en el menú tras «Países»: la tasa, lo devuelto, lo anulado y lo descontado; la cuenta desde lo vendido hasta las ventas netas; el reparto en el tiempo, y la lista por producto o por categoría.
+- El cursor de las listas ordenadas por una cifra y el nombre más frecuente de un producto (D35) se comparten ahora entre los análisis que los usan, en vez de repetirse.
+
+**Verificación**
+- Backend 1647, aceptación 15, frontend 306 y punta a punta 39. Veintitrés errores provocados, 13 en la API y 10 en la pantalla, todos detectados.
+- Con Online Retail, coincide con un cálculo aparte, en Python, desde todas las líneas: el total, los 13 meses y los 1.938 productos en los dos órdenes; y lo mismo con el filtro de Francia (111 productos). Se vendió por 10.271.433,06 GBP, se anularon 478.724,18 y se descontaron 5.696,22: quedan 9.787.012,66, las ventas netas del panel. La tasa es del 4,7 %.
+- Los productos tardan unos 2,6 s la primera vez, y lo demás menos de 1 s.
+- Captura nueva, `devoluciones.png`, y rehechas las que enseñan el menú, que tiene un enlace más.
+
+**Problemas encontrados**
+- El descuento en el precio se guarda como viene en el archivo, con impuestos si sus precios los llevan, mientras que las ventas se cuentan sin ellos. No se convierte ni se da como porcentaje, y la pantalla lo dice.
+- **Pruebas de pantallas que fallaban a veces.** Con 16 procesos a la vez, cargar Recharts tardaba unos 5 s y paraba la página hasta 3 s, lo máximo que espera `findBy…`. Fallaban unas u otras; es la causa probable de los dos fallos sueltos de la entrada 96, que no se pudieron reproducir. Los tests de pantallas con gráficos importan ahora `src/test/charts.ts`, que la carga antes de empezar. Antes fallaban dos de cada tres pasadas; después, ninguna de cuatro.
+- En la captura se vieron dos detalles: el selector «Ordenar por» se estiraba a todo el ancho, y el gráfico no avisaba de los meses incompletos. Corregidos.
+- El equipo se suspendió con las pruebas en marcha y el recorrido de las capturas se cortó. Se repitió entero.
+
+**No incluido:** las listas no se pueden exportar (D72 no las nombra).
 
 ### 96 · 22/12/2026 · Retención: cuántos clientes vuelven
 

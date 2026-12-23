@@ -83,6 +83,15 @@ export type CurrencyNewReturning = Schemas['CurrencyNewReturningOut']
 export type CustomerGroup = Schemas['CustomerGroupOut']
 export type NewReturningEvolution = Schemas['NewReturningEvolutionOut']
 export type Retention = Schemas['RetentionOut']
+export type Returns = Schemas['ReturnsOut']
+export type CurrencyReturns = Schemas['CurrencyReturnsOut']
+/** Lo común a una moneda, un periodo, un producto y una categoría. */
+export type ReturnFigures = Omit<Schemas['ProductReturnsOut'], 'product_ref' | 'product_name'>
+export type ReturnsPoint = Schemas['ReturnsPointOut']
+export type ReturnsEvolution = Schemas['ReturnsEvolutionOut']
+export type ReturnOrder = Schemas['ReturnOrder']
+export type ProductReturnsPage = Schemas['ProductReturnsPage']
+export type CategoryReturnsList = Schemas['CategoryReturnsList']
 
 // El resumen de una carga (T38). Los importes llegan como texto para no perder precisión.
 export type ImportSummary = Schemas['BatchSummaryOut']

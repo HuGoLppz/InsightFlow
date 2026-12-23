@@ -2,13 +2,13 @@
 
 Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qué decisiones hay que tomar antes de seguir. Se reescribe al cerrar cada sesión; el historial detallado está en [`PROGRESS.md`](PROGRESS.md).
 
-**Actualizado:** 22 de diciembre de 2026. Lo último, la retención (entrada 96, D77), los clientes que se están perdiendo (entrada 95, D76), comparar con el año anterior (entradas 93 y 94, D74 y D75), la ficha de cliente (entrada 92, D73) y exportar a Excel y CSV (entrada 91, D72), las mejoras 8, 9, 3, 2 y 1 de `IMPROVEMENTS.md`. Antes, el filtro por país y región y las mejoras aplazadas (entrada 88, D67 a D71), con su migración ya aplicada, y el documento de mejoras [`IMPROVEMENTS.md`](IMPROVEMENTS.md) (entrada 89). **Lo siguiente:** la mejora 11 (devoluciones y descuentos), según el orden propuesto en ese documento, cuando el usuario lo pida. Antes, los cinco fallos menores de la revisión del código (entrada 87, T45 y T46). Antes, la integración continua (entrada 86, T44). Antes, tres arreglos antes de publicar la demo: la cuenta compartida, las caídas de PostgreSQL y la consulta lenta tras una carga grande (entrada 85, D66, T42 y T43). Antes, los cuatro fallos críticos de una revisión del código (entrada 83, T39 a T41) y las cuatro migraciones aplicadas a la base de datos de trabajo (entrada 84). Antes, cuentas, correo, borrados, reglas avanzadas y copias de seguridad (entrada 82, D58 a D65). Antes, comparar productos, las categorías y las ventas por región (entrada 81, D54 a D57). Antes, la pantalla «Ajustes» de la empresa (entrada 80, D53) y la distribución y el orden de los clientes (entrada 79, D50 a D52), que completa `InsightFlow.md` §7.4. Antes se terminaron los analistas que importan (75 a 78), la gestión de miembros (69 a 74) y el asistente de importación (59 a 64). De la Etapa 6 solo queda publicar la demo, que necesita decisiones del usuario.
+**Actualizado:** 23 de diciembre de 2026. Lo último, las devoluciones y descuentos (entrada 97, D78), la retención (entrada 96, D77), los clientes que se están perdiendo (entrada 95, D76), comparar con el año anterior (entradas 93 y 94, D74 y D75), la ficha de cliente (entrada 92, D73) y exportar a Excel y CSV (entrada 91, D72), las mejoras 11, 8, 9, 3, 2 y 1 de `IMPROVEMENTS.md`. Antes, el filtro por país y región y las mejoras aplazadas (entrada 88, D67 a D71), con su migración ya aplicada, y el documento de mejoras [`IMPROVEMENTS.md`](IMPROVEMENTS.md) (entrada 89). **Lo siguiente:** la mejora 5 (objetivos de ventas), según el orden propuesto en ese documento, cuando el usuario lo pida. Antes, los cinco fallos menores de la revisión del código (entrada 87, T45 y T46). Antes, la integración continua (entrada 86, T44). Antes, tres arreglos antes de publicar la demo: la cuenta compartida, las caídas de PostgreSQL y la consulta lenta tras una carga grande (entrada 85, D66, T42 y T43). Antes, los cuatro fallos críticos de una revisión del código (entrada 83, T39 a T41) y las cuatro migraciones aplicadas a la base de datos de trabajo (entrada 84). Antes, cuentas, correo, borrados, reglas avanzadas y copias de seguridad (entrada 82, D58 a D65). Antes, comparar productos, las categorías y las ventas por región (entrada 81, D54 a D57). Antes, la pantalla «Ajustes» de la empresa (entrada 80, D53) y la distribución y el orden de los clientes (entrada 79, D50 a D52), que completa `InsightFlow.md` §7.4. Antes se terminaron los analistas que importan (75 a 78), la gestión de miembros (69 a 74) y el asistente de importación (59 a 64). De la Etapa 6 solo queda publicar la demo, que necesita decisiones del usuario.
 
 ---
 
 ## 1. Dónde quedó todo
 
-- **Rama:** `master`. Subido a GitHub (`origin/master`) hasta la entrada 96, el 22/12/2026, con permiso del usuario; cada push nuevo se pide al usuario.
+- **Rama:** `master`. Subido a GitHub (`origin/master`) hasta la entrada 97, el 23/12/2026, con permiso del usuario; cada push nuevo se pide al usuario.
 - **Historial en `PROGRESS.md`:**
 
   | Qué | Entradas |
@@ -44,6 +44,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   | Comparar con el año anterior | 93 y 94 |
   | Clientes que se están perdiendo | 95 |
   | Retención por cohortes | 96 |
+  | Devoluciones y descuentos | 97 |
 - **Terminado:**
   - las etapas 0 a 5 y la etapa E de escalabilidad;
   - de la Etapa 6, todo salvo publicar la demo;
@@ -59,18 +60,19 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   - importar, revisar y confirmar un archivo, también de un origen nuevo, creando su perfil con el asistente;
   - el panel con su evolución y de dónde salen los datos;
   - «Productos» (por ventas netas o unidades, o por categorías, con filtro por país y región y comparación de hasta 5) y «Países» (o regiones), cada uno con su evolución;
+  - «Devoluciones»: cuánto se devuelve, se anula y se descuenta, por producto, categoría y mes;
   - el historial de cargas y revertir una;
   - en «Clientes», los nuevos y recurrentes, el RFM, los segmentos, la distribución de valor y actividad y la lista en el orden que se elija;
   - en «Miembros», invitar a alguien con un enlace, que esa persona acepta creando su cuenta o con la que ya tiene.
   - en «Ajustes», cambiar el nombre y la zona horaria de la empresa, borrar o archivar perfiles y borrar la empresa;
   - recuperar la contraseña con un enlace por correo, y borrar la propia cuenta.
-- **Tests**, todos en verde con la entrada 96:
-  - **Backend:** 1617 (`pytest`, unos 4 min, con Ruff).
+- **Tests**, todos en verde con la entrada 97:
+  - **Backend:** 1647 (`pytest`, unos 4 min, con Ruff).
   - **Aceptación con Online Retail:** 15 (`pytest -m dataset`, unos 6 min).
-  - **Frontend:** 296 (`npm test`), con lint y build sin avisos.
-  - **Punta a punta:** 38 (`npm run e2e`, unos 65 s, en Chrome).
-  - **Recorrido de las capturas:** `npm run demo:capturas`, unos 2 min, y rehace `docs/screenshots/`. Rehechas en la entrada 96.
-- **Documentos:** D44 a D77 y T38 a T46 en `DECISIONS.md`; las tablas y el ajuste `analysts_can_import` en `DATA_MODEL.md`; `ARCHITECTURE.md`, `AGENTS.md` y el README al día.
+  - **Frontend:** 306 (`npm test`), con lint y build sin avisos.
+  - **Punta a punta:** 39 (`npm run e2e`, unos 65 s, en Chrome).
+  - **Recorrido de las capturas:** `npm run demo:capturas`, unos 2 min, y rehace `docs/screenshots/`. Rehechas en la entrada 97.
+- **Documentos:** D44 a D78 y T38 a T46 en `DECISIONS.md`; las tablas y el ajuste `analysts_can_import` en `DATA_MODEL.md`; `ARCHITECTURE.md`, `AGENTS.md` y el README al día.
 - **Base de datos de trabajo:** migrada hasta `9c2e7b41d8a5`, la última, el 22/12/2026, con permiso del usuario (entrada 89). Hay una copia diaria a las 14:00 en `backups/` (D71). Las dos empresas tienen el ajuste de los analistas desactivado. Tiene:
   - el usuario de desarrollo (`dev@insightflow.local`);
   - la «Empresa de demostración» (`01a280d6-a74c-7564-a445-086b369fa273`), con Online Retail confirmado;
@@ -205,7 +207,6 @@ Entrada 88, D67 a D71: el filtro por país y región, los resultados guardados, 
 | Configurar un servidor de correo: solo se ha probado escribiendo los correos en archivos y con un servidor SMTP simulado. Pasos en `MAIL_AND_BACKUPS.md` | D59, D71 | Cuando el usuario tenga proveedor |
 | El límite de logins por dirección está en memoria de cada proceso y necesita `--forwarded-allow-ips` detrás de un proxy | T40 | Al desplegar |
 | CORS para desplegar frontend y API en orígenes distintos | `DECISIONS.md`, T26 | Al desplegar |
-| Un test del panel («muestra la variación con signo…») falló una vez con la máquina muy cargada. Causa probable: el gráfico se carga aparte y pasaba del segundo de espera; ahora se esperan 3 s | PROGRESS, entradas 47 y 53 | Si vuelve a fallar: buscar otra causa |
 
 ---
 

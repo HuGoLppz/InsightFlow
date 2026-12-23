@@ -7,6 +7,7 @@ import App, { SELECTED_COMPANY_KEY } from './App'
 import type { Company } from './api/types'
 import { callsTo, fakeFetch, json } from './test/fakeApi'
 import { company, otherCompany } from './test/fixtures'
+import './test/charts'
 import { renderWithApi } from './test/render'
 
 const noSales = { timezone: 'Europe/Madrid', first_day: null, last_day: null }

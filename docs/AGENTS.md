@@ -60,7 +60,7 @@ Instrucciones para cualquier persona o agente (Claude u otro) que trabaje en Ins
   Los mensajes van en español: un título corto y una lista de qué cambia y por qué.
 - **Comprobar antes de dar algo por terminado:**
   - la suite habitual entera, no solo los tests nuevos; si se toca el frontend, también `npm test`, `npm run build` y `npm run lint`;
-  - las pruebas de punta a punta (`npm run e2e`), si se toca un recorrido que cubren: login, importación, panel, «Clientes» (también nuevos y recurrentes), «Países», «Productos», reversión, aislamiento, miembros e invitaciones, los analistas que importan, «Ajustes» (con perfiles y borrar la empresa) o recuperar la contraseña;
+  - las pruebas de punta a punta (`npm run e2e`), si se toca un recorrido que cubren: login, importación, panel, «Clientes» (también nuevos y recurrentes), «Países», «Productos», «Devoluciones», reversión, aislamiento, miembros e invitaciones, los analistas que importan, «Ajustes» (con perfiles y borrar la empresa) o recuperar la contraseña;
   - la suite de aceptación, si se toca la importación o los indicadores;
   - `alembic check`, si se toca el esquema;
   - la API arrancada, si se toca un endpoint;
@@ -176,6 +176,7 @@ Desde `backend/`, con el entorno activado (`.\.venv\Scripts\Activate.ps1`) y los
 - **Importes:** llegan como texto y se formatean con `formatAmount` desde ese texto, nunca con `Number()`. Siempre con su moneda, y nunca juntos importes de monedas distintas (D24).
 - **Fechas:** se muestran en la zona horaria de la empresa (`company.timezone`).
 - **Tests:** con el `fetch` falso de `src/test/fakeApi.ts` y `renderWithApi`. Buscan los elementos como el usuario: por papel, etiqueta y texto.
+- **Tests de una pantalla con gráficos:** importan `src/test/charts.ts`, que carga Recharts antes de empezar. Si no, fallan a veces con el equipo ocupado.
 - **HTML semántico primero:** formularios con `label`, tablas con `caption`, errores con `role="alert"`, estados con su texto. Los tests dependen de ello.
 - **Estilos (T27):**
   - CSS propio con los tokens de `app.css` (`var(--accent)`, `var(--space-4)`…), nunca colores ni medidas sueltos;

@@ -42,6 +42,10 @@ export function SettingsIcon() {
   return <Icon><path d="M4 7h10" /><path d="M18 7h2" /><circle cx="16" cy="7" r="2" /><path d="M4 17h2" /><path d="M10 17h10" /><circle cx="8" cy="17" r="2" /></Icon>
 }
 
+export function ReturnsIcon() {
+  return <Icon><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-4" /></Icon>
+}
+
 export function ProductsIcon() {
   return <Icon><path d="M12 3 4 7v10l8 4 8-4V7z" /><path d="m4 7 8 4 8-4" /><path d="M12 11v10" /></Icon>
 }

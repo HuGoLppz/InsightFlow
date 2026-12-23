@@ -129,6 +129,13 @@ test('capturas de la demostración', async ({ page }) => {
   await page.evaluate('window.scrollTo(0, 0)')
   await capture(page, 'comparacion', 1350)
 
+  // Devoluciones y descuentos (D78): hasta los primeros productos de la lista.
+  await goTo(page, 'Devoluciones')
+  await expect(page.getByRole('table', { name: /Productos con devoluciones/ }).getByRole('row').nth(9))
+    .toBeVisible({ timeout: 60_000 })
+  await expect(page.locator('.bar-cancelled path').first()).toBeVisible()
+  await capture(page, 'devoluciones', 1500)
+
   await goTo(page, 'Cargas')
   await capture(page, 'cargas')
 

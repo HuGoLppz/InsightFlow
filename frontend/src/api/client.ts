@@ -11,6 +11,7 @@ import type {
   Profile, ProfileDefinition, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments, CustomerDistribution,
   Comparison, CustomerOrder, LapsingCustomers, CustomerDetail, CustomerDocumentPage, CustomerSegment,
   Countries, CountryEvolution, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder, Retention,
+  Returns, ReturnsEvolution, ReturnOrder, ProductReturnsPage, CategoryReturnsList,
   ProductPage, ProductSummary, ProductComparison, Categories, CategoryComparison, Regions,
   RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
 } from './types'
@@ -266,6 +267,19 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
                           country: string, granularity: string) =>
       request<CountryEvolution>('GET', `${company(companyId)}/countries/evolution`, undefined,
                                 { ...inPeriod(period), currency, country, granularity }),
+    // Devoluciones, anulaciones y descuentos (D78).
+    getReturns: (companyId: string, scope: Scope) =>
+      request<Returns>('GET', `${company(companyId)}/returns`, undefined, inScope(scope)),
+    getReturnsEvolution: (companyId: string, scope: Scope, currency: string, granularity: string) =>
+      request<ReturnsEvolution>('GET', `${company(companyId)}/returns/evolution`, undefined,
+                                { ...inScope(scope), currency, granularity }),
+    listReturnedProducts: (companyId: string, scope: Scope, currency: string,
+                           page: { order?: ReturnOrder, cursor?: string, limit?: number } = {}) =>
+      request<ProductReturnsPage>('GET', `${company(companyId)}/returns/products`, undefined,
+                                  { ...inScope(scope), currency, ...page }),
+    listReturnedCategories: (companyId: string, scope: Scope, currency: string) =>
+      request<CategoryReturnsList>('GET', `${company(companyId)}/returns/categories`, undefined,
+                                   { ...inScope(scope), currency }),
     getProductSummary: (companyId: string, scope: Scope) =>
       request<ProductSummary>('GET', `${company(companyId)}/products/summary`, undefined,
                               inScope(scope)),

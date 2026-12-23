@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { callsTo, fakeFetch, json, type Call } from '../../test/fakeApi'
 import { company } from '../../test/fixtures'
+import '../../test/charts'
 import { renderWithApi } from '../../test/render'
 import { ProductsPage } from './ProductsPage'
 

@@ -6,7 +6,7 @@
 import { useEffect } from 'react'
 import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router'
 import type { Company } from '../../api/types'
-import { BatchesIcon, BrandMark, CountriesIcon, CustomersIcon, ImportIcon, MembersIcon, PanelIcon, ProductsIcon, SettingsIcon } from '../../components/icons'
+import { BatchesIcon, BrandMark, CountriesIcon, CustomersIcon, ImportIcon, MembersIcon, PanelIcon, ProductsIcon, ReturnsIcon, SettingsIcon } from '../../components/icons'
 import { ROLE_LABELS } from '../../labels'
 import { canImport, canManageCompany } from '../../permissions'
 import { SELECTED_COMPANY_KEY } from '../../selectedCompany'
@@ -63,6 +63,7 @@ export function CompanyLayout({ companies }: { companies: Company[] }) {
           <NavLink to={base} end className="nav-link"><PanelIcon />Panel general</NavLink>
           <NavLink to={`${base}/productos`} className="nav-link"><ProductsIcon />Productos</NavLink>
           <NavLink to={`${base}/paises`} className="nav-link"><CountriesIcon />Países</NavLink>
+          <NavLink to={`${base}/devoluciones`} className="nav-link"><ReturnsIcon />Devoluciones</NavLink>
           <NavLink to={`${base}/clientes`} className="nav-link"><CustomersIcon />Clientes</NavLink>
           <NavLink to={`${base}/cargas`} className="nav-link"><BatchesIcon />Cargas</NavLink>
           {canImport(company) && (

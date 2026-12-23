@@ -20,7 +20,7 @@ from datetime import date
 from decimal import Decimal
 from enum import StrEnum
 
-from sqlalchemy import Numeric, case, cast, func, literal, or_, select
+from sqlalchemy import Numeric, Select, case, cast, func, literal, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import SalesLine
@@ -29,7 +29,7 @@ from app.services.analysis import (filled_series, lines_in_period, local_period_
                                    most_frequent_forms, share)
 from app.services.imports.canonical import LineType
 from app.services.indicators import UNIT_TYPES, Granularity
-from app.services.pagination import InvalidCursor, Page, decode_cursor, encode_cursor
+from app.services.pagination import Page, decode_number_cursor, encode_cursor
 from app.services.places import EVERYWHERE, Place
 
 # D34: lo que cuenta en las ventas netas de un producto. Son los tipos de las unidades.
@@ -148,16 +148,7 @@ def ranking(session: Session, *, access: CompanyAccess, currency: str, date_from
         func.sum(SalesLine.amount).label("net"),
         case((without_quantity > 0, None), else_=func.sum(SalesLine.quantity)).label("units"))
         .group_by(SalesLine.product_ref).subquery("totals"))
-    names = (lines.where(SalesLine.product_name.is_not(None)).with_only_columns(
-        SalesLine.product_ref.label("ref"), SalesLine.product_name.label("name"),
-        func.count().label("n"), func.max(SalesLine.transaction_date).label("last"))
-        .group_by(SalesLine.product_ref, SalesLine.product_name).subquery("names"))
-    ranked = select(
-        names.c.ref, names.c.name,
-        func.row_number().over(partition_by=names.c.ref,
-                               order_by=(names.c.n.desc(), names.c.last.desc(),
-                                         names.c.name.asc())).label("position"),
-        func.count().over(partition_by=names.c.ref).label("names")).subquery("ranked")
+    ranked = ranked_names(lines)
 
     sort = (totals.c.net if order is ProductOrder.NET_SALES
             else func.coalesce(totals.c.units, cast(literal(_NO_UNITS), Numeric)))
@@ -170,20 +161,29 @@ def ranking(session: Session, *, access: CompanyAccess, currency: str, date_from
     if customer is not None:
         kind += f":customer:{customer}"
     if after is not None:
-        values = decode_cursor(after, kind)
-        if len(values) != 2 or not all(isinstance(v, str) for v in values):
-            raise InvalidCursor()
-        try:
-            last_sort = Decimal(values[0])
-        except ArithmeticError:
-            raise InvalidCursor() from None
-        query = query.where(or_(sort < last_sort, (sort == last_sort) & (totals.c.ref > values[1])))
+        last_sort, last_ref = decode_number_cursor(after, kind)
+        query = query.where(or_(sort < last_sort, (sort == last_sort) & (totals.c.ref > last_ref)))
     rows = session.execute(query).all()
     more = len(rows) > limit
     rows = rows[:limit]
     items = [ProductSales(row.ref, row.name, row.names, row.net, row.units) for row in rows]
     return Page(items=items, next_cursor=encode_cursor(
         kind, [str(rows[-1].sort), rows[-1].ref]) if more else None)
+
+
+def ranked_names(lines: Select):
+    """Las descripciones de cada producto en esas líneas, por orden de preferencia (D35): la de
+    `position` 1 es su nombre. `names` es cuántas distintas tiene."""
+    names = (lines.where(SalesLine.product_name.is_not(None)).with_only_columns(
+        SalesLine.product_ref.label("ref"), SalesLine.product_name.label("name"),
+        func.count().label("n"), func.max(SalesLine.transaction_date).label("last"))
+        .group_by(SalesLine.product_ref, SalesLine.product_name).subquery("names"))
+    return select(
+        names.c.ref, names.c.name,
+        func.row_number().over(partition_by=names.c.ref,
+                               order_by=(names.c.n.desc(), names.c.last.desc(),
+                                         names.c.name.asc())).label("position"),
+        func.count().over(partition_by=names.c.ref).label("names")).subquery("ranked")
 
 
 def product_evolution(session: Session, *, access: CompanyAccess, currency: str,

@@ -16,6 +16,7 @@ import base64
 import binascii
 import json
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any, Generic, TypeVar
 
 T = TypeVar("T")
@@ -49,3 +50,17 @@ def decode_cursor(cursor: str, kind: str) -> list[Any]:
     if not isinstance(data, dict) or data.get("k") != kind or not isinstance(data.get("v"), list):
         raise InvalidCursor()
     return data["v"]
+
+
+def decode_number_cursor(cursor: str, kind: str) -> tuple[Decimal, str]:
+    """El de una lista ordenada por una cifra y, en los empates, por un identificador."""
+    values = decode_cursor(cursor, kind)
+    if len(values) != 2 or not all(isinstance(v, str) for v in values):
+        raise InvalidCursor()
+    try:
+        number = Decimal(values[0])
+    except ArithmeticError:
+        raise InvalidCursor() from None
+    if not number.is_finite():
+        raise InvalidCursor()
+    return number, values[1]
