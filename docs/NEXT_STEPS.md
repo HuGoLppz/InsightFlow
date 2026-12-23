@@ -8,7 +8,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
 
 ## 1. Dónde quedó todo
 
-- **Rama:** `master`. Subido a GitHub (`origin/master`) hasta la entrada 99, el 23/12/2026, con permiso del usuario; cada push nuevo se pide al usuario.
+- **Rama:** `master`. Subido a GitHub (`origin/master`) hasta la entrada 100, el 23/12/2026, con permiso del usuario; cada push nuevo se pide al usuario.
 - **Historial en `PROGRESS.md`:**
 
   | Qué | Entradas |
@@ -47,6 +47,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   | Devoluciones y descuentos | 97 |
   | Segunda revisión del código | 98 |
   | Tercera revisión del código | 99 |
+  | Manual de uso y documentación del código, en PDF | 100 |
 - **Terminado:**
   - las etapas 0 a 5 y la etapa E de escalabilidad;
   - de la Etapa 6, todo salvo publicar la demo;
@@ -204,6 +205,7 @@ Entrada 88, D67 a D71: el filtro por país y región, los resultados guardados, 
 
 | Pendiente | Dónde se anotó | Cuándo encaja |
 |---|---|---|
+| Los dos PDFs de `docs/manuals/` describen el commit de la entrada 98. No se actualizan sin que el usuario lo pida (`AGENTS.md`, apartado 2) | PROGRESS, entrada 100 | Cuando el usuario lo pida |
 | Revisar si alguna carga hecha con coma decimal y sin separador de miles en el perfil tiene importes o unidades divididos entre 1.000 | PROGRESS, entrada 98 | Antes de usar esas cifras |
 | `npm run demo:capturas` falló una vez de cuatro el 20/12/2026, sin guardar el motivo | PROGRESS, entrada 78 | Si vuelve a fallar: mirar `e2e-results/demo/` antes de repetirlo |
 | Guardar las copias de seguridad en otro disco: ya se hacen cada día, pero en el mismo que los datos | D71 | Cuando haya otro disco, o al desplegar |

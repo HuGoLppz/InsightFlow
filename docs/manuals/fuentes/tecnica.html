@@ -1,0 +1,685 @@
+<header class="cover">
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#fff"/><path d="M7 16.5v-4M12 16.5v-6.500M17 16.5V7.500" stroke="#1d4ed8" stroke-width="2.600" stroke-linecap="round"/></svg>
+    InsightFlow
+  </div>
+  <h1>Documentación del código</h1>
+  <p class="lead">Arquitectura, reglas de cálculo, base de datos, API y todos los módulos del backend y del frontend.</p>
+  <p class="version">Generada el {{fecha}} a partir del commit {{commit}}.<br>
+  Los capítulos 8 a 14, 17 y 18 salen en su mayor parte del propio código.</p>
+</header>
+
+<nav class="contents">
+  <h2>Contenido</h2>
+  <div id="indice-general"></div>
+</nav>
+
+<section class="chapter">
+  <h2>Cómo buscar en este documento</h2>
+  <p class="intro">Tres formas de llegar a lo que necesitas: el índice, los marcadores del lector de PDF y esta tabla.</p>
+  <table>
+    <thead><tr><th style="width:46%">Quiero…</th><th>Dónde mirar</th></tr></thead>
+    <tbody>
+      <tr><td>Hacerme una idea del proyecto</td><td>Capítulos 2 a 4</td></tr>
+      <tr><td>Saber cómo se calcula una cifra</td><td>Capítulo 6, y el servicio que cita</td></tr>
+      <tr><td>Saber por qué una fila no se importó o se clasificó así</td><td>Capítulo 5</td></tr>
+      <tr><td>Consultar un endpoint: parámetros, permiso y respuesta</td><td>Capítulo 9, o el índice alfabético por método y ruta</td></tr>
+      <tr><td>Consultar una tabla o una columna</td><td>Capítulo 8</td></tr>
+      <tr><td>Encontrar qué hace un archivo</td><td>Índice alfabético (capítulo 18), y de ahí a los capítulos 10, 11 o 13</td></tr>
+      <tr><td>Arrancar, desplegar, hacer copias o configurar el correo</td><td>Capítulos 12 y 13</td></tr>
+      <tr><td>Añadir un endpoint, una pantalla, un campo o un perfil</td><td>Capítulo 15</td></tr>
+      <tr><td>Saber por qué algo se decidió así</td><td>Capítulo 17, y <code>docs/DECISIONS.md</code> para el texto completo</td></tr>
+    </tbody>
+  </table>
+  <h3>Convenciones</h3>
+  <ul>
+    <li><strong>D1…</strong> son decisiones de negocio; <strong>T1…</strong>, técnicas; <strong>E1 a E11</strong>, tareas de escalabilidad. «Entrada 47» es de <code>docs/PROGRESS.md</code>.</li>
+    <li>Las rutas de archivo parten de la raíz del repositorio. En las rutas de la API, <code>…</code> equivale a <code>/companies/{company_id}</code>.</li>
+    <li>En las firmas de funciones, lo que va después de <code>*</code> se pasa por nombre. Las funciones privadas, que empiezan por guion bajo, no aparecen.</li>
+    <li>En la API, <code>?</code> detrás de un nombre significa que es opcional.</li>
+  </ul>
+  <h3>Qué manda si algo no coincide</h3>
+  <p>Este PDF es una foto del commit de la portada y solo se actualiza cuando se pide. Si no coincide con el código, vale el código. Los documentos de <code>docs/</code> sí se mantienen al día con cada cambio:</p>
+  <table>
+    <thead><tr><th style="width:30%">Documento</th><th>Contenido</th></tr></thead>
+    <tbody>
+      <tr><td><code>InsightFlow.md</code></td><td>Visión del producto y plan por etapas</td></tr>
+      <tr><td><code>ARCHITECTURE.md</code></td><td>Piezas, recorrido de una importación, aislamiento y despliegue</td></tr>
+      <tr><td><code>DATA_MODEL.md</code></td><td>Tablas, restricciones, índices y cómo cambiar el esquema</td></tr>
+      <tr><td><code>IMPORT_FORMAT.md</code></td><td>Modelo canónico y reglas de importación</td></tr>
+      <tr><td><code>DECISIONS.md</code></td><td>Cada decisión con su motivo y sus alternativas</td></tr>
+      <tr><td><code>AGENTS.md</code></td><td>Convenciones de trabajo y de código</td></tr>
+      <tr><td><code>PROGRESS.md</code></td><td>Estado actual e historial de cada bloque de trabajo</td></tr>
+      <tr><td><code>SEGMENTATION.md</code>, <code>MAIL_AND_BACKUPS.md</code></td><td>Evaluación de los segmentos; correo y copias diarias</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="chapter">
+  <h2>Arquitectura</h2>
+  <p class="intro">Una web en React, una API en FastAPI, un trabajador que procesa los archivos y PostgreSQL en el centro.</p>
+  <figure>
+    <svg viewBox="0 0 700 270" width="100%" role="img" aria-label="Piezas de InsightFlow y cómo se comunican">
+      <defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8z" fill="#55606f"/></marker></defs>
+      <g fill="none" stroke="#55606f" stroke-width="1.300" marker-end="url(#a)">
+        <path d="M112 72H168"/><path d="M302 72H368"/><path d="M502 60H564"/><path d="M435 106V182H564" /><path d="M368 222H324V106" stroke="none" marker-end="none"/>
+        <path d="M300 214H564"/><path d="M235 184V150H630V106"/>
+      </g>
+      <g fill="#fff" stroke="#b4bcc8"><rect x="12" y="42" width="100" height="60" rx="8"/></g>
+      <g fill="#e8eefc" stroke="#1d4ed8"><rect x="170" y="38" width="132" height="68" rx="8"/><rect x="370" y="38" width="132" height="68" rx="8"/><rect x="170" y="184" width="130" height="64" rx="8"/></g>
+      <g fill="#f3f5f8" stroke="#55606f"><rect x="566" y="38" width="124" height="68" rx="8"/><rect x="566" y="168" width="124" height="68" rx="8"/></g>
+      <g font-size="13" font-weight="650" text-anchor="middle" fill="#0f172a">
+        <text x="62" y="77">Navegador</text><text x="236" y="68">Frontend</text><text x="436" y="68">API</text><text x="235" y="212">Trabajador</text><text x="628" y="68">PostgreSQL</text><text x="628" y="198">Almacenamiento</text>
+      </g>
+      <g font-size="10.500" text-anchor="middle" fill="#55606f">
+        <text x="236" y="86">React + Vite</text><text x="436" y="86">FastAPI</text><text x="235" y="230">app/worker.py</text><text x="628" y="86">datos y cola</text><text x="628" y="216">disco o S3</text>
+        <text x="335" y="64">/api</text><text x="330" y="144">toma cargas, guarda líneas</text><text x="432" y="207">lee el archivo original</text><text x="502" y="176">guarda el original</text>
+      </g>
+    </svg>
+  </figure>
+  <table>
+    <thead><tr><th style="width:17%">Pieza</th><th>Qué hace</th><th style="width:27%">Dónde</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Frontend</strong></td><td>Pantallas. No calcula indicadores: pide, muestra y da formato.</td><td><code>frontend/src/</code></td></tr>
+      <tr><td><strong>API</strong></td><td>Comprueba la sesión y el acceso a la empresa y llama a los servicios. Guarda el archivo subido y deja la carga en cola, sin procesarla.</td><td><code>backend/app/api/</code></td></tr>
+      <tr><td><strong>Trabajador</strong></td><td>Importa las cargas en cola. También borra en segundo plano lo revertido, lo descartado y las empresas borradas, y cada hora las sesiones caducadas. Se pueden arrancar varios.</td><td><code>backend/app/worker.py</code></td></tr>
+      <tr><td><strong>PostgreSQL</strong></td><td>Datos, totales precalculados con disparadores, cola de cargas y seguridad a nivel de fila.</td><td><code>backend/migrations/</code></td></tr>
+      <tr><td><strong>Almacenamiento</strong></td><td>Los archivos originales, en <code>{empresa}/{carga}/</code>, en disco o en un servicio compatible con S3.</td><td><code>backend/app/services/storage.py</code></td></tr>
+    </tbody>
+  </table>
+  <h3>Por qué un trabajador aparte</h3>
+  <p>Importar un archivo de 540.000 filas lleva alrededor de un minuto. Dentro de una petición, el navegador tendría que esperar y un corte de red perdería el trabajo. La cola está en PostgreSQL (<code>FOR UPDATE SKIP LOCKED</code>), así que no hace falta otro servicio como Redis (T9).</p>
+
+  <h3>Capas del backend</h3>
+  <table>
+    <thead><tr><th style="width:21%">Capa</th><th>Responsabilidad</th></tr></thead>
+    <tbody>
+      <tr><td><code>app/api/</code></td><td>Rutas finas: validan la entrada, llaman a un servicio y dan forma a la respuesta. Sin reglas de negocio.</td></tr>
+      <tr><td><code>app/schemas/</code></td><td>Modelos Pydantic de entrada y salida.</td></tr>
+      <tr><td><code>app/services/</code></td><td>Reglas de negocio y consultas. No saben nada de HTTP.</td></tr>
+      <tr><td><code>app/services/imports/</code></td><td>Motor de importación: leer, interpretar, clasificar, validar y guardar.</td></tr>
+      <tr><td><code>app/models/</code></td><td>Tablas SQLAlchemy.</td></tr>
+      <tr><td><code>app/db/</code></td><td>Motor de conexión y empresa de la sesión.</td></tr>
+      <tr><td><code>app/core/</code></td><td>Configuración y registros.</td></tr>
+    </tbody>
+  </table>
+  <p>Los servicios lanzan errores de dominio, que <code>app/main.py</code> traduce a HTTP en un único sitio. Lo que debe cumplirse siempre está además en la base de datos: claves, <code>CHECK</code> y disparadores.</p>
+
+  <h3>Tecnología</h3>
+  <table>
+    <tbody>
+      <tr><td style="width:21%"><strong>Backend</strong></td><td>Python 3.14, FastAPI 0.168.1, SQLAlchemy 2.1.10, psycopg 3.3.10, Alembic 1.20.1, Pydantic 2.14.4, uvicorn 0.58.0</td></tr>
+      <tr><td><strong>Datos</strong></td><td>pandas 3.1.2 y openpyxl 3.1.5 para leer archivos, scikit-learn 1.10.0 para K-Means, pycountry para los países</td></tr>
+      <tr><td><strong>Seguridad y archivos</strong></td><td>argon2-cffi 25.1.0 para contraseñas, boto3 1.45.2 para S3</td></tr>
+      <tr><td><strong>Frontend</strong></td><td>React 19, TypeScript 7, Vite 8, TanStack Query 5, React Router 8, Recharts 3 y CSS propio</td></tr>
+      <tr><td><strong>Pruebas</strong></td><td>pytest y Ruff; Vitest 5, Testing Library y oxlint; Playwright 1.66 de punta a punta</td></tr>
+      <tr><td><strong>Servicios</strong></td><td>PostgreSQL 18; SeaweedFS como S3 en local; PgBouncer, opcional</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Carpetas del repositorio</h3>
+<pre>backend/
+  app/            API, servicios, modelos y trabajador (capítulo 10)
+  migrations/     migraciones de Alembic (capítulo 8)
+  sample-data/    archivos de ejemplo; raw/ no está en Git
+  scripts/        tareas de línea de comandos (capítulo 13)
+  tests/          pytest: api, core, db y services
+frontend/
+  src/            aplicación React (capítulo 11)
+  e2e/            pruebas de punta a punta
+  demo/           capturas del README y del manual
+docs/             documentación; manuals/ tiene los dos PDFs y sus fuentes
+docker/           script que crea la base de datos de tests
+docker-compose.yml, .env.example, .github/workflows/pruebas.yml</pre>
+</section>
+
+<section class="chapter">
+  <h2>Recorridos principales</h2>
+  <p class="intro">Qué código se ejecuta, y en qué orden, en las operaciones que más se tocan.</p>
+
+  <h3>Una petición a los datos de una empresa</h3>
+  <ol class="steps">
+    <li><code>RequestLogMiddleware</code> asigna un <code>X-Request-ID</code> y mide la petición. <code>BodySizeLimitMiddleware</code> rechaza con 413 los cuerpos demasiado grandes.</li>
+    <li><code>get_current_user</code> (<code>app/api/deps.py</code>) busca la sesión por el SHA-256 de la cookie. Sin sesión válida, 401. La cuenta compartida de una demo solo puede leer.</li>
+    <li><code>get_company_access</code> comprueba que el usuario es miembro. Si no, 404, igual que si la empresa no existiera.</li>
+    <li><code>enter_company</code> cambia al rol <code>insightflow_app</code> y fija <code>app.company_id</code>: desde ahí, PostgreSQL solo deja ver filas de esa empresa.</li>
+    <li>El servicio recibe un <code>CompanyAccess</code>, exige el permiso con <code>access.require(…)</code> y filtra por <code>access.company_id</code>.</li>
+    <li>Un error de dominio se traduce a HTTP en <code>app/main.py</code>.</li>
+  </ol>
+
+  <h3>De un archivo al panel</h3>
+  <ol class="steps">
+    <li><strong>Inspeccionar.</strong> <code>POST …/imports/inspect</code> lee el archivo en una carpeta temporal y devuelve columnas, muestra, perfiles que encajan y columnas sugeridas. No guarda nada.</li>
+    <li><strong>Probar un perfil.</strong> <code>POST …/imports/preview</code> pasa las primeras 50 filas por el mismo motor. Tampoco guarda nada.</li>
+    <li><strong>Subir.</strong> <code>POST …/imports</code> llama a <code>queue.enqueue_import</code>: cuota, tamaño, huella SHA-256, copia del original y carga en <code>queued</code>. Responde 202.</li>
+    <li><strong>Procesar.</strong> El trabajador toma la carga con <code>claim_next_batch</code> y la importa con <code>process_batch</code>, en bloques de 10.000 líneas. Queda en <code>pending_review</code>.</li>
+    <li><strong>Revisar.</strong> El usuario ve el resumen, las incidencias y, con <code>…/overlaps</code>, las líneas que ya están en otra carga.</li>
+    <li><strong>Confirmar.</strong> <code>POST …/confirm</code> cambia el estado a <code>confirmed</code> y borra los análisis guardados. Desde ese momento cuenta.</li>
+  </ol>
+
+  <h3>Estados de una carga</h3>
+  <figure>
+    <svg viewBox="0 0 700 200" width="100%" role="img" aria-label="Estados de una carga y sus transiciones">
+      <g fill="none" stroke="#55606f" stroke-width="1.300" marker-end="url(#a)">
+        <path d="M112 45H158"/><path d="M262 45H308"/><path d="M432 45H488"/><path d="M592 45H620"/>
+        <path d="M210 64V126"/><path d="M370 64V126"/><path d="M262 145H308"/><path d="M60 64V182H370V166"/>
+      </g>
+      <g fill="#fff" stroke="#b4bcc8"><rect x="8" y="26" width="104" height="38" rx="8"/><rect x="160" y="26" width="102" height="38" rx="8"/><rect x="622" y="26" width="72" height="38" rx="8"/><rect x="310" y="128" width="122" height="38" rx="8"/></g>
+      <rect x="310" y="26" width="122" height="38" rx="8" fill="#fff3da" stroke="#8a4b00"/><rect x="490" y="26" width="102" height="38" rx="8" fill="#e6f4e8" stroke="#17683a"/><rect x="160" y="128" width="102" height="38" rx="8" fill="#fdeceb" stroke="#b42318"/>
+      <g font-size="11.500" font-weight="600" text-anchor="middle" fill="#0f172a">
+        <text x="60" y="49">queued</text><text x="211" y="49">processing</text><text x="371" y="49">pending_review</text><text x="541" y="49">confirmed</text><text x="658" y="49">reverted</text><text x="211" y="151">failed</text><text x="371" y="151">discarded</text>
+      </g>
+      <g font-size="10" text-anchor="middle" fill="#55606f"><text x="460" y="37">confirmar</text><text x="607" y="37">revertir</text><text x="404" y="100">descartar</text><text x="230" y="100">error</text></g>
+    </svg>
+    <figcaption>Solo <code>confirmed</code> cuenta en los análisis. Las líneas y el archivo de lo descartado y lo revertido los borra después el trabajador, en bloques de 50.000.</figcaption>
+  </figure>
+  <p>Si un trabajador se corta a mitad, la carga deja de recibir latidos (cada 30 s) y a los 2 minutos otro la retoma desde cero, con un máximo de 2 intentos. Si PostgreSQL se reinicia, el trabajador espera y sigue.</p>
+
+  <h3>Un análisis</h3>
+  <ol class="steps">
+    <li>La ruta recibe el periodo, el lugar (<code>PlaceDep</code>, D67) y <code>SavedDep</code>.</li>
+    <li><code>saved.respond(…)</code> busca un resultado guardado. La clave es la ruta con sus parámetros. La huella son las cargas confirmadas, la zona horaria y la versión del código.</li>
+    <li>Si no lo hay, el servicio lo calcula: desde los totales precalculados si es el panel sin filtro de lugar, o desde <code>counted_sales_lines</code> en los demás casos.</li>
+    <li>La respuesta se guarda, con un máximo de 500 por empresa. Se borran al confirmar o revertir una carga y al cambiar la zona horaria.</li>
+  </ol>
+
+  <h3>Entrar, invitar y recuperar la contraseña</h3>
+  <ul>
+    <li><strong>Entrar:</strong> <code>auth.py</code> comprueba la contraseña con Argon2id, crea una fila en <code>user_sessions</code> y envía el token en una cookie <code>HttpOnly</code>. Solo se guarda su huella.</li>
+    <li><strong>Invitar:</strong> <code>invitations.py</code> crea un token de un solo uso que dura 7 días. El enlace lo lleva detrás de <code>#</code>, que el navegador no envía al servidor, y a la API va en el cuerpo.</li>
+    <li><strong>Recuperar la contraseña:</strong> <code>password_reset.py</code> responde igual exista o no la cuenta, y envía el correo después de responder. El enlace dura una hora y cierra todas las sesiones al usarse.</li>
+  </ul>
+
+  <h3>Borrar una empresa</h3>
+  <p><code>company_deletion.py</code> pide la contraseña y el nombre exacto y pone <code>delete_after</code> a 7 días. Desde entonces <code>require_access</code> la trata como inexistente. Un propietario puede recuperarla en ese plazo. Después, el trabajador borra sus líneas por bloques, sus archivos y, al final, la empresa.</p>
+</section>
+
+<section class="chapter">
+  <h2>Convenciones del código</h2>
+  <p class="intro">Lo que se da por supuesto en todo el proyecto. El detalle está en <code>docs/AGENTS.md</code>.</p>
+  <ul>
+    <li><strong>Idioma.</strong> Documentación, comentarios y mensajes en español; identificadores en inglés.</li>
+    <li><strong>Los indicadores se calculan en el backend.</strong> El frontend no recalcula ni repite reglas.</li>
+    <li><strong>Nunca un <code>company_id</code> suelto.</strong> Las operaciones de una empresa reciben un <code>CompanyAccess</code>.</li>
+    <li><strong>Importes en <code>Decimal</code></strong>, nunca <code>float</code>. Viajan como texto en JSON y el frontend los formatea desde ese texto.</li>
+    <li><strong>Nunca se suman importes de monedas distintas</strong> (D24).</li>
+    <li><strong>Fechas en UTC</strong> en la base de datos, y agrupadas por día en la zona horaria de la empresa.</li>
+    <li><strong>Nada específico de un origen en el motor.</strong> Un origen nuevo es un perfil nuevo.</li>
+    <li><strong>Una migración aplicada no se modifica.</strong> Se crea otra.</li>
+    <li><strong>Las líneas de venta no se modifican.</strong> Un <code>UPDATE</code> da error, porque dejaría desfasados los totales.</li>
+    <li><strong>Primero el test.</strong> Un error se corrige reproduciéndolo antes con uno.</li>
+    <li><strong>Reglas de negocio.</strong> Si una cifra depende de una decisión no tomada, se pregunta y se registra en <code>DECISIONS.md</code> antes de escribirla.</li>
+  </ul>
+</section>
+
+<section class="chapter">
+  <h2>Importación: modelo canónico y reglas</h2>
+  <p class="intro">Cualquier archivo se convierte en líneas con los mismos campos. El detalle completo está en <code>docs/IMPORT_FORMAT.md</code>.</p>
+  <h3>Tipos de línea</h3>
+  <table>
+    <thead><tr><th style="width:24%"><code>line_type</code></th><th>Qué es</th><th style="width:22%">Ventas netas (D1)</th></tr></thead>
+    <tbody>
+      <tr><td><code>sale</code></td><td>Venta de un producto o servicio</td><td class="yes">Suma</td></tr>
+      <tr><td><code>cancellation</code></td><td>Anulación de una venta</td><td>Resta</td></tr>
+      <tr><td><code>return</code></td><td>Devolución de un producto</td><td>Resta</td></tr>
+      <tr><td><code>discount</code></td><td>Descuento en su propia línea</td><td>Resta</td></tr>
+      <tr><td><code>shipping</code></td><td>Gastos de envío</td><td class="no">No entra</td></tr>
+      <tr><td><code>fee</code></td><td>Comisión de una plataforma o un banco</td><td class="no">No entra</td></tr>
+      <tr><td><code>financial_adjustment</code></td><td>Ajuste contable o manual</td><td class="no">No entra</td></tr>
+      <tr><td><code>inventory_movement</code></td><td>Roturas, mermas, recuentos</td><td class="no">No tiene importe</td></tr>
+      <tr><td><code>other</code></td><td>Lo que el perfil no sabe clasificar, siempre con advertencia</td><td class="no">No entra</td></tr>
+    </tbody>
+  </table>
+  <h3>Cálculo del importe de una línea</h3>
+  <p>En <code>pipeline.transform_row</code>, y en este orden:</p>
+  <ol class="steps">
+    <li><strong>Importe de origen:</strong> la columna de importe o, si no la hay, cantidad × precio.</li>
+    <li><strong>Signo forzado:</strong> si la regla de clasificación lleva <code>force_sign</code>.</li>
+    <li><strong>Descuento:</strong> se resta si el perfil dice que aún no lo está. Mayor que el importe es un error.</li>
+    <li><strong>Impuestos:</strong> con <code>included</code> se quitan, con la columna del impuesto o con el tipo. Con <code>unknown</code> el importe se deja como viene y se avisa.</li>
+    <li><strong>Redondeo:</strong> a 4 decimales y solo al calcular impuestos con un tipo.</li>
+  </ol>
+  <h3>El perfil</h3>
+  <p>Es un JSON validado por <code>ImportProfile</code> (<code>profile.py</code>). Las reglas de clasificación se prueban en orden y vale la primera que se cumple.</p>
+  <table>
+    <thead><tr><th style="width:34%">Opción</th><th>Para qué</th></tr></thead>
+    <tbody>
+      <tr><td><code>columns</code></td><td>Campo canónico → columna del archivo</td></tr>
+      <tr><td><code>sheet_name</code>, <code>encoding</code>, <code>csv_delimiter</code>, <code>skip_rows</code></td><td>Cómo leer el archivo</td></tr>
+      <tr><td><code>timezone</code>, <code>date_format</code>, <code>time_format</code>, <code>numeric_dates</code></td><td>Fechas y horas</td></tr>
+      <tr><td><code>decimal_separator</code>, <code>thousands_separator</code></td><td>Números</td></tr>
+      <tr><td><code>currency</code>, <code>tax_mode</code>, <code>default_tax_rate</code></td><td>Moneda e impuestos</td></tr>
+      <tr><td><code>discount_basis</code>, <code>discount_applied</code></td><td>Descuento por línea o por unidad, y si ya está restado</td></tr>
+      <tr><td><code>status_values</code>, <code>document_status_prefixes</code></td><td>Qué significa cada estado o prefijo de pedido</td></tr>
+      <tr><td><code>use_country_catalog</code>, <code>country_codes</code></td><td>Catálogo ISO de países y equivalencias propias</td></tr>
+      <tr><td><code>uppercase_product_ref</code></td><td>Pasar las referencias a mayúsculas</td></tr>
+      <tr><td><code>classification_rules</code></td><td>Condiciones → tipo de línea, con <code>force_sign</code> opcional</td></tr>
+      <tr><td><code>duplicate_key</code></td><td>Qué campos identifican una línea repetida; vacío, la fila entera</td></tr>
+    </tbody>
+  </table>
+  <p>Los perfiles incluidos están en <code>app/services/imports/profiles/</code>: <code>online_retail.json</code> y <code>tpv_tienda.json</code>. Los que crea el asistente los arma <code>newProfile.ts</code> en el frontend, y la API los valida igual.</p>
+  <h3>Errores, advertencias e información</h3>
+  <table>
+    <tbody>
+      <tr><td style="width:18%"><strong>Error</strong></td><td>La fila no se importa: sin fecha o sin importe, número o fecha no válidos, hora ambigua por el cambio de horario, estado desconocido, identificador de línea en conflicto, o descuento o impuesto mayor que el importe.</td></tr>
+      <tr><td><strong>Advertencia</strong></td><td>La fila se importa con una limitación: posible duplicado, tipo <code>other</code>, país sin código, venta con importe 0 o falta la hora.</td></tr>
+      <tr><td><strong>Información</strong></td><td>Datos de toda la carga y copias exactas descartadas.</td></tr>
+    </tbody>
+  </table>
+  <h3>Duplicados</h3>
+  <ul>
+    <li><strong>El mismo archivo otra vez:</strong> se detecta por su SHA-256 y responde 409 con <code>previous_batch_id</code>. Se puede importar igualmente.</li>
+    <li><strong>Filas iguales dentro de un archivo:</strong> se importan todas, con advertencia (D4).</li>
+    <li><strong>Mismo identificador de línea:</strong> con los mismos datos, se descartan las copias. Con datos distintos, todas dan error (D13).</li>
+    <li><strong>Líneas que ya están en otra carga:</strong> se avisa al revisar y decide el usuario (D69).</li>
+  </ul>
+  <h3>Límites</h3>
+  <table>
+    <tbody>
+      <tr><td style="width:50%">Tamaño del archivo y filas</td><td>50 MB y 1.000.000 de filas (D16)</td></tr>
+      <tr><td>Un Excel, descomprimido</td><td>1 GB de hojas y 50 MB del resto (T39)</td></tr>
+      <tr><td>Cargas de una empresa a la vez</td><td>2 procesándose y 10 sin terminar (D25)</td></tr>
+      <tr><td>Cantidades e importes</td><td><code>NUMERIC(14,3)</code> y <code>NUMERIC(18,4)</code></td></tr>
+      <tr><td>Identificadores</td><td>500 caracteres</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="chapter">
+  <h2>Reglas de cálculo de los análisis</h2>
+  <p class="intro">Todas cuentan solo las cargas confirmadas de la empresa, por moneda y en su zona horaria.</p>
+  <h3>Panel general</h3>
+  <p><code>services/indicators.py</code> · D1, D24, D26, D27, D74, D75</p>
+  <table>
+    <tbody>
+      <tr><td style="width:27%"><strong>Ventas netas</strong></td><td>Ventas + anulaciones + devoluciones + descuentos, con su signo.</td></tr>
+      <tr><td><strong>Pedidos</strong></td><td>Documentos distintos con alguna línea de venta.</td></tr>
+      <tr><td><strong>Unidades</strong></td><td>Vendidas menos anuladas y devueltas.</td></tr>
+      <tr><td><strong>Importe medio</strong></td><td>Ventas netas / pedidos.</td></tr>
+      <tr><td><strong>Variación</strong></td><td>(actual − anterior) / anterior × 100. No se da si el anterior es 0 o negativo, ni si los datos no cubren todo el otro periodo.</td></tr>
+      <tr><td><strong>Año anterior</strong></td><td>Las mismas fechas un año antes; el 29 de febrero pasa al 28.</td></tr>
+    </tbody>
+  </table>
+  <p>Una serie tiene como mucho 1.000 puntos. Con filtro de lugar se suman las líneas, porque los totales precalculados no guardan el país.</p>
+  <h3>Productos y categorías</h3>
+  <p><code>services/products.py</code>, <code>services/categories.py</code> · D34, D35, D54, D55</p>
+  <ul>
+    <li>Las ventas de un producto no incluyen los descuentos en línea propia. La respuesta dice cuánto suman y cuántas líneas no tienen código.</li>
+    <li>El nombre de un producto es su descripción más frecuente.</li>
+    <li>La categoría es la de cada línea. Se agrupan sin distinguir mayúsculas.</li>
+    <li>Se comparan de 2 a 5 a la vez.</li>
+  </ul>
+  <h3>Países y regiones</h3>
+  <p><code>services/geography.py</code>, <code>services/places.py</code> · D36, D56, D67</p>
+  <p>Se agrupa por código ISO y, si no lo hay, por el texto original. La clave de un país (<code>key</code>) es <code>IE</code>, <code>label:Channel Islands</code> o <code>none</code>. Una región siempre va dentro de su país. Los países sí incluyen los descuentos, así que suman lo mismo que el panel.</p>
+  <h3>Devoluciones y descuentos</h3>
+  <p><code>services/returns.py</code> · D78</p>
+  <p>Tasa = (devuelto + anulado) / ventas × 100, solo con 10 ventas o más. Cada devolución cuenta en su propia fecha. Los descuentos en línea propia y los ya aplicados al precio van por separado.</p>
+  <h3>Clientes nuevos y recurrentes</h3>
+  <p><code>services/new_customers.py</code> · D37</p>
+  <p>Nuevo es quien hizo en el periodo su primera compra de toda la historia en esa moneda. Con menos de 90 días de historia anterior al periodo, la respuesta lleva <code>short_history</code>.</p>
+  <h3>Retención por cohortes</h3>
+  <p><code>services/cohorts.py</code> · D77</p>
+  <p>Agrupa a los clientes por el mes de su primera compra y da qué parte compra en cada uno de los 12 meses siguientes. Enseña los 24 últimos grupos, sin porcentaje en los de menos de 10 clientes. No depende del periodo elegido.</p>
+  <h3>Clientes que se están perdiendo</h3>
+  <p><code>services/lapsing.py</code> · D76</p>
+  <p>Al menos 3 días de compra; llevan sin comprar más del doble de su intervalo mediano, 30 días o más y menos de 12 meses. Se cuenta hasta el último día con ventas. Van ordenados por lo que gastaron en 12 meses.</p>
+  <h3>RFM</h3>
+  <p><code>services/rfm.py</code> · D28, D29</p>
+  <ul>
+    <li><strong>Quién entra:</strong> clientes identificados con alguna venta y ventas netas positivas en el periodo.</li>
+    <li><strong>Medidas:</strong> días desde la última compra hasta el final del periodo, pedidos y ventas netas.</li>
+    <li><strong>Puntuación:</strong> <code>1 + ⌊5 · p / n⌋</code>, donde <code>p</code> es cuántos clientes son peores y <code>n</code> el total. Los empates reciben la misma.</li>
+    <li><strong>Cobertura:</strong> por debajo del 50 % de ventas con cliente no se calcula, y por debajo del 80 % se avisa.</li>
+  </ul>
+  <h3>Segmentos</h3>
+  <p><code>services/segmentation.py</code> · D30, D31, D32, T32</p>
+  <p>K-Means con 4 grupos sobre log(1 + recencia), log(pedidos) y log(ventas netas), estandarizadas. Se numeran de menor a mayor venta mediana y hacen falta al menos 5 clientes. Se describen con su mediana frente a la de todos, y siempre con sus limitaciones: por debajo de 0,25 de silueta apenas hay estructura; de 0,25 a 0,50 es débil; de 0,50 a 0,70, razonable; desde 0,70, fuerte.</p>
+  <h3>Distribución de clientes</h3>
+  <p><code>services/customer_distribution.py</code> · D50, D51</p>
+  <p>El valor, en 10 grupos iguales de más a menos ventas. La actividad, por pedidos (1, 2, 3, 4-5, 6-10, 11-20, 21 o más) y por días desde la última compra (0-30, 31-60, 61-90, 91-180, 181-365, 366 o más).</p>
+  <h3>Exportar</h3>
+  <p><code>services/export.py</code>, <code>api/exports.py</code> · D72</p>
+  <p>Las filas son las del mismo servicio que la pantalla, sin paginar. El CSV va con <code>;</code>, coma decimal y BOM, para abrirse bien en Excel en español. Un texto que empieza como una fórmula se escribe como texto.</p>
+</section>
+
+<section class="chapter">
+  <h2>Seguridad, roles y aislamiento</h2>
+  <h3>Permisos</h3>
+  <p>Están en <code>app/services/access.py</code> (D19). El frontend consulta la lista <code>permissions</code> que da la API.</p>
+  <table>
+    <thead><tr><th style="width:21%">Permiso</th><th>Permite</th><th style="width:33%">Roles</th></tr></thead>
+    <tbody>
+      <tr><td><code>view</code></td><td>Consultar cargas, perfiles y análisis</td><td>Todos</td></tr>
+      <tr><td><code>export</code></td><td>Descargar tablas (D72)</td><td>owner, admin, analyst</td></tr>
+      <tr><td><code>import</code></td><td>Importar, confirmar y descartar</td><td>owner, admin; analyst si la empresa tiene <code>analysts_can_import</code> (D47)</td></tr>
+      <tr><td><code>revert</code></td><td>Revertir una carga confirmada</td><td>owner, admin</td></tr>
+      <tr><td><code>manage_profiles</code></td><td>Crear, corregir, archivar y borrar perfiles</td><td>owner, admin</td></tr>
+      <tr><td><code>manage_company</code></td><td>Cambiar el nombre y la zona horaria</td><td>owner, admin</td></tr>
+      <tr><td><code>manage_members</code></td><td>Miembros, invitaciones y <code>analysts_can_import</code></td><td>owner</td></tr>
+      <tr><td><code>delete_company</code></td><td>Borrar la empresa</td><td>owner</td></tr>
+    </tbody>
+  </table>
+  <h3>Dos barreras entre empresas</h3>
+  <ul>
+    <li><strong>En el código:</strong> cada consulta filtra por <code>access.company_id</code>.</li>
+    <li><strong>En PostgreSQL:</strong> cada tabla con datos de una empresa tiene la política <code>company_isolation</code>. Si una consulta olvida el filtro, la base de datos no devuelve filas ajenas (T23).</li>
+  </ul>
+  <p>El trabajador y los scripts usan el rol propietario, al que las políticas no se aplican. Ahí el filtro depende solo del código.</p>
+  <p>Lo vigilan <code>tests/api/test_isolation.py</code>, que obliga a clasificar cada ruta nueva, y <code>tests/db/test_row_level_security.py</code>, que exige la política en cada tabla con <code>company_id</code>.</p>
+  <h3>Sesiones y contraseñas</h3>
+  <table>
+    <tbody>
+      <tr><td style="width:44%">Contraseña</td><td>Argon2id; 12 caracteres como mínimo en las nuevas (D58)</td></tr>
+      <tr><td>Sesión</td><td>Caduca tras 8 horas sin uso o 7 días en total</td></tr>
+      <tr><td>Fallos seguidos en una cuenta</td><td>5, y después 15 minutos de espera</td></tr>
+      <tr><td>Fallos desde una dirección IP</td><td>30 cada 15 minutos en cada proceso de la API (T40)</td></tr>
+      <tr><td>Enlaces, de un solo uso</td><td>Invitación, 7 días; contraseña, 1 hora y 2 minutos entre peticiones</td></tr>
+    </tbody>
+  </table>
+  <p>De los tokens de sesión, invitación y contraseña solo se guarda el SHA-256. Las copias de seguridad contienen datos de clientes: hay que restringir quién puede leerlas.</p>
+  <h3>Al desplegar</h3>
+  <ul>
+    <li><code>COOKIE_SECURE=true</code>, con HTTPS.</li>
+    <li>Detrás de un proxy, <code>--forwarded-allow-ips</code> en uvicorn. Si no, todos los usuarios parecerán la misma dirección IP.</li>
+  </ul>
+</section>
+
+<section class="chapter">
+  <h2>Base de datos</h2>
+  <p class="intro">{{table_count}} tablas en PostgreSQL 18. Columnas, restricciones e índices salen de los modelos de SQLAlchemy.</p>
+<pre>companies ─┬─&lt; company_memberships &gt;── users ─┬─&lt; user_sessions
+           │                                  └── password_resets
+           ├─&lt; invitations
+           ├─&lt; analysis_results
+           ├─&lt; import_profiles
+           │        │ (opcional)
+           └─&lt; import_batches ─┬─&lt; sales_lines ··&gt; sales_buckets, sales_documents
+                               └─&lt; import_issues</pre>
+  <p><strong>Totales precalculados.</strong> <code>sales_buckets</code> y <code>sales_documents</code> las mantienen disparadores de PostgreSQL al insertar o borrar líneas. Suman por tramos de 15 minutos en UTC, así que el día local de cualquier zona horaria es una suma exacta de tramos (T14).</p>
+  <p><strong>Una línea no puede acabar en otra empresa que su carga.</strong> Lo impide una clave foránea compuesta: <code>(import_batch_id, company_id)</code>.</p>
+  {{tablas}}
+  <h3>Migraciones</h3>
+  {{migraciones}}
+</section>
+
+<section class="chapter">
+  <h2>API</h2>
+  <p class="intro">{{endpoint_count}} endpoints. Con la API arrancada, la documentación interactiva está en <code>/docs</code>.</p>
+  <h3>Cómo se usa</h3>
+  <ul>
+    <li><strong>Sesión:</strong> cookie <code>insightflow_session</code>, que pone <code>POST /auth/login</code>. En el navegador, todo va bajo <code>/api</code>, que Vite reenvía a la API en desarrollo.</li>
+    <li><strong>Periodo:</strong> <code>date_from</code> y <code>date_to</code>, incluidos los dos días, en la zona de la empresa.</li>
+    <li><strong>Lugar:</strong> <code>country</code> y <code>region</code>, con la <code>key</code> que dan <code>…/countries</code> y <code>…/regions</code>.</li>
+    <li><strong>Listas largas:</strong> <code>items</code> y <code>next_cursor</code>. Para la página siguiente se envía <code>?cursor=</code>; si es nulo, no hay más (T19).</li>
+    <li><strong>Importes:</strong> como texto, con 4 decimales como máximo.</li>
+  </ul>
+  <p>A la derecha de cada endpoint está el permiso que exige. «Sesión» es cualquier usuario que haya entrado; «público», sin sesión.</p>
+  <h3>Errores</h3>
+  <table>
+    <thead><tr><th style="width:11%">Código</th><th style="width:29%">Error de dominio</th><th>Cuándo</th></tr></thead>
+    <tbody>
+      <tr><td>400</td><td>—</td><td>La contraseña que confirma una acción no es correcta</td></tr>
+      <tr><td>401</td><td>—</td><td>Sin sesión, o email o contraseña incorrectos</td></tr>
+      <tr><td>403</td><td><code>AccessDenied</code></td><td>El rol no lo permite, o es la cuenta compartida de una demo</td></tr>
+      <tr><td>404</td><td><code>NotFound</code></td><td>No existe, o es de otra empresa</td></tr>
+      <tr><td>409</td><td><code>Conflict</code>, <code>FileAlreadyImported</code></td><td>El estado no lo permite, o el archivo ya se importó</td></tr>
+      <tr><td>413</td><td>—</td><td>Cuerpo de más de 51 MB</td></tr>
+      <tr><td>422</td><td><code>ImportRejected</code>, <code>InvalidCursor</code>, <code>SourceFormatError</code></td><td>Datos no válidos, límite superado o archivo ilegible</td></tr>
+      <tr><td>429</td><td><code>TooManyImports</code>, <code>TooManyLogins</code></td><td>Demasiadas cargas sin terminar, o demasiados intentos de entrar</td></tr>
+    </tbody>
+  </table>
+  <p>El cuerpo es <code>{"detail": "…"}</code>, con un mensaje en español para el usuario. Los de validación los reescribe <code>app/api/validation.py</code>.</p>
+  {{endpoints}}
+</section>
+
+<section class="chapter">
+  <h2>Backend, módulo a módulo</h2>
+  <p class="intro">Cada archivo con su descripción y sus funciones y clases públicas. Los textos son los comentarios del propio código.</p>
+  <h3>Arranque, configuración y conexión</h3>{{backend_raiz}}
+  <h3>Rutas de la API: app/api</h3>{{backend_api}}
+  <h3>Servicios: app/services</h3>{{backend_servicios}}
+  <h3>Motor de importación: app/services/imports</h3>{{backend_importacion}}
+  <h3>Modelos: app/models</h3>{{backend_modelos}}
+  <h3>Esquemas: app/schemas</h3>{{backend_esquemas}}
+</section>
+
+<section class="chapter">
+  <h2>Frontend, módulo a módulo</h2>
+  <p class="intro">React con TypeScript. Una carpeta por funcionalidad, con sus tests y sus estilos al lado.</p>
+  <h3>Cómo está montado</h3>
+  <ul>
+    <li><strong>Datos:</strong> toda llamada pasa por <code>src/api/client.ts</code> y se usa con TanStack Query. Las claves de caché llevan el id de la empresa en segundo lugar, para poder olvidar todo lo de una.</li>
+    <li><strong>Tipos:</strong> <code>schema.d.ts</code> se genera desde <code>openapi.json</code>. No se editan a mano, y un test del backend falla si no están al día.</li>
+    <li><strong>Estado en la dirección:</strong> el lugar (<code>?pais=</code>, <code>?region=</code>), la vista (<code>?ver=</code>) y el cliente de una ficha van en la URL, para poder enlazarlos.</li>
+    <li><strong>Gráficos:</strong> Recharts, cargado con <code>lazy</code> y siempre con una tabla con los mismos datos.</li>
+    <li><strong>Estilos:</strong> CSS propio con los tokens de <code>src/app.css</code>.</li>
+    <li><strong>Permisos:</strong> lo que el usuario no puede hacer no se muestra (<code>src/permissions.ts</code>).</li>
+  </ul>
+  <h3>Direcciones</h3>
+  <table>
+    <thead><tr><th style="width:40%">Dirección</th><th>Pantalla</th><th style="width:36%">Componente</th></tr></thead>
+    <tbody>
+      <tr><td><code>/</code></td><td>Elegir o crear una empresa</td><td><code>CompanyPicker</code></td></tr>
+      <tr><td><code>/empresas/:id</code></td><td>Panel general</td><td><code>PanelPage</code></td></tr>
+      <tr><td><code>…/productos</code></td><td>Productos y categorías</td><td><code>ProductsPage</code></td></tr>
+      <tr><td><code>…/paises</code></td><td>Países y regiones</td><td><code>CountriesPage</code></td></tr>
+      <tr><td><code>…/devoluciones</code></td><td>Devoluciones</td><td><code>ReturnsPage</code></td></tr>
+      <tr><td><code>…/clientes</code>, <code>…/clientes/ficha</code></td><td>Clientes y ficha de uno</td><td><code>CustomersPage</code>, <code>CustomerPage</code></td></tr>
+      <tr><td><code>…/importar</code></td><td>Asistente de importación</td><td><code>ImportWizard</code></td></tr>
+      <tr><td><code>…/cargas</code>, <code>…/cargas/:carga</code></td><td>Historial y revisión de una carga</td><td><code>BatchHistory</code>, <code>BatchPage</code></td></tr>
+      <tr><td><code>…/miembros</code></td><td>Miembros e invitaciones</td><td><code>MembersPage</code></td></tr>
+      <tr><td><code>…/ajustes</code></td><td>Ajustes de la empresa</td><td><code>SettingsPage</code></td></tr>
+      <tr><td><code>/invitacion#…</code></td><td>Aceptar una invitación, sin sesión</td><td><code>InvitationPage</code></td></tr>
+      <tr><td><code>/olvide</code>, <code>/restablecer#…</code></td><td>Recuperar la contraseña, sin sesión</td><td><code>RecoverPages.tsx</code></td></tr>
+    </tbody>
+  </table>
+  <h3>Raíz: src</h3>{{frontend_base}}
+  <h3>Cliente de la API: src/api</h3>{{frontend_api}}
+  <h3>Piezas compartidas: src/components</h3>{{frontend_componentes}}
+  <h3>Sesión: features/auth</h3>{{features_auth}}
+  <h3>Empresas y barra lateral: features/companies y layout</h3>{{features_companies}}{{features_layout}}
+  <h3>Panel general: features/panel</h3>{{features_panel}}
+  <h3>Asistente de importación: features/imports</h3>{{features_imports}}
+  <h3>Cargas: features/batches</h3>{{features_batches}}
+  <h3>Productos: features/products</h3>{{features_products}}
+  <h3>Países y filtro por lugar: features/geography</h3>{{features_geography}}
+  <h3>Devoluciones: features/returns</h3>{{features_returns}}
+  <h3>Clientes: features/customers</h3>{{features_customers}}
+  <h3>Miembros e invitaciones: features/members e invitations</h3>{{features_members}}{{features_invitations}}
+  <h3>Ajustes: features/settings</h3>{{features_settings}}
+  <h3>Ayudas para los tests: src/test</h3>{{frontend_pruebas}}
+</section>
+
+<section class="chapter">
+  <h2>Configuración</h2>
+  <p class="intro">Se lee de las variables de entorno y del archivo <code>.env</code> de la raíz, que no está en Git. <code>.env.example</code> trae las que se suelen cambiar, con valores de ejemplo.</p>
+  {{configuracion}}
+  <p>Docker Compose usa además <code>S3_PORT</code> (8333) y <code>PGBOUNCER_PORT</code> (6432). El frontend, en desarrollo, usa <code>API_PROXY_TARGET</code> para saber a qué API reenviar. Al compilar, <code>VITE_API_URL</code> cambia la dirección de la API, que por defecto es <code>/api</code>.</p>
+  <p>La aplicación no arranca con una configuración incoherente: la base de datos de tests igual que la de trabajo, <code>SMTP_HOST</code> sin <code>MAIL_FROM</code>, o una contraseña de correo que viajaría sin cifrar.</p>
+</section>
+
+<section class="chapter">
+  <h2>Puesta en marcha y operación</h2>
+  <h3>En local, con Windows</h3>
+  <p>Hacen falta Python 3.14, Node 22 o posterior, Git y Docker Desktop.</p>
+<pre># Raíz: servicios
+Copy-Item .env.example .env        # y cambia POSTGRES_PASSWORD y S3_SECRET_KEY
+docker compose up -d --wait
+
+# Backend
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+alembic upgrade head
+python scripts/seed_dev.py         # usuario y empresa de desarrollo
+uvicorn app.main:app --reload      # API, en el puerto 8000
+python -m app.worker               # en otra terminal
+
+# Frontend, en otra terminal
+cd frontend
+npm install
+npm run dev                        # http://localhost:5173</pre>
+  <p>El usuario de desarrollo entra con <code>DEV_USER_EMAIL</code> y <code>DEV_USER_PASSWORD</code> de <code>.env</code>.</p>
+  <h3>Servicios de Docker Compose</h3>
+  <table>
+    <tbody>
+      <tr><td style="width:18%"><code>db</code></td><td>PostgreSQL 18, puerto 5432. Crea la base de datos de trabajo y la de tests.</td></tr>
+      <tr><td><code>s3</code></td><td>SeaweedFS, puerto 8333. Se usa con <code>STORAGE_BACKEND=s3</code> y en los tests.</td></tr>
+      <tr><td><code>pgbouncer</code></td><td>Opcional, con <code>--profile pgbouncer</code>, puerto 6432.</td></tr>
+    </tbody>
+  </table>
+  <p><code>docker compose down</code> conserva los datos; <code>docker compose down -v</code> los borra.</p>
+  <h3>Desplegar</h3>
+  <ul>
+    <li><strong>Procesos:</strong> la API (<code>uvicorn app.main:app --workers N</code>), uno o varios trabajadores y el frontend compilado con <code>npm run build</code>, servido como archivos estáticos.</li>
+    <li><strong>Almacenamiento:</strong> <code>STORAGE_BACKEND=s3</code> si la API y los trabajadores están en máquinas distintas.</li>
+    <li><strong>Conexiones:</strong> cada proceso abre como mucho <code>DB_POOL_SIZE + DB_MAX_OVERFLOW</code>. Con muchos, PgBouncer en modo transacción y <code>DB_PGBOUNCER=true</code>.</li>
+    <li><strong>Mismo origen:</strong> el servidor web debe pasar <code>/api</code> a la API. Con orígenes distintos habría que configurar CORS, que no está hecho.</li>
+    <li><strong>Antes de publicar:</strong> <code>COOKIE_SECURE=true</code>, el correo (<code>SMTP_*</code>, <code>MAIL_FROM</code>, <code>APP_URL</code>) y las copias de seguridad.</li>
+  </ul>
+  <h3>Vigilar</h3>
+  <p><code>GET /health</code> dice si la base de datos responde y cómo va la cola, con lo que queda por borrar (<code>pending_purge</code>). Con <code>LOG_FORMAT=json</code>, cada registro es una línea JSON con el identificador de la petición.</p>
+  <h3>Copias de seguridad</h3>
+<pre>python scripts/backup.py crear
+python scripts/backup.py listar
+python scripts/backup.py comprobar 20261222T031500Z
+python scripts/backup.py restaurar 20261222T031500Z --base insightflow_restaurada --archivos C:/ruta</pre>
+  <p>Incluyen la base de datos y los archivos originales. Se conservan 7 diarias y 4 semanales (D65). En Windows, <code>scripts/schedule_backup.ps1</code> programa una cada día. Se restaura siempre en una base de datos aparte, sin tocar la actual. Una copia en el mismo disco no protege si falla el disco: <code>BACKUP_DIR</code> debería estar en otro.</p>
+  <h3>Correo</h3>
+  <p>Con <code>SMTP_HOST</code> se envía por ese servidor; con <code>MAIL_DIR</code>, cada correo se escribe en un archivo; sin ninguno, no se envía nada y «He olvidado mi contraseña» no está disponible. <code>python scripts/send_test_mail.py &lt;dirección&gt;</code> comprueba la configuración.</p>
+  <h3>Problemas habituales</h3>
+  <table>
+    <tbody>
+      <tr><td style="width:38%">Las cargas se quedan en cola</td><td>El trabajador no está en marcha: <code>python -m app.worker</code>.</td></tr>
+      <tr><td>Se entra y vuelve a pedir la contraseña</td><td><code>COOKIE_SECURE=true</code> sin HTTPS: el navegador no envía la cookie.</td></tr>
+      <tr><td>Se cambió la contraseña de PostgreSQL en <code>.env</code> y no conecta</td><td>El volumen conserva la anterior. Hay que cambiarla en PostgreSQL o, si los datos no importan, borrar el volumen.</td></tr>
+      <tr><td>«pytest está usando la base de datos de tests»</td><td>pytest y las pruebas de punta a punta la comparten. Espera a que termine lo otro.</td></tr>
+      <tr><td>Falla <code>test_openapi_contract.py</code></td><td>Falta regenerar el esquema y los tipos (capítulo 15).</td></tr>
+    </tbody>
+  </table>
+  <h3>Scripts</h3>{{scripts}}
+</section>
+
+<section class="chapter">
+  <h2>Pruebas e integración continua</h2>
+  <table>
+    <thead><tr><th style="width:21%">Nivel</th><th>Qué prueba</th><th style="width:30%">Comando</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Backend</strong></td><td>Motor, servicios contra PostgreSQL real, endpoints, aislamiento y linter</td><td><code>pytest</code>, en <code>backend/</code></td></tr>
+      <tr><td><strong>Sin servicios</strong></td><td>Lo que no necesita contenedores</td><td><code>pytest -m "not db and not s3 and not dataset"</code></td></tr>
+      <tr><td><strong>Aceptación</strong></td><td>Online Retail completo: 541.909 filas con cifras de referencia</td><td><code>pytest -m dataset</code></td></tr>
+      <tr><td><strong>Frontend</strong></td><td>Pantallas con la API simulada, formatos y reglas</td><td><code>npm test</code>, en <code>frontend/</code></td></tr>
+      <tr><td><strong>Punta a punta</strong></td><td>La aplicación entera en Chrome</td><td><code>npm run e2e</code></td></tr>
+      <tr><td><strong>Tipos y estilo</strong></td><td>TypeScript y oxlint</td><td><code>npm run build</code>, <code>npm run lint</code></td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>Todas usan la base de datos de tests, que se reconstruye con las migraciones. Nunca la de trabajo.</li>
+    <li>pytest y las pruebas de punta a punta no pueden ejecutarse a la vez: lo impide un candado de PostgreSQL.</li>
+    <li>La aceptación necesita <code>backend/sample-data/raw/Online Retail.xlsx</code>, que no está en Git.</li>
+    <li>Los correos de las pruebas de punta a punta se escriben en una carpeta; no se envía ninguno.</li>
+  </ul>
+  <h3>Integración continua</h3>
+  <p><code>.github/workflows/pruebas.yml</code> ejecuta tres trabajos con cada subida a <code>master</code> y en cada pull request: backend, frontend y punta a punta. La aceptación solo se pasa en local.</p>
+  <h3>Tests del backend</h3>
+  {{tests}}
+  <h3>Pruebas de punta a punta</h3>
+  <table class="tests">
+    <tbody>
+      <tr><td><code>auth.spec.ts</code></td><td>Entrar, salir y sesión caducada</td></tr>
+      <tr><td><code>import.spec.ts</code></td><td>Importar, revisar, confirmar, los análisis y revertir</td></tr>
+      <tr><td><code>wizard.spec.ts</code></td><td>Crear un perfil desde cero e importar con él</td></tr>
+      <tr><td><code>isolation.spec.ts</code></td><td>Una empresa no ve nada de otra</td></tr>
+      <tr><td><code>members.spec.ts</code>, <code>members-analysts.spec.ts</code></td><td>Invitar, cambiar roles, quitar, y analistas que importan</td></tr>
+      <tr><td><code>recover.spec.ts</code></td><td>Recuperar la contraseña con el enlace del correo</td></tr>
+      <tr><td><code>settings.spec.ts</code></td><td>Datos de la empresa, perfiles, y borrar y recuperar una empresa</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="chapter">
+  <h2>Guías para cambios habituales</h2>
+  <p class="intro">Los pasos que más se olvidan. Después de cualquiera, hay que pasar las pruebas del capítulo 14.</p>
+  <h3>Añadir un endpoint</h3>
+  <ol class="steps">
+    <li>La lógica, en un servicio de <code>app/services/</code> que reciba <code>CompanyAccess</code> y llame a <code>access.require(…)</code>.</li>
+    <li>El esquema de entrada y salida, en <code>app/schemas/</code>. Un campo nuevo necesita su nombre en español en <code>FIELD_LABELS</code> (<code>app/api/validation.py</code>).</li>
+    <li>La ruta, en <code>app/api/</code>, y el router en <code>app/main.py</code> si es nuevo.</li>
+    <li>Clasificarla en <code>tests/api/test_isolation.py</code>.</li>
+    <li>Regenerar el contrato: <code>python scripts/export_openapi.py</code> en <code>backend/</code> y <code>npm run api:types</code> en <code>frontend/</code>.</li>
+    <li>La función del cliente, en <code>src/api/client.ts</code>.</li>
+  </ol>
+  <p>Si es un análisis, acepta el lugar con <code>PlaceDep</code> y responde con <code>saved.respond(…)</code>.</p>
+  <h3>Cambiar el esquema</h3>
+  <ol class="steps">
+    <li>Cambia el modelo en <code>app/models/</code>.</li>
+    <li>Genera la migración: <code>alembic revision --autogenerate -m "qué cambia"</code>.</li>
+    <li>Revísala a mano: Alembic no detecta los cambios en los <code>CHECK</code>.</li>
+    <li>Si la tabla tiene <code>company_id</code>, añade la política <code>company_isolation</code>.</li>
+    <li>Aplícala con <code>alembic upgrade head</code>, comprueba con <code>alembic check</code> y actualiza <code>DATA_MODEL.md</code>.</li>
+  </ol>
+  <h3>Añadir una pantalla</h3>
+  <ol class="steps">
+    <li>El componente, en <code>src/features/&lt;funcionalidad&gt;/</code>, con su test y su CSS al lado.</li>
+    <li>Su ruta en <code>src/App.tsx</code> y su enlace en <code>features/layout/CompanyLayout.tsx</code>.</li>
+    <li>Si depende de un permiso, con las funciones de <code>src/permissions.ts</code>.</li>
+    <li>Si tiene gráficos, <code>lazy</code>, una tabla con los mismos datos, e importar <code>src/test/charts.ts</code> en el test.</li>
+  </ol>
+  <h3>Leer un campo nuevo de los archivos</h3>
+  <ol class="steps">
+    <li>Añádelo a <code>CanonicalLine</code> y a <code>MAPPABLE_FIELDS</code> (<code>imports/canonical.py</code>).</li>
+    <li>Interprétalo en <code>pipeline.transform_row</code>, con sus errores.</li>
+    <li>La columna en <code>sales_lines</code>, con su migración, y el guardado en <code>imports/persistence.py</code>.</li>
+    <li>Nombres para sugerirlo en <code>imports/suggestions.py</code> y su etiqueta en <code>features/imports/fields.ts</code>.</li>
+    <li>Documéntalo en <code>IMPORT_FORMAT.md</code>. Las cargas anteriores no lo tendrán hasta reimportarlas.</li>
+  </ol>
+  <h3>Admitir un origen nuevo</h3>
+  <p>No hace falta código: es un perfil. Se crea con el asistente o como JSON. Si va a ser una plantilla para todas las empresas, se guarda en <code>app/services/imports/profiles/</code> con un archivo de ejemplo y sus tests.</p>
+  <h3>Añadir un permiso</h3>
+  <ol class="steps">
+    <li>El valor en <code>Permission</code>, sus roles y su descripción, en <code>app/services/access.py</code>.</li>
+    <li><code>access.require(…)</code> en el servicio.</li>
+    <li>Regenerar el contrato, y su función en <code>src/permissions.ts</code> si la pantalla lo necesita.</li>
+    <li>La decisión en <code>DECISIONS.md</code>.</li>
+  </ol>
+  <h3>Actualizar estos PDFs</h3>
+  <p>Solo cuando se pida expresamente (<code>docs/AGENTS.md</code>, apartado 2). Los textos están en <code>docs/manuals/fuentes/</code>. Con los contenedores levantados y el código ya en un commit:</p>
+<pre>cd frontend
+npx playwright test --config demo/manual.config.ts   # si ha cambiado una pantalla
+cd ..
+node docs/manuals/fuentes/generar.mjs                # los dos PDFs</pre>
+</section>
+
+<section class="chapter">
+  <h2>Glosario</h2>
+  <table>
+    <tbody>
+      <tr><td style="width:27%"><strong>Carga</strong> (<code>import_batch</code>)</td><td>Un archivo importado, con su estado, su resumen y sus líneas.</td></tr>
+      <tr><td><strong>Perfil</strong> (<code>import_profile</code>)</td><td>Cómo se interpretan los archivos de un origen.</td></tr>
+      <tr><td><strong>Modelo canónico</strong></td><td>El formato interno común de una línea de venta.</td></tr>
+      <tr><td><strong>Incidencia</strong> (<code>import_issue</code>)</td><td>Error, advertencia o nota de una fila o de toda la carga.</td></tr>
+      <tr><td><strong>Tramo</strong> (<code>sales_bucket</code>)</td><td>Total de 15 minutos en UTC, por carga y moneda.</td></tr>
+      <tr><td><strong>Lugar</strong> (<code>Place</code>)</td><td>El país, y la región, con que se filtra un análisis.</td></tr>
+      <tr><td><strong>Latido</strong> (<code>heartbeat</code>)</td><td>La señal con que un trabajador dice que sigue con una carga.</td></tr>
+      <tr><td><strong>Huella</strong></td><td>SHA-256 de un archivo o de un token. En los análisis guardados, lo que dice si siguen valiendo.</td></tr>
+      <tr><td><strong>RLS</strong></td><td>Seguridad a nivel de fila de PostgreSQL.</td></tr>
+      <tr><td><strong>RFM</strong></td><td>Recencia, frecuencia y valor monetario de un cliente.</td></tr>
+      <tr><td><strong>Cohorte</strong></td><td>Clientes que compraron por primera vez el mismo mes.</td></tr>
+      <tr><td><strong>Silueta</strong></td><td>De −1 a 1, cuánto se separan los grupos de una segmentación.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="chapter">
+  <h2>Índice de decisiones</h2>
+  <p class="intro">Los comentarios del código citan estos números. El motivo y las alternativas están en <code>docs/DECISIONS.md</code>.</p>
+  {{decisiones}}
+</section>
+
+<section class="chapter">
+  <h2>Índice alfabético</h2>
+  <p class="intro">Archivos, tablas y endpoints, con su página.</p>
+  <div id="indice-alfabetico"></div>
+</section>

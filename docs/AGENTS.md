@@ -13,6 +13,7 @@ Instrucciones para cualquier persona o agente (Claude u otro) que trabaje en Ins
 | [`DATA_MODEL.md`](DATA_MODEL.md) | Tablas, restricciones y cómo cambiar el esquema |
 | [`DECISIONS.md`](DECISIONS.md) | Por qué se decidió cada regla: D de negocio, T técnicas |
 | [`PROGRESS.md`](PROGRESS.md) | Estado actual e historial de cada bloque de trabajo |
+| [`manuals/`](manuals/) | Dos PDFs: el manual de uso y la documentación del código. **Solo se actualizan si el usuario lo pide** (apartado 2) |
 
 ---
 
@@ -52,6 +53,12 @@ Instrucciones para cualquier persona o agente (Claude u otro) que trabaje en Ins
   - **`ARCHITECTURE.md`,** si cambian las piezas, el recorrido de una importación, el aislamiento o lo necesario para desplegar.
   - **El README,** si cambia cómo se arranca o se usa algo.
   - **`NEXT_STEPS.md`:** reescribirlo al cerrar la sesión.
+- **Los dos PDFs de `docs/manuals/` no se actualizan salvo que el usuario lo diga expresamente.** Son `InsightFlow - Manual de uso.pdf` y `InsightFlow - Documentacion del codigo.pdf`. La regla incluye sus fuentes (`docs/manuals/fuentes/`).
+  - **Tras una modificación sustancial del código, se pregunta al usuario si hay que actualizarlos.** Una sola vez, al cerrar el bloque de trabajo, diciendo qué ha quedado incorrecto y en cuál de los dos.
+  - **Es sustancial lo que deja incorrecto alguno de los PDFs:** una pantalla, una opción o un permiso nuevo o cambiado; un endpoint, una tabla o una regla de cálculo; una pieza de la arquitectura o la forma de desplegar.
+  - **No lo es:** un error menor, un cambio de estilos, los tests o una refactorización interna.
+  - Si el usuario dice que no, no se tocan y no se vuelve a preguntar por ese mismo cambio.
+  - **Para actualizarlos,** con el código ya en un commit: se corrigen los textos (`manual.html` y `tecnica.html`); si ha cambiado una pantalla, se rehacen las capturas con `npx playwright test --config demo/manual.config.ts` desde `frontend/`; y se generan con `node docs/manuals/fuentes/generar.mjs` desde la raíz. Después se miran las páginas.
 - **Git:**
   - commits en `master`, uno por tarea, con los tests en verde;
   - **sin push,** salvo que el usuario lo pida;

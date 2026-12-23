@@ -35,6 +35,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Cuentas, correo, borrados y copias (`InsightFlow.md` §13) | Terminado: contraseña mínima, recuperarla por correo, invitaciones por correo, borrar cuentas y empresas, archivar perfiles, reglas avanzadas y copias de seguridad (entrada 82); D58 a D65 y T38 |
 | Distribución y orden de los clientes (`InsightFlow.md` §7.4) | Terminado: valor por décimas partes, actividad por pedidos y última compra, y la lista por ventas netas (entrada 79); D50 a D52 |
 | Filtro por país y región (`InsightFlow.md` §7.3) y mejoras aplazadas | Terminado: el filtro en tres pantallas, resultados guardados, líneas repetidas entre archivos, opciones avanzadas de perfiles ya creados, copia diaria y guía de correo (entrada 88); D67 a D71 |
+| Manual de uso y documentación del código, en PDF (añadido) | Terminado: los dos PDFs de `docs/manuals/`, que solo se actualizan si el usuario lo pide (entrada 100) |
 | Exportar a Excel y CSV (mejora 1) | Terminado: las cinco tablas, para todos menos los lectores (entrada 91); D72 |
 | Retención por cohortes (mejora 8) | Terminado: sección «Cuántos clientes vuelven» en «Clientes» (entrada 96); D77 |
 | Devoluciones y descuentos (mejora 11) | Terminado: pantalla «Devoluciones», por producto, categoría y mes (entrada 97); D78 |
@@ -63,7 +64,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 **Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir para cerrar la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45; el análisis de productos y países, en las entradas 51 a 55.
 
-**Rama de trabajo:** `master`, subida a GitHub (`origin/master`) hasta la entrada 99, el 23/12/2026, con permiso del usuario. El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
+**Rama de trabajo:** `master`, subida a GitHub (`origin/master`) hasta la entrada 100, el 23/12/2026, con permiso del usuario. El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
 
 **Escalabilidad (etapa E, entre la 3 y la 4).** El 16/12/2026 se revisó qué problemas tendría el código al crecer (entrada 21) y el usuario pidió resolverlos todos antes de empezar la interfaz. El plan de la Etapa 3 está en las entradas 14 a 20 del historial.
 
@@ -94,6 +95,38 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 100 · 23/12/2026 · Manual de uso y documentación del código, en PDF
+
+**Commit:** este.
+
+**Objetivo:** dos PDFs pedidos por el usuario: un manual para quien usa la aplicación, de unas 15 páginas, y una documentación de todo el código donde cualquier desarrollador pueda buscar.
+
+**Decidido por el usuario**
+- La documentación del código va módulo a módulo, no función a función.
+- Un solo manual para todos los roles, sin instalación ni comandos.
+- La regla de los PDFs va solo en `AGENTS.md`, sin crear un `CLAUDE.md`. «Sustancial» es lo que deje incorrecto alguno de los dos.
+
+**Qué se hizo**
+- **`InsightFlow - Manual de uso.pdf`:** 18 páginas, con capturas y quién puede hacer cada cosa.
+- **`InsightFlow - Documentacion del codigo.pdf`:** 108 páginas, con índice, marcadores e índice alfabético de archivos, tablas y endpoints. Describe el commit `1760ef7` (entrada 98).
+- **Fuentes, en `docs/manuals/fuentes/`:**
+  - los textos y los estilos;
+  - `referencia.py`, que saca del último commit los endpoints, las tablas, los módulos, la configuración y los tests;
+  - `generar.mjs`, que hace los PDFs con el Chrome de Playwright. Sin dependencias nuevas.
+- **Capturas:** `frontend/demo/manual.spec.ts`, con Online Retail y personas inventadas. No toca `docs/screenshots/`.
+- **La regla,** en `AGENTS.md`, apartado 2: no se actualizan sin que el usuario lo diga, y se pregunta tras un cambio sustancial.
+
+**Verificación**
+- En el PDF técnico están los 78 endpoints, las 13 tablas, los 102 archivos de tests y todos los archivos de código, salvo siete `__init__.py` vacíos.
+- Las páginas se revisaron a la vista: todas las del manual y una muestra de las del técnico.
+- El recorrido de las capturas, `npm run build`, `npm run lint` y Ruff sobre `referencia.py`, bien. No se pasaron `pytest`, `npm test` ni `npm run e2e`: no cambia el código de la aplicación.
+
+**Problemas encontrados**
+- `manual.spec.ts` rompía `npm run build`, porque `demo/` se compila sin los tipos del navegador. Se corrigió. Las capturas son de antes de ese arreglo, que solo cambia cómo se dibujan los números rojos; se probó aparte, sin repetir el recorrido entero.
+- Otra sesión cambiaba el backend a la vez (entrada 99). Por eso la referencia se lee del último commit y no de la carpeta de trabajo. Los PDFs no recogen esos cambios.
+
+**Documentación:** `AGENTS.md`, `README.md` y `NEXT_STEPS.md`.
 
 ### 99 · 23/12/2026 · Los dieciocho errores de la tercera revisión del código
 
