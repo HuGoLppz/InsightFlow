@@ -83,6 +83,26 @@ describe('paso 1: archivo', () => {
     expect(screen.queryByRole('heading', { name: 'Perfil de importación' })).not.toBeInTheDocument()
   })
 
+  it('tras un error se puede volver a elegir el mismo archivo, ya corregido', async () => {
+    // El navegador no avisa si se elige el archivo que ya estaba elegido: no pasaba nada.
+    let fixed = false
+    const fetch = fakeFetch({
+      ...withProfile,
+      [INSPECT]: () => (fixed ? withProfile[INSPECT]() : json(422, { detail: 'el archivo está vacío' })),
+    })
+    renderWizard(fetch)
+    const same = file()
+    const input = await screen.findByLabelText('Archivo CSV o Excel')
+    await userEvent.upload(input, same)
+    await screen.findByRole('alert')
+
+    fixed = true
+    await userEvent.upload(input, same)
+
+    expect(await screen.findByRole('heading', { name: 'Perfil de importación' })).toBeInTheDocument()
+    expect(callsTo(fetch, INSPECT)).toHaveLength(2)
+  })
+
   it('describe un Excel con su hoja y un archivo largo sin contar todas sus filas', async () => {
     const fetch = fakeFetch({
       ...withProfile,

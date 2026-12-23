@@ -1290,3 +1290,22 @@ Si hay cargas pendientes de revisar, recuerda que no cuentan y enlaza a «Cargas
 - **Periodos:** los análisis admiten los años 0002 a 9998, como la importación (T39); fuera de ahí, 422. Si el periodo es tan largo que el anterior caería antes del año 2, no hay comparación y se dice por qué.
 - **Perfiles:** no se admiten codificaciones que no son de texto (base64, rot13…) ni, como separador, la comilla doble, un salto de línea o el carácter nulo. Un perfil ya guardado con algo así no se usa: el asistente lo enseña como que no encaja, e importar con él responde 409.
 - **Cookie:** la API avisa en el registro, al arrancar, si `COOKIE_SECURE` está desactivado. También en local, donde es lo normal: no puede saber si está publicada.
+
+### T47 · 2026-12-23 · Lectura de archivos: puntos, filas en blanco y archivos dañados
+
+- **Un punto con coma decimal:** si el perfil no lo declara como separador de miles, la fila da error y el mensaje dice qué cambiar. Antes, «1.234» se importaba como 1,234 y «1.000» unidades como 1, sin avisar. El caso contrario («1,234» con punto decimal) ya daba error.
+- **Número de fila en un CSV:** el que enseña una hoja de cálculo. pandas se salta las líneas en blanco sin decirlo, y los avisos señalaban una fila anterior. Ahora cuentan como filas vacías, menos las del final. Un texto entre comillas con saltos de línea sigue siendo una sola fila: en un editor de texto, el número es otro. **Excepción:** si las líneas acaban en `\r\r\n`, un defecto de algunos programas, no hay forma de distinguir las que están en blanco y no se cuentan.
+- **Identificador de línea repetido (D13):** el mensaje nombra las cinco primeras filas y cuántas más hay. Se guarda en cada una de las filas y, con todas, ocupaba el cuadrado: 94 MB para un archivo de 189 KB.
+- **Excel dañado:** cualquier fallo de openpyxl al leerlo se explica como archivo dañado (422). Antes era un error 500 y, en Windows, el archivo del cliente se quedaba en la carpeta temporal.
+
+### T48 · 2026-12-23 · Copias y borrados: no dar por bueno lo que no se ha comprobado
+
+- **Archivo original dañado en las copias:** su huella buena es la de la copia más antigua que lo nombra, porque un original no cambia nunca. Si el guardado no coincide, la copia siguiente lo repone desde el almacenamiento. Si el del almacenamiento tampoco coincide, se apunta la huella buena, y `comprobar` avisa. Antes se apuntaba la del archivo dañado y `comprobar` pasaba.
+- **Una copia ilegible** ya no impide crear, listar, comprobar ni restaurar las demás. Borrar las caducadas sigue parándose: sin saber qué archivos nombra, no se puede decidir cuáles sobran (D65).
+- **S3:** responde 200 aunque no haya borrado algún archivo, y lo dice dentro. Ahora es un error, y el borrado se reintenta (T41).
+
+### T49 · 2026-12-23 · El frontend ante los fallos
+
+- **Reintentos:** solo la conexión y los errores del servidor (5xx), hasta tres veces. Un 4xx es la respuesta: repetirlo retrasaba 7 segundos el mensaje o el login. Los tests usan la misma configuración, sin las esperas.
+- **Una pantalla que falla al dibujarse** se explica y ofrece recargar, en vez de dejar la página en blanco. Dentro de una empresa se conserva el menú, y al ir a otra sección se vuelve a intentar. Es una clase propia (`ErrorBoundary`), sin bibliotecas.
+- **Cerrar sesión:** si la API no responde, se dice que sigue abierta. Antes se veía el login con la cookie todavía válida.

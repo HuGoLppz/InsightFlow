@@ -50,20 +50,20 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 1647, en unos 5 min, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 1706, en unos 5 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 306, en unos 15 s |
+| Tests del frontend (`npm test`, desde `frontend/`) | 323, en unos 15 s |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 39, en unos 70 s, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D78 de negocio y T1–T46 técnicas |
+| Decisiones registradas | D1–D78 de negocio y T1–T49 técnicas |
 | Tablas en la base de datos | 13, con 20 migraciones (la última, `9c2e7b41d8a5`: resultados guardados) |
 | Endpoints de la API | 78, todos comprobados en `tests/api/test_isolation.py` |
 
 **Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir para cerrar la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45; el análisis de productos y países, en las entradas 51 a 55.
 
-**Rama de trabajo:** `master`, subida a GitHub (`origin/master`) hasta la entrada 97, el 23/12/2026, con permiso del usuario. El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
+**Rama de trabajo:** `master`, subida a GitHub (`origin/master`) hasta la entrada 98, el 23/12/2026, con permiso del usuario. El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
 
 **Escalabilidad (etapa E, entre la 3 y la 4).** El 16/12/2026 se revisó qué problemas tendría el código al crecer (entrada 21) y el usuario pidió resolverlos todos antes de empezar la interfaz. El plan de la Etapa 3 está en las entradas 14 a 20 del historial.
 
@@ -94,6 +94,42 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 98 · 23/12/2026 · Los once errores de la segunda revisión del código
+
+**Objetivo:** corregir los once errores que encontró una revisión completa del código, pedida por el usuario. Los detalles (T47 a T49) los eligió el asistente y se pueden revisar.
+
+**Qué se hizo**
+- **Importar (T47):**
+  - «1.234» con coma decimal ya no se lee como 1,234: da error si el perfil no declara el punto como separador de miles.
+  - Un identificador de línea repetido en todo el archivo ya no genera mensajes que crecen con el cuadrado de las filas.
+  - Un Excel dañado se explica (422) en vez de dar un error 500, y no deja el archivo en la carpeta temporal.
+  - El número de fila de un CSV cuenta las líneas en blanco.
+- **Copias y borrados (T48):**
+  - Un archivo original dañado en las copias se repone, y no se da por bueno.
+  - Una copia ilegible no impide usar las demás.
+  - Un borrado que S3 no completa es un error y se reintenta.
+- **Pantallas (T49):**
+  - Una pantalla que falla se explica, sin dejar la página en blanco.
+  - Si no se puede cerrar la sesión, se dice.
+  - Los errores 4xx no se reintentan.
+  - Tras un error se puede volver a elegir el mismo archivo.
+
+**Verificación**
+- Una prueba o más por error, y todas fallaban antes del arreglo.
+- Backend 1706, aceptación 15, frontend 323 y punta a punta 39.
+- Veintiún errores provocados en una copia. Las pruebas detectaron veinte a la primera; para el otro, el mensaje con seis filas repetidas, faltaba un caso, que se añadió.
+- Leer un CSV de 500.000 filas tarda lo mismo que antes (0,84 s).
+
+**Problemas encontrados**
+- La primera versión del número de fila contaba el doble en `tpv_tienda_cases.csv`, que acaba sus líneas en `\r\r\n`. Se detecta y se lee como antes (T47).
+- La revisión daba también por mal el número de fila tras un texto entre comillas con saltos de línea. Es el que enseña una hoja de cálculo, lo que promete `IMPORT_FORMAT.md`: se deja y se documenta.
+- Al releer el cambio apareció otro caso: en un archivo separado por tabuladores, las filas finales de solo separadores se tomaban por líneas en blanco. Corregido, con su prueba.
+- En una captura se vio que el aviso de «No se ha podido cerrar la sesión» quedaba por debajo del borde de la ventana. Ahora va encima de los botones.
+
+**Para revisar:** las cargas hechas con coma decimal y sin separador de miles en el perfil pueden tener importes o unidades divididos entre 1.000, si el archivo traía puntos de miles. No se corrigen solas: hay que revertirlas y volver a importarlas con el perfil corregido.
+
+**No incluido:** los errores menores, los cambios de estructura y las malas prácticas de la misma revisión.
 
 ### 97 · 22/12/2026 · Devoluciones y descuentos
 

@@ -62,4 +62,4 @@ Una copia en el mismo disco que los datos sirve si se borra o se estropea algo e
 
 ### Comprobar y restaurar
 
-`python scripts/backup.py comprobar <copia>` dice si está completa. Para restaurarla en una base de datos vacía, sin tocar la actual, mira «Copias de seguridad» en `README.md`.
+`python scripts/backup.py comprobar <copia>` dice si está completa. Un archivo original dañado lo repone la copia siguiente, si el de la aplicación está bien; y una copia que no se puede leer no impide usar las demás (T48). Para restaurarla en una base de datos vacía, sin tocar la actual, mira «Copias de seguridad» en `README.md`.

@@ -30,7 +30,7 @@ from typing import Literal
 
 from app.services.imports.profile import UNUSABLE_DELIMITERS, ImportProfile, is_text_encoding
 from app.services.imports.source import (ReadOptions, SourceFormatError, open_table, open_workbook,
-                                         python_encoding, worksheet, wrong_encoding)
+                                         python_encoding, sheet_rows, worksheet, wrong_encoding)
 from app.services.imports.suggestions import suggest_columns
 
 SAMPLE_ROWS = 20                # Filas de muestra que se devuelven.
@@ -218,7 +218,7 @@ def _excel_reading(path: Path, choices: ReadingChoices) -> tuple[list[str], Read
         sheet_name = choices.sheet_name if choices.sheet_name is not None else sheets[0]
         skip_rows = choices.skip_rows
         if skip_rows is None:
-            rows = worksheet(book, sheet_name).iter_rows(max_row=_HEADER_SEARCH_ROWS, values_only=True)
+            rows = sheet_rows(worksheet(book, sheet_name), max_row=_HEADER_SEARCH_ROWS, values_only=True)
             skip_rows = header_position([list(row) for row in rows])
     return sheets, Reading(encoding=None, csv_delimiter=None, skip_rows=skip_rows,
                            sheet_name=sheet_name)

@@ -4,8 +4,9 @@
  */
 
 import { useEffect } from 'react'
-import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router'
 import type { Company } from '../../api/types'
+import { ErrorBoundary } from '../../components/ErrorBoundary'
 import { BatchesIcon, BrandMark, CountriesIcon, CustomersIcon, ImportIcon, MembersIcon, PanelIcon, ProductsIcon, ReturnsIcon, SettingsIcon } from '../../components/icons'
 import { ROLE_LABELS } from '../../labels'
 import { canImport, canManageCompany } from '../../permissions'
@@ -15,6 +16,7 @@ import { SessionMenu } from '../auth/SessionMenu'
 export function CompanyLayout({ companies }: { companies: Company[] }) {
   const { companyId } = useParams()
   const navigate = useNavigate()
+  const { key: locationKey } = useLocation()
   const company = companies.find((c) => c.id === companyId)
 
   // Se recuerda la empresa abierta; una que no es suya se olvida.
@@ -81,7 +83,9 @@ export function CompanyLayout({ companies }: { companies: Company[] }) {
 
       <main className="main">
         <div className="main-inner">
-          <Outlet context={company} />
+          <ErrorBoundary resetKey={locationKey}>
+            <Outlet context={company} />
+          </ErrorBoundary>
         </div>
       </main>
     </div>

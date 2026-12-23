@@ -4,6 +4,7 @@ Lo usa el asistente antes de que exista un perfil: el archivo llega, se lee en
 una carpeta temporal y se borra. No se crea ninguna carga ni se guarda nada.
 """
 
+import zipfile
 from pathlib import Path
 
 import openpyxl
@@ -143,3 +144,19 @@ def test_only_roles_that_import_can_inspect(db, dev_user, company, inspect, role
     db.flush()
 
     assert inspect().status_code == 403
+
+
+def test_a_damaged_excel_is_explained(inspect, tmp_path):
+    # Un ZIP correcto con el XML de dentro cortado: antes, un error 500.
+    path, damaged = tmp_path / "ventas.xlsx", tmp_path / "rota.xlsx"
+    book = openpyxl.Workbook()
+    book.active.append(["Fecha", "Importe"])
+    book.save(path)
+    with zipfile.ZipFile(path) as good, zipfile.ZipFile(damaged, "w") as bad:
+        for name in good.namelist():
+            bad.writestr(name, good.read(name)[:40] if name == "xl/workbook.xml" else good.read(name))
+
+    response = inspect(damaged.read_bytes(), "ventas.xlsx")
+
+    assert response.status_code == 422, response.text
+    assert "está dañado" in response.json()["detail"]

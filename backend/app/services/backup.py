@@ -7,7 +7,8 @@ Cada copia es una carpeta con la fecha en el nombre, dentro de BACKUP_DIR:
     originales/{empresa}/{carga}/…    los archivos, una sola vez para todas las copias
 
 Un archivo original no cambia nunca, así que no hace falta repetirlo en cada copia:
-se guarda uno y se borra cuando ninguna copia lo nombra. Se conservan 7 copias
+se guarda uno y se borra cuando ninguna copia lo nombra. Si el guardado se ha dañado, la
+copia siguiente lo repone desde el almacenamiento. Se conservan 7 copias
 diarias y 4 semanales: un dato borrado en la aplicación desaparece de las copias
 cuando caducan, en un mes más o menos.
 
@@ -115,11 +116,12 @@ def create(settings: Settings, storage: Storage, *, now: datetime | None = None,
                                     "--dbname", url.database or "")
             _run(command, env, stdin=subprocess.DEVNULL, stdout=dump)
 
+        known = _known_hashes(root)
         files: dict[str, str] = {}
         skipped: list[str] = []
         for key in filter(_ORIGINAL.fullmatch, storage.keys("")):
             try:
-                files[key] = _keep_original(storage, key, _original(root, key))
+                files[key] = _keep_original(storage, key, _original(root, key), known.get(key))
             except FileNotFoundError:
                 skipped.append(key)
         (partial / "manifest.json").write_text(json.dumps(
@@ -137,15 +139,35 @@ def _original(root: Path, key: str) -> Path:
     return root.joinpath("originales", *PurePosixPath(key).parts)
 
 
-def _keep_original(storage: Storage, key: str, kept: Path) -> str:
-    if kept.is_file():
-        return _sha256(kept)
+def _known_hashes(root: Path) -> dict[str, str]:
+    """La huella de cada archivo según la copia más antigua que lo nombra: un original no
+    cambia nunca, así que otra distinta es de un archivo dañado."""
+    known: dict[str, str] = {}
+    for name in names(root):
+        try:
+            files = _read(root / name).files
+        except BackupError as exc:
+            logger.warning("%s; se sigue con las demás", exc)
+            continue
+        known = files | known
+    return known
+
+
+def _keep_original(storage: Storage, key: str, kept: Path, known: str | None) -> str:
+    """Guarda el archivo si falta o si el guardado está dañado, y devuelve su huella.
+
+    Con una huella conocida se devuelve siempre esa: si el del almacenamiento también
+    estuviera dañado, `verify` lo dirá en vez de darlo por bueno."""
+    if known is not None and kept.is_file():
+        if _sha256(kept) == known:
+            return known
+        logger.warning("el archivo %s de las copias está dañado; se repone", key)
     kept.parent.mkdir(parents=True, exist_ok=True)
     partial = kept.with_name(f"{_PARTIAL}{kept.name}")
     with storage.local_copy(key) as source:
         shutil.copyfile(source, partial)
     partial.replace(kept)
-    return _sha256(kept)
+    return known or _sha256(kept)
 
 
 def _sha256(path: Path) -> str:
@@ -155,21 +177,27 @@ def _sha256(path: Path) -> str:
 
 # --- Consultar y caducar ----------------------------------------------------------
 
-def list_backups(root: Path) -> list[Backup]:
-    """Las copias completas, de la más antigua a la más reciente."""
+def names(root: Path) -> list[str]:
+    """Los nombres de las copias, de la más antigua a la más reciente, se puedan leer o no."""
     if not root.is_dir():
         return []
-    found = []
-    for path in sorted(p for p in root.iterdir() if p.is_dir() and _NAME.fullmatch(p.name)):
-        try:
-            manifest = json.loads((path / "manifest.json").read_text(encoding="utf-8"))
-            files = manifest["files"]
-        except (OSError, ValueError, KeyError) as exc:
-            # Sin saber qué archivos nombra, no se puede decidir cuáles sobran.
-            raise BackupError(f"la copia {path.name} no se puede leer ({exc})") from None
-        created_at = datetime.strptime(path.name, _NAME_FORMAT).replace(tzinfo=UTC)
-        found.append(Backup(path, created_at, files))
-    return found
+    return sorted(p.name for p in root.iterdir() if p.is_dir() and _NAME.fullmatch(p.name))
+
+
+def list_backups(root: Path) -> list[Backup]:
+    """Todas las copias. Si una no se puede leer, falla: sin saber qué archivos nombra, no
+    se puede decidir cuáles sobran (`prune`)."""
+    return [_read(root / name) for name in names(root)]
+
+
+def _read(path: Path) -> Backup:
+    try:
+        files = json.loads((path / "manifest.json").read_text(encoding="utf-8"))["files"]
+        if not isinstance(files, dict):
+            raise ValueError("no trae la lista de archivos")
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise BackupError(f"la copia {path.name} no se puede leer ({exc})") from None
+    return Backup(path, datetime.strptime(path.name, _NAME_FORMAT).replace(tzinfo=UTC), files)
 
 
 def to_keep(moments: list[datetime], now: datetime) -> set[datetime]:
@@ -214,10 +242,10 @@ def prune(root: Path, *, now: datetime | None = None) -> list[str]:
 # --- Restaurar -------------------------------------------------------------------
 
 def find(root: Path, name: str) -> Backup:
-    for backup in list_backups(root):
-        if backup.name == name:
-            return backup
-    raise BackupError(f"no existe la copia «{name}» en {root}")
+    """Una copia. Solo se lee esa: otra dañada no impide restaurarla."""
+    if name not in names(root):
+        raise BackupError(f"no existe la copia «{name}» en {root}")
+    return _read(root / name)
 
 
 def verify(root: Path, backup: Backup) -> None:

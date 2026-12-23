@@ -26,7 +26,7 @@ Cada registro representa **una línea** de un documento de venta (pedido, ticket
 
 | Campo | Tipo propuesto | Nulo | Descripción |
 |---|---|---|---|
-| `source_row_number` | entero | No | Número de fila en el archivo de origen, contando las filas omitidas antes de la cabecera. Es el número que ve el usuario al abrir el archivo. |
+| `source_row_number` | entero | No | Número de fila en el archivo de origen, contando las filas omitidas antes de la cabecera. Es el número que ve el usuario al abrir el archivo en una hoja de cálculo, también en un CSV: una línea en blanco cuenta como fila, y un texto entre comillas con saltos de línea es una sola (T47). |
 | `external_line_id` | texto | Sí | Identificador de línea del sistema de origen, si existe. Online Retail no lo tiene. |
 | `transaction_date` | fecha y hora con zona (`timestamptz`) | No | Momento de la operación, guardado en UTC. Puede venir de una columna o de dos: fecha y hora. |
 | `line_type` | texto (valores de 1.2) | No | Qué representa la línea. Determina en qué métricas entra. |
@@ -117,7 +117,7 @@ El importe canónico se obtiene en este orden:
 - Si falta una columna del perfil, la importación se detiene antes de leer ninguna fila.
 - Las columnas de identificadores (documento, línea, cliente, producto) se leen como texto. Si Excel los guarda como número entero, `17850.0` pasa a `"17850"`. Si un valor tuviera decimales reales, sería un error. También si pasa de 500 caracteres.
 - A todos los textos se les quitan los espacios del principio y del final. En Online Retail, 113.452 descripciones tienen espacios sobrantes.
-- Un texto vacío después de quitar espacios se trata como nulo. Una fila completamente vacía se descarta.
+- Un texto vacío después de quitar espacios se trata como nulo. Una fila completamente vacía se descarta. Las líneas en blanco del final del archivo no se cuentan.
 
 ### 2.2. Fecha y hora
 
@@ -132,6 +132,7 @@ El importe canónico se obtiene en este orden:
 ### 2.3. Números e importe
 
 - Separador decimal (`.` o `,`) y de miles (`.`, `,`, espacio o `'`) según el perfil. El separador de miles tiene que estar bien colocado: con `.` como separador, `1.5` es un **error** y no 15.
+- Con `,` como separador decimal, un punto que el perfil no declara como separador de miles es un **error**: `1.234` no se lee como 1,234 (T47).
 - Se aceptan el símbolo de moneda (`12,50 €`), los negativos entre paréntesis (`(3,00)`) y el signo menos al final (`5,00-`).
 - El importe canónico se calcula como indica §1.4. Si no hay importe ni las dos columnas para calcularlo, la fila da **error**.
 - Un número que no cabe en la base de datos da **error** en su fila: cantidades hasta 99.999.999.999,999 e importes hasta 99.999.999.999.999,9999. Suele ser una columna mal elegida, como un código de barras en la de cantidad.
@@ -158,14 +159,14 @@ El importe canónico se obtiene en este orden:
 **Decisión D13. Identificador de línea repetido.** Cuando el origen tiene identificador de línea (`external_line_id`), es la referencia para detectar duplicados (`InsightFlow.md` §6.7, opción 1):
 
 - **Mismo identificador y mismos datos:** es la misma línea exportada dos veces. Se importa la primera y las copias se **descartan**, con una nota informativa en cada una.
-- **Mismo identificador con datos distintos:** no se puede saber cuál es la buena. **Todas** esas filas dan **error**.
+- **Mismo identificador con datos distintos:** no se puede saber cuál es la buena. **Todas** esas filas dan **error**, con las cinco primeras filas en las que aparece y cuántas más hay.
 - Las líneas sin identificador se comprueban como en D4.
 
 ### 2.7. Niveles de validación
 
 | Nivel | Cuándo | Efecto |
 |---|---|---|
-| Error | La fila no se puede importar con seguridad: sin fecha, sin importe calculable, número o separador de miles no válido, número demasiado grande, carácter nulo, fecha del año 1 o 9999, identificador con decimales reales, hora ambigua, estado desconocido, identificador de línea en conflicto, descuento o impuesto mayor que el importe. | La fila no se importa. Se informa de la fila y el campo afectados. |
+| Error | La fila no se puede importar con seguridad: sin fecha, sin importe calculable, número o separador de miles no válido, punto que el perfil no espera (T47), número demasiado grande, carácter nulo, fecha del año 1 o 9999, identificador con decimales reales, hora ambigua, estado desconocido, identificador de línea en conflicto, descuento o impuesto mayor que el importe. | La fila no se importa. Se informa de la fila y el campo afectados. |
 | Advertencia | La fila se importa, pero tiene una limitación: posible duplicado, `line_type = other`, país no reconocido, venta con importe 0, falta la hora. | Se importa y se cuenta en el resumen. |
 | Información | Datos agregados de la carga y filas descartadas por ser copias exactas con el mismo identificador. | Aparece en el resumen. |
 

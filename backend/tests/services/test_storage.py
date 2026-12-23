@@ -99,3 +99,20 @@ def test_the_s3_server_refuses_wrong_credentials(s3_bucket):
     wrong = get_settings().model_copy(update={"s3_secret_key": SecretStr("no-es-la-clave")})
     with pytest.raises(ClientError):
         S3Storage(s3_client(wrong), bucket).keys("")
+
+
+def test_a_file_that_s3_refuses_to_delete_is_an_error():
+    # S3 responde 200 y dice dentro qué claves no ha borrado: sin mirarlo, la carga constaría
+    # como borrada con el archivo del cliente todavía en el bucket.
+    class Refuses:
+        def get_paginator(self, _):
+            return self
+
+        def paginate(self, **_):
+            return [{"Contents": [{"Key": "e/c/original.csv"}, {"Key": "e/c/otro.csv"}]}]
+
+        def delete_objects(self, **_):
+            return {"Errors": [{"Key": "e/c/original.csv", "Code": "AccessDenied", "Message": "no"}]}
+
+    with pytest.raises(OSError, match="1 archivo.*e/c/original.csv.*AccessDenied"):
+        S3Storage(Refuses(), "cubo").delete_prefix("e/c/")

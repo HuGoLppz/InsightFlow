@@ -109,6 +109,81 @@ def test_an_unreadable_copy_stops_the_cleanup(settings, storage, add, fake_dump)
         backup.prune(settings.backup_dir, now=NOW)
 
 
+def test_an_unreadable_copy_does_not_prevent_restoring_another(settings, storage, add, fake_dump):
+    add(key())
+    broken = backup.create(settings, storage, now=NOW - timedelta(days=1))
+    healthy = backup.create(settings, storage, now=NOW)
+    (broken.path / "manifest.json").write_text("{", encoding="utf-8")
+
+    found = backup.find(settings.backup_dir, healthy.name)
+    assert found == healthy
+    backup.verify(settings.backup_dir, found)
+    with pytest.raises(backup.BackupError, match=f"{broken.name} no se puede leer"):
+        backup.find(settings.backup_dir, broken.name)
+    # Tampoco impide hacer más copias.
+    backup.create(settings, storage, now=NOW + timedelta(days=1))
+
+
+@pytest.mark.parametrize("name", ["20200101T000000Z", "originales", "..", "../fuera", ""])
+def test_a_name_that_is_not_a_copy_is_not_found(settings, storage, add, fake_dump, name):
+    add(key())
+    backup.create(settings, storage, now=NOW)
+    with pytest.raises(backup.BackupError, match="no existe la copia"):
+        backup.find(settings.backup_dir, name)
+
+
+def test_a_manifest_that_is_not_what_is_expected_is_unreadable(settings, storage, add, fake_dump):
+    add(key())
+    made = backup.create(settings, storage, now=NOW)
+    for text_ in ("[]", '{"files": []}', "null"):
+        (made.path / "manifest.json").write_text(text_, encoding="utf-8")
+        with pytest.raises(backup.BackupError, match="no se puede leer"):
+            backup.list_backups(settings.backup_dir)
+
+
+def test_the_next_copy_repairs_a_damaged_original_instead_of_accepting_it(settings, storage, add, fake_dump):
+    name = add(key(), b"contenido bueno")
+    first = backup.create(settings, storage, now=NOW - timedelta(days=1))
+    kept = settings.backup_dir / "originales" / name
+    kept.write_bytes(b"estropeado en el disco")
+
+    second = backup.create(settings, storage, now=NOW)
+
+    assert second.files == first.files
+    assert kept.read_bytes() == b"contenido bueno"
+    backup.verify(settings.backup_dir, first)
+    backup.verify(settings.backup_dir, second)
+
+
+def test_damage_that_cannot_be_repaired_is_never_accepted_as_good(settings, storage, add, fake_dump):
+    # Dañados los dos, el de la copia y el de la aplicación: la copia nueva tiene que decirlo.
+    name = add(key(), b"contenido bueno")
+    first = backup.create(settings, storage, now=NOW - timedelta(days=1))
+    for path in (settings.backup_dir / "originales" / name, storage.root / name):
+        path.write_bytes(b"estropeado")
+
+    second = backup.create(settings, storage, now=NOW)
+
+    assert second.files == first.files
+    with pytest.raises(backup.BackupError, match="dañado"):
+        backup.verify(settings.backup_dir, second)
+
+
+def test_the_oldest_copy_decides_which_content_is_the_good_one(settings, storage, add, fake_dump):
+    # Una versión anterior apuntaba la huella del archivo ya dañado en las copias siguientes.
+    name = add(key(), b"contenido bueno")
+    first = backup.create(settings, storage, now=NOW - timedelta(days=2))
+    second = backup.create(settings, storage, now=NOW - timedelta(days=1))
+    kept = settings.backup_dir / "originales" / name
+    kept.write_bytes(b"estropeado")
+    manifest = second.path / "manifest.json"
+    manifest.write_text(manifest.read_text(encoding="utf-8").replace(
+        first.files[name], backup._sha256(kept)), encoding="utf-8")
+
+    assert backup.create(settings, storage, now=NOW).files == first.files
+    assert kept.read_bytes() == b"contenido bueno"
+
+
 def test_the_password_is_never_in_the_arguments(settings):
     local = settings.model_copy(update={"pg_tools": "local"})
     command, env = backup._command(local, "pg_dump", local.database_url)

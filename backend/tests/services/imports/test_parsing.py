@@ -201,6 +201,14 @@ def test_decimal_without_thousands_separator_still_works_when_one_is_configured(
     assert parse_decimal("234,56", decimal_separator=",", thousands_separator=".") == Decimal("234.56")
 
 
+@pytest.mark.parametrize("thousands", [None, " ", "'"])
+@pytest.mark.parametrize("text", ["1.234", "1.000", "12.5", "-1.234", "(1.234 €)", "1.234,50", "1 234.5"])
+def test_a_point_is_never_read_as_the_decimal_comma(text, thousands):
+    # «1.234» con coma decimal son mil doscientos treinta y cuatro o un error, nunca 1,234.
+    with pytest.raises(ParseError, match="separador decimal es «,»"):
+        parse_decimal(text, decimal_separator=",", thousands_separator=thousands)
+
+
 def test_decimal_with_currency_symbol_after_the_number():
     assert parse_decimal("12,50 €", decimal_separator=",") == Decimal("12.50")
 

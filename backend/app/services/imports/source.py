@@ -11,6 +11,9 @@ El importador no carga el archivo entero en memoria: recorre sus filas.
     llaman «Unnamed: n» y las repetidas «Nombre.1», «Nombre.2»…;
   - las filas vacías del final no cuentan; las de en medio, sí.
 
+Las filas se numeran como las enseña una hoja de cálculo, también en un CSV: una línea en
+blanco es una fila, y un texto entre comillas con saltos de línea, una sola.
+
 Cada fila es una tupla con un valor por columna (las más cortas se completan con
 vacíos). Los valores no se convierten: eso lo hace el pipeline.
 
@@ -21,12 +24,15 @@ antes de que exista un perfil (inspection.py).
 
 from __future__ import annotations
 
+import csv
 import math
 import re
 import zipfile
+import zlib
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
+from itertools import islice
 from pathlib import Path
 
 import pandas as pd
@@ -34,6 +40,7 @@ import pandas as pd
 from app.services.imports.profile import ImportProfile
 
 CHUNK_ROWS = 10_000
+_LONGEST_FIRST_LINE = 64 * 1024     # Caracteres: no se lee más para ver cómo acaba.
 _PANDAS_FIELD_COUNT = re.compile(r"Expected (\d+) fields in line (\d+), saw (\d+)")
 
 # Un .xlsx es un ZIP: con poco tamaño puede ocupar muchísimo al abrirlo (T39). Online
@@ -45,6 +52,10 @@ MAX_OTHER_PARTS_BYTES = 50 * 1024 * 1024
 MAX_COMPRESSION_RATIO = 100
 _RATIO_CHECKED_FROM = 10 * 1024 * 1024
 MAX_EXCEL_ROWS = 1_048_576      # Las que admite una hoja de Excel.
+# Lo que puede lanzar openpyxl con un archivo dañado: no comprueba lo que lee. SyntaxError es
+# el XML mal formado (ElementTree.ParseError); OSError, un ZIP que no contiene un libro.
+_DAMAGED_EXCEL = (zipfile.BadZipFile, zlib.error, EOFError, OSError, RuntimeError, SyntaxError,
+                  LookupError, ValueError, TypeError, AttributeError, OverflowError)
 
 # Textos que pandas.read_excel trata como celda vacía (pandas._libs.parsers.STR_NA_VALUES).
 _NA_TEXTS = frozenset({
@@ -60,6 +71,7 @@ class SourceFormatError(Exception):
 class Source:
     columns: list
     rows: Iterator[tuple]
+    first_row: int      # Número en el archivo de la primera fila de datos.
 
 
 @dataclass(frozen=True)
@@ -116,10 +128,14 @@ def python_encoding(encoding: str) -> str:
 
 
 def _csv_source(path: Path, read: ReadOptions, chunk_rows: int) -> Source:
-    options = {"sep": read.csv_delimiter, "dtype": str, "keep_default_na": False,
-               "encoding": python_encoding(read.encoding), "skiprows": read.skip_rows}
+    encoding = python_encoding(read.encoding)
+    options = {"sep": read.csv_delimiter, "dtype": str, "keep_default_na": False, "encoding": encoding}
 
     try:
+        count_blank = not _has_doubled_line_ends(path, encoding)
+        options["skip_blank_lines"] = not count_blank
+        options["skiprows"] = read.skip_rows + (
+            _blank_lines_before_header(path, encoding, read) if count_blank else 0)
         columns = list(pd.read_csv(path, nrows=0, **options).columns)
         _check_first_row_width(path, options, len(columns))
     except UnicodeError:
@@ -129,22 +145,65 @@ def _csv_source(path: Path, read: ReadOptions, chunk_rows: int) -> Source:
             from None
 
     def rows() -> Iterator[tuple]:
+        blank, blank_run = ("",) * len(columns), 0      # Las del final del archivo no cuentan.
         try:
             for chunk in pd.read_csv(path, chunksize=chunk_rows, **options):
-                yield from chunk.itertuples(index=False, name=None)
+                for row in chunk.itertuples(index=False, name=None):
+                    if not row[0].strip() and not any(row[1:]):
+                        blank_run += 1
+                        continue
+                    for _ in range(blank_run):
+                        yield blank
+                    blank_run = 0
+                    yield row
+            if blank_run:       # Una fila de solo separadores («;;;») sí cuenta, también al final.
+                at_end = _blank_lines_at_end(path, encoding, read.csv_delimiter) if count_blank else 0
+                for _ in range(blank_run - at_end):
+                    yield blank
         except UnicodeError:
             raise wrong_encoding(read.encoding) from None
         except pd.errors.ParserError as exc:
             raise _unreadable_csv(exc) from None
 
-    return Source(columns, rows())
+    return Source(columns, rows(), first_row=options["skiprows"] + 2)
+
+
+def _has_doubled_line_ends(path: Path, encoding: str) -> bool:
+    """Si las líneas acaban en «\\r\\r\\n»: algunos programas de Windows convierten dos veces los
+    saltos de línea. pandas ve una línea en blanco entre cada dos, que no lo es."""
+    with path.open(encoding=encoding, newline="\n") as file:
+        return file.readline(_LONGEST_FIRST_LINE).endswith("\r\r\n")
+
+
+def _blank_lines_before_header(path: Path, encoding: str, read: ReadOptions) -> int:
+    """Las líneas en blanco entre las filas omitidas y la cabecera. pandas se las salta sin
+    decirlo, y las filas quedarían numeradas de menos."""
+    with path.open(encoding=encoding, newline="") as file:
+        try:
+            for blank, row in enumerate(islice(csv.reader(file, delimiter=read.csv_delimiter),
+                                               read.skip_rows, None)):
+                if len(row) > 1 or "".join(row).strip():
+                    return blank
+        except csv.Error:       # Un campo enorme: no es una línea en blanco, y pandas lo explicará.
+            pass
+    return 0
+
+
+def _blank_lines_at_end(path: Path, encoding: str, delimiter: str) -> int:
+    blank = 0
+    with path.open(encoding=encoding) as file:
+        for line in file:
+            # El separador puede ser un tabulador, que `strip` también quita.
+            blank = 0 if delimiter in line or line.strip() else blank + 1
+    return blank
 
 
 def _check_first_row_width(path: Path, options: dict, header_width: int) -> None:
     """Si la primera fila de datos tiene más campos que la cabecera, pandas toma los
     de más como índice y desplaza los valores de columna sin avisar (con las filas
     siguientes, sí da error). Se comprueba aparte, antes de leer."""
-    first = options | {"skiprows": options["skiprows"] + 1, "header": None, "nrows": 1}
+    first = options | {"skiprows": options["skiprows"] + 1, "header": None, "nrows": 1,
+                       "skip_blank_lines": True}
     try:
         width = pd.read_csv(path, **first).shape[1]
     except pd.errors.EmptyDataError:
@@ -175,17 +234,23 @@ def _unreadable_csv(exc: pd.errors.ParserError) -> SourceFormatError:
 def open_workbook(path: Path):
     """Abre un .xlsx en modo de solo lectura. Un archivo que no lo es se explica."""
     import openpyxl
-    from openpyxl.utils.exceptions import InvalidFileException
-    try:
-        _check_decompressed_size(path)
-        book = openpyxl.load_workbook(path, read_only=True, data_only=True, keep_links=False)
-    except (zipfile.BadZipFile, InvalidFileException, KeyError):
-        raise SourceFormatError("no se puede leer el archivo como Excel (.xlsx): está dañado o "
-                                "no es un libro de Excel, aunque lo diga su extensión") from None
-    try:
-        yield book
-    finally:
-        book.close()
+    # Abierto aquí y no por openpyxl, que si falla al leerlo no lo cierra: en Windows no se
+    # podría borrar después.
+    with path.open("rb") as file:
+        try:
+            _check_decompressed_size(path)
+            book = openpyxl.load_workbook(file, read_only=True, data_only=True, keep_links=False)
+        except _DAMAGED_EXCEL:
+            raise _damaged_excel() from None
+        try:
+            yield book
+        finally:
+            book.close()
+
+
+def _damaged_excel() -> SourceFormatError:
+    return SourceFormatError("no se puede leer el archivo como Excel (.xlsx): está dañado o "
+                             "no es un libro de Excel, aunque lo diga su extensión")
 
 
 def _check_decompressed_size(path: Path) -> None:
@@ -223,22 +288,32 @@ def worksheet(book, sheet: str | int):
 
 
 def _excel_source(book, sheet: str | int, skip_rows: int) -> Source:
-    raw_rows = _limited(worksheet(book, sheet).iter_rows())
+    raw_rows = sheet_rows(worksheet(book, sheet))
     for _ in range(skip_rows):
         next(raw_rows, None)
     header = _converted(next(raw_rows, ()))
     columns = _column_names(header)
-    return Source(columns, _excel_rows(raw_rows, len(columns)))
+    return Source(columns, _excel_rows(raw_rows, len(columns)), first_row=skip_rows + 2)
 
 
-def _limited(raw_rows) -> Iterator:
-    """openpyxl da una fila vacía por cada una que falte hasta el número que diga el
-    archivo: con uno falso, no terminaría nunca."""
-    for position, cells in enumerate(raw_rows, start=1):
-        if position > MAX_EXCEL_ROWS:
-            raise SourceFormatError("no se puede leer el Excel: la hoja dice tener más de "
-                                    "1.048.576 filas, que es el máximo de Excel")
+def sheet_rows(sheet, **options) -> Iterator:
+    """Las filas de una hoja. openpyxl la lee a medida que se recorre: aquí aparecen los
+    daños del archivo que no se ven al abrirlo.
+
+    También da una fila vacía por cada una que falte hasta el número que diga el archivo:
+    con uno falso, no terminaría nunca."""
+    raw_rows = sheet.iter_rows(**options)
+    for _ in range(MAX_EXCEL_ROWS):
+        try:
+            cells = next(raw_rows)
+        except StopIteration:
+            return
+        except _DAMAGED_EXCEL:
+            raise _damaged_excel() from None
         yield cells
+    if next(raw_rows, None) is not None:
+        raise SourceFormatError("no se puede leer el Excel: la hoja dice tener más de "
+                                "1.048.576 filas, que es el máximo de Excel")
 
 
 def _excel_rows(raw_rows, width: int) -> Iterator[tuple]:

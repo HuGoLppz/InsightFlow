@@ -180,7 +180,7 @@ flowchart LR
 
 ## 5. Frontend
 
-- **Datos:** toda llamada pasa por `src/api/client.ts` y se usa con TanStack Query, que guarda en caché, reintenta y vuelve a pedir. Los tipos salen del esquema OpenAPI de la API (`src/api/schema.d.ts`), y un test del backend falla si el esquema publicado no está al día.
+- **Datos:** toda llamada pasa por `src/api/client.ts` y se usa con TanStack Query, que guarda en caché, reintenta los fallos pasajeros (`src/api/queryClient.ts`, T49) y vuelve a pedir. Los tipos salen del esquema OpenAPI de la API (`src/api/schema.d.ts`), y un test del backend falla si el esquema publicado no está al día.
 - **Sin reglas de negocio:** la variación, los indicadores y los segmentos llegan calculados. El frontend formatea los importes desde texto, sin pasar por `Number`, en la zona horaria de la empresa.
 - **Direcciones** (`src/App.tsx`): `/` para elegir empresa; `/empresas/:id` para el panel, `…/productos` (con `?pais=` para filtrar), `…/paises`, `…/clientes`, `…/importar`, `…/cargas` y `…/cargas/:carga`.
 - **Desarrollo:** Vite reenvía `/api` a la API, así que el navegador habla con un solo origen y no hace falta CORS (T26).
@@ -193,8 +193,8 @@ flowchart LR
 |---|---|---|---|
 | Unidad | Motor de importación, formatos, traducción de errores | `backend/tests/services/`, `frontend/src/**/*.test.ts` | Segundos |
 | Base de datos | Servicios contra PostgreSQL de verdad, con las migraciones | `backend/tests/db/` | |
-| API | Endpoints con sesión real, aislamiento y contrato OpenAPI | `backend/tests/api/` | `pytest`: 1647 en unos 5 min |
-| Pantallas | Componentes con la API simulada | `frontend/src/**/*.test.tsx` | `npm test`: 306 en unos 15 s |
+| API | Endpoints con sesión real, aislamiento y contrato OpenAPI | `backend/tests/api/` | `pytest`: 1706 en unos 5 min |
+| Pantallas | Componentes con la API simulada | `frontend/src/**/*.test.tsx` | `npm test`: 323 en unos 15 s |
 | Aceptación | Online Retail completo: 541.909 filas, cifras de referencia | `pytest -m dataset` | 15 en unos 6 min |
 | Punta a punta | La aplicación montada en Chrome: login, importar, crear un perfil con el asistente, panel, clientes (con nuevos y recurrentes), países, productos, devoluciones, el filtro por país, exportar, la ficha de un cliente, descartar una carga repetida, revertir, lo que un lector no puede hacer, aislamiento, invitar y quitar miembros, analistas que importan, recuperar la contraseña, borrar y recuperar una empresa, archivar un perfil | `frontend/e2e/` (T34) | `npm run e2e`: 39 en unos 70 s |
 

@@ -8,6 +8,8 @@ export type Session = {
   user: CurrentUser
   logout: () => void
   loggingOut: boolean
+  /** No se ha podido cerrar: sigue abierta, y hay que decirlo. */
+  logoutFailed: boolean
 }
 
 export const SessionContext = createContext<Session | null>(null)

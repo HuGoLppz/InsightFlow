@@ -1,9 +1,12 @@
 /** Quién ha entrado, con las opciones de cambiar la contraseña y cerrar la sesión (D33). */
 
 import { useState } from 'react'
+import { ErrorMessage } from '../../components/ErrorMessage'
 import { DeleteAccountDialog } from './DeleteAccountDialog'
 import { PasswordDialog } from './PasswordDialog'
 import { useSession } from './session'
+
+const LOGOUT_FAILED = new Error('No se ha podido cerrar la sesión: sigue abierta. Vuelve a intentarlo.')
 
 export function SessionMenu() {
   const session = useSession()
@@ -17,6 +20,8 @@ export function SessionMenu() {
       <span className="sidebar-label">Sesión</span>
       <strong className="session-name">{session.user.display_name}</strong>
       <span className="muted small session-email">{session.user.email}</span>
+      {/* Encima de los botones: debajo, la ventana puede cortarlo. */}
+      <ErrorMessage error={session.logoutFailed ? LOGOUT_FAILED : null} />
       <div className="session-actions">
         {!session.user.shared && (
           <button type="button" className="btn btn-ghost btn-sm"
@@ -68,6 +73,7 @@ export function SessionLine() {
           </>
         )}
       </p>
+      <ErrorMessage error={session.logoutFailed ? LOGOUT_FAILED : null} />
       {deleting && <DeleteAccountDialog onCancel={() => setDeleting(false)} />}
     </>
   )

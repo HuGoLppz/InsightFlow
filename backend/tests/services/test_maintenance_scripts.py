@@ -62,6 +62,21 @@ def test_a_failed_copy_is_written_down_and_fails(monkeypatch, script, settings, 
     assert log_of(settings)[0].endswith(text)
 
 
+def test_the_list_shows_the_healthy_copies_and_says_which_one_is_broken(monkeypatch, script, settings, capsys):
+    healthy, broken = (settings.backup_dir / name for name in ("20261221T031500Z", "20261222T031500Z"))
+    for folder in (healthy, broken):
+        folder.mkdir(parents=True)
+        (folder / "database.dump").write_bytes(b"volcado")
+    (healthy / "manifest.json").write_text('{"files": {}}', encoding="utf-8")
+    (broken / "manifest.json").write_text("{", encoding="utf-8")
+    monkeypatch.setattr("sys.argv", ["backup.py", "listar"])
+    script.main()
+
+    first, second = capsys.readouterr().out.splitlines()
+    assert first.startswith("20261221T031500Z") and "0 archivos originales" in first
+    assert "20261222T031500Z no se puede leer" in second
+
+
 # --- Correo de prueba ------------------------------------------------------------------
 
 def run_mail(monkeypatch, settings, mailer=None):

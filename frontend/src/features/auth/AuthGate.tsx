@@ -49,22 +49,28 @@ export function AuthGate({ children }: { children: ReactNode }) {
     return () => { queries(); mutations() }
   }, [queryClient])
 
-  const logout = useMutation({
-    mutationFn: api.logout,
-    onSettled: () => {
-      localStorage.removeItem(SELECTED_COMPANY_KEY)
-      endSession(queryClient)
-    },
+  const forget = () => {
+    localStorage.removeItem(SELECTED_COMPANY_KEY)
+    endSession(queryClient)
+  }
+  // Si falla, la cookie sigue valiendo: mostrar el login daría por cerrada una sesión que
+  // no lo está. Con un 401 ya no había sesión.
+  const { mutate: logout, isPending: loggingOut, isError: logoutFailed, reset: resetLogout } = useMutation({
+    mutationFn: () => api.logout(),
+    onSuccess: forget,
+    onError: (error) => { if (isUnauthorized(error)) forget() },
   })
 
   const user = me.data
   const session = useMemo(
-    () => (user ? { user, logout: () => logout.mutate(), loggingOut: logout.isPending } : null),
-    [user, logout],
+    () => (user ? { user, logout: () => logout(), loggingOut, logoutFailed } : null),
+    [user, logout, loggingOut, logoutFailed],
   )
 
   if (me.isPending) return <p className="screen-message muted">Cargando…</p>
   if (me.isError) return <div className="screen-message"><ErrorMessage error={me.error} /></div>
-  if (!session) return <LoginPage onLoggedIn={(loggedIn) => endSession(queryClient, loggedIn)} />
+  if (!session) {
+    return <LoginPage onLoggedIn={(loggedIn) => { resetLogout(); endSession(queryClient, loggedIn) }} />
+  }
   return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>
 }

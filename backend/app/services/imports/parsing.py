@@ -111,7 +111,8 @@ def parse_decimal(
     En texto admite formatos habituales en exportaciones: separador de miles
     (`1.234,56`), símbolo de moneda (`12,50 €`), negativos entre paréntesis
     (`(5,00)`) y signo menos al final (`5,00-`). El separador de miles debe
-    estar bien colocado: con `.` como separador, `1.5` es un error y no 15.
+    estar bien colocado: con `.` como separador, `1.5` es un error y no 15. Con
+    `,` decimal, un punto que no se ha declarado como separador de miles también.
     """
     if is_missing(value):
         return None
@@ -142,6 +143,10 @@ def parse_decimal(
     if negative and text[:1] in ("-", "+"):
         raise ParseError(f"«{original}» no es un número válido")
 
+    # Un punto que el perfil no espera no se adivina: «1.234» pasaría a ser 1,234.
+    if "." in text and "." not in (decimal_separator, thousands_separator):
+        raise ParseError(f"«{original}» tiene un punto y el separador decimal es "
+                         f"«{decimal_separator}»: si separa los miles, indícalo en el perfil")
     if thousands_separator and thousands_separator in text:
         integer_part = text.split(decimal_separator)[0].lstrip("+-")
         grouping = rf"\d{{1,3}}({re.escape(thousands_separator)}\d{{3}})+"

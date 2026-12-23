@@ -53,6 +53,18 @@ def create_and_record(settings: Settings) -> None:
         sys.exit(1)
 
 
+def describe(root: Path, name: str) -> str:
+    """Una línea de «listar». Una copia dañada se dice, y se siguen viendo las demás."""
+    try:
+        item = backup.find(root, name)
+        size = (item.path / "database.dump").stat().st_size / 1_048_576
+    except backup.BackupError as exc:
+        return f"AVISO: {exc}"
+    except FileNotFoundError:
+        return f"AVISO: a la copia {name} le falta database.dump"
+    return f"{name}  {size:8.1f} MB  {len(item.files)} archivos originales"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Copias de seguridad de InsightFlow.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -81,10 +93,9 @@ def main() -> None:
             for line in create_copy(settings):
                 print(line)
         elif args.command == "listar":
-            found = backup.list_backups(root)
-            for item in found:
-                size = (item.path / "database.dump").stat().st_size / 1_048_576
-                print(f"{item.name}  {size:8.1f} MB  {len(item.files)} archivos originales")
+            found = backup.names(root)
+            for name in found:
+                print(describe(root, name))
             if not found:
                 print(f"No hay copias en {root}.")
         elif args.command == "comprobar":

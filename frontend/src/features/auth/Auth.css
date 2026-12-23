@@ -60,6 +60,14 @@
   overflow-wrap: anywhere;
 }
 
+.session-menu .alert {
+  margin-top: var(--space-2);
+}
+
+.session-menu .alert svg {
+  flex-shrink: 0;
+}
+
 .session-actions {
   display: flex;
   flex-wrap: wrap;

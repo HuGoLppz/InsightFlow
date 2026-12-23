@@ -92,12 +92,21 @@ export function asSentence(text: string): string {
 
 const regionNames = new Intl.DisplayNames([LOCALE], { type: 'region' })
 
+/** El nombre de un código ISO. `of` falla con algo que ni lo parece, como «?pais=xx1». */
+function regionName(code: string): string {
+  try {
+    return regionNames.of(code) ?? code
+  } catch {
+    return code
+  }
+}
+
 /**
  * El nombre de un país de la API (D36): en español si tiene código ISO; si no,
  * el texto tal como venía en el archivo; sin ninguno de los dos, «Sin país».
  */
 export function formatCountry(country: { country_code: string | null, country_label: string | null }): string {
-  if (country.country_code) return regionNames.of(country.country_code) ?? country.country_code
+  if (country.country_code) return regionName(country.country_code)
   return country.country_label ?? 'Sin país'
 }
 

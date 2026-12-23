@@ -104,6 +104,11 @@ describe('formatCountry', () => {
     expect(formatCountry({ country_code: null, country_label: 'Channel Islands' })).toBe('Channel Islands')
     expect(formatCountry({ country_code: null, country_label: null })).toBe('Sin país')
   })
+
+  it('un código imposible, como uno escrito a mano en la dirección, se deja tal cual', () => {
+    expect(formatCountry(countryFromKey('xx1'))).toBe('xx1')
+    expect(formatCountry(countryFromKey('!!'))).toBe('!!')
+  })
 })
 
 describe('countryFromKey', () => {

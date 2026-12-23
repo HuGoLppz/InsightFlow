@@ -53,6 +53,7 @@ _FOUR_DECIMALS = Decimal("0.0001")   # D7
 # Lo máximo que cabe en las columnas de sales_lines: Numeric(18, 4) y Numeric(14, 3).
 _MAX_MONEY = Decimal("99999999999999.9999")
 _MAX_QUANTITY = Decimal("99999999999.999")
+MAX_LISTED_ROWS = 5     # Filas que nombra el mensaje de un identificador repetido.
 
 
 __all__ = ["CHUNK_ROWS", "ImportResult", "ImportSink", "ImportSummary", "SourceFormatError",
@@ -444,10 +445,18 @@ def _line_id_groups(rows: Iterable[tuple], position: int, first_row: int) -> tup
         if len({digest for _, digest in members}) == 1:
             copies.update({row: rows_of_id[0] for row in rows_of_id[1:]})
         else:
-            listed = ", ".join(map(str, rows_of_id))
-            message = f"el identificador de línea «{line_id}» aparece en las filas {listed} con datos distintos"
+            message = (f"el identificador de línea «{line_id}» aparece en las filas "
+                       f"{_listed(rows_of_id)} con datos distintos")
             conflicts.update({row: message for row in rows_of_id})
     return copies, conflicts
+
+
+def _listed(rows: list[int]) -> str:
+    """«2, 6, 10, 14, 18 y 995 más», con MAX_LISTED_ROWS como mucho: el texto se guarda en
+    cada una de las filas, y con todas ocuparía el cuadrado de las que se repiten."""
+    listed = ", ".join(map(str, rows[:MAX_LISTED_ROWS]))
+    more = len(rows) - MAX_LISTED_ROWS
+    return listed if more <= 0 else f"{listed} y {_thousands(more)} más"
 
 
 class _Collect:
@@ -489,14 +498,14 @@ def stream_import(path: Path | str, profile: ImportProfile, sink: ImportSink, *,
         return source.rows if stop_after is None else islice(source.rows, stop_after)
 
     path = Path(path)
-    first_row = profile.skip_rows + 2    # Número de fila en el archivo: filas omitidas + cabecera.
     copies: dict[int, int] = {}
     conflicts: dict[int, str] = {}
     if "external_line_id" in profile.columns:
         with open_source(path, profile, sheet_name, chunk_rows) as source:
             _check_columns(source.columns, profile)
             copies, conflicts = _line_id_groups(
-                rows_of(source), source.columns.index(profile.columns["external_line_id"]), first_row)
+                rows_of(source), source.columns.index(profile.columns["external_line_id"]),
+                source.first_row)
 
     with open_source(path, profile, sheet_name, chunk_rows) as source:
         _check_columns(source.columns, profile)
@@ -506,7 +515,7 @@ def stream_import(path: Path | str, profile: ImportProfile, sink: ImportSink, *,
         for offset, raw in rows:
             if max_rows is not None and offset >= max_rows:
                 raise TooManyRows(offset + 1 + sum(1 for _ in rows), max_rows)
-            run.row(first_row + offset, raw)
+            run.row(source.first_row + offset, raw)
     return run.finish()
 
 
@@ -643,7 +652,11 @@ class _Run:
 def _count(n: int, singular: str, plural: str) -> str:
     """«1 fila vacía» o «3 filas vacías», con los miles agrupados como en el frontend
     («1.031»). Cada texto ya lleva sus concordancias."""
-    return f"{n:,}".replace(",", ".") + f" {singular if n == 1 else plural}"
+    return f"{_thousands(n)} {singular if n == 1 else plural}"
+
+
+def _thousands(n: int) -> str:
+    return f"{n:,}".replace(",", ".")
 
 
 def _summary_notes(summary: ImportSummary, profile: ImportProfile) -> list[Issue]:

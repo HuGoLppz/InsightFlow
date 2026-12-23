@@ -41,7 +41,8 @@ class Storage(Protocol):
         FileNotFoundError si no existe."""
 
     def delete_prefix(self, prefix: str) -> None:
-        """Borra todo lo que hay bajo `prefix`. Si no hay nada, no es un error."""
+        """Borra todo lo que hay bajo `prefix`. Si no hay nada, no es un error; si algo no
+        se puede borrar, sí."""
 
     def where(self, prefix: str) -> str:
         """Dónde está `prefix`, para los mensajes."""
@@ -118,8 +119,13 @@ class S3Storage:
     def delete_prefix(self, prefix: str) -> None:
         keys = self.keys(prefix)
         for start in range(0, len(keys), 1000):     # Como mucho 1.000 por petición.
-            self.client.delete_objects(Bucket=self.bucket, Delete={
+            done = self.client.delete_objects(Bucket=self.bucket, Delete={
                 "Objects": [{"Key": key} for key in keys[start:start + 1000]], "Quiet": True})
+            # Responde 200 aunque no haya podido con alguna: lo dice dentro.
+            if failed := done.get("Errors"):
+                first = failed[0]
+                raise OSError(f"S3 no ha borrado {len(failed)} archivo(s); el primero, "
+                              f"{self.where(first.get('Key', ''))}: {first.get('Code')}")
 
     def where(self, prefix: str) -> str:
         return f"s3://{self.bucket}/{prefix}"

@@ -119,6 +119,45 @@ describe('sesión abierta', () => {
     expect(await screen.findByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument()
   })
 
+  it.each([
+    ['en la barra lateral', '/empresas/c1/cargas'],
+    ['al elegir empresa', '/'],
+  ])('si no se puede cerrar la sesión, lo dice y no aparenta haberla cerrado (%s)', async (_, route) => {
+    let works = false
+    const fetch = sessionApi({
+      loggedIn: true,
+      extra: {
+        'POST /auth/logout': () => (works ? new Response(null, { status: 204 }) : json(503, { detail: 'x' })),
+        'GET /company-deletions': () => json(200, []),
+        'GET /companies/c1/imports': () => json(200, { items: [], next_cursor: null }),
+      },
+    })
+    renderWithApi(app(), fetch, { route })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se ha podido cerrar la sesión: sigue abierta.')
+    expect(screen.queryByRole('heading', { name: 'Inicia sesión' })).not.toBeInTheDocument()
+
+    works = true
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+    expect(await screen.findByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument()
+  })
+
+  it('si la sesión ya había caducado al cerrarla, va al login, y al entrar otra vez no queda el aviso', async () => {
+    localStorage.setItem(SELECTED_COMPANY_KEY, 'c1')
+    const fetch = sessionApi({ loggedIn: true, extra: { 'POST /auth/logout': notLoggedIn } })
+    renderWithApi(app(), fetch)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
+    expect(await screen.findByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument()
+    expect(localStorage.getItem(SELECTED_COMPANY_KEY)).toBeNull()
+
+    await logIn()
+    expect(await screen.findByRole('complementary')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('tras cerrar sesión no queda nada de la anterior en pantalla', async () => {
     let secondSession = false
     const fetch = sessionApi({

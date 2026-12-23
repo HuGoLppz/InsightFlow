@@ -27,6 +27,8 @@ export function FileStep({ company, onInspected }: Props) {
         <label htmlFor="import-file">Archivo CSV o Excel</label>
         <input id="import-file" type="file" accept=".csv,.xlsx" className="input file-input"
                disabled={inspect.isPending}
+               // Al elegir el mismo archivo, ya corregido, el navegador no avisaría del cambio.
+               onClick={(e) => { e.currentTarget.value = '' }}
                onChange={(e) => {
                  const file = e.target.files?.[0]
                  if (file) inspect.mutate(file)

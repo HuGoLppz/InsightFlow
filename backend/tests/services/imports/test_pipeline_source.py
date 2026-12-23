@@ -9,6 +9,7 @@ import pytest
 
 from app.services.imports import source
 from app.services.imports.canonical import LineType
+from app.services.imports.inspection import inspect_file
 from app.services.imports.pipeline import SourceFormatError, run_import
 from app.services.imports.profile import ImportProfile
 from app.services.imports.profiles import load_builtin_profile
@@ -281,3 +282,134 @@ def test_a_row_number_beyond_what_excel_allows_does_not_fill_the_gap(workbook):
 
     with pytest.raises(SourceFormatError, match="1.048.576 filas"):
         run_import(workbook, simple_profile())
+
+
+# --- Un identificador de línea que se repite mucho ---------------------------------------
+
+def test_a_line_id_repeated_all_over_the_file_does_not_list_every_row_in_every_message(tmp_path):
+    # Un número de línea que empieza de nuevo en cada pedido: con la lista entera en cada fila,
+    # los mensajes de un archivo de 189 KB ocupaban 94 MB.
+    rows = "".join(f"2025-06-14,T{n // 4},{n % 4 + 1},{n + 1}\n" for n in range(4_000))
+    path = write_csv(tmp_path, rows, header="Fecha,Doc,Linea,Importe\n")
+    profile = simple_profile(columns={"transaction_date": "Fecha", "document_id": "Doc",
+                                      "external_line_id": "Linea", "amount": "Importe"})
+    errors = [i for i in run_import(path, profile).issues if i.code == "conflicting_line_id"]
+
+    assert len(errors) == 4_000
+    assert errors[0].message == ("el identificador de línea «1» aparece en las filas 2, 6, 10, 14, 18 "
+                                 "y 995 más con datos distintos")
+    assert max(len(i.message) for i in errors) < 200
+
+
+@pytest.mark.parametrize("times, listed", [(5, "2, 3, 4, 5, 6"), (6, "2, 3, 4, 5, 6 y 1 más")])
+def test_a_line_id_repeated_a_few_times_accounts_for_all_its_rows(tmp_path, times, listed):
+    rows = "".join(f"2025-06-14,T{n},L1,{n + 1}\n" for n in range(times))
+    path = write_csv(tmp_path, rows, header="Fecha,Doc,Linea,Importe\n")
+    profile = simple_profile(columns={"transaction_date": "Fecha", "document_id": "Doc",
+                                      "external_line_id": "Linea", "amount": "Importe"})
+    assert {i.message for i in run_import(path, profile).issues if i.code == "conflicting_line_id"} == {
+        f"el identificador de línea «L1» aparece en las filas {listed} con datos distintos"}
+
+
+def test_a_thousands_point_the_profile_does_not_expect_rejects_the_row_instead_of_dividing_by_1000(tmp_path):
+    path = write_csv(tmp_path, '2025-06-14,T1,R,1.000,"2,50"\n2025-06-14,T2,R,3,"2,50"\n',
+                     header="Fecha,Doc,Ref,Uds,Precio\n")
+    result = run_import(path, simple_profile(decimal_separator=","))
+
+    assert [(line.source_row_number, line.amount) for line in result.lines] == [(3, Decimal("7.50"))]
+    [error] = [i for i in result.issues if i.level == "error"]
+    assert (error.row, error.field) == (2, "quantity")
+
+
+# --- Un Excel dañado ------------------------------------------------------------------------
+
+@pytest.mark.parametrize("part, change", [
+    ("xl/workbook.xml", lambda xml: xml[:40]),
+    ("[Content_Types].xml", lambda xml: xml[:40]),
+    ("[Content_Types].xml", lambda xml: xml.replace(b"sheet.main+xml", b"otra+xml")),   # Un ZIP que no es un libro.
+    ("xl/styles.xml", lambda xml: xml[:40]),
+    ("xl/worksheets/sheet1.xml", lambda xml: xml[:-60]),
+    ("xl/worksheets/sheet1.xml", lambda xml: xml.replace(b"<v>1</v>", b"<v>uno</v>")),
+])
+def test_a_damaged_excel_is_explained_and_the_file_is_released(workbook, part, change):
+    rewrite_part(workbook, part, change)
+
+    with pytest.raises(SourceFormatError, match="está dañado"):
+        run_import(workbook, simple_profile())
+    with pytest.raises(SourceFormatError, match="está dañado"):
+        inspect_file(workbook)
+    # En Windows, un archivo que se queda abierto no se puede borrar: el del cliente seguiría
+    # en la carpeta temporal.
+    workbook.unlink()
+
+
+# --- Líneas en blanco en un CSV: el número de fila es el que se ve en una hoja de cálculo ------
+
+BAD_ROW = "2025-06-14,T9,R,1,no-es-un-precio\n"
+
+
+def error_rows(path, **profile):
+    result = run_import(path, simple_profile(**profile))
+    return [i.row for i in result.issues if i.level == "error"], result.summary
+
+
+@pytest.mark.parametrize("before, row, empty", [
+    ("2025-06-14,T1,R,1,2\n\n", 4, 1),
+    ("\n\n2025-06-14,T1,R,1,2\n", 5, 2),
+    ("2025-06-14,T1,R,1,2\n   \n", 4, 1),
+    ("2025-06-14,T1,R,1,2\n,,,,\n\n", 5, 2),
+])
+def test_blank_lines_count_for_the_row_number_and_are_discarded(tmp_path, before, row, empty):
+    path = write_csv(tmp_path, before + BAD_ROW, header="Fecha,Doc,Ref,Uds,Precio\n")
+    rows, summary = error_rows(path)
+    assert (rows, summary.rows_empty, summary.rows_imported) == ([row], empty, 1)
+
+
+@pytest.mark.parametrize("title, skip_rows", [("\n\n", 0), ("Informe\n\n", 1), ("Informe\n\n", 2)])
+def test_blank_lines_before_the_header_count_too(tmp_path, title, skip_rows):
+    path = write_csv(tmp_path, "2025-06-14,T1,R,1,2\n" + BAD_ROW,
+                     header=title + "Fecha,Doc,Ref,Uds,Precio\n")
+    assert error_rows(path, skip_rows=skip_rows)[0] == [5]
+
+
+def test_the_row_after_a_text_of_several_lines_is_the_one_a_spreadsheet_shows(tmp_path):
+    # Entre comillas, un salto de línea es parte de la celda: para una hoja de cálculo es una fila.
+    path = write_csv(tmp_path, '2025-06-14,T1,"camisa\nroja",1,2\n' + BAD_ROW,
+                     header="Fecha,Doc,Ref,Uds,Precio\n")
+    assert error_rows(path)[0] == [3]
+
+
+@pytest.mark.parametrize("end", ["\n", "\n\n\n", "\r\n  \r\n"])
+def test_blank_lines_at_the_end_do_not_count(tmp_path, end):
+    # Como en Excel, donde las filas vacías del final tampoco cuentan.
+    path = write_csv(tmp_path, "2025-06-14,T1,R,1,2" + end, header="Fecha,Doc,Ref,Uds,Precio\n")
+    summary = run_import(path, simple_profile()).summary
+    assert (summary.rows_read, summary.rows_empty) == (1, 0)
+
+
+def test_a_repeated_line_id_names_the_right_rows_after_a_blank_line(tmp_path):
+    path = write_csv(tmp_path, "2025-06-14,T1,L1,5\n\n2025-06-14,T2,L1,7\n",
+                     header="Fecha,Doc,Linea,Importe\n")
+    profile = simple_profile(columns={"transaction_date": "Fecha", "document_id": "Doc",
+                                      "external_line_id": "Linea", "amount": "Importe"})
+    errors = [i for i in run_import(path, profile).issues if i.level == "error"]
+    assert [i.row for i in errors] == [2, 4]
+    assert "aparece en las filas 2, 4 " in errors[0].message
+
+
+def test_doubled_line_ends_are_not_blank_lines(tmp_path):
+    # «\\r\\r\\n»: lo escriben los programas que convierten dos veces los saltos de línea.
+    path = tmp_path / "datos.csv"
+    path.write_bytes(b"Fecha,Doc,Ref,Uds,Precio\r\r\n2025-06-14,T1,R,1,2\r\r\n,,,,\r\r\n"
+                     + BAD_ROW.encode().replace(b"\n", b"\r\r\n") + b",,,,\r\r\n")
+    rows, summary = error_rows(path)
+    assert (rows, summary.rows_read, summary.rows_empty) == ([4], 4, 2)
+
+
+@pytest.mark.parametrize("delimiter", [";", "\t"])
+def test_a_row_of_only_delimiters_at_the_end_counts_as_an_empty_row(tmp_path, delimiter):
+    text = "Fecha;Doc;Importe\n2025-06-14;T1;5\n;;\n;;\n\n".replace(";", delimiter)
+    result = run_import(write_text(tmp_path, text), simple_profile(csv_delimiter=delimiter, columns={
+        "transaction_date": "Fecha", "document_id": "Doc", "amount": "Importe"}))
+
+    assert (result.summary.rows_read, result.summary.rows_empty) == (3, 2)
