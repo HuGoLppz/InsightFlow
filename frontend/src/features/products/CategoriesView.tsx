@@ -118,9 +118,10 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
         {!comparing && selected && (
           <EvolutionChart
             currency={block.currency} title={`Evolución de las ventas netas: ${label(selected)}`}
-            series={received.find((c) => c.key === selected.key)} period={period} granularity={granularity}
-            onGranularity={onGranularity} definition={undefined} loading={evolution.isFetching}
-            error={evolution.error} />
+            series={received.find((c) => c.key === selected.key)} period={period}
+            granularity={evolution.data?.granularity as Granularity ?? granularity}
+            chosenGranularity={granularity} onGranularity={onGranularity} definition={undefined}
+            loading={evolution.isFetching} error={evolution.error} />
         )}
       </Suspense>
       <CompareStatus compared={compared} one="categoría" />

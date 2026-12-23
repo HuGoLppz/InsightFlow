@@ -140,7 +140,8 @@ def parse_decimal(
             raise ParseError(f"«{original}» no es un número válido")
         negative = True
         text = text[:-1].strip()
-    if negative and text[:1] in ("-", "+"):
+    # Decimal() acepta guiones bajos, como el código de Python; en un archivo no son un número.
+    if (negative and text[:1] in ("-", "+")) or "_" in text:
         raise ParseError(f"«{original}» no es un número válido")
 
     # Un punto que el perfil no espera no se adivina: «1.234» pasaría a ser 1,234.
@@ -148,9 +149,10 @@ def parse_decimal(
         raise ParseError(f"«{original}» tiene un punto y el separador decimal es "
                          f"«{decimal_separator}»: si separa los miles, indícalo en el perfil")
     if thousands_separator and thousands_separator in text:
-        integer_part = text.split(decimal_separator)[0].lstrip("+-")
+        integer_part, _, decimals = text.partition(decimal_separator)
         grouping = rf"\d{{1,3}}({re.escape(thousands_separator)}\d{{3}})+"
-        if not re.fullmatch(grouping, integer_part):
+        if (not re.fullmatch(grouping, integer_part.lstrip("+-"))
+                or thousands_separator in decimals):
             raise ParseError(f"«{original}» tiene el separador de miles mal colocado")
         text = text.replace(thousands_separator, "")
     if decimal_separator != ".":
@@ -241,7 +243,7 @@ def parse_time(
     if isinstance(value, str):
         text = value.strip()
         try:
-            return (datetime.strptime(text, time_format).time() if time_format
+            return (datetime.strptime(text, time_format).timetz() if time_format
                     else time.fromisoformat(text))
         except ValueError:
             raise ParseError(f"«{text}» no es una hora reconocible") from None
@@ -249,11 +251,14 @@ def parse_time(
 
 
 def combine_date_and_time(day: datetime, at: time) -> datetime:
-    """Une la fecha de una columna con la hora de otra."""
+    """Une la fecha de una columna con la hora de otra, y la zona que traiga cualquiera."""
     if day.time() != time():
         raise ParseError(f"la fecha {day:%Y-%m-%d %H:%M} ya incluye una hora "
                          "y además hay una columna de hora")
-    return datetime.combine(day.date(), at, tzinfo=day.tzinfo)
+    if (day.tzinfo is not None and at.tzinfo is not None
+            and day.utcoffset() != at.utcoffset()):
+        raise ParseError("la fecha y la hora traen zonas horarias distintas")
+    return datetime.combine(day.date(), at, tzinfo=at.tzinfo or day.tzinfo)
 
 
 def to_utc(moment: datetime, tz: ZoneInfo) -> datetime:

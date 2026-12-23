@@ -351,10 +351,12 @@ def _cell_value(cell):
     return value
 
 
-def _column_names(header: list) -> list:
+def _column_names(header: list) -> list[str]:
+    """Los nombres, siempre como texto: una cabecera puede ser un número (2024) o una fecha, y
+    el perfil guarda el nombre que enseña el asistente."""
     names, seen = [], set()
     for position, value in enumerate(header):
-        name = f"Unnamed: {position}" if value is None else value
+        name = f"Unnamed: {position}" if value is None else str(value)
         base, copy = name, 0
         while name in seen:
             copy += 1

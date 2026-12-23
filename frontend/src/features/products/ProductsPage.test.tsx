@@ -3,7 +3,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { callsTo, fakeFetch, json, type Call } from '../../test/fakeApi'
+import { callsTo, fakeFetch, json, later, type Call } from '../../test/fakeApi'
 import { company } from '../../test/fixtures'
 import '../../test/charts'
 import { renderWithApi } from '../../test/render'
@@ -89,7 +89,8 @@ const categoryComparisonFor = (call: Call) => json(200, {
     { key, points: [{ period_start: '2011-11-01', net_sales: '55.00' }] })),
 })
 
-function routes(categories: unknown[] = CATEGORIES) {
+function routes(categories: unknown[] = CATEGORIES,
+                extra: Record<string, (call: Call) => Response | Promise<Response>> = {}) {
   return fakeFetch({
     'GET /companies/c1/products/comparison': comparisonFor,
     'GET /companies/c1/categories': categoriesFor(categories),
@@ -99,6 +100,7 @@ function routes(categories: unknown[] = CATEGORIES) {
     'GET /companies/c1/products/summary': summaryFor,
     'GET /companies/c1/products': listFor,
     'GET /companies/c1/products/evolution': evolutionFor,
+    ...extra,
   })
 }
 
@@ -175,6 +177,22 @@ describe('pantalla de productos', () => {
       .toBeInTheDocument()
     const asked = lastCall(fetch, '/evolution')
     expect([asked.get('product_ref'), asked.get('country')]).toEqual(['85123A', 'FR'])
+  })
+
+  it('mientras llega el producto elegido no enseña las ventas del anterior', async () => {
+    const answer = later()
+    renderWithApi(<ProductsPage company={company} />, routes(undefined, {
+      'GET /companies/c1/products/evolution': (call) => (
+        call.url.searchParams.get('product_ref') === '85123A' ? answer.wait(() => evolutionFor(call)) : evolutionFor(call)),
+    }))
+    await screen.findByRole('cell', { name: /1\.000,00/ })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ver la evolución de WHITE HANGING HEART T-LIGHT HOLDER' }))
+
+    const chart = screen.getByRole('region', { name: /WHITE HANGING HEART/ })
+    expect(within(chart).queryByText(/1\.000,00/)).not.toBeInTheDocument()
+    answer.arrive()
+    expect(await within(chart).findByRole('cell', { name: /1\.000,00/ })).toBeInTheDocument()
   })
 
   it('pide la página siguiente', async () => {

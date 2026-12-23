@@ -413,3 +413,49 @@ def test_a_row_of_only_delimiters_at_the_end_counts_as_an_empty_row(tmp_path, de
         "transaction_date": "Fecha", "document_id": "Doc", "amount": "Importe"}))
 
     assert (result.summary.rows_read, result.summary.rows_empty) == (3, 2)
+
+
+# --- Cabeceras numéricas, saltos de línea antiguos y prefijos de pedido ----------------
+
+def test_an_excel_with_numeric_headers_is_read_by_the_names_the_wizard_shows(tmp_path):
+    path = tmp_path / "datos.xlsx"
+    book = openpyxl.Workbook()
+    for row in (["Fecha", 2024, "2024", 1.5], ["2025-06-14", 10, 20, 30]):
+        book.active.append(row)
+    book.save(path)
+
+    columns = inspect_file(path).columns
+    result = run_import(path, simple_profile(columns={
+        "transaction_date": "Fecha", "amount": "2024", "discount_amount": "1.5"},
+        discount_applied=True))
+
+    assert columns == ["Fecha", "2024", "2024.1", "1.5"]
+    assert [(line.amount, line.discount_amount) for line in result.lines] == [
+        (Decimal(10), Decimal(30))]
+
+
+@pytest.mark.parametrize("title", ["", "Ventas de enero\r"])
+def test_a_csv_with_old_mac_line_ends_is_inspected_and_imported(tmp_path, title):
+    path = tmp_path / "datos.csv"
+    path.write_bytes(f"{title}Fecha,Importe\r2025-06-14,10\r2025-06-15,20\r".encode())
+
+    found = inspect_file(path)
+    result = run_import(path, simple_profile(
+        skip_rows=found.reading.skip_rows,
+        columns={"transaction_date": "Fecha", "amount": "Importe"}))
+
+    assert found.columns == ["Fecha", "Importe"]
+    assert (found.reading.skip_rows, found.rows_scanned) == (1 if title else 0, 2)
+    assert [line.amount for line in result.lines] == [Decimal(10), Decimal(20)]
+
+
+@pytest.mark.parametrize("prefixes", [{"DEV": "returned", "D": "pending"},
+                                      {"D": "pending", "dev": "returned"}])
+def test_the_longest_document_prefix_wins_whatever_their_order(tmp_path, prefixes):
+    # PostgreSQL guarda las claves de un JSON de más corta a más larga: el orden no se conserva.
+    path = write_csv(tmp_path, "2025-06-14,DEV1,5\n2025-06-14,D2,5\n", header="Fecha,Doc,Importe\n")
+    lines = run_import(path, simple_profile(
+        columns={"transaction_date": "Fecha", "document_id": "Doc", "amount": "Importe"},
+        document_status_prefixes=prefixes)).lines
+
+    assert [line.status for line in lines] == ["returned", "pending"]

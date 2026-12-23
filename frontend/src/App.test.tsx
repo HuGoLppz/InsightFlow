@@ -1,6 +1,6 @@
 /** Tarea 4.1 y estructura de la aplicación: empresas, direcciones y barra lateral. */
 
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import App, { SELECTED_COMPANY_KEY } from './App'
@@ -8,6 +8,7 @@ import type { Company } from './api/types'
 import { callsTo, fakeFetch, json } from './test/fakeApi'
 import { company, otherCompany } from './test/fixtures'
 import './test/charts'
+import { refocusWindow, settled } from './test/focus'
 import { renderWithApi } from './test/render'
 
 const noSales = { timezone: 'Europe/Madrid', first_day: null, last_day: null }
@@ -123,6 +124,25 @@ describe('selección de empresa', () => {
     renderWithApi(<App />, fetch)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No existe el usuario de desarrollo')
+  })
+})
+
+describe('un fallo al refrescar en segundo plano', () => {
+  it('no quita lo que se está viendo', async () => {
+    let down = false
+    const fetch = fakeFetch({
+      'GET /companies': () => (down ? json(503, { detail: 'La API se está reiniciando.' }) : json(200, [company])),
+    })
+    renderWithApi(<App />, fetch)
+    await screen.findByRole('link', { name: /Empresa de demostración/ })
+
+    down = true
+    refocusWindow()
+    await waitFor(() => expect(callsTo(fetch, 'GET /companies')).toHaveLength(5))      // Con sus tres reintentos.
+    await settled()
+
+    expect(screen.getByRole('link', { name: /Empresa de demostración/ })).toBeInTheDocument()
+    expect(screen.queryByText('La API se está reiniciando.')).not.toBeInTheDocument()
   })
 })
 

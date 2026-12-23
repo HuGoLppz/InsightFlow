@@ -233,6 +233,29 @@ describe('paso 2: perfil', () => {
     expect(screen.queryByRole('radio')).not.toBeInTheDocument()
   })
 
+  it('si el perfil de la plantilla se crea pero falla la lectura, al reintentar no lo crea otra vez', async () => {
+    let reads = 0
+    const fetch = fakeFetch({
+      [INSPECT]: () => {
+        reads += 1
+        if (reads === 2) return json(503, { detail: 'El servidor se está reiniciando.' })
+        return json(200, inspection({ profiles: reads === 1 ? [] : [fit('p2', 'Ejemplo ficticio: TPV de tienda')] }))
+      },
+      'GET /profile-templates': () => json(200, templates),
+      'POST /companies/c1/profiles': () => json(201, profile('p2', 'Ejemplo ficticio: TPV de tienda')),
+    })
+    renderWizard(fetch)
+    await chooseFile()
+    await userEvent.click(await screen.findByRole('button', { name: /TPV de tienda/ }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('El servidor se está reiniciando.')
+    expect(screen.getByText(/El perfil ya está creado/)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: /TPV de tienda/ }))
+
+    expect(await screen.findByRole('radio', { name: /TPV de tienda/ })).toBeChecked()
+    expect(callsTo(fetch, 'POST /companies/c1/profiles')).toHaveLength(1)
+  })
+
   it('muestra por qué no se pudo crear el perfil', async () => {
     const fetch = fakeFetch({
       [INSPECT]: () => json(200, inspection()),

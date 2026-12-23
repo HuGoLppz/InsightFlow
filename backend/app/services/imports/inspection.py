@@ -20,6 +20,7 @@ from __future__ import annotations
 import codecs
 import csv
 import io
+import re
 import uuid
 from collections import Counter
 from dataclasses import dataclass, field
@@ -41,6 +42,7 @@ DELIMITERS = (",", ";", "\t", "|")
 _HEAD_BYTES = 64 * 1024         # Lo que se lee del CSV para detectar el separador y el título.
 _HEADER_SEARCH_ROWS = 20        # Filas en las que se busca la cabecera.
 _DECODE_CHUNK = 1024 * 1024
+_LINE_END = re.compile(r"\r\r\n|\r\n?")       # «\r\r\n»: ver source._has_doubled_line_ends.
 INVALID_PROFILE = ("este perfil no es válido: se guardó con una opción que ya no se admite. "
                    "Crea otro para importar el archivo")
 
@@ -179,6 +181,8 @@ def _head_text(path: Path, encoding: str) -> str:
         raise wrong_encoding(encoding) from None
     if not text.strip():
         raise SourceFormatError("el archivo está vacío: no tiene ni siquiera la fila de cabecera")
+    # Un salto de línea puede ser solo «\r» (exportaciones antiguas de Mac), y csv no lo admite.
+    text = _LINE_END.sub("\n", text)
     if truncated and "\n" in text:
         text = text[:text.rfind("\n") + 1]
     return text

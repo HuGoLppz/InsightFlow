@@ -1,5 +1,5 @@
-"""El trabajador aguanta que PostgreSQL deje de responder (T42), y deja las estadísticas
-al día al guardar una carga (T43).
+"""El trabajador aguanta que PostgreSQL (T42) o el almacén de archivos (T50) dejen de responder,
+y deja las estadísticas al día al guardar una carga (T43).
 
 Hacen falta conexiones y commits reales: la conexión se corta de verdad.
 """
@@ -18,6 +18,7 @@ from app.models import BatchStatus, Company, CompanyMembership, ImportBatch, Rol
 from app.services.access import require_access
 from app.services.imports import queue
 from app.services.imports.profiles import load_builtin_profile
+from app.services.storage import LocalStorage, StorageUnavailable
 
 TPV_CASES = Path(__file__).resolve().parents[2] / "sample-data" / "examples" / "tpv_tienda_cases.csv"
 
@@ -102,6 +103,36 @@ def test_a_connection_lost_while_importing_is_retried_and_not_a_failed_batch(
     assert cut and seen == [BatchStatus.PROCESSING, BatchStatus.PENDING_REVIEW]
     with Session(engine) as session:
         assert session.get(ImportBatch, queued).attempts == 2
+
+
+@pytest.mark.db
+def test_a_batch_waits_in_the_queue_while_the_storage_does_not_respond(engine, queued, tmp_path,
+                                                                       caplog):
+    class Down(LocalStorage):
+        failures = 3        # Más que los intentos que tiene una carga.
+
+        def keys(self, prefix):
+            if self.failures:
+                self.failures -= 1
+                raise StorageUnavailable("el almacén de archivos no responde: conexión rechazada")
+            return super().keys(prefix)
+
+    waits, seen = [], []
+
+    def sleep(seconds):
+        waits.append(seconds)
+        with Session(engine) as session:
+            batch = session.get(ImportBatch, queued)
+            seen.append((batch.status, batch.attempts))
+        if len(waits) == 4:         # Ya no queda nada en la cola.
+            raise KeyboardInterrupt
+
+    with caplog.at_level(logging.WARNING), pytest.raises(KeyboardInterrupt):
+        run(engine, Down(tmp_path), sleep)
+
+    assert waits == [2, 4, 8, 2]
+    assert seen == [(BatchStatus.QUEUED, 0)] * 3 + [(BatchStatus.PENDING_REVIEW, 1)]
+    assert "almacén de archivos no responde" in caplog.text
 
 
 @pytest.mark.db

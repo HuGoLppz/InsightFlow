@@ -319,7 +319,7 @@ Las siluetas son moderadas: los grupos parten un continuo de clientes y no son g
   3. el reparto de las puntuaciones R, F y M (D28);
   4. la lista de clientes por páginas, con sus medidas, sus puntuaciones y su segmento, filtrable por segmento.
 - **La segmentación se calcula al pedirla,** con el periodo elegido, y no se guarda. Con Online Retail tarda alrededor de 1 s. Si con más datos se vuelve lenta, se guardará.
-- **Sin segmentación con menos de 5 clientes:** con 4 grupos hacen falta al menos 5 (D30). El RFM se sigue mostrando.
+- **Sin segmentación con menos de 5 clientes:** con 4 grupos hacen falta al menos 5 (D30). El RFM se sigue mostrando. Desde el 23/12/2026, tampoco si menos de 4 clientes tienen recencia, pedidos o ventas netas distintos: no salen 4 grupos, y antes daba un error.
 - **Las limitaciones las escribe el backend** a partir de los datos, igual para la pantalla y para `docs/SEGMENTATION.md`.
 
 **Motivo:** el usuario eligió el 17/12/2026 una sola pantalla con los segmentos primero y el cálculo al pedirla. Calcular al pedirla hace que los segmentos coincidan siempre con el RFM que se ve, sea cual sea el periodo, y no necesita tablas ni trabajos nuevos.
@@ -1309,3 +1309,8 @@ Si hay cargas pendientes de revisar, recuerda que no cuentan y enlaza a «Cargas
 - **Reintentos:** solo la conexión y los errores del servidor (5xx), hasta tres veces. Un 4xx es la respuesta: repetirlo retrasaba 7 segundos el mensaje o el login. Los tests usan la misma configuración, sin las esperas.
 - **Una pantalla que falla al dibujarse** se explica y ofrece recargar, en vez de dejar la página en blanco. Dentro de una empresa se conserva el menú, y al ir a otra sección se vuelve a intentar. Es una clase propia (`ErrorBoundary`), sin bibliotecas.
 - **Cerrar sesión:** si la API no responde, se dice que sigue abierta. Antes se veía el login con la cookie todavía válida.
+
+### T50 · 2026-12-23 · Confirmar con la contraseña y cortes del almacén de archivos
+
+- **Confirmar con la contraseña** (cambiarla, borrar la cuenta o borrar la empresa) gasta los mismos intentos que el login: tras 5 fallos en total, 15 minutos de espera (D33). Antes no había límite, y quien consiguiera una sesión abierta podía probar contraseñas hasta acertar. Con la sesión abierta sí se dice que hay que esperar: no revela nada sobre qué cuentas existen. **Límite:** el recuento es uno por cuenta, así que quien falle a propósito en el login también hace esperar al dueño para confirmar.
+- **Si el almacén de archivos no responde,** la carga vuelve a la cola sin gastar un intento, y el trabajador espera y reintenta como con PostgreSQL (T42). Antes quedaba fallida y había que subir el archivo otra vez. Cuenta como corte cualquier error de S3 menos «el archivo no existe»: también unas credenciales mal puestas, porque el archivo del cliente sigue estando bien. **Límite:** mientras dure, ese trabajador no procesa nada; en la cola, la carga se puede descartar.

@@ -8,8 +8,10 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from app.models import BatchStatus, Role
+from app.services import segmentation
 from app.services.pagination import InvalidCursor, encode_cursor
-from app.services.segmentation import CustomerOrder, segment_customers, segments
+from app.services.segmentation import (CustomerOrder, customer_segment, segment_customers,
+                                       segments)
 
 pytestmark = pytest.mark.db
 
@@ -124,6 +126,45 @@ def test_with_fewer_than_five_customers_there_are_no_segments(db, owner, sale):
     assert "al menos 5 clientes" in result.reason
     assert [(c.customer_ref, c.segment) for c in page.items] == [
         ("C0", None), ("C1", None), ("C2", None), ("C3", None)]
+
+
+def test_customers_that_buy_almost_the_same_have_no_segments_and_it_says_why(db, owner, sale):
+    for i in range(6):
+        sale(f"C{i}", 5, "50.00")
+
+    result = segments(db, access=owner, currency="EUR", **MARCH)
+    page = segment_customers(db, access=owner, currency="EUR", **MARCH)
+    one, reason = customer_segment(db, access=owner, currency="EUR", customer="C3", **MARCH)
+
+    assert (result.available, result.segmentation) == (False, None)
+    assert "demasiado parecidos" in result.reason and reason == result.reason
+    assert [(c.customer_ref, c.segment) for c in page.items] == [(f"C{i}", None) for i in range(6)]
+    assert (one.customer_ref, one.segment) == ("C3", None)
+
+
+def test_segments_calculated_while_a_batch_is_confirmed_are_not_kept(
+        db, owner, twelve, company, make_batch, make_line, monkeypatch):
+    pending = make_batch(company, content=b"otro")
+    pending.status = BatchStatus.PENDING_REVIEW
+    make_line(pending, row=2, transaction_date=datetime(2026, 3, 9, 12, tzinfo=MADRID),
+              amount=Decimal("700.00"), customer_ref="NUEVO", document_id="N-1",
+              quantity=Decimal(1), currency="EUR")
+    db.flush()
+    load = segmentation.load_customers
+
+    def load_and_confirm(*args, **kwargs):
+        customers = load(*args, **kwargs)
+        if pending.status is BatchStatus.PENDING_REVIEW:        # Justo después de leerlos.
+            pending.status, pending.confirmed_at = BatchStatus.CONFIRMED, datetime.now(timezone.utc)
+            db.flush()
+        return customers
+
+    monkeypatch.setattr(segmentation, "load_customers", load_and_confirm)
+    segment_customers(db, access=owner, currency="EUR", **MARCH)
+
+    assert segments(db, access=owner, currency="EUR", **MARCH).segmentation.customers == 13
+    found, reason = customer_segment(db, access=owner, currency="EUR", customer="NUEVO", **MARCH)
+    assert found.segment in (1, 2, 3, 4) and reason is None
 
 
 def test_without_rfm_there_are_no_segments_and_no_customers(db, owner, sale):

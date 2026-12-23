@@ -4,7 +4,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useLocation } from 'react-router'
 import { describe, expect, it } from 'vitest'
-import { callsTo, fakeFetch, json, type Call } from '../../test/fakeApi'
+import { callsTo, fakeFetch, json, later, type Call } from '../../test/fakeApi'
 import { batch, company, countriesFor, regionsFor, summary } from '../../test/fixtures'
 import '../../test/charts'
 import { renderWithApi } from '../../test/render'
@@ -60,7 +60,7 @@ function evolutionFor(call: Call, points: [string, string][] = [['2011-11-10', '
 
 const noBatches = () => json(200, { items: [], next_cursor: null })
 
-function panelRoutes(overrides: Record<string, unknown> = {}, extra: Record<string, (call: Call) => Response> = {}) {
+function panelRoutes(overrides: Record<string, unknown> = {}, extra: Record<string, (call: Call) => Response | Promise<Response>> = {}) {
   return {
     'GET /companies/c1/indicators/coverage': () => json(200, coverage),
     'GET /companies/c1/indicators': (call: Call) => summaryFor(call, overrides),
@@ -273,6 +273,24 @@ describe('evolución de las ventas netas (tarea 4.5, T30)', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Últimos 3 meses' }))
     await waitFor(() => expect(asked(fetch).at(-1)).toBe('week'))
+  })
+
+  it('mientras llega otra agrupación, los datos que se ven siguen con la suya', async () => {
+    const answer = later()
+    renderWithApi(<PanelPage company={company} />, fakeFetch(panelRoutes({}, {
+      'GET /companies/c1/indicators/evolution': (call) => (call.url.searchParams.get('granularity') === 'month'
+        ? answer.wait(() => evolutionFor(call, [['2011-11-01', '700']]))
+        : evolutionFor(call, [['2011-11-10', '80']])),
+    })))
+    const chart = await screen.findByRole('region', { name: /Evolución de las ventas netas/ })
+    await within(chart).findByRole('row', { name: /^10\/11\/2011 80,00/ })
+
+    await userEvent.click(within(chart).getByRole('button', { name: 'Mes' }))
+
+    expect(within(chart).getByRole('button', { name: 'Mes' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(chart).getByRole('row', { name: /^10\/11\/2011 80,00/ })).toBeInTheDocument()
+    answer.arrive()
+    expect(await within(chart).findByRole('row', { name: /^noviembre de 2011 \(incompleto\) 700,00/ })).toBeInTheDocument()
   })
 
   it('da los datos en una tabla y marca los periodos incompletos', async () => {

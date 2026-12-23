@@ -126,11 +126,17 @@ class _Context:
     profile: ImportProfile
     tz: ZoneInfo
     status_lookup: dict[str, LineStatus]
+    # (prefijo en mayúsculas, estado), del más largo al más corto: vale el más largo (D64). El
+    # orden del perfil no sirve: PostgreSQL no conserva el de las claves de un JSON.
+    document_prefixes: list[tuple[str, LineStatus]]
 
     @classmethod
     def for_profile(cls, profile: ImportProfile) -> _Context:
         lookup = {key.strip().casefold(): value for key, value in profile.status_values.items()}
-        return cls(profile, ZoneInfo(profile.timezone), lookup)
+        prefixes = sorted(((prefix.upper(), value) for prefix, value
+                           in profile.document_status_prefixes.items()),
+                          key=lambda item: -len(item[0]))
+        return cls(profile, ZoneInfo(profile.timezone), lookup, prefixes)
 
 
 # --------------------------------------------------------------------------
@@ -248,10 +254,8 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
                   f"el perfil no dice qué significa el estado «{status_label}»; si es un estado nuevo "
                   "del programa de origen, hay que añadirlo al perfil")
     elif document_id:
-        for prefix, prefix_status in profile.document_status_prefixes.items():
-            if document_id.upper().startswith(prefix.upper()):
-                status = prefix_status
-                break
+        status = next((prefix_status for prefix, prefix_status in ctx.document_prefixes
+                       if document_id.upper().startswith(prefix)), None)
 
     # 4. Importe de origen (§2.3) -----------------------------------------
     if amount is None and not failed("amount"):

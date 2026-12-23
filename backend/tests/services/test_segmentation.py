@@ -13,7 +13,7 @@ from sklearn.cluster import KMeans
 from sklearn.metrics import adjusted_rand_score, silhouette_samples, silhouette_score
 
 from app.services.rfm import CustomerRfm
-from app.services.segmentation import (GROUPS, SEEDS, describe, evaluate, prepare,
+from app.services.segmentation import (GROUPS, SEEDS, TooAlike, describe, evaluate, prepare,
                                       segment)
 
 
@@ -220,3 +220,21 @@ def test_with_many_customers_the_group_silhouette_uses_a_fixed_sample(monkeypatc
     labels = [first.assignments[c.customer_ref] for c in customers]
     expected = silhouette_score(prepare(customers), labels, sample_size=40, random_state=SEEDS[0])
     assert first.silhouette == pytest.approx(expected, abs=1e-6)
+
+
+# --- Clientes casi iguales ---------------------------------------------------------
+
+@pytest.mark.parametrize("amounts", [["50"] * 6, ["50", "50", "50", "60", "60", "60"],
+                                     ["50", "50", "60", "60", "70", "70"]])
+def test_customers_that_buy_almost_the_same_cannot_be_split_into_four_groups(amounts):
+    customers = [customer(f"C{i}", 3, 1, amount) for i, amount in enumerate(amounts)]
+
+    with pytest.raises(TooAlike, match="demasiado parecidos"):
+        describe(customers)
+
+
+def test_four_different_customers_and_a_copy_are_enough():
+    customers = [customer(f"C{i}", 3, 1, amount)
+                 for i, amount in enumerate(["5", "50", "500", "5000", "5000"])]
+
+    assert [g.customers for g in describe(customers).groups] == [1, 1, 1, 2]

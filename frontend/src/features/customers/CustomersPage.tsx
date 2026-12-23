@@ -221,7 +221,7 @@ function NewReturningSection({ company, period, data }: {
       <ErrorMessage error={evolution.error} />
       {evolution.data && (
         <Suspense fallback={<div className="chart-placeholder muted">Cargando el gráfico…</div>}>
-          <NewReturningChart evolution={evolution.data} period={period} granularity={granularity} />
+          <NewReturningChart evolution={evolution.data} period={period} />
         </Suspense>
       )}
     </section>
@@ -409,7 +409,9 @@ function CustomerList({ company, period, currency, segments }: {
   company: Company, period: Scope, currency: string, segments: number,
 }) {
   const api = useApi()
-  const [segment, setSegment] = useState<number | null>(null)
+  const [chosenSegment, setSegment] = useState<number | null>(null)
+  // Donde no hay segmentos no se ve el desplegable: el elegido antes no puede seguir filtrando.
+  const segment = chosenSegment !== null && chosenSegment <= segments ? chosenSegment : null
   const [order, setOrder] = useState<CustomerOrder>('net_sales')
   const filterId = `segment-filter-${currency}`
   const orderId = `customer-order-${currency}`

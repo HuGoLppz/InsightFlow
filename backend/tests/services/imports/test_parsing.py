@@ -1,6 +1,6 @@
 """Interpretación de valores sueltos leídos de CSV o Excel (IMPORT_FORMAT.md §2)."""
 
-from datetime import datetime, time, timezone
+from datetime import datetime, time, timedelta, timezone
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
@@ -209,6 +209,19 @@ def test_a_point_is_never_read_as_the_decimal_comma(text, thousands):
         parse_decimal(text, decimal_separator=",", thousands_separator=thousands)
 
 
+@pytest.mark.parametrize("text", ["1_000", "10_250", "1_0,5", "_5"])
+def test_an_underscore_is_not_part_of_a_number(text):
+    # Decimal() los acepta como en el código de Python: «10_250» es una referencia, no 10.250 €.
+    with pytest.raises(ParseError, match="número válido"):
+        parse_decimal(text, decimal_separator=",", thousands_separator=".")
+
+
+@pytest.mark.parametrize("text", ["1.234,567.890", "1.234,5.6"])
+def test_a_thousands_separator_after_the_decimals_is_an_error(text):
+    with pytest.raises(ParseError, match="separador de miles"):
+        parse_decimal(text, decimal_separator=",", thousands_separator=".")
+
+
 def test_decimal_with_currency_symbol_after_the_number():
     assert parse_decimal("12,50 €", decimal_separator=",") == Decimal("12.50")
 
@@ -290,6 +303,29 @@ def test_date_and_time_columns_are_combined():
 def test_date_that_already_has_a_time_cannot_take_another_one():
     with pytest.raises(ParseError, match="ya incluye una hora"):
         combine_date_and_time(datetime(2011, 6, 14, 9, 0), time(10, 37))
+
+
+TWO_HOURS = timezone(timedelta(hours=2))
+
+
+@pytest.mark.parametrize("value, time_format", [("10:00+02:00", None), ("10.00 +0200", "%H.%M %z")])
+def test_a_time_with_its_own_zone_keeps_it(value, time_format):
+    moment = combine_date_and_time(datetime(2024, 1, 1), parse_time(value, time_format))
+
+    assert to_utc(moment, ZoneInfo("Europe/Madrid")) == datetime(2024, 1, 1, 8, tzinfo=timezone.utc)
+
+
+def test_the_zone_of_the_date_counts_if_the_time_has_none():
+    day = datetime(2024, 1, 1, tzinfo=TWO_HOURS)
+
+    assert combine_date_and_time(day, time(10)) == datetime(2024, 1, 1, 10, tzinfo=TWO_HOURS)
+    assert combine_date_and_time(day, time(10, tzinfo=TWO_HOURS)) == datetime(
+        2024, 1, 1, 10, tzinfo=TWO_HOURS)
+
+
+def test_a_date_and_a_time_in_different_zones_are_an_error():
+    with pytest.raises(ParseError, match="zonas horarias distintas"):
+        combine_date_and_time(datetime(2024, 1, 1, tzinfo=TWO_HOURS), time(10, tzinfo=timezone.utc))
 
 
 def test_to_utc_uses_the_profile_zone_for_local_times():

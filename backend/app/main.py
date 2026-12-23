@@ -11,9 +11,11 @@ import logging
 from contextlib import asynccontextmanager
 
 import anyio.to_thread
+import psycopg
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DataError
 
 from app.api import (auth, companies, company_deletions, customers, exports, geography, health, imports, indicators,
                      invitations, members, new_customers, products, profiles, returns, rfm,
@@ -98,6 +100,7 @@ def create_app() -> FastAPI:
         app.add_exception_handler(error, _responds_with(status_code))
     app.add_exception_handler(FileAlreadyImported, _file_already_imported)
     app.add_exception_handler(TooManyLogins, _too_many_logins)
+    app.add_exception_handler(DataError, _null_character)
     # Peticiones mal formadas: los mensajes de Pydantic, en español (entrada 47).
     app.add_exception_handler(RequestValidationError, validation_error_in_spanish)
     app.add_middleware(BodySizeLimitMiddleware, max_bytes=MAX_FILE_BYTES + BODY_MARGIN_BYTES)
@@ -114,6 +117,19 @@ def _file_already_imported(request: Request, exc: FileAlreadyImported) -> JSONRe
 def _too_many_logins(request: Request, exc: TooManyLogins) -> JSONResponse:
     return JSONResponse({"detail": str(exc)}, status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                         headers={"Retry-After": str(exc.retry_after)})
+
+
+def _null_character(request: Request, exc: DataError) -> JSONResponse:
+    """PostgreSQL no admite el carácter nulo, y puede llegar en cualquier texto de la petición.
+
+    psycopg lo rechaza antes de enviarlo; dentro de un JSON, lo rechaza PostgreSQL. Cualquier
+    otro dato que no se pueda guardar es un fallo del programa, y sigue siendo un 500."""
+    if not (isinstance(exc.orig, psycopg.errors.UntranslatableCharacter)
+            or "NUL (0x00)" in str(exc.orig)):
+        raise exc
+    return JSONResponse({"detail": "El texto contiene un carácter nulo, que no se admite: "
+                                   "bórralo y vuelve a escribirlo."},
+                        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT)
 
 
 def _responds_with(status_code: int):

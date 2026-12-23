@@ -59,7 +59,7 @@ def request_deletion(session: Session, *, access: CompanyAccess, user: User, pas
                      name: str, now: datetime | None = None) -> PendingDeletion:
     """Cierra la empresa y programa su borrado. Hace commit."""
     access.require(Permission.DELETE_COMPANY)
-    auth.check_password(user, password)
+    auth.check_password(session, user, password)
     company = session.scalar(select(Company).where(Company.id == access.company_id)
                              .with_for_update().execution_options(populate_existing=True))
     if name.strip() != company.name:

@@ -9,9 +9,12 @@ import uuid
 from pathlib import Path
 
 import pytest
+from boto3.exceptions import RetriesExceededError
+from botocore.exceptions import ClientError, EndpointConnectionError
 
 from app.core.config import get_settings
-from app.services.storage import LocalStorage, S3Storage, as_storage, s3_client
+from app.services.storage import (LocalStorage, S3Storage, StorageUnavailable, as_storage,
+                                  s3_client)
 
 pytestmark = pytest.mark.s3
 
@@ -92,13 +95,40 @@ def test_a_path_means_local_disk(tmp_path):
 
 def test_the_s3_server_refuses_wrong_credentials(s3_bucket):
     # Si el servidor no pidiera clave, los demás tests de S3 no probarían la autenticación.
-    from botocore.exceptions import ClientError
     from pydantic import SecretStr
 
     _, bucket = s3_bucket
     wrong = get_settings().model_copy(update={"s3_secret_key": SecretStr("no-es-la-clave")})
-    with pytest.raises(ClientError):
+    with pytest.raises(StorageUnavailable, match="InvalidAccessKeyId|SignatureDoesNotMatch|AccessDenied"):
         S3Storage(s3_client(wrong), bucket).keys("")
+
+
+@pytest.mark.parametrize("error", [
+    EndpointConnectionError(endpoint_url="http://s3.example"),
+    RetriesExceededError(TimeoutError("a medias")),
+    ClientError({"Error": {"Code": "503", "Message": "SlowDown"}}, "GetObject")])
+def test_a_storage_that_does_not_respond_is_not_a_missing_file(error):
+    class Down:
+        def fail(self, *_, **__):
+            raise error
+
+        get_paginator = download_file = fail
+
+    storage = S3Storage(Down(), "cubo")
+
+    with pytest.raises(StorageUnavailable, match="no responde"):
+        storage.keys("e/c/")
+    with pytest.raises(StorageUnavailable, match="no responde"):
+        with storage.local_copy("e/c/original.csv"):
+            pass
+
+
+def test_an_error_while_reading_the_copy_is_not_the_storage(storage, source):
+    storage.save("e/c/original.csv", source)
+
+    with pytest.raises(OSError, match="del que lee"):
+        with storage.local_copy("e/c/original.csv"):
+            raise OSError("del que lee")
 
 
 def test_a_file_that_s3_refuses_to_delete_is_an_error():

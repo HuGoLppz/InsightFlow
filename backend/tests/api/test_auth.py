@@ -102,6 +102,19 @@ def test_changing_the_password_needs_the_current_one(client, ana):
     assert response.json() == {"detail": "La contraseña actual no es correcta."}
 
 
+def test_after_five_wrong_passwords_the_api_says_to_wait(client, ana):
+    log_in(client)
+    change = {"current_password": "mal", "new_password": "nueva-de-ana-1"}
+    for _ in range(5):
+        client.post("/auth/password", json=change)
+
+    response = client.post("/auth/password", json=change | {"current_password": "secreta-de-ana"})
+
+    assert response.status_code == 400
+    assert "espera 15 minutos" in response.json()["detail"]
+    assert client.get("/auth/me").status_code == 200        # La sesión sigue abierta.
+
+
 def test_changing_the_password_keeps_this_session_and_closes_the_others(client, ana):
     with TestClient(client.app) as other:
         other.post("/auth/login", json={"email": "ana@tienda.example", "password": "secreta-de-ana"})

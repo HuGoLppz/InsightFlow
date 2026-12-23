@@ -5,7 +5,8 @@ import uuid
 from fastapi import APIRouter, status
 
 from app.api.deps import CompanyAccessDep, CurrentUser, SessionDep
-from app.schemas.profile import ProfileListItemOut, ProfileOut, ProfileTemplateOut
+from app.schemas.profile import (ProfileListItemOut, ProfileOut, ProfileSummaryOut,
+                                 ProfileTemplateOut)
 from app.services import profiles
 from app.services.imports.profile import ImportProfile
 
@@ -33,7 +34,11 @@ def create_profile(definition: ImportProfile, access: CompanyAccessDep, session:
 
 @router.get("/companies/{company_id}/profiles/{profile_id}", response_model=ProfileOut)
 def get_profile(profile_id: uuid.UUID, access: CompanyAccessDep, session: SessionDep):
-    return profiles.get_profile(session, access=access, profile_id=profile_id)
+    """Un perfil con su definición. 409 si se guardó con algo que ya no se admite."""
+    row = profiles.get_profile(session, access=access, profile_id=profile_id)
+    if profiles.parse_definition(row) is None:
+        raise profiles.ProfileInvalid()
+    return row
 
 
 @router.put("/companies/{company_id}/profiles/{profile_id}", response_model=ProfileOut)
@@ -51,13 +56,17 @@ def delete_profile(profile_id: uuid.UUID, access: CompanyAccessDep, session: Ses
     profiles.delete_profile(session, access=access, profile_id=profile_id)
 
 
-@router.post("/companies/{company_id}/profiles/{profile_id}/archive", response_model=ProfileOut)
+@router.post("/companies/{company_id}/profiles/{profile_id}/archive",
+             response_model=ProfileSummaryOut)
 def archive_profile(profile_id: uuid.UUID, access: CompanyAccessDep, session: SessionDep):
-    """Archiva un perfil: deja de ofrecerse al importar y el historial lo conserva."""
+    """Archiva un perfil: deja de ofrecerse al importar y el historial lo conserva.
+
+    La respuesta no lleva la definición: también se archiva uno que ya no es válido."""
     return profiles.set_archived(session, access=access, profile_id=profile_id, archived=True)
 
 
-@router.post("/companies/{company_id}/profiles/{profile_id}/restore", response_model=ProfileOut)
+@router.post("/companies/{company_id}/profiles/{profile_id}/restore",
+             response_model=ProfileSummaryOut)
 def restore_profile(profile_id: uuid.UUID, access: CompanyAccessDep, session: SessionDep):
     """Recupera un perfil archivado."""
     return profiles.set_archived(session, access=access, profile_id=profile_id, archived=False)

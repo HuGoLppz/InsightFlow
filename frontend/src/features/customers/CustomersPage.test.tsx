@@ -3,7 +3,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { callsTo, fakeFetch, json, type Call } from '../../test/fakeApi'
+import { callsTo, fakeFetch, json, later, type Call } from '../../test/fakeApi'
 import { company, countriesFor, regionsFor } from '../../test/fixtures'
 import '../../test/charts'
 import { renderWithApi } from '../../test/render'
@@ -150,7 +150,7 @@ function retentionData(overrides: Record<string, unknown> = {}) {
   }
 }
 
-function routes(extra: Record<string, (call: Call) => Response> = {}) {
+function routes(extra: Record<string, (call: Call) => Response | Promise<Response>> = {}) {
   return {
     'GET /companies/c1/indicators/coverage': () => json(200, coverage),
     'GET /companies/c1/new-customers': (call: Call) => newReturningFor(call),
@@ -470,6 +470,30 @@ describe('pantalla de clientes', () => {
     expect(await screen.findByText('12347')).toBeInTheDocument()
   })
 
+  it('el segmento elegido deja de filtrar donde no hay segmentos', async () => {
+    const without = { available: false, reason: 'hacen falta al menos 5 clientes para formar 4 grupos; en el periodo hay 3',
+                      k: null, customers: null, silhouette: null, stability: null, overall: null, groups: [],
+                      limitations: [] }
+    const recent = (call: Call) => call.url.searchParams.get('date_from') === '2011-09-10'
+    const fetch = fakeFetch(routes({
+      'GET /companies/c1/segments': (call) => segmentsFor(call, recent(call) ? without : {}),
+      'GET /companies/c1/segments/customers': (call) => json(200, {
+        items: recent(call) && call.url.searchParams.get('segment') ? [] : [customer('12347', recent(call) ? null : 3)],
+        next_cursor: null }),
+    }))
+    renderWithApi(<CustomersPage company={company} />, fetch)
+    await userEvent.selectOptions(await screen.findByLabelText('Segmento'), '3')
+    await waitFor(() => expect(callsTo(fetch, 'GET /companies/c1/segments/customers').at(-1)!
+      .url.searchParams.get('segment')).toBe('3'))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Últimos 3 meses' }))
+
+    await screen.findByText(/hacen falta al menos 5 clientes/)
+    await waitFor(() => expect(callsTo(fetch, 'GET /companies/c1/segments/customers').at(-1)!
+      .url.searchParams.get('segment')).toBeNull())
+    expect(await screen.findByText('12347')).toBeInTheDocument()
+  })
+
   it('sin RFM da el motivo y no pide segmentos ni clientes', async () => {
     const fetch = fakeFetch(routes({
       'GET /companies/c1/rfm': (call) => rfmFor(call, [rfmBlock({
@@ -582,6 +606,22 @@ describe('pantalla de clientes', () => {
 
       await waitFor(() => expect(callsTo(fetch, 'GET /companies/c1/new-customers/evolution')
         .at(-1)!.url.searchParams.get('granularity')).toBe('week'))
+    })
+
+    it('mientras llega otra agrupación, los datos que se ven siguen con la suya', async () => {
+      const answer = later()
+      renderWithApi(<CustomersPage company={company} />, fakeFetch(routes({
+        'GET /companies/c1/new-customers/evolution': (call) => (call.url.searchParams.get('granularity') === 'day'
+          ? answer.wait(() => newReturningEvolution(call)) : newReturningEvolution(call)),
+      })))
+      const table = await within(await section()).findByRole('table', { name: /Clientes nuevos y recurrentes por periodo/ })
+      expect(within(table).getByRole('row', { name: /^noviembre de 2011/ })).toBeInTheDocument()
+
+      await userEvent.click(within(await section()).getByRole('button', { name: 'Día' }))
+
+      expect(within(table).getByRole('row', { name: /^noviembre de 2011/ })).toBeInTheDocument()
+      answer.arrive()
+      expect(await within(table).findByRole('row', { name: /^01\/11\/2011/ })).toBeInTheDocument()
     })
 
     it('se ve aunque el RFM no esté disponible', async () => {

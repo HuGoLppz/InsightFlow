@@ -135,18 +135,29 @@ def evaluate(features: np.ndarray) -> list[GroupCountEvaluation]:
     return [_fit(features, k).evaluation for k in GROUP_COUNTS if k < n]
 
 
+class TooAlike(ValueError):
+    """Hay clientes suficientes, pero compran casi igual: K-Means daría menos grupos."""
+
+    def __init__(self, k: int) -> None:
+        super().__init__(f"los clientes del periodo son demasiado parecidos para formar {k} grupos: "
+                         f"hacen falta al menos {k} con recencia, pedidos o ventas netas distintos")
+
+
 def describe(customers: Sequence[CustomerRfm], k: int = GROUPS) -> Segmentation:
     """Los k grupos de los clientes, descritos y evaluados (tarea 5.4, D31).
 
     Cada grupo se describe con lo observado y se compara con todos los clientes;
     `assignments` dice en qué grupo está cada cliente, para poder consultar las
-    medidas que lo explican.
+    medidas que lo explican. TooAlike si no hay k clientes distintos entre sí.
     """
     n = len(customers)
     if not 2 <= k < n:
         raise ValueError(f"con {n} clientes, el número de grupos tiene que estar entre 2 y "
                          f"{n - 1}; se pidieron {k}")
-    fit = _fit(prepare(customers), k)
+    features = prepare(customers)
+    if len(np.unique(features, axis=0)) < k:
+        raise TooAlike(k)
+    fit = _fit(features, k)
     total_net = sum((c.monetary for c in customers), Decimal(0))
     groups = []
     for label in range(k):
@@ -241,7 +252,7 @@ class SegmentedCustomer:
     r_score: int
     f_score: int
     m_score: int
-    segment: int | None     # None si no hay segmentos (menos de 5 clientes).
+    segment: int | None     # None si no hay segmentos: pocos clientes, o casi iguales.
 
 
 class CustomerOrder(StrEnum):
@@ -283,11 +294,9 @@ def segments(session: Session, *, access: CompanyAccess, currency: str, date_fro
         return SegmentsResult(currency, False, rfm.no_sales_reason(currency), None, [])
     if not block.available:
         return SegmentsResult(currency, False, block.reason, None, [])
-    customers = load_customers(session, access=access, currency=currency, date_from=date_from,
-                               date_to=date_to, place=place)
-    if len(customers) <= GROUPS:
-        return SegmentsResult(currency, False, _too_few(len(customers)), None, [])
-    result = _described(session, access, currency, date_from, date_to, place, customers)
+    result = _described(session, access, currency, date_from, date_to, place)
+    if isinstance(result, str):
+        return SegmentsResult(currency, False, result, None, [])
     return SegmentsResult(currency, True, None, result, limitations(block, result))
 
 
@@ -298,8 +307,8 @@ def segment_customers(session: Session, *, access: CompanyAccess, currency: str,
                       place: Place = EVERYWHERE) -> Page[SegmentedCustomer]:
     """Los clientes del RFM con su segmento, en el orden pedido (D52) y por páginas.
 
-    Con `segment`, solo los de ese segmento. Sin segmentos (menos de 5 clientes),
-    los clientes llevan el segmento vacío. Vacía si el RFM no está disponible.
+    Con `segment`, solo los de ese segmento. Sin segmentos (menos de 5 clientes, o casi
+    iguales), los clientes llevan el segmento vacío. Vacía si el RFM no está disponible.
     """
     if segment is not None and not 1 <= segment <= GROUPS:
         raise ValueError(f"el segmento tiene que estar entre 1 y {GROUPS}")
@@ -307,8 +316,8 @@ def segment_customers(session: Session, *, access: CompanyAccess, currency: str,
     start = _cursor_key(after, kind) if after is not None else None
     customers = load_customers(session, access=access, currency=currency, date_from=date_from,
                                date_to=date_to, place=place)
-    assignments = (_described(session, access, currency, date_from, date_to, place,
-                              customers).assignments if len(customers) > GROUPS else {})
+    described = _described(session, access, currency, date_from, date_to, place) if customers else ""
+    assignments = {} if isinstance(described, str) else described.assignments
     chosen = [SegmentedCustomer(c.customer_ref, c.last_purchase, c.recency_days, c.frequency,
                                 c.monetary, c.r_score, c.f_score, c.m_score,
                                 assignments.get(c.customer_ref))
@@ -336,14 +345,16 @@ def customer_segment(session: Session, *, access: CompanyAccess, customer: str, 
             return None, rfm.no_sales_reason(currency)
         return None, block.reason or ("el cliente no tiene ninguna venta en el periodo, o sus "
                                       "ventas netas son 0 o negativas")
-    segment = None
-    if len(customers) > GROUPS:
-        segment = _described(session, access, currency, date_from, date_to, place,
-                             customers).assignments[customer]
+    described = _described(session, access, currency, date_from, date_to, place)
+    if isinstance(described, str):
+        segment, reason = None, described
+    else:
+        # Solo falta si se ha confirmado o revertido una carga desde que se leyó al cliente.
+        segment = described.assignments.get(customer)
+        reason = None if segment else "los datos acaban de cambiar: vuelve a abrir la ficha"
     return (SegmentedCustomer(found.customer_ref, found.last_purchase, found.recency_days,
                               found.frequency, found.monetary, found.r_score, found.f_score,
-                              found.m_score, segment),
-            None if segment else _too_few(len(customers)))
+                              found.m_score, segment), reason)
 
 
 def _too_few(customers: int) -> str:
@@ -351,17 +362,29 @@ def _too_few(customers: int) -> str:
             f"periodo hay {customers}")
 
 
-_SEGMENTATION = TypeAdapter(Segmentation)
+_DESCRIBED = TypeAdapter(Segmentation | str)
 
 
 def _described(session: Session, access: CompanyAccess, currency: str, date_from: date,
-               date_to: date, place: Place, customers: Sequence[CustomerRfm]) -> Segmentation:
-    """`describe`, guardado (D68): es lo más lento, y lo comparten los segmentos y cada
-    página, orden y segmento de la lista de clientes."""
+               date_to: date, place: Place) -> Segmentation | str:
+    """`describe`, guardado (D68), o por qué no hay segmentos. Es lo más lento, y lo comparten
+    los segmentos y cada página, orden y segmento de la lista de clientes."""
+    def calculate() -> str:
+        # Aquí dentro y no antes: si una carga se confirma mientras tanto, `saved_results` lo
+        # ve y no guarda los grupos de los datos anteriores como si fueran los de ahora.
+        customers = load_customers(session, access=access, currency=currency,
+                                   date_from=date_from, date_to=date_to, place=place)
+        if len(customers) <= GROUPS:
+            result: Segmentation | str = _too_few(len(customers))
+        else:
+            try:
+                result = describe(customers)
+            except TooAlike as exc:
+                result = str(exc)
+        return _DESCRIBED.dump_json(result).decode()
+
     request = repr(("segmentation", currency, date_from, date_to, place))
-    return _SEGMENTATION.validate_json(saved_results.get(
-        session, access, request,
-        lambda: _SEGMENTATION.dump_json(describe(customers)).decode()))
+    return _DESCRIBED.validate_json(saved_results.get(session, access, request, calculate))
 
 
 def limitations(block: CurrencyRfm, result: Segmentation) -> list[tuple[str, str]]:

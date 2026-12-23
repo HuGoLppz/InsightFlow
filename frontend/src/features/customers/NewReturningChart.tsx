@@ -14,9 +14,11 @@ import { isPartial, type Granularity, type Period } from '../panel/period'
 
 type Datum = { start: string, new: number, returning: number, partial: boolean }
 
-export function NewReturningChart({ evolution, period, granularity }: {
-  evolution: NewReturningEvolution, period: Period, granularity: Granularity,
+export function NewReturningChart({ evolution, period }: {
+  evolution: NewReturningEvolution, period: Period,
 }) {
+  // La de estos datos, no la elegida: al cambiarla, los anteriores se ven hasta que llegan los nuevos.
+  const granularity = evolution.granularity as Granularity
   const data: Datum[] = evolution.points.map((p) => ({
     start: p.period_start, new: p.new_customers, returning: p.returning_customers,
     partial: isPartial(p.period_start, granularity, period),

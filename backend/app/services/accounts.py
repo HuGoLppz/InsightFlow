@@ -19,7 +19,7 @@ from app.services.errors import Conflict
 
 def delete_account(session: Session, user: User, *, password: str) -> None:
     """Borra la cuenta pidiendo la contraseña. Hace commit."""
-    auth.check_password(user, password)
+    auth.check_password(session, user, password)
     # El mismo bloqueo que los cambios de miembros (members.py), y siempre en el mismo
     # orden: dos propietarios que se van a la vez no dejan la empresa sin ninguno.
     session.execute(

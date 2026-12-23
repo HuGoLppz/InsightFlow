@@ -220,7 +220,7 @@ Lo que hace falta, y lo que falta por decidir:
 - **HTTPS y la cookie:** `COOKIE_SECURE=true`.
 - **Correo:** `SMTP_*`, `MAIL_FROM` y `APP_URL`, la dirección pública de la web. Sin él, no hay «He olvidado mi contraseña». Cómo configurarlo y probarlo: [guía](MAIL_AND_BACKUPS.md).
 - **Copias de seguridad (D65):** `python scripts/backup.py crear`, programado una vez al día ([guía](MAIL_AND_BACKUPS.md)), con `BACKUP_DIR` en otro disco o máquina y `PG_TOOLS=local` si `pg_dump` está instalado. Contienen datos de clientes: hay que restringir quién las lee, y probar de vez en cuando a restaurar una.
-- **Reinicios de PostgreSQL:** el trabajador espera y sigue solo (T42).
+- **Reinicios de PostgreSQL o del almacén de archivos:** el trabajador espera y sigue solo (T42, T50).
 - **Registros:** `LOG_FORMAT=json` para el agregador de registros. `GET /health` da el estado de la base de datos y de la cola.
 - **Pendiente:** si el frontend y la API van en orígenes distintos, hay que configurar CORS (T26).
 

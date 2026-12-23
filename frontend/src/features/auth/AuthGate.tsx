@@ -68,7 +68,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   )
 
   if (me.isPending) return <p className="screen-message muted">Cargando…</p>
-  if (me.isError) return <div className="screen-message"><ErrorMessage error={me.error} /></div>
+  if (me.data === undefined) return <div className="screen-message"><ErrorMessage error={me.error} /></div>
   if (!session) {
     return <LoginPage onLoggedIn={(loggedIn) => { resetLogout(); endSession(queryClient, loggedIn) }} />
   }

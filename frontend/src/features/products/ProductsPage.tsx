@@ -183,6 +183,8 @@ function CurrencyBlock({ company, period, block, order, granularity, onGranulari
     enabled: selected !== undefined && !comparing,
     placeholderData: keepPreviousData,
   })
+  // Mientras llega la del producto elegido, `data` es la del anterior: no puede ir bajo su nombre.
+  const shown = evolution.data?.product_ref === selected?.product_ref ? evolution.data : undefined
   const headingId = `products-${block.currency}`
 
   return (
@@ -206,7 +208,8 @@ function CurrencyBlock({ company, period, block, order, granularity, onGranulari
         <Suspense fallback={<div className="card chart-placeholder muted">Cargando el gráfico…</div>}>
           <EvolutionChart
             currency={block.currency} title={`Evolución de las ventas netas: ${label(selected)}`}
-            series={evolution.data} period={period} granularity={granularity} onGranularity={onGranularity}
+            series={shown} period={period} granularity={shown?.granularity as Granularity ?? granularity}
+            chosenGranularity={granularity} onGranularity={onGranularity}
             definition={undefined} loading={evolution.isFetching} error={evolution.error} />
         </Suspense>
       )}

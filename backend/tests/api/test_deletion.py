@@ -44,6 +44,18 @@ def test_a_wrong_password_or_name_is_a_bad_request(client, company, wrong):
     assert client.get(f"/companies/{company.id}").status_code == 200
 
 
+def test_wrong_passwords_to_delete_a_company_also_end_in_a_wait(client, company):
+    url = f"/companies/{company.id}/deletion"
+    for _ in range(5):
+        assert client.post(url, json={"password": "mal", "name": company.name}).status_code == 400
+
+    response = client.post(url, json={"password": DEV_PASSWORD, "name": company.name})
+
+    assert response.status_code == 400
+    assert "espera 15 minutos" in response.json()["detail"]
+    assert client.get(f"/companies/{company.id}/profiles").status_code == 200
+
+
 def test_only_the_owner_can_delete_it(client, dev_user, make_company, join):
     company = make_company("Tienda")
     join(dev_user, company, Role.ADMIN)

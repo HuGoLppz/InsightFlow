@@ -23,7 +23,10 @@ type Props = {
   title?: string
   series: Pick<EvolutionSeries, 'points'> | undefined
   period: Period
+  /** La de los datos que se ven; al cambiarla, la elegida va por delante hasta que llegan. */
   granularity: Granularity
+  /** La que marca el selector; sin ella, la de los datos. */
+  chosenGranularity?: Granularity
   onGranularity: (granularity: Granularity) => void
   definition: string | undefined
   loading: boolean
@@ -33,8 +36,8 @@ type Props = {
 type Datum = { start: string, value: number, amount: string, partial: boolean }
 
 export function EvolutionChart({
-  currency, title = 'Evolución de las ventas netas', series, period, granularity, onGranularity,
-  definition, loading, error,
+  currency, title = 'Evolución de las ventas netas', series, period, granularity,
+  chosenGranularity = granularity, onGranularity, definition, loading, error,
 }: Props) {
   const titleId = useId()
   const data: Datum[] = (series?.points ?? []).map((point) => ({
@@ -55,7 +58,7 @@ export function EvolutionChart({
         <div className="segmented" role="group" aria-label="Agrupar por">
           {GRANULARITIES.map(({ id, label }) => (
             <button key={id} type="button" className="segmented-item"
-                    aria-pressed={granularity === id} onClick={() => onGranularity(id)}>
+                    aria-pressed={chosenGranularity === id} onClick={() => onGranularity(id)}>
               {label}
             </button>
           ))}

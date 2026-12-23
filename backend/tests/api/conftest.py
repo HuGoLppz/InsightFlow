@@ -61,6 +61,8 @@ def client(db, storage, mailer):
         try:
             yield db
         finally:
+            if not db.is_active:        # Falló al guardar: cerrarla también lo desharía.
+                db.rollback()
             leave_company(db)
 
     app = create_app()

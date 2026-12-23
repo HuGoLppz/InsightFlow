@@ -44,17 +44,24 @@ export function ProfileStep({ company, file, inspection: initial, preselectedId 
   const initialId = fits.find((p) => p.id === wantedId)?.id ?? (fits.length === 1 ? fits[0].id : null)
 
   const queryClient = useQueryClient()
+  /** Plantilla → el perfil que ya se ha creado con ella en este paso. */
+  const [created, setCreated] = useState<Record<string, string | undefined>>({})
   const createFromTemplate = useMutation({
     // La definición de la plantilla se envía tal cual: la API la valida con las
     // mismas reglas que usará al importar. Después se vuelve a leer el archivo
     // para saber si el perfil nuevo encaja.
     mutationFn: async (template: ProfileTemplate) => {
-      const profile = await api.createProfile(company.id, template.definition as unknown as ProfileDefinition)
-      return { profile, inspection: await api.inspectImport(company.id, file) }
+      // Si ya se creó y falló la lectura, al reintentar solo se repite la lectura.
+      let id = created[template.key]
+      if (id === undefined) {
+        id = (await api.createProfile(company.id, template.definition as unknown as ProfileDefinition)).id
+        setCreated((c) => ({ ...c, [template.key]: id }))
+        void queryClient.invalidateQueries({ queryKey: ['profiles', company.id] })
+      }
+      return { id, inspection: await api.inspectImport(company.id, file) }
     },
     onSuccess: (result) => {
-      void queryClient.invalidateQueries({ queryKey: ['profiles', company.id] })
-      setWantedId(result.profile.id)
+      setWantedId(result.id)
       setInspection(result.inspection)
     },
   })
@@ -126,6 +133,11 @@ export function ProfileStep({ company, file, inspection: initial, preselectedId 
                               pending={createFromTemplate.isPending}
                               onCreate={(template) => createFromTemplate.mutate(template)} />
           <ErrorMessage error={createFromTemplate.error} />
+          {createFromTemplate.isError && created[createFromTemplate.variables.key] && (
+            <p className="notice">
+              El perfil ya está creado, pero falta volver a leer el archivo con él: pulsa el botón otra vez.
+            </p>
+          )}
         </>
       )}
     </div>

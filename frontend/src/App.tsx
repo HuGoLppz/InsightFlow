@@ -52,7 +52,9 @@ export default function App({ pollMs = 1500 }: Props) {
   const companies = useQuery({ queryKey: ['companies'], queryFn: api.listCompanies })
 
   if (companies.isPending) return <p className="screen-message muted">Cargando empresas…</p>
-  if (companies.isError) {
+  // Si solo falla al refrescarse, se sigue con las que hay: aquí dentro puede haber un
+  // perfil a medio escribir.
+  if (companies.data === undefined) {
     return <div className="screen-message"><ErrorMessage error={companies.error} /></div>
   }
   return (

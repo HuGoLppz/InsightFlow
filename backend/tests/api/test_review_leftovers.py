@@ -5,6 +5,7 @@ import logging
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 
 from app.core.config import get_settings
 from app.main import create_app
@@ -122,6 +123,50 @@ def test_importing_with_a_broken_stored_profile_is_explained(client, company, br
 
     assert response.status_code == 409, response.text
     assert "no es válido" in response.json()["detail"]
+
+
+def test_a_broken_stored_profile_can_be_archived_and_restored(client, company, broken_profile):
+    url = f"/companies/{company.id}/profiles/{broken_profile.id}"
+
+    archived, restored = client.post(f"{url}/archive"), client.post(f"{url}/restore")
+
+    assert (archived.status_code, restored.status_code) == (200, 200), archived.text
+    assert archived.json()["archived_at"] and restored.json()["archived_at"] is None
+
+
+def test_opening_a_broken_stored_profile_is_explained(client, company, broken_profile):
+    response = client.get(f"/companies/{company.id}/profiles/{broken_profile.id}")
+
+    assert response.status_code == 409, response.text
+    assert "no es válido" in response.json()["detail"]
+
+
+# --- El carácter nulo, que PostgreSQL no admite ----------------------------------------------
+
+@pytest.mark.parametrize(("method", "path", "sent"), [
+    ("POST", "/auth/login", {"json": {"email": "a\x00b@x.example", "password": "x"}}),
+    ("GET", "/companies/{id}/products", {"params": {
+        "currency": "EUR", "date_from": "2026-03-01", "date_to": "2026-03-31", "country": "a\x00b"}}),
+    ("PATCH", "/companies/{id}", {"json": {"name": "Tienda\x00"}}),
+    ("POST", "/companies/{id}/profiles", {"json": TPV.model_dump(mode="json") | {"name": "a\x00"}}),
+    # Dentro de un JSON lo rechaza PostgreSQL, y no psycopg.
+    ("POST", "/companies/{id}/profiles", {"json": TPV.model_dump(mode="json") | {"notes": "a\x00"}}),
+], ids=["login", "filtro", "nombre", "perfil", "dentro-del-json"])
+def test_a_null_character_in_a_text_is_explained(client, company, method, path, sent):
+    response = client.request(method, path.format(id=company.id), **sent)
+
+    assert response.status_code == 422, response.text
+    assert "carácter nulo" in response.json()["detail"]
+
+
+def test_any_other_database_error_is_still_an_internal_error(client, dev_user, monkeypatch):
+    def too_big(session, **_):
+        session.execute(text("SELECT 99999999999::int"))
+
+    monkeypatch.setattr("app.services.companies.list_user_companies", too_big)
+    client._transport.raise_server_exceptions = False
+
+    assert client.get("/companies").status_code == 500
 
 
 # --- La cookie de sesión sin HTTPS -----------------------------------------------------------

@@ -43,3 +43,13 @@ export function fakeFetch(routes: Record<string, Handler>): FakeFetch {
 export function callsTo(fetch: FakeFetch, route: string): Call[] {
   return fetch.calls.filter((c) => `${c.method} ${c.url.pathname}` === route)
 }
+
+/** Una respuesta que no llega hasta `arrive()`: la red lenta. */
+export function later() {
+  let arrive = () => {}
+  const arrived = new Promise<void>((resolve) => { arrive = resolve })
+  return {
+    wait: async (answer: () => Response) => { await arrived; return answer() },
+    arrive: () => arrive(),
+  }
+}

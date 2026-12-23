@@ -502,7 +502,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Profile */
+        /**
+         * Get Profile
+         * @description Un perfil con su definición. 409 si se guardó con algo que ya no se admite.
+         */
         get: operations["get_profile_companies__company_id__profiles__profile_id__get"];
         /**
          * Update Profile
@@ -532,6 +535,8 @@ export interface paths {
         /**
          * Archive Profile
          * @description Archiva un perfil: deja de ofrecerse al importar y el historial lo conserva.
+         *
+         *     La respuesta no lleva la definición: también se archiva uno que ya no es válido.
          */
         post: operations["archive_profile_companies__company_id__profiles__profile_id__archive_post"];
         delete?: never;
@@ -3170,6 +3175,23 @@ export interface components {
              */
             created_at: string;
         };
+        /** ProfileSummaryOut */
+        ProfileSummaryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Archived At */
+            archived_at: string | null;
+        };
         /** ProfileTemplateOut */
         ProfileTemplateOut: {
             /** Key */
@@ -4449,7 +4471,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProfileOut"];
+                    "application/json": components["schemas"]["ProfileSummaryOut"];
                 };
             };
             /** @description Validation Error */
@@ -4481,7 +4503,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProfileOut"];
+                    "application/json": components["schemas"]["ProfileSummaryOut"];
                 };
             };
             /** @description Validation Error */

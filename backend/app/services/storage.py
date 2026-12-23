@@ -28,17 +28,24 @@ from app.core.config import Settings
 logger = logging.getLogger(__name__)
 
 
+class StorageUnavailable(Exception):
+    """El almacén no responde o rechaza la petición: el archivo puede estar bien (T50)."""
+
+    def __init__(self, reason: object) -> None:
+        super().__init__(f"el almacén de archivos no responde: {reason}")
+
+
 class Storage(Protocol):
     def save(self, key: str, source: Path) -> None:
         """Guarda una copia de `source` con la clave `key`."""
 
     def keys(self, prefix: str) -> list[str]:
-        """Las claves que empiezan por `prefix`, ordenadas."""
+        """Las claves que empiezan por `prefix`, ordenadas. StorageUnavailable si no responde."""
 
     def local_copy(self, key: str):
         """Context manager: una ruta local con el contenido de `key`, para leerla.
 
-        FileNotFoundError si no existe."""
+        FileNotFoundError si no existe; StorageUnavailable si el almacén no responde."""
 
     def delete_prefix(self, prefix: str) -> None:
         """Borra todo lo que hay bajo `prefix`. Si no hay nada, no es un error; si algo no
@@ -95,25 +102,20 @@ class S3Storage:
 
     def keys(self, prefix: str) -> list[str]:
         found: list[str] = []
-        paginator = self.client.get_paginator("list_objects_v2")
-        for page in paginator.paginate(Bucket=self.bucket, Prefix=prefix):
-            found += [item["Key"] for item in page.get("Contents", [])]
+        with _s3_errors():
+            paginator = self.client.get_paginator("list_objects_v2")
+            for page in paginator.paginate(Bucket=self.bucket, Prefix=prefix):
+                found += [item["Key"] for item in page.get("Contents", [])]
         return sorted(found)
 
     @contextmanager
     def local_copy(self, key: str) -> Iterator[Path]:
         # El importador lee con pandas y openpyxl, que necesitan un archivo: se
         # descarga a una carpeta temporal y se borra al terminar.
-        from botocore.exceptions import ClientError
-
         with tempfile.TemporaryDirectory(prefix="insightflow-") as tmp:
             path = Path(tmp) / PurePosixPath(key).name
-            try:
+            with _s3_errors(missing=self.where(key)):
                 self.client.download_file(self.bucket, key, str(path))
-            except ClientError as exc:
-                if exc.response.get("Error", {}).get("Code") in ("404", "NoSuchKey"):
-                    raise FileNotFoundError(f"no existe {self.where(key)}") from None
-                raise
             yield path
 
     def delete_prefix(self, prefix: str) -> None:
@@ -129,6 +131,21 @@ class S3Storage:
 
     def where(self, prefix: str) -> str:
         return f"s3://{self.bucket}/{prefix}"
+
+
+@contextmanager
+def _s3_errors(missing: str = "") -> Iterator[None]:
+    """Los errores de boto3, como los de esta interfaz. Con `missing`, que falte es otro error."""
+    from boto3.exceptions import Boto3Error
+    from botocore.exceptions import BotoCoreError, ClientError
+
+    try:
+        yield
+    except (BotoCoreError, Boto3Error, ClientError) as exc:
+        code = exc.response.get("Error", {}).get("Code") if isinstance(exc, ClientError) else None
+        if missing and code in ("404", "NoSuchKey"):
+            raise FileNotFoundError(f"no existe {missing}") from None
+        raise StorageUnavailable(exc) from exc
 
 
 def as_storage(value: Storage | Path | str) -> Storage:

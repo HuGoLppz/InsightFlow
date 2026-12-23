@@ -5,7 +5,8 @@
   se guarda su SHA-256: quien lea la tabla no puede usar las sesiones.
 - Una sesión se cierra tras 8 horas sin uso y, en cualquier caso, a los 7 días.
 - Tras 5 intentos fallidos seguidos, la cuenta espera 15 minutos. El error es el
-  mismo falle lo que falle, para no revelar qué cuentas existen.
+  mismo falle lo que falle, para no revelar qué cuentas existen. Confirmar algo con la
+  contraseña cuenta igual: una sesión ajena abierta no sirve para adivinarla (T50).
 
 Las funciones hacen commit: cada una es una operación completa.
 """
@@ -49,6 +50,14 @@ class WrongPassword(Exception):
 
     def __init__(self) -> None:
         super().__init__("La contraseña actual no es correcta.")
+
+
+class TooManyAttempts(WrongPassword):
+    """La cuenta está en espera: ni se mira la contraseña. A quien ya ha entrado se le dice."""
+
+    def __init__(self) -> None:
+        Exception.__init__(self, "Demasiados intentos con una contraseña que no es la tuya: "
+                                 f"espera {LOCKOUT // timedelta(minutes=1)} minutos y vuelve a probar.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,16 +166,22 @@ def resolve(session: Session, token: str, now: datetime | None = None) -> User |
     if not token:
         return None
     now = now or _now()
-    stored = session.scalar(select(UserSession).where(UserSession.token_hash == digest(token)))
+    this = UserSession.token_hash == digest(token)
+    stored = session.execute(select(UserSession.user_id, UserSession.expires_at,
+                                    UserSession.last_seen_at).where(this)).one_or_none()
     if stored is None:
         return None
+    # Con UPDATE y DELETE directos: otra petición puede cerrar la sesión ahora mismo.
     if now >= stored.expires_at or now - stored.last_seen_at > IDLE_TIMEOUT:
-        session.delete(stored)
+        session.execute(delete(UserSession).where(this))
         session.commit()
         return None
     if now - stored.last_seen_at >= TOUCH_EVERY:
-        stored.last_seen_at = now
+        still_open = session.execute(
+            update(UserSession).where(this).values(last_seen_at=now)).rowcount
         session.commit()
+        if not still_open:
+            return None
     return session.get(User, stored.user_id)
 
 
@@ -190,15 +205,24 @@ def logout(session: Session, token: str) -> None:
     session.commit()
 
 
-def check_password(user: User, password: str) -> None:
-    """Confirma con la contraseña algo delicado que pide quien ya ha entrado."""
-    if user.password_hash is None or not _verify(user.password_hash, password):
+def check_password(session: Session, user: User, password: str, *,
+                   now: datetime | None = None) -> None:
+    """Confirma con la contraseña algo delicado que pide quien ya ha entrado.
+
+    Los fallos cuentan y hacen esperar como los del login, y juntos con ellos. Hace commit:
+    hay que llamarla antes de cambiar o bloquear nada."""
+    password_hash = user.password_hash
+    if not _claim_attempt(session, user, now or _now()):
+        raise TooManyAttempts()
+    if password_hash is None or not _verify(password_hash, password):
         raise WrongPassword()
+    user.failed_logins, user.locked_until = 0, None
+    session.commit()
 
 
 def change_password(session: Session, user: User, *, current: str, new: str, keep: str) -> None:
     """Cambia la contraseña pidiendo la actual; cierra todas las sesiones salvo `keep`."""
-    check_password(user, current)
+    check_password(session, user, current)
     user.password_hash = hash_password(new)
     session.execute(delete(UserSession).where(UserSession.user_id == user.id,
                                               UserSession.token_hash != digest(keep)))

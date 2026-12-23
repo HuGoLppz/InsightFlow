@@ -1131,6 +1131,7 @@
           "perfiles"
         ],
         "summary": "Get Profile",
+        "description": "Un perfil con su definición. 409 si se guardó con algo que ya no se admite.",
         "operationId": "get_profile_companies__company_id__profiles__profile_id__get",
         "parameters": [
           {
@@ -1291,7 +1292,7 @@
           "perfiles"
         ],
         "summary": "Archive Profile",
-        "description": "Archiva un perfil: deja de ofrecerse al importar y el historial lo conserva.",
+        "description": "Archiva un perfil: deja de ofrecerse al importar y el historial lo conserva.\n\nLa respuesta no lleva la definición: también se archiva uno que ya no es válido.",
         "operationId": "archive_profile_companies__company_id__profiles__profile_id__archive_post",
         "parameters": [
           {
@@ -1321,7 +1322,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProfileOut"
+                  "$ref": "#/components/schemas/ProfileSummaryOut"
                 }
               }
             }
@@ -1375,7 +1376,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProfileOut"
+                  "$ref": "#/components/schemas/ProfileSummaryOut"
                 }
               }
             }
@@ -10558,6 +10559,44 @@
           "created_at"
         ],
         "title": "ProfileOut"
+      },
+      "ProfileSummaryOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "updated_at",
+          "archived_at"
+        ],
+        "title": "ProfileSummaryOut"
       },
       "ProfileTemplateOut": {
         "properties": {

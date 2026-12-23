@@ -22,6 +22,8 @@ export function useFileColumns(company: Company, file: File, startChoices: () =>
     queryKey: ['inspect', company.id, fileKey(file), choices],
     queryFn: () => api.inspectImport(company.id, file, choices),
     placeholderData: keepPreviousData,
+    // La clave lleva el archivo y las opciones: leerlo otra vez daría lo mismo, y es subirlo entero.
+    staleTime: Infinity,
   })
   const [mapping, setMapping] = useState<Mapping | null>(null)
   // La primera lectura fija el punto de partida; las siguientes no lo cambian.

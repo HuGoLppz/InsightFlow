@@ -21,6 +21,8 @@ export type CreatedInvitation = Schemas['InvitationCreatedOut']
 export type InvitationInfo = Schemas['InvitationInfoOut']
 export type ProfileSummary = Schemas['ProfileListItemOut']
 export type Profile = Schemas['ProfileOut']
+// Lo que responde archivar o recuperar un perfil: sin la definición, que puede no ser válida ya.
+export type ProfileState = Schemas['ProfileSummaryOut']
 export type ProfileTemplate = Schemas['ProfileTemplateOut']
 export type Overlaps = Schemas['OverlapsOut']
 export type ProfileDefinition = Schemas['ImportProfile-Input']

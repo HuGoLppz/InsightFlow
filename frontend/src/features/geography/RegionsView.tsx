@@ -82,6 +82,10 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
                                           { country: selected.country_key, region: selected.key }, granularity),
     placeholderData: keepPreviousData,
   })
+  // Mientras llega la de la región elegida, `data` es la de la anterior: no puede ir bajo su nombre.
+  const received = evolution.data
+  const evolutionShown = received?.country === selected.country_key && received.region === selected.key
+    ? received : undefined
   const headingId = `regions-${block.currency}`
 
   return (
@@ -91,7 +95,9 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
       <Suspense fallback={<div className="card chart-placeholder muted">Cargando el gráfico…</div>}>
         <EvolutionChart
           currency={block.currency} title={`Evolución de las ventas netas: ${name(selected)}`}
-          series={evolution.data} period={period} granularity={granularity} onGranularity={onGranularity}
+          series={evolutionShown} period={period}
+          granularity={evolutionShown?.granularity as Granularity ?? granularity}
+          chosenGranularity={granularity} onGranularity={onGranularity}
           definition={undefined} loading={evolution.isFetching} error={evolution.error} />
       </Suspense>
       <ExportButtons company={company} table="regions" what={`regiones en ${block.currency}`}

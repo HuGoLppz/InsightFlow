@@ -3,7 +3,7 @@
  * columnas, formatos y reglas (D38, D41, D42), probarlo y guardarlo.
  */
 
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { Route, Routes } from 'react-router'
@@ -11,6 +11,7 @@ import type { Preview } from '../../api/types'
 import type { Call, FakeFetch } from '../../test/fakeApi'
 import { callsTo, fakeFetch, json } from '../../test/fakeApi'
 import { company, fit, inspection, template } from '../../test/fixtures'
+import { refocusWindow, settled } from '../../test/focus'
 import { renderWithApi } from '../../test/render'
 import { ImportWizard } from './ImportWizard'
 import { classificationRules } from './newProfile'
@@ -168,6 +169,69 @@ describe('crear un perfil nuevo', () => {
 
     expect(await screen.findByRole('radio', { name: 'Tienda online' })).toBeChecked()
     expect(callsTo(fetch, CREATE)[0].json).toEqual(sentProfile(fetch, PREVIEW))
+  })
+
+  describe('si el perfil se guarda pero falla volver a leer el archivo', () => {
+    const UPDATE = 'PUT /companies/c1/profiles/p9'
+    const read = routes()[INSPECT]
+
+    /** Hasta el primer «Guardar», que crea el perfil y se queda sin la lectura. */
+    async function saveWithoutReading() {
+      let cut = true
+      const fetch = fakeFetch(routes({
+        [INSPECT]: () => {
+          if (!created || !cut) return read()
+          cut = false
+          return json(503, { detail: 'El servidor se está reiniciando.' })
+        },
+        [UPDATE]: (call: Call) => json(200, { id: 'p9', name: 'Tienda online', definition: call.json }),
+      }))
+      renderWizard(fetch)
+      await openEditor()
+      await fillIn()
+      await userEvent.click(screen.getByRole('checkbox', { name: /He revisado las columnas sugeridas/ }))
+      await userEvent.click(tryIt())
+      await screen.findByRole('region', { name: 'Prueba con el archivo' })
+      await userEvent.click(save())
+      expect(await screen.findByRole('alert')).toHaveTextContent('El servidor se está reiniciando.')
+      expect(screen.getByText(/El perfil ya está guardado/)).toBeInTheDocument()
+      return fetch
+    }
+
+    it('al reintentar solo se repite la lectura', async () => {
+      const fetch = await saveWithoutReading()
+
+      await userEvent.click(save())
+
+      expect(await screen.findByRole('radio', { name: 'Tienda online' })).toBeChecked()
+      expect(callsTo(fetch, CREATE)).toHaveLength(1)
+      expect(callsTo(fetch, UPDATE)).toHaveLength(0)
+    })
+
+    it('si antes de reintentar se cambia, se guarda el cambio en el mismo perfil', async () => {
+      const fetch = await saveWithoutReading()
+
+      await userEvent.click(screen.getByRole('checkbox', { name: /mayúsculas/ }))
+      await userEvent.click(tryIt())
+      await waitFor(() => expect(save()).toBeEnabled())
+      await userEvent.click(save())
+
+      expect(await screen.findByRole('radio', { name: 'Tienda online' })).toBeChecked()
+      expect(callsTo(fetch, CREATE)).toHaveLength(1)
+      expect(callsTo(fetch, UPDATE)[0].json).toEqual(sentProfile(fetch, PREVIEW, 1))
+    })
+  })
+
+  it('volver a la ventana no sube otra vez el archivo', async () => {
+    const fetch = fakeFetch(routes())
+    renderWizard(fetch)
+    await openEditor()
+    const uploads = callsTo(fetch, INSPECT).length
+
+    refocusWindow()
+    await settled()
+
+    expect(callsTo(fetch, INSPECT)).toHaveLength(uploads)
   })
 
   it('muestra por qué la API no lo puede probar', async () => {

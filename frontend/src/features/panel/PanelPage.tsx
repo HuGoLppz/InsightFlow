@@ -174,7 +174,9 @@ function Summary({ company, data, busy, chart }: {
               <EvolutionChart
                 currency={current.currency}
                 series={chart.evolution?.series.find((s) => s.currency === current.currency)}
-                period={chart.period} granularity={chart.granularity} onGranularity={chart.onGranularity}
+                period={chart.period}
+                granularity={chart.evolution?.granularity as Granularity ?? chart.granularity}
+                chosenGranularity={chart.granularity} onGranularity={chart.onGranularity}
                 definition={chart.evolution?.definition} loading={chart.loading} error={chart.error} />
             </Suspense>
           </section>

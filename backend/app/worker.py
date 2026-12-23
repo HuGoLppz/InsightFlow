@@ -30,13 +30,13 @@ from app.db.engine import get_engine
 from app.services import auth, password_reset
 from app.services.company_deletion import purge_next_company
 from app.services.imports.cleanup import purge_next
-from app.services.storage import Storage, storage_from_settings
+from app.services.storage import Storage, StorageUnavailable, storage_from_settings
 from app.services.imports.queue import (DATABASE_DOWN, HEARTBEAT_EVERY, MAX_PROCESSING_PER_COMPANY,
                                         ClaimedBatch, Heartbeat, beat, claim_next_batch,
                                         process_batch)
 
 logger = logging.getLogger("insightflow.worker")
-MAX_DATABASE_WAIT_S = 30     # Entre dos intentos mientras PostgreSQL no responde (T42).
+MAX_OUTAGE_WAIT_S = 30       # Entre dos intentos sin PostgreSQL (T42) o sin el almacén (T50).
 SESSION_SWEEP_EVERY = timedelta(hours=1)      # Limpieza de sesiones caducadas (entrada 49).
 
 
@@ -105,9 +105,9 @@ def run(engine: Engine, *, storage: Storage | Path, poll: float, max_processing:
         sleep: Callable[[float], None] = time.sleep) -> None:
     """Atiende la cola hasta que lo paren.
 
-    Si PostgreSQL deja de responder, espera cada vez más, hasta MAX_DATABASE_WAIT_S, y
-    vuelve a probar: un reinicio de la base de datos no tiene que parar las importaciones.
-    Cualquier otro error inesperado sí lo para.
+    Si PostgreSQL o el almacén de archivos dejan de responder, espera cada vez más, hasta
+    MAX_OUTAGE_WAIT_S, y vuelve a probar: un reinicio de cualquiera de los dos no tiene que
+    parar las importaciones. Cualquier otro error inesperado sí lo para.
     """
     sweeper = SessionSweeper()
     failures = 0
@@ -120,13 +120,15 @@ def run(engine: Engine, *, storage: Storage | Path, poll: float, max_processing:
                     sweeper.run_if_due(session)
                     wait = poll
             if failures:
-                logger.info("La base de datos vuelve a responder")
+                logger.info("La base de datos y el almacén de archivos vuelven a responder")
                 failures = 0
-        except DATABASE_DOWN as exc:
-            wait = min(poll * 2 ** min(failures, 10), MAX_DATABASE_WAIT_S)
+        except (*DATABASE_DOWN, StorageUnavailable) as exc:
+            wait = min(poll * 2 ** min(failures, 10), MAX_OUTAGE_WAIT_S)
             failures += 1
-            logger.warning("La base de datos no responde; se reintenta en %s s: %s", wait,
-                           str(exc).splitlines()[0], extra={"failures": failures})
+            what = ("El almacén de archivos" if isinstance(exc, StorageUnavailable)
+                    else "La base de datos")
+            logger.warning("%s no responde; se reintenta en %s s: %s", what, wait,
+                           str(exc.__cause__ or exc).splitlines()[0], extra={"failures": failures})
         if wait:
             sleep(wait)
 

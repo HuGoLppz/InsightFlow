@@ -5,10 +5,13 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import App, { SELECTED_COMPANY_KEY } from '../../App'
 import type { CreatedInvitation, Invitation, Member } from '../../api/types'
-import { callsTo, fakeFetch, json, type Call } from '../../test/fakeApi'
+import { callsTo, fakeFetch, json, later, type Call } from '../../test/fakeApi'
 import { company, otherCompany } from '../../test/fixtures'
+import { settled } from '../../test/focus'
 import { renderWithApi } from '../../test/render'
+import { AuthGate } from '../auth/AuthGate'
 
+const app = () => <AuthGate><App /></AuthGate>
 const me = { id: 'u1', email: 'olga@example.com', display_name: 'Olga' }
 
 function member(id: string, display_name: string, role: Member['role']): Member {
@@ -37,7 +40,7 @@ const row = async (name: RegExp) =>
 
 describe('pantalla «Miembros» del propietario', () => {
   it('lista los miembros con su rol; la fila propia se marca y no se puede quitar', async () => {
-    renderWithApi(<App />, fakeFetch(routes()), { route: '/empresas/c1/miembros' })
+    renderWithApi(app(), fakeFetch(routes()), { route: '/empresas/c1/miembros' })
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Miembros' })).toBeInTheDocument()
     const anaRow = await row(/Ana/)
@@ -51,6 +54,28 @@ describe('pantalla «Miembros» del propietario', () => {
     expect(within(sidebar()).getByRole('link', { name: 'Miembros' })).toHaveAttribute('aria-current', 'page')
   })
 
+  it('con la sesión caducada lleva al login, no a un error', async () => {
+    let expired = false
+    const notLoggedIn = () => json(401, { detail: 'Inicia sesión para continuar.' })
+    const last = later()
+    renderWithApi(app(), fakeFetch(routes(undefined, {
+      'GET /auth/me': () => (expired ? last.wait(notLoggedIn) : json(200, me)),
+      'GET /companies/c1/members': () => (expired ? notLoggedIn() : json(200, [olga, ana])),
+      'GET /companies/c1/invitations': () => (expired ? notLoggedIn() : json(200, [])),
+      'GET /companies/c1/profiles': () => json(200, []),
+      'GET /profile-templates': () => json(200, []),
+    })), { route: '/empresas/c1/importar' })
+    await screen.findByRole('navigation', { name: 'Secciones' })
+
+    expired = true
+    await userEvent.click(within(sidebar()).getByRole('link', { name: 'Miembros' }))
+    await screen.findByRole('heading', { name: 'Inicia sesión' })
+    last.arrive()
+    await settled()
+
+    expect(screen.getByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument()
+  })
+
   it('cambia el rol de un miembro', async () => {
     let members = [olga, ana]
     const fetch = fakeFetch(routes(undefined, {
@@ -60,7 +85,7 @@ describe('pantalla «Miembros» del propietario', () => {
         return json(200, members[1])
       },
     }))
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/miembros' })
+    renderWithApi(app(), fetch, { route: '/empresas/c1/miembros' })
 
     await userEvent.selectOptions(within(await row(/Ana/)).getByRole('combobox', { name: 'Rol de Ana' }), 'admin')
 
@@ -75,7 +100,7 @@ describe('pantalla «Miembros» del propietario', () => {
         detail: 'la empresa se quedaría sin propietario: antes, haz propietario a otra persona de la empresa',
       }),
     }))
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/miembros' })
+    renderWithApi(app(), fetch, { route: '/empresas/c1/miembros' })
 
     const select = within(await row(/Olga/)).getByRole('combobox', { name: 'Rol de Olga' })
     await userEvent.selectOptions(select, 'reader')
@@ -88,7 +113,7 @@ describe('pantalla «Miembros» del propietario', () => {
     const fetch = fakeFetch(routes([olga, member('u3', 'Bea', 'owner')], {
       'PATCH /companies/c1/members/u1': () => json(200, { ...olga, role: 'admin' }),
     }))
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/miembros' })
+    renderWithApi(app(), fetch, { route: '/empresas/c1/miembros' })
 
     await userEvent.selectOptions(within(await row(/Olga/)).getByRole('combobox', { name: 'Rol de Olga' }), 'admin')
 
@@ -102,7 +127,7 @@ describe('pantalla «Miembros» del propietario', () => {
       'GET /companies/c1/members': () => json(200, members),
       'DELETE /companies/c1/members/u2': () => { members = [olga]; return noContent() },
     }))
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/miembros' })
+    renderWithApi(app(), fetch, { route: '/empresas/c1/miembros' })
 
     await userEvent.click(within(await row(/Ana/)).getByRole('button', { name: 'Quitar a Ana' }))
     const dialog = screen.getByRole('dialog', { name: 'Quitar a Ana de la empresa' })
@@ -131,7 +156,7 @@ describe('los analistas pueden importar (D47 a D49)', () => {
         return json(200, companies[0])
       },
     }))
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/miembros' })
+    renderWithApi(app(), fetch, { route: '/empresas/c1/miembros' })
 
     const box = await screen.findByRole('checkbox', { name: 'Los analistas pueden importar' })
     expect(box).not.toBeChecked()
@@ -151,7 +176,7 @@ describe('los analistas pueden importar (D47 a D49)', () => {
       'GET /companies': () => (++calls === 1 ? json(200, [company]) : new Promise<Response>(() => {})),
       'PATCH /companies/c1': () => json(200, { ...company, analysts_can_import: true }),
     }))
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/miembros' })
+    renderWithApi(app(), fetch, { route: '/empresas/c1/miembros' })
 
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Los analistas pueden importar' }))
 
@@ -163,7 +188,7 @@ describe('los analistas pueden importar (D47 a D49)', () => {
     const fetch = fakeFetch(routes(undefined, {
       'PATCH /companies/c1': () => new Promise<Response>(() => {}),
     }))
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/miembros' })
+    renderWithApi(app(), fetch, { route: '/empresas/c1/miembros' })
 
     const box = await screen.findByRole('checkbox', { name: 'Los analistas pueden importar' })
     fireEvent.click(box)
@@ -174,7 +199,7 @@ describe('los analistas pueden importar (D47 a D49)', () => {
     const fetch = fakeFetch(routes(undefined, {
       'PATCH /companies/c1': () => json(403, { detail: 'no' }),
     }))
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/miembros' })
+    renderWithApi(app(), fetch, { route: '/empresas/c1/miembros' })
 
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Los analistas pueden importar' }))
 
@@ -187,7 +212,7 @@ describe('los analistas pueden importar (D47 a D49)', () => {
     const fetch = fakeFetch(routes(undefined, {
       'PATCH /companies/c1': () => json(200, company),
     }, [allowing]))
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/miembros' })
+    renderWithApi(app(), fetch, { route: '/empresas/c1/miembros' })
 
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Los analistas pueden importar' }))
 
@@ -199,7 +224,7 @@ describe('los analistas pueden importar (D47 a D49)', () => {
     const fetch = fakeFetch(routes(undefined, {
       'PATCH /companies/c1': () => json(403, { detail: 'el rol «admin» no permite gestionar los miembros en esta empresa' }),
     }))
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/miembros' })
+    renderWithApi(app(), fetch, { route: '/empresas/c1/miembros' })
 
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Los analistas pueden importar' }))
 
@@ -209,7 +234,7 @@ describe('los analistas pueden importar (D47 a D49)', () => {
   it('quien no es propietario no ve el ajuste', async () => {
     const admin = { ...company, role: 'admin' as const,
                     permissions: company.permissions.filter((p) => p !== 'manage_members') }
-    renderWithApi(<App />, fakeFetch(routes(undefined, {}, [admin])), { route: '/empresas/c1/miembros' })
+    renderWithApi(app(), fakeFetch(routes(undefined, {}, [admin])), { route: '/empresas/c1/miembros' })
 
     expect(await screen.findByText(/Solo el propietario de la empresa ve y gestiona sus miembros/))
       .toBeInTheDocument()
@@ -226,7 +251,7 @@ describe('salir de la empresa', () => {
       'DELETE /companies/c1/membership': () => { companies = []; return noContent() },
     }, [reader]))
     localStorage.setItem(SELECTED_COMPANY_KEY, 'c1')
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/miembros' })
+    renderWithApi(app(), fetch, { route: '/empresas/c1/miembros' })
 
     expect(await screen.findByText(/Solo el propietario de la empresa ve y gestiona sus miembros/))
       .toHaveTextContent('Tu rol es Lector')
@@ -252,7 +277,7 @@ describe('salir de la empresa', () => {
         detail: 'la empresa se quedaría sin propietario: antes, haz propietario a otra persona de la empresa',
       }),
     }))
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/miembros' })
+    renderWithApi(app(), fetch, { route: '/empresas/c1/miembros' })
 
     await userEvent.click(await screen.findByRole('button', { name: 'Salir de la empresa' }))
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Salir de la empresa' }))
@@ -263,7 +288,7 @@ describe('salir de la empresa', () => {
 
   it('todos los roles ven «Miembros» en el menú', async () => {
     const reader = { ...otherCompany, id: 'c1' }
-    renderWithApi(<App />, fakeFetch(routes(undefined, {}, [reader])), { route: '/empresas/c1/miembros' })
+    renderWithApi(app(), fakeFetch(routes(undefined, {}, [reader])), { route: '/empresas/c1/miembros' })
 
     // La lista solo la ve el propietario; salir de la empresa, todos.
     expect(await within(await screen.findByRole('navigation', { name: 'Secciones' }))
@@ -290,7 +315,7 @@ describe('invitar (D44)', () => {
         return json(201, created)
       },
     }))
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/miembros' })
+    renderWithApi(app(), fetch, { route: '/empresas/c1/miembros' })
 
     const form = await screen.findByRole('form', { name: 'Invitar a una persona' })
     // Por defecto, el rol con menos permisos.
@@ -320,7 +345,7 @@ describe('invitar (D44)', () => {
     const fetch = fakeFetch(routes(undefined, {
       'POST /companies/c1/invitations': () => json(409, { detail: 'esta persona ya es miembro de la empresa' }),
     }))
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/miembros' })
+    renderWithApi(app(), fetch, { route: '/empresas/c1/miembros' })
 
     const form = await screen.findByRole('form', { name: 'Invitar a una persona' })
     await user.type(within(form).getByRole('textbox', { name: 'Email' }), 'ana@example.com')
@@ -337,7 +362,7 @@ describe('invitar (D44)', () => {
       'GET /companies/c1/invitations': () => json(200, pending),
       'DELETE /companies/c1/invitations/i2': () => { pending = pending.slice(0, 1); return noContent() },
     }))
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/miembros' })
+    renderWithApi(app(), fetch, { route: '/empresas/c1/miembros' })
 
     const table = await screen.findByRole('table', { name: 'Invitaciones pendientes' })
     expect(within(table).getByRole('row', { name: /bea@example.com/ })).toHaveTextContent('Administrador')
@@ -353,7 +378,7 @@ describe('invitar (D44)', () => {
   })
 
   it('sin invitaciones pendientes no enseña la tabla', async () => {
-    renderWithApi(<App />, fakeFetch(routes()), { route: '/empresas/c1/miembros' })
+    renderWithApi(app(), fakeFetch(routes()), { route: '/empresas/c1/miembros' })
 
     expect(await screen.findByText('No hay invitaciones pendientes.')).toBeInTheDocument()
     expect(screen.queryByRole('table', { name: 'Invitaciones pendientes' })).not.toBeInTheDocument()

@@ -8,7 +8,7 @@
 
 import type {
   Batch, BatchPage, Overlaps, Company, Inspection, Preview, CompanyCreate, CompanyUpdate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
-  Profile, ProfileDefinition, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments, CustomerDistribution,
+  Profile, ProfileDefinition, ProfileState, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments, CustomerDistribution,
   Comparison, CustomerOrder, LapsingCustomers, CustomerDetail, CustomerDocumentPage, CustomerSegment,
   Countries, CountryEvolution, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder, Retention,
   Returns, ReturnsEvolution, ReturnOrder, ProductReturnsPage, CategoryReturnsList,
@@ -148,9 +148,9 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     deleteProfile: (companyId: string, profileId: string) =>
       request<void>('DELETE', `${company(companyId)}/profiles/${encodeURIComponent(profileId)}`),
     archiveProfile: (companyId: string, profileId: string) =>
-      request<Profile>('POST', `${company(companyId)}/profiles/${encodeURIComponent(profileId)}/archive`),
+      request<ProfileState>('POST', `${company(companyId)}/profiles/${encodeURIComponent(profileId)}/archive`),
     restoreProfile: (companyId: string, profileId: string) =>
-      request<Profile>('POST', `${company(companyId)}/profiles/${encodeURIComponent(profileId)}/restore`),
+      request<ProfileState>('POST', `${company(companyId)}/profiles/${encodeURIComponent(profileId)}/restore`),
     createProfile: (companyId: string, definition: ProfileDefinition) =>
       request<Profile>('POST', `${company(companyId)}/profiles`, { json: definition }),
     getProfile: (companyId: string, profileId: string) =>

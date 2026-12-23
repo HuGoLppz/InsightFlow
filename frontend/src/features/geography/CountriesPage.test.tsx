@@ -3,7 +3,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { callsTo, fakeFetch, json, type Call } from '../../test/fakeApi'
+import { callsTo, fakeFetch, json, later, type Call } from '../../test/fakeApi'
 import { company } from '../../test/fixtures'
 import '../../test/charts'
 import { renderWithApi } from '../../test/render'
@@ -44,7 +44,7 @@ function evolutionFor(call: Call) {
   })
 }
 
-function routes(extra: Record<string, (call: Call) => Response> = {}) {
+function routes(extra: Record<string, (call: Call) => Response | Promise<Response>> = {}) {
   return {
     'GET /companies/c1/indicators/coverage': () => json(200, coverage),
     'GET /companies/c1/countries': (call: Call) => countriesFor(call),
@@ -91,6 +91,23 @@ describe('pantalla de países', () => {
       .toHaveAttribute('aria-pressed', 'true')
   })
 
+  it('mientras llega el país elegido no enseña las ventas del anterior', async () => {
+    const answer = later()
+    renderWithApi(<CountriesPage company={company} />, fakeFetch(routes({
+      'GET /companies/c1/countries/evolution': (call) => (
+        call.url.searchParams.get('country') === 'IE' ? answer.wait(() => evolutionFor(call)) : evolutionFor(call)),
+    })))
+    await screen.findByRole('cell', { name: /999,00/ })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ver la evolución de Irlanda' }))
+
+    const chart = screen.getByRole('region', { name: 'Evolución de las ventas netas: Irlanda' })
+    expect(within(chart).queryByText(/999,00/)).not.toBeInTheDocument()
+    expect(within(chart).getByText('Cargando…')).toBeInTheDocument()
+    answer.arrive()
+    expect(await within(chart).findByRole('cell', { name: /1\.234,50/ })).toBeInTheDocument()
+  })
+
   it('enlaza con los productos de cada país', async () => {
     renderWithApi(<CountriesPage company={company} />, fetchWith())
 
@@ -125,7 +142,7 @@ describe('pantalla de países', () => {
   })
 })
 
-function fetchWith(extra: Record<string, (call: Call) => Response> = {}) {
+function fetchWith(extra: Record<string, (call: Call) => Response | Promise<Response>> = {}) {
   return fakeFetch(routes(extra))
 }
 
@@ -163,6 +180,26 @@ describe('ventas por región (D56)', () => {
       .toBeInTheDocument()
     const asked = callsTo(fetch, 'GET /companies/c1/regions/evolution').at(-1)!.url.searchParams
     expect([asked.get('country'), asked.get('region')]).toEqual(['AR', 'label:córdoba'])
+  })
+
+  it('mientras llega la región elegida no enseña las ventas de la anterior', async () => {
+    const answer = later()
+    renderWithApi(<CountriesPage company={company} />, fetchWith({
+      'GET /companies/c1/regions': regionsFor([region('ES', 'Córdoba', '70.00', 3), region('AR', 'Córdoba', '20.00', 1)]),
+      'GET /companies/c1/regions/evolution': (call) => (
+        call.url.searchParams.get('country') === 'AR' ? answer.wait(() => regionEvolution(call)) : regionEvolution(call)),
+    }))
+    await table()
+    await userEvent.click(screen.getByRole('button', { name: 'Regiones' }))
+    const before = await screen.findByRole('region', { name: 'Evolución de las ventas netas: Córdoba (España)' })
+    await within(before).findByRole('cell', { name: /5,00/ })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ver la evolución de Córdoba (Argentina)' }))
+
+    const chart = screen.getByRole('region', { name: 'Evolución de las ventas netas: Córdoba (Argentina)' })
+    expect(within(chart).queryByText(/5,00/)).not.toBeInTheDocument()
+    answer.arrive()
+    expect(await within(chart).findByRole('cell', { name: /5,00/ })).toBeInTheDocument()
   })
 
   it('si ninguna venta trae región, dice cómo tenerla', async () => {

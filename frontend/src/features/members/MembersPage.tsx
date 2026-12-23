@@ -20,7 +20,7 @@ import { canManageMembers } from '../../permissions'
 import { SELECTED_COMPANY_KEY } from '../../selectedCompany'
 import { Invitations } from './Invitations'
 import './Members.css'
-import { ME, useIsShared } from '../auth/session'
+import { useIsShared, useSession } from '../auth/session'
 
 const ROLES: Role[] = ['owner', 'admin', 'analyst', 'reader']
 
@@ -108,7 +108,7 @@ function MemberList({ company, onDone }: { company: Company, onDone: (text: stri
   const api = useApi()
   const queryClient = useQueryClient()
   const members = useQuery({ queryKey: ['members', company.id], queryFn: () => api.listMembers(company.id) })
-  const me = useQuery({ queryKey: ME, queryFn: api.me })
+  const me = useSession()?.user
   const [removing, setRemoving] = useState<Member | null>(null)
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['members', company.id] })
@@ -121,7 +121,7 @@ function MemberList({ company, onDone }: { company: Company, onDone: (text: stri
       onDone(`${updated.display_name} ahora es ${ROLE_LABELS[updated.role]}.`)
       void refresh()
       // Su propio rol cambia lo que puede hacer en toda la aplicación.
-      if (updated.user_id === me.data?.id) void queryClient.invalidateQueries({ queryKey: ['companies'] })
+      if (updated.user_id === me?.id) void queryClient.invalidateQueries({ queryKey: ['companies'] })
     },
   })
 
@@ -155,7 +155,7 @@ function MemberList({ company, onDone }: { company: Company, onDone: (text: stri
           </thead>
           <tbody>
             {members.data.map((member) => {
-              const isMe = member.user_id === me.data?.id
+              const isMe = member.user_id === me?.id
               return (
                 <tr key={member.user_id}>
                   <td>

@@ -17,7 +17,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 ## Estado actual
 
-**Actualizado:** 22 de diciembre de 2026
+**Actualizado:** 23 de diciembre de 2026
 
 | Etapa (`InsightFlow.md` §11) | Estado |
 |---|---|
@@ -50,20 +50,20 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 1706, en unos 5 min, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 1749, entre 5 y 10 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 323, en unos 15 s |
-| Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 39, en unos 70 s, con Chrome |
+| Tests del frontend (`npm test`, desde `frontend/`) | 335, en unos 17 s |
+| Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 39, entre 1 y 2 min, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D78 de negocio y T1–T49 técnicas |
+| Decisiones registradas | D1–D78 de negocio y T1–T50 técnicas |
 | Tablas en la base de datos | 13, con 20 migraciones (la última, `9c2e7b41d8a5`: resultados guardados) |
 | Endpoints de la API | 78, todos comprobados en `tests/api/test_isolation.py` |
 
 **Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir para cerrar la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45; el análisis de productos y países, en las entradas 51 a 55.
 
-**Rama de trabajo:** `master`, subida a GitHub (`origin/master`) hasta la entrada 98, el 23/12/2026, con permiso del usuario. El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
+**Rama de trabajo:** `master`, subida a GitHub (`origin/master`) hasta la entrada 99, el 23/12/2026, con permiso del usuario. El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
 
 **Escalabilidad (etapa E, entre la 3 y la 4).** El 16/12/2026 se revisó qué problemas tendría el código al crecer (entrada 21) y el usuario pidió resolverlos todos antes de empezar la interfaz. El plan de la Etapa 3 está en las entradas 14 a 20 del historial.
 
@@ -94,6 +94,51 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 99 · 23/12/2026 · Los dieciocho errores de la tercera revisión del código
+
+**Objetivo:** corregir los dieciocho errores que encontró otra revisión completa del código, pedida por el usuario. Los detalles (T50) los eligió el asistente y se pueden revisar.
+
+**Qué se hizo**
+- **Importar:**
+  - Gana el prefijo de pedido más largo, sea cual sea el orden guardado (D64). PostgreSQL los reordena, y con «D» y «DEV» en el mismo perfil una devolución «DEV1» se importaba como pendiente.
+  - Una columna de hora con su propia zona la conserva; si contradice a la de la fecha, la fila da error.
+  - «10_250» y «1.234,567.890» dan error en vez de leerse como números.
+  - Un Excel con cabeceras numéricas, como «2024», se puede importar.
+  - Un CSV con los saltos de línea de los Mac antiguos ya no da un error 500.
+  - Si el almacén de archivos no responde, la carga espera en la cola (T50).
+- **Clientes:**
+  - Con clientes que compran casi igual, la pantalla dice por qué no hay segmentos. Antes daba un error en inglés.
+  - Los segmentos calculados mientras se confirma una carga ya no se guardan como si fueran los actuales.
+  - El filtro por segmento deja de aplicarse donde no hay segmentos.
+- **Sesión y errores de la API:**
+  - Confirmar con la contraseña tiene el mismo límite de intentos que el login (T50).
+  - Cerrar la sesión con otra petición en marcha ya no da un error 500.
+  - Un carácter nulo en cualquier texto da un 422 explicado.
+  - Un perfil antiguo que ya no es válido se puede archivar y recuperar, y al abrirlo se dice qué pasa.
+- **Pantallas:**
+  - Un fallo al refrescar en segundo plano no quita lo que se está viendo, como un perfil a medio escribir.
+  - Con la sesión caducada, «Miembros» lleva al login.
+  - Si el perfil se crea pero falla la lectura del archivo, al reintentar solo se repite la lectura.
+  - Los gráficos no enseñan los datos de otro país, región o producto bajo el nombre nuevo, ni etiquetan los días como meses mientras llega la respuesta.
+  - El archivo no se vuelve a subir cada vez que la ventana recupera el foco.
+
+**Verificación**
+- Backend 1749, aceptación 15, frontend 335 y punta a punta 39, con el build y los linters sin avisos.
+- Cada error tiene al menos una prueba que falla con el código anterior y pasa con el arreglo.
+- **Sin prueba propia:** el mismo cambio en `AuthGate`, que ya no se refresca en segundo plano, y la agrupación del gráfico en «Categorías».
+
+**Problemas encontrados**
+- El error de «Miembros» solo aparece si `/auth/me` es la última respuesta en llegar. El primer test pasaba con el código anterior; se cambió para fijar ese orden.
+- El test del carácter nulo hacía cuatro peticiones con una misma sesión de base de datos, que se quedaba rota tras la primera. En la aplicación cada petición tiene la suya. El test va ahora por casos.
+
+**Datos ya guardados:** en la base de datos de trabajo no hay ninguna carga afectada por los errores de los prefijos o de la hora, según una consulta de solo lectura. El único perfil con prefijos de pedido tiene uno solo, y ninguna carga usa una columna de hora.
+
+No se ha comprobado si hay importes con guiones bajos o separadores mal puestos.
+
+**PDFs de `docs/manuals/` (entrada 100):** no recogen estos cambios, pero nada de lo que dicen queda incorrecto.
+
+**No incluido:** ninguna pantalla ni endpoint nuevos. Archivar y recuperar un perfil responden ahora sin su definición; el frontend no la usaba.
 
 ### 98 · 23/12/2026 · Los once errores de la segunda revisión del código
 

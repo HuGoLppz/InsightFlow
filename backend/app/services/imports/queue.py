@@ -46,7 +46,7 @@ from app.services.imports.persistence import (
     MAX_FILE_BYTES, MAX_ROWS, STATUS_LABELS, BatchNotReady, batch_prefix, check_file_size, check_not_imported,
     delete_issues, delete_lines, discard_stored, insert_issues, insert_lines, locked_batch,
     new_batch, open_original, refresh_statistics, store_original, write_summary)
-from app.services.storage import Storage, as_storage
+from app.services.storage import Storage, StorageUnavailable, as_storage
 from app.services.imports.canonical import CanonicalLine
 from app.services.imports.issues import Issue
 from app.services.imports.pipeline import (CHUNK_ROWS, SourceFormatError, TooManyRows,
@@ -279,7 +279,9 @@ def process_batch(session: Session, claim: ClaimedBatch, *, storage: Storage | P
     None: lo que haya escrito lo borra el otro al empezar.
 
     Si es la base de datos la que falla (DATABASE_DOWN), lanza el error y la carga se queda
-    «procesando»: no es culpa del archivo, y sin latido se retoma sola (regla 4, T42).
+    «procesando»: no es culpa del archivo, y sin latido se retoma sola (regla 4, T42). Si es el
+    almacén de archivos (StorageUnavailable), también lo lanza, y la carga vuelve a la cola sin
+    gastar el intento (T50).
     """
     batch = session.get(ImportBatch, claim.batch_id)
     company_id = batch.company_id
@@ -301,6 +303,9 @@ def process_batch(session: Session, claim: ClaimedBatch, *, storage: Storage | P
         logger.error("No está el archivo original de la carga %s", claim.batch_id)
         return _finish_failed(session, claim, "no se encuentra el archivo original de la carga: "
                                               "vuelve a importarlo")
+    except StorageUnavailable:
+        _requeue(session, claim)
+        raise
     except DATABASE_DOWN:
         raise
     except Exception:
@@ -330,6 +335,19 @@ def process_batch(session: Session, claim: ClaimedBatch, *, storage: Storage | P
         session.rollback()
         logger.exception("Error inesperado al guardar la carga %s", claim.batch_id)
         return _finish_failed(session, claim, "error inesperado al guardar la carga")
+
+
+def _requeue(session: Session, claim: ClaimedBatch) -> None:
+    """Devuelve la carga a la cola como estaba: su archivo ni se ha leído. Hace commit."""
+    session.rollback()
+    session.execute(
+        update(ImportBatch)
+        .where(ImportBatch.id == claim.batch_id, ImportBatch.status == BatchStatus.PROCESSING,
+               ImportBatch.attempts == claim.attempt)
+        .values(status=BatchStatus.QUEUED, attempts=ImportBatch.attempts - 1,
+                processing_started_at=None, heartbeat_at=None)
+        .execution_options(synchronize_session=False))
+    session.commit()
 
 
 def confirm_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUID) -> ImportBatch:

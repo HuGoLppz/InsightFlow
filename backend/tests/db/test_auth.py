@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 from argon2 import PasswordHasher
-from sqlalchemy import func, select, update
+from sqlalchemy import event, func, select, text, update
 from sqlalchemy.orm import Session
 
 from app.models import Role, User, UserSession
@@ -213,6 +213,25 @@ def test_an_unknown_token_has_no_user(db, ana, token):
     assert auth.resolve(db, token, now=T0) is None
 
 
+@pytest.mark.parametrize("later", [timedelta(minutes=2), timedelta(days=8)], ids=["abierta", "caducada"])
+def test_a_session_closed_by_another_request_at_the_same_time_has_no_user(db, ana, later):
+    token = auth.login(db, email="ana@tienda.example", password="secreta-de-ana", now=T0).token
+    connection, closed = db.connection(), []
+
+    @event.listens_for(connection, "before_cursor_execute")
+    def close_first(conn, cursor, statement, *_):
+        # «Salir» borra la sesión entre que la petición la lee y la actualiza.
+        if statement.startswith(("UPDATE user_sessions", "DELETE FROM user_sessions")) and not closed:
+            closed.append(True)
+            conn.execute(text("DELETE FROM user_sessions"))
+
+    try:
+        assert auth.resolve(db, token, now=T0 + later) is None
+    finally:
+        event.remove(connection, "before_cursor_execute", close_first)
+    assert closed
+
+
 # --- Cerrar sesión y cambiar la contraseña ----------------------------------------------
 
 def test_logout_closes_only_that_session(db, ana):
@@ -232,6 +251,51 @@ def test_changing_the_password_needs_the_current_one(db, ana):
         auth.change_password(db, ana, current="mal", new="nueva-de-ana-1", keep=token)
 
     assert auth.login(db, email="ana@tienda.example", password="secreta-de-ana", now=T0).user == ana
+
+
+def confirm(db, user, password, now=T0):
+    auth.check_password(db, user, password, now=now)
+
+
+def test_confirming_with_the_password_also_waits_after_five_failures(db, ana):
+    # Con una sesión ajena abierta no se pueden probar contraseñas sin límite.
+    for _ in range(5):
+        with pytest.raises(auth.WrongPassword, match="no es correcta"):
+            confirm(db, ana, "mal")
+
+    with pytest.raises(auth.WrongPassword, match="15 minutos"):
+        confirm(db, ana, "secreta-de-ana", now=T0 + timedelta(minutes=14))
+    confirm(db, ana, "secreta-de-ana", now=T0 + timedelta(minutes=15))
+
+
+def test_the_login_and_the_confirmations_share_the_same_count(db, ana):
+    for _ in range(2):
+        with pytest.raises(auth.LoginFailed):
+            auth.login(db, email="ana@tienda.example", password="mal", now=T0)
+    for _ in range(3):
+        with pytest.raises(auth.WrongPassword):
+            confirm(db, ana, "mal")
+
+    with pytest.raises(auth.LoginFailed):
+        auth.login(db, email="ana@tienda.example", password="secreta-de-ana", now=T0)
+
+
+def test_a_right_confirmation_resets_the_count(db, ana):
+    for _ in range(4):
+        with pytest.raises(auth.WrongPassword):
+            confirm(db, ana, "mal")
+    confirm(db, ana, "secreta-de-ana")
+    db.refresh(ana)
+
+    assert (ana.failed_logins, ana.locked_until) == (0, None)
+
+
+def test_a_new_password_that_is_not_valid_does_not_count_as_a_failure(db, ana):
+    for _ in range(6):
+        with pytest.raises(ValueError, match="12 caracteres"):
+            auth.change_password(db, ana, current="secreta-de-ana", new="corta", keep="x")
+
+    confirm(db, ana, "secreta-de-ana")
 
 
 def test_changing_the_password_keeps_this_session_and_closes_the_others(db, ana):

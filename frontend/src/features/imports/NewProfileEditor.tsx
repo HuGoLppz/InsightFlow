@@ -76,15 +76,20 @@ export function NewProfileEditor({ company, file, inspection, onSaved, onCancel 
   const canTry = state.loaded && blocking.length === 0
   const canSave = canTry && tried && (!state.pendingSuggestions || reviewed)
 
+  // Guardar son dos pasos. Si falla el segundo, el perfil ya existe: al reintentar no se crea
+  // otro con el mismo nombre.
+  const [saved, setSaved] = useState<{ id: string, key: string } | null>(null)
   const save = useMutation({
     mutationFn: async () => {
-      const profile = await api.createProfile(company.id, definition as unknown as ProfileDefinition)
-      return { profile, inspection: await api.inspectImport(company.id, file) }
-    },
-    onSuccess: (result) => {
+      const sent = definition as unknown as ProfileDefinition
+      let id = saved?.id
+      if (id === undefined) id = (await api.createProfile(company.id, sent)).id
+      else if (saved?.key !== definitionKey) await api.updateProfile(company.id, id, sent)
+      setSaved({ id, key: definitionKey })
       void queryClient.invalidateQueries({ queryKey: ['profiles', company.id] })
-      onSaved(result.profile.id, result.inspection)
+      return { id, inspection: await api.inspectImport(company.id, file) }
     },
+    onSuccess: (result) => onSaved(result.id, result.inspection),
   })
 
   const sample = (field: string) => {
@@ -275,6 +280,12 @@ export function NewProfileEditor({ company, file, inspection, onSaved, onCancel 
         <ErrorMessage error={preview.error} />
         {preview.data && <PreviewPanel preview={preview.data} timeZone={options.timezone || company.timezone} />}
         <ErrorMessage error={save.error} />
+        {save.isError && saved?.key === definitionKey && (
+          <p className="notice">
+            El perfil ya está guardado, pero falta volver a leer el archivo con él: pulsa «Guardar el
+            perfil» otra vez.
+          </p>
+        )}
       </form>
     </div>
   )
