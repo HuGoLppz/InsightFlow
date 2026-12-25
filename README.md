@@ -51,9 +51,13 @@ Con Online Retail, un conjunto de datos público, importado en una empresa de de
 |---|---|
 | ![Asistente de importación: columnas sugeridas por su nombre, formatos, estados, devoluciones y la prueba con las primeras filas de un archivo de ejemplo inventado](docs/screenshots/asistente.png) | ![Resumen de la importación de Online Retail: filas, líneas por tipo e incidencias, pendiente de revisar](docs/screenshots/revision.png) |
 
+| En una tablet | Modo oscuro, si el sistema lo usa |
+|---|---|
+| ![Panel general en una tablet en vertical, con las secciones en una barra de iconos](docs/screenshots/tablet.png) | ![Panel general con los colores del modo oscuro](docs/screenshots/oscuro.png) |
+
 | Miembros: invitar con un enlace | En el móvil |
 |---|---|
-| ![Miembros de la empresa con su rol, una invitación recién creada con su enlace para copiar y la lista de invitaciones pendientes](docs/screenshots/miembros.png) | ![Panel general en una pantalla estrecha](docs/screenshots/movil.png) |
+| ![Miembros de la empresa con su rol, una invitación recién creada con su enlace para copiar y la lista de invitaciones pendientes](docs/screenshots/miembros.png) | ![Panel general en un móvil, con las secciones en una barra inferior](docs/screenshots/movil.png) |
 
 | Clientes: distribución de valor y actividad | Comparar productos |
 |---|---|
@@ -200,7 +204,7 @@ npm test           # tests de las pantallas, con la API simulada
 npm run build      # comprueba los tipos y compila
 npm run lint
 npm run e2e        # de punta a punta, en Chrome, con la API y el trabajador de verdad (unos 35 s)
-npm run demo:capturas  # importa Online Retail en una empresa de demostración y rehace docs/screenshots/ (unos 2 min)
+npm run demo:capturas  # importa Online Retail en una empresa de demostración y rehace docs/screenshots/ (entre 2 y 5 min)
 ```
 
 `npm run e2e` arranca por su cuenta la API (puerto 8001), el trabajador y un Vite (puerto 5174) sobre `insightflow_test`, que reconstruye al empezar: necesita los contenedores levantados y el entorno virtual del backend, y no se ejecuta a la vez que `pytest`: un candado lo impide y el segundo en llegar se para con un mensaje. Los procesos de desarrollo (8000 y 5173) pueden seguir abiertos. Usa el Chrome instalado; sin Chrome, `$env:E2E_BROWSER_CHANNEL="msedge"`. Si una prueba falla, `npx playwright show-report e2e-report` enseña la traza y la captura.
@@ -285,6 +289,7 @@ backend/
 └── tests/
 frontend/                   # React + Vite + TypeScript (Etapa 4)
 ├── vite.config.ts          # proxy /api -> API en el puerto 8000, y configuración de los tests
+├── public/                 # iconos de la pestaña y del móvil, con el logo (T52)
 └── src/
     ├── app.css             #   sistema visual: tokens y piezas compartidas (T27)
     ├── Root.tsx            #   aceptar una invitación y recuperar la contraseña, sin sesión; el resto, tras el login
@@ -292,7 +297,7 @@ frontend/                   # React + Vite + TypeScript (Etapa 4)
     ├── api/                #   cliente de la API, tipos y esquema OpenAPI (generado desde el backend)
     ├── features/auth/      #   login, sesión, cambiar o recuperar la contraseña y borrar la cuenta
     ├── features/companies/ #   elegir, crear o recuperar una empresa
-    ├── features/layout/    #   barra lateral con la empresa y las secciones
+    ├── features/layout/    #   navegación: barra lateral, de iconos en tablet y abajo en el móvil (T51)
     ├── features/panel/     #   panel general: periodos, indicadores, evolución y procedencia
     ├── features/customers/ #   pantalla «Clientes»: cobertura, nuevos y recurrentes, segmentos, puntuaciones RFM y lista
     ├── features/products/  #   pantalla «Productos»: lista, evolución, comparación y categorías

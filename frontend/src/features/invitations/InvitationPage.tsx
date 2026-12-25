@@ -17,12 +17,11 @@ import { ApiError } from '../../api/client'
 import { useApi } from '../../api/context'
 import type { CurrentUser, InvitationInfo } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
-import { BrandMark } from '../../components/icons'
 import { asSentence, formatDateTime } from '../../format'
 import { ROLE_LABELS } from '../../labels'
+import { AuthLayout } from '../auth/AuthLayout'
 import { MIN_PASSWORD_LENGTH, PASSWORD_HINT } from '../auth/password'
 import { endSession } from '../auth/session'
-import '../auth/Auth.css'
 import '../members/Members.css'
 
 export function InvitationPage() {
@@ -36,20 +35,17 @@ export function InvitationPage() {
   })
 
   return (
-    <main className="auth-page">
-      <div className="auth-brand"><BrandMark /><span>InsightFlow</span></div>
-      <section className="card auth-card stack" aria-labelledby="invitation-title">
-        {token === '' && <Unusable>Este enlace está incompleto: cópialo entero desde el mensaje que te enviaron.</Unusable>}
-        {token !== '' && info.isPending && <p className="muted">Cargando la invitación…</p>}
-        {info.isError && (
-          <Unusable>
-            <ErrorMessage error={info.error} />
-            <span>Si la necesitas, pide a quien te invitó que te envíe otra.</span>
-          </Unusable>
-        )}
-        {info.data && <Accept token={token} info={info.data} />}
-      </section>
-    </main>
+    <AuthLayout titleId="invitation-title">
+      {token === '' && <Unusable>Este enlace está incompleto: cópialo entero desde el mensaje que te enviaron.</Unusable>}
+      {token !== '' && info.isPending && <p className="muted">Cargando la invitación…</p>}
+      {info.isError && (
+        <Unusable>
+          <ErrorMessage error={info.error} />
+          <span>Si la necesitas, pide a quien te invitó que te envíe otra.</span>
+        </Unusable>
+      )}
+      {info.data && <Accept token={token} info={info.data} />}
+    </AuthLayout>
   )
 }
 
@@ -90,7 +86,7 @@ function Accept({ token, info }: { token: string, info: InvitationInfo }) {
         </p>
       </div>
 
-      <div className="segmented invitation-choice" role="group" aria-label="¿Tienes cuenta?">
+      <div className="segmented segmented-fill" role="group" aria-label="¿Tienes cuenta?">
         <button type="button" className="segmented-item" aria-pressed={mode === 'register'}
                 onClick={() => { setMode('register'); setNotice(null) }}>
           No tengo cuenta

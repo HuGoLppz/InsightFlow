@@ -5,7 +5,7 @@
  */
 
 import { expect, test } from '@playwright/test'
-import { bruno, freshPage, lastMailTo, logIn, seed } from './helpers.ts'
+import { bruno, freshPage, lastMailTo, logIn, openSessionMenu, seed } from './helpers.ts'
 
 const temporary = 'otra-clave-para-las-pruebas'
 
@@ -43,6 +43,7 @@ test('quien olvida la contraseña elige otra con el enlace del correo', async ({
   // Entra con la nueva y vuelve a poner la de siempre desde la aplicación.
   await logIn(page, bruno, temporary)
   await page.getByRole('link', { name: /Otra tienda/ }).click()
+  await openSessionMenu(page, bruno)
   await page.getByRole('button', { name: 'Cambiar contraseña' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Contraseña actual').fill(temporary)

@@ -65,7 +65,7 @@ export function ColumnTable({ title, fields, inspection, mapping, profileColumns
   const { columns } = inspection
   return (
     <div className="table-wrap">
-      <table className="table column-table">
+      <table className="table table-records column-table">
         <caption>{title}</caption>
         <thead>
           <tr>
@@ -86,8 +86,8 @@ export function ColumnTable({ title, fields, inspection, mapping, profileColumns
             if (column && column !== previous && !inFile) notes.push(`La columna «${column}» no está en este archivo.`)
             return (
               <tr key={field}>
-                <th scope="row"><label htmlFor={`column-${field}`}>{label}</label></th>
-                <td>
+                <th scope="row" className="cell-title"><label htmlFor={`column-${field}`}>{label}</label></th>
+                <td className="cell-wide">
                   <span className="column-choice">
                     <select id={`column-${field}`} className="select" value={inFile ? column : ''}
                             onChange={(e) => onChoose(field, e.target.value)}>
@@ -97,7 +97,7 @@ export function ColumnTable({ title, fields, inspection, mapping, profileColumns
                     {suggested && inFile && <span className="tag tag-suggested">Sugerida</span>}
                   </span>
                 </td>
-                <td className="small">
+                <td className="small cell-wide">
                   {inFile && <span className="muted">{examples(inspection, column)}</span>}
                   {notes.map((note) => <span key={note} className="column-note">{note}</span>)}
                 </td>

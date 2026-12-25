@@ -12,14 +12,15 @@ import { Link, useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, CustomerDetail } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
-import { formatAmount, formatDate, formatInteger, formatQuantity } from '../../format'
+import { SegmentedField } from '../../components/SegmentedField'
+import { formatAmount, formatDate, formatDateRange, formatInteger, formatQuantity } from '../../format'
 import { Definitions } from '../geography/CountriesPage'
 import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
 import { usePlace, type Scope } from '../geography/usePlace'
 import { KpiTile, type KpiKind } from '../panel/KpiTile'
+import { FilterBar } from '../panel/FilterBar'
 import { NoSales } from '../panel/PanelPage'
 import { autoGranularity, presetPeriod, type Granularity } from '../panel/period'
-import { PeriodBar } from '../panel/PeriodBar'
 import { usePeriod } from '../panel/usePeriod'
 import { customersPath, periodInAddress } from './customerLink'
 import '../batches/Batches.css'
@@ -101,36 +102,28 @@ function CustomerBody({ company, customer, currency, first, last }: {
         <p className="muted">Sus ventas confirmadas en {company.name}.</p>
       </header>
       <div className="stack panel">
-        <PeriodBar state={periodState} />
-        <div className="card analysis-controls">
+        <FilterBar state={periodState}>
           <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
           {data && data.currencies.length > 1 && (
-            <div className="field">
-              <span className="field-label" id="currency-label">Moneda</span>
-              <div className="segmented" role="group" aria-labelledby="currency-label">
-                {data.currencies.map((code) => (
-                  <button key={code} type="button" className="segmented-item" aria-pressed={code === currency}
-                          onClick={() => setCurrency(code)}>
-                    {code}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <SegmentedField label="Moneda" options={data.currencies.map((code) => ({ id: code, label: code }))}
+                            value={currency} onChange={setCurrency} />
           )}
-        </div>
+        </FilterBar>
         <ErrorMessage error={detail.error} />
         {!data && detail.isPending && <p className="muted">Cargando la ficha…</p>}
         {data && !detail.isError && (
           <div className="stack panel-summary" aria-busy={detail.isFetching}>
             <p className="period-summary">
-              <strong>{formatDate(data.date_from)} – {formatDate(data.date_to)}</strong>
+              <strong>{formatDateRange(data.date_from, data.date_to)}</strong>
               <PlaceSummary company={company} period={period} place={place} />
             </p>
-            <div className="kpi-grid">
-              {KINDS.map((kind) => (
-                <KpiTile key={kind} kind={kind} currency={data.currency} current={data.indicators[kind]}
-                         definition={data.definitions[kind]} />
-              ))}
+            <div className="currency-block">
+              <div className="kpi-grid">
+                {KINDS.map((kind) => (
+                  <KpiTile key={kind} kind={kind} currency={data.currency} current={data.indicators[kind]}
+                           definition={data.definitions[kind]} />
+                ))}
+              </div>
             </div>
             <Purchases detail={data} />
             <SegmentCard company={company} customer={customer} currency={currency} scope={listScope} />
@@ -211,7 +204,7 @@ function ProductTable({ company, customer, currency, period }: TableProps) {
     <div className="stack-sm">
       <ErrorMessage error={products.error} />
       <div className="table-wrap">
-        <table className="table" aria-busy={products.isFetching}>
+        <table className="table table-records" aria-busy={products.isFetching}>
           <caption>Productos que ha comprado, de más a menos ventas netas</caption>
           <thead>
             <tr>
@@ -223,9 +216,9 @@ function ProductTable({ company, customer, currency, period }: TableProps) {
           <tbody>
             {items.map((p) => (
               <tr key={p.product_ref}>
-                <td className="product-name">{p.product_name ?? p.product_ref}<small>{p.product_ref}</small></td>
-                <td className="num">{p.units === null ? '—' : formatQuantity(p.units)}</td>
-                <td className="num">{formatAmount(p.net_sales)}</td>
+                <td className="product-name cell-title">{p.product_name ?? p.product_ref}<small>{p.product_ref}</small></td>
+                <td className="num" data-label="Unidades">{p.units === null ? '—' : formatQuantity(p.units)}</td>
+                <td className="num cell-main" data-unit={currency}>{formatAmount(p.net_sales)}</td>
               </tr>
             ))}
             {products.isSuccess && items.length === 0 && (
@@ -254,7 +247,7 @@ function DocumentTable({ company, customer, currency, period }: TableProps) {
     <div className="stack-sm">
       <ErrorMessage error={documents.error} />
       <div className="table-wrap">
-        <table className="table" aria-busy={documents.isFetching}>
+        <table className="table table-records" aria-busy={documents.isFetching}>
           <caption>Pedidos y devoluciones, del más reciente al más antiguo</caption>
           <thead>
             <tr>
@@ -269,12 +262,12 @@ function DocumentTable({ company, customer, currency, period }: TableProps) {
           <tbody>
             {items.map((d) => (
               <tr key={d.document_id === null ? 'none' : `id:${d.document_id}`}>
-                <td>{d.document_id ?? 'Sin número de documento'}</td>
+                <td className="cell-title">{d.document_id ?? 'Sin número de documento'}</td>
                 <td className="nowrap">{d.day ? formatDate(d.day) : 'Varias'}</td>
                 <td>{kindOf(d)}</td>
-                <td className="num">{formatInteger(d.lines)}</td>
-                <td className="num">{d.units === null ? '—' : formatQuantity(d.units)}</td>
-                <td className="num">{formatAmount(d.net_sales)}</td>
+                <td className="num" data-label="Líneas">{formatInteger(d.lines)}</td>
+                <td className="num" data-label="Unidades">{d.units === null ? '—' : formatQuantity(d.units)}</td>
+                <td className="num cell-main" data-unit={currency}>{formatAmount(d.net_sales)}</td>
               </tr>
             ))}
             {documents.isSuccess && items.length === 0 && (

@@ -170,8 +170,8 @@ Desde `backend/`, con el entorno activado (`.\.venv\Scripts\Activate.ps1`) y los
 |---|---|
 | `src/api/` | Cliente de la API (`client.ts`), tipos (`types.ts`) y el esquema OpenAPI con los tipos generados (`openapi.json`, `schema.d.ts`: no se editan a mano). |
 | `src/features/<funcionalidad>/` | Pantallas y sus componentes, con sus tests (`*.test.tsx`) y su hoja de estilos (`*.css`) al lado. |
-| `src/components/` | Piezas compartidas entre funcionalidades, como los iconos (`icons.tsx`). |
-| `src/app.css` | Sistema visual (T27): tokens y piezas compartidas (`.btn`, `.input`, `.card`, `.table`, `.badge`, `.alert`). |
+| `src/components/` | Piezas compartidas entre funcionalidades: iconos (`icons.tsx`), el logo (`BrandMark`), ventanas (`ConfirmDialog`, `Sheet`), opciones (`SegmentedField`), tarjetas de ajustes (`SplitCard`) y el tipo de pantalla (`useScreen`). |
+| `src/app.css` | Sistema visual (T27 y T51): tokens de los dos esquemas, claro y oscuro, y piezas compartidas (`.brand`, `.btn`, `.input`, `.card`, `.table`, `.badge`, `.alert`). |
 | `src/App.tsx` | Direcciones de la aplicación (T28). |
 | `src/format.ts`, `src/labels.ts` | Formatos de España y nombres en español de los valores de la API. |
 | `src/test/` | `fetch` falso, datos de prueba y renderizado con la API para los tests. |
@@ -185,12 +185,20 @@ Desde `backend/`, con el entorno activado (`.\.venv\Scripts\Activate.ps1`) y los
 - **Tests:** con el `fetch` falso de `src/test/fakeApi.ts` y `renderWithApi`. Buscan los elementos como el usuario: por papel, etiqueta y texto.
 - **Tests de una pantalla con gráficos:** importan `src/test/charts.ts`, que carga Recharts antes de empezar. Si no, fallan a veces con el equipo ocupado.
 - **HTML semántico primero:** formularios con `label`, tablas con `caption`, errores con `role="alert"`, estados con su texto. Los tests dependen de ello.
-- **Estilos (T27):**
+- **Estilos (T27 y T51):**
   - CSS propio con los tokens de `app.css` (`var(--accent)`, `var(--space-4)`…), nunca colores ni medidas sueltos;
   - las piezas compartidas van en `app.css`; lo de una pantalla, en su hoja;
   - el color nunca va solo: un estado o una variación llevan también texto o flecha;
-  - sin violeta; un solo acento azul.
-- **Pantalla nueva:** su ruta en `App.tsx` y, si es de una empresa, su enlace en la barra lateral (`CompanyLayout.tsx`). Los tests que necesitan una dirección la pasan a `renderWithApi(…, { route })`.
+  - sin violeta; un solo acento azul;
+  - el logo sale siempre de `BrandMark`, y el nombre a su lado, de la clase `.brand` (T52). Si cambia el dibujo, se rehacen `favicon.svg`, `favicon.ico` y `apple-touch-icon.png`, en `frontend/public/`; este último sale de `docs/logos/icono-app.svg`;
+  - un color nuevo es un token con su valor claro y su valor oscuro, los dos con el contraste comprobado. `--accent` es para texto e iconos; el fondo de un botón es `--accent-fill`, con `--on-fill` encima.
+- **Todos los tamaños (T51):** cada pantalla se mira a 320, 390, 768, 1024 y 1280 px, en claro y en oscuro.
+  - El tipo de pantalla (móvil, tablet u ordenador) solo lo decide `useScreen`. Lo demás se adapta con consultas de contenedor, que miran el sitio que hay y no el de la ventana;
+  - una tabla ancha lleva `table-records`: en estrecho, cada fila es una ficha. La celda con el nombre lleva `cell-title`; la de la cifra principal, `cell-main`; y las demás, su nombre en `data-label`. Con seis columnas o más, también `records-wide`; con pocas y cortas, `records-narrow`. Si las columnas son una serie (meses, productos comparados), `table-sticky`: se desplaza y la primera se queda;
+  - los filtros de un análisis van dentro de `FilterBar`;
+  - lo que se pulsa mide al menos 44 px con el dedo;
+  - los tests simulan una pantalla con `setScreen` (`src/test/screen.ts`); si no, es un ordenador.
+- **Pantalla nueva:** su ruta en `App.tsx` y, si es de una empresa, su sección en `features/layout/sections.tsx`, de donde salen la barra lateral, la de tablet y la del móvil. Los tests que necesitan una dirección la pasan a `renderWithApi(…, { route })`.
 - **Permisos (T29):** lo que el usuario no puede hacer no se muestra, con `canExport(company)`, `canImport`, `canRevert`, `canManageProfiles`, `canManageCompany`, `canDeleteCompany` o `canManageMembers` de `src/permissions.ts`. Consultan `company.permissions`, que la API calcula con el rol y los ajustes de la empresa (D19, D47): el frontend no repite la tabla. Un permiso nuevo se añade en `access.py` y, si hace falta mostrarlo, aquí.
 - **Gráficos (T30):** con Recharts, siempre con una tabla con los mismos datos. Los colores se ponen con clases que usan los tokens, no escritos en el código. El componente se carga con `lazy`, para no engordar el paquete principal.
 - **Acciones que no se deshacen:** se confirman con `ConfirmDialog`.

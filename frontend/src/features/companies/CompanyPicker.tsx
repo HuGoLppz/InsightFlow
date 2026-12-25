@@ -5,8 +5,8 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company } from '../../api/types'
+import { BrandMark } from '../../components/BrandMark'
 import { ErrorMessage } from '../../components/ErrorMessage'
-import { BrandMark } from '../../components/icons'
 import { ROLE_LABELS } from '../../labels'
 import { useIsShared } from '../auth/session'
 import { SessionLine } from '../auth/SessionMenu'
@@ -24,8 +24,8 @@ type Props = {
 export function CompanyPicker({ companies, onCreated }: Props) {
   const shared = useIsShared()
   return (
-    <main className="picker">
-      <div className="picker-brand"><BrandMark /><span>InsightFlow</span></div>
+    <main className={shared ? 'picker picker-single' : 'picker'}>
+      <div className="brand picker-brand"><BrandMark /><span>InsightFlow</span></div>
 
       <section className="card picker-card" aria-labelledby="picker-title">
         <h1 id="picker-title">Elige una empresa</h1>
@@ -51,9 +51,11 @@ export function CompanyPicker({ companies, onCreated }: Props) {
           )}
       </section>
 
-      <PendingDeletions />
-      {!shared && <CreateCompanyForm onCreated={onCreated} />}
-      <SessionLine />
+      <div className="picker-side">
+        {!shared && <CreateCompanyForm onCreated={onCreated} />}
+        <PendingDeletions />
+      </div>
+      <div className="picker-session"><SessionLine /></div>
     </main>
   )
 }

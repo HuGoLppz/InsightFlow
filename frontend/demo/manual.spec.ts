@@ -133,7 +133,7 @@ test('capturas del manual de uso', async ({ page, browser }) => {
   await page.getByRole('button', { name: 'Últimos 3 meses' }).click()
   await settle(page)
   await mark(page, page.getByRole('complementary'), 1)
-  await mark(page, page.locator('.period-bar'), 2)
+  await mark(page, page.locator('.filter-bar'), 2)
   await mark(page, page.getByLabel('País', { exact: true }), 3)
   await mark(page, page.getByText('Comparar con', { exact: true }), 4)
   await mark(page, page.locator('.kpi-grid').first(), 5)

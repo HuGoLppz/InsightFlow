@@ -1,30 +1,23 @@
 /** Cambiar la contraseña pidiendo la actual; la API cierra las demás sesiones (D33). */
 
 import { useMutation } from '@tanstack/react-query'
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { useApi } from '../../api/context'
 import { ErrorMessage } from '../../components/ErrorMessage'
+import { useModal } from '../../components/useModal'
 import { MIN_PASSWORD_LENGTH, PASSWORD_HINT } from './password'
 
 type Props = { onCancel: () => void, onChanged: () => void }
 
 export function PasswordDialog({ onCancel, onChanged }: Props) {
   const api = useApi()
-  const ref = useRef<HTMLDialogElement>(null)
+  const ref = useModal()
   const titleId = useId()
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [repeat, setRepeat] = useState('')
   const [mismatch, setMismatch] = useState(false)
   const change = useMutation({ mutationFn: () => api.changePassword(current, next), onSuccess: onChanged })
-
-  useEffect(() => {
-    const dialog = ref.current
-    if (!dialog || dialog.open) return
-    // jsdom (los tests) no tiene showModal: se abre como ventana normal.
-    if (typeof dialog.showModal === 'function') dialog.showModal()
-    else dialog.setAttribute('open', '')
-  }, [])
 
   function submit(event: FormEvent) {
     event.preventDefault()

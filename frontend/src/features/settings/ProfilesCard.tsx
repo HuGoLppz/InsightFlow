@@ -9,6 +9,7 @@ import { useApi } from '../../api/context'
 import type { Company, ProfileSummary } from '../../api/types'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorMessage } from '../../components/ErrorMessage'
+import { SplitCard } from '../../components/SplitCard'
 
 type Action = { kind: 'delete' | 'archive' | 'restore', profile: ProfileSummary }
 
@@ -37,14 +38,9 @@ export function ProfilesCard({ company }: { company: Company }) {
   })
 
   return (
-    <section className="card settings stack" aria-labelledby="profiles-title">
-      <div>
-        <h2 id="profiles-title" className="card-title">Perfiles de importación</h2>
-        <p className="muted small">
-          Se crean y se corrigen al importar un archivo. Uno que ya se usó no se borra, se archiva: deja de
-          ofrecerse y las cargas hechas con él no cambian.
-        </p>
-      </div>
+    <SplitCard titleId="profiles-title" title="Perfiles de importación"
+               description={'Se crean y se corrigen al importar un archivo. Uno que ya se usó no se borra, se archiva: '
+                 + 'deja de ofrecerse y las cargas hechas con él no cambian.'}>
       {profiles.isPending && <p className="muted">Cargando los perfiles…</p>}
       <ErrorMessage error={profiles.error} />
       {profiles.data?.length === 0 && <p className="muted small">La empresa aún no tiene perfiles.</p>}
@@ -75,7 +71,7 @@ export function ProfilesCard({ company }: { company: Company }) {
           <p>Ninguna carga lo ha usado. No se puede deshacer.</p>
         </ConfirmDialog>
       )}
-    </section>
+    </SplitCard>
   )
 }
 

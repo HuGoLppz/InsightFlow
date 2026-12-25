@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company } from '../../api/types'
 import { PasswordConfirmDialog } from '../../components/PasswordConfirmDialog'
+import { SplitCard } from '../../components/SplitCard'
 import { SELECTED_COMPANY_KEY } from '../../selectedCompany'
 
 export function DeleteCompanyCard({ company }: { company: Company }) {
@@ -28,14 +29,9 @@ export function DeleteCompanyCard({ company }: { company: Company }) {
   })
 
   return (
-    <section className="card settings stack" aria-labelledby="delete-company">
-      <div>
-        <h2 id="delete-company" className="card-title">Borrar la empresa</h2>
-        <p className="muted small">
-          Se cierra para todos sus miembros al momento. Durante 7 días puedes recuperarla; después se borran
-          sus ventas, archivos, perfiles y miembros.
-        </p>
-      </div>
+    <SplitCard titleId="delete-company" title="Borrar la empresa"
+               description={'Se cierra para todos sus miembros al momento. Durante 7 días puedes recuperarla; después '
+                 + 'se borran sus ventas, archivos, perfiles y miembros.'}>
       <div>
         <button type="button" className="btn btn-danger" onClick={() => { remove.reset(); setAsking(true) }}>
           Borrar la empresa…
@@ -52,6 +48,6 @@ export function DeleteCompanyCard({ company }: { company: Company }) {
           </p>
         </PasswordConfirmDialog>
       )}
-    </section>
+    </SplitCard>
   )
 }

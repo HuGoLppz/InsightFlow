@@ -14,14 +14,14 @@ import { useApi } from '../../api/context'
 import type { Company, CountrySales, CurrencyCountries } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { ExportButtons } from '../../components/ExportButtons'
-import { formatAmount, formatCountry, formatDate, formatInteger } from '../../format'
+import { SegmentedField } from '../../components/SegmentedField'
+import { formatAmount, formatCountry, formatDateRange, formatInteger } from '../../format'
+import { FilterBar } from '../panel/FilterBar'
 import { NoSales } from '../panel/PanelPage'
 import { autoGranularity, type Granularity, type Period } from '../panel/period'
-import { PeriodBar } from '../panel/PeriodBar'
 import { usePeriod } from '../panel/usePeriod'
 import { RegionsView } from './RegionsView'
 import { ShareCell } from './ShareCell'
-import { ViewSwitch } from './ViewSwitch'
 import '../panel/Panel.css'
 import '../customers/Customers.css'
 import './Analysis.css'
@@ -62,11 +62,10 @@ function CountriesBody({ company, first, last }: { company: Company, first: stri
 
   return (
     <div className="stack panel">
-      <PeriodBar state={periodState} />
-      <div className="card analysis-controls">
-        <ViewSwitch views={VIEWS} value={byRegion ? 'regiones' : 'paises'}
-                    onChange={(id) => setParams(id === 'regiones' ? { ver: id } : {})} />
-      </div>
+      <FilterBar state={periodState} view={(
+        <SegmentedField label="Ver por" options={VIEWS} value={byRegion ? 'regiones' : 'paises'}
+                        onChange={(id) => setParams(id === 'regiones' ? { ver: id } : {})} />
+      )} />
       {byRegion
         ? <RegionsView company={company} period={period} granularity={granularity}
                        onGranularity={setChosenGranularity} />
@@ -93,7 +92,7 @@ function CountriesView({ company, period, granularity, onGranularity }: {
       {countries.data && (
         <div className="stack" aria-busy={countries.isFetching}>
           <p className="period-summary">
-            <strong>{formatDate(countries.data.date_from)} – {formatDate(countries.data.date_to)}</strong>
+            <strong>{formatDateRange(countries.data.date_from, countries.data.date_to)}</strong>
           </p>
           {blocks.length === 0 && <div className="notice">No hay ventas confirmadas en este periodo.</div>}
           {blocks.length > 1 && (
@@ -159,7 +158,7 @@ function CountryTable({ company, block, selected, onSelect }: {
 }) {
   return (
     <div className="table-wrap">
-      <table className="table">
+      <table className="table table-records records-wide">
         <caption>Países con ventas en {block.currency}, de más a menos ventas netas</caption>
         <thead>
           <tr>
@@ -173,7 +172,7 @@ function CountryTable({ company, block, selected, onSelect }: {
         </thead>
         <tbody>
           {block.countries.map((c) => (
-            <CountryRow key={c.key} company={company} country={c}
+            <CountryRow key={c.key} company={company} country={c} currency={block.currency}
                         selected={c.key === selected} onSelect={onSelect} />
           ))}
         </tbody>
@@ -182,14 +181,14 @@ function CountryTable({ company, block, selected, onSelect }: {
   )
 }
 
-function CountryRow({ company, country, selected, onSelect }: {
-  company: Company, country: CountrySales, selected: boolean, onSelect: (key: string) => void,
+function CountryRow({ company, country, currency, selected, onSelect }: {
+  company: Company, country: CountrySales, currency: string, selected: boolean, onSelect: (key: string) => void,
 }) {
   const name = formatCountry(country)
   const products = new URLSearchParams({ pais: country.key })
   return (
     <tr className={selected ? 'row-selected' : undefined}>
-      <td>
+      <td className="cell-title">
         <button type="button" className="link-button" aria-pressed={selected}
                 aria-label={`Ver la evolución de ${name}`} onClick={() => onSelect(country.key)}>
           {name}
@@ -198,10 +197,10 @@ function CountryRow({ company, country, selected, onSelect }: {
           <span className="badge badge-muted">sin código ISO</span>
         )}
       </td>
-      <td className="num">{formatAmount(country.net_sales)}</td>
-      <td><ShareCell share={country.share_pct} /></td>
-      <td className="num">{country.orders === null ? '—' : formatInteger(country.orders)}</td>
-      <td className="num">{formatInteger(country.customers)}</td>
+      <td className="num cell-main" data-unit={currency}>{formatAmount(country.net_sales)}</td>
+      <td data-label="Peso"><ShareCell share={country.share_pct} /></td>
+      <td className="num" data-label="Pedidos">{country.orders === null ? '—' : formatInteger(country.orders)}</td>
+      <td className="num" data-label="Clientes">{formatInteger(country.customers)}</td>
       <td>
         <Link to={`/empresas/${company.id}/productos?${products}`} aria-label={`Productos de ${name}`}>
           Productos

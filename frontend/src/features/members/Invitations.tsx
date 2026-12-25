@@ -13,6 +13,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { useApi } from '../../api/context'
 import type { Company, CreatedInvitation, Invitation, Role } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
+import { SplitCard } from '../../components/SplitCard'
 import { formatDateTime } from '../../format'
 import { ROLE_LABELS } from '../../labels'
 
@@ -59,15 +60,10 @@ export function Invitations({ company, onDone }: { company: Company, onDone: (te
   }
 
   return (
-    <section className="card stack invitations">
+    <SplitCard titleId="invite-title" title="Invitar a una persona"
+               description={'Recibe un enlace por correo; también lo verás aquí. Al abrirlo, crea su cuenta o entra con la '
+                 + 'que ya tiene. Caduca en 7 días; si vuelves a invitar al mismo email, el anterior deja de servir.'}>
       <form className="stack" aria-labelledby="invite-title" onSubmit={submit}>
-        <div>
-          <h2 id="invite-title" className="card-title">Invitar a una persona</h2>
-          <p className="muted small">
-            Recibe un enlace por correo; también lo verás aquí. Al abrirlo, crea su cuenta o entra con la
-            que ya tiene. Caduca en 7 días; si vuelves a invitar al mismo email, el anterior deja de servir.
-          </p>
-        </div>
         <div className="invite-fields">
           <div className="field">
             <label htmlFor="invite-email">Email</label>
@@ -91,7 +87,7 @@ export function Invitations({ company, onDone }: { company: Company, onDone: (te
       <PendingInvitations pending={pending} timezone={company.timezone}
                           revoking={revoke.isPending} onRevoke={(i) => revoke.mutate(i)} />
       <ErrorMessage error={revoke.error} />
-    </section>
+    </SplitCard>
   )
 }
 
@@ -157,7 +153,7 @@ function PendingInvitations({ pending, timezone, revoking, onRevoke }: {
 
   return (
     <div className="table-wrap">
-      <table className="table">
+      <table className="table table-records">
         <caption className="visually-hidden">Invitaciones pendientes</caption>
         <thead>
           <tr>
@@ -171,15 +167,15 @@ function PendingInvitations({ pending, timezone, revoking, onRevoke }: {
         <tbody>
           {pending.data.map((invitation) => (
             <tr key={invitation.id}>
-              <td>{invitation.email}</td>
-              <td>{ROLE_LABELS[invitation.role]}</td>
-              <td className="muted">{invitation.invited_by_name ?? '—'}</td>
-              <td className="muted">
+              <td className="cell-title">{invitation.email}</td>
+              <td className="cell-main">{ROLE_LABELS[invitation.role]}</td>
+              <td className="muted" data-label="Invitada por">{invitation.invited_by_name ?? '—'}</td>
+              <td className="muted" data-label="Caduca">
                 {invitation.expired
                   ? <span className="badge badge-warn">Caducada</span>
                   : formatDateTime(invitation.expires_at, timezone)}
               </td>
-              <td>
+              <td className="cell-action">
                 <button type="button" className="btn btn-ghost btn-sm" disabled={revoking}
                         aria-label={`Revocar la invitación de ${invitation.email}`}
                         onClick={() => onRevoke(invitation)}>

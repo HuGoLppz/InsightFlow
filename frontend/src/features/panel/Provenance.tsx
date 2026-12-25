@@ -65,7 +65,7 @@ export function Provenance({ company, period }: { company: Company, period: Peri
             return (
               <li key={batch.id} className="source">
                 <div className="source-main">
-                  <Link to={`/empresas/${company.id}/cargas/${batch.id}`} className="batch-link">
+                  <Link to={`/empresas/${company.id}/cargas/${batch.id}`} className="batch-link touch-link">
                     {batch.source_filename}
                   </Link>
                   <span className="muted small">

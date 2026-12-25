@@ -18,13 +18,13 @@ import type {
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { ExportButtons } from '../../components/ExportButtons'
 import {
-  asSentence, formatAmount, formatDate, formatInteger, formatPercent, formatQuantity, formatScore,
+  asSentence, formatAmount, formatDate, formatDateRange, formatInteger, formatPercent, formatQuantity, formatScore,
 } from '../../format'
 import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
 import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
+import { FilterBar } from '../panel/FilterBar'
 import { NoSales } from '../panel/PanelPage'
 import { autoGranularity, type Granularity } from '../panel/period'
-import { PeriodBar } from '../panel/PeriodBar'
 import { usePeriod } from '../panel/usePeriod'
 import { customerPath, periodInAddress } from './customerLink'
 import { DistributionSection } from './DistributionSection'
@@ -98,16 +98,15 @@ function CustomersBody({ company, first, last }: { company: Company, first: stri
 
   return (
     <div className="stack panel">
-      <PeriodBar state={periodState} />
-      <div className="card analysis-controls">
+      <FilterBar state={periodState}>
         <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
-      </div>
+      </FilterBar>
       <ErrorMessage error={rfm.error} />
       <ErrorMessage error={newReturning.error} />
       {rfm.data && (
         <div className="stack customers" aria-busy={rfm.isFetching}>
           <p className="period-summary">
-            <strong>{formatDate(rfm.data.date_from)} – {formatDate(rfm.data.date_to)}</strong>
+            <strong>{formatDateRange(rfm.data.date_from, rfm.data.date_to)}</strong>
             <PlaceSummary company={company} period={period} place={place} />
             <span className="muted"> · La recencia se cuenta hasta el {formatDate(rfm.data.date_to)}.</span>
           </p>
@@ -149,6 +148,7 @@ function CurrencyBlock({ company, period, block, tenure }: {
   return (
     <section aria-labelledby={headingId} className="currency-block">
       <h2 id={headingId}>Clientes en {block.currency}</h2>
+      <SectionIndex currency={block.currency} tenure={tenure !== undefined} rfm={block.available} />
       <Coverage block={block} />
       {tenure && <NewReturningSection company={company} period={period} data={tenure} />}
       <RetentionSection company={company} period={period} currency={block.currency} />
@@ -168,6 +168,25 @@ function CurrencyBlock({ company, period, block, tenure }: {
                       segments={segments.data?.available ? segments.data.k ?? 0 : 0} />
       )}
     </section>
+  )
+}
+
+/** T51: la página es larga; de aquí se salta a cada apartado. Solo salen los que hay. */
+function SectionIndex({ currency, tenure, rfm }: { currency: string, tenure: boolean, rfm: boolean }) {
+  const sections = [
+    { id: 'new-returning', label: 'Nuevos y recurrentes', shown: tenure },
+    { id: 'retention', label: 'Cuántos vuelven', shown: true },
+    { id: 'segments', label: 'Segmentos', shown: rfm },
+    { id: 'distribution', label: 'Distribución', shown: rfm },
+    { id: 'lapsing', label: 'Se están perdiendo', shown: true },
+    { id: 'customer-list', label: 'Lista', shown: rfm },
+  ]
+  return (
+    <nav className="section-index" aria-label={`Apartados de clientes en ${currency}`}>
+      {sections.filter((s) => s.shown).map(({ id, label }) => (
+        <a key={id} href={`#${id}-${currency}`}>{label}</a>
+      ))}
+    </nav>
   )
 }
 
@@ -379,7 +398,7 @@ function ScoreTable({ block }: { block: CurrencyRfm }) {
   }
   return (
     <div className="table-wrap">
-      <table className="table">
+      <table className="table table-records">
         <caption>Puntuaciones R, F y M: clientes en cada una y su rango (5 es lo mejor)</caption>
         <thead>
           <tr>
@@ -392,11 +411,13 @@ function ScoreTable({ block }: { block: CurrencyRfm }) {
         <tbody>
           {[5, 4, 3, 2, 1].map((score) => (
             <tr key={score}>
-              <th scope="row">{score}</th>
-              <td>{cell(byScore(block.recency, score), (g) => range(g, 'día', 'días'))}</td>
-              <td>{cell(byScore(block.frequency, score), (g) => range(g, 'pedido', 'pedidos'))}</td>
-              <td>{cell(byScore(block.monetary, score),
-                        (g) => `${formatAmount(String(g.min))} – ${formatAmount(String(g.max))} ${block.currency}`)}</td>
+              <th scope="row" className="cell-title" data-label="Puntuación">{score}</th>
+              <td data-label="Recencia">{cell(byScore(block.recency, score), (g) => range(g, 'día', 'días'))}</td>
+              <td data-label="Frecuencia">{cell(byScore(block.frequency, score), (g) => range(g, 'pedido', 'pedidos'))}</td>
+              <td data-label="Valor">
+                {cell(byScore(block.monetary, score),
+                      (g) => `${formatAmount(String(g.min))} – ${formatAmount(String(g.max))} ${block.currency}`)}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -413,6 +434,7 @@ function CustomerList({ company, period, currency, segments }: {
   // Donde no hay segmentos no se ve el desplegable: el elegido antes no puede seguir filtrando.
   const segment = chosenSegment !== null && chosenSegment <= segments ? chosenSegment : null
   const [order, setOrder] = useState<CustomerOrder>('net_sales')
+  const id = `customer-list-${currency}`
   const filterId = `segment-filter-${currency}`
   const orderId = `customer-order-${currency}`
   const customers = useInfiniteQuery({
@@ -426,7 +448,8 @@ function CustomerList({ company, period, currency, segments }: {
   const items = customers.data?.pages.flatMap((page) => page.items) ?? []
 
   return (
-    <div className="stack-sm">
+    <section aria-labelledby={id} className="stack-sm">
+      <h3 id={id}>Lista de clientes</h3>
       <div className="customers-controls">
         <div className="field customers-filter">
           <label htmlFor={orderId}>Ordenar por</label>
@@ -454,7 +477,7 @@ function CustomerList({ company, period, currency, segments }: {
       )}
       <ErrorMessage error={customers.error} />
       <div className="table-wrap">
-        <table className="table" aria-busy={customers.isFetching}>
+        <table className="table table-records records-wide" aria-busy={customers.isFetching}>
           <caption>Clientes en {currency}, {ORDERS.find(({ id }) => id === order)!.caption}</caption>
           <thead>
             <tr>
@@ -472,15 +495,15 @@ function CustomerList({ company, period, currency, segments }: {
           <tbody>
             {items.map((c) => (
               <tr key={c.customer_ref}>
-                <td><Link to={customerPath(company, c.customer_ref, currency, period)}>{c.customer_ref}</Link></td>
-                <td className="nowrap">{formatDate(c.last_purchase)}</td>
-                <td className="num">{formatInteger(c.recency_days)}</td>
-                <td className="num">{formatInteger(c.frequency)}</td>
-                <td className="num">{formatAmount(c.monetary)}</td>
-                <td className="num">{c.r_score}</td>
-                <td className="num">{c.f_score}</td>
-                <td className="num">{c.m_score}</td>
-                <td className="num">{c.segment ?? '—'}</td>
+                <td className="cell-title"><Link to={customerPath(company, c.customer_ref, currency, period)}>{c.customer_ref}</Link></td>
+                <td className="nowrap" data-label="Última compra">{formatDate(c.last_purchase)}</td>
+                <td className="num" data-label="Días">{formatInteger(c.recency_days)}</td>
+                <td className="num" data-label="Pedidos">{formatInteger(c.frequency)}</td>
+                <td className="num cell-main" data-unit={currency}>{formatAmount(c.monetary)}</td>
+                <td className="num" data-label="R">{c.r_score}</td>
+                <td className="num" data-label="F">{c.f_score}</td>
+                <td className="num" data-label="M">{c.m_score}</td>
+                <td className="num" data-label="Segmento">{c.segment ?? '—'}</td>
               </tr>
             ))}
             {customers.isSuccess && items.length === 0 && (
@@ -498,6 +521,6 @@ function CustomerList({ company, period, currency, segments }: {
           </button>
         </div>
       )}
-    </div>
+    </section>
   )
 }

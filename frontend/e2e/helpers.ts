@@ -38,6 +38,11 @@ export async function logInToCompany(page: Page, user: SeedUser) {
   await expect(page.getByRole('heading', { name: 'Panel general' })).toBeVisible()
 }
 
+/** Abre el menú de quien ha entrado, al pie de la barra lateral (T51). */
+export function openSessionMenu(page: Page, user: SeedUser) {
+  return page.getByRole('complementary').getByText(user.email).click()
+}
+
 /** Otro navegador, sin la sesión de nadie: como el de una persona invitada. */
 export async function freshPage(browser: Browser): Promise<Page> {
   return (await browser.newContext()).newPage()

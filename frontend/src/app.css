@@ -1,34 +1,44 @@
 /*
- * Sistema visual de InsightFlow (Etapa 4): sobrio y claro, con un solo acento azul.
+ * Sistema visual de InsightFlow: sobrio, con un solo acento azul, claro u oscuro según el
+ * sistema (T27, T51).
  *
- * Aquí están los tokens y las piezas compartidas (botones, campos, tarjetas,
- * tablas, avisos y etiquetas). Cada pantalla tiene su hoja junto a su componente.
- * Los colores de texto cumplen un contraste de al menos 4,5:1 sobre su fondo.
+ * Aquí están los tokens y las piezas compartidas (botones, campos, tarjetas, tablas,
+ * avisos, etiquetas y ventanas). Cada pantalla tiene su hoja junto a su componente.
+ * Los colores de texto cumplen un contraste de al menos 4,5:1 sobre su fondo, en los dos
+ * esquemas, y los bordes de los campos, 3:1.
  */
 
 :root {
   /* Superficies */
-  --bg: #f5f6f8;
+  --bg: #f4f6f9;
   --surface: #ffffff;
-  --surface-sunken: #f0f2f5;
-  --border: #e2e5ea;
+  --surface-sunken: #eef1f5;
+  --surface-raised: #ffffff; /* lo que se levanta sobre un fondo hundido: la opción elegida */
+  --border: #e1e5eb;
   --border-strong: #c9ced6;
+  --border-control: #8b95a4; /* campos: su borde es lo único que los delimita */
 
   /* Tintas */
   --ink: #111827;
   --ink-2: #3f4753;
-  --ink-3: #5c6573;
+  --ink-3: #566070;
 
-  /* Acento: botones principales, enlaces, sección activa */
+  /* Acento: `--accent` es tinta (enlaces, sección activa); `--accent-fill`, fondo de lo que
+     lleva texto `--on-fill` encima. En claro coinciden; en oscuro no pueden. */
   --accent: #1d4ed8;
-  --accent-hover: #1e43b8;
-  --accent-press: #1b3c9e;
+  --accent-fill: #1d4ed8;
+  --accent-hover: #1a45c2;
+  --accent-press: #183da9;
   --accent-soft: #eaf0fd;
+  --on-fill: #ffffff;
+  --brand-panel: #183da9; /* el panel de la entrada */
+  --brand-art: #2c5ce6; /* el logo en grande, sobre ese panel */
 
   /* Estados: siempre con texto o icono, nunca solo el color */
   --good-ink: #006c10;
   --good-soft: #e6f4e8;
   --bad-ink: #b42318;
+  --bad-fill: #b42318;
   --bad-hover: #9a1d14;
   --bad-soft: #fdeceb;
   --bad-border: #f4c3be;
@@ -36,23 +46,23 @@
   --warn-soft: #fff3da;
   --neutral-soft: #eceef2;
 
-  /* Series de un gráfico con varias (D54), en este orden: comprobado con daltonismo entre
-     las contiguas. Sobre blanco no llegan a 3:1, así que van con leyenda y tabla. */
+  /* Series de un gráfico (D54), en este orden: comprobado con daltonismo entre las
+     contiguas. Sobre blanco no llegan a 3:1, así que van con leyenda y tabla. */
   --series-1: #1d4ed8;
   --series-2: #f47230;
   --series-3: #00b894;
   --series-4: #f2a600;
   --series-5: #ee7fac;
+  --series-neutral: #7b8596; /* lo que se compara con la serie principal */
 
   /* Tipografía */
   --font: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --text-xs: 0.75rem;   /* 12 */
-  --text-sm: 0.8125rem; /* 13 */
-  --text-md: 0.875rem;  /* 14 */
-  --text-lg: 1rem;      /* 16 */
-  --text-xl: 1.25rem;   /* 20 */
-  --text-2xl: 1.5rem;   /* 24 */
-  --text-3xl: 1.875rem; /* 30 */
+  --text-xs: 0.8125rem;  /* 13 */
+  --text-sm: 0.875rem;   /* 14 */
+  --text-md: 0.9375rem;  /* 15 */
+  --text-lg: 1.0625rem;  /* 17 */
+  --text-xl: 1.25rem;    /* 20 */
+  --text-2xl: 1.625rem;  /* 26 */
 
   /* Espacios (múltiplos de 4 px) */
   --space-1: 4px;
@@ -63,19 +73,85 @@
   --space-6: 24px;
   --space-8: 32px;
   --space-10: 40px;
+  --space-12: 48px;
+
+  /* El margen interior de las tarjetas: menor en las estrechas (abajo) */
+  --card-pad: var(--space-6);
 
   /* Radios */
-  --radius-sm: 6px;
-  --radius: 8px;
-  --radius-lg: 12px;
+  --radius-sm: 7px;
+  --radius: 10px;
+  --radius-lg: 14px;
 
-  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
-  --shadow-md: 0 4px 12px rgba(16, 24, 40, 0.08);
+  /* Solo para lo que flota: en reposo, las tarjetas se separan con su borde */
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.1);
+  --shadow-md: 0 6px 20px rgb(16 24 40 / 0.12);
+  --shadow-lg: 0 20px 48px rgb(16 24 40 / 0.18);
+  --backdrop: rgb(17 24 39 / 0.45);
 
-  --control-height: 36px;
+  --control-height: 40px;
   --ease: cubic-bezier(0.2, 0, 0, 1);
 
-  color-scheme: light;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23566070' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1218;
+    --surface: #151a23;
+    --surface-sunken: #1e2531;
+    --surface-raised: #313b4c;
+    --border: #2a3240;
+    --border-strong: #3d485a;
+    --border-control: #6b7688;
+
+    --ink: #eef1f6;
+    --ink-2: #c5ccd8;
+    --ink-3: #9aa4b5;
+
+    --accent: #8ab4ff;
+    --accent-fill: #2563eb;
+    --accent-hover: #1f58d6;
+    --accent-press: #1b4dbd;
+    --accent-soft: #1a2947;
+    --brand-panel: #162c63;
+    --brand-art: #25479b;
+
+    --good-ink: #6fd08a;
+    --good-soft: #14301d;
+    --bad-ink: #ff9d94;
+    --bad-fill: #c5352a;
+    --bad-hover: #ad2c22;
+    --bad-soft: #3a1a19;
+    --bad-border: #6b2d29;
+    --warn-ink: #f0b95a;
+    --warn-soft: #352711;
+    --neutral-soft: #262e3b;
+
+    /* Los mismos tonos, en el paso que se lee sobre el fondo oscuro */
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --series-5: #e24d8b;
+    --series-neutral: #8a95a7;
+
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-md: 0 6px 20px rgb(0 0 0 / 0.45);
+    --shadow-lg: 0 20px 48px rgb(0 0 0 / 0.55);
+    --backdrop: rgb(4 7 12 / 0.65);
+
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%239aa4b5' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  }
+}
+
+@media (max-width: 699px) {
+  :root {
+    --card-pad: var(--space-4);
+    --text-2xl: 1.5rem; /* 24 */
+  }
 }
 
 /* --- Base ---------------------------------------------------------------- */
@@ -88,6 +164,10 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%; /* sin esto, el móvil agranda el texto de las tablas anchas */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -112,12 +192,16 @@ h4 {
 h1 {
   font-size: var(--text-2xl);
   font-weight: 650;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  text-wrap: balance;
 }
 
 h2 {
   font-size: var(--text-lg);
-  font-weight: 600;
+  font-weight: 620;
+  letter-spacing: -0.008em;
+  text-wrap: balance;
 }
 
 h3 {
@@ -127,6 +211,7 @@ h3 {
 
 p {
   margin: 0;
+  text-wrap: pretty;
 }
 
 a {
@@ -139,8 +224,10 @@ a {
   transition: background-size 160ms var(--ease);
 }
 
-a:hover {
-  background-size: 100% 1px;
+@media (hover: hover) {
+  a:hover {
+    background-size: 100% 1px;
+  }
 }
 
 :focus-visible {
@@ -175,6 +262,12 @@ a:hover {
   border: 0;
 }
 
+.stack-sm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
 .stack {
   display: flex;
   flex-direction: column;
@@ -191,6 +284,7 @@ a:hover {
 /* --- Botones -------------------------------------------------------------- */
 
 .btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -201,7 +295,8 @@ a:hover {
   border-radius: var(--radius);
   font: inherit;
   font-weight: 550;
-  line-height: 1;
+  line-height: 1.15;
+  text-align: center;
   cursor: pointer;
   text-decoration: none;
   background-image: none;
@@ -209,8 +304,10 @@ a:hover {
     transform 120ms var(--ease), box-shadow 120ms var(--ease);
 }
 
-.btn:hover:not(:disabled) {
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
 }
 
 .btn:active:not(:disabled) {
@@ -223,9 +320,8 @@ a:hover {
 }
 
 .btn-primary {
-  background: var(--accent);
-  color: #ffffff;
-  box-shadow: var(--shadow-sm);
+  background: var(--accent-fill);
+  color: var(--on-fill);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -240,7 +336,6 @@ a:hover {
   background: var(--surface);
   border-color: var(--border-strong);
   color: var(--ink);
-  box-shadow: var(--shadow-sm);
 }
 
 .btn-secondary:hover:not(:disabled) {
@@ -268,7 +363,7 @@ a:hover {
 }
 
 .btn-sm {
-  min-height: 30px;
+  min-height: 34px;
   padding: 0 var(--space-3);
   font-size: var(--text-sm);
 }
@@ -278,7 +373,8 @@ a:hover {
 .field {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 6px;
+  min-width: 0;
 }
 
 .field label,
@@ -295,14 +391,25 @@ a:hover {
 
 .input,
 .select {
+  min-width: 0;
+  max-width: 100%;
   min-height: var(--control-height);
   padding: 0 var(--space-3);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-control);
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--ink);
   font: inherit;
   transition: border-color 120ms var(--ease), box-shadow 120ms var(--ease);
+}
+
+.select {
+  appearance: none;
+  padding-right: 36px;
+  background-image: var(--chevron);
+  background-position: right 12px center;
+  background-repeat: no-repeat;
+  text-overflow: ellipsis;
 }
 
 .input:hover,
@@ -312,13 +419,66 @@ a:hover {
 
 .input:focus-visible,
 .select:focus-visible {
-  outline: none;
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  border-radius: var(--radius);
 }
 
 .input[type='file'] {
   padding: var(--space-2) var(--space-3);
+}
+
+/* --- Selector de opciones: pegadas, y la elegida, levantada -------------------------- */
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+}
+
+.segmented-item {
+  min-height: calc(var(--control-height) - 6px);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 550;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease), color 120ms var(--ease), transform 120ms var(--ease);
+}
+
+@media (hover: hover) {
+  .segmented-item:hover {
+    color: var(--ink);
+  }
+}
+
+.segmented-item:active {
+  transform: scale(0.97);
+}
+
+.segmented-item[aria-pressed='true'] {
+  background: var(--surface-raised);
+  color: var(--accent);
+  box-shadow: var(--shadow-sm);
+}
+
+/* A todo el ancho, con las opciones iguales */
+.segmented-fill {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+
+.segmented-field {
+  align-items: flex-start;
 }
 
 /* --- Tarjetas ----------------------------------------------------------------- */
@@ -327,8 +487,7 @@ a:hover {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  padding: var(--space-6);
+  padding: var(--card-pad);
 }
 
 .card-title {
@@ -340,6 +499,7 @@ a:hover {
 .table-wrap {
   /* Los títulos ocultos (`visually-hidden`) son absolutos: sin esto ensanchan la página. */
   position: relative;
+  container: table / inline-size;
   overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -349,7 +509,7 @@ a:hover {
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
 }
 
 .table caption {
@@ -370,15 +530,220 @@ a:hover {
   white-space: nowrap;
 }
 
-.table td {
+.table td,
+.table tbody th {
   padding: var(--space-3) var(--space-4);
   border-top: 1px solid var(--border);
   vertical-align: top;
 }
 
+.table tbody th {
+  background: none;
+  color: var(--ink);
+  font-size: inherit;
+}
+
+.table tbody th:not(.nowrap) {
+  white-space: normal;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+@container table (max-width: 359px) {
+  .table:not(.table-records) :is(th, td) {
+    padding-inline: 10px;
+  }
+}
+
+@media (hover: hover) {
+  .table tbody tr:hover > * {
+    background-color: color-mix(in srgb, var(--surface-sunken) 55%, transparent);
+  }
+}
+
 .table th.num,
 .table td.num {
   text-align: right;
+}
+
+/*
+ * Tabla que en estrecho se lee por fichas (T51): cada fila es una ficha con su nombre
+ * (`cell-title`) y su cifra principal (`cell-main`) arriba, y el resto debajo, cada valor
+ * con el nombre de su columna (`data-label`). Sigue siendo una tabla: solo cambia cómo se
+ * dibuja, y por el ancho de la propia tabla, no por el de la pantalla.
+ */
+/* `records-wide`: seis columnas o más, que tampoco caben en una tablet en vertical.
+   `records-narrow`: pocas columnas y cortas, que caben en media pantalla de un portátil.
+   Un navegador sin consultas de estilo las deja como tabla, y se desplazan. */
+.table-wrap:has(> .records-wide) {
+  --records: wide;
+}
+
+.table-wrap:has(> .records-narrow) {
+  --records: narrow;
+}
+
+@container table (max-width: 419px)
+  or ((max-width: 599px) and (not style(--records: narrow)))
+  or ((max-width: 839px) and style(--records: wide)) {
+  .table-records,
+  .table-records caption,
+  .table-records tbody {
+    display: block;
+  }
+
+  .table-records thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table-records tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border-top: 1px solid var(--border);
+  }
+
+  .table-records thead + tbody tr:first-child {
+    border-top: 0;
+  }
+
+  /* El salto entre la primera línea de la ficha y las demás */
+  .table-records tbody tr::after {
+    content: '';
+    order: 1;
+    flex: 0 0 100%;
+  }
+
+  .table-records tbody td,
+  .table-records tbody th {
+    order: 2;
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    text-align: left;
+    white-space: normal;
+  }
+
+  .table-records tbody tr:hover > * {
+    background: none;
+  }
+
+  .table-records tbody [data-label]::before {
+    /* También para un lector de pantalla: algunos dejan de anunciar la cabecera de la
+       columna cuando la fila no se pinta como fila. */
+    content: attr(data-label) ' ';
+    margin-right: 3px;
+    color: var(--ink-3);
+    font-size: var(--text-xs);
+    font-weight: 400;
+  }
+
+  .table-records tbody .cell-title,
+  .table-records tbody .cell-main {
+    order: 0;
+    align-self: flex-start; /* un nombre de dos líneas no baja la cifra a la segunda */
+    color: var(--ink);
+    font-size: var(--text-md);
+    font-weight: 600;
+  }
+
+  .table-records tbody .cell-title {
+    flex: 1 1 0;
+    min-width: 40%;
+    overflow-wrap: anywhere;
+  }
+
+  .table-records tbody .cell-main {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  /* La cifra principal lleva aquí su moneda: el título de la tabla puede quedar lejos. */
+  .table-records tbody [data-unit]::after {
+    content: ' ' attr(data-unit);
+    color: var(--ink-3);
+    font-size: var(--text-xs);
+    font-weight: 500;
+  }
+
+  /* Delante del nombre: la casilla para comparar */
+  .table-records tbody .cell-lead {
+    order: 0;
+    align-self: flex-start;
+    margin-right: calc(-1 * var(--space-1));
+  }
+
+  .table-records .share-cell .share-track {
+    width: 48px;
+  }
+
+  .table-records tbody .cell-action {
+    margin-left: auto;
+  }
+
+  /* Lo que ocupa una línea entera de la ficha: un aviso, unos botones */
+  .table-records tbody .cell-wide {
+    order: 3;
+    flex: 1 1 100%;
+  }
+
+  .table-records tbody td:empty {
+    display: none;
+  }
+}
+
+/* Tabla con muchas columnas de números: se desplaza y su primera columna se queda a la vista */
+.table-sticky th:first-child,
+.table-sticky td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background-color: var(--surface);
+}
+
+.table-sticky thead th:first-child {
+  background-color: var(--surface-sunken);
+}
+
+/* El título no se desplaza con las columnas: se parte en el ancho que se ve */
+.table-sticky caption {
+  position: sticky;
+  left: 0;
+  box-sizing: border-box;
+  max-width: 100cqi;
+}
+
+/* --- La marca: el logo y el nombre, en las proporciones del logotipo (T52) --------------- */
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--ink);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.022em;
+  background-image: none;
+}
+
+.brand-mark {
+  flex-shrink: 0;
+}
+
+.brand .brand-mark {
+  color: var(--accent);
 }
 
 /* --- Avisos y etiquetas ------------------------------------------------------------ */
@@ -445,6 +810,30 @@ a:hover {
   .btn-sm {
     min-height: 44px;
   }
+
+  .segmented-item {
+    min-height: 44px;
+  }
+
+  /* El texto se queda donde está; solo crece lo que responde al dedo. */
+  details:not(.session-details, .filter-more) > summary {
+    padding-block: 12px;
+    margin-block: -12px;
+  }
+
+  .touch-link,
+  .back-link,
+  .table :is(a, .link-button) {
+    display: inline-block;
+    padding-block: 12px;
+    margin-block: -12px;
+  }
+
+  /* Por debajo de 16 px, el móvil amplía la página al escribir en el campo */
+  .input,
+  .select {
+    font-size: 1rem;
+  }
 }
 
 /* --- Sin movimiento si el usuario lo pide ---------------------------------------- */
@@ -463,12 +852,11 @@ a:hover {
   }
 }
 
-/* --- Ventana de confirmación ----------------------------------------------------- */
+/* --- Ventanas ------------------------------------------------------------------- */
 
 .btn-danger-solid {
-  background: var(--bad-ink);
-  color: #ffffff;
-  box-shadow: var(--shadow-sm);
+  background: var(--bad-fill);
+  color: var(--on-fill);
 }
 
 .btn-danger-solid:hover:not(:disabled) {
@@ -477,16 +865,18 @@ a:hover {
 
 .dialog {
   width: min(480px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
   padding: var(--space-6);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 20px 48px rgba(16, 24, 40, 0.18);
+  box-shadow: var(--shadow-lg);
 }
 
 .dialog::backdrop {
-  background: rgba(17, 24, 39, 0.4);
+  background: var(--backdrop);
+  animation: fade-in 160ms var(--ease);
 }
 
 .dialog[open] {
@@ -510,9 +900,61 @@ a:hover {
   gap: var(--space-2);
 }
 
+@media (max-width: 479px) {
+  .dialog {
+    padding: var(--space-5);
+  }
+
+  /* La acción, arriba y a todo el ancho; cancelar, debajo */
+  .dialog-actions {
+    flex-direction: column-reverse;
+  }
+}
+
 @keyframes dialog-in {
   from {
     opacity: 0;
     transform: translateY(6px) scale(0.98);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* La inicial de una empresa: en el menú y al elegirla */
+.company-initial {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+/* --- Tarjeta de ajustes: la explicación a un lado y lo que se cambia al otro --------- */
+
+.split-card {
+  container: split / inline-size;
+}
+
+.split {
+  display: grid;
+  gap: var(--space-4) var(--space-10);
+}
+
+.split-intro p {
+  margin: var(--space-1) 0 0;
+}
+
+@container split (min-width: 720px) {
+  .split {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
   }
 }

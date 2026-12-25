@@ -61,7 +61,7 @@ function ValueTable({ data }: { data: CustomerDistribution }) {
         el <strong>{formatPercent(top.net_sales_share_pct)}</strong> del total.
       </p>
       <div className="table-wrap">
-        <table className="table">
+        <table className="table table-records records-wide">
           <caption>Valor: clientes en 10 grupos iguales, de más a menos ventas netas</caption>
           <thead>
             <tr>
@@ -76,12 +76,12 @@ function ValueTable({ data }: { data: CustomerDistribution }) {
           <tbody>
             {data.value.map((tenth) => (
               <tr key={tenth.number}>
-                <th scope="row">{tenth.number}</th>
-                <td className="num">{formatInteger(tenth.customers)}</td>
-                <td className="num nowrap">{formatAmount(tenth.min)} – {formatAmount(tenth.max)}</td>
-                <td className="num">{formatAmount(tenth.net_sales)}</td>
-                <td><Share value={tenth.net_sales_share_pct} /></td>
-                <td className="num">{formatPercent(tenth.cumulative_share_pct)}</td>
+                <th scope="row" className="cell-title" data-label="Grupo">{tenth.number}</th>
+                <td className="num" data-label="Clientes">{formatInteger(tenth.customers)}</td>
+                <td className="num nowrap" data-label="Por cliente">{formatAmount(tenth.min)} – {formatAmount(tenth.max)}</td>
+                <td className="num cell-main" data-unit={data.currency}>{formatAmount(tenth.net_sales)}</td>
+                <td data-label="De las ventas"><Share value={tenth.net_sales_share_pct} /></td>
+                <td className="num" data-label="Acumulado">{formatPercent(tenth.cumulative_share_pct)}</td>
               </tr>
             ))}
           </tbody>
@@ -96,7 +96,7 @@ function BandTable({ caption, header, bands, one, many }: {
 }) {
   return (
     <div className="table-wrap">
-      <table className="table">
+      <table className="table table-records records-narrow">
         <caption>{caption}</caption>
         <thead>
           <tr>
@@ -109,10 +109,10 @@ function BandTable({ caption, header, bands, one, many }: {
         <tbody>
           {bands.map((band) => (
             <tr key={band.min}>
-              <th scope="row" className="nowrap">{bandLabel(band, one, many)}</th>
-              <td className="num">{formatInteger(band.customers)}</td>
-              <td><Share value={band.share_pct} /></td>
-              <td className="num">{formatPercent(band.net_sales_share_pct)}</td>
+              <th scope="row" className="nowrap cell-title">{bandLabel(band, one, many)}</th>
+              <td className="num cell-main" data-unit="clientes">{formatInteger(band.customers)}</td>
+              <td data-label="De los clientes"><Share value={band.share_pct} /></td>
+              <td className="num" data-label="De las ventas">{formatPercent(band.net_sales_share_pct)}</td>
             </tr>
           ))}
         </tbody>

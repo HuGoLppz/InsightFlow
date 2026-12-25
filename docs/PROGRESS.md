@@ -17,7 +17,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 ## Estado actual
 
-**Actualizado:** 23 de diciembre de 2026
+**Actualizado:** 24 de diciembre de 2026
 
 | Etapa (`InsightFlow.md` §11) | Estado |
 |---|---|
@@ -35,6 +35,8 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Cuentas, correo, borrados y copias (`InsightFlow.md` §13) | Terminado: contraseña mínima, recuperarla por correo, invitaciones por correo, borrar cuentas y empresas, archivar perfiles, reglas avanzadas y copias de seguridad (entrada 82); D58 a D65 y T38 |
 | Distribución y orden de los clientes (`InsightFlow.md` §7.4) | Terminado: valor por décimas partes, actividad por pedidos y última compra, y la lista por ventas netas (entrada 79); D50 a D52 |
 | Filtro por país y región (`InsightFlow.md` §7.3) y mejoras aplazadas | Terminado: el filtro en tres pantallas, resultados guardados, líneas repetidas entre archivos, opciones avanzadas de perfiles ya creados, copia diaria y guía de correo (entrada 88); D67 a D71 |
+| Diseño en móvil, tablet y ordenador, y modo oscuro (añadido) | Terminado: toda la aplicación (entrada 101); T51 |
+| Logo nuevo, «Confluencia» (añadido) | Terminado: en toda la aplicación y en los iconos del navegador y del móvil (entradas 103 y 104); T52 |
 | Manual de uso y documentación del código, en PDF (añadido) | Terminado: los dos PDFs de `docs/manuals/`, que solo se actualizan si el usuario lo pide (entrada 100) |
 | Exportar a Excel y CSV (mejora 1) | Terminado: las cinco tablas, para todos menos los lectores (entrada 91); D72 |
 | Retención por cohortes (mejora 8) | Terminado: sección «Cuántos clientes vuelven» en «Clientes» (entrada 96); D77 |
@@ -53,12 +55,12 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 |---|---|
 | Tests de la suite habitual (`pytest`) | 1749, entre 5 y 10 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 335, en unos 17 s |
-| Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 39, entre 1 y 2 min, con Chrome |
+| Tests del frontend (`npm test`, desde `frontend/`) | 353, en unos 20 s |
+| Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 43, unos 2 min, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D78 de negocio y T1–T50 técnicas |
+| Decisiones registradas | D1–D78 de negocio y T1–T52 técnicas |
 | Tablas en la base de datos | 13, con 20 migraciones (la última, `9c2e7b41d8a5`: resultados guardados) |
 | Endpoints de la API | 78, todos comprobados en `tests/api/test_isolation.py` |
 
@@ -95,6 +97,86 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 104 · 24/12/2026 · El logo «Confluencia», en toda la aplicación
+
+**Commit:** este.
+
+**Decidido por el usuario:** de las cuatro propuestas (entrada 103), la B, puesta en toda la web (T52).
+
+**Qué se hizo**
+- **En la aplicación:** barra lateral, columna de iconos de la tablet, cabecera del móvil, entrada, recuperar la contraseña, invitación y elegir empresa. Todas usan `BrandMark` y la clase `.brand`; antes había tres versiones del nombre, cada una con su espaciado.
+- **Entrada:** el panel azul lleva el logo en grande, en lugar de las barras del anterior.
+- **Iconos:** `favicon.svg` (claro y oscuro), `favicon.ico` para los navegadores que no admiten SVG, y `apple-touch-icon.png` para la pantalla de inicio del móvil.
+- **Dibujo para tamaños pequeños:** con los canales más anchos. Con el original se cerraban a 16 px.
+
+**Verificación**
+- Cuatro tests nuevos: 353 en verde, con build y lint sin avisos. Uno falla si el icono de la pestaña y el logo de la aplicación dejan de ser iguales.
+- Las 43 pruebas de punta a punta, en verde.
+- La entrada, elegir empresa y el panel, a 320, 390, 820, 1024, 1280 y 1440 px, en claro y en oscuro: nada se sale de la pantalla.
+- Las 18 capturas del README, rehechas de una vez con `npm run demo:capturas`.
+
+**Sin comprobar:** el icono en un móvil de verdad y en Safari, y si el logo se parece a una marca registrada.
+
+### 103 · 24/12/2026 · Cuatro propuestas de logo
+
+**Commit:** este.
+
+**Objetivo:** el usuario pidió varios logos distintos para la aplicación, hechos con la skill `logo-design`.
+
+- Cuatro propuestas en `docs/logos/`, cada una con su símbolo y su logotipo en SVG, y una lámina con todas (`propuestas.png`): «Puente», «Confluencia» (la recomendada), «Monograma iF» y «Garza».
+- Van en negro a propósito: primero se elige la forma y después el color.
+- El nombre está dibujado con las letras de Inter convertidas en trazos. Su licencia (OFL) permite usarla en un logo.
+- **Verificación:** vistas a 16, 24, 32 y 48 px, en blanco sobre azul, desenfocadas, del revés y junto a logos de otras aplicaciones de análisis. No se ha comprobado si alguna se parece a una marca registrada.
+- **Pendiente:** que el usuario elija una. La aplicación sigue con su icono de siempre.
+
+### 102 · 24/12/2026 · Usuarios de la base de datos de trabajo, desde cero
+
+**Commit:** este.
+
+**Decidido por el usuario:** borrar los dos usuarios que había (`dev@insightflow.local` y `propietario@insightflow.local`), crear de nuevo `dev@insightflow.local` y que se quede con las dos empresas.
+
+- Hecho en una sola transacción, después de una copia de seguridad comprobada (`20261224T122232Z`). Las empresas y las ventas no cambian.
+- La carga de Online Retail ya no guarda quién la subió: ese dato se vacía al borrar el usuario.
+- La contraseña la pone el usuario con `python scripts/users.py clave dev@insightflow.local`. Sin cambios en el código.
+
+### 101 · 24/12/2026 · Diseño en móvil, tablet y ordenador, y modo oscuro
+
+**Commit:** este.
+
+**Objetivo:** el usuario pidió mejorar el diseño de la aplicación con las nociones de la skill `design-taste-frontend`, y que quede bien en cualquier tamaño de pantalla.
+
+**Decidido por el usuario**
+- Mantener el azul y la letra Inter, más cuidados.
+- En el móvil, una barra inferior con cuatro secciones y «Más».
+- Modo oscuro según el sistema, sin botón.
+- Toda la aplicación, sin una portada pública.
+
+**Qué se hizo** (decisión T51)
+- **Navegación:** barra lateral en un ordenador, de iconos en una tablet y abajo en un móvil. La lista de secciones está en un solo archivo.
+- **Filtros:** una sola barra, `FilterBar`, que en el móvil pliega lo menos usado. Sustituye a `PeriodBar` y `ViewSwitch`.
+- **Tablas:** en estrecho, cada fila es una ficha; las de meses se desplazan con la primera columna fija.
+- **Modo oscuro:** todos los tokens tienen su valor oscuro. El mapa de color de la retención llega hasta el 50 % del acento, no al 55 %: en oscuro, su texto se quedaba en 4,47:1.
+- **Pantallas:** el panel junta sus cifras en un solo bloque; «Clientes» tiene un índice; «Ajustes» y «Miembros» ponen la explicación a un lado y el formulario al otro; la entrada lleva un panel de la marca donde sobra sitio.
+- **Detalles:** enlace «Saltar al contenido», icono de la pestaña, y todo lo que se pulsa mide 44 px con el dedo.
+- Sin dependencias nuevas. No cambian la API ni ningún indicador.
+
+| Primer dato, en px desde arriba | Antes (móvil / tablet / portátil) | Ahora |
+|---|---|---|
+| Panel | 1.200 / 781 / 507 | 393 / 480 / 358 |
+| Productos | 1.316 / 832 / 538 | 525 / 556 / 412 |
+
+**Verificación**
+- `npm test` (349), `npm run build`, `npm run lint` y `npm run e2e` (43), en verde. Nuevo: `e2e/screens.spec.ts`, con un móvil, una tablet y el modo oscuro.
+- Capturas de las 13 pantallas revisadas a la vista, con Online Retail. Un script mide en cada una que nada se salga y que lo táctil llegue a 44 px; otro, qué tablas no caben.
+- No se pasó `pytest`: no cambia el backend. Solo se ha probado con Chrome, simulando los tamaños: falta mirarlo en un móvil de verdad y en Safari.
+
+**Problemas encontrados**
+- Tras recargar una página, el primer filtro que se guarda en la dirección la subía al principio. Lo introdujo este mismo cambio; corregido, con su test.
+- Recharts escribe el color de los ejes en el propio elemento, así que las clases no servían: ahora van en `chartFrame.ts`.
+- Una captura del modo oscuro salió con el gráfico vacío, a media animación. No es un fallo de la aplicación: se cambió el ancho de la ventana sin parar en seis páginas a la vez y las barras siempre terminan bien. El recorrido de las capturas ya va sin animaciones. Ese cambio no se ha probado con el recorrido entero: `oscuro.png` se rehízo aparte.
+
+**Documentación:** `DECISIONS.md` (T51), `AGENTS.md` (apartado 4b), `README.md` y `NEXT_STEPS.md`. Capturas de `docs/screenshots/` rehechas, con dos nuevas: `tablet.png` y `oscuro.png`. Los PDFs de `docs/manuals/` no se han tocado: sus capturas y lo que dicen del menú son de antes.
 
 ### 100 · 23/12/2026 · Manual de uso y documentación del código, en PDF
 

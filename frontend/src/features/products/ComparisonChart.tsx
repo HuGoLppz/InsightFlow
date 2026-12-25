@@ -12,6 +12,7 @@ import {
 } from 'recharts'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatAmount } from '../../format'
+import { useChartFrame } from '../panel/chartFrame'
 import { compactAmount, longLabel, shortLabel } from '../panel/chartLabels'
 import { GRANULARITIES, isPartial, type Granularity, type Period } from '../panel/period'
 
@@ -45,6 +46,7 @@ export function ComparisonChart({
   currency, title, series, period, granularity, chosenGranularity, onGranularity, loading, error,
 }: Props) {
   const titleId = useId()
+  const frame = useChartFrame()
   const data: Datum[] = (series[0]?.points ?? []).map((point, i) => ({
     start: point.period_start,
     partial: isPartial(point.period_start, granularity, period),
@@ -78,14 +80,13 @@ export function ComparisonChart({
             ))}
           </ul>
           <div className="chart" aria-hidden="true">
-            <ResponsiveContainer width="100%" height={280} initialDimension={{ width: 800, height: 280 }}>
-              <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
-                <CartesianGrid vertical={false} className="chart-grid" />
+            <ResponsiveContainer {...frame.container}>
+              <LineChart data={data} margin={{ ...frame.margin, right: 12 }}>
+                <CartesianGrid vertical={false} />
                 <XAxis dataKey="start" tickFormatter={(start: string) => shortLabel(start, granularity)}
-                       tickLine={false} axisLine={false} minTickGap={12} className="chart-axis"
+                       {...frame.x}
                        padding={{ left: 12, right: 12 }} />
-                <YAxis tickFormatter={compactAmount} tickLine={false} axisLine={false} width={64}
-                       className="chart-axis" />
+                <YAxis tickFormatter={compactAmount} {...frame.y} />
                 <ReferenceLine y={0} className="chart-zero" />
                 <Tooltip isAnimationActive={false}
                          content={({ active, payload }) => (

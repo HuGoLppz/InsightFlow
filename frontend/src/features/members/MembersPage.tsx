@@ -14,6 +14,7 @@ import { useApi } from '../../api/context'
 import type { Company, Member, Role } from '../../api/types'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorMessage } from '../../components/ErrorMessage'
+import { SplitCard } from '../../components/SplitCard'
 import { formatDateTime } from '../../format'
 import { ROLE_LABELS } from '../../labels'
 import { canManageMembers } from '../../permissions'
@@ -86,8 +87,8 @@ function AnalystsImport({ company, onDone }: { company: Company, onDone: (text: 
   const checked = chosen ?? company.analysts_can_import
 
   return (
-    <section className="card stack" aria-labelledby="analysts-import">
-      <h2 id="analysts-import">Importar datos</h2>
+    <SplitCard titleId="analysts-import" title="Importar datos"
+               description="Quién puede traer archivos de ventas a la empresa.">
       <label className="check">
         <input type="checkbox" checked={checked} disabled={change.isPending}
                aria-describedby="analysts-import-hint"
@@ -100,7 +101,7 @@ function AnalystsImport({ company, onDone }: { company: Company, onDone: (text: 
         propietario y de los administradores.
       </p>
       <ErrorMessage error={change.error} />
-    </section>
+    </SplitCard>
   )
 }
 
@@ -139,10 +140,10 @@ function MemberList({ company, onDone }: { company: Company, onDone: (text: stri
   if (members.isError) return <ErrorMessage error={members.error} />
 
   return (
-    <section className="card members">
+    <section className="stack-sm members">
       <ErrorMessage error={changeRole.error} />
       <div className="table-wrap">
-        <table className="table">
+        <table className="table table-records records-wide">
           <caption className="visually-hidden">Miembros</caption>
           <thead>
             <tr>
@@ -158,20 +159,20 @@ function MemberList({ company, onDone }: { company: Company, onDone: (text: stri
               const isMe = member.user_id === me?.id
               return (
                 <tr key={member.user_id}>
-                  <td>
+                  <td className="cell-title">
                     {member.display_name}
                     {isMe && <span className="muted"> (tú)</span>}
                   </td>
                   <td>{member.email}</td>
-                  <td>
+                  <td className="cell-wide">
                     <select className="select" aria-label={`Rol de ${member.display_name}`}
                             value={member.role} disabled={changeRole.isPending}
                             onChange={(e) => changeRole.mutate({ member, role: e.target.value as Role })}>
                       {ROLES.map((role) => <option key={role} value={role}>{ROLE_LABELS[role]}</option>)}
                     </select>
                   </td>
-                  <td className="muted">{formatDateTime(member.joined_at, company.timezone)}</td>
-                  <td>
+                  <td className="muted" data-label="Desde">{formatDateTime(member.joined_at, company.timezone)}</td>
+                  <td className="cell-action">
                     {!isMe && (
                       <button type="button" className="btn btn-danger btn-sm"
                               aria-label={`Quitar a ${member.display_name}`}
@@ -226,11 +227,8 @@ function LeaveCompany({ company }: { company: Company }) {
   })
 
   return (
-    <section className="card leave-company" aria-labelledby="leave-company">
-      <h2 id="leave-company" className="card-title">Salir de la empresa</h2>
-      <p className="muted">
-        Dejarás de tener acceso a {company.name}. Para volver, tendrán que invitarte de nuevo.
-      </p>
+    <SplitCard titleId="leave-company" title="Salir de la empresa"
+               description={`Dejarás de tener acceso a ${company.name}. Para volver, tendrán que invitarte de nuevo.`}>
       <div>
         <button type="button" className="btn btn-danger" onClick={() => { leave.reset(); setConfirming(true) }}>
           Salir de la empresa
@@ -249,6 +247,6 @@ function LeaveCompany({ company }: { company: Company }) {
           <p>Dejarás de ver sus datos y no podrás volver salvo que te inviten de nuevo.</p>
         </ConfirmDialog>
       )}
-    </section>
+    </SplitCard>
   )
 }

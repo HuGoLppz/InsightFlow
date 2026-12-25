@@ -11,6 +11,7 @@ import { useState, type FormEvent } from 'react'
 import { useApi } from '../../api/context'
 import type { Company, CompanyUpdate } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
+import { SplitCard } from '../../components/SplitCard'
 import { ROLE_LABELS } from '../../labels'
 import { canDeleteCompany, canManageCompany, canManageProfiles } from '../../permissions'
 import { DeleteCompanyCard } from './DeleteCompanyCard'
@@ -27,17 +28,19 @@ export function SettingsPage({ company }: { company: Company }) {
         <h1>Ajustes</h1>
         <p className="muted">Los datos de {company.name}.</p>
       </header>
-      {canManageCompany(company)
-        // Con `key`, al cambiar de empresa no queda lo escrito para la anterior.
-        ? <CompanyForm key={company.id} company={company} />
-        : (
-          <p className="notice">
-            Tu rol ({ROLE_LABELS[company.role]}) no permite cambiar los datos de la empresa. Pide al
-            propietario o a un administrador que lo haga.
-          </p>
-        )}
-      {canManageProfiles(company) && <ProfilesCard key={`profiles-${company.id}`} company={company} />}
-      {canDeleteCompany(company) && <DeleteCompanyCard key={`delete-${company.id}`} company={company} />}
+      <div className="stack">
+        {canManageCompany(company)
+          // Con `key`, al cambiar de empresa no queda lo escrito para la anterior.
+          ? <CompanyForm key={company.id} company={company} />
+          : (
+            <p className="notice">
+              Tu rol ({ROLE_LABELS[company.role]}) no permite cambiar los datos de la empresa. Pide al
+              propietario o a un administrador que lo haga.
+            </p>
+          )}
+        {canManageProfiles(company) && <ProfilesCard key={`profiles-${company.id}`} company={company} />}
+        {canDeleteCompany(company) && <DeleteCompanyCard key={`delete-${company.id}`} company={company} />}
+      </div>
     </>
   )
 }
@@ -77,8 +80,8 @@ function CompanyForm({ company }: { company: Company }) {
   }
 
   return (
-    <section className="card settings" aria-labelledby="company-data">
-      <h2 id="company-data" className="card-title">Datos de la empresa</h2>
+    <SplitCard titleId="company-data" title="Datos de la empresa"
+               description="Los ven todos sus miembros.">
       <form onSubmit={submit} className="stack">
         <div className="field">
           <label htmlFor="settings-name">Nombre</label>
@@ -107,6 +110,6 @@ function CompanyForm({ company }: { company: Company }) {
           </button>
         </div>
       </form>
-    </section>
+    </SplitCard>
   )
 }

@@ -1,0 +1,153 @@
+/**
+ * La navegación de una empresa, con una forma por tipo de pantalla (T51):
+ *
+ *   ordenador  barra lateral con la empresa, las secciones y la sesión
+ *   tablet     columna estrecha con las secciones; la empresa y la sesión, en «Cuenta»
+ *   móvil      barra inferior con cuatro secciones; el resto, la empresa y la sesión, en «Más»
+ */
+
+import { useEffect, useId, useState } from 'react'
+import { Link, NavLink, useLocation } from 'react-router'
+import type { Company } from '../../api/types'
+import { BrandMark } from '../../components/BrandMark'
+import { ChevronDownIcon, MoreIcon } from '../../components/icons'
+import { Sheet } from '../../components/Sheet'
+import { ROLE_LABELS } from '../../labels'
+import { SessionMenu } from '../auth/SessionMenu'
+import { phoneSections, sectionGroups, type Section } from './sections'
+
+type Props = {
+  company: Company
+  /** La dirección de la empresa, de la que cuelgan sus secciones. */
+  base: string
+  onChangeCompany: () => void
+}
+
+export function Sidebar({ company, base, onChangeCompany }: Props) {
+  return (
+    <aside className="sidebar">
+      <Brand base={base} />
+      <CompanyBox company={company} onChangeCompany={onChangeCompany} />
+      <nav aria-label="Secciones" className="sidebar-nav">
+        {sectionGroups(company).map((group) => (
+          <SectionGroupList key={group.title} title={group.title} sections={group.sections} base={base} />
+        ))}
+      </nav>
+      <SessionMenu collapsible />
+    </aside>
+  )
+}
+
+function SectionGroupList({ title, sections, base }: { title: string, sections: Section[], base: string }) {
+  const id = useId()
+  return (
+    <div role="group" aria-labelledby={id} className="nav-group">
+      <span id={id} className="nav-group-title">{title}</span>
+      {sections.map((section) => <SectionLink key={section.path} section={section} base={base} />)}
+    </div>
+  )
+}
+
+export function Rail({ company, base, onChangeCompany }: Props) {
+  const [open, setOpen] = useSheet()
+  return (
+    <>
+      <aside className="rail">
+        <Link to={base} className="rail-brand" aria-label="InsightFlow, panel general"><BrandMark /></Link>
+        <nav aria-label="Secciones" className="rail-nav">
+          {sectionGroups(company).flatMap((group) => group.sections).map((section) => (
+            <SectionLink key={section.path} section={section} base={base} short />
+          ))}
+        </nav>
+        <button type="button" className="tab" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+          <CompanyInitial name={company.name} />
+          <span>Cuenta</span>
+        </button>
+      </aside>
+      {open && (
+        <Sheet title="Cuenta" onClose={() => setOpen(false)}>
+          <CompanyBox company={company} onChangeCompany={onChangeCompany} />
+          <SessionMenu />
+        </Sheet>
+      )}
+    </>
+  )
+}
+
+export function PhoneBar({ company, base, onChangeCompany }: Props) {
+  const [open, setOpen] = useSheet()
+  const { pathname } = useLocation()
+  const { bar, more } = phoneSections(company)
+  const inMore = more.some((section) => pathname.startsWith(base + section.path))
+  return (
+    <>
+      <header className="topbar">
+        <Brand base={base} />
+        <button type="button" className="topbar-company" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+          <span>{company.name}</span><ChevronDownIcon />
+        </button>
+      </header>
+      <nav aria-label="Secciones" className="tabbar">
+        {bar.map((section) => <SectionLink key={section.path} section={section} base={base} short />)}
+        <button type="button" className="tab" aria-haspopup="dialog" aria-expanded={open}
+                aria-current={inMore || undefined} onClick={() => setOpen(true)}>
+          <MoreIcon /><span>Más</span>
+        </button>
+      </nav>
+      {open && (
+        <Sheet title="Más" onClose={() => setOpen(false)}>
+          <nav aria-label="Más secciones" className="sheet-nav">
+            {more.map((section) => <SectionLink key={section.path} section={section} base={base} />)}
+          </nav>
+          <CompanyBox company={company} onChangeCompany={onChangeCompany} />
+          <SessionMenu />
+        </Sheet>
+      )}
+    </>
+  )
+}
+
+/** Si el panel está abierto. Al ir a otra página, se cierra. */
+function useSheet() {
+  const { key } = useLocation()
+  const state = useState(false)
+  const setOpen = state[1]
+  useEffect(() => setOpen(false), [key, setOpen])
+  return state
+}
+
+function SectionLink({ section, base, short = false }: { section: Section, base: string, short?: boolean }) {
+  const text = (short && section.short) || section.label
+  return (
+    <NavLink to={base + section.path} end={section.path === ''} className={short ? 'tab' : 'nav-link'}
+             aria-label={text === section.label ? undefined : section.label}>
+      {section.icon}<span>{text}</span>
+    </NavLink>
+  )
+}
+
+function Brand({ base }: { base: string }) {
+  return (
+    <Link to={base} className="brand" aria-label="InsightFlow, panel general">
+      <BrandMark />
+      <span>InsightFlow</span>
+    </Link>
+  )
+}
+
+function CompanyInitial({ name }: { name: string }) {
+  return <span className="company-initial" aria-hidden="true">{name.trim().charAt(0).toUpperCase()}</span>
+}
+
+function CompanyBox({ company, onChangeCompany }: { company: Company, onChangeCompany: () => void }) {
+  return (
+    <div className="company-box">
+      <CompanyInitial name={company.name} />
+      <div className="company-box-text">
+        <strong>{company.name}</strong>
+        <span className="muted">{ROLE_LABELS[company.role]} · {company.timezone}</span>
+      </div>
+      <button type="button" className="btn btn-secondary btn-sm" onClick={onChangeCompany}>Cambiar de empresa</button>
+    </div>
+  )
+}

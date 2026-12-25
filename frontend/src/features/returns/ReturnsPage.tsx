@@ -12,14 +12,14 @@ import { useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, CurrencyReturns, ReturnFigures, ReturnOrder } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
-import { formatAmount, formatDate, formatInteger, formatPercent } from '../../format'
+import { SegmentedField } from '../../components/SegmentedField'
+import { formatAmount, formatDateRange, formatInteger, formatPercent } from '../../format'
 import { Definitions } from '../geography/CountriesPage'
 import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
 import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
-import { ViewSwitch } from '../geography/ViewSwitch'
+import { FilterBar } from '../panel/FilterBar'
 import { NoSales } from '../panel/PanelPage'
 import { autoGranularity, GRANULARITIES, type Granularity } from '../panel/period'
-import { PeriodBar } from '../panel/PeriodBar'
 import { usePeriod } from '../panel/usePeriod'
 import '../panel/Panel.css'
 import '../customers/Customers.css'
@@ -88,18 +88,18 @@ function ReturnsBody({ company, first, last }: { company: Company, first: string
 
   return (
     <div className="stack panel">
-      <PeriodBar state={periodState} />
-      <div className="card analysis-controls">
-        <ViewSwitch views={VIEWS} value={byCategory ? 'categorias' : 'productos'}
-                    onChange={(id) => showCategories(id === 'categorias')} />
+      <FilterBar state={periodState} view={(
+        <SegmentedField label="Ver por" options={VIEWS} value={byCategory ? 'categorias' : 'productos'}
+                        onChange={(id) => showCategories(id === 'categorias')} />
+      )}>
         <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
-      </div>
+      </FilterBar>
       <ErrorMessage error={summary.error} />
       {summary.isPending && <p className="muted">Cargando…</p>}
       {summary.data && (
         <div className="stack customers" aria-busy={summary.isFetching}>
           <p className="period-summary">
-            <strong>{formatDate(summary.data.date_from)} – {formatDate(summary.data.date_to)}</strong>
+            <strong>{formatDateRange(summary.data.date_from, summary.data.date_to)}</strong>
             <PlaceSummary company={company} period={period} place={place} />
           </p>
           {blocks.length === 0 && <div className="notice">{noSalesMessage(place)}</div>}
@@ -248,17 +248,7 @@ function Products({ company, period, block }: BlockProps) {
 
   return (
     <>
-      <div className="field returns-order">
-        <span className="field-label" id={`order-${currency}`}>Ordenar por</span>
-        <div className="segmented" role="group" aria-labelledby={`order-${currency}`}>
-          {orders.map(({ id, label }) => (
-            <button key={id} type="button" className="segmented-item" aria-pressed={order.id === id}
-                    onClick={() => setChosen(id)}>
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <SegmentedField label="Ordenar por" options={orders} value={order.id} onChange={setChosen} />
       <ErrorMessage error={products.error} />
       {products.isPending && <p className="muted">Cargando productos…</p>}
       {products.isSuccess && items.length === 0 && (
@@ -328,7 +318,7 @@ function FiguresTable({ caption, what, rows, priced, busy }: {
   return (
     <>
       <div className="table-wrap">
-        <table className="table" aria-busy={busy}>
+        <table className="table table-records" aria-busy={busy}>
           <caption>{caption}</caption>
           <thead>
             <tr>
@@ -343,18 +333,22 @@ function FiguresTable({ caption, what, rows, priced, busy }: {
           <tbody>
             {rows.map(({ key, name, ref, figures: f }) => (
               <tr key={key}>
-                <td className="product-name">
+                <td className="product-name cell-title">
                   {name}
                   <small>
                     {ref !== undefined && `${ref} · `}
                     {formatInteger(f.sale_lines)} {f.sale_lines === 1 ? 'venta' : 'ventas'}
                   </small>
                 </td>
-                <td className="num">{formatAmount(f.sales)}</td>
-                <td className="num">{formatAmount(f.returned)}</td>
-                <td className="num">{formatAmount(f.cancelled)}</td>
-                <td className="num">{f.rate_pct === null ? '—' : formatPercent(f.rate_pct)}</td>
-                {priced && <td className="num">{f.price_discounts === null ? '—' : formatAmount(f.price_discounts)}</td>}
+                <td className="num" data-label="Vendido">{formatAmount(f.sales)}</td>
+                <td className="num" data-label="Devoluciones">{formatAmount(f.returned)}</td>
+                <td className="num" data-label="Anulaciones">{formatAmount(f.cancelled)}</td>
+                <td className="num" data-label="Tasa">{f.rate_pct === null ? '—' : formatPercent(f.rate_pct)}</td>
+                {priced && (
+                  <td className="num" data-label="Descuento en el precio">
+                    {f.price_discounts === null ? '—' : formatAmount(f.price_discounts)}
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

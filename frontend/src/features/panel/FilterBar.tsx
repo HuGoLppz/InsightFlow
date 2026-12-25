@@ -1,0 +1,109 @@
+/**
+ * Los filtros de una pantalla de análisis, en una sola barra: el periodo (los atajos de D27,
+ * contados hasta el último día con ventas, y dos fechas para uno a medida) y los propios de
+ * la pantalla.
+ *
+ * En un móvil, los atajos y `view` («Ver por») quedan a la vista y el resto se pliega (T51):
+ * si no, los filtros ocupan la primera pantalla entera y las cifras empiezan en la segunda.
+ */
+
+import type { FormEvent, ReactNode } from 'react'
+import { ChevronDownIcon, FilterIcon } from '../../components/icons'
+import { useScreen } from '../../components/useScreen'
+import { formatDate } from '../../format'
+import { PRESETS } from './period'
+import type { PeriodState } from './usePeriod'
+import './FilterBar.css'
+
+type Props = {
+  state: PeriodState
+  /** Lo que cambia la pantalla entera y no se pliega nunca. */
+  view?: ReactNode
+  /** Los demás filtros: el lugar, con qué se compara, el orden… */
+  children?: ReactNode
+}
+
+export function FilterBar({ state, view, children }: Props) {
+  const screen = useScreen()
+  const phone = screen === 'phone'
+  // En un ordenador, las fechas caben al lado de los atajos; donde no, va «Ver por».
+  const datesFirst = screen === 'desktop'
+  return (
+    <section className="card filter-bar" aria-label="Filtros">
+      <div className="filter-row">
+        <Presets state={state} />
+        {datesFirst ? <DateForm state={state} /> : view}
+      </div>
+      {phone
+        ? (
+          <details className="filter-more">
+            <summary><FilterIcon />Fechas y más filtros<ChevronDownIcon /></summary>
+            <div className="filter-more-body">
+              <DateForm state={state} />
+              {children}
+              <Hint coverage={state.coverage} />
+            </div>
+          </details>
+        )
+        : (
+          <>
+            {!datesFirst && <DateForm state={state} />}
+            {((datesFirst && view) || children) && (
+              <div className="filter-row">{datesFirst && view}{children}</div>
+            )}
+            <Hint coverage={state.coverage} />
+          </>
+        )}
+    </section>
+  )
+}
+
+function Presets({ state }: { state: PeriodState }) {
+  const { selection } = state
+  return (
+    <div className="segmented" role="group" aria-label="Atajos de periodo">
+      {PRESETS.map((preset) => (
+        <button key={preset.id} type="button" className="segmented-item"
+                aria-pressed={'preset' in selection && selection.preset === preset.id}
+                onClick={() => state.choosePreset(preset.id)}>
+          {preset.last && <><span className="preset-last">Últimos</span>{' '}</>}{preset.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function DateForm({ state }: { state: PeriodState }) {
+  const { draft, setDraft } = state
+  const draftValid = Boolean(draft.from && draft.to) && draft.from <= draft.to
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    state.applyDraft()
+  }
+
+  return (
+    <form className="period-form" onSubmit={submit}>
+      <div className="field">
+        <label htmlFor="period-from">Desde</label>
+        <input id="period-from" type="date" className="input" value={draft.from}
+               onChange={(e) => setDraft({ ...draft, from: e.target.value })} />
+      </div>
+      <div className="field">
+        <label htmlFor="period-to">Hasta</label>
+        <input id="period-to" type="date" className="input" value={draft.to}
+               onChange={(e) => setDraft({ ...draft, to: e.target.value })} />
+      </div>
+      <button type="submit" className="btn btn-secondary" disabled={!draftValid}>Ver periodo</button>
+    </form>
+  )
+}
+
+function Hint({ coverage }: { coverage: PeriodState['coverage'] }) {
+  return (
+    <p className="muted filter-hint">
+      Hay ventas confirmadas del {formatDate(coverage.first)} al {formatDate(coverage.last)}.
+      Los atajos cuentan hasta el último día con ventas.
+    </p>
+  )
+}

@@ -47,13 +47,15 @@ export function KpiTile({ kind, currency, current, previous, change, definition 
           </p>
         )
         : (
-          <>
-            <p className="kpi-value kpi-value-missing">No disponible</p>
-            <p className="kpi-reason">{current.reason}</p>
-          </>
+          <p className="kpi-value kpi-value-missing">No disponible</p>
         )}
 
-      {change && <Change change={change} previous={previous} isAmount={isAmount} currency={currency} />}
+      {(change || !current.available || current.value === null) && (
+        <div className="kpi-detail">
+          {(!current.available || current.value === null) && <p className="kpi-reason">{current.reason}</p>}
+          {change && <Change change={change} previous={previous} isAmount={isAmount} currency={currency} />}
+        </div>
+      )}
 
       {definition && (
         <details className="kpi-definition">

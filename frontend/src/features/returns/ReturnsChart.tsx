@@ -6,6 +6,7 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { ReturnsEvolution, ReturnsPoint } from '../../api/types'
 import { formatAmount, formatPercent } from '../../format'
+import { BAR, useChartFrame } from '../panel/chartFrame'
 import { compactAmount, longLabel, shortLabel } from '../panel/chartLabels'
 import { isPartial, type Granularity, type Period } from '../panel/period'
 
@@ -16,6 +17,7 @@ export function ReturnsChart({ evolution, period, granularity }: {
   evolution: ReturnsEvolution, period: Period, granularity: Granularity,
 }) {
   const { currency } = evolution
+  const frame = useChartFrame()
   const data: Datum[] = evolution.points.map((point) => ({
     start: point.period_start, returned: Number(point.returned), cancelled: Number(point.cancelled),
     partial: isPartial(point.period_start, granularity, period), point,
@@ -28,21 +30,20 @@ export function ReturnsChart({ evolution, period, granularity }: {
       {!nothing && (
         <>
           <div className="chart" aria-hidden="true">
-            <ResponsiveContainer width="100%" height={260} initialDimension={{ width: 800, height: 260 }}>
-              <BarChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 0 }} barCategoryGap="18%">
-                <CartesianGrid vertical={false} className="chart-grid" />
+            <ResponsiveContainer {...frame.container}>
+              <BarChart data={data} margin={frame.margin} barCategoryGap="18%">
+                <CartesianGrid vertical={false} />
                 <XAxis dataKey="start" tickFormatter={(start: string) => shortLabel(start, granularity)}
-                       tickLine={false} axisLine={false} minTickGap={12} className="chart-axis" />
-                <YAxis tickFormatter={compactAmount} tickLine={false} axisLine={false} width={64}
-                       className="chart-axis" />
+                       {...frame.x} />
+                <YAxis tickFormatter={compactAmount} {...frame.y} />
                 <Tooltip isAnimationActive={false}
                          content={({ active, payload }) => (
                            <ChartTooltip active={active} datum={payload?.[0]?.payload as Datum | undefined}
                                          granularity={granularity} currency={currency} />
                          )} />
-                <Bar dataKey="returned" stackId="undone" className="bar-returned" maxBarSize={48}
+                <Bar dataKey="returned" stackId="undone" className="bar-returned" maxBarSize={BAR.maxBarSize}
                      isAnimationActive={false} />
-                <Bar dataKey="cancelled" stackId="undone" className="bar-cancelled" maxBarSize={48}
+                <Bar dataKey="cancelled" stackId="undone" className="bar-cancelled" {...BAR}
                      isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
@@ -62,7 +63,7 @@ export function ReturnsChart({ evolution, period, granularity }: {
       <details className="chart-table">
         <summary>Ver los datos en una tabla</summary>
         <div className="table-wrap">
-          <table className="table">
+          <table className="table table-records">
             <caption>Devoluciones, anulaciones y descuentos por periodo, en {currency}</caption>
             <thead>
               <tr>
@@ -77,12 +78,12 @@ export function ReturnsChart({ evolution, period, granularity }: {
             <tbody>
               {data.map(({ start, partial, point }) => (
                 <tr key={start}>
-                  <td>{longLabel(start, granularity)}{partial && ' (incompleto)'}</td>
-                  <td className="num">{formatAmount(point.sales)}</td>
-                  <td className="num">{formatAmount(point.returned)}</td>
-                  <td className="num">{formatAmount(point.cancelled)}</td>
-                  <td className="num">{point.rate_pct === null ? '—' : formatPercent(point.rate_pct)}</td>
-                  <td className="num">{formatAmount(point.discounts)}</td>
+                  <td className="cell-title">{longLabel(start, granularity)}{partial && ' (incompleto)'}</td>
+                  <td className="num" data-label="Vendido">{formatAmount(point.sales)}</td>
+                  <td className="num" data-label="Devoluciones">{formatAmount(point.returned)}</td>
+                  <td className="num" data-label="Anulaciones">{formatAmount(point.cancelled)}</td>
+                  <td className="num" data-label="Tasa">{point.rate_pct === null ? '—' : formatPercent(point.rate_pct)}</td>
+                  <td className="num" data-label="Descuentos">{formatAmount(point.discounts)}</td>
                 </tr>
               ))}
             </tbody>

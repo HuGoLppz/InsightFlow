@@ -30,7 +30,7 @@ export function BatchSummary({ summary, timeZone }: Props) {
   const lineTypes = Object.entries(summary.line_type_counts)
 
   return (
-    <section aria-labelledby="batch-summary" className="card stack">
+    <section aria-labelledby="batch-summary" className="card stack batch-summary">
       <h2 id="batch-summary">Resumen</h2>
       <p className="muted">
         Periodo:{' '}
@@ -58,7 +58,7 @@ export function BatchSummary({ summary, timeZone }: Props) {
             </table>
           </div>
           <div className="table-wrap">
-            <table className="table">
+            <table className="table table-records records-narrow">
               <caption>Líneas por tipo</caption>
               <thead>
                 <tr>
@@ -72,12 +72,12 @@ export function BatchSummary({ summary, timeZone }: Props) {
               <tbody>
                 {lineTypes.map(([lineType, count]) => (
                   <tr key={lineType}>
-                    <td>{lineTypeLabel(lineType)}</td>
-                    <td className="num">{formatInteger(count)}</td>
+                    <td className="cell-title">{lineTypeLabel(lineType)}</td>
+                    <td className="num" data-label="Líneas">{formatInteger(count)}</td>
                     {currencies.map((currency) => {
                       const amount = summary.amount_by_currency[currency][lineType]
                       return (
-                        <td key={currency} className="num">
+                        <td key={currency} className="num cell-main">
                           {amount === undefined ? '—' : formatAmount(amount, currency)}
                         </td>
                       )

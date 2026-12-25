@@ -53,3 +53,24 @@
   width: 1%;
   text-align: center;
 }
+
+.compare-box {
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.compare-box input {
+  width: 18px;
+  height: 18px;
+  margin: 1px 0;
+  accent-color: var(--accent-fill);
+}
+
+/* Con el dedo, responde toda la zona de alrededor, sin mover lo demás. */
+@media (pointer: coarse) {
+  .compare-box {
+    margin: -12px;
+    padding: 12px;
+  }
+}

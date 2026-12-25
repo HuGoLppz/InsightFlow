@@ -10,21 +10,17 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 import { useApi } from '../../api/context'
 import { ErrorMessage } from '../../components/ErrorMessage'
-import { BrandMark } from '../../components/icons'
+import { AuthLayout } from './AuthLayout'
 import { MIN_PASSWORD_LENGTH, PASSWORD_HINT } from './password'
 import { endSession } from './session'
-import './Auth.css'
 
 function PublicCard({ title, children }: { title: string, children: ReactNode }) {
   return (
-    <main className="auth-page">
-      <div className="auth-brand"><BrandMark /><span>InsightFlow</span></div>
-      <section className="card auth-card" aria-labelledby="recover-title">
-        <h1 id="recover-title">{title}</h1>
-        {children}
-      </section>
-      <p className="muted small auth-note"><Link to="/">Volver a iniciar sesión</Link></p>
-    </main>
+    <AuthLayout titleId="recover-title"
+                note={<Link to="/" className="touch-link">Volver a iniciar sesión</Link>}>
+      <h1 id="recover-title">{title}</h1>
+      {children}
+    </AuthLayout>
   )
 }
 

@@ -17,11 +17,6 @@
   font-size: var(--text-sm);
 }
 
-.invitation-choice {
-  display: flex;
-  gap: var(--space-2);
-}
-
 .invitation-email {
   font-weight: 600;
   overflow-wrap: anywhere;

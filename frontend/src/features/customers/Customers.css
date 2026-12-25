@@ -1,11 +1,5 @@
 /* Pantalla «Clientes»: cobertura, segmentos, puntuaciones y lista (tarea 5.5). */
 
-.stack-sm {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
 .customers-coverage {
   display: flex;
   flex-direction: column;
@@ -46,26 +40,88 @@
   max-width: 72ch;
 }
 
-/* Cuatro tarjetas en fila; dos en tablet; una en el móvil. */
+/* Las rejillas miran el ancho que les queda, no el de la ventana: el menú ocupa parte. */
+.customers {
+  container: customers / inline-size;
+}
+
+/* El índice de la página (T51); en el móvil, una sola fila que se desplaza con el dedo. */
+.section-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.app-phone .section-index {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* Los apartados sin tarjeta empiezan con su título: necesitan más aire encima. */
+.customers .currency-block > section:not(.card) {
+  margin-top: var(--space-5);
+}
+
+.section-index a {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  font-weight: 550;
+}
+
+@media (hover: hover) {
+  .section-index a:hover {
+    border-color: var(--border-control);
+    background: var(--surface);
+    color: var(--ink);
+  }
+}
+
+/* Al saltar a un apartado, su título no queda pegado arriba ni bajo la cabecera. */
+.customers h3 {
+  scroll-margin-top: var(--space-5);
+}
+
+/* Cuatro tarjetas en fila donde caben; si no, dos; en el móvil, una. */
 .segment-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-4);
 }
 
-@media (max-width: 1100px) {
+@container customers (max-width: 979px) {
   .segment-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@media (max-width: 560px) {
+@container customers (max-width: 539px) {
   .segment-grid { grid-template-columns: 1fr; }
+
+  /* A todo el ancho, el nombre y su cifra caben en la misma línea. */
+  .segment-measures div {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-3);
+  }
+
+  .segment-measures dd {
+    text-align: right;
+  }
 }
 
 .segment {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-4);
 }
 
 .segment-head {
@@ -77,6 +133,10 @@
 
 .segment-name {
   font-weight: 600;
+}
+
+.segment-head span {
+  white-space: nowrap;
 }
 
 .segment-size {
@@ -107,7 +167,7 @@
   height: 100%;
   min-width: 4px;
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--series-1);
 }
 
 .segment-measures {
@@ -136,8 +196,12 @@
 
 .limitations dl {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-4) var(--space-6);
   margin: 0;
+}
+
+@container customers (min-width: 760px) {
+  .limitations dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 .limitation dt {
@@ -150,27 +214,8 @@
   max-width: 80ch;
 }
 
-.customers .table caption {
-  /* Las tablas de esta pantalla llevan su título a la vista. */
-  position: static;
-  width: auto;
-  height: auto;
-  clip: auto;
-  margin: 0 0 var(--space-2);
-  text-align: left;
-  font-weight: 600;
-  color: var(--ink);
-}
-
 .customers-filter {
   max-width: 220px;
-}
-
-.customers .table tbody th {
-  background: none;
-  border-top: 1px solid var(--border);
-  font-weight: 600;
-  color: var(--ink);
 }
 
 /* Clientes nuevos y recurrentes (D37): dos cifras y un gráfico apilado. */
@@ -180,7 +225,7 @@
   gap: var(--space-4);
 }
 
-@media (max-width: 560px) {
+@container customers (max-width: 539px) {
   .tenure-grid { grid-template-columns: 1fr; }
 }
 
@@ -198,19 +243,25 @@
 }
 
 .chart .bar-new {
-  fill: var(--accent);
+  fill: var(--series-1);
 }
 
 .chart .bar-returning {
-  fill: var(--ink-3);
+  fill: var(--series-neutral);
+}
+
+/* Un filo del color del fondo separa los trozos de una misma columna. */
+.chart :is(.bar-new, .bar-returning, .bar-returned, .bar-cancelled) {
+  stroke: var(--surface);
+  stroke-width: 1px;
 }
 
 .swatch-new {
-  background: var(--accent);
+  background: var(--series-1);
 }
 
 .swatch-returning {
-  background: var(--ink-3);
+  background: var(--series-neutral);
 }
 
 .chart-legend {
@@ -241,13 +292,13 @@
   align-items: start;
 }
 
-@media (max-width: 1100px) {
+@container customers (max-width: 899px) {
   .activity-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* A media pantalla: celdas y barras más estrechas para que quepan las cuatro columnas. */
-.activity-grid .table th,
-.activity-grid .table td {
+:where(.activity-grid) .table th,
+:where(.activity-grid) .table td {
   padding-inline: var(--space-3);
 }
 
@@ -256,7 +307,7 @@
   vertical-align: bottom;
 }
 
-.activity-grid .share-cell .share-track {
+:where(.activity-grid) .share-cell .share-track {
   width: var(--space-10);
 }
 
@@ -291,18 +342,20 @@
 .retention th,
 .retention td {
   padding-inline: var(--space-1);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
 }
 
 .retention tr > :first-child {
   padding-left: var(--space-4);
 }
 
+/* El título del grupo de meses empieza a la izquierda: centrado, en el móvil no se vería. */
 .retention .retention-after {
-  text-align: center;
+  text-align: left;
 }
 
-.retention .retention-cell {
+/* También con el ratón encima de la fila: su color es un dato. */
+.table.retention tbody .retention-cell {
   background: color-mix(in srgb, var(--accent) var(--tint), var(--surface));
 }
 

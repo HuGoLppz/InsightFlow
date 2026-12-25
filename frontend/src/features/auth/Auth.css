@@ -1,33 +1,39 @@
-/* Login y sesión (D33). */
+/* Entrar, recuperar la contraseña, aceptar una invitación y la sesión (D33, T51). */
+
+.auth {
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--surface);
+}
 
 .auth-page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-6);
   width: 100%;
-  max-width: 400px;
+  max-width: 440px;
   margin: 0 auto;
-  padding: 14vh var(--space-4) var(--space-10);
+  padding: max(var(--space-6), env(safe-area-inset-top)) var(--space-5) var(--space-10);
 }
 
 .auth-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-lg);
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  margin-bottom: clamp(var(--space-2), 6vh, var(--space-12));
 }
 
 .auth-card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 
 .auth-card h1 {
-  font-size: var(--text-xl);
   margin: 0;
+  font-size: var(--text-2xl);
+}
+
+.auth-card h1 + .muted {
+  margin-top: calc(-1 * var(--space-2));
 }
 
 .auth-card p {
@@ -40,28 +46,163 @@
 
 .auth-note {
   margin: 0;
-  text-align: center;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+/* El panel de la marca: su frase y el logo en grande, que entra una vez al cargar. */
+.auth-panel {
+  display: none;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  background: var(--brand-panel);
+  color: var(--on-fill);
+}
+
+.auth-pitch {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 34rem;
+  padding: clamp(var(--space-8), 5vw, 64px) clamp(var(--space-8), 5vw, 64px) var(--space-6);
+}
+
+.auth-pitch p {
+  margin: 0;
+  max-width: 44ch;
+  color: rgb(255 255 255 / 0.86);
+  font-size: var(--text-lg);
+  line-height: 1.5;
+}
+
+.auth-pitch .auth-headline {
+  color: var(--on-fill);
+  font-size: clamp(2rem, 3.4vw, 3rem);
+  font-weight: 680;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+/* Se sale por la derecha y por abajo: lo que queda a la vista son las corrientes. */
+.auth-art {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  color: var(--brand-art);
+}
+
+.auth-art .brand-mark {
+  position: absolute;
+  top: 0;
+  left: clamp(var(--space-8), 5vw, 64px);
+  width: auto;
+  height: 135%;
+  min-width: 100%;
+  animation: art-in 700ms var(--ease) backwards;
+}
+
+@keyframes art-in {
+  from { opacity: 0; transform: translateX(-6%); }
+}
+
+/* Tablet en vertical: el panel es una franja encima del formulario. */
+@media (min-width: 700px) and (min-height: 700px) {
+  .auth {
+    grid-template-rows: minmax(300px, 40vh) 1fr;
+  }
+
+  .auth-panel {
+    display: flex;
+    order: -1;
+  }
+
+  .auth-page {
+    padding-top: var(--space-10);
+  }
+
+  .auth-brand {
+    margin-bottom: var(--space-2);
+  }
+}
+
+/* En esa franja, el logo va a la derecha de la frase. */
+@media (min-width: 700px) and (max-width: 899px) and (min-height: 700px) {
+  .auth-panel {
+    position: relative;
+  }
+
+  .auth-pitch {
+    position: relative;
+    z-index: 1;
+  }
+
+  .auth-art {
+    position: absolute;
+    inset: 0;
+  }
+
+  .auth-art .brand-mark {
+    top: 34%;
+    right: calc(-1 * var(--space-12));
+    left: auto;
+    height: 100%;
+    min-width: 0;
+  }
+}
+
+@media (min-width: 900px) and (min-height: 560px) {
+  .auth {
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .auth-panel {
+    display: flex;
+    order: 0;
+  }
+
+  .auth-page {
+    justify-content: center;
+    padding-block: var(--space-10);
+  }
+
+  .auth-brand {
+    margin-bottom: var(--space-4);
+  }
 }
 
 .session-menu {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-2);
+}
+
+.sidebar .session-menu {
   margin-top: auto;
-  padding-top: var(--space-4);
+  padding-top: var(--space-3);
   border-top: 1px solid var(--border);
 }
 
-.session-name {
-  font-size: var(--text-md);
+.session-user {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.session-user strong {
+  font-size: var(--text-sm);
+  font-weight: 620;
+}
+
+.session-user .muted {
+  font-size: var(--text-xs);
 }
 
 .session-email {
   overflow-wrap: anywhere;
-}
-
-.session-menu .alert {
-  margin-top: var(--space-2);
 }
 
 .session-menu .alert svg {
@@ -70,19 +211,58 @@
 
 .session-actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  margin: var(--space-2) 0 0 calc(-1 * var(--space-2));
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.session-actions .btn {
+  justify-content: flex-start;
+}
+
+.sheet .session-actions .btn {
+  min-height: 48px;
+  margin: 0 calc(-1 * var(--space-3));
+  font-size: var(--text-md);
+}
+
+.session-details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  list-style: none;
+  cursor: pointer;
+}
+
+.session-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.session-details summary svg {
+  flex-shrink: 0;
+  color: var(--ink-3);
+  transform: rotate(180deg); /* las opciones salen hacia arriba */
+  transition: transform 160ms var(--ease);
+}
+
+.session-details[open] summary svg {
+  transform: none;
+}
+
+@media (hover: hover) {
+  .session-details summary:hover {
+    background: var(--surface-sunken);
+  }
 }
 
 .session-status {
-  margin: var(--space-2) 0 0;
   color: var(--good-ink);
 }
 
 .session-line {
   margin: 0;
-  text-align: center;
 }
 
 .link-button {

@@ -14,6 +14,7 @@ import {
 import type { EvolutionSeries } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatAmount } from '../../format'
+import { BAR, useChartFrame } from './chartFrame'
 import { compactAmount, longLabel, shortLabel } from './chartLabels'
 import { GRANULARITIES, isPartial, type Granularity, type Period } from './period'
 
@@ -40,6 +41,7 @@ export function EvolutionChart({
   chosenGranularity = granularity, onGranularity, definition, loading, error,
 }: Props) {
   const titleId = useId()
+  const frame = useChartFrame()
   const data: Datum[] = (series?.points ?? []).map((point) => ({
     start: point.period_start,
     value: Number(point.net_sales),
@@ -74,20 +76,19 @@ export function EvolutionChart({
       {data.length > 0 && (
         <>
           <div className="chart" aria-hidden="true">
-            <ResponsiveContainer width="100%" height={260} initialDimension={{ width: 800, height: 260 }}>
-              <BarChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 0 }} barCategoryGap="18%">
-                <CartesianGrid vertical={false} className="chart-grid" />
+            <ResponsiveContainer {...frame.container}>
+              <BarChart data={data} margin={frame.margin} barCategoryGap="18%">
+                <CartesianGrid vertical={false} />
                 <XAxis dataKey="start" tickFormatter={(start: string) => shortLabel(start, granularity)}
-                       tickLine={false} axisLine={false} minTickGap={12} className="chart-axis" />
-                <YAxis tickFormatter={compactAmount} tickLine={false} axisLine={false} width={64}
-                       className="chart-axis" />
+                       {...frame.x} />
+                <YAxis tickFormatter={compactAmount} {...frame.y} />
                 <ReferenceLine y={0} className="chart-zero" />
                 <Tooltip isAnimationActive={false}
                          content={({ active, payload }) => (
                            <ChartTooltip active={active} datum={payload?.[0]?.payload as Datum | undefined}
                                          granularity={granularity} currency={currency} />
                          )} />
-                <Bar dataKey="value" radius={[3, 3, 0, 0]} maxBarSize={48} isAnimationActive={!prefersReducedMotion()}>
+                <Bar dataKey="value" {...BAR} isAnimationActive={!prefersReducedMotion()}>
                   {data.map((d) => <Cell key={d.start} className={d.partial ? 'bar bar-partial' : 'bar'} />)}
                 </Bar>
               </BarChart>

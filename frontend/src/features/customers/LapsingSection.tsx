@@ -57,7 +57,7 @@ export function LapsingSection({ company, period, currency }: {
             {first.total === 1 ? 'lleva' : 'llevan'} sin comprar más del doble de lo habitual.
           </p>
           <div className="table-wrap">
-            <table className="table">
+            <table className="table table-records records-wide">
               <caption>Clientes que se están perdiendo en {currency}, de más a menos gasto</caption>
               <thead>
                 <tr>
@@ -72,12 +72,12 @@ export function LapsingSection({ company, period, currency }: {
               <tbody>
                 {items.map((c) => (
                   <tr key={c.customer_ref}>
-                    <td><Link to={customerPath(company, c.customer_ref, currency, period)}>{c.customer_ref}</Link></td>
-                    <td className="nowrap">{every(c.usual_interval_days)}</td>
-                    <td className="num">{formatInteger(c.purchase_days)}</td>
-                    <td className="nowrap">{formatDate(c.last_purchase)}</td>
-                    <td className="num nowrap">{formatInteger(c.days_without)} días</td>
-                    <td className="num">{formatAmount(c.net_sales)}</td>
+                    <td className="cell-title"><Link to={customerPath(company, c.customer_ref, currency, period)}>{c.customer_ref}</Link></td>
+                    <td className="nowrap" data-label="Compraba">{every(c.usual_interval_days)}</td>
+                    <td className="num" data-label="Días de compra">{formatInteger(c.purchase_days)}</td>
+                    <td className="nowrap" data-label="Última compra">{formatDate(c.last_purchase)}</td>
+                    <td className="num nowrap" data-label="Lleva sin comprar">{formatInteger(c.days_without)} días</td>
+                    <td className="num cell-main" data-unit={currency}>{formatAmount(c.net_sales)}</td>
                   </tr>
                 ))}
               </tbody>

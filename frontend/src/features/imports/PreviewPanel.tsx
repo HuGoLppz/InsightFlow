@@ -28,7 +28,7 @@ export function PreviewPanel({ preview, timeZone }: { preview: Preview, timeZone
       )}
       {lines.length > 0 && (
         <div className="table-wrap">
-          <table className="table">
+          <table className="table table-records">
             <caption>Primeras líneas</caption>
             <thead>
               <tr>
@@ -45,14 +45,14 @@ export function PreviewPanel({ preview, timeZone }: { preview: Preview, timeZone
             <tbody>
               {lines.slice(0, SHOWN_LINES).map((line) => (
                 <tr key={line.source_row_number}>
-                  <td className="num">{line.source_row_number}</td>
-                  <td>{formatDateTime(line.transaction_date, timeZone)}</td>
-                  <td>{lineTypeLabel(line.line_type)}</td>
-                  <td>{line.document_id ?? '—'}</td>
-                  <td>{line.product_name ?? line.product_ref ?? '—'}</td>
-                  <td>{line.customer_ref ?? '—'}</td>
-                  <td className="num">{line.quantity === null ? '—' : formatQuantity(line.quantity)}</td>
-                  <td className="num">{formatAmount(line.amount, line.currency)}</td>
+                  <td className="num" data-label="Fila">{line.source_row_number}</td>
+                  <td data-label="Fecha">{formatDateTime(line.transaction_date, timeZone)}</td>
+                  <td data-label="Tipo">{lineTypeLabel(line.line_type)}</td>
+                  <td data-label="Pedido">{line.document_id ?? '—'}</td>
+                  <td className="cell-title">{line.product_name ?? line.product_ref ?? '—'}</td>
+                  <td data-label="Cliente">{line.customer_ref ?? '—'}</td>
+                  <td className="num" data-label="Cantidad">{line.quantity === null ? '—' : formatQuantity(line.quantity)}</td>
+                  <td className="num cell-main">{formatAmount(line.amount, line.currency)}</td>
                 </tr>
               ))}
             </tbody>

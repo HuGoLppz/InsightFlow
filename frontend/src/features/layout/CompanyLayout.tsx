@@ -1,23 +1,25 @@
 /**
- * La estructura de las pantallas de una empresa: barra lateral con la empresa y
- * las secciones, y la sección activa a la derecha.
+ * La estructura de las pantallas de una empresa: la navegación, con la forma que pide el
+ * tamaño de la pantalla, y la sección activa.
  */
 
-import { useEffect } from 'react'
-import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router'
+import { useEffect, useRef } from 'react'
+import { Link, Outlet, useLocation, useNavigate, useNavigationType, useParams } from 'react-router'
 import type { Company } from '../../api/types'
 import { ErrorBoundary } from '../../components/ErrorBoundary'
-import { BatchesIcon, BrandMark, CountriesIcon, CustomersIcon, ImportIcon, MembersIcon, PanelIcon, ProductsIcon, ReturnsIcon, SettingsIcon } from '../../components/icons'
-import { ROLE_LABELS } from '../../labels'
-import { canImport, canManageCompany } from '../../permissions'
+import { useScreen } from '../../components/useScreen'
 import { SELECTED_COMPANY_KEY } from '../../selectedCompany'
-import { SessionMenu } from '../auth/SessionMenu'
+import { PhoneBar, Rail, Sidebar } from './Navigation'
+
+const NAVIGATION = { desktop: Sidebar, tablet: Rail, phone: PhoneBar }
 
 export function CompanyLayout({ companies }: { companies: Company[] }) {
   const { companyId } = useParams()
   const navigate = useNavigate()
   const { key: locationKey } = useLocation()
+  const screen = useScreen()
   const company = companies.find((c) => c.id === companyId)
+  useScrollToTop()
 
   // Se recuerda la empresa abierta; una que no es suya se olvida.
   useEffect(() => {
@@ -41,47 +43,15 @@ export function CompanyLayout({ companies }: { companies: Company[] }) {
     navigate('/')
   }
 
-  const base = `/empresas/${company.id}`
+  const Navigation = NAVIGATION[screen]
   return (
-    <div className="app">
-      <aside className="sidebar">
-        <Link to={base} className="brand" aria-label="InsightFlow, panel general">
-          <BrandMark />
-          <span>InsightFlow</span>
-        </Link>
+    <div className={`app app-${screen}`}>
+      <a href="#contenido" className="skip-link">Saltar al contenido</a>
+      <Navigation company={company} base={`/empresas/${company.id}`} onChangeCompany={changeCompany} />
 
-        <div className="sidebar-company">
-          <span className="sidebar-label">Empresa</span>
-          <strong className="sidebar-company-name">{company.name}</strong>
-          <span className="muted small">
-            {ROLE_LABELS[company.role]} · {company.timezone}
-          </span>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={changeCompany}>
-            Cambiar de empresa
-          </button>
-        </div>
-
-        <nav aria-label="Secciones" className="sidebar-nav">
-          <NavLink to={base} end className="nav-link"><PanelIcon />Panel general</NavLink>
-          <NavLink to={`${base}/productos`} className="nav-link"><ProductsIcon />Productos</NavLink>
-          <NavLink to={`${base}/paises`} className="nav-link"><CountriesIcon />Países</NavLink>
-          <NavLink to={`${base}/devoluciones`} className="nav-link"><ReturnsIcon />Devoluciones</NavLink>
-          <NavLink to={`${base}/clientes`} className="nav-link"><CustomersIcon />Clientes</NavLink>
-          <NavLink to={`${base}/cargas`} className="nav-link"><BatchesIcon />Cargas</NavLink>
-          {canImport(company) && (
-            <NavLink to={`${base}/importar`} className="nav-link"><ImportIcon />Importar</NavLink>
-          )}
-          {/* Todos: la lista solo la ve el propietario, pero salir de la empresa puede cualquiera. */}
-          <NavLink to={`${base}/miembros`} className="nav-link"><MembersIcon />Miembros</NavLink>
-          {canManageCompany(company) && (
-            <NavLink to={`${base}/ajustes`} className="nav-link"><SettingsIcon />Ajustes</NavLink>
-          )}
-        </nav>
-
-        <SessionMenu />
-      </aside>
-
-      <main className="main">
+      {/* Siempre en el mismo sitio del árbol: al girar una tablet cambia la navegación, pero no
+          se vuelve a montar la página ni se pierde lo escrito en ella. */}
+      <main className="main" id="contenido" tabIndex={-1}>
         <div className="main-inner">
           <ErrorBoundary resetKey={locationKey}>
             <Outlet context={company} />
@@ -90,4 +60,17 @@ export function CompanyLayout({ companies }: { companies: Company[] }) {
       </main>
     </div>
   )
+}
+
+/** Otra sección empieza por arriba. Al volver atrás no: el navegador deja la página donde estaba. */
+function useScrollToTop() {
+  const { pathname } = useLocation()
+  const navigationType = useNavigationType()
+  const shown = useRef(pathname)
+  useEffect(() => {
+    // Un filtro que va en la dirección también es una navegación, pero no otra sección.
+    if (shown.current === pathname) return
+    shown.current = pathname
+    if (navigationType !== 'POP') document.documentElement.scrollTop = 0
+  }, [pathname, navigationType])
 }

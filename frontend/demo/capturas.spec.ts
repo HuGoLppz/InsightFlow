@@ -20,7 +20,7 @@ const OUT = path.resolve(import.meta.dirname, '..', '..', 'docs', 'screenshots')
 async function capture(page: Page, name: string, maxHeight?: number) {
   await page.waitForLoadState('networkidle')
   await expect(page.getByText(/^Cargando/)).toHaveCount(0)
-  // Las barras crecen al aparecer: a media animación, la captura daría cifras falsas.
+  // Un margen para que el gráfico se ajuste al ancho nuevo.
   await page.waitForTimeout(2_000)
   const width = page.viewportSize()?.width ?? 1280
   const height = await page.evaluate<number>('document.documentElement.scrollHeight')
@@ -148,8 +148,17 @@ test('capturas de la demostración', async ({ page }) => {
   await expect(page.getByRole('table', { name: 'Invitaciones pendientes' })).toBeVisible()
   await capture(page, 'miembros')
 
-  await page.setViewportSize({ width: 390, height: 844 })
+  // Los otros tamaños y el modo oscuro (T51).
   await goTo(page, 'Panel general')
+  await page.setViewportSize({ width: 768, height: 1024 })
   await expect(page.getByText('Ventas netas', { exact: true }).first()).toBeVisible()
-  await capture(page, 'movil')
+  await capture(page, 'tablet', 1024)
+  await page.setViewportSize({ width: 390, height: 844 })
+  // Solo lo que se ve: en la página entera, la barra de abajo saldría a media altura.
+  await expect(page.getByRole('button', { name: 'Más' })).toBeVisible()
+  await page.waitForTimeout(2_000)
+  await page.screenshot({ path: path.join(OUT, 'movil.png') })
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await capture(page, 'oscuro')
 })

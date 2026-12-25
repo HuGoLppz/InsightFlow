@@ -9,7 +9,7 @@ import { useApi } from '../../api/context'
 import type { CategorySales, Company, CurrencyCategories } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { ExportButtons } from '../../components/ExportButtons'
-import { formatAmount, formatDate, formatInteger, formatQuantity } from '../../format'
+import { formatAmount, formatDateRange, formatInteger, formatQuantity } from '../../format'
 import { Definitions } from '../geography/CountriesPage'
 import { PlaceSummary } from '../geography/PlaceFilter'
 import { ShareCell } from '../geography/ShareCell'
@@ -47,7 +47,7 @@ export function CategoriesView({ company, period, granularity, onGranularity }: 
       {categories.data && (
         <div className="stack" aria-busy={categories.isFetching}>
           <p className="period-summary">
-            <strong>{formatDate(categories.data.date_from)} – {formatDate(categories.data.date_to)}</strong>
+            <strong>{formatDateRange(categories.data.date_from, categories.data.date_to)}</strong>
             <PlaceSummary company={company} period={period} place={period} />
           </p>
           {blocks.length === 0 && <div className="notice">{noSalesMessage(period)}</div>}
@@ -128,7 +128,7 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
       <ExportButtons company={company} table="categories" what={`categorías en ${block.currency}`}
                      scope={period} currency={block.currency} />
       <div className="table-wrap">
-        <table className="table">
+        <table className="table table-records">
           <caption>Categorías en {block.currency}, de más a menos ventas netas</caption>
           <thead>
             <tr>
@@ -146,17 +146,17 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
               return (
                 <tr key={c.key} className={isSelected ? 'row-selected' : undefined}>
                   <CompareCell compared={compared} id={c.key} label={label(c)} />
-                  <td>
+                  <td className="cell-title">
                     <button type="button" className="link-button" aria-pressed={isSelected}
                             aria-label={`Ver la evolución de ${label(c)}`}
                             onClick={() => { setChosen(c.key); compared.clear() }}>
                       {label(c)}
                     </button>
                   </td>
-                  <td className="num">{formatInteger(c.products)}</td>
-                  <td className="num">{c.units === null ? '—' : formatQuantity(c.units)}</td>
-                  <td className="num">{formatAmount(c.net_sales)}</td>
-                  <td><ShareCell share={c.share_pct} /></td>
+                  <td className="num" data-label="Productos">{formatInteger(c.products)}</td>
+                  <td className="num" data-label="Unidades">{c.units === null ? '—' : formatQuantity(c.units)}</td>
+                  <td className="num cell-main" data-unit={block.currency}>{formatAmount(c.net_sales)}</td>
+                  <td data-label="Peso"><ShareCell share={c.share_pct} /></td>
                 </tr>
               )
             })}

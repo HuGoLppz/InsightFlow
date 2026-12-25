@@ -49,7 +49,7 @@ export function BatchHistory({ company }: { company: Company }) {
       {items.length > 0 && (
         <div className="stack">
           <div className="table-wrap">
-            <table className="table">
+            <table className="table table-records records-wide">
               <caption className="visually-hidden">Cargas</caption>
               <thead>
                 <tr>
@@ -65,19 +65,19 @@ export function BatchHistory({ company }: { company: Company }) {
                   const summary = batch.summary
                   return (
                     <tr key={batch.id}>
-                      <td>
+                      <td className="cell-title">
                         <Link to={`/empresas/${company.id}/cargas/${batch.id}`} className="batch-link">
                           {batch.source_filename}
                         </Link>
                       </td>
-                      <td><span className={`badge ${STATUS_BADGE[batch.status]}`}>{BATCH_STATUS_LABELS[batch.status]}</span></td>
-                      <td className="nowrap">{formatDateTime(batch.created_at, company.timezone)}</td>
-                      <td className="nowrap">
+                      <td className="cell-main"><span className={`badge ${STATUS_BADGE[batch.status]}`}>{BATCH_STATUS_LABELS[batch.status]}</span></td>
+                      <td className="nowrap" data-label="Subida">{formatDateTime(batch.created_at, company.timezone)}</td>
+                      <td className="nowrap" data-label="Datos">
                         {summary?.first_transaction && summary.last_transaction
                           ? `${formatDate(localDay(summary.first_transaction, company.timezone))} – ${formatDate(localDay(summary.last_transaction, company.timezone))}`
                           : '—'}
                       </td>
-                      <td className="num">{summary ? formatInteger(summary.rows_imported) : '—'}</td>
+                      <td className="num" data-label="Filas importadas">{summary ? formatInteger(summary.rows_imported) : '—'}</td>
                     </tr>
                   )
                 })}

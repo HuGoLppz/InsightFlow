@@ -64,7 +64,7 @@ export function IssueList({ companyId, batchId }: { companyId: string, batchId: 
 
       {items.length > 0 && (
         <div className="table-wrap">
-          <table className="table">
+          <table className="table table-records">
             <caption className="visually-hidden">Incidencias</caption>
             <thead>
               <tr>
@@ -78,9 +78,9 @@ export function IssueList({ companyId, batchId }: { companyId: string, batchId: 
               {items.map((issue, index) => (
                 <tr key={index}>
                   <td><span className={`badge ${LEVEL_BADGE[issue.level]}`}>{LEVEL_LABELS[issue.level]}</span></td>
-                  <td className="num">{issue.row ?? 'Toda la carga'}</td>
-                  <td>{issue.field === null ? '—' : fieldLabel(issue.field)}</td>
-                  <td>{asSentence(issue.message)}</td>
+                  <td className="num" data-label={issue.row === null ? undefined : 'Fila'}>{issue.row ?? 'Toda la carga'}</td>
+                  <td data-label="Campo">{issue.field === null ? '—' : fieldLabel(issue.field)}</td>
+                  <td className="cell-wide">{asSentence(issue.message)}</td>
                 </tr>
               ))}
             </tbody>

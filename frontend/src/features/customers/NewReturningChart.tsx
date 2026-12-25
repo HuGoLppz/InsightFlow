@@ -9,6 +9,7 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { NewReturningEvolution } from '../../api/types'
 import { formatInteger } from '../../format'
+import { BAR, useChartFrame } from '../panel/chartFrame'
 import { longLabel, shortLabel } from '../panel/chartLabels'
 import { isPartial, type Granularity, type Period } from '../panel/period'
 
@@ -17,6 +18,7 @@ type Datum = { start: string, new: number, returning: number, partial: boolean }
 export function NewReturningChart({ evolution, period }: {
   evolution: NewReturningEvolution, period: Period,
 }) {
+  const frame = useChartFrame()
   // La de estos datos, no la elegida: al cambiarla, los anteriores se ven hasta que llegan los nuevos.
   const granularity = evolution.granularity as Granularity
   const data: Datum[] = evolution.points.map((p) => ({
@@ -27,20 +29,20 @@ export function NewReturningChart({ evolution, period }: {
   return (
     <>
       <div className="chart" aria-hidden="true">
-        <ResponsiveContainer width="100%" height={240} initialDimension={{ width: 800, height: 240 }}>
-          <BarChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 0 }} barCategoryGap="18%">
-            <CartesianGrid vertical={false} className="chart-grid" />
+        <ResponsiveContainer {...frame.container}>
+          <BarChart data={data} margin={frame.margin} barCategoryGap="18%">
+            <CartesianGrid vertical={false} />
             <XAxis dataKey="start" tickFormatter={(start: string) => shortLabel(start, granularity)}
-                   tickLine={false} axisLine={false} minTickGap={12} className="chart-axis" />
-            <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={48} className="chart-axis" />
+                   {...frame.x} />
+            <YAxis allowDecimals={false} {...frame.y} width={44} />
             <Tooltip isAnimationActive={false}
                      content={({ active, payload }) => (
                        <ChartTooltip active={active} datum={payload?.[0]?.payload as Datum | undefined}
                                      granularity={granularity} />
                      )} />
-            <Bar dataKey="returning" stackId="customers" className="bar-returning" maxBarSize={48}
+            <Bar dataKey="returning" stackId="customers" className="bar-returning" maxBarSize={BAR.maxBarSize}
                  isAnimationActive={false} />
-            <Bar dataKey="new" stackId="customers" className="bar-new" radius={[3, 3, 0, 0]} maxBarSize={48}
+            <Bar dataKey="new" stackId="customers" className="bar-new" {...BAR}
                  isAnimationActive={false} />
           </BarChart>
         </ResponsiveContainer>

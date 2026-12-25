@@ -1,0 +1,62 @@
+/** Las secciones de una empresa que puede abrir quien ha entrado, por grupos. */
+
+import type { ReactNode } from 'react'
+import type { Company } from '../../api/types'
+import {
+  BatchesIcon, CountriesIcon, CustomersIcon, ImportIcon, MembersIcon, PanelIcon, ProductsIcon, ReturnsIcon,
+  SettingsIcon,
+} from '../../components/icons'
+import { canImport, canManageCompany } from '../../permissions'
+
+export type Section = {
+  /** Lo que va detrás de la dirección de la empresa; el panel es la propia empresa. */
+  path: string
+  label: string
+  /** El nombre donde hay poco sitio: la columna de la tablet y la barra del móvil. */
+  short?: string
+  icon: ReactNode
+}
+
+export type SectionGroup = { title: string, sections: Section[] }
+
+/** Las que en el móvil están siempre a mano; el resto se abre en «Más». */
+const IN_BAR = ['', '/productos', '/clientes', '/devoluciones']
+
+export function sectionGroups(company: Company): SectionGroup[] {
+  return [
+    {
+      title: 'Análisis',
+      sections: [
+        { path: '', label: 'Panel general', short: 'Panel', icon: <PanelIcon /> },
+        { path: '/productos', label: 'Productos', icon: <ProductsIcon /> },
+        { path: '/paises', label: 'Países', icon: <CountriesIcon /> },
+        { path: '/devoluciones', label: 'Devoluciones', icon: <ReturnsIcon /> },
+        { path: '/clientes', label: 'Clientes', icon: <CustomersIcon /> },
+      ],
+    },
+    {
+      title: 'Datos',
+      sections: [
+        { path: '/cargas', label: 'Cargas', icon: <BatchesIcon /> },
+        ...(canImport(company) ? [{ path: '/importar', label: 'Importar', icon: <ImportIcon /> }] : []),
+      ],
+    },
+    {
+      title: 'Empresa',
+      sections: [
+        // Todos: la lista solo la ve el propietario, pero salir de la empresa puede cualquiera.
+        { path: '/miembros', label: 'Miembros', icon: <MembersIcon /> },
+        ...(canManageCompany(company) ? [{ path: '/ajustes', label: 'Ajustes', icon: <SettingsIcon /> }] : []),
+      ],
+    },
+  ]
+}
+
+/** Las mismas, repartidas entre la barra del móvil (en su orden) y «Más». */
+export function phoneSections(company: Company): { bar: Section[], more: Section[] } {
+  const all = sectionGroups(company).flatMap((group) => group.sections)
+  return {
+    bar: IN_BAR.flatMap((path) => all.filter((section) => section.path === path)),
+    more: all.filter((section) => !IN_BAR.includes(section.path)),
+  }
+}

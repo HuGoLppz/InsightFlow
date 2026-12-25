@@ -16,7 +16,7 @@ import type { Scope } from '../geography/usePlace'
 import { shortLabel } from '../panel/chartLabels'
 
 // Lo más intenso del fondo: con más acento, la tinta perdería contraste.
-const MAX_TINT = 55
+const MAX_TINT = 50
 
 export function RetentionSection({ company, period, currency }: {
   company: Company, period: Scope, currency: string,
@@ -76,7 +76,7 @@ function RetentionTable({ data, currency }: { data: Retention, currency: string 
         </div>
       )}
       <div className="table-wrap">
-        <table className="table retention">
+        <table className="table table-sticky retention">
           <caption>Clientes en {currency} que vuelven a comprar, por mes de su primera compra</caption>
           <thead>
             <tr>

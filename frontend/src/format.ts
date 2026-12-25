@@ -50,6 +50,11 @@ export function formatDate(isoDate: string): string {
   return `${day}/${month}/${year}`
 }
 
+/** «10/11/2011 – 09/12/2011», con espacios que no dejan partirlo entre dos líneas. */
+export function formatDateRange(from: string, to: string): string {
+  return `${formatDate(from)}\u00a0–\u00a0${formatDate(to)}`
+}
+
 /** Fecha y hora en la zona horaria de la empresa: 01/12/2010, 09:26. */
 export function formatDateTime(iso: string, timeZone: string): string {
   return new Intl.DateTimeFormat(LOCALE, {

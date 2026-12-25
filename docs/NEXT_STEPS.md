@@ -2,7 +2,7 @@
 
 Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qué decisiones hay que tomar antes de seguir. Se reescribe al cerrar cada sesión; el historial detallado está en [`PROGRESS.md`](PROGRESS.md).
 
-**Actualizado:** 23 de diciembre de 2026. Lo último, los dieciocho errores de la tercera revisión del código (entrada 99, T50). Antes, los once de la segunda (entrada 98, T47 a T49). Antes, las devoluciones y descuentos (entrada 97, D78), la retención (entrada 96, D77), los clientes que se están perdiendo (entrada 95, D76), comparar con el año anterior (entradas 93 y 94, D74 y D75), la ficha de cliente (entrada 92, D73) y exportar a Excel y CSV (entrada 91, D72), las mejoras 11, 8, 9, 3, 2 y 1 de `IMPROVEMENTS.md`. Antes, el filtro por país y región y las mejoras aplazadas (entrada 88, D67 a D71), con su migración ya aplicada, y el documento de mejoras [`IMPROVEMENTS.md`](IMPROVEMENTS.md) (entrada 89). **Lo siguiente:** la mejora 5 (objetivos de ventas), según el orden propuesto en ese documento, cuando el usuario lo pida. Antes, los cinco fallos menores de la revisión del código (entrada 87, T45 y T46). Antes, la integración continua (entrada 86, T44). Antes, tres arreglos antes de publicar la demo: la cuenta compartida, las caídas de PostgreSQL y la consulta lenta tras una carga grande (entrada 85, D66, T42 y T43). Antes, los cuatro fallos críticos de una revisión del código (entrada 83, T39 a T41) y las cuatro migraciones aplicadas a la base de datos de trabajo (entrada 84). Antes, cuentas, correo, borrados, reglas avanzadas y copias de seguridad (entrada 82, D58 a D65). Antes, comparar productos, las categorías y las ventas por región (entrada 81, D54 a D57). Antes, la pantalla «Ajustes» de la empresa (entrada 80, D53) y la distribución y el orden de los clientes (entrada 79, D50 a D52), que completa `InsightFlow.md` §7.4. Antes se terminaron los analistas que importan (75 a 78), la gestión de miembros (69 a 74) y el asistente de importación (59 a 64). De la Etapa 6 solo queda publicar la demo, que necesita decisiones del usuario.
+**Actualizado:** 24 de diciembre de 2026. Lo último, el logo nuevo, «Confluencia», en toda la aplicación (entrada 104, T52). Antes, el diseño en móvil, tablet y ordenador, y el modo oscuro (entrada 101, T51). Antes, los dieciocho errores de la tercera revisión del código (entrada 99, T50). Antes, los once de la segunda (entrada 98, T47 a T49). Antes, las devoluciones y descuentos (entrada 97, D78), la retención (entrada 96, D77), los clientes que se están perdiendo (entrada 95, D76), comparar con el año anterior (entradas 93 y 94, D74 y D75), la ficha de cliente (entrada 92, D73) y exportar a Excel y CSV (entrada 91, D72), las mejoras 11, 8, 9, 3, 2 y 1 de `IMPROVEMENTS.md`. Antes, el filtro por país y región y las mejoras aplazadas (entrada 88, D67 a D71), con su migración ya aplicada, y el documento de mejoras [`IMPROVEMENTS.md`](IMPROVEMENTS.md) (entrada 89). **Lo siguiente:** la mejora 5 (objetivos de ventas), según el orden propuesto en ese documento, cuando el usuario lo pida. Antes, los cinco fallos menores de la revisión del código (entrada 87, T45 y T46). Antes, la integración continua (entrada 86, T44). Antes, tres arreglos antes de publicar la demo: la cuenta compartida, las caídas de PostgreSQL y la consulta lenta tras una carga grande (entrada 85, D66, T42 y T43). Antes, los cuatro fallos críticos de una revisión del código (entrada 83, T39 a T41) y las cuatro migraciones aplicadas a la base de datos de trabajo (entrada 84). Antes, cuentas, correo, borrados, reglas avanzadas y copias de seguridad (entrada 82, D58 a D65). Antes, comparar productos, las categorías y las ventas por región (entrada 81, D54 a D57). Antes, la pantalla «Ajustes» de la empresa (entrada 80, D53) y la distribución y el orden de los clientes (entrada 79, D50 a D52), que completa `InsightFlow.md` §7.4. Antes se terminaron los analistas que importan (75 a 78), la gestión de miembros (69 a 74) y el asistente de importación (59 a 64). De la Etapa 6 solo queda publicar la demo, que necesita decisiones del usuario.
 
 ---
 
@@ -69,15 +69,15 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   - en «Miembros», invitar a alguien con un enlace, que esa persona acepta creando su cuenta o con la que ya tiene.
   - en «Ajustes», cambiar el nombre y la zona horaria de la empresa, borrar o archivar perfiles y borrar la empresa;
   - recuperar la contraseña con un enlace por correo, y borrar la propia cuenta.
-- **Tests**, todos en verde con la entrada 99:
+- **Tests**, los del backend en verde con la entrada 99 y los del frontend con la 104:
   - **Backend:** 1749 (`pytest`, entre 5 y 10 min, con Ruff).
   - **Aceptación con Online Retail:** 15 (`pytest -m dataset`, unos 6 min).
-  - **Frontend:** 335 (`npm test`), con lint y build sin avisos.
-  - **Punta a punta:** 39 (`npm run e2e`, unos 65 s, en Chrome).
-  - **Recorrido de las capturas:** `npm run demo:capturas`, unos 2 min, y rehace `docs/screenshots/`. Rehechas en la entrada 97.
-- **Documentos:** D44 a D78 y T38 a T50 en `DECISIONS.md`; las tablas y el ajuste `analysts_can_import` en `DATA_MODEL.md`; `ARCHITECTURE.md`, `AGENTS.md` y el README al día.
+  - **Frontend:** 353 (`npm test`), con lint y build sin avisos.
+  - **Punta a punta:** 43 (`npm run e2e`, unos 2 min, en Chrome).
+  - **Recorrido de las capturas:** `npm run demo:capturas`, entre 2 y 5 min, y rehace `docs/screenshots/`. Rehechas en la entrada 104.
+- **Documentos:** D44 a D78 y T38 a T52 en `DECISIONS.md`; las tablas y el ajuste `analysts_can_import` en `DATA_MODEL.md`; `ARCHITECTURE.md`, `AGENTS.md` y el README al día.
 - **Base de datos de trabajo:** migrada hasta `9c2e7b41d8a5`, la última, el 22/12/2026, con permiso del usuario (entrada 89). Hay una copia diaria a las 14:00 en `backups/` (D71). Las dos empresas tienen el ajuste de los analistas desactivado. Tiene:
-  - el usuario de desarrollo (`dev@insightflow.local`);
+  - un solo usuario, el de desarrollo (`dev@insightflow.local`), propietario de las dos empresas. Se creó de nuevo el 24/12/2026, tras borrar los anteriores (entrada 102);
   - la «Empresa de demostración» (`01a280d6-a74c-7564-a445-086b369fa273`), con Online Retail confirmado;
   - otra empresa, «Prueba», que no se creó en estas sesiones. No se toca sin preguntar.
 - **Contraseña del usuario de desarrollo:** `DEV_USER_PASSWORD` sigue sin estar en `.env`. Si el login no la acepta, ver «Antes de nada», en el apartado 2.
@@ -205,7 +205,8 @@ Entrada 88, D67 a D71: el filtro por país y región, los resultados guardados, 
 
 | Pendiente | Dónde se anotó | Cuándo encaja |
 |---|---|---|
-| Los dos PDFs de `docs/manuals/` describen el commit de la entrada 98. No se actualizan sin que el usuario lo pida (`AGENTS.md`, apartado 2) | PROGRESS, entrada 100 | Cuando el usuario lo pida |
+| Mirar el diseño nuevo en un móvil de verdad y en Safari: solo se ha probado con Chrome, simulando los tamaños | PROGRESS, entrada 101 | Antes de publicar la demo |
+| Los dos PDFs de `docs/manuals/` describen el commit de la entrada 98. Desde la 101, las capturas del manual de uso y lo que dice del menú ya no coinciden con la aplicación. No se actualizan sin que el usuario lo pida (`AGENTS.md`, apartado 2) | PROGRESS, entrada 100 | Cuando el usuario lo pida |
 | Revisar si alguna carga hecha con coma decimal y sin separador de miles en el perfil tiene importes o unidades divididos entre 1.000 | PROGRESS, entrada 98 | Antes de usar esas cifras |
 | `npm run demo:capturas` falló una vez de cuatro el 20/12/2026, sin guardar el motivo | PROGRESS, entrada 78 | Si vuelve a fallar: mirar `e2e-results/demo/` antes de repetirlo |
 | Guardar las copias de seguridad en otro disco: ya se hacen cada día, pero en el mismo que los datos | D71 | Cuando haya otro disco, o al desplegar |

@@ -23,7 +23,11 @@ export default defineConfig({
   timeout: 15 * 60_000,
   reporter: 'list',
   outputDir: '../e2e-results/demo',
-  use: { ...base.use, viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
+  use: {
+    ...base.use, viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1,
+    // Sin animaciones: con el equipo ocupado, una captura salió con el gráfico aún vacío.
+    contextOptions: { reducedMotion: 'reduce' },
+  },
   webServer: (base.webServer as Server[]).map((server, i) => i === 0
     ? { ...server, command: `${server.command} --seed ../frontend/demo/seed.json` }
     : server),

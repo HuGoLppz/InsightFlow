@@ -1314,3 +1314,38 @@ Si hay cargas pendientes de revisar, recuerda que no cuentan y enlaza a «Cargas
 
 - **Confirmar con la contraseña** (cambiarla, borrar la cuenta o borrar la empresa) gasta los mismos intentos que el login: tras 5 fallos en total, 15 minutos de espera (D33). Antes no había límite, y quien consiguiera una sesión abierta podía probar contraseñas hasta acertar. Con la sesión abierta sí se dice que hay que esperar: no revela nada sobre qué cuentas existen. **Límite:** el recuento es uno por cuenta, así que quien falle a propósito en el login también hace esperar al dueño para confirmar.
 - **Si el almacén de archivos no responde,** la carga vuelve a la cola sin gastar un intento, y el trabajador espera y reintenta como con PostgreSQL (T42). Antes quedaba fallida y había que subir el archivo otra vez. Cuenta como corte cualquier error de S3 menos «el archivo no existe»: también unas credenciales mal puestas, porque el archivo del cliente sigue estando bien. **Límite:** mientras dure, ese trabajador no procesa nada; en la cola, la carga se puede descartar.
+
+### T51 · 2026-12-24 · Elegida por el usuario: el diseño en móvil, tablet y ordenador, y el modo oscuro
+
+Amplía T27, que sigue vigente: mismo acento azul, misma letra y CSS propio. El usuario eligió el 24/12/2026 mantener el azul, la barra inferior en el móvil, el modo oscuro según el sistema y que el cambio llegue a toda la aplicación.
+
+- **Tres pantallas,** decididas en un solo sitio (`useScreen`):
+
+  | Pantalla | Ancho de la ventana | Navegación |
+  |---|---|---|
+  | Móvil | menos de 700 px, o en horizontal con menos de 500 px de alto | Barra abajo con Panel, Productos, Clientes, Devoluciones y «Más»; en horizontal, a la izquierda |
+  | Tablet | de 700 a 1.099 px | Barra lateral estrecha, con icono y nombre |
+  | Ordenador | desde 1.100 px | Barra lateral completa |
+
+  Las secciones y sus permisos salen de una sola lista (`sections.tsx`). «Más» y «Cuenta» llevan la empresa y la sesión.
+- **Modo oscuro:** sigue al sistema (`prefers-color-scheme`), sin botón. No invierte los colores: cada token tiene su valor oscuro, elegido y comprobado aparte. Los textos llegan a 4,5:1 y los bordes de los campos a 3:1 en los dos. Las cinco series de los gráficos se validaron de nuevo sobre el fondo oscuro, también con daltonismo.
+- **Filtros en una barra (`FilterBar`):** en el móvil se ven los atajos del periodo y «Ver por»; las fechas y lo demás, en «Fechas y más filtros». Antes, el primer dato del panel empezaba a 1.200 px del borde de arriba; ahora, a 393.
+- **Tablas en estrecho:** cada fila se lee como una ficha, con el nombre y la cifra principal arriba. Las de meses o productos comparados se desplazan con la primera columna fija. Sigue siendo la misma tabla en el HTML.
+- **«Clientes»** empieza con un índice de sus apartados: es la página más larga.
+- **Entrada:** en pantallas anchas, el formulario va junto a un panel de la marca; en el móvil, solo el formulario.
+
+**Motivo:** la aplicación se podía usar en un móvil, pero se había pensado para un ordenador: había que bajar más de una pantalla para ver la primera cifra, las tablas se cortaban y el menú ocupaba la cabecera.
+
+**Límite:** una tabla de seis columnas o más se ve como fichas en una tablet en vertical solo si el navegador admite consultas de estilo en contenedores (`style()`). Si no, se queda como tabla y se desplaza de lado.
+
+### T52 · 2026-12-24 · Elegida por el usuario: el logo, «Confluencia»
+
+Sustituye al cuadrado azul con tres barras. El usuario la eligió entre cuatro propuestas (`docs/logos/`) y pidió ponerla en toda la aplicación.
+
+- **Idea:** varias corrientes que se juntan en una, como los archivos de orígenes distintos en un mismo modelo de datos. Las barras que crecen las usan muchas aplicaciones de análisis.
+- **Dos dibujos,** los dos en `BrandMark`: el original, con los canales acabados en punta, para tamaños grandes; y uno con los canales más anchos hasta 28 px, para que no se cierren. El segundo es también el de `favicon.svg`, y un test comprueba que no se separen.
+- **Color:** el del acento (T27), también en oscuro. En el icono del móvil, blanco sobre azul. El icono de la pestaña sigue al modo oscuro del sistema.
+- **Nombre:** «InsightFlow» en Inter 600, con la clase `.brand`, igual en todas las pantallas.
+- **Entrada:** el panel de la marca lleva el logo en grande, en lugar de las barras.
+
+**Límite:** no se ha comprobado si se parece a una marca registrada. Conviene hacerlo antes de usarlo en público.

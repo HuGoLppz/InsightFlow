@@ -20,7 +20,8 @@
   color: var(--ink);
 }
 
-.row-selected td {
+/* En la fila y no en sus celdas: por fichas, las celdas no la cubren entera. */
+.table tbody .row-selected {
   background: var(--accent-soft);
 }
 
@@ -33,13 +34,14 @@
 /* Peso de un país: barra y porcentaje, la barra con ancho fijo para que se comparen. */
 .share-cell {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   gap: var(--space-2);
 }
 
 /* Son `span` (van dentro de una celda): sin `display: block` no tendrían ni ancho ni alto. */
 .share-cell .share-track {
   display: block;
+  align-self: center;
   width: 80px;
 }
 
@@ -59,14 +61,9 @@
   font-size: var(--text-sm);
 }
 
-.analysis-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: var(--space-4);
-}
-
 .product-name small {
   display: block;
   color: var(--ink-3);
+  font-size: var(--text-xs);
+  font-weight: 400;
 }

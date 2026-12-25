@@ -17,10 +17,6 @@
   overflow-wrap: anywhere;
 }
 
-.nowrap {
-  white-space: nowrap;
-}
-
 /* Estado en curso: un círculo que gira dentro de la etiqueta. */
 .spinner {
   width: 10px;
@@ -37,6 +33,10 @@
   }
 }
 
+.batch-summary {
+  container: summary / inline-size;
+}
+
 .summary-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -44,7 +44,7 @@
   align-items: start;
 }
 
-@media (max-width: 1100px) {
+@container summary (max-width: 799px) {
   .summary-columns {
     grid-template-columns: minmax(0, 1fr);
   }

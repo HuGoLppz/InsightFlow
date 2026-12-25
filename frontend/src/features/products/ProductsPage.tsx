@@ -16,15 +16,15 @@ import { useApi } from '../../api/context'
 import type { Company, CurrencyProducts, ProductOrder, ProductSales } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { ExportButtons } from '../../components/ExportButtons'
-import { formatAmount, formatDate, formatInteger, formatQuantity } from '../../format'
+import { SegmentedField } from '../../components/SegmentedField'
+import { formatAmount, formatDateRange, formatInteger, formatQuantity } from '../../format'
 import { Definitions } from '../geography/CountriesPage'
 import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
 import { ShareCell } from '../geography/ShareCell'
 import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
-import { ViewSwitch } from '../geography/ViewSwitch'
+import { FilterBar } from '../panel/FilterBar'
 import { NoSales } from '../panel/PanelPage'
 import { autoGranularity, type Granularity } from '../panel/period'
-import { PeriodBar } from '../panel/PeriodBar'
 import { usePeriod } from '../panel/usePeriod'
 import { CategoriesView } from './CategoriesView'
 import { CompareCell, CompareStatus } from './CompareControls'
@@ -90,25 +90,15 @@ function ProductsBody({ company, first, last }: { company: Company, first: strin
 
   return (
     <div className="stack panel">
-      <PeriodBar state={periodState} />
-      <div className="card analysis-controls">
-        <ViewSwitch views={VIEWS} value={byCategory ? 'categorias' : 'productos'}
-                    onChange={(id) => setParam('ver', id === 'categorias' ? id : undefined)} />
+      <FilterBar state={periodState} view={(
+        <SegmentedField label="Ver por" options={VIEWS} value={byCategory ? 'categorias' : 'productos'}
+                        onChange={(id) => setParam('ver', id === 'categorias' ? id : undefined)} />
+      )}>
         <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
         {!byCategory && (
-          <div className="field">
-            <span className="field-label" id="order-label">Ordenar por</span>
-            <div className="segmented" role="group" aria-labelledby="order-label">
-              {ORDERS.map(({ id, label }) => (
-                <button key={id} type="button" className="segmented-item" aria-pressed={order === id}
-                        onClick={() => setOrder(id)}>
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
+          <SegmentedField label="Ordenar por" options={ORDERS} value={order} onChange={setOrder} />
         )}
-      </div>
+      </FilterBar>
       {byCategory
         ? <CategoriesView company={company} period={period} granularity={granularity}
                           onGranularity={setChosenGranularity} />
@@ -136,7 +126,7 @@ function ProductsView({ company, period, order, granularity, onGranularity }: {
       {summary.data && (
         <div className="stack" aria-busy={summary.isFetching}>
           <p className="period-summary">
-            <strong>{formatDate(summary.data.date_from)} – {formatDate(summary.data.date_to)}</strong>
+            <strong>{formatDateRange(summary.data.date_from, summary.data.date_to)}</strong>
             <PlaceSummary company={company} period={period} place={period} />
           </p>
           {blocks.length === 0 && <div className="notice">{noSalesMessage(period)}</div>}
@@ -220,7 +210,7 @@ function CurrencyBlock({ company, period, block, order, granularity, onGranulari
                        scope={period} currency={block.currency} query={{ order }} />
       )}
       <div className="table-wrap">
-        <table className="table" aria-busy={products.isFetching}>
+        <table className="table table-records" aria-busy={products.isFetching}>
           <caption>
             Productos en {block.currency}, de más a menos {order === 'units' ? 'unidades' : 'ventas netas'}
           </caption>
@@ -235,8 +225,8 @@ function CurrencyBlock({ company, period, block, order, granularity, onGranulari
           </thead>
           <tbody>
             {items.map((p, i) => (
-              <ProductRow key={p.product_ref} position={i + 1} product={p} compared={compared}
-                          selected={!comparing && p.product_ref === selected?.product_ref}
+              <ProductRow key={p.product_ref} position={i + 1} product={p} currency={block.currency}
+                          compared={compared} selected={!comparing && p.product_ref === selected?.product_ref}
                           onSelect={(ref) => { setChosen(ref); compared.clear() }} />
             ))}
             {products.isSuccess && items.length === 0 && (
@@ -287,7 +277,7 @@ function ProductComparison({ company, period, currency, compared, granularity, o
       </Suspense>
       {products.length > 0 && (
         <div className="table-wrap">
-          <table className="table" aria-busy={comparison.isFetching}>
+          <table className="table table-records" aria-busy={comparison.isFetching}>
             <caption>Productos comparados en {currency}</caption>
             <thead>
               <tr>
@@ -301,17 +291,17 @@ function ProductComparison({ company, period, currency, compared, granularity, o
             <tbody>
               {products.map((p) => (
                 <tr key={p.product_ref}>
-                  <td className="product-name">
+                  <td className="product-name cell-title">
                     <span className="series-name">
                       <span className={`swatch series-${slots.get(p.product_ref)}`} aria-hidden="true" />
                       {label(p)}
                     </span>
                     <small>{p.product_ref}</small>
                   </td>
-                  <td className="num">{p.units === null ? '—' : formatQuantity(p.units)}</td>
-                  <td className="num">{formatAmount(p.net_sales)}</td>
-                  <td><ShareCell share={p.share_pct} /></td>
-                  <td>
+                  <td className="num" data-label="Unidades">{p.units === null ? '—' : formatQuantity(p.units)}</td>
+                  <td className="num cell-main" data-unit={currency}>{formatAmount(p.net_sales)}</td>
+                  <td data-label="Peso"><ShareCell share={p.share_pct} /></td>
+                  <td className="cell-action">
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => compared.toggle(p.product_ref)}
                             aria-label={`Quitar ${label(p)} de la comparación`}>
                       Quitar
@@ -327,14 +317,15 @@ function ProductComparison({ company, period, currency, compared, granularity, o
   )
 }
 
-function ProductRow({ position, product, compared, selected, onSelect }: {
-  position: number, product: ProductSales, compared: Compared, selected: boolean, onSelect: (ref: string) => void,
+function ProductRow({ position, product, currency, compared, selected, onSelect }: {
+  position: number, product: ProductSales, currency: string, compared: Compared, selected: boolean,
+  onSelect: (ref: string) => void,
 }) {
   return (
     <tr className={selected ? 'row-selected' : undefined}>
       <CompareCell compared={compared} id={product.product_ref} label={label(product)} />
-      <td className="num muted">{formatInteger(position)}</td>
-      <td className="product-name">
+      <td className="num muted" data-label="N.º">{formatInteger(position)}</td>
+      <td className="product-name cell-title">
         <button type="button" className="link-button" aria-pressed={selected}
                 aria-label={`Ver la evolución de ${label(product)}`} onClick={() => onSelect(product.product_ref)}>
           {label(product)}
@@ -344,8 +335,8 @@ function ProductRow({ position, product, compared, selected, onSelect }: {
           {product.names > 1 && ` · ${formatInteger(product.names)} descripciones`}
         </small>
       </td>
-      <td className="num">{product.units === null ? '—' : formatQuantity(product.units)}</td>
-      <td className="num">{formatAmount(product.net_sales)}</td>
+      <td className="num" data-label="Unidades">{product.units === null ? '—' : formatQuantity(product.units)}</td>
+      <td className="num cell-main" data-unit={currency}>{formatAmount(product.net_sales)}</td>
     </tr>
   )
 }

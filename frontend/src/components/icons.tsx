@@ -66,14 +66,19 @@ export function AlertIcon() {
   return <Icon size={16}><circle cx="12" cy="12" r="9" /><path d="M12 8v5" /><path d="M12 16.5v.01" /></Icon>
 }
 
-/** El símbolo de InsightFlow: tres barras que crecen. */
-export function BrandMark() {
-  return (
-    <svg width={28} height={28} viewBox="0 0 28 28" aria-hidden="true">
-      <rect width="28" height="28" rx="7" fill="var(--accent)" />
-      <rect x="7" y="15" width="3.5" height="6" rx="1.5" fill="#fff" />
-      <rect x="12.25" y="11" width="3.5" height="10" rx="1.5" fill="#fff" />
-      <rect x="17.5" y="7" width="3.5" height="14" rx="1.5" fill="#fff" />
-    </svg>
-  )
+export function ChevronDownIcon() {
+  return <Icon size={16}><path d="m6 9 6 6 6-6" /></Icon>
 }
+
+export function CloseIcon() {
+  return <Icon size={20}><path d="M6 6l12 12" /><path d="M18 6 6 18" /></Icon>
+}
+
+export function MoreIcon() {
+  return <Icon><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></Icon>
+}
+
+export function FilterIcon() {
+  return <Icon><path d="M4 7h16" /><path d="M7 12h10" /><path d="M10 17h4" /></Icon>
+}
+

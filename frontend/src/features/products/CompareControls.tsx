@@ -16,9 +16,12 @@ const TEXTS = {
 export function CompareCell({ compared, id, label }: { compared: Compared, id: string, label: string }) {
   const checked = compared.has(id)
   return (
-    <td className="compare-cell">
-      <input type="checkbox" aria-label={`Comparar ${label}`} checked={checked}
-             disabled={!checked && compared.full} onChange={() => compared.toggle(id)} />
+    <td className="compare-cell cell-lead">
+      {/* El `label` agranda lo que responde al dedo; el nombre lo da `aria-label`. */}
+      <label className="compare-box">
+        <input type="checkbox" aria-label={`Comparar ${label}`} checked={checked}
+               disabled={!checked && compared.full} onChange={() => compared.toggle(id)} />
+      </label>
     </td>
   )
 }

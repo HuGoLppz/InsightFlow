@@ -13,13 +13,14 @@ import { Link } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, Comparison, Evolution, IndicatorSummary } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
-import { formatDate } from '../../format'
+import { SegmentedField } from '../../components/SegmentedField'
+import { formatDateRange } from '../../format'
 import { canImport } from '../../permissions'
 import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
 import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
+import { FilterBar } from './FilterBar'
 import { KpiTile, type KpiKind } from './KpiTile'
 import { autoGranularity, type Granularity } from './period'
-import { PeriodBar } from './PeriodBar'
 import { useComparison } from './useComparison'
 import { usePeriod } from './usePeriod'
 import { Provenance } from './Provenance'
@@ -64,9 +65,9 @@ export function NoSales({ company }: { company: Company }) {
   )
 }
 
-const COMPARISONS: { value: Comparison, label: string }[] = [
-  { value: 'previous', label: 'Periodo anterior' },
-  { value: 'year', label: 'Mismo periodo del año anterior' },
+const COMPARISONS: { id: Comparison, label: string }[] = [
+  { id: 'previous', label: 'Periodo anterior' },
+  { id: 'year', label: 'Mismo periodo del año anterior' },
 ]
 
 function PanelBody({ company, first, last }: { company: Company, first: string, last: string }) {
@@ -98,21 +99,10 @@ function PanelBody({ company, first, last }: { company: Company, first: string, 
 
   return (
     <div className="stack panel">
-      <PeriodBar state={periodState} />
-      <div className="card analysis-controls">
+      <FilterBar state={periodState}>
         <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
-        <div className="field">
-          <span className="field-label" id="comparison-label">Comparar con</span>
-          <div className="segmented" role="group" aria-labelledby="comparison-label">
-            {COMPARISONS.map(({ value, label }) => (
-              <button key={value} type="button" className="segmented-item" aria-pressed={value === comparison}
-                      onClick={() => setComparison(value)}>
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
+        <SegmentedField label="Comparar con" options={COMPARISONS} value={comparison} onChange={setComparison} />
+      </FilterBar>
       <ErrorMessage error={summary.error} />
       {summary.data && <Summary company={company} data={summary.data} busy={summary.isFetching} chart={chart} />}
       <Provenance company={company} period={period} />
@@ -138,10 +128,10 @@ function Summary({ company, data, busy, chart }: {
   return (
     <div className="stack panel-summary" aria-busy={busy}>
       <p className="period-summary">
-        <strong>{formatDate(data.current.date_from)} – {formatDate(data.current.date_to)}</strong>
+        <strong>{formatDateRange(data.current.date_from, data.current.date_to)}</strong>
         <PlaceSummary company={company} period={chart.period} place={chart.period} />
         {data.previous
-          ? <span className="muted"> · frente a {formatDate(data.previous.date_from)} – {formatDate(data.previous.date_to)}</span>
+          ? <span className="muted"> · frente a {formatDateRange(data.previous.date_from, data.previous.date_to)}</span>
           : data.comparison_unavailable_reason
             && <span className="muted"> · Sin comparación: {data.comparison_unavailable_reason}</span>}
       </p>

@@ -9,11 +9,12 @@
 export type Period = { from: string, to: string }
 export type Preset = 'last30' | 'last3m' | 'last12m' | 'all'
 
-export const PRESETS: { id: Preset, label: string }[] = [
-  { id: 'last30', label: 'Últimos 30 días' },
-  { id: 'last3m', label: 'Últimos 3 meses' },
-  { id: 'last12m', label: 'Últimos 12 meses' },
-  { id: 'all', label: 'Todo' },
+/** Donde hay poco sitio, «Últimos» se oculta a la vista, pero no a un lector de pantalla. */
+export const PRESETS: { id: Preset, last: boolean, label: string }[] = [
+  { id: 'last30', last: true, label: '30 días' },
+  { id: 'last3m', last: true, label: '3 meses' },
+  { id: 'last12m', last: true, label: '12 meses' },
+  { id: 'all', last: false, label: 'Todo' },
 ]
 
 export type Granularity = 'day' | 'week' | 'month'

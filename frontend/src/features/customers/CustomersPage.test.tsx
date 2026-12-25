@@ -327,7 +327,7 @@ describe('pantalla de clientes', () => {
     // Más intenso cuantos más vuelven.
     const tint = (text: string) => within(table).getByText((_, el) =>
       el?.tagName === 'TD' && plain(el.textContent) === text).style.getPropertyValue('--tint')
-    expect([tint('20,0 %'), tint('40,0 % *'), tint('—')]).toEqual(['27.5%', '55%', '0%'])
+    expect([tint('20,0 %'), tint('40,0 % *'), tint('—')]).toEqual(['25%', '50%', '0%'])
     expect(within(table).getAllByTitle('3 de 1.417 clientes')).toHaveLength(2)
     expect(section).toHaveTextContent('Hay datos desde el 01/12/2010')
     expect(section).toHaveTextContent('* Mes sin terminar: hay datos hasta el 09/12/2011')
@@ -519,6 +519,30 @@ describe('pantalla de clientes', () => {
     expect(screen.getByRole('heading', { level: 2, name: /Clientes en EUR/ })).toBeInTheDocument()
     await waitFor(() => expect(callsTo(fetch, 'GET /companies/c1/segments')
       .map((c) => c.url.searchParams.get('currency')).sort()).toEqual(['EUR', 'GBP']))
+  })
+
+  it('un índice lleva a cada apartado de la moneda (T51)', async () => {
+    renderWithApi(<CustomersPage company={company} />, fakeFetch(routes()))
+
+    const index = await screen.findByRole('navigation', { name: 'Apartados de clientes en GBP' })
+    const links = within(index).getAllByRole('link')
+    expect(links.map((a) => a.textContent)).toEqual([
+      'Nuevos y recurrentes', 'Cuántos vuelven', 'Segmentos', 'Distribución', 'Se están perdiendo', 'Lista'])
+    // Con los segmentos ya cargados, cada enlace lleva a un título que existe.
+    await screen.findByRole('group', { name: 'Segmento 1' })
+    for (const link of links) {
+      expect(document.getElementById(link.getAttribute('href')!.slice(1))?.tagName).toBe('H3')
+    }
+  })
+
+  it('sin RFM, el índice solo lleva a lo que hay', async () => {
+    renderWithApi(<CustomersPage company={company} />, fakeFetch(routes({
+      'GET /companies/c1/rfm': (call) => rfmFor(call, [rfmBlock({ available: false, reason: 'faltan clientes' })]),
+    })))
+
+    const index = await screen.findByRole('navigation', { name: 'Apartados de clientes en GBP' })
+    expect(within(index).getAllByRole('link').map((a) => a.textContent))
+      .toEqual(['Nuevos y recurrentes', 'Cuántos vuelven', 'Se están perdiendo'])
   })
 
   it('al cambiar de periodo vuelve a pedirlo todo con las fechas nuevas', async () => {

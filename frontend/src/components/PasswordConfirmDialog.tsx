@@ -3,8 +3,9 @@
  * (D61, D62). Como ConfirmDialog, pero con un formulario.
  */
 
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { ErrorMessage } from './ErrorMessage'
+import { useModal } from './useModal'
 
 type Props = {
   title: string
@@ -20,18 +21,10 @@ type Props = {
 
 export function PasswordConfirmDialog({ title, children, confirmLabel, typeName, busy, error,
                                         onConfirm, onCancel }: Props) {
-  const ref = useRef<HTMLDialogElement>(null)
+  const ref = useModal()
   const id = useId()
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
-
-  useEffect(() => {
-    const dialog = ref.current
-    if (!dialog || dialog.open) return
-    // jsdom (los tests) no tiene showModal: se abre como ventana normal.
-    if (typeof dialog.showModal === 'function') dialog.showModal()
-    else dialog.setAttribute('open', '')
-  }, [])
 
   function submit(event: FormEvent) {
     event.preventDefault()

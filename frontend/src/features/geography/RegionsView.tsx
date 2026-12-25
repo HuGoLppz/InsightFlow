@@ -10,7 +10,7 @@ import { useApi } from '../../api/context'
 import type { Company, CurrencyRegions, RegionSales } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { ExportButtons } from '../../components/ExportButtons'
-import { formatAmount, formatCountry, formatDate, formatInteger } from '../../format'
+import { formatAmount, formatCountry, formatDateRange, formatInteger } from '../../format'
 import type { Granularity, Period } from '../panel/period'
 import { Definitions } from './CountriesPage'
 import { ShareCell } from './ShareCell'
@@ -43,7 +43,7 @@ export function RegionsView({ company, period, granularity, onGranularity }: Pro
       {regions.data && (
         <div className="stack" aria-busy={regions.isFetching}>
           <p className="period-summary">
-            <strong>{formatDate(regions.data.date_from)} – {formatDate(regions.data.date_to)}</strong>
+            <strong>{formatDateRange(regions.data.date_from, regions.data.date_to)}</strong>
           </p>
           {blocks.length === 0 && <div className="notice">No hay ventas confirmadas en este periodo.</div>}
           {blocks.length > 0 && !anyRegion && (
@@ -103,7 +103,7 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
       <ExportButtons company={company} table="regions" what={`regiones en ${block.currency}`}
                      scope={period} currency={block.currency} />
       <div className="table-wrap">
-        <table className="table">
+        <table className="table table-records records-wide">
           <caption>Regiones con ventas en {block.currency}, de más a menos ventas netas</caption>
           <thead>
             <tr>
@@ -119,17 +119,17 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
           <tbody>
             {block.regions.slice(0, shown).map((r) => (
               <tr key={id(r)} className={r === selected ? 'row-selected' : undefined}>
-                <td>
+                <td className="cell-title">
                   <button type="button" className="link-button" aria-pressed={r === selected}
                           aria-label={`Ver la evolución de ${name(r)}`} onClick={() => setChosen(id(r))}>
                     {r.region ?? 'Sin región'}
                   </button>
                 </td>
                 <td>{formatCountry(r)}</td>
-                <td className="num">{formatAmount(r.net_sales)}</td>
-                <td><ShareCell share={r.share_pct} /></td>
-                <td className="num">{r.orders === null ? '—' : formatInteger(r.orders)}</td>
-                <td className="num">{formatInteger(r.customers)}</td>
+                <td className="num cell-main" data-unit={block.currency}>{formatAmount(r.net_sales)}</td>
+                <td data-label="Peso"><ShareCell share={r.share_pct} /></td>
+                <td className="num" data-label="Pedidos">{r.orders === null ? '—' : formatInteger(r.orders)}</td>
+                <td className="num" data-label="Clientes">{formatInteger(r.customers)}</td>
                 <td>
                   <Link to={`/empresas/${company.id}/productos?${new URLSearchParams({ pais: r.country_key, region: r.key })}`}
                         aria-label={`Productos de ${name(r)}`}>

@@ -41,9 +41,9 @@
 }
 
 .step[aria-current='step'] .step-number {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: #ffffff;
+  border-color: var(--accent-fill);
+  background: var(--accent-fill);
+  color: var(--on-fill);
 }
 
 .step-done {
@@ -59,6 +59,14 @@
 .step-head {
   justify-content: space-between;
   align-items: flex-start;
+}
+
+.wizard .step-head > div:first-child {
+  flex: 1 1 20rem;
+}
+
+.wizard .step-head > .btn-ghost {
+  margin-inline: calc(-1 * var(--space-3));
 }
 
 /* Perfiles: cada opción es una fila que se puede pulsar entera. */
@@ -88,9 +96,11 @@
   transition: border-color 120ms var(--ease), background-color 120ms var(--ease);
 }
 
-.choice:hover {
-  border-color: var(--border-strong);
-  background: var(--surface-sunken);
+@media (hover: hover) {
+  .choice:hover {
+    border-color: var(--border-control);
+    background: var(--surface-sunken);
+  }
 }
 
 .choice:has(input:checked) {
@@ -145,15 +155,12 @@
   gap: var(--space-1);
   padding: 2px 2px 2px var(--space-3);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius);
   background: var(--surface-sunken);
   color: var(--ink-2);
   font-size: var(--text-sm);
   font-weight: 550;
-}
-
-.profile-chip .btn {
-  border-radius: 999px;
+  overflow-wrap: anywhere;
 }
 
 .file-input {
@@ -212,24 +219,35 @@
   text-align: left;
 }
 
+/* Las dos tablas de columnas, con los mismos anchos: se leen como una sola. */
+.column-table thead th:first-child {
+  width: 26%;
+}
+
+.column-table thead th:nth-child(2) {
+  width: 37%;
+}
+
 .column-table th[scope='row'] {
   font-weight: 550;
   white-space: nowrap;
 }
 
 .column-choice {
-  display: inline-flex;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
 
 .column-choice .select {
-  min-width: 180px;
+  flex: 1 1 180px;
+  max-width: 320px;
 }
 
 .column-note {
   display: block;
-  color: var(--warning-ink, var(--ink-2));
+  color: var(--warn-ink);
 }
 
 .tag {
@@ -254,6 +272,12 @@
 .check input {
   margin-top: 3px;
   accent-color: var(--accent);
+}
+
+@media (pointer: coarse) {
+  .check {
+    padding-block: 11px;
+  }
 }
 
 /* Perfil nuevo: grupos de opciones, lo que falta y la prueba. */

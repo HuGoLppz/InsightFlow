@@ -5,8 +5,9 @@
  * página, guarda el foco dentro y se cierra con Escape.
  */
 
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { ErrorMessage } from './ErrorMessage'
+import { useModal } from './useModal'
 
 type Props = {
   title: string
@@ -19,16 +20,8 @@ type Props = {
 }
 
 export function ConfirmDialog({ title, children, confirmLabel, busy, error, onConfirm, onCancel }: Props) {
-  const ref = useRef<HTMLDialogElement>(null)
+  const ref = useModal()
   const titleId = useId()
-
-  useEffect(() => {
-    const dialog = ref.current
-    if (!dialog || dialog.open) return
-    // jsdom (los tests) no tiene showModal: se abre como ventana normal.
-    if (typeof dialog.showModal === 'function') dialog.showModal()
-    else dialog.setAttribute('open', '')
-  }, [])
 
   return (
     <dialog ref={ref} className="dialog" aria-labelledby={titleId}
