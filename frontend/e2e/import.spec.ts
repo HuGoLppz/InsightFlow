@@ -116,7 +116,8 @@ test('«Clientes» muestra los clientes de la carga', async () => {
   await expect(page.getByRole('heading', { name: 'Clientes en EUR' })).toBeVisible()
   const customers = page.getByRole('table', { name: 'Clientes en EUR, de más a menos ventas netas' })
   await expect(customers.locator('tbody tr td:first-child')).toHaveText(['C-001', 'C-009', 'C-005'])
-  await page.getByLabel('Ordenar por').selectOption('Identificador')
+  // T55: se ordena pulsando la cabecera.
+  await customers.getByRole('button', { name: 'Cliente', exact: true }).click()
   await expect(page.getByRole('table', { name: 'Clientes en EUR, por identificador' })
     .locator('tbody tr td:first-child')).toHaveText(['C-001', 'C-005', 'C-009'])
 
@@ -161,7 +162,8 @@ test('«Países» reparte las ventas netas por país', async () => {
 })
 
 test('«Productos» de un país, y de todos por unidades', async () => {
-  const products = page.getByRole('table', { name: /Productos en EUR/ }).getByRole('button')
+  const table = page.getByRole('table', { name: /Productos en EUR/ })
+  const products = table.locator('tbody').getByRole('button')      // Las cabeceras también lo son (T55).
 
   await page.getByRole('link', { name: 'Productos de España' }).click()
   await expect(page.getByLabel('País', { exact: true })).toHaveValue('ES')
@@ -175,7 +177,7 @@ test('«Productos» de un país, y de todos por unidades', async () => {
   await expect(block).toContainText(/3 productos con 1\.199,42\sEUR de ventas netas/)
   await expect(block).toContainText(/-2,48\sEUR/)
 
-  await page.getByRole('button', { name: 'Unidades' }).click()
+  await table.getByRole('button', { name: 'Unidades' }).click()
   await expect(products).toHaveText(['Taza', 'Libro de arte', 'Camiseta básica'])
 })
 
@@ -209,7 +211,7 @@ test('«Devoluciones» separa lo devuelto y lo anulado, y cuadra con el panel (D
   await expect(page.locator('.bar-cancelled path').first()).toBeVisible()
 
   const rows = page.getByRole('table', { name: /Productos con devoluciones o descuentos en EUR/ }).locator('tbody tr')
-  await expect(rows).toHaveText([/^Camiseta básica\s*A100 · 3 ventas\s*40,17\s*10,25\s*30,74\s*—\s*1,00$/])
+  await expect(rows).toHaveText([/^Camiseta básica\s*A100 · 3 ventas\s*40,17\s*10,25\s*30,74\s*40,99\s*—\s*1,00$/])
   await page.getByRole('button', { name: 'Categorías' }).click()
   await expect(page.getByText(/no traen categoría/)).toBeVisible()
 
@@ -231,7 +233,7 @@ test('«Clientes» de un país solo cuenta sus compras', async () => {
   const customers = page.getByRole('table', { name: 'Clientes en EUR, de más a menos ventas netas' })
   await expect(customers.getByRole('row', { name: /C-001/ })).toContainText('19,67')
   await expect(customers.locator('tbody tr')).toHaveCount(2)
-  await expect(page.getByText('Todo se calcula solo con las compras hechas en este lugar')).toBeVisible()
+  await expect(page.getByText('Todo se calcula solo con las compras que cumplen el filtro')).toBeVisible()
 })
 
 test('la ficha de un cliente enseña toda su historia (D73)', async () => {
