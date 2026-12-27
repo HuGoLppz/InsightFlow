@@ -13,6 +13,7 @@ import type { ShotName } from './ProductShot'
 export const nav = [
   { href: '#importar', label: 'Importar' },
   { href: '#analisis', label: 'Análisis' },
+  { href: '#mas', label: 'Más' },
   { href: '#equipo', label: 'Equipo' },
   { href: '#dudas', label: 'Dudas' },
 ]
@@ -169,12 +170,62 @@ export const analysis: {
   ],
 }
 
+/* --- Lo demás, en una frase o dos cada cosa -------------------------------------------- */
+
+export const extras = {
+  title: 'Y cuando quieras saber más',
+  items: [
+    {
+      title: 'Informes a medida',
+      text: 'Agrupas las ventas por una o dos cosas, eliges las cifras y lo descargas en Excel o CSV. '
+        + 'También puede llegarte por correo cada semana o cada mes.',
+    },
+    {
+      title: 'Por qué cambian las ventas',
+      text: 'Reparte la subida o la bajada entre el número de pedidos y el importe de cada uno, y enseña '
+        + 'qué productos, tiendas y países pesan más en ella.',
+    },
+    {
+      title: 'La segunda compra',
+      text: 'Qué parte de los clientes nuevos vuelve a los 30, 60, 90 y 365 días, y con qué productos '
+        + 'empezaron.',
+    },
+    {
+      title: 'Existencias',
+      text: 'Subes aparte un archivo con lo que te queda y ves qué lleva 90 días sin venderse y para '
+        + 'cuántos días tienes de lo demás.',
+    },
+    {
+      title: 'Avisos',
+      text: 'Con tres meses de ventas, la aplicación avisa si caen un 20 % o más, si las devoluciones se '
+        + 'doblan o si pasan 35 días sin datos.',
+    },
+    {
+      title: 'Impuestos',
+      text: 'Base, impuesto y total por mes o trimestre, país y tipo, para la gestoría. El tipo sale de tu '
+        + 'archivo o de lo que indiques al importarlo. No es una declaración.',
+    },
+    {
+      title: 'Pregunta a tu asistente de IA',
+      text: 'Un asistente compatible, como Claude, puede consultar tus cifras, sin cambiar nada. Está '
+        + 'apagado hasta que el propietario crea una clave, y lo que consulta llega a la empresa del '
+        + 'asistente.',
+    },
+    {
+      title: 'En tu idioma y en el móvil',
+      text: 'En español, inglés o francés. Se puede instalar como un icono en el móvil, y sin conexión '
+        + 'no enseña cifras.',
+    },
+  ],
+}
+
 /* --- Equipo: quién puede hacer qué (backend/app/services/access.py) -------------------- */
 
 export const team = {
   title: 'Cada persona entra con su papel',
   lead: 'Invitas con un enlace y eliges qué puede hacer cada una. Las ventas de una empresa solo las ven '
-    + 'sus miembros, y con la misma cuenta puedes llevar varias.',
+    + 'sus miembros, salvo que el propietario conecte un asistente de IA. Con la misma cuenta puedes llevar '
+    + 'varias empresas.',
   roles: [
     { name: 'Propietario', can: 'Lo decide todo: invita, cambia los papeles y puede borrar la empresa.' },
     { name: 'Administrador', can: 'Importa, revierte cargas, prepara la lectura de cada archivo y cambia los ajustes.' },
