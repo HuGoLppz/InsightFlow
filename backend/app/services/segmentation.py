@@ -34,6 +34,7 @@ from sklearn.metrics import adjusted_rand_score, silhouette_samples
 from sklearn.preprocessing import StandardScaler
 from sqlalchemy.orm import Session
 
+from app.i18n import _, number, texts
 from app.services import rfm, saved_results
 from app.services.access import CompanyAccess
 from app.services.pagination import Direction, InvalidCursor, Page, decode_cursor, encode_cursor
@@ -42,7 +43,7 @@ from app.services.rfm import CurrencyRfm, CustomerRfm
 
 GROUP_COUNTS = range(2, 9)
 
-DEFINITIONS = {
+DEFINITIONS = texts({
     "variables": "Recencia, pedidos y ventas netas del RFM (D28), con logaritmo y cada una con "
                  "media 0 y desviación típica 1, para que las tres pesen lo mismo (D30).",
     "groups": "4 grupos de K-Means (D31), numerados por sus ventas netas medianas por cliente, "
@@ -51,7 +52,7 @@ DEFINITIONS = {
                   "vecino. Cuanto más alta, más separados están los grupos.",
     "stability": "De 0 a 1: cuánto se parecen los grupos al repetir el cálculo con otros puntos "
                  "de partida (índice de Rand ajustado). 1 = los mismos grupos.",
-}
+})
 # D31: el número de grupos elegido.
 GROUPS = 4
 # La primera da los grupos; las demás solo sirven para medir la estabilidad.
@@ -131,7 +132,7 @@ def evaluate(features: np.ndarray) -> list[GroupCountEvaluation]:
     """Inercia, silueta y estabilidad de cada número de grupos posible, de 2 a 8."""
     n = len(features)
     if n < 3:
-        raise ValueError(f"hacen falta al menos 3 clientes para segmentar; hay {n}")
+        raise ValueError(_("hacen falta al menos 3 clientes para segmentar; hay {n}", n=n))
     return [_fit(features, k).evaluation for k in GROUP_COUNTS if k < n]
 
 
@@ -139,8 +140,8 @@ class TooAlike(ValueError):
     """Hay clientes suficientes, pero compran casi igual: K-Means daría menos grupos."""
 
     def __init__(self, k: int) -> None:
-        super().__init__(f"los clientes del periodo son demasiado parecidos para formar {k} grupos: "
-                         f"hacen falta al menos {k} con recencia, pedidos o ventas netas distintos")
+        super().__init__(_("los clientes del periodo son demasiado parecidos para formar {k} grupos: "
+                           "hacen falta al menos {k} con recencia, pedidos o ventas netas distintos", k=k))
 
 
 def describe(customers: Sequence[CustomerRfm], k: int = GROUPS) -> Segmentation:
@@ -152,8 +153,8 @@ def describe(customers: Sequence[CustomerRfm], k: int = GROUPS) -> Segmentation:
     """
     n = len(customers)
     if not 2 <= k < n:
-        raise ValueError(f"con {n} clientes, el número de grupos tiene que estar entre 2 y "
-                         f"{n - 1}; se pidieron {k}")
+        raise ValueError(_("con {n} clientes, el número de grupos tiene que estar entre 2 y "
+                           "{most}; se pidieron {k}", n=n, most=n - 1, k=k))
     features = prepare(customers)
     if len(np.unique(features, axis=0)) < k:
         raise TooAlike(k)
@@ -352,7 +353,7 @@ def segment_customers(session: Session, *, access: CompanyAccess, currency: str,
     iguales), los clientes llevan el segmento vacío. Vacía si el RFM no está disponible.
     """
     if segment is not None and not 1 <= segment <= GROUPS:
-        raise ValueError(f"el segmento tiene que estar entre 1 y {GROUPS}")
+        raise ValueError(_("el segmento tiene que estar entre 1 y {groups}", groups=GROUPS))
     direction = _direction(order, direction)
     kind = f"segment-customers:{currency}:{segment or 'all'}:{order.value}:{direction.value}"
     customers = load_customers(session, access=access, currency=currency, date_from=date_from,
@@ -387,23 +388,23 @@ def customer_segment(session: Session, *, access: CompanyAccess, customer: str, 
         block = rfm.currency_block(session, **period)
         if block is None:
             return None, rfm.no_sales_reason(currency)
-        return None, block.reason or ("el cliente no tiene ninguna venta en el periodo, o sus "
-                                      "ventas netas son 0 o negativas")
+        return None, block.reason or _("el cliente no tiene ninguna venta en el periodo, o sus "
+                                       "ventas netas son 0 o negativas")
     described = _described(session, access, currency, date_from, date_to, place)
     if isinstance(described, str):
         segment, reason = None, described
     else:
         # Solo falta si se ha confirmado o revertido una carga desde que se leyó al cliente.
         segment = described.assignments.get(customer)
-        reason = None if segment else "los datos acaban de cambiar: vuelve a abrir la ficha"
+        reason = None if segment else _("los datos acaban de cambiar: vuelve a abrir la ficha")
     return (SegmentedCustomer(found.customer_ref, found.last_purchase, found.recency_days,
                               found.frequency, found.monetary, found.r_score, found.f_score,
                               found.m_score, segment), reason)
 
 
 def _too_few(customers: int) -> str:
-    return (f"hacen falta al menos {GROUPS + 1} clientes para formar {GROUPS} grupos; en el "
-            f"periodo hay {customers}")
+    return _("hacen falta al menos {minimum} clientes para formar {groups} grupos; en el "
+             "periodo hay {customers}", minimum=GROUPS + 1, groups=GROUPS, customers=customers)
 
 
 _DESCRIBED = TypeAdapter(Segmentation | str)
@@ -434,46 +435,43 @@ def _described(session: Session, access: CompanyAccess, currency: str, date_from
 def limitations(block: CurrencyRfm, result: Segmentation) -> list[tuple[str, str]]:
     """Lo que hay que saber para leer los segmentos, a partir de los datos (§7.5)."""
     groups = [g for g in result.groups if g.silhouette is not None]
-    structure = f"La silueta media es {_es(result.silhouette, 3)}. {_structure(result.silhouette)}"
+    structure = [_("La silueta media es {silhouette}.", silhouette=_es(result.silhouette, 3)),
+                 _structure(result.silhouette)]
     if groups:
         weakest = min(groups, key=lambda g: g.silhouette)
-        structure += (f" El grupo más difuso es el {weakest.number} (silueta "
-                      f"{_es(weakest.silhouette, 3)}): sus clientes están más cerca de los grupos "
-                      "vecinos que los de los demás.")
+        structure.append(_("El grupo más difuso es el {number} (silueta {silhouette}): sus clientes "
+                           "están más cerca de los grupos vecinos que los de los demás.",
+                           number=weakest.number, silhouette=_es(weakest.silhouette, 3)))
     return [
-        ("Estructura", structure),
-        ("Clientes que no entran",
-         "Solo los identificados con alguna venta y ventas netas positivas. El "
-         f"{_es(block.net_sales_with_customer_pct, 1)} % de las ventas netas tiene cliente "
-         f"identificado (D29); {_thousands(block.excluded_without_sale)} clientes sin ninguna "
-         f"venta y {_thousands(block.excluded_without_positive_value)} con ventas netas 0 o "
-         "negativas quedan fuera "
-         "(D28)."),
-        ("Periodo", "Los grupos describen este periodo. Con otro periodo, la recencia, los "
-                    "pedidos y el valor cambian, y los grupos también."),
-        ("Moneda", "Cada moneda se segmenta por separado (D24)."),
-        ("Lo que no dicen", "Los grupos agrupan por recencia, pedidos y valor; no explican por "
-                            "qué compra cada cliente ni predicen qué hará."),
+        (_("Estructura"), " ".join(structure)),
+        (_("Clientes que no entran"),
+         _("Solo los identificados con alguna venta y ventas netas positivas. El {percent} % de "
+           "las ventas netas tiene cliente identificado (D29); {without_sale} clientes sin ninguna "
+           "venta y {not_positive} con ventas netas 0 o negativas quedan fuera (D28).",
+           percent=_es(block.net_sales_with_customer_pct, 1),
+           without_sale=number(block.excluded_without_sale),
+           not_positive=number(block.excluded_without_positive_value))),
+        (_("Periodo"), _("Los grupos describen este periodo. Con otro periodo, la recencia, los "
+                         "pedidos y el valor cambian, y los grupos también.")),
+        (_("Moneda"), _("Cada moneda se segmenta por separado (D24).")),
+        (_("Lo que no dicen"), _("Los grupos agrupan por recencia, pedidos y valor; no explican por "
+                                 "qué compra cada cliente ni predicen qué hará.")),
     ]
 
 
 def _structure(silhouette: float) -> str:
     """Lectura habitual de la silueta media (Kaufman y Rousseeuw)."""
     if silhouette < 0.25:
-        return ("Por debajo de 0,25 no hay estructura apreciable: los grupos son una forma de "
-                "partir a los clientes, no grupos que existan en los datos.")
+        return (_("Por debajo de 0,25 no hay estructura apreciable: los grupos son una forma de "
+                "partir a los clientes, no grupos que existan en los datos."))
     if silhouette < 0.5:
-        return ("Entre 0,25 y 0,50 la estructura es débil: los clientes forman un continuo, y "
+        return (_("Entre 0,25 y 0,50 la estructura es débil: los clientes forman un continuo, y "
                 "los grupos lo parten de forma razonable, pero no son grupos naturales bien "
-                "separados.")
+                "separados."))
     if silhouette < 0.7:
-        return "Entre 0,50 y 0,70 la estructura es razonable: los grupos están separados."
-    return "Desde 0,70 la estructura es fuerte: los grupos están bien separados."
-
-
-def _thousands(value: int) -> str:
-    return f"{value:,}".replace(",", ".")
+        return _("Entre 0,50 y 0,70 la estructura es razonable: los grupos están separados.")
+    return _("Desde 0,70 la estructura es fuerte: los grupos están bien separados.")
 
 
 def _es(value, places: int) -> str:
-    return f"{float(value):.{places}f}".replace(".", ",")
+    return number(Decimal(f"{float(value):.{places}f}"), places)

@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
+from app.i18n import _
 from app.models import Role
 from app.models.company import DEFAULT_TIMEZONE
 from app.schemas.indicators import IndicatorOut
@@ -21,8 +22,8 @@ def _known_timezone(value: str) -> str:
     try:
         ZoneInfo(value)
     except (ZoneInfoNotFoundError, ValueError):
-        raise ValueError(f"zona horaria desconocida: {value}. Usa un nombre IANA, como "
-                         "Europe/Madrid") from None
+        raise ValueError(_("zona horaria desconocida: {value}. Usa un nombre IANA, como "
+                           "Europe/Madrid", value=value)) from None
     return value
 
 

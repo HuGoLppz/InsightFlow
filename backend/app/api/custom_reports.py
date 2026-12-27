@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query, Response
 
+from app.i18n import N_, _
 from app.api.analysis import PlaceDep, SavedDep, or_422
 from app.api.deps import CompanyAccessDep, SessionDep
 from app.models import Company
@@ -42,12 +43,13 @@ def get_catalog(access: CompanyAccessDep, session: SessionDep):
     costs = custom_reports.has_costs(session, access)
     figures = {key: f for key, f in custom_reports.FIGURES.items() if costs or not f.needs_costs}
     return ReportCatalogOut(
-        groups=[{"id": key, "label": label}
-                for key, (label, _) in custom_reports.GROUPS.items()],
+        groups=[{"id": key, "label": _(label)}
+                for key, (label, _missing) in custom_reports.GROUPS.items()],
         time_groups=["day", "week", "month", "quarter", "year"],
-        figures=[{"id": key, "label": f.label, "kind": f.kind, "definition": f.definition,
-                  "without": list(f.without), "why": f.why} for key, f in figures.items()],
-        templates=[{"id": t.id, "name": t.name, "description": t.description,
+        figures=[{"id": key, "label": _(f.label), "kind": f.kind, "definition": _(f.definition),
+                  "without": list(f.without), "why": _(f.why) if f.why else ""}
+                 for key, f in figures.items()],
+        templates=[{"id": t.id, "name": _(t.name), "description": _(t.description),
                     "groups": list(t.groups), "figures": [f for f in t.figures if f in figures],
                     "sort": t.sort, "direction": t.direction, "period": t.period, "rows": t.rows}
                    for t in custom_reports.TEMPLATES],
@@ -68,13 +70,18 @@ def run_report(access: CompanyAccessDep, session: SessionDep, saved: SavedDep,
     return saved.respond(build)
 
 
+DEFAULT_NAME = N_("Informe")
+
+
 @router.get("/export", response_class=Response, responses=_FILES)
 def export_report(access: CompanyAccessDep, session: SessionDep, definition: DefinitionDep,
                   place: PlaceDep, date_from: date, date_to: date,
                   format: ExportFormat = ExportFormat.CSV,
-                  name: Annotated[str, Query(max_length=60)] = "Informe"):
+                  name: Annotated[str, Query(max_length=60)] = DEFAULT_NAME):
     """Todas las filas del informe, con su total, en CSV o Excel (D72)."""
     access.require(Permission.EXPORT)
+    if name == DEFAULT_NAME:             # El de por defecto, en el idioma de quien lo pide.
+        name = _(name)
     report = or_422(lambda: custom_reports.run(
         session, access=access, definition=definition, date_from=date_from, date_to=date_to,
         place=place, page_size=None))

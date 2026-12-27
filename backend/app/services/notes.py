@@ -13,6 +13,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.i18n import N_, _
 from app.models import ChartNote, User
 from app.services import activity
 from app.services.activity import Action
@@ -20,7 +21,7 @@ from app.services.access import AccessDenied, CompanyAccess, Permission
 from app.services.errors import Conflict, NotFound
 
 MAX_PER_COMPANY = 1000
-NOT_FOUND = "no existe esa nota en esta empresa"
+NOT_FOUND = N_("no existe esa nota en esta empresa")
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,7 +53,8 @@ def create(session: Session, *, access: CompanyAccess, date_from: date, date_to:
     count = session.scalar(select(func.count()).select_from(ChartNote)
                            .where(ChartNote.company_id == access.company_id))
     if count >= MAX_PER_COMPANY:
-        raise Conflict(f"La empresa ya tiene {MAX_PER_COMPANY} notas: borra alguna para escribir otra.")
+        raise Conflict(_("La empresa ya tiene {max} notas: borra alguna para escribir otra.",
+                       max=MAX_PER_COMPANY))
     note = ChartNote(company_id=access.company_id, author_id=access.user_id,
                      date_from=date_from, date_to=date_to, text=text)
     session.add(note)
@@ -91,7 +93,7 @@ def _record(session: Session, access: CompanyAccess, action: Action, note: Chart
 
 def _check_dates(date_from: date, date_to: date) -> None:
     if date_to < date_from:
-        raise ValueError("la fecha final de la nota es anterior a la inicial")
+        raise ValueError(_("la fecha final de la nota es anterior a la inicial"))
 
 
 def _can_edit(access: CompanyAccess, author_id: uuid.UUID | None) -> bool:
@@ -105,9 +107,9 @@ def _editable(session: Session, access: CompanyAccess, note_id: uuid.UUID) -> Ch
     note = session.scalar(select(ChartNote).where(
         ChartNote.company_id == access.company_id, ChartNote.id == note_id))
     if note is None:
-        raise NotFound(NOT_FOUND)
+        raise NotFound(_(NOT_FOUND))
     if not _can_edit(access, note.author_id):
-        raise AccessDenied("solo quien escribió la nota, el propietario o un administrador pueden cambiarla")
+        raise AccessDenied(_("solo quien escribió la nota, el propietario o un administrador pueden cambiarla"))
     return note
 
 

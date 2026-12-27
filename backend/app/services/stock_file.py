@@ -12,8 +12,10 @@ from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
+from app.i18n import N_, msg, _
 from app.services.imports import inspection
-from app.services.imports.parsing import ParseError, is_missing, parse_decimal, parse_identifier, parse_text
+from app.services.imports.parsing import (ParseError, is_missing, parse_decimal, parse_identifier,
+                                          parse_text, thousands as thousands_of)
 from app.services.imports.persistence import MAX_ROWS, ImportRejected
 from app.services.imports.source import ReadOptions, SourceFormatError, open_table
 
@@ -23,20 +25,21 @@ MAX_STORE_LENGTH = 200
 _MAX_QUANTITY = Decimal("99999999999.999")
 _MAX_COST = Decimal("99999999999999.9999")
 
-FIELDS = {"product_ref": "Código de producto", "quantity": "Cantidad",
-          "unit_cost": "Coste por unidad", "product_name": "Nombre del producto",
-          "store": "Tienda"}
+FIELDS = {"product_ref": N_("Código de producto"), "quantity": N_("Cantidad"),
+          "unit_cost": N_("Coste por unidad"), "product_name": N_("Nombre del producto"),
+          "store": N_("Tienda")}
 REQUIRED = ("product_ref", "quantity")
 
 # Nombres de columna habituales, sin acentos ni mayúsculas.
+# Los de en inglés y francés incluyen las cabeceras de las descargas propias (D119).
 _USUAL = {
-    "product_ref": ("codigo", "codigo de producto", "codigo producto", "codigo articulo", "referencia",
-                    "ref", "sku", "articulo", "product code", "stockcode"),
-    "quantity": ("cantidad", "existencias", "stock", "unidades", "quantity", "stock actual"),
-    "unit_cost": ("coste", "coste unitario", "coste por unidad", "precio de coste", "precio coste",
-                  "coste medio", "unit cost", "cost"),
-    "product_name": ("nombre", "producto", "descripcion", "description", "nombre del producto"),
-    "store": ("tienda", "almacen", "local", "store"),
+    "product_ref": ("code", "code produit", "codigo", "codigo de producto", "codigo producto", "codigo articulo", "referencia",  # i18n: no (cabeceras)
+                    "ref", "sku", "articulo", "product code", "stockcode"),  # i18n: no (cabeceras)
+    "quantity": ("quantite", "cantidad", "existencias", "stock", "unidades", "quantity", "stock actual"),  # i18n: no (cabeceras)
+    "unit_cost": ("cost per unit", "cout", "cout unitaire", "cout par unite", "coste", "coste unitario", "coste por unidad", "precio de coste", "precio coste",  # i18n: no (cabeceras)
+                  "coste medio", "unit cost", "cost"),  # i18n: no (cabeceras)
+    "product_name": ("product", "product name", "produit", "nom du produit", "nombre", "producto", "descripcion", "description", "nombre del producto"),  # i18n: no (cabeceras)
+    "store": ("magasin", "tienda", "almacen", "local", "store"),  # i18n: no (cabeceras)
 }
 
 
@@ -91,7 +94,7 @@ class Parsed:
     @property
     def negative_products(self) -> int:
         totals: dict[str, Decimal] = {}
-        for (_, ref), item in self.items.items():
+        for (_store, ref), item in self.items.items():
             totals[ref] = totals.get(ref, Decimal("0")) + item.quantity
         return sum(1 for total in totals.values() if total < 0)
 
@@ -129,11 +132,11 @@ def inspect(path: Path, options: Options) -> inspection.Inspection:
 
 def parse(path: Path, options: Options) -> Parsed:
     """Todo el archivo, sumado por producto y tienda. Una fila con un error no se importa."""
-    missing = [FIELDS[name] for name in REQUIRED if not options.columns.get(name)]
+    missing = [_(FIELDS[name]) for name in REQUIRED if not options.columns.get(name)]
     if missing:
-        raise ImportRejected(f"indica la columna de: {', '.join(missing)}")
+        raise ImportRejected(msg("indica la columna de: {fields}", fields=", ".join(missing)))
     if set(options.columns) - set(FIELDS):
-        raise ImportRejected("hay un campo que las existencias no tienen")
+        raise ImportRejected(msg("hay un campo que las existencias no tienen"))
     reading = inspect(path, options).reading
     decimal = options.decimal_separator or ("," if reading.csv_delimiter in (";", None) else ".")
     thousands = "." if decimal == "," else ","
@@ -148,19 +151,19 @@ def parse(path: Path, options: Options) -> Parsed:
             if not column:
                 continue
             if column not in columns:
-                raise SourceFormatError(f"el archivo no tiene la columna «{column}»")
+                raise SourceFormatError(msg("el archivo no tiene la columna «{column}»", column=column))
             positions[name] = columns.index(column)
         for number, raw in enumerate(source.rows, start=source.first_row):
             if all(is_missing(value) for value in raw):
                 continue
             result.rows += 1
             if result.rows > MAX_ROWS:
-                raise ImportRejected(f"el archivo tiene más de {MAX_ROWS:,} filas".replace(",", "."))
+                raise ImportRejected(msg("el archivo tiene más de {rows} filas", rows=thousands_of(MAX_ROWS)))
             _row(result, number, {name: raw[at] for name, at in positions.items()},
                  options.columns, decimal, thousands)
     if not result.items:
-        raise ImportRejected("el archivo no tiene ninguna fila válida: revisa las columnas elegidas "
-                             "y el formato de los números")
+        raise ImportRejected(msg("el archivo no tiene ninguna fila válida: revisa las columnas "
+                                 "elegidas y el formato de los números"))
     return result
 
 
@@ -182,13 +185,13 @@ def _row(result: Parsed, number: int, values: dict, columns: dict[str, str], dec
         if found is None:
             return None
         if abs(found) > limit:
-            raise ParseError("el número es demasiado grande")
+            raise ParseError(msg("el número es demasiado grande"))
         return found.quantize(Decimal(places), ROUND_HALF_UP)
 
     def text_of(value, length: int):
         found = parse_text(value)
         if found is not None and len(found) > length:
-            raise ParseError(f"el texto tiene más de {length} caracteres")
+            raise ParseError(msg("el texto tiene más de {length} caracteres", length=length))
         return found
 
     ref = read("product_ref", parse_identifier)
@@ -198,11 +201,11 @@ def _row(result: Parsed, number: int, values: dict, columns: dict[str, str], dec
     store = read("store", lambda v: text_of(v, MAX_STORE_LENGTH))
     if not errors:
         if ref is None:
-            errors.append(Issue(number, columns["product_ref"], "falta el código del producto"))
+            errors.append(Issue(number, columns["product_ref"], msg("falta el código del producto")))
         elif quantity is None:
-            errors.append(Issue(number, columns["quantity"], "falta la cantidad"))
+            errors.append(Issue(number, columns["quantity"], msg("falta la cantidad")))
         elif cost is not None and cost < 0:
-            errors.append(Issue(number, columns["unit_cost"], "el coste no puede ser negativo"))
+            errors.append(Issue(number, columns["unit_cost"], msg("el coste no puede ser negativo")))
     if errors:
         result.rows_with_errors += 1
         result.issues.extend(errors[:MAX_ISSUES - len(result.issues)])
@@ -215,7 +218,7 @@ def _row(result: Parsed, number: int, values: dict, columns: dict[str, str], dec
         result.repeated_rows += 1
     item.quantity += quantity
     if abs(item.quantity) > _MAX_QUANTITY:
-        raise ImportRejected("la suma de las cantidades de un producto es demasiado grande")
+        raise ImportRejected(msg("la suma de las cantidades de un producto es demasiado grande"))
     item.product_name = item.product_name or name
     if cost is not None:
         weight = max(quantity, Decimal("0"))

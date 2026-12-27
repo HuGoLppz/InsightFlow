@@ -23,6 +23,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.i18n import N_, _
 from app.core.config import get_settings
 from app.models import (BenchmarkResult, BenchmarkRun, Company, CompanyMembership, Role, User)
 from app.services import activity, indicators, returns, second_purchase
@@ -38,14 +39,14 @@ REPEAT_DAYS = 90
 COHORT_DAYS = 90            # Cuántos días de primeras compras entran en la repetición.
 
 SECTORS = {
-    "alimentacion": "Alimentación y bebidas",
-    "moda": "Moda y calzado",
-    "hogar": "Hogar y decoración",
-    "belleza": "Salud y belleza",
-    "electronica": "Electrónica e informática",
-    "deporte": "Deporte y ocio",
-    "cultura": "Libros, juguetes y regalos",
-    "restauracion": "Bares y restaurantes",
+    "alimentacion": N_("Alimentación y bebidas"),
+    "moda": N_("Moda y calzado"),
+    "hogar": N_("Hogar y decoración"),
+    "belleza": N_("Salud y belleza"),
+    "electronica": N_("Electrónica e informática"),
+    "deporte": N_("Deporte y ocio"),
+    "cultura": N_("Libros, juguetes y regalos"),
+    "restauracion": N_("Bares y restaurantes"),
 }
 
 
@@ -58,19 +59,19 @@ class Metric:
 
 METRICS = {
     "average_order_value": Metric(
-        "Importe medio por pedido", "Ventas netas del mes entre sus pedidos.", money=True),
+        N_("Importe medio por pedido"), N_("Ventas netas del mes entre sus pedidos."), money=True),
     "repeat_90d_pct": Metric(
-        "Repetición a 90 días",
-        "De los clientes que compraron por primera vez en los 90 días que acaban 90 días antes "
+        N_("Repetición a 90 días"),
+        N_("De los clientes que compraron por primera vez en los 90 días que acaban 90 días antes "
         "de que termine el mes, el porcentaje que volvió a comprar otro día en los 90 días "
-        "siguientes. Hacen falta 10 clientes."),
+        "siguientes. Hacen falta 10 clientes.")),
     "return_rate_pct": Metric(
-        "Tasa de devolución",
-        "Devoluciones y anulaciones del mes entre sus ventas. Hacen falta 10 ventas. Aquí, "
-        "cuanto menos, mejor."),
+        N_("Tasa de devolución"),
+        N_("Devoluciones y anulaciones del mes entre sus ventas. Hacen falta 10 ventas. Aquí, "
+        "cuanto menos, mejor.")),
     "growth_pct": Metric(
-        "Crecimiento frente al año anterior",
-        "Cuánto cambian las ventas netas del mes frente al mismo mes un año antes."),
+        N_("Crecimiento frente al año anterior"),
+        N_("Cuánto cambian las ventas netas del mes frente al mismo mes un año antes.")),
 }
 
 
@@ -106,7 +107,7 @@ class Comparison:
 def overview(session: Session, *, access: CompanyAccess) -> Comparison:
     access.require(Permission.VIEW)
     sector = session.get(Company, access.company_id).benchmark_sector
-    sectors = [{"id": key, "label": label} for key, label in SECTORS.items()]
+    sectors = [{"id": key, "label": label} for key, label in ((k, _(v)) for k, v in SECTORS.items())]
     month = session.scalar(select(func.max(BenchmarkRun.month)))
     if sector is None or month is None:
         return Comparison(sector, sectors, month, [])
@@ -124,7 +125,7 @@ def overview(session: Session, *, access: CompanyAccess) -> Comparison:
                 quarter = (1 if value < found.p25 else 2 if value < found.median
                            else 3 if value <= found.p75 else 4)
             metrics.append(MetricComparison(
-                key, metric.label, metric.definition, metric.money, value,
+                key, _(metric.label), _(metric.definition), metric.money, value,
                 found and found.p25, found and found.median, found and found.p75, quarter))
         result.append(CurrencyComparison(currency, metrics))
     return Comparison(sector, sectors, month, result)
@@ -134,7 +135,7 @@ def set_sector(session: Session, *, access: CompanyAccess, sector: str | None) -
     """Entra en la comparación con un sector, o sale con None. Solo el propietario."""
     access.require(Permission.MANAGE_MEMBERS)     # Lo decide el propietario, como D49.
     if sector is not None and sector not in SECTORS:
-        raise ValueError("elige un sector de la lista")
+        raise ValueError(_("elige un sector de la lista"))
     company = session.get(Company, access.company_id)
     if sector == company.benchmark_sector:
         return

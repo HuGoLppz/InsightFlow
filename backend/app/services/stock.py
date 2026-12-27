@@ -20,6 +20,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
+from app.i18n import _, texts
 from app.models import CodeKind, Company, SalesLine, StockItem, StockSnapshot, User
 from app.services import activity, merges, saved_results, stock_file
 from app.services.access import CompanyAccess, Permission
@@ -38,7 +39,7 @@ DEFAULT_COVERAGE_DAYS = 14
 FALLBACK_CURRENCY = "EUR"
 _MONEY = Decimal("0.0001")
 
-DEFINITIONS = {
+DEFINITIONS = texts({
     "value": "Existencias × coste por unidad, con el coste del archivo o, si no lo trae, el último "
              "conocido de las ventas del producto. Las cantidades negativas no cuentan y cada moneda "
              "va por separado.",
@@ -50,12 +51,12 @@ DEFINITIONS = {
     "short_history": "Con menos de 90 días de ventas antes de la foto se usan los días que haya; con "
                      "menos de 30 no se calcula.",
     "missing": "Productos con ventas en esos 90 días que no están en el archivo.",
-}
+})
 
 
 class SnapshotNotFound(NotFound):
     def __init__(self) -> None:
-        super().__init__("Esa foto de existencias no existe.")
+        super().__init__(_("Esa foto de existencias no existe."))
 
 
 @dataclass(frozen=True, slots=True)
@@ -176,7 +177,7 @@ def save(session: Session, *, access: CompanyAccess, filename: str, snapshot_dat
     """Guarda la foto, que pasa a ser la actual, y borra las que sobran. Hace commit."""
     access.require(Permission.IMPORT)
     if snapshot_date > today(session, access.company_id):
-        raise ValueError("la fecha de la foto no puede ser futura")
+        raise ValueError(_("la fecha de la foto no puede ser futura"))
     _lock(session, access.company_id)
     reading = {"columns": {k: v for k, v in options.columns.items() if v},
                "decimal_separator": options.decimal_separator}
@@ -230,9 +231,9 @@ def view(session: Session, *, access: CompanyAccess, coverage_days: int = DEFAUL
     """Lo de la foto actual, por producto. De los filtros del lugar solo vale la tienda."""
     access.require(Permission.VIEW)
     if (place.country, place.channel, place.seller) != (None, None, None):
-        raise ValueError("las existencias solo se filtran por tienda")
+        raise ValueError(_("las existencias solo se filtran por tienda"))
     if category is not None:
-        group_text(category, "la categoría no es válida: usa una clave de la lista de categorías")
+        group_text(category, _("la categoría no es válida: usa una clave de la lista de categorías"))
     result = View(coverage_days=coverage_days)
     current = _snapshots(session, access, limit=1)
     if not current:
@@ -261,7 +262,7 @@ def view(session: Session, *, access: CompanyAccess, coverage_days: int = DEFAUL
                            or result.last_sale_date < day - timedelta(days=1))
 
     # Unidades de los 90 días anteriores a la foto, en la misma tienda que las existencias.
-    _, window = lines_in_period(session, access, day - timedelta(days=WINDOW_DAYS),
+    _tz, window = lines_in_period(session, access, day - timedelta(days=WINDOW_DAYS),
                                 day - timedelta(days=1), place)
     sold = {}
     for ref, units, unknown, count in session.execute(
@@ -315,7 +316,7 @@ def view(session: Session, *, access: CompanyAccess, coverage_days: int = DEFAUL
         items = [i for i in items if i.category_key == category]
         missing = [(k, m) for k, m in missing if k == category]
     result.items = items
-    result.missing = sorted((m for _, m in missing),
+    result.missing = sorted((m for _total, m in missing),
                             key=lambda m: (-(m.units_sold or 0), m.product_ref))
     _totals(result)
     return result

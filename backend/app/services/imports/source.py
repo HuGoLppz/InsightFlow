@@ -37,6 +37,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from app.i18n import _, msg
 from app.services.imports.profile import ImportProfile
 
 CHUNK_ROWS = 10_000
@@ -60,7 +61,7 @@ _DAMAGED_EXCEL = (zipfile.BadZipFile, zlib.error, EOFError, OSError, RuntimeErro
 # Textos que pandas.read_excel trata como celda vacía (pandas._libs.parsers.STR_NA_VALUES).
 _NA_TEXTS = frozenset({
     "", "#N/A", "#N/A N/A", "#NA", "-1.#IND", "-1.#QNAN", "-NaN", "-nan", "1.#IND",
-    "1.#QNAN", "<NA>", "N/A", "NA", "NULL", "NaN", "None", "n/a", "nan", "null"})
+    "1.#QNAN", "<NA>", "N/A", "NA", "NULL", "NaN", "None", "n/a", "nan", "null"})  # i18n: no
 
 
 class SourceFormatError(Exception):
@@ -111,15 +112,16 @@ def open_table(path: Path, options: ReadOptions, chunk_rows: int = CHUNK_ROWS) -
             yield _excel_source(book, options.sheet_name if options.sheet_name is not None else 0,
                                 options.skip_rows)
     else:
-        raise SourceFormatError(f"formato no admitido: «{suffix}». Se admiten .csv y .xlsx")
+        raise SourceFormatError(msg("formato no admitido: «{format}». Se admiten .csv y .xlsx",
+                                    format=suffix))
 
 
 # --- CSV ----------------------------------------------------------------------------
 
 def wrong_encoding(encoding: str) -> SourceFormatError:
-    return SourceFormatError(
-        f"el archivo no está en la codificación «{encoding}». Los archivos exportados por "
-        "programas de Windows en español suelen estar en «cp1252»")
+    return SourceFormatError(msg(
+        "el archivo no está en la codificación «{encoding}». Los archivos exportados por programas "
+        "de Windows en español suelen estar en «cp1252»", encoding=encoding))
 
 
 def python_encoding(encoding: str) -> str:
@@ -141,7 +143,7 @@ def _csv_source(path: Path, read: ReadOptions, chunk_rows: int) -> Source:
     except UnicodeError:
         raise wrong_encoding(read.encoding) from None
     except pd.errors.EmptyDataError:
-        raise SourceFormatError("el archivo está vacío: no tiene ni siquiera la fila de cabecera") \
+        raise SourceFormatError(msg("el archivo está vacío: no tiene ni siquiera la fila de cabecera")) \
             from None
 
     def rows() -> Iterator[tuple]:
@@ -152,13 +154,13 @@ def _csv_source(path: Path, read: ReadOptions, chunk_rows: int) -> Source:
                     if not row[0].strip() and not any(row[1:]):
                         blank_run += 1
                         continue
-                    for _ in range(blank_run):
+                    for _i in range(blank_run):
                         yield blank
                     blank_run = 0
                     yield row
             if blank_run:       # Una fila de solo separadores («;;;») sí cuenta, también al final.
                 at_end = _blank_lines_at_end(path, encoding, read.csv_delimiter) if count_blank else 0
-                for _ in range(blank_run - at_end):
+                for _i in range(blank_run - at_end):
                     yield blank
         except UnicodeError:
             raise wrong_encoding(read.encoding) from None
@@ -211,21 +213,21 @@ def _check_first_row_width(path: Path, options: dict, header_width: int) -> None
     except pd.errors.ParserError as exc:
         raise _unreadable_csv(exc) from None
     if width > header_width:
-        raise SourceFormatError(
-            f"no se puede leer el archivo: la primera línea de datos tiene {width} campos y la "
-            f"cabecera, {header_width}. {_CSV_HINT}")
-
-
-_CSV_HINT = "Revisa el separador y las filas que hay antes de la cabecera"
+        raise SourceFormatError(msg(
+            "no se puede leer el archivo: la primera línea de datos tiene {width} campos y la cabecera, "
+            "{header}. Revisa el separador y las filas que hay antes de la cabecera",
+            width=width, header=header_width))
 
 
 def _unreadable_csv(exc: pd.errors.ParserError) -> SourceFormatError:
     match = _PANDAS_FIELD_COUNT.search(str(exc))
     if match is None:
-        return SourceFormatError(f"no se puede leer el archivo como CSV. {_CSV_HINT}")
+        return SourceFormatError(msg("no se puede leer el archivo como CSV. Revisa el separador y las "
+                                     "filas que hay antes de la cabecera"))
     expected, line, seen = match.groups()
-    return SourceFormatError(f"no se puede leer el archivo: la línea {line} tiene {seen} campos y "
-                             f"la cabecera, {expected}. {_CSV_HINT}")
+    return SourceFormatError(msg("no se puede leer el archivo: la línea {line} tiene {seen} campos y la "
+                             "cabecera, {expected}. Revisa el separador y las filas que hay antes "
+                             "de la cabecera", line=line, seen=seen, expected=expected))
 
 
 # --- Excel ----------------------------------------------------------------------------
@@ -249,8 +251,8 @@ def open_workbook(path: Path):
 
 
 def _damaged_excel() -> SourceFormatError:
-    return SourceFormatError("no se puede leer el archivo como Excel (.xlsx): está dañado o "
-                             "no es un libro de Excel, aunque lo diga su extensión")
+    return SourceFormatError(msg("no se puede leer el archivo como Excel (.xlsx): está dañado o no es "
+                                 "un libro de Excel, aunque lo diga su extensión"))
 
 
 def _check_decompressed_size(path: Path) -> None:
@@ -267,11 +269,11 @@ def _check_decompressed_size(path: Path) -> None:
                 others += part.file_size
             if (part.file_size > _RATIO_CHECKED_FROM
                     and part.file_size > part.compress_size * MAX_COMPRESSION_RATIO):
-                raise SourceFormatError("no se puede leer el Excel: está comprimido mucho más de lo "
-                                        "normal. Ábrelo y guárdalo de nuevo, o expórtalo como CSV")
+                raise SourceFormatError(msg("no se puede leer el Excel: está comprimido mucho más de lo "
+                                        "normal. Ábrelo y guárdalo de nuevo, o expórtalo como CSV"))
     if sheets > MAX_SHEET_BYTES or others > MAX_OTHER_PARTS_BYTES:
-        raise SourceFormatError("el Excel es demasiado grande una vez descomprimido: divídelo en "
-                                "varios archivos o expórtalo como CSV")
+        raise SourceFormatError(msg("el Excel es demasiado grande una vez descomprimido: divídelo en "
+                                "varios archivos o expórtalo como CSV"))
 
 
 def worksheet(book, sheet: str | int):
@@ -279,9 +281,9 @@ def worksheet(book, sheet: str | int):
     try:
         found = book.worksheets[sheet] if isinstance(sheet, int) else book[sheet]
     except (KeyError, IndexError):
-        names = ", ".join(f"«{name}»" for name in book.sheetnames)
-        raise SourceFormatError(f"no se puede leer la hoja «{sheet}»: el archivo no la tiene. "
-                                f"Hojas del archivo: {names}") from None
+        names = ", ".join(_("«{name}»", name=name) for name in book.sheetnames)
+        raise SourceFormatError(msg("no se puede leer la hoja «{sheet}»: el archivo no la tiene. "
+                                    "Hojas del archivo: {names}", sheet=str(sheet), names=names)) from None
     # Las dimensiones declaradas en el archivo pueden ser falsas: openpyxl las deduce al leer.
     found.reset_dimensions()
     return found
@@ -289,7 +291,7 @@ def worksheet(book, sheet: str | int):
 
 def _excel_source(book, sheet: str | int, skip_rows: int) -> Source:
     raw_rows = sheet_rows(worksheet(book, sheet))
-    for _ in range(skip_rows):
+    for _i in range(skip_rows):
         next(raw_rows, None)
     header = _converted(next(raw_rows, ()))
     columns = _column_names(header)
@@ -303,7 +305,7 @@ def sheet_rows(sheet, **options) -> Iterator:
     También da una fila vacía por cada una que falte hasta el número que diga el archivo:
     con uno falso, no terminaría nunca."""
     raw_rows = sheet.iter_rows(**options)
-    for _ in range(MAX_EXCEL_ROWS):
+    for _i in range(MAX_EXCEL_ROWS):
         try:
             cells = next(raw_rows)
         except StopIteration:
@@ -312,8 +314,8 @@ def sheet_rows(sheet, **options) -> Iterator:
             raise _damaged_excel() from None
         yield cells
     if next(raw_rows, None) is not None:
-        raise SourceFormatError("no se puede leer el Excel: la hoja dice tener más de "
-                                "1.048.576 filas, que es el máximo de Excel")
+        raise SourceFormatError(msg("no se puede leer el Excel: la hoja dice tener más de 1.048.576 "
+                                "filas, que es el máximo de Excel"))
 
 
 def _excel_rows(raw_rows, width: int) -> Iterator[tuple]:
@@ -323,7 +325,7 @@ def _excel_rows(raw_rows, width: int) -> Iterator[tuple]:
         if not values:
             empty_run += 1
             continue
-        for _ in range(empty_run):
+        for _i in range(empty_run):
             yield (None,) * width
         empty_run = 0
         yield tuple(values) + (None,) * (width - len(values))

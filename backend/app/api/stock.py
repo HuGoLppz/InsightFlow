@@ -13,6 +13,7 @@ from fastapi import APIRouter, Form, Query, Response, UploadFile, status
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
 
+from app.i18n import _
 from app.api.analysis import PlaceDep, SavedDep, or_422
 from app.api.deps import CompanyAccessDep, SessionDep
 from app.api.imports import _copy_limited, _supported_name
@@ -155,27 +156,27 @@ def export_stock(access: CompanyAccessDep, session: SessionDep, place: PlaceDep,
     access.require(Permission.EXPORT)
     result = or_422(lambda: stock.view(session, access=access, coverage_days=coverage_days,
                                        category=category, place=place))
-    source = {"file": "El archivo", "sales": "Las ventas", None: None}
-    table = Table("existencias", [
-        Column("Código", Kind.TEXT), Column("Producto", Kind.TEXT), Column("Categoría", Kind.TEXT),
-        Column("Existencias", Kind.NUMBER), Column("Coste por unidad", Kind.AMOUNT),
-        Column("Valor", Kind.AMOUNT), Column("Moneda", Kind.TEXT), Column("Coste de", Kind.TEXT),
-        Column("Vendidas en 90 días", Kind.NUMBER), Column("Cobertura (días)", Kind.NUMBER),
-        Column("Vendido (%)", Kind.NUMBER), Column("Parado", Kind.TEXT),
-        Column("Días sin vender", Kind.NUMBER)],
+    source = {"file": _("El archivo"), "sales": _("Las ventas"), None: None}
+    table = Table(_("existencias"), [
+        Column(_("Código"), Kind.TEXT), Column(_("Producto"), Kind.TEXT), Column(_("Categoría"), Kind.TEXT),
+        Column(_("Existencias"), Kind.NUMBER), Column(_("Coste por unidad"), Kind.AMOUNT),
+        Column(_("Valor"), Kind.AMOUNT), Column(_("Moneda"), Kind.TEXT), Column(_("Coste de"), Kind.TEXT),
+        Column(_("Vendidas en 90 días"), Kind.NUMBER), Column(_("Cobertura (días)"), Kind.NUMBER),
+        Column(_("Vendido (%)"), Kind.NUMBER), Column(_("Parado"), Kind.TEXT),
+        Column(_("Días sin vender"), Kind.NUMBER)],
         [(i.product_ref, i.product_name, i.category, i.quantity, i.unit_cost, i.value, i.currency,
           source[i.cost_source], i.units_sold, i.coverage_days, i.sell_through,
-          "Sí" if i.stopped else "No", i.days_without_sale) for i in result.items])
+          _("Sí") if i.stopped else _("No"), i.days_without_sale) for i in result.items])
     company = session.get(Company, access.company_id)
     day = result.snapshot.snapshot_date if result.snapshot else None
     if format is ExportFormat.CSV:
         content = export.to_csv(table)
     else:
         content = export.to_xlsx(table, [
-            ("Empresa", company.name),
-            ("Fecha de la foto", f"{day:%d/%m/%Y}" if day else "Sin foto"),
-            ("Exportado", f"{datetime.now(ZoneInfo(company.timezone)):%d/%m/%Y %H:%M}"),
-            *(("Cómo se calcula", text) for text in stock.DEFINITIONS.values())])
+            (_("Empresa"), company.name),
+            (_("Fecha de la foto"), f"{day:%d/%m/%Y}" if day else _("Sin foto")),
+            (_("Exportado"), f"{datetime.now(ZoneInfo(company.timezone)):%d/%m/%Y %H:%M}"),
+            *((_("Cómo se calcula"), text) for text in stock.DEFINITIONS.values())])
     name = export.file_name([company.name, table.name, str(day or "")], format.value)
     return Response(content, media_type=export.MEDIA_TYPES[format], headers={
         "Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})

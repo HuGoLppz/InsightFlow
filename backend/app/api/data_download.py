@@ -6,6 +6,7 @@ from collections.abc import Callable, Hashable
 from fastapi import APIRouter, HTTPException, status
 from fastapi.responses import StreamingResponse
 
+from app.i18n import _
 from app.api.deps import CompanyAccessDep, CurrentUser, SessionDep, StorageDep
 from app.core.config import get_settings
 from app.models import Company
@@ -63,12 +64,12 @@ def download_data(access: CompanyAccessDep, user: CurrentUser, session: SessionD
     access.require(Permission.DOWNLOAD_ALL)
     # Es un GET, y la cuenta compartida de una demo (D66) solo consulta: se frena aquí.
     if auth.is_shared_account(get_settings(), user.email):
-        raise AccessDenied("la cuenta compartida de la demostración no puede descargar los datos")
-    name = file_name([session.get(Company, access.company_id).name, "datos"], "zip")
+        raise AccessDenied(_("la cuenta compartida de la demostración no puede descargar los datos"))
+    name = file_name([session.get(Company, access.company_id).name, _("datos")], "zip")
     if not slots.take(access.company_id):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
-                            "Ya se está preparando una descarga. Espera a que termine e inténtalo "
-                            "otra vez.")
+                            _("Ya se está preparando una descarga. Espera a que termine e inténtalo "
+                            "otra vez."))
     return _Download(data_export.generate(session, access=access, storage=storage),
                      lambda: slots.release(access.company_id), media_type="application/zip",
                      headers={"Content-Disposition": f'attachment; filename="{name}"',

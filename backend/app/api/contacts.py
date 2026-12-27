@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query, Response
 
+from app.i18n import _
 from app.api.analysis import PlaceDep, SavedDep, or_422
 from app.api.deps import CompanyAccessDep, SessionDep
 from app.models import Company
@@ -35,7 +36,7 @@ class ContactList:
         found: Contacts = or_422(build)
         company = self.session.get(Company, self.access.company_id)
         today = datetime.now(ZoneInfo(company.timezone)).date()
-        filename = export.file_name([company.name, "correos", format.value, name, f"{today}"], "csv")
+        filename = export.file_name([company.name, _("correos"), format.value, name, f"{today}"], "csv")
         return Response(contacts.to_csv(found, format), media_type="text/csv; charset=utf-8", headers={
             "Content-Disposition": f'attachment; filename="{filename}"', "Cache-Control": "no-store"})
 
@@ -65,7 +66,7 @@ def export_segment_contacts(ask: ListDep, segment: SegmentDep,
     """Sus correos, uno por cliente, en el CSV que importa Mailchimp o Klaviyo."""
     number = segment["segment"]
     return ask.file(lambda: contacts.of_segment(ask.session, access=ask.access, **segment), format,
-                    "clientes" if number is None else f"segmento {number}")
+                    _("clientes") if number is None else _("segmento {number}", number=number))
 
 
 @router.get("/customers/lapsing/contacts", response_model=ContactsOut)
@@ -80,4 +81,4 @@ def export_lapsing_contacts(currency: str, ask: ListDep, place: PlaceDep,
                             format: ContactFormat = ContactFormat.MAILCHIMP):
     """Sus correos, uno por cliente, en el CSV que importa Mailchimp o Klaviyo."""
     return ask.file(lambda: contacts.of_lapsing(ask.session, access=ask.access, currency=currency,
-                                                place=place), format, "se estan perdiendo")
+                                                place=place), format, _("se estan perdiendo"))

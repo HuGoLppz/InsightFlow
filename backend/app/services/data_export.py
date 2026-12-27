@@ -18,6 +18,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.i18n import N_, _, day
 from app.models import (BatchStatus, Company, ImportBatch, ImportProfile, SalesLine, StockItem,
                         StockSnapshot)
 from app.services.access import CompanyAccess, Permission
@@ -34,44 +35,44 @@ _BOM = "\ufeff"
 
 # Columnas de ventas.csv: título, tipo y de dónde sale.
 _SALES = (
-    ("Fecha y hora", Kind.TEXT, SalesLine.transaction_date),
-    ("Tipo de línea", Kind.TEXT, SalesLine.line_type),
-    ("Pedido", Kind.TEXT, SalesLine.document_id),
-    ("Identificador de línea", Kind.TEXT, SalesLine.external_line_id),
-    ("Cliente", Kind.TEXT, SalesLine.original_customer_ref),
-    ("Cliente principal", Kind.TEXT, SalesLine.customer_ref),
-    ("Correo del cliente", Kind.TEXT, SalesLine.customer_email),
-    ("Código de producto", Kind.TEXT, SalesLine.original_product_ref),
-    ("Código de producto principal", Kind.TEXT, SalesLine.product_ref),
-    ("Producto", Kind.TEXT, SalesLine.product_name),
-    ("Categoría", Kind.TEXT, SalesLine.product_category),
-    ("Proveedor", Kind.TEXT, SalesLine.supplier),
-    ("Marca", Kind.TEXT, SalesLine.brand),
-    ("Cantidad", Kind.NUMBER, SalesLine.quantity),
-    ("Precio unitario", Kind.NUMBER, SalesLine.unit_price),
-    ("Importe", Kind.AMOUNT, SalesLine.amount),
-    ("Descuento", Kind.AMOUNT, SalesLine.discount_amount),
-    ("Impuesto", Kind.AMOUNT, SalesLine.tax_amount),
-    ("Tipo de impuesto (%)", Kind.NUMBER, SalesLine.tax_rate),
-    ("Coste", Kind.AMOUNT, SalesLine.cost_amount),
-    ("Moneda", Kind.TEXT, SalesLine.currency),
-    ("Código de país", Kind.TEXT, SalesLine.country_code),
-    ("País", Kind.TEXT, SalesLine.country_label),
-    ("Región", Kind.TEXT, SalesLine.region),
-    ("Tienda", Kind.TEXT, SalesLine.store),
-    ("Canal", Kind.TEXT, SalesLine.channel),
-    ("Vendedor", Kind.TEXT, SalesLine.seller),
-    ("Forma de pago", Kind.TEXT, SalesLine.payment_method),
-    ("Estado", Kind.TEXT, SalesLine.status_label),
-    ("Fila del archivo", Kind.NUMBER, SalesLine.source_row_number),
-    ("Archivo", Kind.TEXT, ImportBatch.source_filename),
+    (N_("Fecha y hora"), Kind.TEXT, SalesLine.transaction_date),
+    (N_("Tipo de línea"), Kind.TEXT, SalesLine.line_type),
+    (N_("Pedido"), Kind.TEXT, SalesLine.document_id),
+    (N_("Identificador de línea"), Kind.TEXT, SalesLine.external_line_id),
+    (N_("Cliente"), Kind.TEXT, SalesLine.original_customer_ref),
+    (N_("Cliente principal"), Kind.TEXT, SalesLine.customer_ref),
+    (N_("Correo del cliente"), Kind.TEXT, SalesLine.customer_email),
+    (N_("Código de producto"), Kind.TEXT, SalesLine.original_product_ref),
+    (N_("Código de producto principal"), Kind.TEXT, SalesLine.product_ref),
+    (N_("Producto"), Kind.TEXT, SalesLine.product_name),
+    (N_("Categoría"), Kind.TEXT, SalesLine.product_category),
+    (N_("Proveedor"), Kind.TEXT, SalesLine.supplier),
+    (N_("Marca"), Kind.TEXT, SalesLine.brand),
+    (N_("Cantidad"), Kind.NUMBER, SalesLine.quantity),
+    (N_("Precio unitario"), Kind.NUMBER, SalesLine.unit_price),
+    (N_("Importe"), Kind.AMOUNT, SalesLine.amount),
+    (N_("Descuento"), Kind.AMOUNT, SalesLine.discount_amount),
+    (N_("Impuesto"), Kind.AMOUNT, SalesLine.tax_amount),
+    (N_("Tipo de impuesto (%)"), Kind.NUMBER, SalesLine.tax_rate),
+    (N_("Coste"), Kind.AMOUNT, SalesLine.cost_amount),
+    (N_("Moneda"), Kind.TEXT, SalesLine.currency),
+    (N_("Código de país"), Kind.TEXT, SalesLine.country_code),
+    (N_("País"), Kind.TEXT, SalesLine.country_label),
+    (N_("Región"), Kind.TEXT, SalesLine.region),
+    (N_("Tienda"), Kind.TEXT, SalesLine.store),
+    (N_("Canal"), Kind.TEXT, SalesLine.channel),
+    (N_("Vendedor"), Kind.TEXT, SalesLine.seller),
+    (N_("Forma de pago"), Kind.TEXT, SalesLine.payment_method),
+    (N_("Estado"), Kind.TEXT, SalesLine.status_label),
+    (N_("Fila del archivo"), Kind.NUMBER, SalesLine.source_row_number),
+    (N_("Archivo"), Kind.TEXT, ImportBatch.source_filename),
 )
 
-_STOCK = (("Fecha de la foto", Kind.DATE), ("Archivo", Kind.TEXT), ("Código de producto", Kind.TEXT),
-          ("Producto", Kind.TEXT), ("Tienda", Kind.TEXT), ("Cantidad", Kind.NUMBER),
-          ("Coste por unidad", Kind.NUMBER), ("Moneda del coste", Kind.TEXT))
+_STOCK = ((N_("Fecha de la foto"), Kind.DATE), (N_("Archivo"), Kind.TEXT), (N_("Código de producto"), Kind.TEXT),
+          (N_("Producto"), Kind.TEXT), (N_("Tienda"), Kind.TEXT), (N_("Cantidad"), Kind.NUMBER),
+          (N_("Coste por unidad"), Kind.NUMBER), (N_("Moneda del coste"), Kind.TEXT))
 
-README = """Los datos de «{company}» en InsightFlow
+README = N_("""Los datos de «{company}» en InsightFlow
 Descargados el {now} (zona horaria {zone}).
 
 ventas.csv
@@ -100,7 +101,7 @@ perfiles/
   Cómo se leyó cada tipo de archivo: columnas, formatos y reglas, en formato JSON.
 
 No van los miembros de la empresa ni sus cuentas.
-"""
+""")
 
 
 class _Sink:
@@ -138,20 +139,21 @@ def generate(session: Session, *, access: CompanyAccess,
             info.compress_type = zipfile.ZIP_DEFLATED
             return archive.open(info, "w", force_zip64=True)    # Puede pasar de 4 GB.
 
-        def text(name: str, content: str) -> None:
+        def write_text(name: str, content: str) -> None:
             with entry(name) as out:
                 out.write((_BOM + content).encode("utf-8"))
 
-        text("LEEME.txt", README.format(company=company.name, zone=company.timezone,
-                                         now=f"{now:%d/%m/%Y a las %H:%M}").replace("\n", "\r\n"))
+        write_text(_("LEEME.txt"), _(README, company=company.name, zone=company.timezone,
+                                now=_("{day} a las {time}", day=day(now), time=f"{now:%H:%M}")
+                                ).replace("\n", "\r\n"))
         yield from sink.take()
 
-        columns = [Column(title, kind) for title, kind, _ in _SALES]
+        columns = [Column(_(title), kind) for title, kind, _source in _SALES]
         query = (counted_sales_lines(access)
                  .with_only_columns(*(source for *_, source in _SALES))
                  .order_by(SalesLine.transaction_date, SalesLine.id)
                  .execution_options(yield_per=_ROWS))
-        with entry("ventas.csv") as out:
+        with entry(_("ventas.csv")) as out:
             out.write((_BOM + csv_text([[c.title for c in columns]])).encode("utf-8"))
             for rows in session.execute(query).partitions():
                 out.write(csv_text([_sale(row, zone) for row in rows], columns).encode("utf-8"))
@@ -167,11 +169,11 @@ def generate(session: Session, *, access: CompanyAccess,
             .order_by(StockSnapshot.created_at, StockSnapshot.id, StockItem.product_ref,
                       StockItem.store_key)
             .execution_options(yield_per=_ROWS))
-        columns = [Column(title, kind) for title, kind in _STOCK]
+        columns = [Column(_(title), kind) for title, kind in _STOCK]
         out = None
         for rows in stock.partitions():
             if out is None:
-                out = entry("existencias.csv")
+                out = entry(_("existencias.csv"))
                 out.write((_BOM + csv_text([[c.title for c in columns]])).encode("utf-8"))
             out.write(csv_text(rows, columns).encode("utf-8"))
             yield from sink.take()
@@ -186,7 +188,7 @@ def generate(session: Session, *, access: CompanyAccess,
             names = []
             if batch.status not in (BatchStatus.DISCARDED, BatchStatus.REVERTED):
                 for key in storage.keys(batch_prefix(batch)):
-                    name = (f"originales/{batch.created_at.astimezone(zone):%Y-%m-%d}_"
+                    name = (f"{_('originales')}/{batch.created_at.astimezone(zone):%Y-%m-%d}_"
                             f"{batch.id.hex[-8:]}_{_safe_name(batch.source_filename)}")
                     try:
                         with storage.local_copy(key) as path, path.open("rb") as source, \
@@ -197,12 +199,12 @@ def generate(session: Session, *, access: CompanyAccess,
                         names.append(name)
                     except FileNotFoundError:
                         logger.warning("No está el archivo original de la carga %s", batch.id)
-            listed.append([batch.source_filename, STATUS_LABELS[batch.status],
+            listed.append([batch.source_filename, _(STATUS_LABELS[batch.status]),
                            f"{batch.created_at.astimezone(zone):%Y-%m-%d %H:%M}",
                            " ".join(names)])
-        header = ["Archivo", "Estado", "Subido", "Archivo en el ZIP"]
+        header = [_("Archivo"), _("Estado"), _("Subido"), _("Archivo en el ZIP")]
         columns = [Column(title, Kind.TEXT) for title in header]
-        text("cargas.csv", csv_text([header]) + csv_text(listed, columns))
+        write_text(_("cargas.csv"), csv_text([header]) + csv_text(listed, columns))
 
         profiles = session.scalars(select(ImportProfile)
                                    .where(ImportProfile.company_id == access.company_id)
@@ -210,7 +212,7 @@ def generate(session: Session, *, access: CompanyAccess,
         for profile in profiles:
             content = {"name": profile.name, "archived": profile.archived_at is not None,
                        "definition": profile.definition}
-            with entry(f"perfiles/{_safe_name(profile.name)}_{profile.id.hex[-8:]}.json") as out:
+            with entry(f"{_('perfiles')}/{_safe_name(profile.name)}_{profile.id.hex[-8:]}.json") as out:
                 out.write(json.dumps(content, ensure_ascii=False, indent=2).encode("utf-8"))
         yield from sink.take()
     yield from sink.take()      # El índice del ZIP, que se escribe al cerrarlo.
@@ -225,4 +227,4 @@ def _safe_name(name: str) -> str:
     """Un nombre de archivo sin rutas ni caracteres que den problemas al descomprimir."""
     plain = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", PureWindowsPath(name).name).strip(" .")
     stem, dot, suffix = plain.rpartition(".")
-    return (f"{stem[:100]}.{suffix[:10]}" if dot else plain[:100]) or "archivo"
+    return (f"{stem[:100]}.{suffix[:10]}" if dot else plain[:100]) or _("archivo")

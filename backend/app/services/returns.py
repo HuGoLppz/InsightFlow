@@ -22,6 +22,7 @@ from enum import StrEnum
 from sqlalchemy import case, func, literal, or_, select
 from sqlalchemy.orm import Session
 
+from app.i18n import texts
 from app.models import SalesLine
 from app.services.access import CompanyAccess
 from app.services.analysis import lines_in_period, local_period_start, most_frequent_forms
@@ -33,13 +34,13 @@ from app.services.products import PRODUCT_TYPES, ranked_names
 
 MIN_SALES = 10
 
-DEFINITIONS = {
+DEFINITIONS = texts({
     "sales": "Importe de las ventas del periodo, antes de restar devoluciones, anulaciones y "
              "descuentos. Restándolos salen las ventas netas del panel (D1).",
     "returned": "Importe de las devoluciones y, aparte, de las anulaciones. Cada una cuenta el día "
                 "en que se hace, no el de su venta (D3).",
     "rate": "(Devoluciones + anulaciones) / ventas × 100. Como no se emparejan con su venta, puede "
-            f"pasar del 100 % si lo vendido es de antes. Con menos de {MIN_SALES} ventas no se da: "
+            "pasar del 100 % si lo vendido es de antes. Con menos de {min_sales} ventas no se da: "
             "no diría nada (D78).",
     "discounts": "Descuentos que vienen en su propia línea, como un vale. No son de ningún "
                  "producto.",
@@ -47,7 +48,7 @@ DEFINITIONS = {
                        "origen los trae. Son aparte: las ventas ya los tienen quitados. Van como "
                        "vienen en el archivo, con impuestos si sus precios los incluyen, y no "
                        "cuentan los de líneas devueltas o anuladas.",
-}
+}, min_sales=MIN_SALES)
 
 
 

@@ -22,11 +22,12 @@ from enum import StrEnum
 
 from sqlalchemy import Select, func, literal_column
 
+from app.i18n import N_, _
 from app.models import SalesLine
 
 NO_COUNTRY = NO_TEXT = "none"
 _LABEL = "label:"
-_WRONG_COUNTRY = "el país no es válido: usa una clave de la lista de países"
+_WRONG_COUNTRY = N_("el país no es válido: usa una clave de la lista de países")
 
 
 # --- Textos libres del archivo: categorías y regiones (D55 y D56) -----------------
@@ -69,16 +70,16 @@ def country_filter(key: str):
     if key.startswith(_LABEL):
         label = key.removeprefix(_LABEL)
         if not label:
-            raise ValueError(_WRONG_COUNTRY)
+            raise ValueError(_(_WRONG_COUNTRY))
         return SalesLine.country_code.is_(None) & (SalesLine.country_label == label)
     if not key:
-        raise ValueError(_WRONG_COUNTRY)
+        raise ValueError(_(_WRONG_COUNTRY))
     return SalesLine.country_code == key
 
 
 def region_filter(key: str):
     """La condición de SQL de las líneas de una región (sin la de su país), por su clave."""
-    text = group_text(key, "la región no es válida: usa una clave de la lista de regiones")
+    text = group_text(key, _("la región no es válida: usa una clave de la lista de regiones"))
     return SalesLine.region.is_(None) if text is None else text_key(SalesLine.region) == text
 
 
@@ -100,29 +101,33 @@ class Dimension(StrEnum):
 
     @property
     def label(self) -> str:
-        return _DIMENSION_TEXTS[self][0]
+        return _(_DIMENSION_TEXTS[self][0])
 
     @property
     def missing(self) -> str:
         """Cómo se llama el grupo de las ventas sin ese dato."""
-        return f"Sin {self.label.lower()}"
+        return _(_DIMENSION_TEXTS[self][1])
 
     def matches(self, key: str):
         """La condición de SQL de las líneas de un valor, por su clave."""
-        text = group_text(key, _DIMENSION_TEXTS[self][1])
+        text = group_text(key, _(_DIMENSION_TEXTS[self][2]))
         return self.column.is_(None) if text is None else text_key(self.column) == text
 
 
-_DIMENSION_TEXTS = {
-    Dimension.STORE: ("Tienda", "la tienda no es válida: usa una clave de la lista de tiendas"),
-    Dimension.CHANNEL: ("Canal", "el canal no es válido: usa una clave de la lista de canales"),
-    Dimension.SELLER: ("Vendedor",
-                       "el vendedor no es válido: usa una clave de la lista de vendedores"),
-    Dimension.SUPPLIER: ("Proveedor",
-                         "el proveedor no es válido: usa una clave de la lista de proveedores"),
-    Dimension.BRAND: ("Marca", "la marca no es válida: usa una clave de la lista de marcas"),
-    Dimension.PAYMENT_METHOD: ("Forma de pago", "la forma de pago no es válida: usa una clave de "
-                                                "la lista de formas de pago"),
+_DIMENSION_TEXTS = {   # Nombre, grupo sin el dato y error de una clave que no vale.
+    Dimension.STORE: (N_("Tienda"), N_("Sin tienda"),
+        N_("la tienda no es válida: usa una clave de la lista de tiendas")),
+    Dimension.CHANNEL: (N_("Canal"), N_("Sin canal"),
+        N_("el canal no es válido: usa una clave de la lista de canales")),
+    Dimension.SELLER: (N_("Vendedor"), N_("Sin vendedor"),
+        N_("el vendedor no es válido: usa una clave de la lista de vendedores")),
+    Dimension.SUPPLIER: (N_("Proveedor"), N_("Sin proveedor"),
+        N_("el proveedor no es válido: usa una clave de la lista de proveedores")),
+    Dimension.BRAND: (N_("Marca"), N_("Sin marca"),
+        N_("la marca no es válida: usa una clave de la lista de marcas")),
+    Dimension.PAYMENT_METHOD: (N_("Forma de pago"), N_("Sin forma de pago"),
+        N_("la forma de pago no es válida: usa una clave de "
+                                   "la lista de formas de pago")),
 }
 
 
@@ -141,7 +146,7 @@ class Place:
 
     def __post_init__(self) -> None:
         if self.region is not None and self.country is None:
-            raise ValueError("para filtrar por región hay que indicar también su país")
+            raise ValueError(_("para filtrar por región hay que indicar también su país"))
         self._conditions()
 
     def __bool__(self) -> bool:

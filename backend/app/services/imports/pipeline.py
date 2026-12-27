@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Protocol
 from zoneinfo import ZoneInfo
 
+from app.i18n import N_, msg, msg_n
 from app.services.imports.canonical import (ORDER_AMOUNTS, CanonicalLine, LineStatus,
                                             LineType)
 from app.services.imports.classification import find_rule
@@ -43,6 +44,7 @@ from app.services.imports.parsing import (
     parse_local_datetime,
     parse_text,
     parse_time,
+    thousands,
     to_utc,
 )
 from app.services.imports.profile import ImportProfile
@@ -50,7 +52,7 @@ from app.services.imports.source import CHUNK_ROWS, SourceFormatError, open_sour
 
 _ISO_4217 = re.compile(r"[A-Z]{3}")
 # Una línea `other`, con el nombre que le da la pantalla (D1: no entra en las ventas netas).
-_IMPORTED_AS_OTHER = "se importa en «Otras», que no cuentan en las ventas"
+_IMPORTED_AS_OTHER = N_("se importa en «Otras», que no cuentan en las ventas")
 _FOUR_DECIMALS = Decimal("0.0001")   # D7
 # Lo máximo que cabe en las columnas de sales_lines: Numeric(18, 4) y Numeric(14, 3).
 _MAX_MONEY = Decimal("99999999999999.9999")
@@ -69,8 +71,8 @@ class TooManyRows(Exception):
 
     def __init__(self, rows: int, max_rows: int) -> None:
         self.rows = rows
-        super().__init__(f"el archivo tiene {rows:,} filas; "
-                         f"el máximo es {max_rows:,}".replace(",", "."))
+        super().__init__(msg("el archivo tiene {rows} filas; el máximo es {max}",
+                             rows=thousands(rows), max=thousands(max_rows)))
 
 
 class ImportSink(Protocol):
@@ -161,12 +163,13 @@ def _check_columns(columns: list, profile: ImportProfile) -> None:
     missing = [col for col in profile.columns.values() if col not in columns]
     if missing:
         found = ", ".join(map(str, columns))
-        hint = ""
-        if len(columns) == 1:
-            hint = " Solo se ha encontrado una columna: revisa el separador (csv_delimiter) del perfil."
-        raise SourceFormatError(f"Faltan columnas en el archivo: {', '.join(missing)}. "
-                                f"Columnas encontradas: {found}.{hint} ¿Es un archivo del tipo "
-                                f"que espera el perfil «{profile.name}»?")
+        text = (N_("Faltan columnas en el archivo: {missing}. Columnas encontradas: {found}. Solo se "
+                   "ha encontrado una columna: revisa el separador (csv_delimiter) del perfil. ¿Es un "
+                   "archivo del tipo que espera el perfil «{profile}»?") if len(columns) == 1 else
+                N_("Faltan columnas en el archivo: {missing}. Columnas encontradas: {found}. ¿Es un "
+                   "archivo del tipo que espera el perfil «{profile}»?"))
+        raise SourceFormatError(msg(text, missing=", ".join(missing), found=found,
+                                    profile=profile.name))
 
 
 # --------------------------------------------------------------------------
@@ -191,20 +194,20 @@ def _line_cost(value: object, *, profile: ImportProfile, line_type: LineType, am
     try:
         cost = parse_decimal(value, profile.decimal_separator, profile.thousands_separator)
     except ParseError as exc:
-        warn("invalid_cost", f"{exc}: la línea se importa sin coste")
+        warn("invalid_cost", msg("{problem}: la línea se importa sin coste", problem=str(exc)))
         return None
     if cost is None:
         # Un descuento no lleva mercancía. Sin coste, quedaría fuera del margen y no lo bajaría.
         return Decimal(0) if line_type == LineType.DISCOUNT else None
     if profile.cost_basis == "unit" and cost.copy_abs() <= _MAX_MONEY:
         if quantity is None:
-            warn("cost_without_quantity", "el coste es por unidad y la línea no tiene cantidad: se "
-                                          "importa sin coste")
+            warn("cost_without_quantity", msg("el coste es por unidad y la línea no tiene cantidad: se "
+                                              "importa sin coste"))
             return None
         cost *= quantity
     if cost.copy_abs() > _MAX_MONEY:
-        warn("invalid_cost", "el coste es demasiado grande: la línea se importa sin él. ¿Es la "
-                             "columna correcta?")
+        warn("invalid_cost", msg("el coste es demasiado grande: la línea se importa sin él. ¿Es la "
+                                 "columna correcta?"))
         return None
     # Como en el archivo puede venir en positivo o en negativo, manda la línea. Una sin importe
     # (un regalo) tiene el signo de su cantidad y, sin ella, el de su tipo.
@@ -243,8 +246,8 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
         # copy_abs() no redondea ni falla con ningún exponente, y abs() sí.
         largest = _MAX_QUANTITY if name == "quantity" else _MAX_MONEY
         if value is not None and value.copy_abs() > largest:
-            error("invalid_value", name, f"el número es demasiado grande: el máximo es {largest:f}. "
-                                         "¿Es la columna correcta?")
+            error("invalid_value", name, msg("el número es demasiado grande: el máximo es {max}. "
+                                             "¿Es la columna correcta?", max=f"{largest:f}"))
 
     # 1. Interpretar cada valor -------------------------------------------
     dec, thousands = profile.decimal_separator, profile.thousands_separator
@@ -281,11 +284,11 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
     transaction_date = None
     if local_date is None:
         if not failed("transaction_date"):
-            error("missing_value", "transaction_date", "falta la fecha de la operación")
+            error("missing_value", "transaction_date", msg("falta la fecha de la operación"))
     elif not failed("transaction_time"):
         if "transaction_time" in values:
             if local_time is None:
-                warn("missing_time", "transaction_time", "falta la hora: se toma la fecha a las 00:00")
+                warn("missing_time", "transaction_time", msg("falta la hora: se toma la fecha a las 00:00"))
             else:
                 local_date = attempt("transaction_time", combine_date_and_time, local_date, local_time)
         if local_date is not None:
@@ -297,8 +300,8 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
         status = ctx.status_lookup.get(status_label.casefold())
         if status is None:
             error("unknown_status", "status",
-                  f"el perfil no dice qué significa el estado «{status_label}»; si es un estado nuevo "
-                  "del programa de origen, hay que añadirlo al perfil")
+                  msg("el perfil no dice qué significa el estado «{status}»; si es un estado nuevo "
+                      "del programa de origen, hay que añadirlo al perfil", status=status_label))
     elif document_id:
         status = next((prefix_status for prefix, prefix_status in ctx.document_prefixes
                        if document_id.upper().startswith(prefix)), None)
@@ -311,13 +314,13 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
                 check_fits("amount", amount)
         elif not failed("quantity", "unit_price"):
             error("missing_value", "amount",
-                  "no se puede calcular el importe: falta la cantidad o el precio unitario")
+                  msg("no se puede calcular el importe: falta la cantidad o el precio unitario"))
 
     currency = currency_value.upper() if currency_value else profile.currency
     if currency is None:
-        error("missing_value", "currency", "falta la moneda y el perfil no indica una predeterminada")
+        error("missing_value", "currency", msg("falta la moneda y el perfil no indica una predeterminada"))
     elif not _ISO_4217.fullmatch(currency):
-        error("invalid_value", "currency", f"«{currency}» no es un código de moneda ISO 4217")
+        error("invalid_value", "currency", msg("«{currency}» no es un código de moneda ISO 4217", currency=currency))
 
     # Con fecha de anulación, el pedido está anulado diga lo que diga su estado (D97).
     if not is_missing(values.get("cancelled_at")):
@@ -338,11 +341,13 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
     if rule is None:
         line_type = LineType.OTHER
         warn("unclassified_line", "line_type",
-             f"la línea no encaja en ninguna regla del perfil: {_IMPORTED_AS_OTHER}")
+             msg("la línea no encaja en ninguna regla del perfil: {consequence}",
+                 consequence=msg(_IMPORTED_AS_OTHER)))
     else:
         line_type = rule.line_type
         if line_type == LineType.OTHER:
-            warn("other_line_type", "line_type", f"{_IMPORTED_AS_OTHER} ({rule.description})")
+            warn("other_line_type", "line_type", msg("{consequence} ({rule})", consequence=msg(_IMPORTED_AS_OTHER),
+                                                   rule=rule.description))
 
     # 6. Signo forzado por la regla (carencia 1) ----------------------------
     sign_forced = False
@@ -360,13 +365,14 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
         if profile.discount_basis == "unit":
             if quantity is None:
                 error("missing_value", "discount_amount",
-                      "el descuento es por unidad, pero la línea no tiene cantidad")
+                      msg("el descuento es por unidad, pero la línea no tiene cantidad"))
             else:
                 discount_amount *= abs(quantity)
         if not failed("discount_amount") and not profile.discount_applied:
             if discount_amount > abs(amount):
                 error("invalid_value", "discount_amount",
-                      f"el descuento ({discount_amount}) supera el importe de la línea ({abs(amount)})")
+                      msg("el descuento ({discount}) supera el importe de la línea ({amount})",
+                          discount=str(discount_amount), amount=str(abs(amount))))
             else:
                 amount -= _signed_like(discount_amount, amount)
 
@@ -376,13 +382,15 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
     if not errors:
         rate = tax_rate if tax_rate is not None else profile.default_tax_rate
         if rate is not None and not (0 <= rate < 100):
-            error("invalid_value", "tax_rate", f"el tipo de impuesto {rate} no es un porcentaje entre 0 y 100")
+            error("invalid_value", "tax_rate", msg("el tipo de impuesto {rate} no es un porcentaje entre 0 y 100",
+                                             rate=str(rate)))
         elif profile.tax_mode == "included":
             if tax_value is not None:
                 tax_amount = _signed_like(tax_value, amount)
                 if abs(tax_amount) > abs(amount):
                     error("invalid_value", "tax_amount",
-                          f"el impuesto ({abs(tax_amount)}) supera el importe de la línea ({abs(amount)})")
+                          msg("el impuesto ({tax}) supera el importe de la línea ({amount})",
+                              tax=str(abs(tax_amount)), amount=str(abs(amount))))
                 else:
                     amount -= tax_amount
             elif rate is not None:
@@ -390,7 +398,7 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
                 tax_amount, amount = amount - net, net
             else:
                 error("missing_value", "tax_rate",
-                      "el importe incluye impuestos, pero la línea no indica el impuesto ni su tipo")
+                      msg("el importe incluye impuestos, pero la línea no indica el impuesto ni su tipo"))
         elif profile.tax_mode == "excluded":
             if tax_value is not None:
                 tax_amount = _signed_like(tax_value, amount)
@@ -419,7 +427,8 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
         try:
             customer_email = parse_email(values["customer_email"])
         except ParseError as exc:
-            warn("invalid_email", "customer_email", f"{exc}: la línea se importa sin correo")
+            warn("invalid_email", "customer_email",
+                 msg("{problem}: la línea se importa sin correo", problem=str(exc)))
 
     # 11. País (carencia 6) ---------------------------------------------------
     country_code = None
@@ -427,14 +436,14 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
         if country_label in profile.country_codes:
             country_code = profile.country_codes[country_label]
             if country_code is None:
-                warn("country_without_code", "country", f"«{country_label}» no tiene código ISO 3166-1")
+                warn("country_without_code", "country", msg("«{country}» no tiene código ISO 3166-1", country=country_label))
         else:
             country_code = lookup_country(country_label) if profile.use_country_catalog else None
             if country_code is None:
-                warn("country_without_code", "country", f"país «{country_label}» no reconocido")
+                warn("country_without_code", "country", msg("país «{country}» no reconocido", country=country_label))
 
     if line_type == LineType.SALE and amount == 0:
-        warn("zero_amount_sale", "amount", "venta con importe 0: posible artículo gratuito o error de precio")
+        warn("zero_amount_sale", "amount", msg("venta con importe 0: posible artículo gratuito o error de precio"))
 
     line = CanonicalLine(
         source_row_number=row,
@@ -474,8 +483,24 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
 # Importes del pedido entero (D97)
 # --------------------------------------------------------------------------
 
-_ORDER_AMOUNT_NAMES = {"order_discount": "el descuento", "order_shipping": "el envío",
-                       "order_refund": "el reembolso"}
+# Cada aviso, entero para cada importe: (no se importa, ya era otro, no se importa con su valor).
+_ORDER_AMOUNT_TEXTS = {
+    "order_discount": (
+        N_("el descuento del pedido no se importa: {problem}"),
+        N_("el descuento del pedido ya era {first} en la fila {row}: los {value} de esta fila no se "
+           "importan"),
+        N_("el descuento del pedido ({value}) no se importa: {reason}")),
+    "order_shipping": (
+        N_("el envío del pedido no se importa: {problem}"),
+        N_("el envío del pedido ya era {first} en la fila {row}: los {value} de esta fila no se "
+           "importan"),
+        N_("el envío del pedido ({value}) no se importa: {reason}")),
+    "order_refund": (
+        N_("el reembolso del pedido no se importa: {problem}"),
+        N_("el reembolso del pedido ya era {first} en la fila {row}: los {value} de esta fila no se "
+           "importan"),
+        N_("el reembolso del pedido ({value}) no se importa: {reason}")),
+}
 _NOT_A_SALE = (LineStatus.PENDING, LineStatus.CANCELLED)
 
 
@@ -517,7 +542,7 @@ def _order_line(main: CanonicalLine, name: str, value: Decimal, row_values: dict
     rate = rate if rate is not None else profile.default_tax_rate
     if profile.tax_mode == "included":
         if rate is None:
-            return "incluye impuestos y no se sabe qué tipo quitarle"
+            return msg("incluye impuestos y no se sabe qué tipo quitarle")
         net = (amount / (1 + rate / 100)).quantize(_FOUR_DECIMALS, rounding=ROUND_HALF_UP)
         tax_amount, amount = amount - net, net
     elif profile.tax_mode == "unknown":
@@ -590,8 +615,8 @@ def _line_id_groups(rows: Iterable[tuple], position: int, first_row: int) -> tup
         if len({digest for _, digest in members}) == 1:
             copies.update({row: rows_of_id[0] for row in rows_of_id[1:]})
         else:
-            message = (f"el identificador de línea «{line_id}» aparece en las filas "
-                       f"{_listed(rows_of_id)} con datos distintos")
+            message = msg("el identificador de línea «{line}» aparece en las filas {rows} con datos "
+                          "distintos", line=line_id, rows=_listed(rows_of_id))
             conflicts.update({row: message for row in rows_of_id})
     return copies, conflicts
 
@@ -601,7 +626,8 @@ def _listed(rows: list[int]) -> str:
     cada una de las filas, y con todas ocuparía el cuadrado de las que se repiten."""
     listed = ", ".join(map(str, rows[:MAX_LISTED_ROWS]))
     more = len(rows) - MAX_LISTED_ROWS
-    return listed if more <= 0 else f"{listed} y {_thousands(more)} más"
+    return listed if more <= 0 else msg_n("{listed} y {n} más", "{listed} y {n} más", more,
+                                            listed=listed)
 
 
 class _Collect:
@@ -709,8 +735,9 @@ class _Run:
         if row in self.copies:
             summary.rows_duplicate_line_id += 1
             self._issue(Issue(Level.INFO, "duplicate_line_id",
-                              f"descartada: copia exacta de la fila {self.copies[row]}, "
-                              "con el mismo identificador de línea", row, "external_line_id"))
+                              msg("descartada: copia exacta de la fila {row}, con el mismo "
+                                  "identificador de línea", row=self.copies[row]),
+                              row, "external_line_id"))
             return
         if row in self.conflicts:
             summary.rows_with_errors += 1
@@ -737,7 +764,7 @@ class _Run:
                 summary.possible_duplicates += 1
                 warned = True
                 self._issue(Issue(Level.WARNING, "possible_duplicate",
-                                  f"posible duplicado: coincide con la fila {duplicate_of}", row))
+                                  msg("posible duplicado: coincide con la fila {row}", row=duplicate_of), row))
         if warned:
             self.rows_with_warnings += 1
         if outcome.uppercased_from:
@@ -769,15 +796,15 @@ class _Run:
         return order
 
     def _note_amount(self, order: _Order, name: str, raw: object, row: int) -> None:
-        what = _ORDER_AMOUNT_NAMES[name]
+        lost, repeated, _with_value = _ORDER_AMOUNT_TEXTS[name]
         try:
             value = parse_decimal(raw, self.profile.decimal_separator,
                                   self.profile.thousands_separator)
             if value is not None and value.copy_abs() > _MAX_MONEY:
-                raise ParseError(f"«{raw}» es demasiado grande")
+                raise ParseError(msg("«{value}» es demasiado grande", value=str(raw)))
         except ParseError as exc:
             self._issue(Issue(Level.WARNING, "order_amount_lost",
-                              f"{what} del pedido no se importa: {exc}", row, name))
+                              msg(lost, problem=str(exc)), row, name))
             return
         if not value:
             return
@@ -786,8 +813,8 @@ class _Run:
         # Repetido en cada artículo es el mismo importe: cuenta una vez.
         if first[0] != value:
             self._issue(Issue(Level.WARNING, "order_amount_ignored",
-                              f"{what} del pedido ya era {first[0]} en la fila {first[1]}: "
-                              f"los {value} de esta fila no se importan", row, name))
+                              msg(repeated, first=str(first[0]), row=first[1], value=str(value)),
+                              row, name))
 
     def _order_lines(self, order: _Order, main: CanonicalLine,
                      values: dict[str, object]) -> None:
@@ -811,8 +838,8 @@ class _Run:
 
     def _lost(self, name: str, value: Decimal, row: int, reason: str) -> None:
         self._issue(Issue(Level.WARNING, "order_amount_lost",
-                          f"{_ORDER_AMOUNT_NAMES[name]} del pedido ({value}) no se importa: "
-                          f"{reason}", row, name))
+                          msg(_ORDER_AMOUNT_TEXTS[name][2], value=str(value), reason=reason),
+                          row, name))
 
     def _close_order(self) -> None:
         order = self.order
@@ -821,7 +848,7 @@ class _Run:
         self.orders_not_counted += order.not_counted
         for name, (value, row) in order.amounts.items():
             if name not in order.added:
-                self._lost(name, value, row, "no se ha importado ninguna fila del pedido")
+                self._lost(name, value, row, msg("no se ha importado ninguna fila del pedido"))
         self.order = None
 
     def _line(self, line: CanonicalLine) -> None:
@@ -882,21 +909,12 @@ class _Run:
         if self.orders_not_counted:
             self.issues.append(Issue(
                 Level.INFO, "order_amounts_not_counted",
-                _count(self.orders_not_counted, "pedido anulado o sin pagar",
-                       "pedidos anulados o sin pagar")
-                + ": sus descuentos, envíos y reembolsos no se importan."))
+                msg_n("{n} pedido anulado o sin pagar: sus descuentos, envíos y reembolsos no se "
+                      "importan.",
+                      "{n} pedidos anulados o sin pagar: sus descuentos, envíos y reembolsos no se "
+                      "importan.", self.orders_not_counted)))
         self._flush()
         return summary
-
-
-def _count(n: int, singular: str, plural: str) -> str:
-    """«1 fila vacía» o «3 filas vacías», con los miles agrupados como en el frontend
-    («1.031»). Cada texto ya lleva sus concordancias."""
-    return f"{_thousands(n)} {singular if n == 1 else plural}"
-
-
-def _thousands(n: int) -> str:
-    return f"{n:,}".replace(",", ".")
 
 
 def _summary_notes(summary: ImportSummary, profile: ImportProfile) -> list[Issue]:
@@ -905,45 +923,45 @@ def _summary_notes(summary: ImportSummary, profile: ImportProfile) -> list[Issue
     notes = []
 
     def note(code: str, message: str) -> None:
-        notes.append(Issue(Level.INFO, code, message + "."))
+        notes.append(Issue(Level.INFO, code, message))
 
     if summary.rows_empty:
-        note("empty_rows", _count(summary.rows_empty, "fila completamente vacía descartada",
-                                  "filas completamente vacías descartadas"))
+        note("empty_rows", msg_n("{n} fila completamente vacía descartada.",
+                                 "{n} filas completamente vacías descartadas.", summary.rows_empty))
     if summary.rows_duplicate_line_id:
-        note("duplicate_line_ids", _count(
-            summary.rows_duplicate_line_id,
-            "fila descartada por ser copia exacta de otra con el mismo identificador de línea",
-            "filas descartadas por ser copias exactas de otra con el mismo identificador de línea"))
+        note("duplicate_line_ids", msg_n(
+            "{n} fila descartada por ser copia exacta de otra con el mismo identificador de línea.",
+            "{n} filas descartadas por ser copias exactas de otra con el mismo identificador de línea.",
+            summary.rows_duplicate_line_id))
     if summary.lines_without_customer:
-        note("lines_without_customer", _count(
-            summary.lines_without_customer,
-            "línea sin cliente: se importa, pero no participa en los análisis por cliente ni en RFM",
-            "líneas sin cliente: se importan, pero no participan en los análisis por cliente ni en RFM"))
+        note("lines_without_customer", msg_n(
+            "{n} línea sin cliente: se importa, pero no participa en los análisis por cliente ni en "
+            "RFM.",
+            "{n} líneas sin cliente: se importan, pero no participan en los análisis por cliente ni "
+            "en RFM.", summary.lines_without_customer))
     if summary.lines_without_cost:
-        note("lines_without_cost", _count(
-            summary.lines_without_cost,
-            "venta, anulación o devolución sin coste: se importa, pero no cuenta en el margen",
-            "ventas, anulaciones o devoluciones sin coste: se importan, pero no cuentan en el margen"))
+        note("lines_without_cost", msg_n(
+            "{n} venta, anulación o devolución sin coste: se importa, pero no cuenta en el margen.",
+            "{n} ventas, anulaciones o devoluciones sin coste: se importan, pero no cuentan en el "
+            "margen.", summary.lines_without_cost))
     if summary.lines_with_forced_sign:
-        note("forced_sign", _count(
-            summary.lines_with_forced_sign,
-            "línea con el signo cambiado por una regla del perfil",
-            "líneas con el signo cambiado por una regla del perfil")
-            + " (por ejemplo, devoluciones exportadas en positivo)")
+        note("forced_sign", msg_n(
+            "{n} línea con el signo cambiado por una regla del perfil (por ejemplo, devoluciones "
+            "exportadas en positivo).",
+            "{n} líneas con el signo cambiado por una regla del perfil (por ejemplo, devoluciones "
+            "exportadas en positivo).", summary.lines_with_forced_sign))
     if summary.product_refs_uppercased:
-        note("product_refs_uppercased", _count(
-            summary.product_refs_uppercased,
-            "código de producto pasado a mayúsculas para unificarlo",
-            "códigos de producto pasados a mayúsculas para unificarlos"))
+        note("product_refs_uppercased", msg_n(
+            "{n} código de producto pasado a mayúsculas para unificarlo.",
+            "{n} códigos de producto pasados a mayúsculas para unificarlos.",
+            summary.product_refs_uppercased))
     if summary.cancellations_without_prior_sale:
-        note("cancellations_without_prior_sale", _count(
-            summary.cancellations_without_prior_sale,
-            "cancelación sin una venta previa del mismo cliente y producto en el archivo: "
-            "resta en su propia fecha",
-            "cancelaciones sin una venta previa del mismo cliente y producto en el archivo: "
-            "restan en su propia fecha"))
+        note("cancellations_without_prior_sale", msg_n(
+            "{n} cancelación sin una venta previa del mismo cliente y producto en el archivo: "
+            "resta en su propia fecha.",
+            "{n} cancelaciones sin una venta previa del mismo cliente y producto en el archivo: "
+            "restan en su propia fecha.", summary.cancellations_without_prior_sale))
     if profile.tax_mode == "unknown":
-        note("tax_mode_unknown", "el perfil no indica si los importes incluyen impuestos: "
-             "se guardan tal como vienen")
+        note("tax_mode_unknown", msg("el perfil no indica si los importes incluyen impuestos: "
+                                     "se guardan tal como vienen."))
     return notes

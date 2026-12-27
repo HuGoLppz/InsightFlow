@@ -15,6 +15,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from app.i18n import N_
 from app.services.imports.parsing import ParseError, parse_local_datetime
 from app.services.imports.profile import ImportProfile
 from app.services.imports.profiles import builtin_profile_names, load_builtin_profile
@@ -42,48 +43,49 @@ class _Shop:
 _SHOPS = {
     "shopify": _Shop(
         required=("document_id", "transaction_date", "status", "quantity", "unit_price"),
-        alternatives={"country": ("Billing Country",), "region": ("Shipping Province",)}),
+        alternatives={"country": ("Billing Country",), "region": ("Shipping Province",)}),   # i18n: no
     "woocommerce": _Shop(
         required=("document_id", "transaction_date", "status", "quantity", "amount")),
     # Las cabeceras salen en el idioma del panel; los nombres en español no están comprobados.
     "prestashop": _Shop(
         required=("document_id", "transaction_date", "status", "amount"),
-        alternatives={"transaction_date": ("Fecha",), "status": ("Estado",),
-                      "customer_ref": ("Cliente",), "country": ("Entrega",), "payment_method": ("Pago",)},
-        signature=("Reference", "Referencia")),
+        alternatives={"transaction_date": ("Fecha",), "status": ("Estado",),    # i18n: no (cabeceras)
+                      "customer_ref": ("Cliente",), "country": ("Entrega",),     # i18n: no
+                      "payment_method": ("Pago",)},                              # i18n: no
+        signature=("Reference", "Referencia")),                                 # i18n: no
 }
 
-_BY_NAME = ("Los clientes se distinguen por su nombre: dos personas que se llamen igual "
+_BY_NAME = N_("Los clientes se distinguen por su nombre: dos personas que se llamen igual "
             "contarán como una")
 
 GUIDES: dict[str, Guide] = {
     "shopify": Guide(
-        steps=("En el panel de Shopify, entra en «Pedidos».",
-               "Pulsa «Exportar», elige las fechas y el formato CSV.",
-               "Sube aquí el archivo que descargues."),
-        missing=("Márgenes: el archivo no trae el coste",
-                 "Análisis por categoría de producto",
-                 "Sin la columna «Email», no habrá análisis de clientes"),
+        steps=(N_("En el panel de Shopify, entra en «Pedidos»."),
+               N_("Pulsa «Exportar», elige las fechas y el formato CSV."),
+               N_("Sube aquí el archivo que descargues.")),
+        missing=(N_("Márgenes: el archivo no trae el coste"),
+                 N_("Análisis por categoría de producto"),
+                 N_("Sin la columna «Email», no habrá análisis de clientes")),
         untested=True),
     "woocommerce": Guide(
-        steps=("En WordPress, entra en «Analytics» > «Pedidos».",
-               "Elige las fechas.",
-               "Pulsa «Descargar» y sube aquí el archivo."),
-        missing=("Análisis de productos: no trae el detalle de los artículos",
-                 "Análisis por país, tienda o vendedor", "Márgenes", _BY_NAME),
+        steps=(N_("En WordPress, entra en «Analytics» > «Pedidos»."),
+               N_("Elige las fechas."),
+               N_("Pulsa «Descargar» y sube aquí el archivo.")),
+        missing=(N_("Análisis de productos: no trae el detalle de los artículos"),
+                 N_("Análisis por país, tienda o vendedor"), N_("Márgenes"), _BY_NAME),
         untested=True),
     "prestashop": Guide(
-        steps=("En el panel de PrestaShop, entra en «Pedidos».",
-               "Filtra las fechas y exporta la lista.",
-               "Sube aquí el archivo. Te preguntaremos qué IVA quitar al total."),
-        missing=("Análisis de productos y unidades: no trae el detalle de los artículos",
-                 "Márgenes", "Separar los envíos: van dentro del total", _BY_NAME),
+        steps=(N_("En el panel de PrestaShop, entra en «Pedidos»."),
+               N_("Filtra las fechas y exporta la lista."),
+               N_("Sube aquí el archivo. Te preguntaremos qué IVA quitar al total.")),
+        missing=(N_("Análisis de productos y unidades: no trae el detalle de los artículos"),
+                 N_("Márgenes"), N_("Separar los envíos: van dentro del total"), _BY_NAME),
         untested=True),
     "online_retail": Guide(steps=(
-        "Descarga el conjunto de datos «Online Retail» de la web de UCI.",
-        "Sube aquí su archivo Excel.")),
+        N_("Descarga el conjunto de datos «Online Retail» de la web de UCI."),
+        N_("Sube aquí su archivo Excel."))),
     "tpv_tienda": Guide(steps=(
-        "Es un ejemplo con datos inventados, para probar la aplicación.",)),
+        N_("Es un ejemplo con datos inventados, para probar la aplicación."),)),
 }
 
 

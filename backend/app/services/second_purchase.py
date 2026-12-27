@@ -17,6 +17,7 @@ from statistics import median
 from sqlalchemy import Date, and_, cast, func, select, tuple_
 from sqlalchemy.orm import Session
 
+from app.i18n import texts
 from app.models import SalesLine
 from app.services import indicators
 from app.services.access import CompanyAccess
@@ -33,27 +34,27 @@ BUCKETS = ((1, 30), (31, 60), (61, 90), (91, 180), (181, 365), (366, None))
 MAX_FIRST_PRODUCTS = 20
 MAX_SECOND_PRODUCTS = 10
 
-DEFINITIONS = {
+DEFINITIONS = texts({
     "first": "Primera compra: el primer día con una venta del cliente en esta moneda, en toda la "
              "historia confirmada (D37). Entran los clientes identificados cuya primera compra cae "
              "en el periodo elegido. Las devoluciones no son compras.",
     "second": "Segunda compra: la primera venta en un día distinto, en la zona horaria de la "
               "empresa. Varios pedidos el mismo día cuentan como una sola compra.",
     "horizons": "De los clientes que ya han tenido ese tiempo hasta el último día con datos, qué "
-                f"parte volvió dentro de él. Con menos de {MIN_CUSTOMERS} no hay porcentaje: uno "
+                "parte volvió dentro de él. Con menos de {min_customers} no hay porcentaje: uno "
                 "solo lo cambiaría demasiado.",
     "days": "Días entre la primera y la segunda compra, solo de quienes han vuelto. La mediana "
             "deja a la mitad por debajo y a la mitad por encima. Los clientes recientes aún no "
             "han podido tardar mucho.",
-    "products": f"De quienes compraron cada producto el primer día, qué parte volvió en "
-                f"{PRODUCT_HORIZON} días, frente a la de todos. Solo productos con "
-                f"{MIN_CUSTOMERS} clientes o más.",
+    "products": "De quienes compraron cada producto el primer día, qué parte volvió en "
+                "{product_horizon} días, frente a la de todos. Solo productos con "
+                "{min_customers} clientes o más.",
     "cause": "Que vayan juntos no quiere decir que el producto sea la causa de que vuelvan.",
     "next": "Qué compran el día de su segunda compra quienes han vuelto, y qué parte de ellos.",
     "history": "Nadie sabe qué compró un cliente antes del primer día con datos: si antes del "
-               f"periodo hay menos de {SHORT_HISTORY_DAYS} días de historia, muchos de estos "
+               "periodo hay menos de {history_days} días de historia, muchos de estos "
                "«primeros pedidos» pueden no serlo.",
-}
+}, min_customers=MIN_CUSTOMERS, product_horizon=PRODUCT_HORIZON, history_days=SHORT_HISTORY_DAYS)
 
 
 @dataclass(frozen=True, slots=True)

@@ -10,6 +10,7 @@ Reglas en docs/IMPORT_FORMAT.md §2.
 
 from __future__ import annotations
 
+from app.i18n import msg, msg_n
 import math
 import numbers
 import re
@@ -41,6 +42,11 @@ class ParseError(ValueError):
     """Un valor no se puede interpretar. El mensaje se muestra al usuario."""
 
 
+def thousands(value: int) -> str:
+    """Una cantidad para meter en un mensaje que se guarda, con los miles de quien lo lea."""
+    return msg_n("{n}", "{n}", value)
+
+
 def is_missing(value: object) -> bool:
     """None, NaN, NaT o un texto vacío (o solo con espacios)."""
     if value is None:
@@ -57,7 +63,7 @@ def _reject_null_character(value: object) -> None:
     """PostgreSQL no puede guardar el carácter nulo: es un error de la fila y no de la
     carga. El mensaje no repite el valor, porque también se guarda."""
     if isinstance(value, str) and "\0" in value:
-        raise ParseError("el valor contiene un carácter nulo, que no se puede guardar")
+        raise ParseError(msg("el valor contiene un carácter nulo, que no se puede guardar"))
 
 
 def parse_text(value: object) -> str | None:
@@ -84,7 +90,7 @@ def parse_email(value: object) -> str | None:
     text = str(value).strip().lower()
     if (len(text) > MAX_EMAIL_LENGTH or text.find("@") > MAX_EMAIL_NAME_LENGTH
             or not _EMAIL.fullmatch(text)):
-        raise ParseError("el correo no está bien escrito")
+        raise ParseError(msg("el correo no está bien escrito"))
     return text
 
 
@@ -98,23 +104,23 @@ def parse_identifier(value: object) -> str | None:
         return None
     _reject_null_character(value)
     if isinstance(value, bool):
-        raise ParseError(f"{value!r} no es un identificador válido")
+        raise ParseError(msg("{value} no es un identificador válido", value=repr(value)))
     if isinstance(value, numbers.Integral):
         return str(int(value))
     if isinstance(value, numbers.Real):
         if not float(value).is_integer():
-            raise ParseError(f"el identificador {value} tiene decimales")
+            raise ParseError(msg("el identificador {value} tiene decimales", value=str(value)))
         return str(int(value))
 
     text = str(value).strip()
     if len(text) > MAX_IDENTIFIER_LENGTH:
-        raise ParseError(f"el identificador tiene {len(text)} caracteres y el máximo es "
-                         f"{MAX_IDENTIFIER_LENGTH}")
+        raise ParseError(msg("el identificador tiene {length} caracteres y el máximo es {max}",
+                             length=len(text), max=MAX_IDENTIFIER_LENGTH))
     match = _NUMERIC_WITH_DECIMALS.fullmatch(text)
     if match:
         whole, decimals = match.groups()
         if decimals.strip("0"):
-            raise ParseError(f"el identificador «{text}» tiene decimales")
+            raise ParseError(msg("el identificador «{value}» tiene decimales", value=text))
         return whole
     return text
 
@@ -136,12 +142,12 @@ def parse_decimal(
         return None
     _reject_null_character(value)
     if isinstance(value, bool):
-        raise ParseError(f"{value!r} no es un número válido")
+        raise ParseError(msg("{value} no es un número válido", value=repr(value)))
     if isinstance(value, numbers.Integral):
         return Decimal(int(value))
     if isinstance(value, numbers.Real):
         if not math.isfinite(value):
-            raise ParseError(f"{value} no es un número válido")
+            raise ParseError(msg("{value} no es un número válido", value=str(value)))
         # repr() da la representación más corta que identifica al float:
         # 2.55 -> "2.55", y no el valor binario 2.54999999999999982...
         return Decimal(repr(float(value)))
@@ -155,23 +161,24 @@ def parse_decimal(
     text = text.strip(_CURRENCY_SYMBOLS).strip()
     if text.endswith("-"):
         if negative:
-            raise ParseError(f"«{original}» no es un número válido")
+            raise ParseError(msg("«{value}» no es un número válido", value=original))
         negative = True
         text = text[:-1].strip()
     # Decimal() acepta guiones bajos, como el código de Python; en un archivo no son un número.
     if (negative and text[:1] in ("-", "+")) or "_" in text:
-        raise ParseError(f"«{original}» no es un número válido")
+        raise ParseError(msg("«{value}» no es un número válido", value=original))
 
     # Un punto que el perfil no espera no se adivina: «1.234» pasaría a ser 1,234.
     if "." in text and "." not in (decimal_separator, thousands_separator):
-        raise ParseError(f"«{original}» tiene un punto y el separador decimal es "
-                         f"«{decimal_separator}»: si separa los miles, indícalo en el perfil")
+        raise ParseError(msg("«{value}» tiene un punto y el separador decimal es «{separator}»: "
+                             "si separa los miles, indícalo en el perfil",
+                             value=original, separator=decimal_separator))
     if thousands_separator and thousands_separator in text:
         integer_part, _, decimals = text.partition(decimal_separator)
         grouping = rf"\d{{1,3}}({re.escape(thousands_separator)}\d{{3}})+"
         if (not re.fullmatch(grouping, integer_part.lstrip("+-"))
                 or thousands_separator in decimals):
-            raise ParseError(f"«{original}» tiene el separador de miles mal colocado")
+            raise ParseError(msg("«{value}» tiene el separador de miles mal colocado", value=original))
         text = text.replace(thousands_separator, "")
     if decimal_separator != ".":
         text = text.replace(decimal_separator, ".")
@@ -179,9 +186,9 @@ def parse_decimal(
     try:
         number = Decimal(text)
     except InvalidOperation:
-        raise ParseError(f"«{original}» no es un número válido") from None
+        raise ParseError(msg("«{value}» no es un número válido", value=original)) from None
     if not number.is_finite():
-        raise ParseError(f"«{original}» no es un número válido")
+        raise ParseError(msg("«{value}» no es un número válido", value=original))
     return -number if negative else number
 
 
@@ -209,7 +216,7 @@ def parse_local_datetime(
     if isinstance(value, date):
         return datetime.combine(value, time())
     if isinstance(value, bool):
-        raise ParseError(f"{value!r} no es una fecha reconocible")
+        raise ParseError(msg("{value} no es una fecha reconocible", value=repr(value)))
     if isinstance(value, numbers.Real):
         return _numeric_date(value, date_format, numeric_dates)
     if isinstance(value, str):
@@ -220,8 +227,8 @@ def parse_local_datetime(
         except ValueError:
             if numeric_dates == "excel_serial" and _PLAIN_NUMBER.fullmatch(text):
                 return _from_excel_serial(float(text))
-            raise ParseError(f"«{text}» no es una fecha reconocible") from None
-    raise ParseError(f"{value!r} no es una fecha reconocible")
+            raise ParseError(msg("«{value}» no es una fecha reconocible", value=text)) from None
+    raise ParseError(msg("{value} no es una fecha reconocible", value=repr(value)))
 
 
 def _numeric_date(value: numbers.Real, date_format: str | None, numeric_dates: NumericDates) -> datetime:
@@ -231,13 +238,15 @@ def _numeric_date(value: numbers.Real, date_format: str | None, numeric_dates: N
         try:
             return datetime.strptime(str(int(value)), date_format)
         except ValueError:
-            raise ParseError(f"{value} no es una fecha con el formato {date_format}") from None
-    raise ParseError(f"{value} es un número y el perfil no indica cómo interpretar fechas numéricas")
+            raise ParseError(msg("{value} no es una fecha con el formato {format}",
+                                 value=str(value), format=date_format)) from None
+    raise ParseError(msg("{value} es un número y el perfil no indica cómo interpretar fechas "
+                         "numéricas", value=str(value)))
 
 
 def _from_excel_serial(days: numbers.Real) -> datetime:
     if not 1 <= days < _EXCEL_END:      # También falso con NaN.
-        raise ParseError(f"{days} no es una fecha de Excel válida")
+        raise ParseError(msg("{value} no es una fecha de Excel válida", value=str(days)))
     days = float(days)
     moment = _EXCEL_EPOCH + timedelta(days=days)
     # Las fracciones de día arrastran errores de coma flotante: se redondea al segundo.
@@ -264,18 +273,18 @@ def parse_time(
             return (datetime.strptime(text, time_format).timetz() if time_format
                     else time.fromisoformat(text))
         except ValueError:
-            raise ParseError(f"«{text}» no es una hora reconocible") from None
-    raise ParseError(f"{value!r} no es una hora reconocible")
+            raise ParseError(msg("«{value}» no es una hora reconocible", value=text)) from None
+    raise ParseError(msg("{value} no es una hora reconocible", value=repr(value)))
 
 
 def combine_date_and_time(day: datetime, at: time) -> datetime:
     """Une la fecha de una columna con la hora de otra, y la zona que traiga cualquiera."""
     if day.time() != time():
-        raise ParseError(f"la fecha {day:%Y-%m-%d %H:%M} ya incluye una hora "
-                         "y además hay una columna de hora")
+        raise ParseError(msg("la fecha {date} ya incluye una hora y además hay una columna de hora",
+                             date=f"{day:%Y-%m-%d %H:%M}"))
     if (day.tzinfo is not None and at.tzinfo is not None
             and day.utcoffset() != at.utcoffset()):
-        raise ParseError("la fecha y la hora traen zonas horarias distintas")
+        raise ParseError(msg("la fecha y la hora traen zonas horarias distintas"))
     return datetime.combine(day.date(), at, tzinfo=at.tzinfo or day.tzinfo)
 
 
@@ -287,8 +296,8 @@ def to_utc(moment: datetime, tz: ZoneInfo) -> datetime:
     valen: son el «sin fecha» de muchos programas, y al cambiar de zona se saldrían de él.
     """
     if moment.year in (date.min.year, date.max.year):
-        raise ParseError(f"el año {moment.year:04d} no es una fecha real: el programa de origen lo "
-                         "usa para decir que no hay fecha")
+        raise ParseError(msg("el año {year} no es una fecha real: el programa de origen lo usa para "
+                             "decir que no hay fecha", year=f"{moment.year:04d}"))
     if moment.tzinfo is None:
         moment = _localize(moment, tz)
     return moment.astimezone(timezone.utc)
@@ -313,10 +322,10 @@ def _localize(naive: datetime, tz: ZoneInfo) -> datetime:
     # Una hora inexistente "salta" al ir a UTC y volver: 01:30 pasa a ser 02:30.
     round_trip = first.astimezone(timezone.utc).astimezone(tz).replace(tzinfo=None)
     if round_trip != naive:
-        raise ParseError(f"la hora {naive:%Y-%m-%d %H:%M} no existe en {tz.key} "
-                         "por el cambio al horario de verano")
+        raise ParseError(msg("la hora {time} no existe en {zone} por el cambio al horario de verano",
+                         time=f"{naive:%Y-%m-%d %H:%M}", zone=tz.key))
     # Una hora ambigua existe dos veces, con dos desfases distintos.
     if first.utcoffset() != second.utcoffset():
-        raise ParseError(f"la hora {naive:%Y-%m-%d %H:%M} es ambigua en {tz.key} "
-                         "por el cambio al horario de invierno")
+        raise ParseError(msg("la hora {time} es ambigua en {zone} por el cambio al horario de invierno",
+                         time=f"{naive:%Y-%m-%d %H:%M}", zone=tz.key))
     return first

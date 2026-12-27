@@ -32,6 +32,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import Date, Numeric, cast, func, literal, select, union_all
 from sqlalchemy.orm import Session
 
+from app.i18n import N_, _, _n, number, texts
 from app.models import BatchStatus, Company, ImportBatch, SalesLine
 from app.services.access import CompanyAccess, Permission
 from app.services.imports.canonical import LineType
@@ -46,11 +47,11 @@ SCORES = (1, 2, 3, 4, 5)
 MIN_COVERAGE = 50
 WARN_COVERAGE = 80
 # D43: la cobertura pasa del 100 % cuando las ventas netas sin cliente son negativas.
-COVERAGE_OVER_100 = ("pasa del 100 % porque las líneas sin cliente restan más de lo que suman: "
+COVERAGE_OVER_100 = N_("pasa del 100 % porque las líneas sin cliente restan más de lo que suman: "
                      "tienen más anulaciones, devoluciones o descuentos que ventas. Por eso lo "
                      "vendido a clientes identificados supera el total de ventas netas")
 
-DEFINITIONS = {
+DEFINITIONS = texts({
     "recency": "Días desde el día de la última venta del cliente hasta el último día del "
                "periodo. 0 si compró ese día.",
     "frequency": "Pedidos del cliente: documentos distintos con al menos una línea de venta.",
@@ -61,10 +62,10 @@ DEFINITIONS = {
              "más valor.",
     "customers": "Clientes identificados con alguna venta en el periodo y ventas netas "
                  "positivas (D28).",
-    "coverage": f"Ventas netas con cliente identificado / ventas netas del periodo × 100. "
-                f"Con menos del {MIN_COVERAGE} % el RFM no está disponible; con menos del "
-                f"{WARN_COVERAGE} %, se avisa (D29).",
-}
+    "coverage": "Ventas netas con cliente identificado / ventas netas del periodo × 100. "
+                "Con menos del {min_coverage} % el RFM no está disponible; con menos del "
+                "{warn_coverage} %, se avisa (D29).",
+}, min_coverage=MIN_COVERAGE, warn_coverage=WARN_COVERAGE)
 
 
 @dataclass(frozen=True, slots=True)
@@ -168,27 +169,31 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date, date_to
         net_pct = _pct(net - net_unidentified, net) if net > 0 else None
         reasons = []
         if net <= 0:
-            reasons.append("las ventas netas del periodo son 0 o negativas: no se puede medir "
-                           "qué parte tiene cliente identificado")
+            reasons.append(_("las ventas netas del periodo son 0 o negativas: no se puede medir "
+                             "qué parte tiene cliente identificado"))
         elif (net - net_unidentified) * 100 < MIN_COVERAGE * net:
-            reasons.append(f"solo el {_es(net_pct)} % de las ventas netas tiene cliente "
-                           f"identificado; hace falta al menos el {MIN_COVERAGE} % para que el "
-                           "RFM represente a la empresa")
+            reasons.append(_("solo el {percent} % de las ventas netas tiene cliente "
+                             "identificado; hace falta al menos el {minimum} % para que el "
+                             "RFM represente a la empresa", percent=_es(net_pct),
+                             minimum=MIN_COVERAGE))
         without_document = int(row.without_document)
         if without_document:
-            reasons.append(
-                f"{_sales(without_document)} de clientes identificados no "
-                f"{'tiene' if without_document == 1 else 'tienen'} número de documento: no "
-                "se pueden contar los pedidos de cada cliente de forma fiable")
+            reasons.append(_n(
+                "{n} venta de clientes identificados no tiene número de documento: no "
+                "se pueden contar los pedidos de cada cliente de forma fiable",
+                "{n} ventas de clientes identificados no tienen número de documento: no "
+                "se pueden contar los pedidos de cada cliente de forma fiable",
+                without_document, n=without_document))
         available = not reasons
         reason = "; ".join(reasons) or None
         warning = None
         if available and (net - net_unidentified) * 100 < WARN_COVERAGE * net:
-            warning = (f"solo el {_es(net_pct)} % de las ventas netas tiene cliente "
-                       "identificado: el RFM describe esa parte de las ventas, no todas")
+            warning = _("solo el {percent} % de las ventas netas tiene cliente "
+                        "identificado: el RFM describe esa parte de las ventas, no todas",
+                        percent=_es(net_pct))
 
         # D43: si lo que no tiene cliente resta, lo identificado supera el total.
-        note = COVERAGE_OVER_100 if net > 0 and net_unidentified < 0 else None
+        note = _(COVERAGE_OVER_100) if net > 0 and net_unidentified < 0 else None
 
         def dimension(name: str, currency: str = row.currency) -> list[ScoreGroup]:
             return [found.get((currency, name, score), ScoreGroup(score, 0, None, None))
@@ -220,7 +225,7 @@ def currency_block(session: Session, *, access: CompanyAccess, currency: str, da
 
 
 def no_sales_reason(currency: str) -> str:
-    return f"no hay ventas confirmadas en {currency} en el periodo"
+    return _("no hay ventas confirmadas en {currency} en el periodo", currency=currency)
 
 
 def customers(session: Session, *, access: CompanyAccess, currency: str, date_from: date,
@@ -338,8 +343,4 @@ def _pct(part: Decimal, whole: Decimal) -> Decimal:
 
 
 def _es(value: Decimal) -> str:
-    return str(value).replace(".", ",")
-
-
-def _sales(count: int) -> str:
-    return "1 venta" if count == 1 else f"{count} ventas"
+    return number(value, max(0, -value.as_tuple().exponent))

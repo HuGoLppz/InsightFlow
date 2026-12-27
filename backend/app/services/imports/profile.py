@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pydantic import (BaseModel, ConfigDict, Field, field_serializer, field_validator,
                       model_validator)
 
+from app.i18n import _
 from app.services.imports.canonical import (FILLABLE_FIELDS, MAPPABLE_FIELDS, ORDER_AMOUNTS,
                                             LineStatus, LineType)
 
@@ -164,7 +165,7 @@ class ImportProfile(BaseModel):
     def _known_fields(cls, columns: dict[str, str]) -> dict[str, str]:
         unknown = sorted(set(columns) - MAPPABLE_FIELDS)
         if unknown:
-            raise ValueError(f"campos canónicos desconocidos: {', '.join(unknown)}")
+            raise ValueError(_("campos canónicos desconocidos: {fields}", fields=", ".join(unknown)))
         return columns
 
     @field_validator("timezone")
@@ -173,36 +174,37 @@ class ImportProfile(BaseModel):
         try:
             ZoneInfo(value)
         except (ZoneInfoNotFoundError, ValueError):
-            raise ValueError(f"zona horaria desconocida: {value}") from None
+            raise ValueError(_("zona horaria desconocida: {value}", value=value)) from None
         return value
 
     @field_validator("encoding")
     @classmethod
     def _valid_encoding(cls, value: str) -> str:
         if not is_text_encoding(value):
-            raise ValueError(f"codificación de caracteres desconocida: {value}")
+            raise ValueError(_("codificación de caracteres desconocida: {value}", value=value))
         return value
 
     @field_validator("csv_delimiter")
     @classmethod
     def _usable_delimiter(cls, value: str) -> str:
         if value in UNUSABLE_DELIMITERS:
-            raise ValueError("el separador no puede ser una comilla doble, un salto de línea "
-                             "ni un carácter nulo")
+            raise ValueError(_("el separador no puede ser una comilla doble, un salto de línea "
+                               "ni un carácter nulo"))
         return value
 
     @field_validator("currency")
     @classmethod
     def _iso_currency(cls, value: str | None) -> str | None:
         if value is not None and not _ISO_4217.fullmatch(value):
-            raise ValueError(f"la moneda debe ser un código ISO 4217 de tres letras, como EUR: {value!r}")
+            raise ValueError(_("la moneda debe ser un código ISO 4217 de tres letras, como EUR: {value}",
+                               value=repr(value)))
         return value
 
     @field_validator("default_tax_rate")
     @classmethod
     def _tax_rate_is_a_percentage(cls, value: Decimal | None) -> Decimal | None:
         if value is not None and not (0 <= value < 100):
-            raise ValueError(f"el tipo de impuesto es un porcentaje entre 0 y 100: {value}")
+            raise ValueError(_("el tipo de impuesto es un porcentaje entre 0 y 100: {value}", value=str(value)))
         return value
 
     @field_validator("country_codes")
@@ -210,8 +212,8 @@ class ImportProfile(BaseModel):
     def _iso_country_codes(cls, codes: dict[str, str | None]) -> dict[str, str | None]:
         for label, code in codes.items():
             if code is not None and not _ISO_3166.fullmatch(code):
-                raise ValueError(f"el código de país de «{label}» debe tener dos letras mayúsculas, "
-                                 f"como ES: {code!r}")
+                raise ValueError(_("el código de país de «{label}» debe tener dos letras mayúsculas, como ES: "
+                                   "{code}", label=label, code=repr(code)))
         return codes
 
     @field_validator("status_values")
@@ -221,8 +223,9 @@ class ImportProfile(BaseModel):
         for key in values:
             normalized = key.strip().casefold()
             if normalized in seen:
-                raise ValueError(f"los estados «{seen[normalized]}» y «{key}» solo se diferencian "
-                                 "en mayúsculas o espacios; se comparan como iguales")
+                raise ValueError(_("los estados «{first}» y «{second}» solo se diferencian en mayúsculas o "
+                                   "espacios; se comparan como iguales",
+                                   first=seen[normalized], second=key))
             seen[normalized] = key
         return values
 
@@ -232,46 +235,48 @@ class ImportProfile(BaseModel):
         # docs/InsightFlow.md §6.4: hace falta una fecha y un importe, o
         # cantidad y precio unitario para calcularlo.
         if "transaction_date" not in cols:
-            raise ValueError("el perfil debe indicar la columna de transaction_date")
+            raise ValueError(_("el perfil debe indicar la columna de transaction_date"))
         if "amount" not in cols and not ("quantity" in cols and "unit_price" in cols):
-            raise ValueError("el perfil debe indicar la columna del importe, "
-                             "o las de cantidad y precio unitario para calcularlo")
+            raise ValueError(_("el perfil debe indicar la columna del importe, "
+                             "o las de cantidad y precio unitario para calcularlo"))
         if "currency" not in cols and self.currency is None:
-            raise ValueError("el perfil debe indicar la columna de moneda o una moneda predeterminada")
+            raise ValueError(_("el perfil debe indicar la columna de moneda o una moneda predeterminada"))
         if self.thousands_separator == self.decimal_separator:
-            raise ValueError("el separador de miles y el decimal no pueden ser el mismo")
+            raise ValueError(_("el separador de miles y el decimal no pueden ser el mismo"))
         if "status" in cols and not self.status_values:
-            raise ValueError("el perfil lee una columna de estado, pero no traduce sus valores "
-                             "(status_values)")
+            raise ValueError(_("el perfil lee una columna de estado, pero no traduce sus valores "
+                             "(status_values)"))
         if self.tax_mode == "included" and not (
                 "tax_amount" in cols or "tax_rate" in cols or self.default_tax_rate is not None):
-            raise ValueError("con importes que incluyen impuestos hace falta la columna de impuesto, "
-                             "la del tipo impositivo o un tipo predeterminado (default_tax_rate)")
+            raise ValueError(_("con importes que incluyen impuestos hace falta la columna de impuesto, "
+                             "la del tipo impositivo o un tipo predeterminado (default_tax_rate)"))
         if self.tax_mode == "unknown" and ("tax_amount" in cols or "tax_rate" in cols):
-            raise ValueError("el perfil lee impuestos: debe indicar si los importes los incluyen "
-                             "(tax_mode «included» o «excluded»)")
+            raise ValueError(_("el perfil lee impuestos: debe indicar si los importes los incluyen "
+                             "(tax_mode «included» o «excluded»)"))
         if "discount_amount" in cols and self.discount_applied is None:
-            raise ValueError("el perfil lee una columna de descuento: debe indicar si el importe "
-                             "ya lo tiene restado (discount_applied)")
+            raise ValueError(_("el perfil lee una columna de descuento: debe indicar si el importe "
+                             "ya lo tiene restado (discount_applied)"))
         if "cost_amount" in cols and self.cost_basis is None:
-            raise ValueError("el perfil lee una columna de coste: debe indicar si es el de toda la "
-                             "línea o el de una unidad (cost_basis «line» o «unit»)")
+            raise ValueError(_("el perfil lee una columna de coste: debe indicar si es el de toda la "
+                             "línea o el de una unidad (cost_basis «line» o «unit»)"))
         if "customer_email" in cols and "customer_ref" not in cols:
-            raise ValueError("el perfil lee el correo del cliente: debe indicar también la columna "
-                             "del cliente (customer_ref), que puede ser la misma")
+            raise ValueError(_("el perfil lee el correo del cliente: debe indicar también la columna "
+                             "del cliente (customer_ref), que puede ser la misma"))
         not_fillable = sorted(set(self.fill_down) - FILLABLE_FIELDS)
         if not_fillable:
-            raise ValueError("fill_down solo admite datos del pedido, nunca importes ni "
-                             f"cantidades; no admite: {', '.join(not_fillable)}")
+            raise ValueError(_("fill_down solo admite datos del pedido, nunca importes ni cantidades; "
+                               "no admite: {fields}", fields=", ".join(not_fillable)))
         by_order = bool(self.fill_down) or any(field in cols for field, _, _ in ORDER_AMOUNTS)
         if by_order and "document_id" not in cols:
-            raise ValueError("para completar datos o leer importes del pedido entero, el perfil "
-                             "debe indicar la columna del pedido (document_id)")
+            raise ValueError(_("para completar datos o leer importes del pedido entero, el perfil "
+                             "debe indicar la columna del pedido (document_id)"))
         if self.duplicate_key is not None:
             unmapped = [f for f in self.duplicate_key if f not in cols]
             if not self.duplicate_key or unmapped:
-                raise ValueError("duplicate_key solo puede usar campos que el perfil lee del archivo"
-                                 + (f"; no lee: {', '.join(unmapped)}" if unmapped else ""))
+                raise ValueError(
+                    _("duplicate_key solo puede usar campos que el perfil lee del archivo; no lee: "
+                      "{fields}", fields=", ".join(unmapped)) if unmapped else
+                    _("duplicate_key solo puede usar campos que el perfil lee del archivo"))
         return self
 
 

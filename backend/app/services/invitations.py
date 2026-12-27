@@ -81,7 +81,8 @@ def create_invitation(session: Session, *, access: CompanyAccess, email: str, ro
                       now: datetime | None = None) -> CreatedInvitation:
     """Invita a un email con un rol y devuelve el enlace. Solo el propietario."""
     access.require(Permission.MANAGE_MEMBERS)
-    access.require_trial(_("invitar a nadie"))
+    access.require_trial(_("el periodo de prueba de esta empresa ha terminado: ya no permite invitar a "
+                           "nadie"))
     now = now or _now()
     email = auth.normalize_email(email)
     is_member = session.scalar(

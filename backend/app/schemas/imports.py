@@ -139,7 +139,7 @@ class ProfileFitOut(BaseModel):
     name: str
     fits: bool                    # El perfil lee el archivo y tiene todas sus columnas.
     missing_columns: list[str]
-    problem: str | None           # Por qué el perfil no puede ni leer el archivo.
+    problem: Translated | None    # Por qué el perfil no puede ni leer el archivo.
 
 
 class TemplateQuestionsOut(BaseModel):

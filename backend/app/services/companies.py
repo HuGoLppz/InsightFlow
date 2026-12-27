@@ -14,6 +14,7 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.i18n import _
 from app.models import Company, CompanyMembership, Role, User
 from app.models.company import DEFAULT_TIMEZONE
 from app.services import activity
@@ -71,7 +72,7 @@ def add_company(session: Session, *, user_id: uuid.UUID, name: str, timezone: st
     """La empresa y su propietario, sin hacer commit."""
     trial_ends_at = session.scalar(select(User.trial_ends_at).where(User.id == user_id))
     if trial.has_ended(trial_ends_at, now=now):
-        raise AccessDenied("tu periodo de prueba ha terminado: ya no puedes crear empresas")
+        raise AccessDenied(_("tu periodo de prueba ha terminado: ya no puedes crear empresas"))
     company = Company(name=name, timezone=timezone, trial_ends_at=trial_ends_at,
                       is_example=is_example)
     session.add(company)

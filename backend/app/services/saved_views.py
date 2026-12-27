@@ -16,6 +16,7 @@ from datetime import date
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from app.i18n import N_, _
 from app.models import CompanyMembership, SavedView, User, ViewScreen
 from app.services import activity, custom_reports, scheduled_downloads
 from app.services.activity import Action
@@ -25,7 +26,7 @@ from app.services.errors import Conflict, NotFound
 MAX_PER_PERSON = 50
 MAX_NAME = 60
 MAX_VALUE = 200
-NOT_FOUND = "no existe esa vista en esta empresa"
+NOT_FOUND = N_("no existe esa vista en esta empresa")
 
 _DAY = r"\d{4}-\d{2}-\d{2}"
 _ORDER = r"[a-z_]+(\.(asc|desc))?"
@@ -73,10 +74,10 @@ class View:
 def check_params(screen: ViewScreen, params: dict[str, str]) -> dict[str, str]:
     for key, value in params.items():
         if key not in SCREEN_PARAMS[screen]:
-            raise ValueError("esta pantalla no admite uno de los filtros que se quieren guardar")
+            raise ValueError(_("esta pantalla no admite uno de los filtros que se quieren guardar"))
         form = _FORMS[key]
         if not value or len(value) > MAX_VALUE or (form and not re.fullmatch(form, value)):
-            raise ValueError("uno de los filtros que se quieren guardar no es válido")
+            raise ValueError(_("uno de los filtros que se quieren guardar no es válido"))
         if form == _DAY:
             date.fromisoformat(value)
     if screen is ViewScreen.REPORT:
@@ -115,8 +116,10 @@ def create(session: Session, *, access: CompanyAccess, name: str, screen: ViewSc
         SavedView.company_id == access.company_id, SavedView.user_id == access.user_id,
         (SavedView.screen == ViewScreen.REPORT) == is_report))
     if saved >= MAX_PER_PERSON:
-        what = "informes guardados" if is_report else "vistas guardadas"
-        raise Conflict(f"Ya tienes {MAX_PER_PERSON} {what}: borra alguno para guardar otro.")
+        raise Conflict(_("Ya tienes {max} informes guardados: borra alguno para guardar otro."
+                         if is_report else
+                         "Ya tienes {max} vistas guardadas: borra alguno para guardar otro.",
+                         max=MAX_PER_PERSON))
     view = SavedView(company_id=access.company_id, user_id=access.user_id, name=name,
                      screen=screen, params=params, shared=shared)
     session.add(view)
@@ -135,7 +138,7 @@ def update(session: Session, *, access: CompanyAccess, view_id: uuid.UUID,
     _require_write(access)
     view = _row(session, access, view_id)
     if view.user_id != access.user_id:
-        raise AccessDenied("solo quien guardó la vista puede cambiarla")
+        raise AccessDenied(_("solo quien guardó la vista puede cambiarla"))
     before = (view.name, view.shared, view.params)
     if params is not None:
         view.params = check_params(view.screen, params)
@@ -162,7 +165,7 @@ def delete(session: Session, *, access: CompanyAccess, view_id: uuid.UUID) -> No
     _require_write(access)
     view = _row(session, access, view_id)
     if view.user_id != access.user_id and not _moderates(access):
-        raise AccessDenied("solo quien guardó la vista, el propietario o un administrador pueden borrarla")
+        raise AccessDenied(_("solo quien guardó la vista, el propietario o un administrador pueden borrarla"))
     session.delete(view)
     if view.shared:
         _record(session, access, Action.VIEW_DELETED, view)
@@ -177,7 +180,8 @@ def _record(session: Session, access: CompanyAccess, action: Action, view: Saved
 
 def _require_write(access: CompanyAccess) -> None:
     access.require(Permission.VIEW)
-    access.require_trial("guardar ni cambiar vistas")
+    access.require_trial(_("el periodo de prueba de esta empresa ha terminado: ya no permite guardar "
+                           "ni cambiar vistas"))
 
 
 def _moderates(access: CompanyAccess) -> bool:
@@ -190,7 +194,7 @@ def _row(session: Session, access: CompanyAccess, view_id: uuid.UUID) -> SavedVi
         SavedView.company_id == access.company_id, SavedView.id == view_id,
         or_(SavedView.user_id == access.user_id, SavedView.shared)))
     if view is None:
-        raise NotFound(NOT_FOUND)
+        raise NotFound(_(NOT_FOUND))
     return view
 
 

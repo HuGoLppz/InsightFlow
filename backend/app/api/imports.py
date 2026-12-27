@@ -12,6 +12,7 @@ guardarlo, para ver sus columnas y elegir o crear el perfil (T36). Y probar con
 
 import tempfile
 import uuid
+from decimal import Decimal
 from pathlib import Path, PureWindowsPath
 from typing import Annotated
 
@@ -19,6 +20,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Query, UploadFile, 
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
 
+from app.i18n import _, number
 from app.api.api_keys import Uploader, get_uploader
 from app.api.deps import CompanyAccessDep, SessionDep, StorageDep
 from app.core.config import get_settings
@@ -58,14 +60,14 @@ def upload_file(
     access.require(Permission.IMPORT)       # Antes de copiar nada.
     if uploader.key_profile_id is not None:
         if profile_id not in (None, uploader.key_profile_id):
-            raise AccessDenied("esta clave solo sube archivos con su perfil")
+            raise AccessDenied(_("esta clave solo sube archivos con su perfil"))
         if allow_duplicate_file:
-            raise AccessDenied("con una clave no se puede importar otra vez un archivo: hazlo "
-                               "desde la aplicación")
+            raise AccessDenied(_("con una clave no se puede importar otra vez un archivo: hazlo "
+                               "desde la aplicación"))
         profile_id = uploader.key_profile_id
     elif profile_id is None:
         raise RequestValidationError([{"type": "missing", "loc": ("body", "profile_id"),
-                                       "msg": "Field required", "input": None}])
+                                       "msg": "Field required", "input": None}])  # i18n: no (Pydantic)
     filename, suffix = _supported_name(file)
     row = profiles.get_usable_profile(session, access=access, profile_id=profile_id)
     profile = profiles.parse_definition(row)
@@ -199,7 +201,8 @@ def _supported_name(file: UploadFile) -> tuple[str, str]:
     suffix = Path(filename).suffix.lower()
     if suffix not in SUPPORTED_SUFFIXES:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
-                            f"formato no admitido: «{suffix or filename}». Se admiten .csv y .xlsx")
+                            _("formato no admitido: «{format}». Se admiten .csv y .xlsx",
+                              format=suffix or filename))
     return filename, suffix
 
 
@@ -225,6 +228,6 @@ def _copy_limited(file: UploadFile, target: Path, max_bytes: int) -> None:
             if written > max_bytes:
                 raise HTTPException(
                     status.HTTP_413_CONTENT_TOO_LARGE,
-                    f"el archivo supera el tamaño máximo de {max_bytes / (1024 * 1024):.1f} MB"
-                    .replace(".", ","))
+                    _("el archivo supera el tamaño máximo de {size} MB",
+                      size=number(Decimal(max_bytes) / (1024 * 1024), 1)))
             out.write(chunk)

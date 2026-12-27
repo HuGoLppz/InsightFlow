@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import Select, func, not_, or_, select
 from sqlalchemy.orm import Session
 
+from app.i18n import _
 from app.models import BatchStatus, Company, ImportBatch, MergedCode, SalesLine, SearchEntry
 from app.services.access import CompanyAccess, Permission
 from app.services.errors import NotFound
@@ -102,7 +103,7 @@ def search(session: Session, *, access: CompanyAccess, q: str) -> SearchResults:
     empiezan por ello."""
     text = q.strip().lower()
     if len(text) < MIN_CHARS:
-        raise ValueError(f"escribe al menos {MIN_CHARS} caracteres para buscar")
+        raise ValueError(_("escribe al menos {chars} caracteres para buscar", chars=MIN_CHARS))
     access.require(Permission.VIEW)
     escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
@@ -148,7 +149,7 @@ def order(session: Session, *, access: CompanyAccess, number: str) -> Order:
              for (batch_id, file_name, confirmed_at), found in by_batch.items()
              if any(line.line_type == LineType.SALE for line in found)]
     if not loads:
-        raise NotFound("No hay ningún pedido de ventas confirmadas con ese número.")
+        raise NotFound(_("No hay ningún pedido de ventas confirmadas con ese número."))
     return Order(number, loads)
 
 

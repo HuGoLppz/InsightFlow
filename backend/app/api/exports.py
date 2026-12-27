@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query, Response
 
+from app.i18n import N_, _, day, percent
 from app.api.analysis import PlaceDep, or_422
 from app.api.deps import CompanyAccessDep, SessionDep
 from app.models import Company
@@ -30,17 +31,31 @@ _FILES = {200: {"description": "El archivo", "content": {
     media.split(";")[0]: {"schema": {"type": "string", "format": "binary"}}
     for media in export.MEDIA_TYPES.values()}}}
 
-_CURRENCY = Column("Moneda", Kind.TEXT)
-_NET_SALES = Column("Ventas netas", Kind.AMOUNT)
-_SHARE = Column("Peso (%)", Kind.NUMBER)
-_UNITS = Column("Unidades", Kind.NUMBER)
-_COUNTRY = [Column("País", Kind.TEXT), Column("Código ISO", Kind.TEXT)]
-_SALES = [_NET_SALES, _SHARE, Column("Pedidos", Kind.NUMBER), Column("Clientes", Kind.NUMBER)]
+# Funciones, para que cada columna salga en el idioma de quien descarga.
+def _currency_column() -> Column:
+    return Column(_("Moneda"), Kind.TEXT)
 
-_CUSTOMER_ORDERS = {CustomerOrder.NET_SALES: "De más a menos ventas netas",
-                    CustomerOrder.ORDERS: "De más a menos pedidos",
-                    CustomerOrder.LAST_PURCHASE: "De la compra más reciente a la más antigua",
-                    CustomerOrder.CUSTOMER: "Por identificador"}
+
+def _net_sales_column() -> Column:
+    return Column(_("Ventas netas"), Kind.AMOUNT)
+
+
+def _units_column() -> Column:
+    return Column(_("Unidades"), Kind.NUMBER)
+
+
+def _country_columns() -> list[Column]:
+    return [Column(_("País"), Kind.TEXT), Column(_("Código ISO"), Kind.TEXT)]
+
+
+def _sales_columns() -> list[Column]:
+    return [_net_sales_column(), Column(_("Peso (%)"), Kind.NUMBER), Column(_("Pedidos"), Kind.NUMBER),
+            Column(_("Clientes"), Kind.NUMBER)]
+
+_CUSTOMER_ORDERS = {CustomerOrder.NET_SALES: N_("De más a menos ventas netas"),
+                    CustomerOrder.ORDERS: N_("De más a menos pedidos"),
+                    CustomerOrder.LAST_PURCHASE: N_("De la compra más reciente a la más antigua"),
+                    CustomerOrder.CUSTOMER: N_("Por identificador")}
 
 
 class Export:
@@ -70,15 +85,15 @@ class Export:
         else:
             now = datetime.now(ZoneInfo(company.timezone))
             content = export.to_xlsx(table, [
-                ("Empresa", company.name),
-                ("Periodo", f"Del {self.date_from:%d/%m/%Y} al {self.date_to:%d/%m/%Y}"),
-                ("Zona horaria", company.timezone),
-                ("Lugar", _place_name(place)),
+                (_("Empresa"), company.name),
+                (_("Periodo"), _("Del {start} al {end}", start=day(self.date_from), end=day(self.date_to))),
+                (_("Zona horaria"), company.timezone),
+                (_("Lugar"), _place_name(place)),
                 *_origin_names(place),
-                ("Moneda", self.currency),
+                (_("Moneda"), self.currency),
                 *(notes or []),
-                ("Exportado", f"{now:%d/%m/%Y %H:%M}"),
-                *(("Cómo se calcula", text) for text in (definitions or {}).values())])
+                (_("Exportado"), f"{day(now)} {now:%H:%M}"),
+                *((_("Cómo se calcula"), text) for text in (definitions or {}).values())])
         name = export.file_name([company.name, table.name, self.currency, f"{self.date_from}",
                                  f"{self.date_to}", place.country, place.region,
                                  *(name for _, name in _origin_names(place))], self.format.value)
@@ -97,14 +112,15 @@ def export_products(ask: ExportDep, place: PlaceDep,
     def build() -> Table:
         items = _whole(products.ranking(ask.session, **ask.period, currency=ask.currency,
                                         order=order, place=place, limit=MAX_ROWS))
-        return Table("productos", [Column("Código", Kind.TEXT), Column("Producto", Kind.TEXT),
-                                   _UNITS, _NET_SALES, *costs.columns, _CURRENCY],
+        return Table(_("productos"), [Column(_("Código"), Kind.TEXT), Column(_("Producto"), Kind.TEXT),
+                                   _units_column(), _net_sales_column(), *costs.columns, _currency_column()],
                      [(p.product_ref, p.product_name, p.units, p.net_sales, *costs.cells(p.margin),
                        ask.currency) for p in items])
-    by = {ProductOrder.UNITS: "unidades", ProductOrder.MARGIN: "margen"}.get(order, "ventas netas")
+    by = {ProductOrder.UNITS: N_("De más a menos unidades"),
+          ProductOrder.MARGIN: N_("De más a menos margen")}.get(order, N_("De más a menos ventas netas"))
     costs = _Costs(ask)
     return ask.respond(build, definitions=products.DEFINITIONS | costs.definitions, place=place,
-                       notes=[("Orden", f"De más a menos {by}")])
+                       notes=[(_("Orden"), _(by))])
 
 
 @router.get("/categories/export", response_class=Response, responses=_FILES)
@@ -114,9 +130,9 @@ def export_categories(ask: ExportDep, place: PlaceDep):
 
     def build() -> Table:
         block = ask.block(categories.categories(ask.session, **ask.period, place=place).by_currency)
-        return Table("categorias", [Column("Categoría", Kind.TEXT), Column("Productos", Kind.NUMBER),
-                                    _UNITS, _NET_SALES, _SHARE, *costs.columns, _CURRENCY],
-                     [(c.category or "Sin categoría", c.products, c.units, c.net_sales, c.share_pct,
+        return Table(_("categorias"), [Column(_("Categoría"), Kind.TEXT), Column(_("Productos"), Kind.NUMBER),
+                                    _units_column(), _net_sales_column(), Column(_("Peso (%)"), Kind.NUMBER), *costs.columns, _currency_column()],
+                     [(c.category or _("Sin categoría"), c.products, c.units, c.net_sales, c.share_pct,
                        *costs.cells(c.margin), ask.currency)
                       for c in (block.categories if block else [])])
     return ask.respond(build, definitions=categories.DEFINITIONS | costs.definitions,
@@ -128,7 +144,7 @@ def export_countries(ask: ExportDep):
     """Los países de una moneda, de más a menos ventas netas."""
     def build() -> Table:
         block = ask.block(geography.countries(ask.session, **ask.period).by_currency)
-        return Table("paises", [*_COUNTRY, *_SALES, _CURRENCY],
+        return Table(_("paises"), [*_country_columns(), *_sales_columns(), _currency_column()],
                      [(_country(c), c.country_code, c.net_sales, c.share_pct, c.orders, c.customers,
                        ask.currency) for c in (block.countries if block else [])])
     return ask.respond(build, definitions=geography.DEFINITIONS)
@@ -139,8 +155,8 @@ def export_regions(ask: ExportDep):
     """Las regiones de una moneda, con su país, de más a menos ventas netas."""
     def build() -> Table:
         block = ask.block(geography.regions(ask.session, **ask.period).by_currency)
-        return Table("regiones", [Column("Región", Kind.TEXT), *_COUNTRY, *_SALES, _CURRENCY],
-                     [(r.region or "Sin región", _country(r), r.country_code, r.net_sales,
+        return Table(_("regiones"), [Column(_("Región"), Kind.TEXT), *_country_columns(), *_sales_columns(), _currency_column()],
+                     [(r.region or _("Sin región"), _country(r), r.country_code, r.net_sales,
                        r.share_pct, r.orders, r.customers, ask.currency)
                       for r in (block.regions if block else [])])
     return ask.respond(build, definitions=geography.REGION_DEFINITIONS)
@@ -158,32 +174,34 @@ def export_taxes(ask: ExportDep, place: PlaceDep, granularity: TaxGranularity = 
             when = _tax_period(period.start, granularity)
             rows += [(when, _country(r), r.country_code, _rate(r.rate), r.base, r.tax, r.total, None,
                       ask.currency) for r in period.rows]
-            rows += [(when, _country(r), r.country_code, "Sin impuesto indicado", None, None, None,
+            rows += [(when, _country(r), r.country_code, _("Sin impuesto indicado"), None, None, None,
                       r.net_sales, ask.currency) for r in period.untaxed_rows]
-        return Table("impuestos", [
-            Column("Periodo", Kind.TEXT), *_COUNTRY, Column("Tipo de impuesto", Kind.TEXT),
-            Column("Base (ventas netas)", Kind.AMOUNT), Column("Impuesto", Kind.AMOUNT),
-            Column("Total con impuesto", Kind.AMOUNT),
-            Column("Ventas sin impuesto indicado", Kind.AMOUNT), _CURRENCY], rows)
+        return Table(_("impuestos"), [
+            Column(_("Periodo"), Kind.TEXT), *_country_columns(), Column(_("Tipo de impuesto"), Kind.TEXT),
+            Column(_("Base (ventas netas)"), Kind.AMOUNT), Column(_("Impuesto"), Kind.AMOUNT),
+            Column(_("Total con impuesto"), Kind.AMOUNT),
+            Column(_("Ventas sin impuesto indicado"), Kind.AMOUNT), _currency_column()], rows)
     return ask.respond(build, definitions=taxes.DEFINITIONS, place=place, notes=[
-        ("Qué es", "Una ayuda para la gestoría. No es una declaración de impuestos.")])
+        (_("Qué es"), _("Una ayuda para la gestoría. No es una declaración de impuestos."))])
 
 
 def _tax_period(start: date, granularity: TaxGranularity) -> str:
     """«2026-03» o «2026-T1»: se ordenan solos."""
     if granularity is TaxGranularity.MONTH:
         return f"{start:%Y-%m}"
-    return f"{start.year}-T{(start.month + 2) // 3}"
+    return _("{year}-T{quarter}", year=start.year, quarter=(start.month + 2) // 3)
 
 
 def _rate(rate) -> str:
-    return "Sin tipo" if rate is None else f"{rate} %".replace(".", ",")
+    if rate is None:
+        return _("Sin tipo")
+    return percent(rate, max(0, -rate.as_tuple().exponent))
 
 
-_PLURALS = {Dimension.STORE: "tiendas", Dimension.CHANNEL: "canales",
-            Dimension.SELLER: "vendedores", Dimension.SUPPLIER: "proveedores",
-            Dimension.BRAND: "marcas",
-            Dimension.PAYMENT_METHOD: "formas de pago"}
+_PLURALS = {Dimension.STORE: N_("tiendas"), Dimension.CHANNEL: N_("canales"),
+            Dimension.SELLER: N_("vendedores"), Dimension.SUPPLIER: N_("proveedores"),
+            Dimension.BRAND: N_("marcas"),
+            Dimension.PAYMENT_METHOD: N_("formas de pago")}
 
 
 @router.get("/origins/export", response_class=Response, responses=_FILES)
@@ -195,10 +213,10 @@ def export_origins(ask: ExportDep, place: PlaceDep, dimension: Dimension):
     def build() -> Table:
         block = ask.block(origins.summary(ask.session, **ask.period, dimension=dimension,
                                           place=place).by_currency)
-        return Table(_PLURALS[dimension],
-                     [Column(dimension.label, Kind.TEXT), _NET_SALES, _SHARE,
-                      Column("Pedidos", Kind.NUMBER), _UNITS, Column("Importe medio", Kind.AMOUNT),
-                      Column("Clientes", Kind.NUMBER), *costs.columns, _CURRENCY],
+        return Table(_(_PLURALS[dimension]),
+                     [Column(dimension.label, Kind.TEXT), _net_sales_column(), Column(_("Peso (%)"), Kind.NUMBER),
+                      Column(_("Pedidos"), Kind.NUMBER), _units_column(), Column(_("Importe medio"), Kind.AMOUNT),
+                      Column(_("Clientes"), Kind.NUMBER), *costs.columns, _currency_column()],
                      [(o.name or dimension.missing, o.net_sales, o.share_pct, o.orders, o.units,
                        o.average_order_value, o.customers, *costs.cells(o.margin), ask.currency)
                       for o in (block.origins if block else [])])
@@ -216,16 +234,17 @@ def export_customers(ask: ExportDep, place: PlaceDep,
         items = _whole(segmentation.segment_customers(
             ask.session, **ask.period, currency=ask.currency, segment=segment, order=order,
             place=place, limit=MAX_ROWS))
-        scores = [Column(name, Kind.NUMBER) for name in ("R", "F", "M", "Segmento")]
-        return Table("clientes" if segment is None else f"clientes-segmento-{segment}",
-                     [Column("Cliente", Kind.TEXT), Column("Última compra", Kind.DATE),
-                      Column("Días desde la última compra", Kind.NUMBER),
-                      Column("Pedidos", Kind.NUMBER), _NET_SALES, *scores, _CURRENCY],
+        scores = [Column(name, Kind.NUMBER) for name in ("R", "F", "M", _("Segmento"))]
+        return Table(_("clientes") if segment is None
+                     else _("clientes-segmento-{segment}", segment=segment),
+                     [Column(_("Cliente"), Kind.TEXT), Column(_("Última compra"), Kind.DATE),
+                      Column(_("Días desde la última compra"), Kind.NUMBER),
+                      Column(_("Pedidos"), Kind.NUMBER), _net_sales_column(), *scores, _currency_column()],
                      [(c.customer_ref, c.last_purchase, c.recency_days, c.frequency, c.monetary,
                        c.r_score, c.f_score, c.m_score, c.segment, ask.currency) for c in items])
     return ask.respond(build, definitions=segmentation.DEFINITIONS, place=place, notes=[
-        ("Orden", _CUSTOMER_ORDERS[order]),
-        ("Segmento", "Todos" if segment is None else f"Solo el {segment}")])
+        (_("Orden"), _(_CUSTOMER_ORDERS[order])),
+        (_("Segmento"), _("Todos") if segment is None else _("Solo el {segment}", segment=segment))])
 
 
 class _Costs:
@@ -233,9 +252,9 @@ class _Costs:
 
     def __init__(self, ask: Export) -> None:
         self.present = margins.has_costs(ask.session, ask.access)
-        self.columns = [Column("Coste", Kind.AMOUNT), Column("Margen", Kind.AMOUNT),
-                        Column("Margen (%)", Kind.NUMBER),
-                        Column("Ventas con coste (%)", Kind.NUMBER)] if self.present else []
+        self.columns = [Column(_("Coste"), Kind.AMOUNT), Column(_("Margen"), Kind.AMOUNT),
+                        Column(_("Margen (%)"), Kind.NUMBER),
+                        Column(_("Ventas con coste (%)"), Kind.NUMBER)] if self.present else []
         self.definitions = margins.definitions(self.present)
 
     def cells(self, margin) -> tuple:
@@ -246,14 +265,14 @@ class _Costs:
 
 def _whole(page) -> list:
     if page.next_cursor is not None:
-        raise ValueError(f"hay más de {MAX_ROWS} filas y no caben en una hoja: acorta el periodo "
-                         "o filtra por país")
+        raise ValueError(_("hay más de {max} filas y no caben en una hoja: acorta el periodo o filtra por "
+                           "país", max=MAX_ROWS))
     return page.items
 
 
 def _country(row) -> str:
     """El nombre de un país, o el texto del archivo si no tiene código ISO (D36)."""
-    return country_name(row.country_code) if row.country_code else row.country_label or "Sin país"
+    return country_name(row.country_code) if row.country_code else row.country_label or _("Sin país")
 
 
 def _origin_names(place: Place) -> list[tuple[str, str]]:
@@ -264,11 +283,11 @@ def _origin_names(place: Place) -> list[tuple[str, str]]:
 
 def _place_name(place: Place) -> str:
     if place.country is None:
-        return "Todos los países"
+        return _("Todos los países")
     label = place.country.removeprefix("label:")
-    country = ("Sin país" if place.country == NO_COUNTRY
+    country = (_("Sin país") if place.country == NO_COUNTRY
                else label if place.country.startswith("label:") else country_name(label))
     if place.region is None:
         return country
-    region = "Sin región" if place.region == NO_TEXT else place.region.removeprefix("label:")
-    return f"{country}, región: {region}"
+    region = _("Sin región") if place.region == NO_TEXT else place.region.removeprefix("label:")
+    return _("{country}, región: {region}", country=country, region=region)

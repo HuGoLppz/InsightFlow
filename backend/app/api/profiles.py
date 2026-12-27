@@ -1,23 +1,32 @@
 """Endpoints de perfiles de importación."""
 
 import uuid
+from dataclasses import replace
 
 from fastapi import APIRouter, status
 
+from app.i18n import _
 from app.api.deps import CompanyAccessDep, CurrentUser, SessionDep
 from app.schemas.profile import (ProfileListItemOut, ProfileOut, ProfileSummaryOut,
                                  ProfileTemplateOut)
 from app.services import profiles
 from app.services.imports.profile import ImportProfile
-from app.services.imports.templates import GUIDES
+from app.services.imports.templates import GUIDES, Guide
 
 router = APIRouter(tags=["perfiles"])
+
+
+def _guide(key: str) -> Guide | None:
+    """La guía de la plantilla, en el idioma de quien la pide."""
+    found = GUIDES.get(key)
+    return found and replace(found, steps=tuple(map(_, found.steps)),
+                             missing=tuple(map(_, found.missing)))
 
 
 @router.get("/profile-templates", response_model=list[ProfileTemplateOut])
 def list_templates(user: CurrentUser):
     """Perfiles incluidos con la aplicación, para crear a partir de ellos los de una empresa."""
-    return [ProfileTemplateOut(key=key, definition=definition, guide=GUIDES.get(key))
+    return [ProfileTemplateOut(key=key, definition=definition, guide=_guide(key))
             for key, definition in profiles.list_templates()]
 
 

@@ -18,6 +18,7 @@ from datetime import datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.i18n import _
 from app.core.config import get_settings
 from app.models import CompanyMembership, ImportProfile, User
 from app.models.api_keys import ApiKey
@@ -35,7 +36,7 @@ class InvalidApiKey(Exception):
     """La clave no existe, está revocada, es de otra empresa o ya no vale. Siempre lo mismo."""
 
     def __init__(self) -> None:
-        super().__init__("La clave no es válida. Crea una nueva en «Ajustes».")
+        super().__init__(_("La clave no es válida. Crea una nueva en «Ajustes»."))
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,7 +96,7 @@ def revoke(session: Session, *, access: CompanyAccess, key_id: uuid.UUID) -> Non
     key = session.scalar(select(ApiKey).where(ApiKey.id == key_id,
                                               ApiKey.company_id == access.company_id))
     if key is None:
-        raise NotFound("esta clave no existe")
+        raise NotFound(_("esta clave no existe"))
     if key.revoked_at is None:
         key.revoked_at = func.now()
         activity.record(session, company_id=access.company_id, user_id=access.user_id,

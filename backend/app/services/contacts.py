@@ -38,7 +38,8 @@ class ContactFormat(StrEnum):
     @property
     def header(self) -> str:
         """El nombre de la columna del correo en los archivos que importa cada uno."""
-        return {ContactFormat.MAILCHIMP: "Email Address", ContactFormat.KLAVIYO: "Email"}[self]
+        return {ContactFormat.MAILCHIMP: "Email Address",           # i18n: no (cabecera de Mailchimp)
+                ContactFormat.KLAVIYO: "Email"}[self]                # i18n: no
 
 
 @dataclass(frozen=True, slots=True)

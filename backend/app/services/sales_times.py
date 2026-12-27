@@ -22,6 +22,7 @@ from sqlalchemy import Integer, Time, cast, extract, func, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
+from app.i18n import texts
 from app.models import ImportBatch, SalesBucket, SalesDocument, SalesLine
 from app.services import indicators
 from app.services.access import CompanyAccess
@@ -33,7 +34,7 @@ from app.services.places import EVERYWHERE, Place
 # Cuántas franjas se destacan por arriba y por abajo.
 HIGHLIGHTS = 3
 
-DEFINITIONS = {
+DEFINITIONS = texts({
     "figures": "Ventas netas (D1) y pedidos (documentos distintos con alguna venta), por el día y "
                "la hora de la venta en la zona horaria de la empresa. Un pedido cuenta una vez, a "
                "la hora de su primera venta.",
@@ -45,7 +46,7 @@ DEFINITIONS = {
              "tienen; los días de la semana, de todas.",
     "clock": "La hora es la del reloj de la tienda. El día que se adelanta hay una hora que no "
              "existe y el día que se atrasa una se repite: los totales no cambian.",
-}
+})
 
 
 @dataclass(frozen=True, slots=True)

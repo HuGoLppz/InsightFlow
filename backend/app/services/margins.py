@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import and_, case, func, literal, select
 from sqlalchemy.orm import Session
 
+from app.i18n import N_, _
 from app.models import BatchStatus, ImportBatch, SalesBucket, SalesLine
 from app.services import indicators
 from app.services.access import CompanyAccess, Permission
@@ -24,7 +25,7 @@ from app.services.analysis import share
 from app.services.indicators import NET_SALES_TYPES, Granularity
 from app.services.places import Place
 
-DEFINITION = ("Margen = ventas netas − coste, solo con las líneas que traen su coste; en %, sobre "
+DEFINITION = N_("Margen = ventas netas − coste, solo con las líneas que traen su coste; en %, sobre "
               "esas ventas. Solo se enseña si al menos el 50 % de las ventas netas tiene coste, y "
               "ese porcentaje va al lado (D79).")
 
@@ -44,16 +45,16 @@ class Margin:
 def margin_of(net: Decimal, costed_net: Decimal, cost: Decimal, costed_lines: int) -> Margin:
     """El margen de unas ventas netas, de las que `costed_net` traen coste."""
     if not costed_lines:
-        return _unavailable(_ZERO, "ninguna venta tiene coste")
+        return _unavailable(_ZERO, _("ninguna venta tiene coste"))
     if net <= 0:
-        return _unavailable(None, "las ventas netas son 0 o negativas: no se puede saber qué "
-                                  "parte tiene coste")
+        return _unavailable(None, _("las ventas netas son 0 o negativas: no se puede saber qué "
+                                  "parte tiene coste"))
     # Una devolución sin coste puede dejar las ventas con coste por encima del total: es 100.
     coverage = min(max(costed_net * 100 / net, _ZERO), Decimal(100)).quantize(
         Decimal("0.1"), ROUND_DOWN)
     if costed_net * 2 < net:
-        return _unavailable(coverage, f"solo el {int(coverage)} % de las ventas tiene coste; hace "
-                                      "falta al menos el 50 %")
+        return _unavailable(coverage, _("solo el {percent} % de las ventas tiene coste; hace "
+                                        "falta al menos el 50 %", percent=int(coverage)))
     margin = costed_net - cost
     return Margin(True, cost, margin, share(margin, costed_net), coverage, None)
 
@@ -65,7 +66,7 @@ def total(net: Decimal, rows) -> Margin:
 
 
 def definitions(present: bool) -> dict[str, str]:
-    return {"margin": DEFINITION} if present else {}
+    return {"margin": _(DEFINITION)} if present else {}
 
 
 def _unavailable(coverage: Decimal | None, reason: str) -> Margin:

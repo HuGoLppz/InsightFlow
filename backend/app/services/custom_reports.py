@@ -24,6 +24,7 @@ from sqlalchemy import Date, case, cast, func, literal, select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
+from app.i18n import N_, _, day as day_text, month
 from app.models import SalesLine
 from app.services import margins, products
 from app.services.access import CompanyAccess, Permission
@@ -41,8 +42,8 @@ MAX_POINTS = 1000           # Del gráfico.
 PAGE_SIZE = 50
 TIMEOUT_MS = 20_000
 
-TOO_SLOW = "El informe tarda demasiado en calcularse: acorta el periodo o quita una agrupación."
-TOO_MANY = ("El informe tendría demasiadas filas: acorta el periodo, quita una agrupación o pon "
+TOO_SLOW = N_("El informe tarda demasiado en calcularse: acorta el periodo o quita una agrupación.")
+TOO_MANY = N_("El informe tendría demasiadas filas: acorta el periodo, quita una agrupación o pon "
             "un filtro.")
 _ZERO = Decimal("0")
 
@@ -58,15 +59,15 @@ _TIME = ("day", "week", "month", "quarter", "year")
 
 # Agrupación -> (nombre, nombre de lo que no la tiene).
 GROUPS: dict[str, tuple[str, str]] = {
-    "day": ("Día", ""), "week": ("Semana", ""), "month": ("Mes", ""),
-    "quarter": ("Trimestre", ""), "year": ("Año", ""),
-    "product": ("Producto", "Sin producto"), "category": ("Categoría", "Sin categoría"),
-    "brand": ("Marca", "Sin marca"), "supplier": ("Proveedor", "Sin proveedor"),
-    "country": ("País", "Sin país"), "region": ("Región", "Sin región"),
-    "store": ("Tienda", "Sin tienda"), "channel": ("Canal", "Sin canal"),
-    "seller": ("Vendedor", "Sin vendedor"),
-    "payment_method": ("Forma de pago", "Sin forma de pago"),
-    "customer": ("Cliente", "Sin cliente"),
+    "day": (N_("Día"), ""), "week": (N_("Semana"), ""), "month": (N_("Mes"), ""),
+    "quarter": (N_("Trimestre"), ""), "year": (N_("Año"), ""),
+    "product": (N_("Producto"), N_("Sin producto")), "category": (N_("Categoría"), N_("Sin categoría")),
+    "brand": (N_("Marca"), N_("Sin marca")), "supplier": (N_("Proveedor"), N_("Sin proveedor")),
+    "country": (N_("País"), N_("Sin país")), "region": (N_("Región"), N_("Sin región")),
+    "store": (N_("Tienda"), N_("Sin tienda")), "channel": (N_("Canal"), N_("Sin canal")),
+    "seller": (N_("Vendedor"), N_("Sin vendedor")),
+    "payment_method": (N_("Forma de pago"), N_("Sin forma de pago")),
+    "customer": (N_("Cliente"), N_("Sin cliente")),
 }
 _TEXT_COLUMNS = {"category": SalesLine.product_category,
                  **{d.value: d.column for d in Dimension}}
@@ -78,52 +79,71 @@ class Figure:
     label: str
     kind: FigureKind
     definition: str
-    # Agrupaciones con las que no tiene sentido, y por qué.
+    # Agrupaciones con las que no tiene sentido, y por qué (para la pantalla).
     without: tuple[str, ...] = ()
     why: str = ""
     needs_costs: bool = False
 
 
-_NOT_OF_A_PRODUCT = "un pedido lleva varios productos y sus líneas se repartirían"
+_NOT_OF_A_PRODUCT = N_("un pedido lleva varios productos y sus líneas se repartirían")
 
 FIGURES: dict[str, Figure] = {
-    "net_sales": Figure("Ventas netas", FigureKind.AMOUNT,
-                        "Ventas + anulaciones + devoluciones + descuentos (D1), como en el panel."),
-    "orders": Figure("Pedidos", FigureKind.NUMBER,
-                     "Documentos distintos con al menos una venta. Sin dato si alguna venta no "
-                     "tiene número de documento."),
-    "units": Figure("Unidades", FigureKind.NUMBER,
-                    "Unidades vendidas menos las anuladas y las devueltas. Sin dato si alguna de "
-                    "esas líneas no tiene cantidad."),
-    "average_order_value": Figure("Importe medio", FigureKind.AMOUNT,
-                                  "Ventas netas entre pedidos.", _PRODUCT_LIKE,
+    "net_sales": Figure(N_("Ventas netas"), FigureKind.AMOUNT,
+                        N_("Ventas + anulaciones + devoluciones + descuentos (D1), como en el panel.")),
+    "orders": Figure(N_("Pedidos"), FigureKind.NUMBER,
+                     N_("Documentos distintos con al menos una venta. Sin dato si alguna venta no "
+                     "tiene número de documento.")),
+    "units": Figure(N_("Unidades"), FigureKind.NUMBER,
+                    N_("Unidades vendidas menos las anuladas y las devueltas. Sin dato si alguna de "
+                    "esas líneas no tiene cantidad.")),
+    "average_order_value": Figure(N_("Importe medio"), FigureKind.AMOUNT,
+                                  N_("Ventas netas entre pedidos."), _PRODUCT_LIKE,
                                   _NOT_OF_A_PRODUCT),
-    "returns": Figure("Devoluciones", FigureKind.AMOUNT, "Importe de las devoluciones (D3)."),
-    "cancellations": Figure("Anulaciones", FigureKind.AMOUNT, "Importe de las anulaciones (D3)."),
-    "discounts": Figure("Descuentos", FigureKind.AMOUNT,
-                        "Descuentos que vienen en su propia línea, como un vale.", _PRODUCT_LIKE,
-                        "los descuentos en su propia línea no son de ningún producto"),
-    "customers": Figure("Clientes", FigureKind.NUMBER,
-                        "Clientes identificados con al menos una venta.", ("customer",),
-                        "cada fila ya es un cliente"),
-    "products": Figure("Productos", FigureKind.NUMBER,
-                       "Códigos de producto distintos con al menos una venta.", ("product",),
-                       "cada fila ya es un producto"),
-    "cost": Figure("Coste", FigureKind.AMOUNT,
-                   "Coste de las ventas con coste (D79). Sin dato donde no hay margen.",
+    "returns": Figure(N_("Devoluciones"), FigureKind.AMOUNT, N_("Importe de las devoluciones (D3).")),
+    "cancellations": Figure(N_("Anulaciones"), FigureKind.AMOUNT, N_("Importe de las anulaciones (D3).")),
+    "discounts": Figure(N_("Descuentos"), FigureKind.AMOUNT,
+                        N_("Descuentos que vienen en su propia línea, como un vale."), _PRODUCT_LIKE,
+                        N_("los descuentos en su propia línea no son de ningún producto")),
+    "customers": Figure(N_("Clientes"), FigureKind.NUMBER,
+                        N_("Clientes identificados con al menos una venta."), ("customer",),
+                        N_("cada fila ya es un cliente")),
+    "products": Figure(N_("Productos"), FigureKind.NUMBER,
+                       N_("Códigos de producto distintos con al menos una venta."), ("product",),
+                       N_("cada fila ya es un producto")),
+    "cost": Figure(N_("Coste"), FigureKind.AMOUNT,
+                   N_("Coste de las ventas con coste (D79). Sin dato donde no hay margen."),
                    needs_costs=True),
-    "costed_net": Figure("Ventas con coste", FigureKind.AMOUNT,
-                         "Ventas netas de las líneas que traen su coste.", needs_costs=True),
-    "margin": Figure("Margen", FigureKind.AMOUNT, margins.DEFINITION, needs_costs=True),
-    "margin_pct": Figure("Margen (%)", FigureKind.PERCENT,
-                         "Margen entre las ventas con coste × 100.", needs_costs=True),
-    "tax_base": Figure("Base de impuestos", FigureKind.AMOUNT,
-                       "Ventas netas de las líneas de las que se sabe el impuesto (D101)."),
-    "tax": Figure("Impuesto", FigureKind.AMOUNT, "El impuesto de esas mismas líneas (D101)."),
-    "untaxed": Figure("Ventas sin impuesto indicado", FigureKind.AMOUNT,
-                      "Ventas netas de las líneas sin impuesto. No son ventas al 0 % (D101)."),
-    "last_sale": Figure("Última venta", FigureKind.DATE,
-                        "El día de la venta más reciente del periodo."),
+    "costed_net": Figure(N_("Ventas con coste"), FigureKind.AMOUNT,
+                         N_("Ventas netas de las líneas que traen su coste."), needs_costs=True),
+    "margin": Figure(N_("Margen"), FigureKind.AMOUNT, margins.DEFINITION, needs_costs=True),
+    "margin_pct": Figure(N_("Margen (%)"), FigureKind.PERCENT,
+                         N_("Margen entre las ventas con coste × 100."), needs_costs=True),
+    "tax_base": Figure(N_("Base de impuestos"), FigureKind.AMOUNT,
+                       N_("Ventas netas de las líneas de las que se sabe el impuesto (D101).")),
+    "tax": Figure(N_("Impuesto"), FigureKind.AMOUNT, N_("El impuesto de esas mismas líneas (D101).")),
+    "untaxed": Figure(N_("Ventas sin impuesto indicado"), FigureKind.AMOUNT,
+                      N_("Ventas netas de las líneas sin impuesto. No son ventas al 0 % (D101).")),
+    "last_sale": Figure(N_("Última venta"), FigureKind.DATE,
+                        N_("El día de la venta más reciente del periodo.")),
+}
+
+
+# El error, una frase entera por cada cifra y agrupación que no casan.
+_CLASHES = {
+    ("average_order_value", "product"): N_(
+        "«Importe medio» no se puede ver por producto: un pedido lleva varios productos y sus "
+        "líneas se repartirían"),
+    ("average_order_value", "category"): N_(
+        "«Importe medio» no se puede ver por categoría: un pedido lleva varios productos y sus "
+        "líneas se repartirían"),
+    ("discounts", "product"): N_(
+        "«Descuentos» no se puede ver por producto: los descuentos en su propia línea no son de "
+        "ningún producto"),
+    ("discounts", "category"): N_(
+        "«Descuentos» no se puede ver por categoría: los descuentos en su propia línea no son de "
+        "ningún producto"),
+    ("customers", "customer"): N_("«Clientes» no se puede ver por cliente: cada fila ya es un cliente"),
+    ("products", "product"): N_("«Productos» no se puede ver por producto: cada fila ya es un producto"),
 }
 
 
@@ -141,25 +161,25 @@ class Template:
 
 
 TEMPLATES = (
-    Template("sales_by_month", "Ventas por mes", "Cuánto vendes cada mes, en cuántos pedidos y "
-             "de cuánto.", ("month",),
+    Template("sales_by_month", N_("Ventas por mes"), N_("Cuánto vendes cada mes, en cuántos pedidos y "
+             "de cuánto."), ("month",),
              ("net_sales", "orders", "average_order_value", "units"), "month", "asc"),
-    Template("products", "Productos y su margen", "Lo que más vende y lo que deja cada producto.",
+    Template("products", N_("Productos y su margen"), N_("Lo que más vende y lo que deja cada producto."),
              ("product",), ("net_sales", "units", "margin", "margin_pct"), "net_sales", "desc",
              rows=100),
-    Template("customers", "Mejores clientes", "Quién compra más y cuándo compró por última vez.",
+    Template("customers", N_("Mejores clientes"), N_("Quién compra más y cuándo compró por última vez."),
              ("customer",), ("net_sales", "orders", "average_order_value", "last_sale"),
              "net_sales", "desc", rows=100),
-    Template("stores", "Ventas por tienda y mes", "Cómo va cada tienda, mes a mes.",
+    Template("stores", N_("Ventas por tienda y mes"), N_("Cómo va cada tienda, mes a mes."),
              ("store", "month"), ("net_sales", "orders", "units"), "store", "asc"),
-    Template("suppliers", "Ventas por proveedor", "Cuánto vendes de cada proveedor.",
+    Template("suppliers", N_("Ventas por proveedor"), N_("Cuánto vendes de cada proveedor."),
              ("supplier",), ("net_sales", "units", "margin", "margin_pct"), "net_sales", "desc"),
-    Template("taxes", "Impuestos por mes", "Base e impuesto de cada mes, para la gestoría.",
+    Template("taxes", N_("Impuestos por mes"), N_("Base e impuesto de cada mes, para la gestoría."),
              ("month",), ("tax_base", "tax", "untaxed", "net_sales"), "month", "asc"),
-    Template("slow", "Productos que hace tiempo que no se venden",
-             "Los primeros son los que llevan más sin venderse.", ("product",),
+    Template("slow", N_("Productos que hace tiempo que no se venden"),
+             N_("Los primeros son los que llevan más sin venderse."), ("product",),
              ("last_sale", "units", "net_sales"), "last_sale", "asc", period="all", rows=100),
-    Template("countries", "Ventas por país", "Cuánto vendes en cada país y a cuántos clientes.",
+    Template("countries", N_("Ventas por país"), N_("Cuánto vendes en cada país y a cuántos clientes."),
              ("country",), ("net_sales", "orders", "customers"), "net_sales", "desc"),
 )
 
@@ -175,29 +195,29 @@ class Definition:
 
     def __post_init__(self) -> None:
         if not 1 <= len(self.groups) <= 2:
-            raise ValueError("un informe se agrupa por una o dos cosas")
+            raise ValueError(_("un informe se agrupa por una o dos cosas"))
         if any(group not in GROUPS for group in self.groups):
-            raise ValueError("una de las agrupaciones no existe")
+            raise ValueError(_("una de las agrupaciones no existe"))
         if len(set(self.groups)) != len(self.groups):
-            raise ValueError("no se puede agrupar dos veces por lo mismo")
+            raise ValueError(_("no se puede agrupar dos veces por lo mismo"))
         if sum(group in _TIME for group in self.groups) > 1:
-            raise ValueError("no se pueden combinar dos agrupaciones de tiempo, como día y mes")
+            raise ValueError(_("no se pueden combinar dos agrupaciones de tiempo, como día y mes"))
         if not 1 <= len(self.figures) <= MAX_FIGURES or len(set(self.figures)) != len(self.figures):
-            raise ValueError(f"un informe lleva de 1 a {MAX_FIGURES} columnas de cifras, sin repetir")
+            raise ValueError(_("un informe lleva de 1 a {max} columnas de cifras, sin repetir",
+                               max=MAX_FIGURES))
         for figure_id in self.figures:
             figure = FIGURES.get(figure_id)
             if figure is None:
-                raise ValueError("una de las columnas no existe")
+                raise ValueError(_("una de las columnas no existe"))
             clash = next((group for group in self.groups if group in figure.without), None)
             if clash:
-                raise ValueError(f"«{figure.label}» no se puede ver por {GROUPS[clash][0].lower()}: "
-                                 f"{figure.why}")
+                raise ValueError(_(_CLASHES[figure_id, clash]))
         if self.sort is not None and self.sort not in (*self.groups, *self.figures):
-            raise ValueError("solo se puede ordenar por una columna del informe")
+            raise ValueError(_("solo se puede ordenar por una columna del informe"))
         if self.direction not in (None, "asc", "desc"):
-            raise ValueError("el orden es ascendente o descendente")
+            raise ValueError(_("el orden es ascendente o descendente"))
         if self.rows is not None and not 1 <= self.rows <= MAX_ROWS:
-            raise ValueError(f"las filas van de 1 a {MAX_ROWS}")
+            raise ValueError(_("las filas van de 1 a {max}", max=MAX_ROWS))
 
 
 @dataclass(frozen=True, slots=True)
@@ -249,7 +269,7 @@ def run(session: Session, *, access: CompanyAccess, definition: Definition, date
     access.require(Permission.VIEW)
     if (any(FIGURES[f].needs_costs for f in definition.figures)
             and not margins.has_costs(session, access)):
-        raise ValueError("tus ventas no traen el coste: no se puede ver el margen ni el coste")
+        raise ValueError(_("tus ventas no traen el coste: no se puede ver el margen ni el coste"))
     try:
         session.execute(select(func.set_config("statement_timeout", str(TIMEOUT_MS), True)))
         more_work_memory(session)
@@ -260,7 +280,7 @@ def run(session: Session, *, access: CompanyAccess, definition: Definition, date
         if not isinstance(exc.orig, QueryCanceled):
             raise
         session.rollback()
-        raise ValueError(TOO_SLOW) from None
+        raise ValueError(_(TOO_SLOW)) from None
     return report
 
 
@@ -289,7 +309,7 @@ def _run(session, access, definition, date_from, date_to, place, offset, page_si
         lines.with_only_columns(SalesLine.currency, *keys, *sums)
         .group_by(SalesLine.currency, *keys).limit(MAX_GROUPS + 1)).all()
     if len(grouped) > MAX_GROUPS:
-        raise ValueError(TOO_MANY)
+        raise ValueError(_(TOO_MANY))
     # Con decenas de miles de filas, leerlas por posición ahorra medio segundo.
     width = 1 + len(keys)       # La moneda y las claves; después, las sumas.
     columns = [column.name for column in sums]
@@ -297,7 +317,7 @@ def _run(session, access, definition, date_from, date_to, place, offset, page_si
              for row in grouped}
     # Lo que se suma, en el total es la suma de las filas: no hace falta leer otra vez.
     totals: dict[str, dict] = {}
-    for (currency, *_), data in found.values():
+    for (currency, *_rest), data in found.values():
         total = totals.setdefault(currency, {})
         for name in columns:
             _add(total, name, data[name])
@@ -469,7 +489,7 @@ def _names(session, lines, groups) -> dict[str, dict]:
 def _cells(groups, row, names) -> list[Cell]:
     found, i = [], 1      # row[0] es la moneda.
     for group in groups:
-        missing = GROUPS[group][1]
+        missing = _(GROUPS[group][1]) if GROUPS[group][1] else ""
         if group in _TIME:
             start = row[i]
             found.append(Cell(start.isoformat(), time_label(group, start)))
@@ -477,7 +497,7 @@ def _cells(groups, row, names) -> list[Cell]:
         elif group in ("country", "region"):
             code, label = row[i], row[i + 1]
             key = country_key(code, label)
-            country = country_name(code) if code else label or "Sin país"
+            country = country_name(code) if code else label or _("Sin país")
             i += 2
             if group == "country":
                 found.append(Cell(None if key == NO_COUNTRY else key, country))
@@ -490,7 +510,7 @@ def _cells(groups, row, names) -> list[Cell]:
             discount, key = row[i], row[i + 1]
             i += 2
             if discount:
-                found.append(Cell("discounts", "Descuentos"))
+                found.append(Cell("discounts", _("Descuentos")))
             elif key is None:
                 found.append(Cell(None, missing))
             else:
@@ -504,19 +524,15 @@ def _cells(groups, row, names) -> list[Cell]:
     return found
 
 
-_MONTHS = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
-           "septiembre", "octubre", "noviembre", "diciembre")
-
-
 def time_label(group: str, start: date) -> str:
     if group == "day":
-        return f"{start:%d/%m/%Y}"
+        return day_text(start)
     if group == "week":
-        return f"Semana del {start:%d/%m/%Y}"
+        return _("Semana del {day}", day=day_text(start))
     if group == "month":
-        return f"{_MONTHS[start.month - 1]} de {start.year}"
+        return month(start)
     if group == "quarter":
-        return f"T{(start.month + 2) // 3} {start.year}"
+        return _("T{quarter} {year}", quarter=(start.month + 2) // 3, year=start.year)
     return str(start.year)
 
 

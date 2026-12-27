@@ -16,6 +16,7 @@ from enum import StrEnum
 from sqlalchemy import Select, case, func, literal_column, select
 from sqlalchemy.orm import Session
 
+from app.i18n import texts
 from app.models import SalesLine
 from app.services.access import CompanyAccess
 from app.services.analysis import lines_in_period, share
@@ -24,14 +25,14 @@ from app.services.places import EVERYWHERE, Place
 
 CUT_A, CUT_B = 80, 95
 
-DEFINITIONS = {
+DEFINITIONS = texts({
     "groups": "Los productos, de más a menos ventas netas (D34) y sumando: grupo A, los que hacen "
-              f"el {CUT_A} % de las ventas; B, los siguientes hasta el {CUT_B} %; C, el resto. El "
+              "el {cut_a} % de las ventas; B, los siguientes hasta el {cut_b} %; C, el resto. El "
               "producto que cruza un corte entra en el grupo de arriba.",
     "share": "Parte de los productos: sobre todos los del periodo. Parte de las ventas: sobre las "
              "de los productos que entran en el reparto.",
     "excluded": "Los productos con ventas netas de 0 o negativas no entran en ningún grupo.",
-}
+}, cut_a=CUT_A, cut_b=CUT_B)
 
 
 class AbcGroup(StrEnum):

@@ -18,6 +18,7 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.i18n import N_, _
 from app.models import BatchStatus, ImportBatch, SalesLine
 from app.services import margins
 from app.services.access import CompanyAccess, Permission
@@ -27,36 +28,61 @@ from app.services.indicators import NET_SALES_TYPES, UNIT_TYPES
 from app.services.places import EVERYWHERE, NO_TEXT, Dimension, Place, group_key, text_key
 from app.services.sales import counted_sales_lines
 
-_IN_WORDS = {Dimension.STORE: ("la tienda", "cada tienda"),
-             Dimension.CHANNEL: ("el canal", "cada canal"),
-             Dimension.SELLER: ("el vendedor", "cada vendedor"),
-             Dimension.SUPPLIER: ("el proveedor", "cada proveedor"),
-             Dimension.BRAND: ("la marca", "cada marca"),
-             Dimension.PAYMENT_METHOD: ("la forma de pago", "cada forma de pago")}
+# Frases enteras para cada dato: en otro idioma cambian el género y el orden.
+_ORIGIN = {
+    Dimension.STORE: N_("Lo que dice el archivo en cada línea sobre la tienda, sin distinguir mayúsculas ni "
+                    "espacios sobrantes; se muestra la forma más frecuente. Las ventas sin ese dato "
+                    "van aparte, en «Sin tienda»: no se reparten."),
+    Dimension.CHANNEL: N_("Lo que dice el archivo en cada línea sobre el canal, sin distinguir mayúsculas ni "
+                    "espacios sobrantes; se muestra la forma más frecuente. Las ventas sin ese dato "
+                    "van aparte, en «Sin canal»: no se reparten."),
+    Dimension.SELLER: N_("Lo que dice el archivo en cada línea sobre el vendedor, sin distinguir mayúsculas ni "
+                    "espacios sobrantes; se muestra la forma más frecuente. Las ventas sin ese dato "
+                    "van aparte, en «Sin vendedor»: no se reparten."),
+    Dimension.SUPPLIER: N_("Lo que dice el archivo en cada línea sobre el proveedor, sin distinguir mayúsculas ni "
+                    "espacios sobrantes; se muestra la forma más frecuente. Las ventas sin ese dato "
+                    "van aparte, en «Sin proveedor»: no se reparten."),
+    Dimension.BRAND: N_("Lo que dice el archivo en cada línea sobre la marca, sin distinguir mayúsculas ni "
+                    "espacios sobrantes; se muestra la forma más frecuente. Las ventas sin ese dato "
+                    "van aparte, en «Sin marca»: no se reparten."),
+    Dimension.PAYMENT_METHOD: N_("Lo que dice el archivo en cada línea sobre la forma de pago, sin distinguir mayúsculas ni "
+                    "espacios sobrantes; se muestra la forma más frecuente. Las ventas sin ese dato "
+                    "van aparte, en «Sin forma de pago»: no se reparten."),
+}
+_SHARE = {
+    Dimension.STORE: N_("Ventas netas de cada tienda / ventas netas de la moneda × 100. Sin porcentaje si el "
+                    "total es 0 o negativo."),
+    Dimension.CHANNEL: N_("Ventas netas de cada canal / ventas netas de la moneda × 100. Sin porcentaje si el "
+                    "total es 0 o negativo."),
+    Dimension.SELLER: N_("Ventas netas de cada vendedor / ventas netas de la moneda × 100. Sin porcentaje si el "
+                    "total es 0 o negativo."),
+    Dimension.SUPPLIER: N_("Ventas netas de cada proveedor / ventas netas de la moneda × 100. Sin porcentaje si el "
+                    "total es 0 o negativo."),
+    Dimension.BRAND: N_("Ventas netas de cada marca / ventas netas de la moneda × 100. Sin porcentaje si el "
+                    "total es 0 o negativo."),
+    Dimension.PAYMENT_METHOD: N_("Ventas netas de cada forma de pago / ventas netas de la moneda × 100. Sin porcentaje si el "
+                    "total es 0 o negativo."),
+}
 
 
 def definitions(dimension: Dimension) -> dict[str, str]:
     """Cómo se calcula cada cifra de la lista, para enseñarlo con los datos."""
-    the, each = _IN_WORDS[dimension]
     texts = {
-        "origin": f"Lo que dice el archivo en cada línea sobre {the}, sin distinguir mayúsculas ni "
-                  "espacios sobrantes; se muestra la forma más frecuente. Las ventas sin ese dato "
-                  f"van aparte, en «{dimension.missing}»: no se reparten.",
-        "net_sales": "Ventas + anulaciones + devoluciones + descuentos (D1), como en el panel: la "
-                     "suma de todos es el total de la moneda.",
-        "share": f"Ventas netas de {each} / ventas netas de la moneda × 100. Sin porcentaje si el "
-                 "total es 0 o negativo.",
-        "orders": "Documentos distintos con al menos una venta. Sin dato si alguna venta no tiene "
-                  "número de documento.",
-        "units": "Unidades vendidas menos las anuladas y las devueltas. Sin dato si alguna de esas "
-                 "líneas no tiene cantidad.",
-        "average_order_value": "Ventas netas entre pedidos. Sin dato si no hay pedidos o no se "
-                               "pueden contar.",
-        "customers": "Clientes identificados con al menos una venta.",
+        "origin": _(_ORIGIN[dimension]),
+        "net_sales": _("Ventas + anulaciones + devoluciones + descuentos (D1), como en el panel: la "
+                     "suma de todos es el total de la moneda."),
+        "share": _(_SHARE[dimension]),
+        "orders": _("Documentos distintos con al menos una venta. Sin dato si alguna venta no tiene "
+                  "número de documento."),
+        "units": _("Unidades vendidas menos las anuladas y las devueltas. Sin dato si alguna de esas "
+                 "líneas no tiene cantidad."),
+        "average_order_value": _("Ventas netas entre pedidos. Sin dato si no hay pedidos o no se "
+                               "pueden contar."),
+        "customers": _("Clientes identificados con al menos una venta."),
     }
     if dimension is Dimension.PAYMENT_METHOD:
-        texts["not_cash"] = ("Son ventas netas, no el dinero cobrado: van sin envíos y, si el archivo "
-                             "lo permite, sin impuestos. No sirven para cuadrar la caja ni el banco.")
+        texts["not_cash"] = (_("Son ventas netas, no el dinero cobrado: van sin envíos y, si el archivo "
+                             "lo permite, sin impuestos. No sirven para cuadrar la caja ni el banco."))
     return texts
 
 

@@ -1,5 +1,6 @@
 """Formato de las existencias en la API (D102)."""
 
+from app.i18n import Translated
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
@@ -44,7 +45,7 @@ class StockInspectionOut(_Out):
 class StockIssueOut(_Out):
     row: int
     column: str
-    message: str
+    message: Translated
 
 
 class StockPreviewItemOut(_Out):

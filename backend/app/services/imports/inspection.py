@@ -29,6 +29,7 @@ from itertools import islice
 from pathlib import Path
 from typing import Literal
 
+from app.i18n import N_, _, msg
 from app.services.imports.profile import UNUSABLE_DELIMITERS, ImportProfile, is_text_encoding
 from app.services.imports.source import (ReadOptions, SourceFormatError, open_table, open_workbook,
                                          python_encoding, sheet_rows, worksheet, wrong_encoding)
@@ -44,7 +45,7 @@ _HEAD_BYTES = 64 * 1024         # Lo que se lee del CSV para detectar el separad
 _HEADER_SEARCH_ROWS = 20        # Filas en las que se busca la cabecera.
 _DECODE_CHUNK = 1024 * 1024
 _LINE_END = re.compile(r"\r\r\n|\r\n?")       # «\r\r\n»: ver source._has_doubled_line_ends.
-INVALID_PROFILE = ("este perfil no es válido: se guardó con una opción que ya no se admite. "
+INVALID_PROFILE = N_("este perfil no es válido: se guardó con una opción que ya no se admite. "
                    "Crea otro para importar el archivo")
 
 
@@ -113,7 +114,8 @@ def inspect_file(path: Path | str, choices: ReadingChoices = ReadingChoices(),
         file_format = "xlsx"
         sheets, reading = _excel_reading(path, choices)
     else:
-        raise SourceFormatError(f"formato no admitido: «{suffix}». Se admiten .csv y .xlsx")
+        raise SourceFormatError(msg("formato no admitido: «{format}». Se admiten .csv y .xlsx",
+                                    format=suffix))
 
     options = ReadOptions(encoding=reading.encoding or "utf-8",
                           csv_delimiter=reading.csv_delimiter or ",",
@@ -137,10 +139,11 @@ def inspect_file(path: Path | str, choices: ReadingChoices = ReadingChoices(),
 
 def _csv_reading(path: Path, choices: ReadingChoices) -> Reading:
     if choices.encoding is not None and not is_text_encoding(choices.encoding):
-        raise SourceFormatError(f"codificación de caracteres desconocida: «{choices.encoding}»")
+        raise SourceFormatError(msg("codificación de caracteres desconocida: «{encoding}»",
+                                    encoding=choices.encoding))
     if choices.csv_delimiter is not None and choices.csv_delimiter in UNUSABLE_DELIMITERS:
-        raise SourceFormatError("el separador no puede ser una comilla doble, un salto de línea "
-                                "ni un carácter nulo")
+        raise SourceFormatError(msg("el separador no puede ser una comilla doble, un salto de línea "
+                                    "ni un carácter nulo"))
     encoding = choices.encoding or detect_encoding(path)
     head = _head_text(path, encoding)
     delimiter = choices.csv_delimiter or detect_delimiter(head)
@@ -156,8 +159,8 @@ def detect_encoding(path: Path) -> str:
     for encoding in DETECTABLE_ENCODINGS:
         if _decodes(path, encoding):
             return encoding
-    raise SourceFormatError("no se reconoce la codificación del archivo: indica la codificación "
-                            "con la que se exportó, por ejemplo «utf-8» o «cp1252»")
+    raise SourceFormatError(msg("no se reconoce la codificación del archivo: indica la codificación "
+                                "con la que se exportó, por ejemplo «utf-8» o «cp1252»"))
 
 
 def _decodes(path: Path, encoding: str) -> bool:
@@ -183,7 +186,7 @@ def _head_text(path: Path, encoding: str) -> str:
     except UnicodeError:
         raise wrong_encoding(encoding) from None
     if not text.strip():
-        raise SourceFormatError("el archivo está vacío: no tiene ni siquiera la fila de cabecera")
+        raise SourceFormatError(msg("el archivo está vacío: no tiene ni siquiera la fila de cabecera"))
     # Un salto de línea puede ser solo «\r» (exportaciones antiguas de Mac), y csv no lo admite.
     text = _LINE_END.sub("\n", text)
     if truncated and "\n" in text:
@@ -268,7 +271,7 @@ def _fit(path: Path, candidate: ProfileCandidate) -> ProfileFit:
     profile = candidate.profile
     if profile is None:
         return ProfileFit(id=candidate.id, name=candidate.name, missing_columns=[],
-                          problem=INVALID_PROFILE)
+                          problem=_(INVALID_PROFILE))
     try:
         with open_table(path, ReadOptions.of(profile)) as source:
             columns = source.columns

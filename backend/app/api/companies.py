@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter, HTTPException, Request, status
 
+from app.i18n import _
 from app.api.deps import CompanyAccessDep, CurrentUser, SessionDep, StorageDep
 from app.api.login_throttle import LoginThrottle
 from app.schemas.company import CompanyCreate, CompanyOut, CompanyOverviewOut, CompanyUpdate
@@ -38,8 +39,8 @@ def post_example_company(request: Request, user: CurrentUser, session: SessionDe
     throttle: LoginThrottle = request.app.state.example_companies
     if not throttle.claim(str(user.id)):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
-                            "Has creado la empresa de ejemplo demasiadas veces seguidas: espera "
-                            "un rato y vuelve a probar.",
+                            _("Has creado la empresa de ejemplo demasiadas veces seguidas: espera "
+                            "un rato y vuelve a probar."),
                             headers={"Retry-After": str(throttle.retry_after(str(user.id)))})
     return example_company.create(session, user_id=user.id, storage=storage)
 

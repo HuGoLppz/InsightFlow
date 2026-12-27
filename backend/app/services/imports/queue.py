@@ -40,6 +40,7 @@ from sqlalchemy.exc import InterfaceError, OperationalError
 from sqlalchemy.orm import Session
 
 from app import i18n
+from app.i18n import msg
 from app.models import BatchStatus, ImportBatch
 from app.services import activity
 from app.services.activity import Action
@@ -218,8 +219,8 @@ def claim_next_batch(session: Session, *,
         if batch.attempts < MAX_ATTEMPTS:
             return _start(session, batch)
         logger.warning("Carga %s interrumpida %s veces: queda fallida", batch.id, batch.attempts)
-        _fail(batch, f"el procesamiento se interrumpió {batch.attempts} veces. "
-                     "Vuelve a importar el archivo; si se repite, revisa su tamaño")
+        _fail(batch, msg("el procesamiento se interrumpió {attempts} veces. Vuelve a importar el "
+                         "archivo; si se repite, revisa su tamaño", attempts=batch.attempts))
         session.commit()
 
     batch = _next_in_turn(session, max_processing)
@@ -314,8 +315,8 @@ def process_batch(session: Session, claim: ClaimedBatch, *, storage: Storage | P
     except FileNotFoundError:
         session.rollback()
         logger.error("No está el archivo original de la carga %s", claim.batch_id)
-        return _finish_failed(session, claim, "no se encuentra el archivo original de la carga: "
-                                              "vuelve a importarlo")
+        return _finish_failed(session, claim, msg("no se encuentra el archivo original de la carga: "
+                                                  "vuelve a importarlo"))
     except StorageUnavailable:
         _requeue(session, claim)
         raise
@@ -324,7 +325,7 @@ def process_batch(session: Session, claim: ClaimedBatch, *, storage: Storage | P
     except Exception:
         session.rollback()
         logger.exception("Error inesperado al procesar la carga %s", claim.batch_id)
-        return _finish_failed(session, claim, "error inesperado al procesar el archivo")
+        return _finish_failed(session, claim, msg("error inesperado al procesar el archivo"))
 
     try:
         if not _still_ours(session, claim):
@@ -334,8 +335,8 @@ def process_batch(session: Session, claim: ClaimedBatch, *, storage: Storage | P
         if summary.rows_imported == 0:
             # D17: sin filas válidas no se guarda ninguna línea; las incidencias
             # que ya están guardadas explican por qué.
-            _fail(batch, "el archivo no tiene ninguna fila válida: no se ha guardado nada. "
-                         "Revisa los errores del informe")
+            _fail(batch, msg("el archivo no tiene ninguna fila válida: no se ha guardado nada. "
+                             "Revisa los errores del informe"))
             session.commit()
             return BatchStatus.FAILED
         refresh_statistics(session)     # Antes de que alguien pueda confirmarla.
@@ -347,7 +348,7 @@ def process_batch(session: Session, claim: ClaimedBatch, *, storage: Storage | P
     except Exception:
         session.rollback()
         logger.exception("Error inesperado al guardar la carga %s", claim.batch_id)
-        return _finish_failed(session, claim, "error inesperado al guardar la carga")
+        return _finish_failed(session, claim, msg("error inesperado al guardar la carga"))
 
 
 def _requeue(session: Session, claim: ClaimedBatch) -> None:
@@ -378,8 +379,8 @@ def confirm_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUI
             _record(session, access, Action.IMPORT_CONFIRMED, batch)
             saved_results.forget(session, access.company_id)
         elif batch.status is not BatchStatus.CONFIRMED:
-            raise BatchNotReady(f"la carga está {STATUS_LABELS[batch.status]}: solo se puede "
-                                "confirmar una carga pendiente de revisar")
+            raise BatchNotReady(msg("la carga está {status}: solo se puede confirmar una carga "
+                                    "pendiente de revisar", status=msg(STATUS_LABELS[batch.status])))
         session.commit()
     except BaseException:
         session.rollback()
@@ -412,10 +413,11 @@ def discard_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUI
             session.commit()
             return batch
         if batch.status not in _DISCARDABLE:
-            hint = (" Para deshacerla, reviértela" if batch.status is BatchStatus.CONFIRMED
-                    else "")
-            raise BatchNotReady(f"la carga está {STATUS_LABELS[batch.status]}: no se puede "
-                                f"descartar.{hint}")
+            raise BatchNotReady(msg(
+                "la carga está {status}: no se puede descartar. Para deshacerla, reviértela"
+                if batch.status is BatchStatus.CONFIRMED else
+                "la carga está {status}: no se puede descartar.",
+                status=msg(STATUS_LABELS[batch.status])))
         batch.status = BatchStatus.DISCARDED
         # Si había fallado, conserva el motivo: es parte del historial.
         batch.discarded_at = datetime.now(timezone.utc)
@@ -444,10 +446,10 @@ def _check_quota(session: Session, company_id: uuid.UUID, max_unfinished: int) -
         _ENQUEUE_LOCK, func.hashtext(cast(company_id, Text)))))
     unfinished = _count(session, company_id, BatchStatus.QUEUED, BatchStatus.PROCESSING)
     if unfinished >= max_unfinished:
-        raise TooManyImports(
-            f"la empresa ya tiene {unfinished} importaciones sin terminar de procesar, el "
-            f"máximo es {max_unfinished}: espera a que termine alguna antes de "
-            "subir otra")
+        raise TooManyImports(msg(
+            "la empresa ya tiene {unfinished} importaciones sin terminar de procesar, el máximo es "
+            "{max}: espera a que termine alguna antes de subir otra",
+            unfinished=unfinished, max=max_unfinished))
 
 
 # --- Latido (tarea E5) -----------------------------------------------------------

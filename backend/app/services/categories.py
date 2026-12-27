@@ -16,6 +16,7 @@ from decimal import Decimal
 from sqlalchemy import case, func, or_
 from sqlalchemy.orm import Session
 
+from app.i18n import _, texts
 from app.models import SalesLine
 from app.services import margins
 from app.services.access import CompanyAccess
@@ -25,7 +26,7 @@ from app.services.indicators import Granularity, week_start_of
 from app.services.places import EVERYWHERE, Place, group_key, group_text, text_key
 from app.services.products import PRODUCT_TYPES, compared_series
 
-DEFINITIONS = {
+DEFINITIONS = texts({
     "category": "La categoría que trae cada línea del archivo: si un producto cambia de "
                 "categoría, sus ventas anteriores se quedan en la antigua. No se distinguen "
                 "mayúsculas ni espacios sobrantes; se muestra la forma más frecuente (D55).",
@@ -36,7 +37,7 @@ DEFINITIONS = {
     "products": "Códigos de producto distintos con alguna línea en la categoría.",
     "share": "Ventas netas de la categoría / suma de las categorías de la moneda × 100. Sin "
              "porcentaje si el total es 0 o negativo.",
-}
+})
 
 
 @dataclass(frozen=True, slots=True)
@@ -116,8 +117,8 @@ def comparison(session: Session, *, access: CompanyAccess, currency: str, keys: 
                date_from: date, date_to: date, granularity: Granularity,
                place: Place = EVERYWHERE) -> dict[str, list[tuple[date, Decimal]]]:
     """Ventas netas por periodo de varias categorías (por su clave), en el orden pedido (D54)."""
-    texts = {key: group_text(key, "la categoría no es válida: usa una clave de la lista de "
-                                  "categorías") for key in keys}
+    texts = {key: group_text(key, _("la categoría no es válida: usa una clave de la lista de "
+                                  "categorías")) for key in keys}
     tz, lines = lines_in_period(session, access, date_from, date_to, place)
     category = text_key(SalesLine.product_category)
     chosen = lines.where(

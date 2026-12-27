@@ -18,6 +18,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy.orm import Session
 
+from app.i18n import _, texts
 from app.services import rfm
 from app.services.access import CompanyAccess
 from app.services.places import EVERYWHERE, Place
@@ -28,7 +29,7 @@ TENTHS = 10
 ORDER_BANDS = ((1, 1), (2, 2), (3, 3), (4, 5), (6, 10), (11, 20), (21, None))
 RECENCY_BANDS = ((0, 30), (31, 60), (61, 90), (91, 180), (181, 365), (366, None))
 
-DEFINITIONS = {
+DEFINITIONS = texts({
     "value": "Los clientes del RFM (D28), de más a menos ventas netas, en 10 grupos con el mismo "
              "número de clientes; si no es múltiplo de 10, los primeros tienen uno más. De cada "
              "grupo, su parte de las ventas netas de estos clientes (D50).",
@@ -36,7 +37,7 @@ DEFINITIONS = {
               "venta (D51).",
     "recency": "Clientes del RFM según los días desde su última venta hasta el último día del "
                "periodo (D51).",
-}
+})
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,9 +96,9 @@ def distribute(customers: Sequence[CustomerRfm]) -> Distribution:
     enough = len(customers) >= TENTHS
     return Distribution(
         value=_tenths(customers) if enough else [],
-        value_reason=None if enough else (
-            f"hacen falta al menos {TENTHS} clientes para repartirlos en {TENTHS} grupos; en el "
-            f"periodo hay {len(customers)}"),
+        value_reason=None if enough else _(
+            "hacen falta al menos {tenths} clientes para repartirlos en {tenths} grupos; en el "
+            "periodo hay {customers}", tenths=TENTHS, customers=len(customers)),
         orders=_bands(customers, ORDER_BANDS, lambda c: c.frequency),
         recency=_bands(customers, RECENCY_BANDS, lambda c: c.recency_days))
 
