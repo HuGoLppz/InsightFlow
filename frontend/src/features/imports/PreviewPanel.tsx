@@ -10,11 +10,14 @@ import { fieldLabel } from './fields'
 
 const SHOWN_LINES = 10
 const SHOWN_ISSUES = 10
+// Solo salen si alguna de las líneas los trae (D80).
+const ORIGINS = [['store', 'Tienda'], ['channel', 'Canal'], ['seller', 'Vendedor']] as const
 
 export function PreviewPanel({ preview, timeZone }: { preview: Preview, timeZone: string }) {
   const { summary, lines, issues } = preview
   const counts = Object.entries(summary.line_type_counts)
   const shown = lines.slice(0, SHOWN_LINES)
+  const origins = ORIGINS.filter(([field]) => shown.some((line) => line[field] !== null))
   const withCost = shown.some((line) => line.cost_amount !== null)
   return (
     <section aria-labelledby="preview-title" className="stack preview">
@@ -43,6 +46,7 @@ export function PreviewPanel({ preview, timeZone }: { preview: Preview, timeZone
                 <th scope="col" className="num">Cantidad</th>
                 <th scope="col" className="num">Importe</th>
                 {withCost && <th scope="col" className="num">Coste</th>}
+                {origins.map(([field, name]) => <th key={field} scope="col">{name}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -61,6 +65,9 @@ export function PreviewPanel({ preview, timeZone }: { preview: Preview, timeZone
                       {line.cost_amount === null ? '—' : formatAmount(line.cost_amount, line.currency)}
                     </td>
                   )}
+                  {origins.map(([field, name]) => (
+                    <td key={field} data-label={name}>{line[field] ?? '—'}</td>
+                  ))}
                 </tr>
               ))}
             </tbody>

@@ -12,7 +12,7 @@ Este documento fija el contrato de la Etapa 0 (ver `docs/InsightFlow.md`, seccio
 4. El **perfil de ejemplo de un TPV** ficticio: un segundo origen muy distinto que demuestra que el motor es común.
 5. Los **ejemplos de entrada y salida** que sirven como pruebas.
 
-La versión 1.1 añade lo necesario para orígenes distintos de Online Retail: estados, devoluciones con importe positivo, impuestos y descuentos (D10–D13), formatos regionales, catálogo de países y perfiles guardados como JSON. La 1.2 añade dos campos opcionales: la categoría del producto y la región (D55 y D56). La 1.3 añade el coste de cada línea (D79).
+La versión 1.1 añade lo necesario para orígenes distintos de Online Retail: estados, devoluciones con importe positivo, impuestos y descuentos (D10–D13), formatos regionales, catálogo de países y perfiles guardados como JSON. La 1.2 añade dos campos opcionales: la categoría del producto y la región (D55 y D56). La 1.3 añade el coste de cada línea (D79) y su tienda, canal y vendedor (D80).
 
 Los datos que justifican cada regla están en `docs/inspection/online_retail.md`, un informe generado por el script de inspección de la Etapa 0, ya retirado del repositorio (se puede recuperar del commit `9ae2ef3`).
 
@@ -42,13 +42,14 @@ Cada registro representa **una línea** de un documento de venta (pedido, ticket
 | `country_code` | texto ISO 3166-1 alfa-2 | Sí | País normalizado, por ejemplo `IE`. |
 | `country_label` | texto | Sí | País tal como venía en el origen, por ejemplo `EIRE`. |
 | `region` | texto | Sí | Región, provincia o estado dentro del país, tal como venía, sin espacios sobrantes (D56). |
+| `store`, `channel`, `seller` | texto | Sí | Tienda, canal de venta y vendedor, tal como venían, sin espacios sobrantes (D80). Un dato que falta no es una incidencia. |
 | `status` | `completed`, `pending`, `cancelled`, `returned`, `refunded` | Sí | Estado normalizado. Cada perfil traduce a estos valores los de su origen. |
 | `status_label` | texto | Sí | Estado tal como venía en el origen, por ejemplo `Devuelto`. |
 | `discount_amount` | `NUMERIC(18,4)` | Sí | Descuento total de la línea, siempre positivo (D11). |
 | `tax_amount` | `NUMERIC(18,4)` | Sí | Impuesto de la línea, con el mismo signo que `amount`: `amount + tax_amount` es el importe con impuestos. Nulo si no se conoce. |
 | `cost_amount` | `NUMERIC(18,4)` | Sí | Coste total de la línea, **sin impuestos y con el signo de la línea** (D79). Nulo si no se conoce. Cálculo en §1.5. |
 
-Respecto a `docs/InsightFlow.md` §6.4, este modelo añade `source_row_number`, `external_line_id`, `line_type`, `status_label`, `product_category`, `region` y `cost_amount`, y divide `country` en `country_code` y `country_label`. Los campos `company_id` e `import_batch_id` se añadirán en la Etapa 2, al guardar en base de datos.
+Respecto a `docs/InsightFlow.md` §6.4, este modelo añade `source_row_number`, `external_line_id`, `line_type`, `status_label`, `product_category`, `region`, `store`, `channel`, `seller` y `cost_amount`, y divide `country` en `country_code` y `country_label`. Los campos `company_id` e `import_batch_id` se añadirán en la Etapa 2, al guardar en base de datos.
 
 **Decisión D7. Precisión numérica.**
 - Online Retail tiene 4 precios con 3 decimales (`0.001`), así que dos decimales no bastan.

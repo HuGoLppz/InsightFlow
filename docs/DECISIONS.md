@@ -820,6 +820,24 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Cobertura = ventas netas de las líneas con coste / ventas netas. Si las ventas netas son 0 o negativas no hay margen. Puede pasar del 100 % cuando lo que no trae coste son devoluciones: no se recorta, porque avisa de que el margen sale más alto de lo que es.
 - Los totales precalculados (`sales_buckets`) guardan las ventas netas con coste, su coste y cuántas líneas son, para que el panel no recorra las líneas.
 
+### D80 · 2026-12-27 · Aprobada por el usuario: tienda, canal y vendedor
+
+**Decisión:**
+- El modelo canónico gana `store`, `channel` y `seller`, opcionales. Se guardan como venían y se agrupan sin distinguir mayúsculas ni espacios sobrantes, como las categorías y las regiones (D55).
+- Las ventas sin ese dato van aparte, en «Sin tienda», «Sin canal» o «Sin vendedor». **Nunca se reparten** entre las demás.
+- Los tres filtran cualquier análisis y sus exportaciones, igual que el país y la región (D67). Son independientes entre sí y del país: se pueden combinar todos.
+
+**Motivo:** repartir lo que no se sabe cambiaría las cifras de cada tienda. Aparte, la suma sigue siendo la del panel y se ve cuánto falta por identificar.
+
+**Detalles del asistente, revisables:**
+- La lista de cada uno cuenta todas las líneas de las ventas netas (D1), como la de países: también los descuentos. Por eso la suma coincide con la del panel.
+- Un pedido con líneas de dos vendedores cuenta en los dos. Los pedidos de la lista pueden sumar más que los del panel.
+- Dos tiendas con el mismo nombre en países distintos son la misma. Quien necesite separarlas puede filtrar también por país.
+- «Nuevo» con uno de estos filtros es quien compra por primera vez en esa tienda, canal o vendedor, como con el país (D67).
+- El asistente sugiere las columnas por sus nombres habituales. «Origen» y «Almacén» no se sugieren: pueden ser otra cosa.
+- El filtro ofrece los valores de toda la historia de la empresa, no solo los del periodo. Qué cargas traen cada dato se sabe por la copia de su perfil: sin ninguna, no se recorre ni una línea.
+- El vendedor suele ser una persona: su nombre es un dato personal, como el identificador de un cliente. Se borra al revertir la carga.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

@@ -1,19 +1,23 @@
-"""Países y regiones: sus claves y el filtro de los análisis (D36, D56 y D67).
+"""Países, regiones, tiendas, canales y vendedores: sus claves y el filtro de los análisis
+(D36, D56, D67 y D80).
 
 Un país se identifica por su código ISO 3166-1 o, sin él, por el texto del archivo;
-una región, por su texto dentro de su país. Las claves que da la API sirven también
+una región, por su texto dentro de su país; una tienda, un canal o un vendedor, solo por su
+texto. Las claves que da la API sirven también
 para filtrar cualquier análisis:
 
     «IE»                     código ISO
     «label:Channel Islands»  sin código ISO: el texto tal como venía
-    «none»                   sin país (o, en una región, sin región)
+    «none»                   sin país (o sin región, sin tienda…)
 
-Con filtro, cada análisis se calcula solo con las líneas de ese lugar (D67).
+Con filtro, cada análisis se calcula solo con las líneas de ese lugar (D67). La tienda, el
+canal y el vendedor no dependen entre sí ni del país: se pueden combinar todos (D80).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import StrEnum
 
 from sqlalchemy import Select, func, literal_column
 
@@ -77,11 +81,51 @@ def region_filter(key: str):
     return SalesLine.region.is_(None) if text is None else text_key(SalesLine.region) == text
 
 
+# --- Tienda, canal y vendedor (D80) -------------------------------------------------
+
+class Dimension(StrEnum):
+    """Lo que dice de dónde sale una venta, además del país. El valor es el nombre de su columna,
+    de su campo canónico y de su filtro."""
+    STORE = "store"
+    CHANNEL = "channel"
+    SELLER = "seller"
+
+    @property
+    def column(self):
+        return getattr(SalesLine, self.value)
+
+    @property
+    def label(self) -> str:
+        return _DIMENSION_TEXTS[self][0]
+
+    @property
+    def missing(self) -> str:
+        """Cómo se llama el grupo de las ventas sin ese dato."""
+        return f"Sin {self.label.lower()}"
+
+    def matches(self, key: str):
+        """La condición de SQL de las líneas de un valor, por su clave."""
+        text = group_text(key, _DIMENSION_TEXTS[self][1])
+        return self.column.is_(None) if text is None else text_key(self.column) == text
+
+
+_DIMENSION_TEXTS = {
+    Dimension.STORE: ("Tienda", "la tienda no es válida: usa una clave de la lista de tiendas"),
+    Dimension.CHANNEL: ("Canal", "el canal no es válido: usa una clave de la lista de canales"),
+    Dimension.SELLER: ("Vendedor",
+                       "el vendedor no es válido: usa una clave de la lista de vendedores"),
+}
+
+
 @dataclass(frozen=True, slots=True)
 class Place:
-    """El lugar al que se limita un análisis; vacío, todos. ValueError si no es válido."""
+    """El lugar al que se limita un análisis, con su tienda, canal y vendedor; vacío, todos.
+    ValueError si no es válido."""
     country: str | None = None
     region: str | None = None
+    store: str | None = None
+    channel: str | None = None
+    seller: str | None = None
 
     def __post_init__(self) -> None:
         if self.region is not None and self.country is None:
@@ -89,7 +133,12 @@ class Place:
         self._conditions()
 
     def __bool__(self) -> bool:
-        return self.country is not None
+        return bool(self._conditions())
+
+    def origins(self) -> list[tuple[Dimension, str]]:
+        """La tienda, el canal y el vendedor elegidos, con sus claves."""
+        keys = [(dimension, getattr(self, dimension.value)) for dimension in Dimension]
+        return [(dimension, key) for dimension, key in keys if key is not None]
 
     def _conditions(self) -> list:
         conditions = []
@@ -97,6 +146,7 @@ class Place:
             conditions.append(country_filter(self.country))
         if self.region is not None:
             conditions.append(region_filter(self.region))
+        conditions += [dimension.matches(key) for dimension, key in self.origins()]
         return conditions
 
     def limit(self, lines: Select) -> Select:

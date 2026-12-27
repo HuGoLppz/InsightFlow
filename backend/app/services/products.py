@@ -157,9 +157,7 @@ def ranking(session: Session, *, access: CompanyAccess, currency: str, date_from
              .outerjoin(ranked, (ranked.c.ref == totals.c.ref) & (ranked.c.position == 1))
              .order_by(sort.desc(), totals.c.ref.asc())
              .limit(limit + 1))
-    kind = f"products:{currency}:{order.value}:{place.country or ''}:{place.region or ''}"
-    if customer is not None:
-        kind += f":customer:{customer}"
+    kind = repr(("products", currency, order.value, place, customer))
     if after is not None:
         last_sort, last_ref = decode_number_cursor(after, kind)
         query = query.where(or_(sort < last_sort, (sort == last_sort) & (totals.c.ref > last_ref)))

@@ -27,7 +27,7 @@ const preview: Preview = {
     product_name: 'Taza', product_category: null, quantity: '1', unit_price: '10', country_code: null,
     country_label: null, region: null,
     status: 'completed', status_label: 'Pagado', discount_amount: null, tax_amount: null,
-    cost_amount: null,
+    cost_amount: null, store: null, channel: null, seller: null,
   }],
   issues: [{ level: 'error', code: 'invalid_value', message: 'fecha no válida: «32/01/2025»', row: 3,
              field: 'transaction_date' },
@@ -161,6 +161,26 @@ describe('crear un perfil nuevo', () => {
     expect(within(result).getByRole('columnheader', { name: 'Coste' })).toBeInTheDocument()
     expect(within(result).getByRole('row', { name: /Taza/ })).toHaveTextContent('4,00')
     expect(sentProfile(fetch, PREVIEW)).toMatchObject({ cost_basis: 'unit', columns: { cost_amount: 'Total' } })
+  })
+
+  it('enseña en la prueba la tienda, el canal y el vendedor solo si el archivo los trae (D80)', async () => {
+    const line = { ...preview.lines[0], store: 'Centro', seller: 'Eva' }
+    const fetch = fakeFetch(routes({ [PREVIEW]: () => json(200, { ...preview, lines: [line] }) }))
+    renderWizard(fetch)
+    await openEditor()
+    await fillIn()
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Tienda' }), 'Cliente')
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Vendedor' }), 'Cliente')
+
+    await userEvent.click(tryIt())
+
+    const result = await screen.findByRole('region', { name: 'Prueba con el archivo' })
+    const headers = within(result).getAllByRole('columnheader').map((h) => h.textContent)
+    expect(headers).toContain('Tienda')
+    expect(headers).toContain('Vendedor')
+    expect(headers).not.toContain('Canal')
+    expect(within(result).getByRole('row', { name: /Centro.*Eva/ })).toBeInTheDocument()
+    expect(sentProfile(fetch, PREVIEW)).toMatchObject({ columns: { store: 'Cliente', seller: 'Cliente' } })
   })
 
   it('solo se guarda lo que se ha probado tal cual', async () => {

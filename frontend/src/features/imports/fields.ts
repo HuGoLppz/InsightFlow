@@ -35,6 +35,14 @@ export const FIELD_GROUPS: FieldGroup[] = [
       ['status', 'Estado'],
     ],
   },
+  {
+    title: 'Tienda, canal y vendedor',
+    fields: [
+      ['store', 'Tienda'],
+      ['channel', 'Canal de venta'],
+      ['seller', 'Vendedor'],
+    ],
+  },
 ]
 
 export const FIELDS = FIELD_GROUPS.flatMap((group) => group.fields.map(([field]) => field))

@@ -64,6 +64,17 @@ NAMES: dict[str, frozenset[str]] = {field: frozenset(names) for field, names in 
         "costounitario", "costeunidad", "costounidad", "costeporunidad", "costoporunidad",
         "unitcost", "costperunit", "costperitem", "costprice", "preciocoste", "preciocosto",
         "preciodecoste", "preciodecosto", "cogs"},
+    "store": {
+        "tienda", "store", "shop", "sucursal", "establecimiento", "puntodeventa", "puntoventa",
+        "nombretienda", "codtienda", "codigotienda", "idtienda", "storename", "storeid",
+        "storecode", "shopname", "branch"},
+    "channel": {
+        "canal", "channel", "canaldeventa", "canalventa", "canaldeventas", "canalventas",
+        "saleschannel", "channelname"},
+    "seller": {
+        "vendedor", "vendedora", "seller", "salesperson", "salesrep", "salesman", "comercial",
+        "dependiente", "empleado", "cajero", "nombrevendedor", "codvendedor", "codigovendedor",
+        "idvendedor", "sellername", "sellerid", "cashier"},
 }.items()}
 
 _FIELD_OF_NAME = {name: field for field, names in NAMES.items() for name in names}

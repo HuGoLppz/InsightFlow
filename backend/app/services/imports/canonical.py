@@ -59,6 +59,9 @@ MAPPABLE_FIELDS = frozenset({
     "discount_amount",
     "tax_amount",
     "cost_amount",
+    "store",
+    "channel",
+    "seller",
 })
 
 
@@ -92,3 +95,7 @@ class CanonicalLine:
     tax_amount: Decimal | None = None        # Mismo signo que amount: amount + tax_amount = importe con impuestos.
     # Coste total de la línea, sin impuestos y con su signo: margen = amount - cost_amount (D79).
     cost_amount: Decimal | None = None
+    # Dónde, por qué canal y quién vendió, tal como venía: los análisis lo agrupan (D80).
+    store: str | None = None
+    channel: str | None = None
+    seller: str | None = None

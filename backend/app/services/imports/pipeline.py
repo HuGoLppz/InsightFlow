@@ -251,6 +251,9 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
     product_category = read("product_category", parse_text)
     country_label = read("country", parse_text)
     region = read("region", parse_text)
+    store = read("store", parse_text)
+    channel = read("channel", parse_text)
+    seller = read("seller", parse_text)
     status_label = read("status", parse_text)
     quantity = read("quantity", parse_decimal, dec, thousands)
     unit_price = read("unit_price", parse_decimal, dec, thousands)
@@ -430,6 +433,9 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
         discount_amount=discount_amount,
         tax_amount=tax_amount,
         cost_amount=cost_amount,
+        store=store,
+        channel=channel,
+        seller=seller,
     )
     return _RowOutcome(line, warnings, uppercased_from, sign_forced)
 

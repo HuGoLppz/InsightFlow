@@ -11,8 +11,8 @@ horaria actual es una suma exacta de tramos, así que las cifras son las mismas
 que sumando las líneas; con más datos, la consulta no crece con las líneas sino
 con los tramos (como mucho 96 por día y moneda).
 
-Los totales no distinguen el lugar: con filtro por país o región (D67) sí se recorren
-las líneas, con el mismo resultado.
+Los totales no distinguen el lugar: con filtro por país, región (D67), tienda, canal o
+vendedor (D80) sí se recorren las líneas, con el mismo resultado.
 
 Un indicador que no se puede calcular de forma fiable con los datos que hay se
 devuelve como no disponible, con el motivo, en lugar de con un número dudoso.

@@ -1,4 +1,4 @@
-"""El filtro por país y región en los endpoints (D67). Los cálculos: tests/db/test_place_filter.py."""
+"""El filtro por lugar, tienda, canal y vendedor en los endpoints (D67 y D80). Los cálculos: tests/db/test_place_filter.py."""
 
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -18,7 +18,11 @@ PATHS = [("indicators", {}), ("indicators/evolution", {}), ("rfm", {}), ("rfm/cu
          ("new-customers", {}), ("new-customers/evolution", EUR), ("products", EUR),
          ("products/summary", {}), ("products/evolution", EUR | {"product_ref": "A"}),
          ("products/comparison", EUR | {"product_ref": "A"}), ("categories", {}),
-         ("categories/comparison", EUR | {"category": "none"})]
+         ("categories/comparison", EUR | {"category": "none"}), ("returns", {}),
+         ("returns/evolution", EUR), ("cohorts", EUR), ("origins", {"dimension": "channel"})]
+ORIGINS = [{"store": "label:centro"}, {"channel": "label:web"}, {"seller": "label:ana"},
+           {"country": "ES", "region": "label:madrid", "store": "label:centro",
+            "channel": "label:web", "seller": "label:ana"}]
 
 
 @pytest.fixture
@@ -34,6 +38,11 @@ def company(db, dev_user, make_company, join, make_batch, make_line):
                   amount=Decimal(amount), document_id=f"F-{row}", customer_ref=f"C{row}",
                   product_ref="A", quantity=Decimal(1), currency="EUR", country_code=code,
                   region=region)
+    # Lo único con tienda, canal y vendedor: la segunda compra de C2.
+    make_line(batch, row=5, transaction_date=datetime(2026, 3, 11, 12, tzinfo=timezone.utc),
+              amount=Decimal("5.00"), document_id="F-5", customer_ref="C2", product_ref="A",
+              quantity=Decimal(1), currency="EUR", country_code="ES", region="Madrid",
+              store="Centro", channel="Web", seller="Ana")
     return company
 
 
@@ -46,6 +55,25 @@ def test_every_analysis_accepts_a_region_and_changes_with_it(client, company, pa
     assert everything.status_code == madrid.status_code == 200, madrid.text
     if path != "segments":          # Con tan pocos clientes no hay segmentos en ningún caso.
         assert madrid.json() != everything.json()
+
+
+@pytest.mark.parametrize("path, extra", [
+    *PATHS, ("customers/detail", EUR | {"customer": "C2"}),
+    ("customers/products", EUR | {"customer": "C2"})])
+def test_every_analysis_accepts_a_store_a_channel_and_a_seller(client, company, path, extra):
+    url = f"/companies/{company.id}/{path}"
+    everything = client.get(url, params=MARCH | extra)
+    assert everything.status_code == 200, everything.text
+
+    for origin in ORIGINS:
+        filtered = client.get(url, params=MARCH | extra | origin)
+        assert filtered.status_code == 200, filtered.text
+        if path != "segments":
+            assert filtered.json() != everything.json(), origin
+    for origin, word in [({"store": "centro"}, "tienda"), ({"channel": "label:"}, "canal"),
+                         ({"seller": ""}, "vendedor")]:
+        wrong = client.get(url, params=MARCH | extra | origin)
+        assert (wrong.status_code, word in wrong.json()["detail"]) == (422, True), origin
 
 
 @pytest.mark.parametrize("path, extra", PATHS)

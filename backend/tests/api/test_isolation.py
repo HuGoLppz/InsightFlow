@@ -163,6 +163,8 @@ def call(client, method, path, *, company, profile, batch, member, invitation):
     if path.endswith("/regions/evolution"):
         return client.get(url, params=PERIOD | {"currency": "GBP", "country": "GB",
                                                 "region": "none"})
+    if path.endswith("/origins"):
+        return client.get(url, params=PERIOD | {"dimension": "store"})
     if path.endswith(("/indicators", "/rfm", "/countries", "/regions", "/categories")):
         return client.get(url, params=PERIOD)
     if path.endswith(("/rfm/customers", "/rfm/distribution")) or "/segments" in path:
@@ -239,6 +241,8 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/categories"): None,
     ("GET", "/companies/{company_id}/categories/comparison"): None,
     ("GET", "/companies/{company_id}/regions"): None,
+    ("GET", "/companies/{company_id}/origins"): None,
+    ("GET", "/companies/{company_id}/origins/values"): None,
     ("GET", "/companies/{company_id}/regions/evolution"): None,
     ("GET", "/companies/{company_id}/products/export"): None,
     ("GET", "/companies/{company_id}/categories/export"): None,
@@ -296,6 +300,8 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/categories"),
     ("GET", "/companies/{company_id}/categories/comparison"),
     ("GET", "/companies/{company_id}/regions"),
+    ("GET", "/companies/{company_id}/origins"),
+    ("GET", "/companies/{company_id}/origins/values"),
     ("GET", "/companies/{company_id}/regions/evolution"),
     ("GET", "/companies/{company_id}/products/export"),
     ("GET", "/companies/{company_id}/categories/export"),

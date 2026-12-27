@@ -173,7 +173,7 @@ Las cargas creadas antes de la migración `ea558ac4ec6e` estaban en `completed`:
 | `currency` | `text` | No | Tres letras mayúsculas (ISO 4217) |
 | `country_code` | `text` | Sí | Dos letras mayúsculas (ISO 3166-1) |
 | `status` | `varchar` | Sí | Valores de `IMPORT_FORMAT.md` §1.1 |
-| `external_line_id`, `document_id`, `customer_ref`, `product_ref`, `product_name`, `product_category`, `country_label`, `region`, `status_label` | `text` | Sí | Tal como se describen en `IMPORT_FORMAT.md` §1.1 |
+| `external_line_id`, `document_id`, `customer_ref`, `product_ref`, `product_name`, `product_category`, `country_label`, `region`, `store`, `channel`, `seller`, `status_label` | `text` | Sí | Tal como se describen en `IMPORT_FORMAT.md` §1.1 |
 
 ### `sales_buckets` y `sales_documents`: totales precalculados (tarea E2)
 

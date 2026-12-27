@@ -169,6 +169,9 @@ class PreviewLineOut(BaseModel):
     discount_amount: Decimal | None
     tax_amount: Decimal | None
     cost_amount: Decimal | None   # De toda la línea y con su signo (D79).
+    store: str | None             # Tal como venían (D80).
+    channel: str | None
+    seller: str | None
 
 
 class PreviewSummaryOut(BaseModel):

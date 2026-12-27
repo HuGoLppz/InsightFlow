@@ -57,6 +57,16 @@ def test_the_cost_is_suggested_by_its_usual_names():
     assert suggest_columns(["Coste unitario", "Coste total"]) == {}
 
 
+def test_the_store_the_channel_and_the_seller_are_suggested_by_their_usual_names():
+    # D80.
+    assert suggest_columns(["Tienda", "Canal de venta", "Vendedor"]) == {
+        "store": "Tienda", "channel": "Canal de venta", "seller": "Vendedor"}
+    assert suggest_columns(["Store", "Sales Channel", "Salesperson"]) == {
+        "store": "Store", "channel": "Sales Channel", "seller": "Salesperson"}
+    # «Origen» puede ser el país o el canal; «Almacén», de dónde sale y no dónde se vende.
+    assert suggest_columns(["Origen", "Almacén"]) == {}
+
+
 def test_category_and_region_are_suggested_by_their_usual_names():
     # D55 y D56.
     assert suggest_columns(["Categoría", "Provincia"]) == {
