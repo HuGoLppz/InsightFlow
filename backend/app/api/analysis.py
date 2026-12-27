@@ -1,5 +1,5 @@
-"""Lo común a los endpoints de los análisis: el filtro por lugar (D67), las respuestas
-guardadas (D68) y los errores de los parámetros."""
+"""Lo común a los endpoints de los análisis: el filtro por lugar (D67), tienda, canal y
+vendedor (D80), las respuestas guardadas (D68) y los errores de los parámetros."""
 
 from collections.abc import Callable
 from datetime import date
@@ -34,10 +34,12 @@ def check_points(date_from: date, date_to: date, granularity: Granularity) -> No
                             "agrupa por semana o por mes, o acorta el periodo")
 
 
-def get_place(country: str | None = None, region: str | None = None) -> Place:
+def get_place(country: str | None = None, region: str | None = None, store: str | None = None,
+              channel: str | None = None, seller: str | None = None) -> Place:
     """`country`: la `key` de un país de GET …/countries; sin él, todos. `region`: la `key`
-    de una región de ese país, de GET …/regions; sin ella, todo el país."""
-    return or_422(lambda: Place(country, region))
+    de una región de ese país, de GET …/regions; sin ella, todo el país. `store`, `channel` y
+    `seller`: la `key` de una tienda, un canal o un vendedor de GET …/origins/values."""
+    return or_422(lambda: Place(country, region, store, channel, seller))
 
 
 PlaceDep = Annotated[Place, Depends(get_place)]

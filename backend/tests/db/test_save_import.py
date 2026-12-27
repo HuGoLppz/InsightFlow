@@ -10,13 +10,14 @@ import pytest
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 
-from app.models import BatchStatus, ImportBatch, SalesLine
+from app.models import BatchStatus, ImportBatch, SalesBucket, SalesLine
 from app.services.imports.canonical import CanonicalLine
 from app.services.imports.issues import Level
 from app.services.imports.persistence import (FileAlreadyImported, ImportRejected,
                                               file_lock_key, load_batch_issues,
                                               lock_file_for_import, revert_batch,
                                               save_import)
+from app.services.imports.profile import load_profile
 from app.services.imports.profiles import load_builtin_profile
 
 pytestmark = pytest.mark.db
@@ -24,6 +25,8 @@ pytestmark = pytest.mark.db
 EXAMPLES = Path(__file__).resolve().parents[2] / "sample-data" / "examples"
 ONLINE_RETAIL_CASES = EXAMPLES / "online_retail_cases.csv"
 TPV_CASES = EXAMPLES / "tpv_tienda_cases.csv"
+COST_CASES = EXAMPLES / "tienda_costes_cases.csv"
+COST_PROFILE = Path(__file__).resolve().parents[1] / "fixtures" / "tienda_costes_profile.json"
 
 
 @pytest.fixture
@@ -56,11 +59,15 @@ def test_valid_lines_are_saved_in_one_batch_and_rows_with_errors_are_not(access_
     assert line_count == summary.rows_imported == 13
 
 
-def test_saved_lines_are_exactly_the_canonical_lines(access_to, db, make_company, storage):
+@pytest.mark.parametrize("path, profile", [
     # El perfil del TPV ejercita impuestos, descuentos, estados y signos forzados.
+    (TPV_CASES, load_builtin_profile("tpv_tienda")),
+    (COST_CASES, load_profile(COST_PROFILE)),
+])
+def test_saved_lines_are_exactly_the_canonical_lines(access_to, db, make_company, storage, path,
+                                                     profile):
     company = make_company()
-    saved = save_import(db, access=access_to(company), path=TPV_CASES,
-                        profile=load_builtin_profile("tpv_tienda"), storage=storage)
+    saved = save_import(db, access=access_to(company), path=path, profile=profile, storage=storage)
     db.expire_all()
 
     names = [f.name for f in dataclasses.fields(CanonicalLine)]
@@ -72,6 +79,22 @@ def test_saved_lines_are_exactly_the_canonical_lines(access_to, db, make_company
     owners = set(db.scalars(select(SalesLine.company_id)
                             .where(SalesLine.import_batch_id == saved.batch.id)))
     assert owners == {company.id}
+
+
+def test_the_totals_of_a_file_with_costs(access_to, db, make_company, storage):
+    # D79. Ventas netas: 100 + 15 − 10 + 18 − 5 + 0 − 10 = 108. De ellas traen coste 75
+    # (100 − 10 − 5 + 0 − 10), que costaron 40 − 4 + 0 + 2,50 − 4 = 34,50.
+    company = make_company()
+    saved = save_import(db, access=access_to(company), path=COST_CASES,
+                        profile=load_profile(COST_PROFILE), storage=storage)
+
+    assert db.execute(select(func.sum(SalesBucket.net_amount),
+                             func.sum(SalesBucket.costed_net_amount),
+                             func.sum(SalesBucket.cost_amount),
+                             func.sum(SalesBucket.costed_line_count))
+                      .where(SalesBucket.import_batch_id == saved.batch.id)).one() == \
+        (Decimal("108"), Decimal("75"), Decimal("34.5"), 5)
+    assert saved.batch.summary["lines_without_cost"] == 2
 
 
 def test_every_canonical_field_has_a_column():

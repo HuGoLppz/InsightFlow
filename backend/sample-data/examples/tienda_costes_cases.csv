@@ -1,0 +1,8 @@
+Factura;Fecha;Código;Producto;Unidades;Importe;Coste unitario;Tienda;Canal;Vendedor
+F-1;02/03/2026;A1;Taza;10;100,00;4,00;Centro;Mostrador;Ana
+F-1;02/03/2026;B2;Lámina;1;15,00;;Centro;Mostrador;Ana
+F-2;03/03/2026;A1;Taza;-1;-10,00;4,00;centro ;Mostrador;Ana
+F-3;04/03/2026;C3;Vela;3;18,00;consultar;Norte;Mostrador;Luis
+F-3;04/03/2026;VALE;Vale de descuento;;-5,00;;Norte;Mostrador;
+F-4;05/03/2026;D4;Regalo de bienvenida;1;0,00;2,50;;Web;
+F-5;06/03/2026;A1;Taza;-1;-10,00;-4,00;CENTRO;mostrador;Ana

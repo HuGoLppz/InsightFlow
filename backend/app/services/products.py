@@ -160,9 +160,7 @@ def ranking(session: Session, *, access: CompanyAccess, currency: str, date_from
     query = (select(totals.c.ref, totals.c.net, totals.c.units, ranked.c.name,
                     func.coalesce(ranked.c.names, 0).label("names"))
              .outerjoin(ranked, (ranked.c.ref == totals.c.ref) & (ranked.c.position == 1)))
-    kind = f"products:{currency}:{order.value}:{place.country or ''}:{place.region or ''}"
-    if customer is not None:
-        kind += f":customer:{customer}"
+    kind = repr(("products", currency, order.value, place, customer))
     rows, next_cursor = sorted_page(session, query, value=value, key=totals.c.ref, type_=type_,
                                     direction=direction, limit=limit, after=after, kind=kind)
     items = [ProductSales(row.ref, row.name, row.names, row.net, row.units) for row in rows]

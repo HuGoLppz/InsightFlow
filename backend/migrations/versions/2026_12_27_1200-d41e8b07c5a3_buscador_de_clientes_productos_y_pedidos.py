@@ -6,7 +6,7 @@ disparadores por sentencia, como los totales de c62714b8d6fa. Y un índice de sa
 número de documento, para abrir un pedido.
 
 Revision ID: d41e8b07c5a3
-Revises: 9c2e7b41d8a5
+Revises: d41b8f6c2e97
 """
 from typing import Sequence, Union
 
@@ -15,7 +15,7 @@ import sqlalchemy as sa
 
 
 revision: str = 'd41e8b07c5a3'
-down_revision: Union[str, Sequence[str], None] = '9c2e7b41d8a5'
+down_revision: Union[str, Sequence[str], None] = 'd41b8f6c2e97'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

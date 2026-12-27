@@ -126,6 +126,22 @@ def test_excel_with_its_information(client, analyst):
     assert info["Moneda"] == "EUR"
 
 
+def test_the_file_says_the_store_the_channel_and_the_seller_it_is_limited_to(client, analyst):
+    # D80. Ninguna línea tiene tienda: con «Sin tienda» salen todas y con una, ninguna.
+    everything = rows(get(client, analyst, "products"))
+    assert rows(get(client, analyst, "products", store="none")) == everything
+    assert len(rows(get(client, analyst, "products", store="label:centro"))) == 1
+
+    response = get(client, analyst, "products", format="xlsx", store="none",
+                   channel="label:tienda online")
+    assert "_2026-03-31_sin-tienda_tienda-online.xlsx" in response.headers["content-disposition"]
+    book = load_workbook(io.BytesIO(response.content))
+    info = {row[0].value: row[1].value for row in book["Información"]}
+    assert (info["Lugar"], info["Tienda"], info["Canal"]) == (
+        "Todos los países", "Sin tienda", "tienda online")
+    assert "Vendedor" not in info
+
+
 @pytest.mark.parametrize("table", TABLES)
 def test_a_reader_cannot_export(client, dev_user, company, join, table):
     join(dev_user, company, Role.READER)

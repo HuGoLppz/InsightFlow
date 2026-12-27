@@ -72,12 +72,14 @@ class Export:
                 ("Periodo", f"Del {self.date_from:%d/%m/%Y} al {self.date_to:%d/%m/%Y}"),
                 ("Zona horaria", company.timezone),
                 ("Lugar", _place_name(place)),
+                *_origin_names(place),
                 ("Moneda", self.currency),
                 *(notes or []),
                 ("Exportado", f"{now:%d/%m/%Y %H:%M}"),
                 *(("Cómo se calcula", text) for text in (definitions or {}).values())])
         name = export.file_name([company.name, table.name, self.currency, f"{self.date_from}",
-                                 f"{self.date_to}", place.country, place.region], self.format.value)
+                                 f"{self.date_to}", place.country, place.region,
+                                 *(name for _, name in _origin_names(place))], self.format.value)
         return Response(content, media_type=export.MEDIA_TYPES[self.format], headers={
             "Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})
 
@@ -169,6 +171,12 @@ def _whole(page) -> list:
 def _country(row) -> str:
     """El nombre de un país, o el texto del archivo si no tiene código ISO (D36)."""
     return country_name(row.country_code) if row.country_code else row.country_label or "Sin país"
+
+
+def _origin_names(place: Place) -> list[tuple[str, str]]:
+    """La tienda, el canal y el vendedor a los que se limita: («Tienda», «Sin tienda»)."""
+    return [(dimension.label, dimension.missing if key == NO_TEXT else key.removeprefix("label:"))
+            for dimension, key in place.origins()]
 
 
 def _place_name(place: Place) -> str:

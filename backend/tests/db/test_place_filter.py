@@ -15,6 +15,7 @@ from app.services import (categories, customer_distribution, geography, indicato
                           products, rfm, segmentation)
 from app.services.imports.canonical import LineType
 from app.services.indicators import Granularity
+from app.services.pagination import InvalidCursor
 from app.services.places import Place
 
 pytestmark = pytest.mark.db
@@ -42,12 +43,13 @@ def line(db, make_batch, make_line, company):
     db.flush()
 
     def add(amount, *, day=(2026, 3, 10), code="ES", region=None, kind=LineType.SALE, doc=None,
-            qty="1", customer=None, product="A", currency="EUR"):
+            qty="1", customer=None, product="A", currency="EUR", **origin):
         row = next(_rows)
         return make_line(batch, row=row, transaction_date=datetime(*day, 12, tzinfo=timezone.utc),
                          amount=Decimal(amount), line_type=kind, document_id=doc or f"F-{row}",
                          quantity=None if qty is None else Decimal(qty), customer_ref=customer,
-                         product_ref=product, country_code=code, region=region, currency=currency)
+                         product_ref=product, country_code=code, region=region, currency=currency,
+                         **origin)
     return add
 
 
@@ -65,6 +67,77 @@ def block(result):
 def test_a_place_that_does_not_exist_is_rejected(country, region, message):
     with pytest.raises(ValueError, match=message):
         Place(country, region)
+
+
+@pytest.mark.parametrize("name, message", [
+    ("store", "tienda"), ("channel", "canal"), ("seller", "vendedor")])
+@pytest.mark.parametrize("key", ["", "label:", "centro"])
+def test_a_store_channel_or_seller_that_does_not_exist_is_rejected(name, message, key):
+    with pytest.raises(ValueError, match=message):
+        Place(**{name: key})
+
+
+def test_any_part_of_the_place_makes_it_a_filter():
+    assert not Place()
+    for part in ("country", "store", "channel", "seller"):
+        assert Place(**{part: "none"}), part
+
+
+# --- Tienda, canal y vendedor (D80) -----------------------------------------------
+
+def test_the_panel_of_a_store_a_channel_or_a_seller(db, owner, line):
+    line("100.00", store="Centro", channel="Mostrador", seller="Ana", qty="4")
+    line("50.00", store=" CENTRO", channel="Web", qty="2")
+    line("20.00", store="Norte", channel="Web", seller="Ana", code="FR", qty="1")
+    line("5.00")
+
+    def net(**place):
+        blocks = indicators.summary(db, access=owner, place=Place(**place), **MARCH).current
+        return [b.net_sales.value for b in blocks.by_currency]
+
+    assert net(store="label:centro") == [Decimal("150.00")]
+    assert net(channel="label:web") == [Decimal("70.00")]
+    assert net(seller="label:ana") == [Decimal("120.00")]
+    assert net(store="none") == [Decimal("5.00")]
+    # Combinados, entre sí y con el país: 50 es lo único de «Centro» vendido en la web.
+    assert net(store="label:centro", channel="label:web") == [Decimal("50.00")]
+    assert net(country="FR", seller="label:ana") == [Decimal("20.00")]
+    assert net(store="label:centro", seller="none") == [Decimal("50.00")]
+    assert net(country="FR", store="label:centro") == []
+
+
+def test_the_evolution_of_a_store(db, owner, line):
+    line("10.00", store="Centro")
+    line("500.00", store="Norte")
+
+    (eur,) = indicators.evolution(db, access=owner, granularity=Granularity.MONTH,
+                                  place=Place(store="label:centro"), **MARCH)
+
+    assert eur.points == [(date(2026, 3, 1), Decimal("10.00"))]
+
+
+def test_customers_and_products_follow_the_seller(db, owner, line):
+    line("10.00", customer="C1", product="A", seller="Ana")
+    line("20.00", customer="C1", product="B", seller="Luis")
+    line("40.00", customer="C2", product="B")
+
+    args = {"access": owner, "currency": "EUR", "place": Place(seller="label:luis"), **MARCH}
+
+    assert [(c.customer_ref, c.monetary) for c in rfm.customers(db, **args).items] == [
+        ("C1", Decimal("20"))]
+    assert [(p.product_ref, p.net_sales) for p in products.ranking(db, **args).items] == [
+        ("B", Decimal("20"))]
+
+
+def test_a_page_of_products_of_a_store_does_not_continue_in_another(db, owner, line):
+    for product in "AB":
+        line("10.00", product=product, store="Centro")
+        line("10.00", product=product, store="Norte")
+    args = {"access": owner, "currency": "EUR", "limit": 1, **MARCH}
+    first = products.ranking(db, place=Place(store="label:centro"), **args)
+
+    with pytest.raises(InvalidCursor):
+        products.ranking(db, place=Place(store="label:norte"), after=first.next_cursor, **args)
 
 
 # --- Panel ----------------------------------------------------------------------

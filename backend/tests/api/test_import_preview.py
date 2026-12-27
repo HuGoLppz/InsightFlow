@@ -6,6 +6,7 @@ crea ninguna carga.
 """
 
 import json
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -17,6 +18,7 @@ pytestmark = pytest.mark.db
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "sample-data" / "examples"
 TPV_CASES = EXAMPLES / "tpv_tienda_cases.csv"
+COST_PROFILE = Path(__file__).resolve().parents[1] / "fixtures" / "tienda_costes_profile.json"
 TPV = load_builtin_profile("tpv_tienda").model_dump(mode="json")
 
 
@@ -55,6 +57,20 @@ def test_the_first_rows_are_transformed_without_storing_anything(client, company
     assert not storage.exists()
     assert client.get(f"/companies/{company.id}/imports").json()["items"] == []
     assert client.get(f"/companies/{company.id}/profiles").json() == []
+
+
+def test_the_cost_of_each_line_is_shown_and_asked_how_it_comes(preview):
+    # D79: 10 unidades × 4,00 de coste.
+    definition = json.loads(COST_PROFILE.read_text(encoding="utf-8"))
+    content = (EXAMPLES / "tienda_costes_cases.csv").read_bytes()
+
+    response = preview(definition, content)
+    assert Decimal(response.json()["lines"][0]["cost_amount"]) == Decimal("40")
+
+    del definition["cost_basis"]
+    response = preview(definition, content)
+    assert response.status_code == 422
+    assert "columna de coste" in response.json()["detail"][0]["msg"]
 
 
 def test_an_invalid_profile_is_explained_in_spanish(preview):

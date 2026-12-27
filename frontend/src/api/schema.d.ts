@@ -1023,6 +1023,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/origins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Origins
+         * @description Ventas netas, peso, pedidos, unidades, importe medio y clientes de cada tienda, canal o
+         *     vendedor del periodo, por moneda, de más a menos ventas.
+         */
+        get: operations["list_origins_companies__company_id__origins_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/origins/values": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Values
+         * @description Qué dimensiones tienen datos en la empresa, en cualquier fecha, y sus valores, para
+         *     elegir el filtro. Vacía si ningún archivo trae tienda, canal ni vendedor.
+         */
+        get: operations["list_values_companies__company_id__origins_values_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/products": {
         parameters: {
             query?: never;
@@ -1683,6 +1725,8 @@ export interface components {
              * @default 0
              */
             lines_without_customer: number;
+            /** Lines Without Cost */
+            lines_without_cost: number | null;
             /**
              * Lines With Forced Sign
              * @default 0
@@ -2112,6 +2156,15 @@ export interface components {
             new: components["schemas"]["CustomerGroupOut"];
             returning: components["schemas"]["CustomerGroupOut"];
         };
+        /** CurrencyOriginsOut */
+        CurrencyOriginsOut: {
+            /** Currency */
+            currency: string;
+            /** Net Sales */
+            net_sales: string;
+            /** Origins */
+            origins: components["schemas"]["OriginSalesOut"][];
+        };
         /** CurrencyProductsOut */
         CurrencyProductsOut: {
             /** Currency */
@@ -2336,6 +2389,19 @@ export interface components {
             reason: string | null;
         };
         /**
+         * Dimension
+         * @description Lo que dice de dónde sale una venta, además del país. El valor es el nombre de su columna,
+         *     de su campo canónico y de su filtro.
+         * @enum {string}
+         */
+        Dimension: "store" | "channel" | "seller";
+        /** DimensionValuesOut */
+        DimensionValuesOut: {
+            dimension: components["schemas"]["Dimension"];
+            /** Values */
+            values: components["schemas"]["OriginValueOut"][];
+        };
+        /**
          * Direction
          * @description Sentido del orden de una lista (T55).
          * @enum {string}
@@ -2468,6 +2534,8 @@ export interface components {
             discount_basis: "line" | "unit";
             /** Discount Applied */
             discount_applied?: boolean | null;
+            /** Cost Basis */
+            cost_basis?: ("line" | "unit") | null;
             /**
              * Uppercase Product Ref
              * @default false
@@ -2570,6 +2638,8 @@ export interface components {
             discount_basis: "line" | "unit";
             /** Discount Applied */
             discount_applied?: boolean | null;
+            /** Cost Basis */
+            cost_basis?: ("line" | "unit") | null;
             /**
              * Uppercase Product Ref
              * @default false
@@ -2975,6 +3045,59 @@ export interface components {
             /** Other */
             other: string;
         };
+        /** OriginSalesOut */
+        OriginSalesOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string | null;
+            /** Net Sales */
+            net_sales: string;
+            /** Share Pct */
+            share_pct: string | null;
+            /** Orders */
+            orders: number | null;
+            /** Units */
+            units: string | null;
+            /** Average Order Value */
+            average_order_value: string | null;
+            /** Customers */
+            customers: number;
+        };
+        /** OriginValueOut */
+        OriginValueOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string | null;
+        };
+        /** OriginValuesOut */
+        OriginValuesOut: {
+            /** Dimensions */
+            dimensions: components["schemas"]["DimensionValuesOut"][];
+        };
+        /** OriginsOut */
+        OriginsOut: {
+            /** Timezone */
+            timezone: string;
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            dimension: components["schemas"]["Dimension"];
+            /** By Currency */
+            by_currency: components["schemas"]["CurrencyOriginsOut"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+        };
         /**
          * OverallOut
          * @description Todos los clientes segmentados juntos, para comparar cada grupo.
@@ -3122,6 +3245,14 @@ export interface components {
             discount_amount: string | null;
             /** Tax Amount */
             tax_amount: string | null;
+            /** Cost Amount */
+            cost_amount: string | null;
+            /** Store */
+            store: string | null;
+            /** Channel */
+            channel: string | null;
+            /** Seller */
+            seller: string | null;
         };
         /** PreviewOut */
         PreviewOut: {
@@ -5038,6 +5169,9 @@ export interface operations {
                 compare_to?: string | null;
                 country?: string | null;
                 region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
             };
             header?: never;
             path: {
@@ -5106,6 +5240,9 @@ export interface operations {
                 granularity?: components["schemas"]["Granularity"];
                 country?: string | null;
                 region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
             };
             header?: never;
             path: {
@@ -5142,6 +5279,9 @@ export interface operations {
                 date_to: string;
                 country?: string | null;
                 region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
             };
             header?: never;
             path: {
@@ -5181,6 +5321,9 @@ export interface operations {
                 cursor?: string | null;
                 country?: string | null;
                 region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
             };
             header?: never;
             path: {
@@ -5218,6 +5361,9 @@ export interface operations {
                 date_to: string;
                 country?: string | null;
                 region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
             };
             header?: never;
             path: {
@@ -5255,6 +5401,9 @@ export interface operations {
                 date_to: string;
                 country?: string | null;
                 region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
             };
             header?: never;
             path: {
@@ -5297,6 +5446,9 @@ export interface operations {
                 direction?: components["schemas"]["Direction"] | null;
                 country?: string | null;
                 region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
             };
             header?: never;
             path: {
@@ -5469,6 +5621,77 @@ export interface operations {
             };
         };
     };
+    list_origins_companies__company_id__origins_get: {
+        parameters: {
+            query: {
+                dimension: components["schemas"]["Dimension"];
+                date_from: string;
+                date_to: string;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OriginsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_values_companies__company_id__origins_values_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OriginValuesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_products_companies__company_id__products_get: {
         parameters: {
             query: {
@@ -5481,6 +5704,9 @@ export interface operations {
                 direction?: components["schemas"]["Direction"] | null;
                 country?: string | null;
                 region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
             };
             header?: never;
             path: {
@@ -5517,6 +5743,9 @@ export interface operations {
                 date_to: string;
                 country?: string | null;
                 region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
             };
             header?: never;
             path: {
@@ -5556,6 +5785,9 @@ export interface operations {
                 granularity?: components["schemas"]["Granularity"];
                 country?: string | null;
                 region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
             };
             header?: never;
             path: {
@@ -5595,6 +5827,9 @@ export interface operations {
                 granularity?: components["schemas"]["Granularity"];
                 country?: string | null;
                 region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
             };
             header?: never;
             path: {
@@ -5631,6 +5866,9 @@ export interface operations {
                 date_to: string;
                 country?: string | null;
                 region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
             };
             header?: never;
             path: {
@@ -5670,6 +5908,9 @@ export interface operations {
                 granularity?: components["schemas"]["Granularity"];
                 country?: string | null;
                 region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
             };
             header?: never;
             path: {
@@ -5706,6 +5947,9 @@ export interface operations {
                 date_to: string;
                 country?: string | null;
                 region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
             };
             header?: never;
             path: {
@@ -5744,6 +5988,9 @@ export interface operations {
                 granularity?: components["schemas"]["Granularity"];
                 country?: string | null;
                 region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
             };
             header?: never;
             path: {
@@ -5785,6 +6032,9 @@ export interface operations {
                 direction?: components["schemas"]["Direction"] | null;
                 country?: string | null;
                 region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
             };
             header?: never;
             path: {
@@ -5822,6 +6072,9 @@ export interface operations {
                 date_to: string;
                 country?: string | null;
                 region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
             };
             header?: never;
             path: {
@@ -5858,6 +6111,9 @@ export interface operations {
                 date_to: string;
                 country?: string | null;
                 region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
             };
             header?: never;
             path: {
@@ -5896,6 +6152,9 @@ export interface operations {
                 granularity?: components["schemas"]["Granularity"];
                 country?: string | null;
                 region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
             };
             header?: never;
             path: {
@@ -5931,6 +6190,9 @@ export interface operations {
                 currency: string;
                 country?: string | null;
                 region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
             };
             header?: never;
             path: {
@@ -5970,6 +6232,9 @@ export interface operations {
                 direction?: components["schemas"]["Direction"] | null;
                 country?: string | null;
                 region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
             };
             header?: never;
             path: {
@@ -6009,6 +6274,9 @@ export interface operations {
                 date_to: string;
                 country?: string | null;
                 region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
             };
             header?: never;
             path: {
@@ -6051,6 +6319,9 @@ export interface operations {
                 date_to: string;
                 country?: string | null;
                 region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
             };
             header?: never;
             path: {
@@ -6093,6 +6364,9 @@ export interface operations {
                 date_to: string;
                 country?: string | null;
                 region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
             };
             header?: never;
             path: {
@@ -6131,6 +6405,9 @@ export interface operations {
                 date_to: string;
                 country?: string | null;
                 region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
             };
             header?: never;
             path: {
@@ -6170,6 +6447,9 @@ export interface operations {
                 format?: components["schemas"]["ExportFormat"];
                 country?: string | null;
                 region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
             };
             header?: never;
             path: {
@@ -6209,6 +6489,9 @@ export interface operations {
                 format?: components["schemas"]["ExportFormat"];
                 country?: string | null;
                 region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
             };
             header?: never;
             path: {
@@ -6324,6 +6607,9 @@ export interface operations {
                 format?: components["schemas"]["ExportFormat"];
                 country?: string | null;
                 region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
             };
             header?: never;
             path: {

@@ -835,6 +835,41 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Los clientes y productos se buscan entre las líneas que cuentan en sus análisis; no se distinguen acentos.
 - Un producto abre «Productos» con todo el periodo, para que salga aunque lleve meses sin venderse.
 - Para no recorrer las líneas, una tabla nueva (`search_entries`) que mantiene la base de datos; ninguna extensión de PostgreSQL.
+### D79 · 2026-12-27 · Aprobada por el usuario: el coste de cada línea y cuándo se enseña el margen
+
+**Decisión:**
+- El modelo canónico gana `cost_amount`, opcional: el coste **total de la línea, sin impuestos**. El perfil dice si la columna trae el de una unidad o el de toda la línea; no se adivina por su nombre.
+- Se guarda **con el signo de la línea**: una devolución o una anulación devuelve también su coste. Así, **margen = ventas netas − coste** sale bien sumando.
+- El margen solo se enseña si **al menos el 50 % de las ventas netas** del periodo y moneda trae coste, y siempre con ese porcentaje al lado (su cobertura). Se calcula solo con las líneas que lo traen: ni se reparte ni se estima el de las demás.
+- Las líneas ya importadas quedan sin coste. Para tenerlo hay que revertir la carga y volver a importar el archivo con un perfil que lo lea.
+
+**Motivo:** muchos archivos traen el coste solo en una parte de los productos. Un margen calculado con pocas ventas engaña, y uno calculado contando como 0 el coste que falta sale siempre demasiado alto.
+
+**Detalles del asistente, revisables:**
+- Manda el signo de la línea, no el del archivo: si el coste de una devolución ya viene en negativo no se le da la vuelta, y si un programa exporta todos los costes en negativo se leen igual. Es lo mismo que se hace con el descuento y el impuesto (D10, D11).
+- Un coste que no es un número, que no cabe o que es por unidad en una línea sin cantidad se avisa, y la línea se importa sin coste: la venta es válida. Los vacíos se cuentan para toda la carga, no fila a fila.
+- Los descuentos de línea propia (`discount`) de un archivo que trae costes cuestan 0, porque no llevan mercancía. Si quedaran sin coste, un vale no bajaría nunca el margen.
+- Un 0 en el archivo es un coste de 0. Si un programa escribe 0 cuando no sabe el coste, el margen de esos productos sale del 100 %.
+- Cobertura = ventas netas de las líneas con coste / ventas netas. Si las ventas netas son 0 o negativas no hay margen. Puede pasar del 100 % cuando lo que no trae coste son devoluciones: no se recorta, porque avisa de que el margen sale más alto de lo que es.
+- Los totales precalculados (`sales_buckets`) guardan las ventas netas con coste, su coste y cuántas líneas son, para que el panel no recorra las líneas.
+
+### D80 · 2026-12-27 · Aprobada por el usuario: tienda, canal y vendedor
+
+**Decisión:**
+- El modelo canónico gana `store`, `channel` y `seller`, opcionales. Se guardan como venían y se agrupan sin distinguir mayúsculas ni espacios sobrantes, como las categorías y las regiones (D55).
+- Las ventas sin ese dato van aparte, en «Sin tienda», «Sin canal» o «Sin vendedor». **Nunca se reparten** entre las demás.
+- Los tres filtran cualquier análisis y sus exportaciones, igual que el país y la región (D67). Son independientes entre sí y del país: se pueden combinar todos.
+
+**Motivo:** repartir lo que no se sabe cambiaría las cifras de cada tienda. Aparte, la suma sigue siendo la del panel y se ve cuánto falta por identificar.
+
+**Detalles del asistente, revisables:**
+- La lista de cada uno cuenta todas las líneas de las ventas netas (D1), como la de países: también los descuentos. Por eso la suma coincide con la del panel.
+- Un pedido con líneas de dos vendedores cuenta en los dos. Los pedidos de la lista pueden sumar más que los del panel.
+- Dos tiendas con el mismo nombre en países distintos son la misma. Quien necesite separarlas puede filtrar también por país.
+- «Nuevo» con uno de estos filtros es quien compra por primera vez en esa tienda, canal o vendedor, como con el país (D67).
+- El asistente sugiere las columnas por sus nombres habituales. «Origen» y «Almacén» no se sugieren: pueden ser otra cosa.
+- El filtro ofrece los valores de toda la historia de la empresa, no solo los del periodo. Qué cargas traen cada dato se sabe por la copia de su perfil: sin ninguna, no se recorre ni una línea.
+- El vendedor suele ser una persona: su nombre es un dato personal, como el identificador de un cliente. Se borra al revertir la carga.
 
 ## Decisiones técnicas
 

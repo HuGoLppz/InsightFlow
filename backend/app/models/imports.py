@@ -166,10 +166,15 @@ class SalesLine(Base):
     country_code: Mapped[str | None] = mapped_column(Text)
     country_label: Mapped[str | None] = mapped_column(Text)
     region: Mapped[str | None] = mapped_column(Text)
+    store: Mapped[str | None] = mapped_column(Text)
+    channel: Mapped[str | None] = mapped_column(Text)
+    seller: Mapped[str | None] = mapped_column(Text)
     status: Mapped[LineStatus | None] = mapped_column(text_enum(LineStatus, "status"))
     status_label: Mapped[str | None] = mapped_column(Text)
     discount_amount: Mapped[Decimal | None] = mapped_column(Money)
     tax_amount: Mapped[Decimal | None] = mapped_column(Money)
+    # Con el signo de la línea: una devolución devuelve también su coste (D79).
+    cost_amount: Mapped[Decimal | None] = mapped_column(Money)
 
     __table_args__ = (
         # La línea es de la misma empresa que su carga: la base de datos impide
@@ -246,6 +251,11 @@ class SalesBucket(Base):
     units: Mapped[Decimal] = mapped_column(Numeric)
     sales_without_document: Mapped[int] = mapped_column(BigInteger)
     unit_lines_without_quantity: Mapped[int] = mapped_column(BigInteger)
+    # De las líneas de las ventas netas que traen su coste: cuánto suman, cuánto cuestan y
+    # cuántas son (D79). Margen = costed_net_amount - cost_amount.
+    costed_net_amount: Mapped[Decimal] = mapped_column(Numeric, server_default="0")
+    cost_amount: Mapped[Decimal] = mapped_column(Numeric, server_default="0")
+    costed_line_count: Mapped[int] = mapped_column(BigInteger, server_default="0")
     first_transaction_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (

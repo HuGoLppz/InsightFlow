@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import App from '../../App'
 import { callsTo, fakeFetch, json, type Call } from '../../test/fakeApi'
-import { batch, company, importingAnalyst, otherCompany } from '../../test/fixtures'
+import { batch, company, importingAnalyst, otherCompany, summary } from '../../test/fixtures'
 import { renderWithApi } from '../../test/render'
 
 const reader = { ...otherCompany, id: 'c1' }
@@ -105,6 +105,18 @@ describe('líneas que ya están en otra carga (D69)', () => {
 })
 
 describe('página de una carga', () => {
+  it.each([[3, true], [null, false]])('dice cuántas líneas vienen sin coste solo si el perfil lo lee (D79): %s',
+    async (lines_without_cost, shown) => {
+      renderWithApi(<App />, fakeFetch(routes([company], {
+        'GET /companies/c1/imports/b1': () => json(200, batch('confirmed', { summary: summary({ lines_without_cost }) })),
+      })), { route: '/empresas/c1/cargas/b1' })
+
+      await screen.findByText('Líneas sin cliente')
+      const term = screen.queryByText('Ventas, anulaciones y devoluciones sin coste')
+      expect(term !== null).toBe(shown)
+      if (term) expect(term.nextElementSibling).toHaveTextContent('3')
+    })
+
   it('revierte una carga confirmada tras confirmarlo en una ventana', async () => {
     const fetch = fakeFetch(routes([company], {
       'GET /companies/c1/imports/b1': () => json(200, batch('confirmed')),

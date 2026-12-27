@@ -18,7 +18,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import DataError
 
 from app.api import (auth, companies, company_deletions, customers, exports, geography, health, imports, indicators,
-                     invitations, members, new_customers, products, profiles, returns, rfm,
+                     invitations, members, new_customers, origins, products, profiles, returns, rfm,
                      search, segments)
 from app.api.limits import BodySizeLimitMiddleware
 from app.api.login_throttle import LoginThrottle, TooManyLogins
@@ -89,6 +89,7 @@ def create_app() -> FastAPI:
     app.include_router(segments.router)
     app.include_router(geography.router)
     app.include_router(geography.regions_router)
+    app.include_router(origins.router)
     app.include_router(products.router)
     app.include_router(products.categories_router)
     app.include_router(returns.router)

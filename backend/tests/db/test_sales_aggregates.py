@@ -40,9 +40,10 @@ def add(make_line):
     rows = iter(range(2, 10_000))
 
     def make(batch, when=T0, amount="10", *, line_type=LineType.SALE, doc="F-1", qty="1",
-             currency="EUR"):
+             currency="EUR", cost=None):
         return make_line(batch, row=next(rows), transaction_date=when, amount=Decimal(amount),
                          line_type=line_type, document_id=doc, currency=currency,
+                         cost_amount=None if cost is None else Decimal(cost),
                          quantity=None if qty is None else Decimal(qty))
     return make
 
@@ -92,6 +93,37 @@ def test_missing_documents_and_quantities_are_counted(db, batch, add):
     [bucket] = buckets(db, batch)
     assert bucket.sales_without_document == 1
     assert bucket.unit_lines_without_quantity == 1
+
+
+def test_the_cost_and_the_net_sales_of_the_lines_that_have_it(db, batch, add):
+    # D79: el margen se calcula solo con las líneas con coste, y sin recorrerlas.
+    add(batch, amount="100", cost="40")
+    add(batch, amount="-10", cost="-4", line_type=LineType.RETURN)
+    add(batch, amount="15")                                     # Sin coste.
+    add(batch, amount="0", cost="2.50")                         # Un regalo.
+    add(batch, amount="9", cost="6", line_type=LineType.SHIPPING)      # No es venta neta.
+
+    [bucket] = buckets(db, batch)
+    assert bucket.net_amount == Decimal("105")
+    assert (bucket.costed_net_amount, bucket.cost_amount, bucket.costed_line_count) == \
+        (Decimal("90"), Decimal("38.50"), 3)
+
+
+def test_the_net_sales_with_cost_follow_the_types_of_the_net_sales(db, batch, add):
+    for minute, line_type in enumerate(LineType):
+        add(batch, T0 + timedelta(minutes=15 * minute), "2", line_type=line_type, cost="1")
+
+    for bucket, line_type in zip(buckets(db, batch), LineType, strict=True):
+        counted = 1 if line_type in NET_SALES_TYPES else 0
+        assert (bucket.costed_net_amount, bucket.cost_amount, bucket.costed_line_count) == \
+            (2 * counted, counted, counted), line_type
+
+
+def test_lines_without_cost_leave_its_totals_at_zero(db, batch, add):
+    add(batch, amount="100")
+
+    [bucket] = buckets(db, batch)
+    assert (bucket.costed_net_amount, bucket.cost_amount, bucket.costed_line_count) == (0, 0, 0)
 
 
 def test_currencies_are_kept_apart(db, batch, add):

@@ -1,9 +1,11 @@
 /** Piezas comunes de los editores de perfiles: lectura del archivo y columnas. */
 
+import type { ReactNode } from 'react'
 import type { InspectChoices } from '../../api/client'
 import type { Inspection } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { DELIMITERS, ENCODINGS, FIELD_GROUPS } from './fields'
+import type { CostBasis } from './newProfile'
 import { ABSENT_COLUMNS, type useFileColumns } from './useFileColumns'
 
 /** Por campo, la columna elegida (puede no estar en el archivo) y si es una sugerencia sin revisar. */
@@ -138,6 +140,48 @@ export function ColumnsSection({ state, excel, sheets, profileColumns = {} }: {
       ))}
       {state.absent && <p className="notice">{ABSENT_COLUMNS}</p>}
     </>
+  )
+}
+
+/** Una pregunta del editor, con sus respuestas. */
+export function Group({ legend, children }: { legend: string, children: ReactNode }) {
+  return (
+    <fieldset className="option-group stack">
+      <legend className="field-label">{legend}</legend>
+      {children}
+    </fieldset>
+  )
+}
+
+export function Radio({ name, checked, onChange, children }: {
+  name: string, checked: boolean, onChange: () => void, children: ReactNode,
+}) {
+  return (
+    <label className="check">
+      <input type="radio" name={name} checked={checked} onChange={onChange} />
+      <span>{children}</span>
+    </label>
+  )
+}
+
+/** Cómo viene el coste (D79). Solo si se ha asignado su columna, y sin nada marcado de entrada. */
+export function CostBasisGroup({ value, onChange }: {
+  value: CostBasis | null, onChange: (value: CostBasis) => void,
+}) {
+  return (
+    <Group legend="¿El coste es de una unidad o de toda la línea?">
+      <Radio name="cost" checked={value === 'unit'} onChange={() => onChange('unit')}>
+        De una unidad
+        <span className="muted small"> (se multiplica por la cantidad)</span>
+      </Radio>
+      <Radio name="cost" checked={value === 'line'} onChange={() => onChange('line')}>
+        De toda la línea
+      </Radio>
+      <p className="muted small">
+        Tiene que ser lo que te costó a ti, sin impuestos. Si una línea no lo trae, se importa igual, pero no
+        cuenta en el margen.
+      </p>
+    </Group>
   )
 }
 
