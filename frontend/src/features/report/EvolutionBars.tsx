@@ -5,6 +5,7 @@
  */
 
 import { monthName } from '../targets/months'
+import { t } from '../../i18n'
 
 const WIDTH = 360
 const HEIGHT = 180
@@ -19,7 +20,7 @@ export function EvolutionBars({ currency, points }: {
   const step = WIDTH / points.length
   return (
     <svg className="report-bars" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img"
-         aria-label={`Ventas netas por mes en ${currency}, en barras`}>
+         aria-label={t('Ventas netas por mes en {currency}, en barras', { currency })}>
       <line x1="0" x2={WIDTH} y1={BASE} y2={BASE} />
       {points.map((point, index) => {
         const height = (amounts[index] / top) * (BASE - 8)

@@ -2,6 +2,5 @@
 # quita su línea. Una carpeta nueva no se apunta aquí: nace convertida. Guía: docs/I18N.md.
 src/features/customers
 src/features/products
-src/features/report
 src/features/stock
 src/features/reports

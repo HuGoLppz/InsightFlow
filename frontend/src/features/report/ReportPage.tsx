@@ -17,6 +17,7 @@ import { ReportMailCard } from './ReportMailCard'
 import { Countries, Customers, Evolution, Figures, Products } from './ReportSections'
 import { noteDates } from '../notes/noteDates'
 import './Report.css'
+import { t } from '../../i18n'
 
 export function ReportPage({ company }: { company: Company }) {
   const api = useApi()
@@ -26,16 +27,16 @@ export function ReportPage({ company }: { company: Company }) {
 
   return (
     <div className="report-page">
-      {coverage.isPending && <p className="muted">Cargando…</p>}
+      {coverage.isPending && <p className="muted">{t('Cargando…')}</p>}
       {coverage.isError && <ErrorMessage error={coverage.error} />}
       {coverage.data && (first && last
         ? <Report company={company} first={first} last={last} />
         : (
           <div className="card empty-state">
-            <h1>Informe del mes</h1>
-            <p className="muted">Aún no hay ventas confirmadas: no hay nada que resumir.</p>
+            <h1>{t('Informe del mes')}</h1>
+            <p className="muted">{t('Aún no hay ventas confirmadas: no hay nada que resumir.')}</p>
             {canImport(company) && (
-              <Link to={`/empresas/${company.id}/importar`} className="btn btn-primary">Importar un archivo</Link>
+              <Link to={`/empresas/${company.id}/importar`} className="btn btn-primary">{t('Importar un archivo')}</Link>
             )}
           </div>
         ))}
@@ -67,42 +68,52 @@ function Report({ company, first, last }: { company: Company, first: string, las
     <>
       <div className="card report-controls no-print">
         <div className="field">
-          <label htmlFor="report-month">Mes del informe</label>
+          <label htmlFor="report-month">{t('Mes del informe')}</label>
           <select id="report-month" className="select" value={month}
                   onChange={(e) => setParams({ mes: e.target.value }, { replace: true })}>
             {months.map((m) => <option key={m} value={m}>{monthName(`${m}-01`)}</option>)}
           </select>
         </div>
         <button type="button" className="btn btn-primary" disabled={fetching > 0} onClick={() => window.print()}>
-          Imprimir o guardar como PDF
+          {t('Imprimir o guardar como PDF')}
         </button>
-        <p className="muted small">En la ventana de impresión, elige «Guardar como PDF» para tener el archivo.</p>
+        <p className="muted small">{t('En la ventana de impresión, elige «Guardar como PDF» para tener el archivo.')}</p>
       </div>
 
       <article className="report card">
         <header className="report-header">
           <p className="report-company">{company.name}</p>
-          <h1>Informe de {monthName(period.from)}</h1>
+          <h1>{t('Informe de {month}', { month: monthName(period.from) })}</h1>
           <p className="report-note">
-            Ventas confirmadas de todo el mes, por días de {company.timezone}.
-            {last < period.to && ` Mes incompleto: los datos llegan hasta el ${formatDate(last)}.`}
-            {first > period.from && ` Mes incompleto: los datos empiezan el ${formatDate(first)}.`}
+            {t('Ventas confirmadas de todo el mes, por días de {timezone}.', { timezone: company.timezone })}
+            {last < period.to && ` ${t('Mes incompleto: los datos llegan hasta el {date}.', { date: formatDate(last) })}`}
+            {first > period.from && ` ${t('Mes incompleto: los datos empiezan el {date}.', { date: formatDate(first) })}`}
           </p>
         </header>
         <ErrorMessage error={summary.error ?? progress.error} />
-        {summary.data && currencies.length === 0 && <p>No hay ventas en este mes.</p>}
+        {summary.data && currencies.length === 0 && <p>{t('No hay ventas en este mes.')}</p>}
         {summary.data && currencies.map((currency) => {
           const goal = progress.data?.items.find((i) => i.currency === currency)
           return (
             <section key={currency} className="report-currency" aria-labelledby={`report-${currency}`}>
-              <h2 id={`report-${currency}`}>Ventas en {currency}</h2>
+              <h2 id={`report-${currency}`}>{t('Ventas en {currency}', { currency })}</h2>
               <Figures month={month} currency={currency} summary={summary.data} />
               {goal && (
                 <p className="report-goal">
-                  <strong>Objetivo del mes:</strong> {formatAmount(goal.target, currency)}. Se ha llegado al{' '}
-                  {formatPercent(goal.percent)} del objetivo
-                  {Number(goal.remaining) > 0 && `; faltan ${formatAmount(goal.remaining, currency)}`}
-                  {Number(goal.excess) > 0 && `; lo supera en ${formatAmount(goal.excess, currency)}`}.
+                  <strong>{t('Objetivo del mes:')}</strong>{' '}
+                  {Number(goal.remaining) > 0
+                    ? t('{target}. Se ha llegado al {percent} del objetivo; faltan {amount}.', {
+                      target: formatAmount(goal.target, currency), percent: formatPercent(goal.percent),
+                      amount: formatAmount(goal.remaining, currency),
+                    })
+                    : Number(goal.excess) > 0
+                      ? t('{target}. Se ha llegado al {percent} del objetivo; lo supera en {amount}.', {
+                        target: formatAmount(goal.target, currency), percent: formatPercent(goal.percent),
+                        amount: formatAmount(goal.excess, currency),
+                      })
+                      : t('{target}. Se ha llegado al {percent} del objetivo.', {
+                        target: formatAmount(goal.target, currency), percent: formatPercent(goal.percent),
+                      })}
                 </p>
               )}
               <Evolution company={company} month={month} currency={currency} first={first} />
@@ -116,8 +127,7 @@ function Report({ company, first, last }: { company: Company, first: string, las
         })}
         <MonthNotes company={company} period={period} />
         <footer className="report-note">
-          Ventas netas: ventas menos anulaciones, devoluciones y descuentos; sin envíos ni comisiones.
-          Cada moneda va aparte. La variación compara con el mes anterior entero.
+          {t('Ventas netas: ventas menos anulaciones, devoluciones y descuentos; sin envíos ni comisiones. Cada moneda va aparte. La variación compara con el mes anterior entero.')}
         </footer>
       </article>
 
@@ -136,7 +146,7 @@ function MonthNotes({ company, period }: { company: Company, period: { from: str
   if (!notes.data?.length) return null
   return (
     <section className="report-block report-notes" aria-labelledby="report-notes">
-      <h2 id="report-notes">Notas del mes</h2>
+      <h2 id="report-notes">{t('Notas del mes')}</h2>
       <ul>
         {notes.data.map((note) => <li key={note.id}><strong>{noteDates(note)}:</strong> {note.text}</li>)}
       </ul>
