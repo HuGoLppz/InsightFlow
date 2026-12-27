@@ -15,7 +15,7 @@ import type {
   ProductPage, ProductSummary, ProductComparison, Categories, CategoryComparison, Regions,
   LoginAnswer, RecoveryCodes, TwoFactorSetup,
   RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
-  MonthProgress, YearTargets,
+  MonthProgress, YearTargets, ReportFrequency, ReportSubscription, UnsubscribeInfo,
 } from './types'
 
 export class ApiError extends Error {
@@ -225,6 +225,15 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       request<YearTargets>('PUT', `${company(companyId)}/targets`, { json: { year, currency, amounts } }),
     getTargetProgress: (companyId: string, month?: string) =>
       request<MonthProgress>('GET', `${company(companyId)}/targets/progress`, undefined, { month }),
+
+    // El informe por correo (D90). El token de la baja va en el cuerpo, nunca en la ruta.
+    getReportSubscription: (companyId: string) =>
+      request<ReportSubscription>('GET', `${company(companyId)}/report-subscription`),
+    saveReportSubscription: (companyId: string, frequency: ReportFrequency | null) =>
+      request<ReportSubscription>('PUT', `${company(companyId)}/report-subscription`, { json: { frequency } }),
+    getUnsubscribeInfo: (token: string) =>
+      request<UnsubscribeInfo>('POST', '/report-unsubscribe/info', { json: { token } }),
+    unsubscribeReport: (token: string) => request<void>('POST', '/report-unsubscribe', { json: { token } }),
 
     getCoverage: (companyId: string) =>
       request<Coverage>('GET', `${company(companyId)}/indicators/coverage`),

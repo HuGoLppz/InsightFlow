@@ -13,7 +13,7 @@ from app.models import Base
 pytestmark = pytest.mark.db
 
 TABLES = {
-    "analysis_results","sales_targets","companies", "users", "company_memberships", "user_sessions",
+    "analysis_results","sales_targets","report_subscriptions","companies", "users", "company_memberships", "user_sessions",
           "import_profiles", "import_batches", "sales_lines", "import_issues",
           "sales_buckets", "sales_documents", "search_entries", "invitations", "password_resets",
           "two_factor", "recovery_codes", "login_challenges", "signups"}

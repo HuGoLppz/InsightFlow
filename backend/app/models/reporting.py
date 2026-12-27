@@ -1,13 +1,14 @@
-"""Objetivos de ventas (D89)."""
+"""Objetivos de ventas (D89) y suscripciones al informe por correo (D90)."""
 
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
+from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, Date, ForeignKey, Numeric, Text
+from sqlalchemy import CheckConstraint, Date, ForeignKey, ForeignKeyConstraint, Numeric, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from .base import Base, created_at
+from .base import Base, created_at, text_enum
 
 
 class SalesTarget(Base):
@@ -25,4 +26,29 @@ class SalesTarget(Base):
         CheckConstraint("extract(day FROM month) = 1", name="month_is_first_day"),
         CheckConstraint("currency ~ '^[A-Z]{3}$'", name="currency_code"),
         CheckConstraint("amount > 0", name="amount_positive"),
+    )
+
+
+class ReportFrequency(StrEnum):
+    WEEKLY = "weekly"
+    MONTHLY = "monthly"
+
+
+class ReportSubscription(Base):
+    """Un miembro que recibe el informe de una empresa por correo (D90). Al salir de la
+    empresa, se borra con su pertenencia."""
+    __tablename__ = "report_subscriptions"
+
+    company_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    frequency: Mapped[ReportFrequency] = mapped_column(text_enum(ReportFrequency, "frequency"))
+    # Solo sirve para dejar de recibirlo. Va entero: hace falta en cada correo.
+    token: Mapped[str] = mapped_column(Text, unique=True)
+    sent_through: Mapped[date | None] = mapped_column(Date)    # Último día del último enviado.
+    created_at: Mapped[datetime] = created_at()
+
+    __table_args__ = (
+        ForeignKeyConstraint(["company_id", "user_id"],
+                             ["company_memberships.company_id", "company_memberships.user_id"],
+                             ondelete="CASCADE"),
     )

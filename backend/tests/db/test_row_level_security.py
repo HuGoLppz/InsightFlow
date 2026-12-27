@@ -20,7 +20,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from app.db.tenancy import APP_ROLE, enter_company, leave_company
-from app.models import (AnalysisResult, SalesTarget, Company, ImportBatch, ImportIssue, Invitation, Role,
+from app.models import (AnalysisResult, ReportFrequency, ReportSubscription, SalesTarget, Company, ImportBatch, ImportIssue, Invitation, Role,
                         SalesLine)
 
 pytestmark = pytest.mark.db
@@ -39,6 +39,7 @@ TENANT_TABLES = {
     "invitations": "company_id",
     "analysis_results": "company_id",
     "sales_targets": "company_id",
+    "report_subscriptions": "company_id",
 }
 
 
@@ -48,7 +49,9 @@ def two_companies(db, make_company, make_profile, make_batch, make_line, access_
     companies = []
     for name in ("Empresa A", "Empresa B"):
         company = make_company(name)
-        access_to(company)                                      # Miembro.
+        member = access_to(company)                             # Miembro.
+        db.add(ReportSubscription(company_id=company.id, user_id=member.user_id,
+                                  frequency=ReportFrequency.WEEKLY, token=name))
         batch = make_batch(company, make_profile(company), content=name.encode())
         make_line(batch, document_id=f"F-{name[-1]}")           # Totales y documentos.
         db.add(ImportIssue(company_id=company.id, import_batch_id=batch.id, level="warning",

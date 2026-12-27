@@ -127,6 +127,8 @@ def call(client, method, path, *, company, profile, batch, member, invitation):
                            files={"file": ("ventas.csv", EXAMPLE_CSV, "text/csv")})
     if path.endswith("/deletion"):
         return client.post(url, json={"password": DEV_PASSWORD, "name": company.name})
+    if path.endswith("/report-subscription") and method == "PUT":
+        return client.put(url, json={"frequency": "weekly"})
     if path.endswith("/targets") and method == "PUT":
         return client.put(url, json={"year": 2026, "currency": "GBP", "amounts": ["5"] * 12})
     if path.endswith("/targets"):
@@ -196,6 +198,8 @@ GLOBAL_ROUTES = {
     ("POST", "/auth/two-factor/enable"),
     ("POST", "/auth/two-factor/disable"),
     ("POST", "/invitations/info"),
+    ("POST", "/report-unsubscribe/info"),
+    ("POST", "/report-unsubscribe"),
     ("POST", "/invitations/register"),
     ("POST", "/invitations/accept"),
     ("GET", "/auth/me"),
@@ -217,6 +221,8 @@ PUBLIC_ROUTES = {("GET", "/health"), ("POST", "/auth/login"), ("POST", "/auth/lo
                  ("POST", "/auth/login/code"),
                  ("POST", "/invitations/info"), ("POST", "/invitations/register"),
                  ("POST", "/invitations/accept"),
+                 # Dejar de recibir el informe (D90): lo protege el token del correo.
+                 ("POST", "/report-unsubscribe/info"), ("POST", "/report-unsubscribe"),
                  # Quien ha olvidado la contraseña no puede tener sesión (D60).
                  ("POST", "/auth/password/forgot"), ("POST", "/auth/password/reset")}
 
@@ -279,6 +285,8 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/returns/categories"): None,
     ("GET", "/companies/{company_id}/new-customers"): None,
     ("GET", "/companies/{company_id}/targets"): None,
+    ("GET", "/companies/{company_id}/report-subscription"): None,
+    ("PUT", "/companies/{company_id}/report-subscription"): None,
     ("PUT", "/companies/{company_id}/targets"): None,
     ("GET", "/companies/{company_id}/targets/progress"): None,
     ("GET", "/companies/{company_id}/cohorts"): None,

@@ -1753,6 +1753,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/report-subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Subscription
+         * @description Si quien pregunta recibe el informe de esta empresa, y si puede apuntarse.
+         */
+        get: operations["get_subscription_companies__company_id__report_subscription_get"];
+        /**
+         * Put Subscription
+         * @description Se apunta, cambia la frecuencia o se borra, cada uno lo suyo. La cuenta compartida no.
+         */
+        put: operations["put_subscription_companies__company_id__report_subscription_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/report-unsubscribe/info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unsubscribe Info
+         * @description De qué empresa es un enlace de baja. No cambia nada: los antivirus abren los enlaces.
+         */
+        post: operations["unsubscribe_info_report_unsubscribe_info_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/report-unsubscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unsubscribe
+         * @description Deja de enviarlo. Lo protege el token del enlace, como una invitación.
+         */
+        post: operations["unsubscribe_report_unsubscribe_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3770,6 +3834,11 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /**
+         * ReportFrequency
+         * @enum {string}
+         */
+        ReportFrequency: "weekly" | "monthly";
         /** RetentionOut */
         RetentionOut: {
             /** Last Day */
@@ -4000,6 +4069,18 @@ export interface components {
             /** Max */
             max: string;
         };
+        /** SubscriptionIn */
+        SubscriptionIn: {
+            frequency: components["schemas"]["ReportFrequency"] | null;
+        };
+        /** SubscriptionOut */
+        SubscriptionOut: {
+            /** Available */
+            available: boolean;
+            frequency: components["schemas"]["ReportFrequency"] | null;
+            /** Email */
+            email: string;
+        };
         /** SummaryOut */
         SummaryOut: {
             /** Timezone */
@@ -4095,6 +4176,17 @@ export interface components {
             qr: string;
             /** Secret */
             secret: string;
+        };
+        /** UnsubscribeIn */
+        UnsubscribeIn: {
+            /** Token */
+            token: string;
+        };
+        /** UnsubscribeInfoOut */
+        UnsubscribeInfoOut: {
+            /** Company */
+            company: string;
+            frequency: components["schemas"]["ReportFrequency"];
         };
         /** UserOut */
         UserOut: {
@@ -7352,6 +7444,136 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MonthProgressOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_subscription_companies__company_id__report_subscription_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_subscription_companies__company_id__report_subscription_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unsubscribe_info_report_unsubscribe_info_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnsubscribeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnsubscribeInfoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unsubscribe_report_unsubscribe_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnsubscribeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

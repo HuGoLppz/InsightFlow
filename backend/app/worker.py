@@ -24,12 +24,13 @@ from pathlib import Path
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 from app.db.engine import get_engine
-from app.services import auth, password_reset, signup, two_factor
+from app.services import auth, password_reset, report_mail, signup, two_factor
 from app.services.company_deletion import purge_next_company
 from app.services.imports.cleanup import purge_next
+from app.services.mail import Mailer, mailer_from_settings
 from app.services.storage import Storage, StorageUnavailable, storage_from_settings
 from app.services.imports.queue import (DATABASE_DOWN, HEARTBEAT_EVERY, MAX_PROCESSING_PER_COMPANY,
                                         ClaimedBatch, Heartbeat, beat, claim_next_batch,
@@ -38,6 +39,7 @@ from app.services.imports.queue import (DATABASE_DOWN, HEARTBEAT_EVERY, MAX_PROC
 logger = logging.getLogger("insightflow.worker")
 MAX_OUTAGE_WAIT_S = 30       # Entre dos intentos sin PostgreSQL (T42) o sin el almacén (T50).
 SESSION_SWEEP_EVERY = timedelta(hours=1)      # Limpieza de sesiones caducadas (entrada 49).
+REPORTS_EVERY = timedelta(minutes=10)         # Informes por correo pendientes (D90).
 
 
 def work_once(session: Session, *, storage: Storage | Path,
@@ -103,8 +105,29 @@ class SessionSweeper:
         return purged
 
 
+class ReportSender:
+    """Envía los informes por correo que toquen (D90), como mucho una vez cada `every` y
+    solo cuando no hay importaciones. Con varios trabajadores, cada periodo lo reserva uno."""
+
+    def __init__(self, mailer: Mailer, settings: Settings,
+                 every: timedelta = REPORTS_EVERY) -> None:
+        self.mailer, self.settings, self.every = mailer, settings, every
+        self.last_run: datetime | None = None
+
+    def run_if_due(self, session: Session, now: datetime | None = None) -> int | None:
+        """Los correos enviados, o None si aún no tocaba."""
+        now = now or datetime.now(timezone.utc)
+        if self.last_run is not None and now - self.last_run < self.every:
+            return None
+        self.last_run = now
+        sent = report_mail.send_due(session, mailer=self.mailer, settings=self.settings, now=now)
+        if sent:
+            logger.info("Informes enviados por correo: %s", sent, extra={"reports_sent": sent})
+        return sent
+
+
 def run(engine: Engine, *, storage: Storage | Path, poll: float, max_processing: int,
-        sleep: Callable[[float], None] = time.sleep) -> None:
+        sleep: Callable[[float], None] = time.sleep, reports: ReportSender | None = None) -> None:
     """Atiende la cola hasta que lo paren.
 
     Si PostgreSQL o el almacén de archivos dejan de responder, espera cada vez más, hasta
@@ -120,6 +143,8 @@ def run(engine: Engine, *, storage: Storage | Path, poll: float, max_processing:
                 if work_once(session, storage=storage, heartbeat_engine=engine,
                              max_processing=max_processing) is None:
                     sweeper.run_if_due(session)
+                    if reports:
+                        reports.run_if_due(session)
                     wait = poll
             if failures:
                 logger.info("La base de datos y el almacén de archivos vuelven a responder")
@@ -145,8 +170,10 @@ def main() -> None:
 
     storage = storage_from_settings(settings)
     logger.info("Trabajador en marcha. Archivos en %s. Ctrl+C para parar.", storage.where(""))
+    mailer = mailer_from_settings(settings)         # Sin correo no hay informes (D59).
     try:
         run(get_engine(), storage=storage, poll=args.poll,
+            reports=ReportSender(mailer, settings) if mailer else None,
             max_processing=settings.import_max_processing_per_company)
     except KeyboardInterrupt:
         logger.info("Trabajador detenido.")

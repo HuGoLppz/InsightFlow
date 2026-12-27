@@ -101,6 +101,10 @@ export type Retention = Schemas['RetentionOut']
 export type YearTargets = Schemas['YearTargetsOut']
 export type MonthProgress = Schemas['MonthProgressOut']
 export type TargetProgressItem = Schemas['TargetProgressOut']
+// El informe por correo (D90).
+export type ReportSubscription = Schemas['SubscriptionOut']
+export type ReportFrequency = NonNullable<ReportSubscription['frequency']>
+export type UnsubscribeInfo = Schemas['UnsubscribeInfoOut']
 export type Returns = Schemas['ReturnsOut']
 export type CurrencyReturns = Schemas['CurrencyReturnsOut']
 /** Lo común a una moneda, un periodo, un producto y una categoría. */

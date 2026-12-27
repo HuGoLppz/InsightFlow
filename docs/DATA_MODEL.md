@@ -251,6 +251,10 @@ La respuesta de cada análisis ya calculado, para no repetirlo. Es una caché: v
 
 Una fila por empresa, mes y moneda: `month` (el primer día del mes), `currency` (tres letras) y `amount` (`numeric(18,2)`, mayor que 0). Clave primaria: (`company_id`, `month`, `currency`). Un mes sin fila no tiene objetivo. Las ventas con las que se compara no se guardan: salen de `sales_buckets`.
 
+### `report_subscriptions`: quién recibe el informe por correo (D90)
+
+Una fila por miembro y empresa: `company_id` y `user_id` (clave primaria y ajena a `company_memberships`, así que se borra al salir de la empresa), `frequency` (`weekly` o `monthly`), `token` (único; solo sirve para dejar de recibirlo, y va entero porque hace falta en cada correo) y `sent_through` (último día del último periodo enviado, para no repetirlo).
+
 ### `import_issues`: errores, advertencias y notas de cada carga
 
 Se guardan todas las incidencias de la importación, también las de las filas con error que no llegaron a ser líneas (D17): la carga explica por qué falta cada fila.
@@ -386,7 +390,7 @@ Las operaciones (`save_import`, `load_batch_issues` y `revert_batch`) no reciben
 2. Cada operación comprueba que el rol tiene el permiso necesario (D19) y filtra siempre por la empresa del acceso.
 3. **Segunda barrera, en PostgreSQL (tarea E11).** En la API, tras comprobar el acceso, la petición entra en la empresa (`app/db/tenancy.py`).
    - **Qué hace.** Cada transacción de la sesión empieza con `SET LOCAL ROLE insightflow_app` y `app.company_id` = la empresa.
-   - **Qué impone.** Las 12 tablas con datos de una empresa (`companies`, `company_memberships`, `invitations`, `import_profiles`, `import_batches`, `import_issues`, `sales_lines`, `sales_buckets`, `sales_documents`, `search_entries`, `analysis_results` y `sales_targets`) tienen seguridad a nivel de fila con la política `company_isolation`. Ese rol solo ve y escribe filas de esa empresa, aunque una consulta olvide el filtro, y sin empresa no ve nada.
+   - **Qué impone.** Las 13 tablas con datos de una empresa (`companies`, `company_memberships`, `invitations`, `import_profiles`, `import_batches`, `import_issues`, `sales_lines`, `sales_buckets`, `sales_documents`, `search_entries`, `analysis_results`, `sales_targets` y `report_subscriptions`) tienen seguridad a nivel de fila con la política `company_isolation`. Ese rol solo ve y escribe filas de esa empresa, aunque una consulta olvide el filtro, y sin empresa no ve nada.
    - **Quién no está sujeto.** El trabajador y los scripts no entran en ninguna empresa: trabajan con el rol propietario de las tablas, al que las políticas no se aplican (sin `FORCE`), y pueden usar `COPY`.
    - **Tablas futuras.** Un test exige la política en toda tabla nueva con `company_id`.
 

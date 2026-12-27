@@ -926,6 +926,25 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - El porcentaje se da con un decimal. Al pasar el objetivo se dice por cuánto.
 - Sus monedas son las de las ventas confirmadas; una empresa sin ventas puede fijarlos en euros.
 
+### D90 · 2026-12-27 · Elegida por el usuario: informe mensual para imprimir, y por correo a los miembros
+
+**Decisión:** «Informe» resume un mes en una o dos hojas A4 que el navegador imprime o guarda como PDF, sin bibliotecas nuevas: cifras del mes y su variación frente al mes anterior, doce meses de evolución, mejores productos, países, clientes nuevos y recurrentes, segmentos sin identificadores y el objetivo (D89). Al imprimir va siempre en claro.
+
+**Por correo:** cada miembro se apunta o se borra, para él y para cada empresa, semanal o mensual. Solo miembros: quien sale de la empresa deja de recibirlo. Lleva las cifras principales, un enlace al informe y otro para dejar de recibirlo sin entrar, que pide confirmar. Sin correo configurado (D59) no se ofrece, y la cuenta compartida (D66) no puede apuntarse.
+
+**Motivo:** el informe se comparte y el resumen en papel es lo que la gente echa en falta. Que solo lo reciban miembros evita que las cifras sigan saliendo a quien ya no está.
+
+**Detalles del asistente, revisables:**
+- **Se abre con el último mes completo con datos.** Si no hay ninguno, con el último, y avisa de que está incompleto.
+- **El semanal** es la última semana completa, de lunes a domingo, en la zona de la empresa, frente a la anterior. **El mensual**, el último mes completo, frente al anterior.
+- **Cuándo sale:** desde las 8 de la mañana, cuando los datos llegan hasta el final del periodo; si no, 3 días después de acabar la semana (7 el mes) con lo que haya, diciéndolo. Sin ventas en el periodo, nada. Los datos que lleguen después de acabar el periodo siguiente ya no lo mandan.
+- **Una vez por periodo:** se reserva en la base de datos antes de enviar; si el correo falla, se reintenta. Si el trabajador se corta justo entre las dos cosas, ese correo se pierde: mejor que repetirlo.
+- Quien se apunta recibe el último periodo si tiene datos, sin esperar al siguiente.
+- El trabajador lo mira cada 10 minutos, cuando no está importando.
+- Una empresa con la prueba terminada no tiene datos nuevos, así que deja de enviarse sola.
+- Las barras del informe son un dibujo propio, no Recharts: este mide la ventana y en papel no salía igual de fiable.
+- Los segmentos usan los doce meses que acaban en el mes: en uno solo casi todos compran una vez.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

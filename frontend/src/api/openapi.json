@@ -8131,6 +8131,179 @@
           }
         }
       }
+    },
+    "/companies/{company_id}/report-subscription": {
+      "get": {
+        "tags": [
+          "informe por correo"
+        ],
+        "summary": "Get Subscription",
+        "description": "Si quien pregunta recibe el informe de esta empresa, y si puede apuntarse.",
+        "operationId": "get_subscription_companies__company_id__report_subscription_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "informe por correo"
+        ],
+        "summary": "Put Subscription",
+        "description": "Se apunta, cambia la frecuencia o se borra, cada uno lo suyo. La cuenta compartida no.",
+        "operationId": "put_subscription_companies__company_id__report_subscription_put",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscriptionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/report-unsubscribe/info": {
+      "post": {
+        "tags": [
+          "informe por correo"
+        ],
+        "summary": "Unsubscribe Info",
+        "description": "De qué empresa es un enlace de baja. No cambia nada: los antivirus abren los enlaces.",
+        "operationId": "unsubscribe_info_report_unsubscribe_info_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnsubscribeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsubscribeInfoOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/report-unsubscribe": {
+      "post": {
+        "tags": [
+          "informe por correo"
+        ],
+        "summary": "Unsubscribe",
+        "description": "Deja de enviarlo. Lo protege el token del enlace, como una invitación.",
+        "operationId": "unsubscribe_report_unsubscribe_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnsubscribeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -13850,6 +14023,14 @@
         ],
         "title": "RegionsOut"
       },
+      "ReportFrequency": {
+        "type": "string",
+        "enum": [
+          "weekly",
+          "monthly"
+        ],
+        "title": "ReportFrequency"
+      },
       "RetentionOut": {
         "properties": {
           "last_day": {
@@ -14498,6 +14679,54 @@
         ],
         "title": "SpreadOut"
       },
+      "SubscriptionIn": {
+        "properties": {
+          "frequency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportFrequency"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "frequency"
+        ],
+        "title": "SubscriptionIn"
+      },
+      "SubscriptionOut": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportFrequency"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "available",
+          "frequency",
+          "email"
+        ],
+        "title": "SubscriptionOut"
+      },
       "SummaryOut": {
         "properties": {
           "timezone": {
@@ -14773,6 +15002,38 @@
           "secret"
         ],
         "title": "TwoFactorSetupOut"
+      },
+      "UnsubscribeIn": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "title": "UnsubscribeIn"
+      },
+      "UnsubscribeInfoOut": {
+        "properties": {
+          "company": {
+            "type": "string",
+            "title": "Company"
+          },
+          "frequency": {
+            "$ref": "#/components/schemas/ReportFrequency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company",
+          "frequency"
+        ],
+        "title": "UnsubscribeInfoOut"
       },
       "UserOut": {
         "properties": {

@@ -3,6 +3,7 @@
  *
  *   /                           elegir o crear una empresa (tarea 4.1)
  *   /empresas/:id               panel general (tarea 4.4)
+ *   /empresas/:id/informe       el informe mensual, para imprimir, con ?mes= (D90)
  *   /empresas/:id/devoluciones  devoluciones, anulaciones y descuentos (D78)
  *   /empresas/:id/clientes      RFM y segmentos de clientes (tarea 5.5)
  *   /empresas/:id/clientes/ficha  un cliente, con ?cliente=&moneda= (D73)
@@ -30,6 +31,7 @@ import { CustomersPage } from './features/customers/CustomersPage'
 import { MembersPage } from './features/members/MembersPage'
 import { CountriesPage } from './features/geography/CountriesPage'
 import { ProductsPage } from './features/products/ProductsPage'
+import { ReportPage } from './features/report/ReportPage'
 import { ReturnsPage } from './features/returns/ReturnsPage'
 import { OrderPage } from './features/search/OrderPage'
 import { SettingsPage } from './features/settings/SettingsPage'
@@ -63,6 +65,7 @@ export default function App({ pollMs = 1500 }: Props) {
       <Route path="/" element={<ChooseCompany companies={companies.data} />} />
       <Route path="/empresas/:companyId" element={<CompanyLayout companies={companies.data} />}>
         <Route index element={<PanelRoute />} />
+        <Route path="informe" element={<ReportRoute />} />
         <Route path="productos" element={<ProductsRoute />} />
         <Route path="paises" element={<CountriesRoute />} />
         <Route path="devoluciones" element={<ReturnsRoute />} />
@@ -98,6 +101,10 @@ function ChooseCompany({ companies }: { companies: Company[] }) {
 
 function PanelRoute() {
   return <PanelPage company={useOutletContext<Company>()} />
+}
+
+function ReportRoute() {
+  return <ReportPage company={useOutletContext<Company>()} />
 }
 
 function ProductsRoute() {
