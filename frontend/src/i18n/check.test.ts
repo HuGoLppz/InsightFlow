@@ -32,6 +32,14 @@ describe('El comprobador de idiomas', () => {
     expect(read(`const X = ({ kind }) => <div>${code}</div>`).loose).toEqual([])
   })
 
+  it('mira dentro de una lista o una tabla con tipo', () => {
+    const { used, wrong } = read(`const A = options([{ id: 'x', label: 'Pedidos' }] as const, 'label')
+      const B = labels({ sale: 'Ventas' } satisfies Names)`)
+    expect([...used.keys()]).toEqual(['Pedidos', 'Ventas'])
+    expect(wrong).toEqual([])
+    expect(read("const A = options(LIST, 'label')").wrong[0]).toContain('escrita ahí mismo')
+  })
+
   it('encuentra las marcas que no funcionarían', () => {
     expect(read("const TITLE = t('Ventas')").wrong[0]).toContain('se traduce al importar el módulo')
     expect(read('const f = (x) => t(x)').wrong[0]).toContain('escríbelo entero')

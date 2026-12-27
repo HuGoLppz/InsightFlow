@@ -83,6 +83,9 @@ export function readSource(name, code) {
     return null
   }
 
+  /** Sin el tipo de delante o de detrás: `[…] as const`, `{…} satisfies X`. */
+  const bare = (node) => (/^TS(As|Satisfies|NonNull)Expression$/.test(node?.type) ? bare(node.expression) : node)
+
   function mark(node, plural = false) {
     if (node?.type === 'Literal' && typeof node.value === 'string') {
       if (!used.has(node.value)) used.set(node.value, at(node))
@@ -101,12 +104,16 @@ export function readSource(name, code) {
       }
       const [first, second, ...rest] = node.arguments
       if (name === 'labels') {
-        for (const property of first?.properties ?? []) mark(property.value)
+        const table = bare(first)
+        if (table?.type !== 'ObjectExpression') wrong.push(`${at(node)}: labels lleva la tabla escrita ahí mismo`)
+        for (const property of table?.properties ?? []) mark(property.value)
         return
       }
       if (name === 'options') {
         const fields = [second, ...rest].map(written)
-        for (const option of first?.elements ?? []) {
+        const list = bare(first)
+        if (list?.type !== 'ArrayExpression') wrong.push(`${at(node)}: options lleva la lista escrita ahí mismo`)
+        for (const option of list?.elements ?? []) {
           for (const property of option.properties ?? []) {
             if (fields.includes(property.key?.name)) mark(property.value)
             else visit(property.value, depth)
