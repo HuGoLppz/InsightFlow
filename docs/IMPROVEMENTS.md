@@ -482,6 +482,36 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 
 ---
 
+## F. Las 21 de la segunda investigación
+
+**El 27/12/2026 el usuario pidió hacer las 21 funciones** del glosario de [`MARKET_RESEARCH_2.md`](MARKET_RESEARCH_2.md) y respondió a sus dudas antes de empezar. Lo que eligió está aquí; el detalle de cada una irá en `DECISIONS.md`. Con esto cambia el §4 de `InsightFlow.md` en tres puntos: existencias, previsión y consultas desde un asistente de IA.
+
+| Mejora | Función | Decisión | Lo que eligió el usuario |
+|---|---|---|---|
+| 37 | Informes a medida | D99 | Cada informe es de quien lo crea, que puede compartirlo con la empresa |
+| 38 | De la primera a la segunda compra | D100 | La segunda es la primera compra en un día distinto. Porcentaje que vuelve a 30, 60, 90 y 365 días, solo con clientes que ya han tenido ese tiempo y en grupos de 10 o más |
+| 39 | Resumen de impuestos para la gestoría | D101 | El tipo se guarda desde ahora, si lo trae el archivo o lo dice el perfil. Lo ya importado sale como «Sin tipo». Nunca se deduce |
+| 40 | Existencias | D102 | Archivo aparte: producto, cantidad y, si lo hay, coste. Cada archivo sustituye al anterior como foto actual. Parado: hay existencias y lleva 90 días sin venderse. Cobertura: con el ritmo de venta de los últimos 90 días |
+| 31 | Vistas guardadas | D103 | De cada persona, con opción de compartirlas con la empresa |
+| 23 | Notas en los gráficos | D104 | Las ven todos; las escriben el propietario, los administradores y los analistas |
+| 41 | Proveedor y marca | D105 | Lo que falta va aparte («Sin proveedor», «Sin marca»); nunca se reparte |
+| 42 | Forma de pago | D106 | Igual («Sin forma de pago»). Un pedido pagado de varias formas no se divide: cada línea lleva la que diga el archivo |
+| 43 | Listas para el programa de correo | D107 | Se importa una columna de correo, que es un dato personal nuevo |
+| 44 | Por qué han cambiado las ventas | D108 | El cambio se reparte entre número de pedidos e importe medio y suma exactamente la diferencia. Después, qué productos, tiendas y países la explican |
+| 45 | Preguntar desde un asistente de IA | D109 | Solo lectura, apagado de serie, con una clave que crea el propietario. Cifras agrupadas; los clientes, solo si se activa un segundo interruptor. Las cifras las calcula InsightFlow |
+| 19 | Resumen de varias empresas | D110 | Cada persona ve todas las empresas a las que pertenece, sin sumar unas con otras |
+| 6 | Avisos | D111 | Lo ya elegido el 22/12/2026 |
+| 12 | Previsión de ventas | D112 | 3 meses, solo con 24 meses completos, a partir del mismo mes del año anterior y siempre con su margen de error |
+| 46 | Descargas programadas | D113 | Solo miembros, cada semana o cada mes. Dejan de enviarse a quien sale de la empresa |
+| 47 | Semana y año de la empresa | D114 | Los cambia un administrador en «Ajustes». Afectan a los gráficos semanales y a los atajos de año, no a los datos |
+| 48 | Comparación con otras tiendas | D115 | Solo entre empresas que acepten participar, anónima, por sector y con 10 empresas o más |
+| 15 | Registro de actividad | D116 | Lo ya elegido el 22/12/2026 |
+| 49 | Instalable en el móvil | D117 | Se instala como icono. Sin conexión no enseña cifras, para no dejarlas guardadas en el teléfono |
+| 33 | Unir clientes o productos repetidos | D118 | La aplicación sugiere y decide una persona; también a mano. Lo hacen el propietario y los administradores, y se puede deshacer |
+| 24 | Otros idiomas | D119 | Inglés y francés. Lo elige cada persona; la primera vez, el del navegador |
+
+---
+
 ## Lo que no añadiría
 
 - **Un chatbot sobre los datos:** fuera del alcance (§4), y podría dar cifras que no coincidan con las oficiales.
