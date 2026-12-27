@@ -1,6 +1,6 @@
 /** Los meses, por su nombre. Un mes es la fecha de su primer día (2026-11-01). */
 
-import { perLanguage } from '../../i18n'
+import { perLanguage, labels } from '../../i18n'
 
 const named = perLanguage((which) => new Intl.DateTimeFormat(which, { month: 'long', year: 'numeric', timeZone: 'UTC' }))
 
@@ -9,8 +9,14 @@ export function monthName(isoDate: string): string {
   return named().format(new Date(`${isoDate.slice(0, 7)}-01T00:00:00Z`))
 }
 
-export const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto',
-                       'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
+const NAMES = labels({
+  1: 'Enero', 2: 'Febrero', 3: 'Marzo', 4: 'Abril', 5: 'Mayo', 6: 'Junio', 7: 'Julio', 8: 'Agosto',
+  9: 'Septiembre', 10: 'Octubre', 11: 'Noviembre', 12: 'Diciembre',
+})
+
+/** Cada nombre sale en el idioma que haya al leerlo. */
+export const MONTHS: string[] = Object.defineProperties([] as string[], Object.fromEntries(
+  Array.from({ length: 12 }, (_, i) => [i, { get: () => NAMES[(i + 1) as keyof typeof NAMES], enumerable: true }])))
 
 /** Los doce meses del año de la empresa (D114), desde el mes en que empieza. */
 export function companyMonths(year: number, startMonth: number): { number: number, label: string }[] {

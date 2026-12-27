@@ -148,7 +148,7 @@ function MemberList({ company, onDone }: { company: Company, onDone: (text: stri
               <th scope="col">{t('Nombre')}</th>
               <th scope="col">{t('Email')}</th>
               <th scope="col">{t('Rol')}</th>
-              <th scope="col">{t('Desde')}</th>
+              <th scope="col">{t('Desde@@fecha de alta')}</th>
               <th scope="col"><span className="visually-hidden">{t('Acciones')}</span></th>
             </tr>
           </thead>
@@ -169,7 +169,7 @@ function MemberList({ company, onDone }: { company: Company, onDone: (text: stri
                       {ROLES.map((role) => <option key={role} value={role}>{ROLE_LABELS[role]}</option>)}
                     </select>
                   </td>
-                  <td className="muted" data-label={t('Desde')}>{formatDateTime(member.joined_at, company.timezone)}</td>
+                  <td className="muted" data-label={t('Desde@@fecha de alta')}>{formatDateTime(member.joined_at, company.timezone)}</td>
                   <td className="cell-action">
                     {!isMe && (
                       <button type="button" className="btn btn-danger btn-sm"

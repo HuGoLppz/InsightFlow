@@ -35,7 +35,7 @@
   "{name} ahora es {role}.": "{name} a désormais le rôle {role}.",
   "{name} ya no es miembro de la empresa.": "{name} n’est plus membre de l’entreprise.",
   "Cargando miembros…": "Chargement des membres…",
-  "Desde": "Depuis",
+  "Desde@@fecha de alta": "Depuis",
   "(tú)": "(vous)",
   "Rol de {name}": "Rôle de {name}",
   "Quitar a {name}": "Retirer {name}",

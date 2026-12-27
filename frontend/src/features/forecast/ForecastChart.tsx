@@ -7,6 +7,7 @@ import type { CurrencyForecast } from '../../api/types'
 import { formatAmount } from '../../format'
 import { useChartFrame } from '../panel/chartFrame'
 import { compactAmount, longLabel, shortLabel } from '../panel/chartLabels'
+import { t } from '../../i18n'
 
 type Datum = {
   start: string, real?: number, estimate?: number, range?: [number, number], text: string,
@@ -20,14 +21,17 @@ export function ForecastChart({ item }: { item: CurrencyForecast }) {
     real: Number(p.net_sales),
     // La discontinua arranca en el último mes real, para que no quede suelta.
     estimate: i === history.length - 1 ? Number(p.net_sales) : undefined,
-    text: `Real: ${formatAmount(p.net_sales, currency)}`,
+    text: t('Real: {amount}', { amount: formatAmount(p.net_sales, currency) }),
   }))
   for (const m of months) {
     data.push({
       start: m.month,
       estimate: Number(m.estimate),
       range: [Number(m.low), Number(m.high)],
-      text: `Estimación: ${formatAmount(m.estimate, currency)} (entre ${formatAmount(m.low, currency)} y ${formatAmount(m.high, currency)})`,
+      text: t('Estimación: {estimate} (entre {low} y {high})', {
+        estimate: formatAmount(m.estimate, currency), low: formatAmount(m.low, currency),
+        high: formatAmount(m.high, currency),
+      }),
     })
   }
   return (

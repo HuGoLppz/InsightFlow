@@ -6,6 +6,7 @@
 import { useSearchParams } from 'react-router'
 import type { PlaceQuery, Scope } from '../../api/client'
 import { DIMENSIONS } from '../origins/dimensions'
+import { t } from '../../i18n'
 
 export type { Scope }
 
@@ -44,7 +45,7 @@ export function placeOf({ country, region, store, channel, seller, supplier, bra
 }
 
 export function noSalesMessage(place: Place): string {
-  if (DIMENSIONS.some(({ id }) => place[id])) return 'No hay ventas confirmadas con estos filtros en el periodo.'
-  return place.country ? 'No hay ventas confirmadas de este lugar en el periodo.'
-    : 'No hay ventas confirmadas en este periodo.'
+  if (DIMENSIONS.some(({ id }) => place[id])) return t('No hay ventas confirmadas con estos filtros en el periodo.')
+  return place.country ? t('No hay ventas confirmadas de este lugar en el periodo.')
+    : t('No hay ventas confirmadas en este periodo.')
 }

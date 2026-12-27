@@ -1,0 +1,46 @@
+{
+  "Escribe el total que da el programa de tu tienda y verás por qué no coincide con las ventas netas de InsightFlow. Lo que escribas no se guarda.": "Enter the total your shop’s software gives and you’ll see why it doesn’t match InsightFlow’s net sales. What you type is not saved.",
+  "Total que da tu programa": "Total from your software",
+  "Elige antes las fechas": "Choose the dates first",
+  "¿Qué incluye ese total?": "What does that total include?",
+  "No se entiende el total. Escríbelo así: 12.345,67": "The total can’t be read. Write it like this: 12.345,67",
+  "No hay ventas confirmadas entre esas fechas. <a>Ver las cargas</a>": "There are no confirmed sales between those dates. <a>See the imports</a>",
+  "Comparando…": "Comparing…",
+  "{n} líneas": {
+    "one": "{n} line",
+    "other": "{n} lines"
+  },
+  "Ver en «Devoluciones»": "See in “Returns”",
+  "Ver los descuentos": "See the discounts",
+  "Ver en las cargas": "See in the imports",
+  "Del {from} al {to}": "From {from} to {to}",
+  "Ventas netas en InsightFlow": "Net sales in InsightFlow",
+  "Hay {n} líneas de las que no se sabe el importe: no van en la cifra.": {
+    "one": "There is {n} line with an unknown amount: it is not in the figure.",
+    "other": "There are {n} lines with an unknown amount: they are not in the figure."
+  },
+  "No se sabe": "Unknown",
+  "Lo que debería decir tu programa": "What your software should say",
+  "Lo que dice tu programa": "What your software says",
+  "Sin explicar": "Unexplained",
+  "Cuadra: no queda nada sin explicar.": "It matches: nothing is left unexplained.",
+  "Tu programa dice menos de lo que se puede explicar.": "Your software says less than can be explained.",
+  "Tu programa dice más de lo que se puede explicar.": "Your software says more than can be explained.",
+  "Conviene revisarlo": "Worth checking",
+  "Puede explicar lo que falta": "This may explain what’s missing",
+  "No es seguro, así que no se ha restado de la diferencia.": "It isn’t certain, so it has not been taken off the difference.",
+  "{n} archivos": {
+    "one": "{n} file",
+    "other": "{n} files"
+  },
+  "{n} filas": {
+    "one": "{n} row",
+    "other": "{n} rows"
+  },
+  "Qué revisar": "What to check",
+  "Lleva los impuestos (IVA)": "Includes tax (VAT)",
+  "Suma los gastos de envío": "Includes shipping costs",
+  "Ya tiene restadas las devoluciones y anulaciones": "Returns and cancellations already taken off",
+  "Ya tiene restados los descuentos": "Discounts already taken off",
+  "Suma otros cargos (comisiones, ajustes o líneas sin clasificar)": "Includes other charges (fees, adjustments or unclassified lines)"
+}

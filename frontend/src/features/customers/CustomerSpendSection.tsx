@@ -11,8 +11,11 @@ import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatAmount, formatDate, formatInteger } from '../../format'
 import { placeOf, type Scope } from '../geography/usePlace'
 import { shortLabel } from '../panel/chartLabels'
+import { t, tn, tx } from '../../i18n'
 
-const MISSING: Record<string, string> = { small: 'Menos de 10 clientes', incomplete: 'Aún no se sabe' }
+const MISSING: Record<string, () => string> = {
+  small: () => t('Menos de 10 clientes'), incomplete: () => t('Aún no se sabe'),
+}
 
 export function CustomerSpendSection({ company, period, currency }: {
   company: Company, period: Scope, currency: string,
@@ -29,20 +32,19 @@ export function CustomerSpendSection({ company, period, currency }: {
   return (
     <section aria-labelledby={id} className="stack-sm" aria-busy={spend.isFetching}>
       <div className="section-head">
-        <h3 id={id}>Cuánto gasta un cliente con el tiempo</h3>
+        <h3 id={id}>{t('Cuánto gasta un cliente con el tiempo')}</h3>
         <p className="muted small">
-          Gasto medio acumulado por cliente desde su primera compra, contando también a los que no
-          volvieron. No depende del periodo elegido arriba.
+          {t('Gasto medio acumulado por cliente desde su primera compra, contando también a los que no volvieron. No depende del periodo elegido arriba.')}
         </p>
       </div>
       <ErrorMessage error={spend.error} />
-      {spend.isPending && <p className="muted">Calculando…</p>}
+      {spend.isPending && <p className="muted">{t('Calculando…')}</p>}
       {data && (data.cohorts.length === 0
-        ? <div className="notice">No hay compras con cliente identificado.</div>
+        ? <div className="notice">{t('No hay compras con cliente identificado.')}</div>
         : <SpendFigures data={data} currency={currency} />)}
       {data && (
         <details className="kpi-definition">
-          <summary>¿Cómo se calcula?</summary>
+          <summary>{t('¿Cómo se calcula?')}</summary>
           {Object.values(data.definitions).map((text) => <p key={text}>{text}</p>)}
         </details>
       )}
@@ -60,49 +62,50 @@ function SpendFigures({ data, currency }: { data: CustomerSpend, currency: strin
       {headline?.average != null
         ? (
           <p className="spend-headline">
-            Un cliente nuevo gasta de media <strong>{formatAmount(headline.average, currency)}</strong>{' '}
-            en sus primeros {headline.months} meses.
+            {tx('Un cliente nuevo gasta de media <b>{amount}</b> en sus primeros {months} meses.',
+                { amount: formatAmount(headline.average, currency), months: headline.months,
+                  b: (text) => <strong>{text}</strong> })}
           </p>
         )
         : (
           <div className="notice">
-            Aún no se puede saber: hace falta un grupo de 10 clientes o más con 3 meses completos.
+            {t('Aún no se puede saber: hace falta un grupo de 10 clientes o más con 3 meses completos.')}
           </div>
         )}
       {early && data.history_from && (
         <div className="notice notice-warn">
-          Hay datos desde el {formatDate(data.history_from)}. En los grupos marcados con †, muchos ya
-          podían ser clientes antes, así que gastan más de lo que gastará un cliente nuevo.
+          {t('Hay datos desde el {date}. En los grupos marcados con †, muchos ya podían ser clientes antes, así que gastan más de lo que gastará un cliente nuevo.',
+             { date: formatDate(data.history_from) })}
         </div>
       )}
-      <ul className="spend-totals" aria-label={`Gasto medio de un cliente en ${currency}`}>
-        {data.summary.map((t) => (
-          <li key={t.months} className="card">
-            <span className="muted small">En {t.months} meses</span>
-            <strong>{t.average === null ? 'Aún no se sabe' : formatAmount(t.average, currency)}</strong>
-            {t.average !== null && <span className="muted small">{formatInteger(t.customers)} clientes</span>}
+      <ul className="spend-totals" aria-label={t('Gasto medio de un cliente en {currency}', { currency })}>
+        {data.summary.map((total) => (
+          <li key={total.months} className="card">
+            <span className="muted small">{t('En {months} meses', { months: total.months })}</span>
+            <strong>{total.average === null ? t('Aún no se sabe') : formatAmount(total.average, currency)}</strong>
+            {total.average !== null && <span className="muted small">{tn('{n} clientes', '{n} clientes', { n: total.customers })}</span>}
           </li>
         ))}
       </ul>
       <div className="table-wrap">
         <table className="table table-records">
-          <caption>Gasto medio por cliente en {currency}, por mes de su primera compra</caption>
+          <caption>{t('Gasto medio por cliente en {currency}, por mes de su primera compra', { currency })}</caption>
           <thead>
             <tr>
-              <th scope="col">Primera compra</th>
-              <th scope="col" className="num">Clientes</th>
-              {data.summary.map((t) => <th key={t.months} scope="col" className="num">En {t.months} meses</th>)}
+              <th scope="col">{t('Primera compra')}</th>
+              <th scope="col" className="num">{t('Clientes')}</th>
+              {data.summary.map((total) => <th key={total.months} scope="col" className="num">{t('En {months} meses', { months: total.months })}</th>)}
             </tr>
           </thead>
           <tbody>
             {data.cohorts.filter((c) => c.customers > 0).map((c) => (
               <tr key={c.month}>
                 <th scope="row" className="cell-title">{shortLabel(c.month, 'month')}{c.short_history && ' †'}</th>
-                <td className="num" data-label="Clientes:">{formatInteger(c.customers)}</td>
+                <td className="num" data-label={t('Clientes:')}>{formatInteger(c.customers)}</td>
                 {c.spend.map((s) => (
-                  <td key={s.months} className="num" data-label={`En ${s.months} meses:`}>
+                  <td key={s.months} className="num" data-label={t('En {months} meses:', { months: s.months })}>
                     {s.average === null
-                      ? <span className="muted">{MISSING[s.reason ?? 'incomplete']}</span>
+                      ? <span className="muted">{MISSING[s.reason ?? 'incomplete']?.()}</span>
                       : formatAmount(s.average)}
                   </td>
                 ))}

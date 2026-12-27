@@ -53,7 +53,7 @@
   "¿Los importes incluyen impuestos?": "Do the amounts include tax?",
   "No, son sin impuestos": "No, they are without tax",
   "Sí, incluyen impuestos": "Yes, they include tax",
-  "No se sabe": "Not known",
+  "No se sabe": "Unknown",
   "Tipo de impuesto predeterminado (%)": "Default tax rate (%)",
   "Para las líneas sin columna de impuesto. Las ventas se guardan sin impuestos.": "For lines without a tax column. Sales are stored without tax.",
   "¿El importe ya tiene el descuento restado?": "Has the discount already been taken off the amount?",

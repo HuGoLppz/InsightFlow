@@ -19,6 +19,7 @@ import { ForecastSection } from '../forecast/ForecastSection'
 import { MarginCard } from '../margins/Margin'
 import { SegmentedField } from '../../components/SegmentedField'
 import { formatDateRange } from '../../format'
+import { options, t, tn } from '../../i18n'
 import { canImport, trialEnded } from '../../permissions'
 import { TargetCard } from '../targets/TargetCard'
 import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
@@ -47,12 +48,12 @@ export function PanelPage({ company }: { company: Company }) {
   return (
     <>
       <header className="page-header">
-        <h1>Panel general</h1>
-        <p className="muted">Ventas confirmadas de {company.name}, por días de {company.timezone}.</p>
+        <h1>{t('Panel general')}</h1>
+        <p className="muted">{t('Ventas confirmadas de {name}, por días de {timezone}.', { name: company.name, timezone: company.timezone })}</p>
       </header>
       <ExampleNotice company={company} />
       <TargetCard company={company} />
-      {coverage.isPending && <p className="muted">Cargando…</p>}
+      {coverage.isPending && <p className="muted">{t('Cargando…')}</p>}
       {coverage.isError && <ErrorMessage error={coverage.error} />}
       {coverage.data && (coverage.data.first_day && coverage.data.last_day
         ? <PanelBody company={company} first={coverage.data.first_day} last={coverage.data.last_day} />
@@ -65,22 +66,22 @@ export function PanelPage({ company }: { company: Company }) {
 export function NoSales({ company }: { company: Company }) {
   return (
     <div className="card empty-state">
-      <h2>Aún no hay ventas confirmadas</h2>
+      <h2>{t('Aún no hay ventas confirmadas')}</h2>
       <p className="muted">
-        Las cifras aparecen cuando se importa un archivo de ventas, se revisa la carga y se confirma.
+        {t('Las cifras aparecen cuando se importa un archivo de ventas, se revisa la carga y se confirma.')}
       </p>
       {canImport(company)
-        ? <Link to={`/empresas/${company.id}/importar`} className="btn btn-primary">Importar un archivo</Link>
-        : !trialEnded(company) && !company.is_example && <p className="muted">Tu rol no permite importar: pide a un administrador de la empresa que lo haga.</p>}
+        ? <Link to={`/empresas/${company.id}/importar`} className="btn btn-primary">{t('Importar un archivo')}</Link>
+        : !trialEnded(company) && !company.is_example && <p className="muted">{t('Tu rol no permite importar: pide a un administrador de la empresa que lo haga.')}</p>}
     </div>
   )
 }
 
-const COMPARISONS: { id: Comparison, label: string }[] = [
+const COMPARISONS = options<{ id: Comparison, label: string }, 'label'>([
   { id: 'previous', label: 'Periodo anterior' },
   { id: 'year', label: 'Mismo periodo del año anterior' },
   { id: 'custom', label: 'Otras fechas' },
-]
+], 'label')
 
 function PanelBody({ company, first, last }: { company: Company, first: string, last: string }) {
   const api = useApi()
@@ -131,7 +132,7 @@ function PanelBody({ company, first, last }: { company: Company, first: string, 
     <div className="stack panel">
       <FilterBar state={periodState} saved={<SavedViews company={company} screen="panel" period={periodState} />}>
         <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
-        <SegmentedField label="Comparar con" options={COMPARISONS} value={comparison}
+        <SegmentedField label={t('Comparar con')} options={COMPARISONS} value={comparison}
                         onChange={(next) => choose(next, other ?? comparedNow())} />
         {other && <CompareDates key={`${other.from}|${other.to}`} value={other}
                                 onApply={(dates) => choose('custom', dates)} />}
@@ -171,9 +172,9 @@ function Summary({ company, data, busy, chart, why }: {
         <strong>{formatDateRange(data.current.date_from, data.current.date_to)}</strong>
         <PlaceSummary company={company} period={chart.period} place={chart.period} />
         {data.previous
-          ? <span className="muted"> · frente a {formatDateRange(data.previous.date_from, data.previous.date_to)}</span>
+          ? <span className="muted"> · {t('frente a {range}', { range: formatDateRange(data.previous.date_from, data.previous.date_to) })}</span>
           : data.comparison_unavailable_reason
-            && <span className="muted"> · Sin comparación: {data.comparison_unavailable_reason}</span>}
+            && <span className="muted"> · {t('Sin comparación: {reason}', { reason: data.comparison_unavailable_reason })}</span>}
       </p>
       {data.length_warning && <div className="notice">{data.length_warning}</div>}
 
@@ -182,8 +183,9 @@ function Summary({ company, data, busy, chart, why }: {
       )}
       {currencies.length > 1 && (
         <div className="notice">
-          Hay ventas en {currencies.length} monedas. Cada una se muestra aparte: los importes
-          de monedas distintas no se convierten ni se suman.
+          {tn('Hay ventas en {n} monedas. Cada una se muestra aparte: los importes de monedas distintas no se convierten ni se suman.',
+              'Hay ventas en {n} monedas. Cada una se muestra aparte: los importes de monedas distintas no se convierten ni se suman.',
+              { n: currencies.length })}
         </div>
       )}
 
@@ -195,7 +197,7 @@ function Summary({ company, data, busy, chart, why }: {
         const headingId = `currency-${current.currency}`
         return (
           <section key={current.currency} aria-labelledby={headingId} className="currency-block">
-            <h2 id={headingId}>Ventas en {current.currency}</h2>
+            <h2 id={headingId}>{t('Ventas en {currency}', { currency: current.currency })}</h2>
             <div className="kpi-grid">
               {KINDS.map((kind) => (
                 <KpiTile key={kind} kind={kind} currency={current.currency}
@@ -208,7 +210,7 @@ function Summary({ company, data, busy, chart, why }: {
                           definition={data.definitions.margin} />
             )}
             {why && reasons && <WhyChangedCard why={reasons} definitions={why.definitions} />}
-            <Suspense fallback={<div className="card chart-placeholder muted">Cargando el gráfico…</div>}>
+            <Suspense fallback={<div className="card chart-placeholder muted">{t('Cargando el gráfico…')}</div>}>
               <EvolutionChart
                 currency={current.currency}
                 series={chart.evolution?.series.find((s) => s.currency === current.currency)}

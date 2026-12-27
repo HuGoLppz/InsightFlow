@@ -8,6 +8,8 @@ import { company } from '../../test/fixtures'
 import '../../test/charts'
 import { renderWithApi } from '../../test/render'
 import { ReturnsPage } from './ReturnsPage'
+import { needWords, setLanguage } from '../../i18n'
+import { leftovers, settled } from '../../test/spanish'
 
 const plain = (element: HTMLElement) => (element.textContent ?? '').replace(/\u00a0/g, ' ')
 
@@ -175,5 +177,19 @@ describe('pantalla «Devoluciones»', () => {
     renderWithApi(<ReturnsPage company={company} />, routes({ blocks: [EUR, { ...EUR, currency: 'USD' }] }))
     expect(await screen.findByRole('region', { name: 'Devoluciones en USD' })).toBeInTheDocument()
     expect(screen.getByText(/Hay ventas en 2 monedas/)).toBeInTheDocument()
+  })
+})
+
+describe('en otros idiomas', () => {
+  it.each(['en', 'fr'] as const)('en %s no queda nada en español', async (language) => {
+    await needWords('app')
+    await setLanguage(language)
+    try {
+      const { container } = renderWithApi(<ReturnsPage company={company} />, routes())
+      await settled(container)
+      expect(leftovers(container, [company.name, 'Puede pasar del 100 %.'])).toEqual([])
+    } finally {
+      await setLanguage('es')
+    }
   })
 })

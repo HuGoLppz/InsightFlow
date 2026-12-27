@@ -6,11 +6,13 @@
  * en UTC solo para no depender de la zona horaria del navegador.
  */
 
+import { options } from '../../i18n'
+
 export type Period = { from: string, to: string }
 export type Preset = 'last30' | 'last3m' | 'last12m' | 'all' | 'thisMonth' | 'lastMonth' | 'thisYear'
 
 /** Donde hay poco sitio, «Últimos» se oculta a la vista, pero no a un lector de pantalla. */
-export const PRESETS: { id: Preset, last: boolean, label: string }[] = [
+export const PRESETS = options<{ id: Preset, last: boolean, label: string }, 'label'>([
   { id: 'last30', last: true, label: '30 días' },
   { id: 'last3m', last: true, label: '3 meses' },
   { id: 'last12m', last: true, label: '12 meses' },
@@ -18,7 +20,7 @@ export const PRESETS: { id: Preset, last: boolean, label: string }[] = [
   { id: 'thisMonth', last: false, label: 'Este mes' },
   { id: 'lastMonth', last: false, label: 'Mes pasado' },
   { id: 'thisYear', last: false, label: 'Este año' },
-]
+], 'label')
 
 /**
  * El periodo con el que se abre una pantalla si la dirección lo lleva (una vista guardada,
@@ -35,11 +37,11 @@ export function periodFromAddress(params: URLSearchParams): Preset | Period | nu
 
 export type Granularity = 'day' | 'week' | 'month'
 
-export const GRANULARITIES: { id: Granularity, label: string }[] = [
+export const GRANULARITIES = options<{ id: Granularity, label: string }, 'label'>([
   { id: 'day', label: 'Día' },
   { id: 'week', label: 'Semana' },
   { id: 'month', label: 'Mes' },
-]
+], 'label')
 
 /** T30: hasta 31 días, por día; hasta 183, por semana; más largo, por mes. */
 export function autoGranularity(period: Period): Granularity {

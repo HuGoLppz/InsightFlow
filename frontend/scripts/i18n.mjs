@@ -162,9 +162,9 @@ export function readSource(name, code) {
         if (/\p{L}{2}/u.test(node.value) && node.value.trim() !== BRAND) text(node, node.value)
         return
       case 'JSXAttribute':
-        if (!UNSEEN_ATTRIBUTES.has(node.name.name) && !String(node.name.name).startsWith('data-')) {
+        if (!UNSEEN_ATTRIBUTES.has(node.name.name) && (node.name.name === 'data-label' || !String(node.name.name).startsWith('data-'))) {
           const value = written(node.value)
-          if (value !== null && /^aria-(label|description|roledescription|valuetext)$|^(title|alt|placeholder)$/.test(node.name.name)) {
+          if (value !== null && /^aria-(label|description|roledescription|valuetext)$|^(title|alt|placeholder|data-label)$/.test(node.name.name)) {
             if (/\p{L}{2}/u.test(value)) text(node.value, value)
           } else {
             visit(node.value, depth)

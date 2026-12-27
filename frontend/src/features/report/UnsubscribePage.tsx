@@ -8,6 +8,7 @@ import { Link, useLocation } from 'react-router'
 import { useApi } from '../../api/context'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { AuthLayout } from '../auth/AuthLayout'
+import { t, tx } from '../../i18n'
 
 export function UnsubscribePage() {
   const api = useApi()
@@ -22,31 +23,37 @@ export function UnsubscribePage() {
 
   return (
     <AuthLayout titleId="unsubscribe-title"
-                note={<Link to="/entrar" className="touch-link">Entrar en InsightFlow</Link>}>
-      <h1 id="unsubscribe-title">Informe por correo</h1>
-      {token === '' && <p>Este enlace está incompleto: cópialo entero desde el correo.</p>}
-      {info.isPending && token !== '' && <p className="muted">Cargando…</p>}
+                note={<Link to="/entrar" className="touch-link">{t('Entrar en InsightFlow')}</Link>}>
+      <h1 id="unsubscribe-title">{t('Informe por correo')}</h1>
+      {token === '' && <p>{t('Este enlace está incompleto: cópialo entero desde el correo.')}</p>}
+      {info.isPending && token !== '' && <p className="muted">{t('Cargando…')}</p>}
       <ErrorMessage error={info.error ?? leave.error} />
       {leave.isSuccess
-        ? <p role="status">Hecho. Ya no recibirás este correo.</p>
+        ? <p role="status">{t('Hecho. Ya no recibirás este correo.')}</p>
         : info.data && (
           <>
             {info.data.report
               ? (
                 <p>
-                  Recibes {info.data.frequency === 'weekly' ? 'cada semana' : 'cada mes'} el Excel del informe{' '}
-                  «{info.data.report}» de <strong>{info.data.company}</strong>. ¿Quieres dejar de recibirlo?
+                  {info.data.frequency === 'weekly'
+                    ? tx('Recibes cada semana el Excel del informe «{report}» de <b>{company}</b>. ¿Quieres dejar de recibirlo?',
+                         { report: info.data.report, company: info.data.company, b: (text) => <strong>{text}</strong> })
+                    : tx('Recibes cada mes el Excel del informe «{report}» de <b>{company}</b>. ¿Quieres dejar de recibirlo?',
+                         { report: info.data.report, company: info.data.company, b: (text) => <strong>{text}</strong> })}
                 </p>
               )
               : (
                 <p>
-                  Recibes {info.data.frequency === 'weekly' ? 'cada semana' : 'cada mes'} el informe de{' '}
-                  <strong>{info.data.company}</strong>. ¿Quieres dejar de recibirlo?
+                  {info.data.frequency === 'weekly'
+                    ? tx('Recibes cada semana el informe de <b>{company}</b>. ¿Quieres dejar de recibirlo?',
+                         { company: info.data.company, b: (text) => <strong>{text}</strong> })
+                    : tx('Recibes cada mes el informe de <b>{company}</b>. ¿Quieres dejar de recibirlo?',
+                         { company: info.data.company, b: (text) => <strong>{text}</strong> })}
                 </p>
               )}
             <button type="button" className="btn btn-primary" disabled={leave.isPending}
                     onClick={() => leave.mutate()}>
-              Dejar de recibirlo
+              {t('Dejar de recibirlo')}
             </button>
           </>
         )}

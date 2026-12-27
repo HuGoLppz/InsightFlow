@@ -14,17 +14,18 @@ import { SortHeader, SortSelect } from '../../components/sortable'
 import { useSort, type SortOption } from '../../components/useSort'
 import { formatAmount, formatDate, formatInteger, formatQuantity } from '../../format'
 import { placeOf, type Scope } from '../geography/usePlace'
+import { t, options, tn, txn } from '../../i18n'
 
 const PAGE_SIZE = 20
 
-const ORDERS: SortOption<StoppingOrder>[] = [
+const ORDERS = options<SortOption<StoppingOrder>, 'label' | 'noun'>([
   { id: 'net_sales', label: 'Ventas en 12 meses', noun: 'ventas netas', type: 'number' },
   { id: 'name', label: 'Producto', noun: 'nombre', type: 'text' },
   { id: 'usual_interval', label: 'Se vendía', noun: 'días entre ventas', type: 'number' },
   { id: 'sale_days', label: 'Días de venta', noun: 'días de venta', type: 'number' },
   { id: 'last_sale', label: 'Última venta', noun: 'última venta', type: 'date' },
   { id: 'days_without', label: 'Lleva sin venderse', noun: 'días sin venderse', type: 'number' },
-]
+], 'label', 'noun')
 
 export function StoppingSection({ company, period, currency }: {
   company: Company, period: Scope, currency: string,
@@ -47,41 +48,41 @@ export function StoppingSection({ company, period, currency }: {
   return (
     <section aria-labelledby={id} className="stack-sm" aria-busy={stopping.isFetching}>
       <div className="section-head">
-        <h3 id={id}>Productos que se están parando</h3>
+        <h3 id={id}>{t('Productos que se están parando')}</h3>
         {first?.last_day && (
           <p className="muted small">
-            Con toda su historia hasta el {formatDate(first.last_day)}, el último día con ventas. No
-            depende del periodo elegido arriba.
+            {t('Con toda su historia hasta el {date}, el último día con ventas. No depende del periodo elegido arriba.',
+               { date: formatDate(first.last_day) })}
           </p>
         )}
       </div>
       <ErrorMessage error={stopping.error} />
-      {stopping.isPending && <p className="muted">Buscando productos…</p>}
+      {stopping.isPending && <p className="muted">{t('Buscando productos…')}</p>}
       {first && first.total === 0 && (
-        <div className="notice">Ningún producto cumple la regla para estar en esta lista.</div>
+        <div className="notice">{t('Ningún producto cumple la regla para estar en esta lista.')}</div>
       )}
       {first && first.total > 0 && (
         <>
           <p>
-            <strong>{formatInteger(first.total)}</strong>{' '}
-            {first.total === 1 ? 'producto se vendía' : 'productos se vendían'} con regularidad y{' '}
-            {first.total === 1 ? 'lleva' : 'llevan'} sin venderse más del doble de lo habitual.
+            {txn('<b>{n}</b> producto se vendía con regularidad y lleva sin venderse más del doble de lo habitual.',
+                 '<b>{n}</b> productos se vendían con regularidad y llevan sin venderse más del doble de lo habitual.',
+                 { n: first.total, b: (text) => <strong>{text}</strong> })}
           </p>
           <div className="notice">
-            El archivo no trae existencias: puede que se agotara o que se dejara de vender a propósito.
+            {t('El archivo no trae existencias: puede que se agotara o que se dejara de vender a propósito.')}
           </div>
           <div className="table-wrap">
-            <SortSelect sort={sort} what={`productos que se paran en ${currency}`} />
+            <SortSelect sort={sort} what={t('productos que se paran en {currency}', { currency })} />
             <table className="table table-records records-wide">
-              <caption>Productos que se están parando en {currency}, {sort.caption}</caption>
+              <caption>{t('Productos que se están parando en {currency}, {order}', { currency, order: sort.caption })}</caption>
               <thead>
                 <tr>
-                  <SortHeader sort={sort} id="name">Producto</SortHeader>
-                  <SortHeader sort={sort} id="usual_interval">Se vendía</SortHeader>
-                  <SortHeader sort={sort} id="sale_days" className="num">Días de venta</SortHeader>
-                  <SortHeader sort={sort} id="last_sale">Última venta</SortHeader>
-                  <SortHeader sort={sort} id="days_without" className="num">Lleva sin venderse</SortHeader>
-                  <SortHeader sort={sort} id="net_sales" className="num">Ventas en 12 meses</SortHeader>
+                  <SortHeader sort={sort} id="name">{t('Producto')}</SortHeader>
+                  <SortHeader sort={sort} id="usual_interval">{t('Se vendía')}</SortHeader>
+                  <SortHeader sort={sort} id="sale_days" className="num">{t('Días de venta')}</SortHeader>
+                  <SortHeader sort={sort} id="last_sale">{t('Última venta')}</SortHeader>
+                  <SortHeader sort={sort} id="days_without" className="num">{t('Lleva sin venderse')}</SortHeader>
+                  <SortHeader sort={sort} id="net_sales" className="num">{t('Ventas en 12 meses')}</SortHeader>
                 </tr>
               </thead>
               <tbody>
@@ -91,10 +92,10 @@ export function StoppingSection({ company, period, currency }: {
                       {p.product_name ?? p.product_ref}
                       <small>{p.product_ref}</small>
                     </td>
-                    <td className="nowrap" data-label="Se vendía">{every(p.usual_interval_days)}</td>
-                    <td className="num" data-label="Días de venta">{formatInteger(p.sale_days)}</td>
-                    <td className="nowrap" data-label="Última venta">{formatDate(p.last_sale)}</td>
-                    <td className="num nowrap" data-label="Lleva sin venderse">{formatInteger(p.days_without)} días</td>
+                    <td className="nowrap" data-label={t('Se vendía')}>{every(p.usual_interval_days)}</td>
+                    <td className="num" data-label={t('Días de venta')}>{formatInteger(p.sale_days)}</td>
+                    <td className="nowrap" data-label={t('Última venta')}>{formatDate(p.last_sale)}</td>
+                    <td className="num nowrap" data-label={t('Lleva sin venderse')}>{tn('{n} días', '{n} días', { n: p.days_without })}</td>
                     <td className="num cell-main" data-unit={currency}>{formatAmount(p.net_sales)}</td>
                   </tr>
                 ))}
@@ -104,9 +105,9 @@ export function StoppingSection({ company, period, currency }: {
           {stopping.hasNextPage && (
             <div>
               <button type="button" className="btn btn-secondary" disabled={stopping.isFetchingNextPage}
-                      aria-label="Ver más productos que se están parando"
+                      aria-label={t('Ver más productos que se están parando')}
                       onClick={() => void stopping.fetchNextPage()}>
-                Ver más
+                {t('Ver más')}
               </button>
             </div>
           )}
@@ -114,7 +115,7 @@ export function StoppingSection({ company, period, currency }: {
       )}
       {first && Object.keys(first.definitions).length > 0 && (
         <details className="kpi-definition">
-          <summary>¿Cómo se calcula?</summary>
+          <summary>{t('¿Cómo se calcula?')}</summary>
           {Object.values(first.definitions).map((text) => <p key={text}>{text}</p>)}
         </details>
       )}
@@ -123,5 +124,5 @@ export function StoppingSection({ company, period, currency }: {
 }
 
 function every(interval: string): string {
-  return Number(interval) === 1 ? 'cada día' : `cada ${formatQuantity(interval)} días`
+  return Number(interval) === 1 ? t('cada día') : t('cada {days} días', { days: formatQuantity(interval) })
 }

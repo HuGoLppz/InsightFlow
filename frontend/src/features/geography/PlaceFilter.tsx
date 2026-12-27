@@ -13,6 +13,7 @@ import { useOriginValues } from '../origins/useOriginValues'
 import type { Period } from '../panel/period'
 import type { Place } from './usePlace'
 import './Analysis.css'
+import { t } from '../../i18n'
 
 const countryName = (key: string) => formatCountry(countryFromKey(key))
 const byName = (a: { name: string }, b: { name: string }) => compareText(a.name, b.name)
@@ -28,11 +29,11 @@ function useRegionNames(company: Company, period: Period, country: string | unde
   })
   return new Map(regions.data?.by_currency.flatMap((block) => block.regions
     .filter((r) => r.country_key === country)
-    .map((r) => [r.key, r.region ?? 'Sin región'] as const)) ?? [])
+    .map((r) => [r.key, r.region ?? t('Sin región')] as const)) ?? [])
 }
 
 function regionName(key: string, names: Map<string, string>): string {
-  return names.get(key) ?? (key === 'none' ? 'Sin región' : key.replace(/^label:/, ''))
+  return names.get(key) ?? (key === 'none' ? t('Sin región') : key.replace(/^label:/, ''))
 }
 
 export function PlaceFilter({ company, period, value, onChange }: {
@@ -58,19 +59,19 @@ export function PlaceFilter({ company, period, value, onChange }: {
   return (
     <>
       <div className="field">
-        <label htmlFor="place-country">País</label>
+        <label htmlFor="place-country">{t('País')}</label>
         <select id="place-country" className="select" value={value.country ?? ''}
                 onChange={(e) => onChange({ ...value, country: e.target.value || undefined, region: undefined })}>
-          <option value="">Todos los países</option>
+          <option value="">{t('Todos los países')}</option>
           {countryOptions.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}
         </select>
       </div>
       {value.country && hasRegions && (
         <div className="field">
-          <label htmlFor="place-region">Región</label>
+          <label htmlFor="place-region">{t('Región')}</label>
           <select id="place-region" className="select" value={value.region ?? ''}
                   onChange={(e) => onChange({ ...value, region: e.target.value || undefined })}>
-            <option value="">Todas las regiones</option>
+            <option value="">{t('Todas las regiones')}</option>
             {regionOptions.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}
           </select>
         </div>
@@ -126,5 +127,5 @@ export function PlaceSummary({ company, period, place }: { company: Company, per
     parts.push(`${info.label}: ${originName(info, key, name)}`)
   }
   if (parts.length === 0) return null
-  return <span className="muted"> · Solo {parts.join(' · ')}</span>
+  return <span className="muted"> · {t('Solo {list}', { list: parts.join(' · ') })}</span>
 }

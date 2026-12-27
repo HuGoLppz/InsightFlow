@@ -10,6 +10,7 @@ import { parseAmount, writtenAmount } from './amounts'
 import { yearLabel } from '../panel/period'
 import { companyMonths } from './months'
 import './Targets.css'
+import { t } from '../../i18n'
 
 export function TargetsCard({ company }: { company: Company }) {
   const api = useApi()
@@ -28,17 +29,17 @@ export function TargetsCard({ company }: { company: Company }) {
   const years = year === undefined ? [] : [year - 1, year, year + 1]
 
   return (
-    <SplitCard titleId="targets-title" title="Objetivos de ventas"
-               description="Ventas netas que quieres alcanzar cada mes, para toda la empresa. El panel enseña cuánto se lleva del mes en curso: el del último día con ventas. Un mes en blanco no tiene objetivo.">
+    <SplitCard titleId="targets-title" title={t('Objetivos de ventas')}
+               description={t('Ventas netas que quieres alcanzar cada mes, para toda la empresa. El panel enseña cuánto se lleva del mes en curso: el del último día con ventas. Un mes en blanco no tiene objetivo.')}>
       <div className="target-choice">
         <div className="field">
-          <label htmlFor="target-year">Año</label>
+          <label htmlFor="target-year">{t('Año')}</label>
           <select id="target-year" className="select" value={year ?? ''} onChange={(e) => setYear(Number(e.target.value))}>
             {years.map((y) => <option key={y} value={y}>{yearLabel(y, company.year_start_month)}</option>)}
           </select>
         </div>
         <div className="field">
-          <label htmlFor="target-currency">Moneda</label>
+          <label htmlFor="target-currency">{t('Moneda')}</label>
           <select id="target-currency" className="select" value={currency} onChange={(e) => setCurrency(e.target.value)}>
             {currencies.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
@@ -47,7 +48,7 @@ export function TargetsCard({ company }: { company: Company }) {
       <ErrorMessage error={targets.error} />
       {targets.data && targets.data.year === year
         ? <YearForm key={`${year}|${currency}`} company={company} data={targets.data} currency={currency} />
-        : !targets.isError && <p className="muted">Cargando…</p>}
+        : !targets.isError && <p className="muted">{t('Cargando…')}</p>}
     </SplitCard>
   )
 }
@@ -75,7 +76,7 @@ function YearForm({ company, data, currency }: { company: Company, data: YearTar
     const parsed = amounts.map(parseAmount)
     const wrong = parsed.indexOf(undefined)
     setProblem(wrong < 0 ? null
-      : new Error(`${months[wrong].label}: escribe un importe mayor que 0, como 12000 o 12000,50.`))
+      : new Error(t('{month}: escribe un importe mayor que 0, como 12000 o 12000,50.', { month: months[wrong].label })))
     if (wrong < 0) save.mutate(parsed as (string | null)[])
   }
 
@@ -94,9 +95,9 @@ function YearForm({ company, data, currency }: { company: Company, data: YearTar
         ))}
       </div>
       <ErrorMessage error={problem ?? save.error} />
-      {save.isSuccess && <p role="status" className="notice">Objetivos guardados.</p>}
+      {save.isSuccess && <p role="status" className="notice">{t('Objetivos guardados.')}</p>}
       <div>
-        <button type="submit" className="btn btn-primary" disabled={save.isPending}>Guardar los objetivos</button>
+        <button type="submit" className="btn btn-primary" disabled={save.isPending}>{t('Guardar los objetivos')}</button>
       </div>
     </form>
   )

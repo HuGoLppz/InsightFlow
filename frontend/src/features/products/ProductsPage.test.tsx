@@ -8,6 +8,8 @@ import { company } from '../../test/fixtures'
 import '../../test/charts'
 import { renderWithApi } from '../../test/render'
 import { ProductsPage } from './ProductsPage'
+import { needWords, setLanguage } from '../../i18n'
+import { leftovers, settled } from '../../test/spanish'
 
 const plain = (text: string | null) => (text ?? '').replace(/\u00a0/g, ' ')
 
@@ -335,5 +337,19 @@ describe('productos por categorías (D55)', () => {
     expect(await screen.findByRole('heading', { name: 'Evolución de las ventas netas: PARAGUAS' })).toBeInTheDocument()
     expect(lastCall(fetch, '/evolution').get('product_ref')).toBe('99999')
     expect(screen.getByRole('button', { name: 'Todo', pressed: true })).toBeInTheDocument()
+  })
+})
+
+describe('en otros idiomas', () => {
+  it.each(['en', 'fr'] as const)('en %s no queda nada en español', async (language) => {
+    await needWords('app')
+    await setLanguage(language)
+    try {
+      const { container } = renderWithApi(<ProductsPage company={company} />, routes())
+      await settled(container)
+      expect(leftovers(container, [company.name, 'Ventas + anulaciones + devoluciones del producto.'])).toEqual([])
+    } finally {
+      await setLanguage('es')
+    }
   })
 })

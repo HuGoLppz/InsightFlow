@@ -1,6 +1,6 @@
 {
   "Ventas netas de {month}, comparadas con el mes anterior": "Net sales for {month}, compared with the month before",
-  "Sin variación: {reason}": "No change: {reason}",
+  "Sin variación: {reason}": "No change figure: {reason}",
   "Pedidos: {orders}": "Orders: {orders}",
   "Pedidos no disponibles: {reason}": "Orders not available: {reason}",
   "Sin ventas en {month}.": "No sales in {month}.",

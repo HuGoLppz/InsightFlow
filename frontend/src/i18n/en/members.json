@@ -35,7 +35,7 @@
   "{name} ahora es {role}.": "{name} is now {role}.",
   "{name} ya no es miembro de la empresa.": "{name} is no longer a member of the company.",
   "Cargando miembros…": "Loading members…",
-  "Desde": "Since",
+  "Desde@@fecha de alta": "Since",
   "(tú)": "(you)",
   "Rol de {name}": "Role of {name}",
   "Quitar a {name}": "Remove {name}",

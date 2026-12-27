@@ -24,6 +24,7 @@ import { ReportMail } from './ReportMail'
 import { toAddress, toQuery, type Definition } from './definition'
 import '../../components/sortable.css'
 import '../panel/Panel.css'
+import { t, tn, tx } from '../../i18n'
 
 const ReportChart = lazy(() => import('./ReportChart').then((m) => ({ default: m.ReportChart })))
 
@@ -66,7 +67,7 @@ export function ReportView({ company, catalog, definition, first, last }: {
 
   const template = catalog.templates.find((t) => t.id === params.get('informe'))
   const name = useSavedName(company, params.get('vista'))
-  const title = name.view?.name ?? template?.name ?? 'Informe a medida'
+  const title = name.view?.name ?? template?.name ?? t('Informe a medida')
 
   function change(next: Definition) {
     setParams((old) => toAddress(next, old))
@@ -81,7 +82,7 @@ export function ReportView({ company, catalog, definition, first, last }: {
 
   return (
     <div className="stack panel custom-report">
-      <p className="no-print"><Link className="touch-link" to={`/empresas/${company.id}/informes`}>← Todos los informes</Link></p>
+      <p className="no-print"><Link className="touch-link" to={`/empresas/${company.id}/informes`}>{t('← Todos los informes')}</Link></p>
       <h2 className="reports-title">{title}</h2>
       <div className="no-print stack">
         <FilterBar state={periodState} saved={<SavedViews company={company} screen="report" period={periodState} />}>
@@ -90,11 +91,11 @@ export function ReportView({ company, catalog, definition, first, last }: {
         <Columns catalog={catalog} definition={definition} onChange={change} />
         {name.view?.mine && <SaveChanges company={company} viewId={name.view.id} period={periodState.selection} />}
         {name.view ? <ReportMail company={company} view={name.view} /> : (
-          <p className="muted small">Guarda el informe para poder recibirlo por correo cada semana o cada mes.</p>
+          <p className="muted small">{t('Guarda el informe para poder recibirlo por correo cada semana o cada mes.')}</p>
         )}
       </div>
       <ErrorMessage error={report.error} />
-      {report.isPending && <p className="muted">Calculando…</p>}
+      {report.isPending && <p className="muted">{t('Calculando…')}</p>}
       {report.data && !report.error && (
         <div className="stack" aria-busy={report.isFetching}>
           <p className="period-summary">
@@ -105,12 +106,13 @@ export function ReportView({ company, catalog, definition, first, last }: {
           <Actions company={company} scope={scope} definition={definition} name={title}
                    printing={printing} onPrint={() => setPrinting(true)} />
           {report.data.by_currency.length === 0 && (
-            <div className="notice">No hay ventas confirmadas con estos filtros en el periodo.</div>
+            <div className="notice">{t('No hay ventas confirmadas con estos filtros en el periodo.')}</div>
           )}
           {report.data.by_currency.length > 1 && (
             <div className="notice">
-              Hay ventas en {report.data.by_currency.length} monedas. Cada una se muestra aparte: los
-              importes de monedas distintas no se convierten ni se suman.
+              {tn('Hay ventas en {n} monedas. Cada una se muestra aparte: los importes de monedas distintas no se convierten ni se suman.',
+                  'Hay ventas en {n} monedas. Cada una se muestra aparte: los importes de monedas distintas no se convierten ni se suman.',
+                  { n: report.data.by_currency.length })}
             </div>
           )}
           {report.data.by_currency.map((block) => (
@@ -118,13 +120,13 @@ export function ReportView({ company, catalog, definition, first, last }: {
                    offset={offset} pageSize={report.data.page_size} onOffset={setOffset} onSort={sortBy} />
           ))}
           <details className="card definitions">
-            <summary>¿Cómo se calcula?</summary>
+            <summary>{t('¿Cómo se calcula?')}</summary>
             <ul>
               {definition.figures.map((id) => catalog.figures.find((f) => f.id === id)).map((figure) => figure && (
                 <li key={figure.id}><strong>{figure.label}:</strong> {figure.definition}</li>
               ))}
-              <li>El total se calcula con todas las ventas, no sumando las filas: pedidos, clientes e importe medio no se pueden sumar.</li>
-              <li>Lo que no trae el dato va en su fila «Sin …». Los descuentos en su propia línea no son de ningún producto ni categoría.</li>
+              <li>{t('El total se calcula con todas las ventas, no sumando las filas: pedidos, clientes e importe medio no se pueden sumar.')}</li>
+              <li>{t('Lo que no trae el dato va en su fila «Sin …». Los descuentos en su propia línea no son de ningún producto ni categoría.')}</li>
             </ul>
           </details>
         </div>
@@ -167,9 +169,9 @@ function SaveChanges({ company, viewId, period }: {
   return (
     <div className="reports-save">
       <button type="button" className="btn btn-secondary btn-sm" disabled={save.isPending} onClick={() => save.mutate()}>
-        Guardar cambios
+        {t('Guardar cambios')}
       </button>
-      {save.isSuccess && <p role="status" className="muted small">Cambios guardados.</p>}
+      {save.isSuccess && <p role="status" className="muted small">{t('Cambios guardados.')}</p>}
       <ErrorMessage error={save.error} />
     </div>
   )
@@ -203,11 +205,11 @@ function Columns({ catalog, definition, onChange }: {
 
   return (
     <details className="card reports-columns">
-      <summary>Columnas y agrupación</summary>
+      <summary>{t('Columnas y agrupación')}</summary>
       <div className="reports-columns-body">
         <div className="filter-row">
           <div className="field">
-            <label htmlFor="report-group">Agrupar por</label>
+            <label htmlFor="report-group">{t('Agrupar por')}</label>
             <select id="report-group" className="select" value={main}
                     onChange={(e) => regroup([e.target.value, ...(second && second !== e.target.value
                       && !(isTime(second) && isTime(e.target.value)) ? [second] : [])])}>
@@ -215,25 +217,25 @@ function Columns({ catalog, definition, onChange }: {
             </select>
           </div>
           <div className="field">
-            <label htmlFor="report-second">Y después por</label>
+            <label htmlFor="report-second">{t('Y después por')}</label>
             <select id="report-second" className="select" value={second ?? ''}
                     onChange={(e) => regroup(e.target.value ? [main, e.target.value] : [main])}>
-              <option value="">Nada más</option>
+              <option value="">{t('Nada más')}</option>
               {catalog.groups.filter((g) => g.id !== main && !(isTime(g.id) && isTime(main)))
                 .map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
             </select>
           </div>
           <div className="field">
-            <label htmlFor="report-rows">Cuántas filas</label>
+            <label htmlFor="report-rows">{t('Cuántas filas')}</label>
             <select id="report-rows" className="select" value={definition.rows ?? ''}
                     onChange={(e) => onChange({ ...definition, rows: Number(e.target.value) || undefined })}>
-              <option value="">Todas</option>
-              {ROW_LIMITS.map((n) => <option key={n} value={n}>Las primeras {formatInteger(n)}</option>)}
+              <option value="">{t('Todas')}</option>
+              {ROW_LIMITS.map((n) => <option key={n} value={n}>{t('Las primeras {n}', { n: formatInteger(n) })}</option>)}
             </select>
           </div>
         </div>
         <fieldset className="reports-figures">
-          <legend>Columnas</legend>
+          <legend>{t('Columnas')}</legend>
           {catalog.figures.filter((f) => fits(f.without, definition.groups)).map((figure) => {
             const checked = definition.figures.includes(figure.id)
             return (
@@ -263,15 +265,15 @@ function Actions({ company, scope, definition, name, printing, onPrint }: {
   })
   return (
     <div className="export no-print">
-      <div className="export-buttons" role="group" aria-label="Descargar o imprimir el informe">
+      <div className="export-buttons" role="group" aria-label={t('Descargar o imprimir el informe')}>
         {canExport(company) && (['xlsx', 'csv'] as const).map((format) => (
           <button key={format} type="button" className="btn btn-secondary btn-sm" disabled={download.isPending}
                   onClick={() => download.mutate(format)}>
-            {format === 'xlsx' ? 'Excel' : 'CSV'}
+            {format === 'xlsx' ? 'Excel' : 'CSV'} {/* i18n: no */}
           </button>
         ))}
         <button type="button" className="btn btn-secondary btn-sm" disabled={printing} onClick={onPrint}>
-          Imprimir
+          {t('Imprimir')}
         </button>
       </div>
       <ErrorMessage error={download.error} />
@@ -289,7 +291,8 @@ function Block({ catalog, definition, block, offset, pageSize, onOffset, onSort 
   const columns = [...groups.map((id) => ({ id, label: groupLabel(id), num: false })),
                    ...figures.map((id) => ({ id, label: figureOf(id).label, num: true }))]
   const money = figures.some((id) => figureOf(id).kind === 'amount')
-  const caption = money ? `Informe en ${block.currency}` : `Informe de las ventas en ${block.currency}`
+  const caption = money ? t('Informe en {currency}', { currency: block.currency })
+    : t('Informe de las ventas en {currency}', { currency: block.currency })
   const headingId = `report-${block.currency}`
   const sorted = definition.sort
 
@@ -297,22 +300,25 @@ function Block({ catalog, definition, block, offset, pageSize, onOffset, onSort 
     <section aria-labelledby={headingId} className="currency-block">
       <h3 id={headingId}>{caption}</h3>
       {block.chart && (
-        <Suspense fallback={<div className="card chart-placeholder muted">Cargando el gráfico…</div>}>
+        <Suspense fallback={<div className="card chart-placeholder muted">{t('Cargando el gráfico…')}</div>}>
           <ReportChart chart={block.chart} group={groups[0]} label={figureOf(block.chart.figure).label}
                        kind={figureOf(block.chart.figure).kind} currency={block.currency} />
         </Suspense>
       )}
       <div className="sort-bar no-print">
-        <label htmlFor={`${headingId}-sort`}>Ordenar por<span className="visually-hidden">: {caption}</span></label>
+        <label htmlFor={`${headingId}-sort`}>
+          {tx('Ordenar por<hidden>: {what}</hidden>',
+              { what: caption, hidden: (text) => <span className="visually-hidden">{text}</span> })}
+        </label>
         <select id={`${headingId}-sort`} className="select" value={sorted ?? ''}
                 onChange={(e) => e.target.value && onSort(e.target.value)}>
-          {!sorted && <option value="">El del informe</option>}
+          {!sorted && <option value="">{t('El del informe')}</option>}
           {columns.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
         </select>
         {sorted && (
           <button type="button" className="btn btn-secondary" onClick={() => onSort(sorted)}>
             {definition.direction === 'asc' ? <ArrowUpIcon /> : <ArrowDownIcon />}
-            {definition.direction === 'asc' ? 'De menor a mayor' : 'De mayor a menor'}
+            {definition.direction === 'asc' ? t('De menor a mayor') : t('De mayor a menor')}
           </button>
         )}
       </div>
@@ -355,7 +361,7 @@ function Block({ catalog, definition, block, offset, pageSize, onOffset, onSort 
           </tbody>
           <tfoot>
             <tr>
-              <th scope="row" className="cell-title" colSpan={groups.length}>Total</th>
+              <th scope="row" className="cell-title" colSpan={groups.length}>{t('Total')}</th>
               {figures.map((id, i) => (
                 <td key={id} className={i === 0 ? 'num cell-main' : 'num'}
                     data-label={i === 0 ? undefined : figureOf(id).label}>
@@ -368,21 +374,25 @@ function Block({ catalog, definition, block, offset, pageSize, onOffset, onSort 
       </div>
       {block.shown_rows < block.total_rows && (
         <p className="muted small">
-          El informe lleva {formatInteger(block.shown_rows)} de {formatInteger(block.total_rows)} filas. El total es de todas.
+          {t('El informe lleva {shown} de {total} filas. El total es de todas.',
+             { shown: formatInteger(block.shown_rows), total: formatInteger(block.total_rows) })}
         </p>
       )}
       {block.shown_rows > pageSize && (
-        <nav className="reports-pages no-print" aria-label={`Páginas: ${caption}`}>
+        <nav className="reports-pages no-print" aria-label={t('Páginas: {caption}', { caption })}>
           <button type="button" className="btn btn-secondary btn-sm" disabled={offset === 0}
                   onClick={() => onOffset(Math.max(0, offset - pageSize))}>
-            Anterior
+            {t('Anterior')}
           </button>
           <span className="muted small">
-            Filas {formatInteger(Math.min(offset + 1, block.shown_rows))} a {formatInteger(Math.min(offset + pageSize, block.shown_rows))} de {formatInteger(block.shown_rows)}
+            {t('Filas {from} a {to} de {total}', {
+              from: formatInteger(Math.min(offset + 1, block.shown_rows)),
+              to: formatInteger(Math.min(offset + pageSize, block.shown_rows)), total: formatInteger(block.shown_rows),
+            })}
           </span>
           <button type="button" className="btn btn-secondary btn-sm" disabled={offset + pageSize >= block.shown_rows}
                   onClick={() => onOffset(offset + pageSize)}>
-            Siguiente
+            {t('Siguiente')}
           </button>
         </nav>
       )}

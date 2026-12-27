@@ -44,6 +44,7 @@ import '../panel/Panel.css'
 import '../customers/Customers.css'
 import '../geography/Analysis.css'
 import './Products.css'
+import { t, options, tn } from '../../i18n'
 
 const EvolutionChart = lazy(() => import('../panel/EvolutionChart').then((m) => ({ default: m.EvolutionChart })))
 
@@ -51,16 +52,16 @@ const ComparisonChart = lazy(() => import('./ComparisonChart').then((m) => ({ de
 
 const PAGE_SIZE = 50
 
-const VIEWS = [{ id: 'productos', label: 'Productos' }, { id: 'categorias', label: 'Categorías' }] as const
+const VIEWS = options([{ id: 'productos' as const, label: 'Productos' }, { id: 'categorias' as const, label: 'Categorías' }], 'label')
 
-const GROUPS = [{ id: 'all', label: 'Todos' }, { id: 'a', label: 'A' }, { id: 'b', label: 'B' },
-                { id: 'c', label: 'C' }] as const
+const GROUPS = options([{ id: 'all' as const, label: 'Todos' }, { id: 'a' as const, label: 'A' },
+                        { id: 'b' as const, label: 'B' }, { id: 'c' as const, label: 'C' }], 'label')
 
-const ORDERS: SortOption<ProductOrder>[] = [
+const ORDERS = options<SortOption<ProductOrder>, 'label' | 'noun'>([
   { id: 'net_sales', label: 'Ventas netas', noun: 'ventas netas', type: 'number' },
   { id: 'units', label: 'Unidades', noun: 'unidades', type: 'number' },
   { id: 'name', label: 'Producto', noun: 'nombre', type: 'text' },
-]
+], 'label', 'noun')
 
 export function ProductsPage({ company }: { company: Company }) {
   const api = useApi()
@@ -72,10 +73,10 @@ export function ProductsPage({ company }: { company: Company }) {
   return (
     <>
       <header className="page-header">
-        <h1>Productos</h1>
-        <p className="muted">Ventas confirmadas de {company.name} por producto o por categoría, con la evolución de cada uno.</p>
+        <h1>{t('Productos')}</h1>
+        <p className="muted">{t('Ventas confirmadas de {name} por producto o por categoría, con la evolución de cada uno.', { name: company.name })}</p>
       </header>
-      {coverage.isPending && <p className="muted">Cargando…</p>}
+      {coverage.isPending && <p className="muted">{t('Cargando…')}</p>}
       {coverage.isError && <ErrorMessage error={coverage.error} />}
       {coverage.data && (coverage.data.first_day && coverage.data.last_day
         ? <ProductsBody company={company} first={coverage.data.first_day} last={coverage.data.last_day} />
@@ -108,7 +109,7 @@ function ProductsBody({ company, first, last }: { company: Company, first: strin
   return (
     <div className="stack panel">
       <FilterBar state={periodState} saved={<SavedViews company={company} screen="products" period={periodState} />} view={(
-        <SegmentedField label="Ver por" options={VIEWS} value={byCategory ? 'categorias' : 'productos'}
+        <SegmentedField label={t('Ver por')} options={VIEWS} value={byCategory ? 'categorias' : 'productos'}
                         onChange={(id) => setParam('ver', id === 'categorias' ? id : undefined)} />
       )}>
         <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
@@ -146,8 +147,9 @@ function ProductsView({ company, period, granularity, onGranularity }: {
           {blocks.length === 0 && <div className="notice">{noSalesMessage(period)}</div>}
           {blocks.length > 1 && (
             <div className="notice">
-              Hay ventas en {blocks.length} monedas. Cada una se muestra aparte: los importes de
-              monedas distintas no se convierten ni se suman.
+              {tn('Hay ventas en {n} monedas. Cada una se muestra aparte: los importes de monedas distintas no se convierten ni se suman.',
+                  'Hay ventas en {n} monedas. Cada una se muestra aparte: los importes de monedas distintas no se convierten ni se suman.',
+                  { n: blocks.length })}
             </div>
           )}
           {blocks.map((block) => (
@@ -206,16 +208,17 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
 
   return (
     <section aria-labelledby={headingId} className="currency-block products-block">
-      <h2 id={headingId}>Productos en {block.currency}</h2>
+      <h2 id={headingId}>{t('Productos en {currency}', { currency: block.currency })}</h2>
       <p className="muted small">
-        {formatInteger(block.products)} {block.products === 1 ? 'producto' : 'productos'} con
-        {' '}{formatAmount(block.net_sales, block.currency)} de ventas netas. No incluyen los descuentos
-        ({formatAmount(block.discounts, block.currency)}), que no son de ningún producto
-        {block.lines_without_product > 0 && (
-          <>, ni {formatInteger(block.lines_without_product)}
-            {block.lines_without_product === 1 ? ' línea' : ' líneas'} sin código de producto
-            ({formatAmount(block.net_sales_without_product, block.currency)})</>
-        )}.
+        {tn('{n} producto con {amount} de ventas netas.', '{n} productos con {amount} de ventas netas.',
+            { n: block.products, amount: formatAmount(block.net_sales, block.currency) })}{' '}
+        {block.lines_without_product > 0
+          ? tn('No incluyen los descuentos ({discounts}), que no son de ningún producto, ni {n} línea sin código de producto ({amount}).',
+               'No incluyen los descuentos ({discounts}), que no son de ningún producto, ni {n} líneas sin código de producto ({amount}).',
+               { n: block.lines_without_product, discounts: formatAmount(block.discounts, block.currency),
+                 amount: formatAmount(block.net_sales_without_product, block.currency) })
+          : t('No incluyen los descuentos ({discounts}), que no son de ningún producto.',
+              { discounts: formatAmount(block.discounts, block.currency) })}
       </p>
       <MarginLine margin={block.margin} currency={block.currency} />
       <ProductsIndex currency={block.currency} />
@@ -226,9 +229,9 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
                              compared={compared} granularity={granularity} onGranularity={onGranularity} />
         )}
         {selected && !comparing && (
-          <Suspense fallback={<div className="card chart-placeholder muted">Cargando el gráfico…</div>}>
+          <Suspense fallback={<div className="card chart-placeholder muted">{t('Cargando el gráfico…')}</div>}>
             <EvolutionChart
-              currency={block.currency} title={`Evolución de las ventas netas: ${label(selected)}`}
+              currency={block.currency} title={t('Evolución de las ventas netas: {name}', { name: label(selected) })}
               series={shown} period={period} granularity={shown?.granularity as Granularity ?? granularity}
               chosenGranularity={granularity} onGranularity={onGranularity}
               definition={undefined} loading={evolution.isFetching} error={evolution.error} />
@@ -246,27 +249,27 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
         <ProductStockCard company={company} product={selected.product_ref} name={label(selected)} />
       )}
       <div id={`product-list-${block.currency}`} className="product-section">
-        <SegmentedField label="Grupo" options={GROUPS} value={group} onChange={setGroup} />
-        {group !== 'all' && <p className="muted small">El archivo que se descarga lleva todos los productos.</p>}
+        <SegmentedField label={t('Grupo')} options={GROUPS} value={group} onChange={setGroup} />
+        {group !== 'all' && <p className="muted small">{t('El archivo que se descarga lleva todos los productos.')}</p>}
       </div>
       <ErrorMessage error={products.error} />
-      <CompareStatus compared={compared} one="producto" />
+      <CompareStatus compared={compared} one="product" />
       {items.length > 0 && (
-        <ExportButtons company={company} table="products" what={`productos en ${block.currency}`}
+        <ExportButtons company={company} table="products" what={t('productos en {currency}', { currency: block.currency })}
                        scope={period} currency={block.currency} query={{ order: order === 'name' ? undefined : order }} />
       )}
       <div className="table-wrap">
-        <SortSelect sort={sort} what={`productos en ${block.currency}`} />
+        <SortSelect sort={sort} what={t('productos en {currency}', { currency: block.currency })} />
         <table className={withMargin ? 'table table-records records-wide' : 'table table-records'}
                aria-busy={products.isFetching}>
-          <caption>Productos en {block.currency}, {sort.caption}</caption>
+          <caption>{t('Productos en {currency}, {order}', { currency: block.currency, order: sort.caption })}</caption>
           <thead>
             <tr>
-              <th scope="col">Comparar</th>
+              <th scope="col">{t('Comparar')}</th>
               <th scope="col" className="num">#</th>
-              <SortHeader sort={sort} id="name">Producto</SortHeader>
-              <SortHeader sort={sort} id="units" className="num">Unidades</SortHeader>
-              <SortHeader sort={sort} id="net_sales" className="num">Ventas netas</SortHeader>
+              <SortHeader sort={sort} id="name">{t('Producto')}</SortHeader>
+              <SortHeader sort={sort} id="units" className="num">{t('Unidades')}</SortHeader>
+              <SortHeader sort={sort} id="net_sales" className="num">{t('Ventas netas')}</SortHeader>
               {withMargin && <MarginHeaders sort={sort} />}
             </tr>
           </thead>
@@ -277,17 +280,17 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
                           onSelect={(ref) => { setChosen(ref); compared.clear() }} />
             ))}
             {products.isSuccess && items.length === 0 && (
-              <tr><td colSpan={withMargin ? 8 : 5} className="muted">No hay productos que mostrar.</td></tr>
+              <tr><td colSpan={withMargin ? 8 : 5} className="muted">{t('No hay productos que mostrar.')}</td></tr>
             )}
           </tbody>
         </table>
       </div>
-      {products.isPending && <p className="muted">Cargando productos…</p>}
+      {products.isPending && <p className="muted">{t('Cargando productos…')}</p>}
       {products.hasNextPage && (
         <div>
           <button type="button" className="btn btn-secondary" disabled={products.isFetchingNextPage}
                   onClick={() => void products.fetchNextPage()}>
-            Ver más productos
+            {t('Ver más productos')}
           </button>
         </div>
       )}
@@ -314,9 +317,9 @@ function ProductComparison({ company, period, currency, compared, granularity, o
 
   return (
     <>
-      <Suspense fallback={<div className="card chart-placeholder muted">Cargando el gráfico…</div>}>
+      <Suspense fallback={<div className="card chart-placeholder muted">{t('Cargando el gráfico…')}</div>}>
         <ComparisonChart
-          currency={currency} title="Comparación de las ventas netas"
+          currency={currency} title={t('Comparación de las ventas netas')}
           series={products.map((p) => ({ key: p.product_ref, slot: slots.get(p.product_ref)!, label: label(p),
                                          points: p.points }))}
           period={period} granularity={comparison.data?.granularity as Granularity ?? granularity}
@@ -326,14 +329,14 @@ function ProductComparison({ company, period, currency, compared, granularity, o
       {products.length > 0 && (
         <div className="table-wrap">
           <table className="table table-records" aria-busy={comparison.isFetching}>
-            <caption>Productos comparados en {currency}</caption>
+            <caption>{t('Productos comparados en {currency}', { currency })}</caption>
             <thead>
               <tr>
-                <th scope="col">Producto</th>
-                <th scope="col" className="num">Unidades</th>
-                <th scope="col" className="num">Ventas netas</th>
-                <th scope="col">Peso en los productos</th>
-                <th scope="col"><span className="visually-hidden">Acciones</span></th>
+                <th scope="col">{t('Producto')}</th>
+                <th scope="col" className="num">{t('Unidades')}</th>
+                <th scope="col" className="num">{t('Ventas netas')}</th>
+                <th scope="col">{t('Peso en los productos')}</th>
+                <th scope="col"><span className="visually-hidden">{t('Acciones')}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -346,13 +349,13 @@ function ProductComparison({ company, period, currency, compared, granularity, o
                     </span>
                     <small>{p.product_ref}</small>
                   </td>
-                  <td className="num" data-label="Unidades">{p.units === null ? '—' : formatQuantity(p.units)}</td>
+                  <td className="num" data-label={t('Unidades')}>{p.units === null ? '—' : formatQuantity(p.units)}</td>
                   <td className="num cell-main" data-unit={currency}>{formatAmount(p.net_sales)}</td>
-                  <td data-label="Peso"><ShareCell share={p.share_pct} /></td>
+                  <td data-label={t('Peso')}><ShareCell share={p.share_pct} /></td>
                   <td className="cell-action">
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => compared.toggle(p.product_ref)}
-                            aria-label={`Quitar ${label(p)} de la comparación`}>
-                      Quitar
+                            aria-label={t('Quitar {name} de la comparación', { name: label(p) })}>
+                      {t('Quitar')}
                     </button>
                   </td>
                 </tr>
@@ -373,19 +376,19 @@ function ProductRow({ position, product, currency, compared, withMargin, selecte
   return (
     <tr className={selected ? 'row-selected' : undefined}>
       <CompareCell compared={compared} id={product.product_ref} label={label(product)} />
-      <td className="num muted" data-label="N.º">{formatInteger(position)}</td>
+      <td className="num muted" data-label={t('N.º')}>{formatInteger(position)}</td>
       <td className="product-name cell-title">
         <button type="button" className="link-button" aria-pressed={selected}
-                aria-label={`Ver la evolución de ${label(product)}`} onClick={() => onSelect(product.product_ref)}>
+                aria-label={t('Ver la evolución de {name}', { name: label(product) })} onClick={() => onSelect(product.product_ref)}>
           {label(product)}
         </button>
         <small>
           {product.product_ref}
-          {product.abc_group && ` · Grupo ${product.abc_group.toUpperCase()}`}
-          {product.names > 1 && ` · ${formatInteger(product.names)} descripciones`}
+          {product.abc_group && ` · ${t('Grupo {group}', { group: product.abc_group.toUpperCase() })}`}
+          {product.names > 1 && ` · ${tn('{n} descripciones', '{n} descripciones', { n: product.names })}`}
         </small>
       </td>
-      <td className="num" data-label="Unidades">{product.units === null ? '—' : formatQuantity(product.units)}</td>
+      <td className="num" data-label={t('Unidades')}>{product.units === null ? '—' : formatQuantity(product.units)}</td>
       <td className="num cell-main" data-unit={currency}>{formatAmount(product.net_sales)}</td>
       {withMargin && <MarginCells margin={product.margin} currency={currency} />}
     </tr>

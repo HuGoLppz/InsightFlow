@@ -1,0 +1,13 @@
+{
+  "Para añadir el coste, revierte la carga y vuelve a importar el archivo indicando su columna.": "Pour ajouter le coût, annulez l’import et importez de nouveau le fichier en indiquant sa colonne.",
+  "Sin margen: {reason}.": "Pas de marge : {reason}.",
+  "Margen: {margin} ({percent}), con un coste de {cost}. El {coverage} de las ventas tiene coste.": "Marge : {margin} ({percent}), avec un coût de {cost}. {coverage} des ventes ont un coût.",
+  "Coste": "Coût",
+  "Margen (%)": "Marge (%)",
+  "Margen en {currency}": "Marge en {currency}",
+  "El {percent} de las ventas tiene coste.": "{percent} des ventes ont un coût.",
+  "En el otro periodo, el {percent}.": "Pour l’autre période, {percent}.",
+  "No se puede calcular.": "Calcul impossible.",
+  "{percent} con coste": "{percent} avec coût",
+  "margen": "marge"
+}

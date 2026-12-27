@@ -9,19 +9,20 @@ import { Link, useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, Reconciliation, ReconciliationQuery } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
-import { formatAmount, formatDate, formatInteger } from '../../format'
+import { formatAmount, formatDate } from '../../format'
 import { parseTotal } from './parseTotal'
 import './Reconciliation.css'
+import { t, options, tn, tx } from '../../i18n'
 
-const INCLUDES = [
-  ['includes_tax', 'Lleva los impuestos (IVA)'],
-  ['includes_shipping', 'Suma los gastos de envío'],
-  ['after_returns', 'Ya tiene restadas las devoluciones y anulaciones'],
-  ['after_discounts', 'Ya tiene restados los descuentos'],
-  ['includes_other', 'Suma otros cargos (comisiones, ajustes o líneas sin clasificar)'],
-] as const
+const INCLUDES = options([
+  { key: 'includes_tax' as const, label: 'Lleva los impuestos (IVA)' },
+  { key: 'includes_shipping' as const, label: 'Suma los gastos de envío' },
+  { key: 'after_returns' as const, label: 'Ya tiene restadas las devoluciones y anulaciones' },
+  { key: 'after_discounts' as const, label: 'Ya tiene restados los descuentos' },
+  { key: 'includes_other' as const, label: 'Suma otros cargos (comisiones, ajustes o líneas sin clasificar)' },
+], 'label')
 
-type Include = (typeof INCLUDES)[number][0]
+type Include = (typeof INCLUDES)[number]['key']
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
 
@@ -69,42 +70,41 @@ export function ReconciliationPage({ company }: { company: Company }) {
   return (
     <>
       <header className="page-header">
-        <h1>Cuadrar con tu programa</h1>
+        <h1>{t('Cuadrar con tu programa')}</h1>
         <p className="muted">
-          Escribe el total que da el programa de tu tienda y verás por qué no coincide con las ventas
-          netas de InsightFlow. Lo que escribas no se guarda.
+          {t('Escribe el total que da el programa de tu tienda y verás por qué no coincide con las ventas netas de InsightFlow. Lo que escribas no se guarda.')}
         </p>
       </header>
       <div className="stack">
         <form className="card stack" onSubmit={submit}>
           <div className="reconciliation-fields">
             <div className="field">
-              <label htmlFor="rec-from">Desde</label>
+              <label htmlFor="rec-from">{t('Desde')}</label>
               <input id="rec-from" type="date" className="input" required value={from}
                      onChange={(e) => { setFrom(e.target.value); change() }} />
             </div>
             <div className="field">
-              <label htmlFor="rec-to">Hasta</label>
+              <label htmlFor="rec-to">{t('Hasta')}</label>
               <input id="rec-to" type="date" className="input" required value={to} min={from}
                      onChange={(e) => { setTo(e.target.value); change() }} />
             </div>
             <div className="field">
-              <label htmlFor="rec-total">Total que da tu programa</label>
+              <label htmlFor="rec-total">{t('Total que da tu programa')}</label>
               <input id="rec-total" className="input" inputMode="decimal" required placeholder="12.345,67"
                      value={total} onChange={(e) => { setTotal(e.target.value); change() }} />
             </div>
             <div className="field">
-              <label htmlFor="rec-currency">Moneda</label>
+              <label htmlFor="rec-currency">{t('Moneda')}</label>
               <select id="rec-currency" className="select" value={currency} disabled={currencies.length === 0}
                       onChange={(e) => { setCurrency(e.target.value); change() }}>
-                {currencies.length === 0 && <option value="">Elige antes las fechas</option>}
+                {currencies.length === 0 && <option value="">{t('Elige antes las fechas')}</option>}
                 {currencies.map((code) => <option key={code} value={code}>{code}</option>)}
               </select>
             </div>
           </div>
           <fieldset className="reconciliation-includes">
-            <legend>¿Qué incluye ese total?</legend>
-            {INCLUDES.map(([key, label]) => (
+            <legend>{t('¿Qué incluye ese total?')}</legend>
+            {INCLUDES.map(({ key, label }) => (
               <label key={key}>
                 <input type="checkbox" checked={includes[key]}
                        onChange={(e) => { setIncludes({ ...includes, [key]: e.target.checked }); change() }} />
@@ -112,18 +112,19 @@ export function ReconciliationPage({ company }: { company: Company }) {
               </label>
             ))}
           </fieldset>
-          {wrong && <p role="alert" className="alert">No se entiende el total. Escríbelo así: 12.345,67</p>}
+          {wrong && <p role="alert" className="alert">{t('No se entiende el total. Escríbelo así: 12.345,67')}</p>}
           <ErrorMessage error={sales.error} />
           {sales.isSuccess && currencies.length === 0 && (
             <p className="notice">
-              No hay ventas confirmadas entre esas fechas. <Link to={`/empresas/${company.id}/cargas`}>Ver las cargas</Link>
+              {tx('No hay ventas confirmadas entre esas fechas. <a>Ver las cargas</a>',
+                  { a: (text) => <Link to={`/empresas/${company.id}/cargas`}>{text}</Link> })}
             </p>
           )}
           <div>
-            <button type="submit" className="btn btn-primary" disabled={!dated || !currency}>Comparar</button>
+            <button type="submit" className="btn btn-primary" disabled={!dated || !currency}>{t('Comparar')}</button>
           </div>
         </form>
-        {result.isFetching && <p className="muted">Comparando…</p>}
+        {result.isFetching && <p className="muted">{t('Comparando…')}</p>}
         <ErrorMessage error={result.error} />
         {result.data && asked && <Result company={company} data={result.data} />}
       </div>
@@ -134,24 +135,24 @@ export function ReconciliationPage({ company }: { company: Company }) {
 function Result({ company, data }: { company: Company, data: Reconciliation }) {
   const money = (value: string) => formatAmount(value, data.currency)
   const signed = (value: string) => (value.startsWith('-') ? money(value) : `+${money(value)}`)
-  const lines = (count: number) => (count === 1 ? '1 línea' : `${formatInteger(count)} líneas`)
+  const lines = (count: number) => tn('{n} línea', '{n} líneas', { n: count })
   const base = `/empresas/${company.id}`
   const where = {
-    returns: { to: `${base}/devoluciones`, text: 'Ver en «Devoluciones»' },
-    discounts: { to: `${base}/devoluciones`, text: 'Ver los descuentos' },
-    shipping: { to: `${base}/cargas`, text: 'Ver en las cargas' },
-    other: { to: `${base}/cargas`, text: 'Ver en las cargas' },
-    tax: { to: `${base}/cargas`, text: 'Ver las cargas' },
+    returns: { to: `${base}/devoluciones`, text: t('Ver en «Devoluciones»') },
+    discounts: { to: `${base}/devoluciones`, text: t('Ver los descuentos') },
+    shipping: { to: `${base}/cargas`, text: t('Ver en las cargas') },
+    other: { to: `${base}/cargas`, text: t('Ver en las cargas') },
+    tax: { to: `${base}/cargas`, text: t('Ver las cargas') },
   }
   return (
     <>
       <section className="card stack" aria-labelledby="rec-result">
         <h2 id="rec-result">
-          Del {formatDate(data.date_from)} al {formatDate(data.date_to)}
+          {t('Del {from} al {to}', { from: formatDate(data.date_from), to: formatDate(data.date_to) })}
         </h2>
         <dl className="reconciliation-sum">
           <div>
-            <dt>Ventas netas en InsightFlow</dt>
+            <dt>{t('Ventas netas en InsightFlow')}</dt>
             <dd>{money(data.net_sales)}</dd>
           </div>
           {data.reasons.map((reason) => (
@@ -161,39 +162,41 @@ function Result({ company, data }: { company: Company, data: Reconciliation }) {
                 <span className="muted small">{reason.explanation}</span>
                 {reason.unknown_lines > 0 && (
                   <span className="muted small">
-                    Hay {lines(reason.unknown_lines)} de las que no se sabe el importe: no van en la cifra.
+                    {tn('Hay {n} línea de las que no se sabe el importe: no van en la cifra.',
+                        'Hay {n} líneas de las que no se sabe el importe: no van en la cifra.',
+                        { n: reason.unknown_lines })}
                   </span>
                 )}
                 <Link to={where[reason.key].to} className="small touch-link">{where[reason.key].text}</Link>
               </dt>
-              <dd>{reason.amount === null ? 'No se sabe' : signed(reason.amount)}</dd>
+              <dd>{reason.amount === null ? t('No se sabe') : signed(reason.amount)}</dd>
             </div>
           ))}
           <div className="reconciliation-line">
-            <dt>Lo que debería decir tu programa</dt>
+            <dt>{t('Lo que debería decir tu programa')}</dt>
             <dd>{money(data.expected)}</dd>
           </div>
           <div>
-            <dt>Lo que dice tu programa</dt>
+            <dt>{t('Lo que dice tu programa')}</dt>
             <dd>{money(data.total)}</dd>
           </div>
           <div className="reconciliation-line">
-            <dt>Sin explicar</dt>
+            <dt>{t('Sin explicar')}</dt>
             <dd>{money(data.unexplained)}</dd>
           </div>
         </dl>
         <p role="status" className="notice">
-          {data.matches ? 'Cuadra: no queda nada sin explicar.'
-            : data.unexplained.startsWith('-') ? 'Tu programa dice menos de lo que se puede explicar.'
-              : 'Tu programa dice más de lo que se puede explicar.'}
+          {data.matches ? t('Cuadra: no queda nada sin explicar.')
+            : data.unexplained.startsWith('-') ? t('Tu programa dice menos de lo que se puede explicar.')
+              : t('Tu programa dice más de lo que se puede explicar.')}
         </p>
       </section>
 
       {data.checks.length > 0 && (
         <section className="card stack" aria-labelledby="rec-checks">
           <div>
-            <h2 id="rec-checks">{data.matches ? 'Conviene revisarlo' : 'Puede explicar lo que falta'}</h2>
-            <p className="muted small">No es seguro, así que no se ha restado de la diferencia.</p>
+            <h2 id="rec-checks">{data.matches ? t('Conviene revisarlo') : t('Puede explicar lo que falta')}</h2>
+            <p className="muted small">{t('No es seguro, así que no se ha restado de la diferencia.')}</p>
           </div>
           <ul className="reconciliation-checks">
             {data.checks.map((check) => (
@@ -201,9 +204,9 @@ function Result({ company, data }: { company: Company, data: Reconciliation }) {
                 <strong>{check.label}</strong>
                 <span>
                   {check.key === 'processing'
-                    ? (check.lines === 1 ? '1 archivo' : `${formatInteger(check.lines)} archivos`)
+                    ? tn('{n} archivo', '{n} archivos', { n: check.lines })
                     : check.key === 'errors'
-                      ? (check.lines === 1 ? '1 fila' : `${formatInteger(check.lines)} filas`)
+                      ? tn('{n} fila', '{n} filas', { n: check.lines })
                       : lines(check.lines)}
                   {check.amount !== null && <> · {money(check.amount)}</>}
                 </span>
@@ -213,7 +216,7 @@ function Result({ company, data }: { company: Company, data: Reconciliation }) {
                     {batch.source_filename}
                   </Link>
                 ))}
-                {check.key === 'processing' && <Link to={`${base}/cargas`} className="small touch-link">Ver las cargas</Link>}
+                {check.key === 'processing' && <Link to={`${base}/cargas`} className="small touch-link">{t('Ver las cargas')}</Link>}
               </li>
             ))}
           </ul>
@@ -222,7 +225,7 @@ function Result({ company, data }: { company: Company, data: Reconciliation }) {
 
       {data.hints.length > 0 && (
         <section className="card stack" aria-labelledby="rec-hints">
-          <h2 id="rec-hints">Qué revisar</h2>
+          <h2 id="rec-hints">{t('Qué revisar')}</h2>
           <ul>{data.hints.map((hint) => <li key={hint}>{hint}</li>)}</ul>
         </section>
       )}

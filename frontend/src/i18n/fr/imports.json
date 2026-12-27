@@ -53,7 +53,7 @@
   "¿Los importes incluyen impuestos?": "Les montants comprennent-ils les taxes ?",
   "No, son sin impuestos": "Non, ils sont hors taxes",
   "Sí, incluyen impuestos": "Oui, taxes comprises",
-  "No se sabe": "On ne sait pas",
+  "No se sabe": "Inconnu",
   "Tipo de impuesto predeterminado (%)": "Taux de taxe par défaut (%)",
   "Para las líneas sin columna de impuesto. Las ventas se guardan sin impuestos.": "Pour les lignes sans colonne de taxe. Les ventes sont enregistrées hors taxes.",
   "¿El importe ya tiene el descuento restado?": "La remise est-elle déjà déduite du montant ?",

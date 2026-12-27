@@ -12,6 +12,7 @@ import { formatAmount, formatPercent } from '../../format'
 import type { Place } from '../geography/usePlace'
 import { longLabel } from '../panel/chartLabels'
 import './Forecast.css'
+import { t, tn } from '../../i18n'
 
 const ForecastChart = lazy(() => import('./ForecastChart').then((m) => ({ default: m.ForecastChart })))
 
@@ -32,9 +33,9 @@ export function ForecastSection({ company, place }: { company: Company, place: P
 }
 
 function missingText({ missing_months: missing, complete_months: complete }: CurrencyForecast): string {
-  return missing === 1
-    ? `Falta 1 mes completo para poder estimar: hacen falta 24 y hay ${complete}.`
-    : `Faltan ${missing} meses completos para poder estimar: hacen falta 24 y hay ${complete}.`
+  return tn('Falta {n} mes completo para poder estimar: hacen falta 24 y hay {complete}.',
+            'Faltan {n} meses completos para poder estimar: hacen falta 24 y hay {complete}.',
+            { n: missing ?? 0, complete: complete ?? 0 })
 }
 
 function ForecastCard({ item, definitions }: {
@@ -45,8 +46,8 @@ function ForecastCard({ item, definitions }: {
   return (
     <section className="card chart-card forecast-card" aria-labelledby={titleId}>
       <div>
-        <p className="forecast-label">Estimación</p>
-        <h2 id={titleId}>Estimación de los próximos 3 meses en {currency}</h2>
+        <p className="forecast-label">{t('Estimación')}</p>
+        <h2 id={titleId}>{t('Estimación de los próximos 3 meses en {currency}', { currency })}</h2>
         <p className="muted small">{definitions.estimate}</p>
       </div>
       {item.months.length === 0 ? <p className="notice">{missingText(item)}</p> : (
@@ -54,49 +55,47 @@ function ForecastCard({ item, definitions }: {
           <p className="muted small">{definitions.interval}</p>
           {item.typical_error_pct && (
             <p className="small">
-              <strong>Error habitual: {formatPercent(item.typical_error_pct)}.</strong>{' '}
+              <strong>{t('Error habitual: {percent}.', { percent: formatPercent(item.typical_error_pct) })}</strong>{' '}
               <span className="muted">{definitions.typical_error}</span>
             </p>
           )}
           {item.notes.map((note) => <p key={note} className="notice">{note}</p>)}
-          <Suspense fallback={<div className="chart-placeholder muted">Cargando el gráfico…</div>}>
+          <Suspense fallback={<div className="chart-placeholder muted">{t('Cargando el gráfico…')}</div>}>
             <ForecastChart item={item} />
           </Suspense>
           <p className="muted small chart-note">
-            La línea continua son ventas reales; la discontinua, la estimación, y la zona
-            sombreada, su margen. No se suma a las ventas ni a los objetivos, y no depende del
-            periodo elegido arriba.
+            {t('La línea continua son ventas reales; la discontinua, la estimación, y la zona sombreada, su margen. No se suma a las ventas ni a los objetivos, y no depende del periodo elegido arriba.')}
           </p>
           <details className="chart-table">
-            <summary>Ver los datos en una tabla</summary>
+            <summary>{t('Ver los datos en una tabla')}</summary>
             <div className="table-wrap">
               <table className="table table-records">
                 <caption className="visually-hidden">
-                  Ventas reales y estimadas por mes, en {currency}
+                  {t('Ventas reales y estimadas por mes, en {currency}', { currency })}
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col">Mes</th>
-                    <th scope="col">Qué es</th>
-                    <th scope="col" className="num">Ventas netas</th>
-                    <th scope="col" className="num">Margen probable</th>
+                    <th scope="col">{t('Mes')}</th>
+                    <th scope="col">{t('Qué es')}</th>
+                    <th scope="col" className="num">{t('Ventas netas')}</th>
+                    <th scope="col" className="num">{t('Margen probable')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {item.history.map((point) => (
                     <tr key={point.month}>
-                      <td data-label="Mes">{longLabel(point.month, 'month')}</td>
-                      <td data-label="Qué es">Real</td>
-                      <td data-label="Ventas netas" className="num">{formatAmount(point.net_sales, currency)}</td>
-                      <td data-label="Margen probable" className="num">—</td>
+                      <td data-label={t('Mes')}>{longLabel(point.month, 'month')}</td>
+                      <td data-label={t('Qué es')}>{t('Real')}</td>
+                      <td data-label={t('Ventas netas')} className="num">{formatAmount(point.net_sales, currency)}</td>
+                      <td data-label={t('Margen probable')} className="num">—</td>
                     </tr>
                   ))}
                   {item.months.map((month) => (
                     <tr key={month.month}>
-                      <td data-label="Mes">{longLabel(month.month, 'month')}</td>
-                      <td data-label="Qué es">Estimación</td>
-                      <td data-label="Ventas netas" className="num">{formatAmount(month.estimate, currency)}</td>
-                      <td data-label="Margen probable" className="num">
+                      <td data-label={t('Mes')}>{longLabel(month.month, 'month')}</td>
+                      <td data-label={t('Qué es')}>{t('Estimación')}</td>
+                      <td data-label={t('Ventas netas')} className="num">{formatAmount(month.estimate, currency)}</td>
+                      <td data-label={t('Margen probable')} className="num">
                         {formatAmount(month.low, currency)} – {formatAmount(month.high, currency)}
                       </td>
                     </tr>

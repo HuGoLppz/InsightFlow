@@ -9,6 +9,8 @@ import { company, otherCompany } from '../../test/fixtures'
 import { renderWithApi } from '../../test/render'
 import type { Company } from '../../api/types'
 import { ReportsPage } from './ReportsPage'
+import { needWords, setLanguage } from '../../i18n'
+import { leftovers, settled } from '../../test/spanish'
 
 const BASE = '/companies/c1'
 const catalog = {
@@ -155,5 +157,19 @@ describe('informes a medida', () => {
     await vi.waitFor(() => expect(print).toHaveBeenCalled())
     expect(callsTo(fetch, 'GET /companies/c2/reports/run').at(-1)!.url.searchParams.get('page_size')).toBe('1000')
     print.mockRestore()
+  })
+})
+
+describe('en otros idiomas', () => {
+  it.each(['en', 'fr'] as const)('en %s no queda nada en español', async (language) => {
+    await needWords('app')
+    await setLanguage(language)
+    try {
+      const { container } = show(fetchFor(), company, '/informes?agrupar=store&columnas=net_sales,orders')
+      await settled(container)
+      expect(leftovers(container, [company.name, 'Mis tiendas', 'Centro', 'Sin tienda', 'Ventas por tienda', 'Cómo va cada tienda.', 'Como en el panel.', 'Documentos.', 'Entre pedidos.', 'Ventas netas', 'Pedidos', 'Importe medio', 'Tienda', 'Producto', 'Mes', 'se repartirían'])).toEqual([])
+    } finally {
+      await setLanguage('es')
+    }
   })
 })

@@ -7,8 +7,9 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useApi } from '../../api/context'
 import type { Company, ProductGroup } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
-import { formatAmount, formatInteger, formatPercent } from '../../format'
+import { formatAmount, formatPercent } from '../../format'
 import type { Scope } from '../geography/usePlace'
+import { t, tn } from '../../i18n'
 
 export function ProductGroups({ company, period, currency }: {
   company: Company, period: Scope, currency: string,
@@ -24,11 +25,11 @@ export function ProductGroups({ company, period, currency }: {
 
   return (
     <section aria-labelledby={id} className="card stack-sm" aria-busy={query.isFetching}>
-      <h3 id={id}>Productos que sostienen el negocio</h3>
+      <h3 id={id}>{t('Productos que sostienen el negocio')}</h3>
       <ErrorMessage error={query.error} />
-      {query.isPending && <p className="muted">Repartiendo los productos…</p>}
+      {query.isPending && <p className="muted">{t('Repartiendo los productos…')}</p>}
       {data && data.groups.length === 0 && (
-        <div className="notice">Ningún producto tiene ventas netas positivas en el periodo: no hay reparto.</div>
+        <div className="notice">{t('Ningún producto tiene ventas netas positivas en el periodo: no hay reparto.')}</div>
       )}
       {data && data.groups.length > 0 && (
         <ul className="group-list">
@@ -37,14 +38,14 @@ export function ProductGroups({ company, period, currency }: {
       )}
       {data && data.excluded_products > 0 && (
         <p className="muted small">
-          {formatInteger(data.excluded_products)}{' '}
-          {data.excluded_products === 1 ? 'producto' : 'productos'} con ventas netas de 0 o negativas
-          ({formatAmount(data.excluded_net_sales, currency)}) no entran en el reparto.
+          {tn('{n} producto con ventas netas de 0 o negativas ({amount}) no entran en el reparto.',
+              '{n} productos con ventas netas de 0 o negativas ({amount}) no entran en el reparto.',
+              { n: data.excluded_products, amount: formatAmount(data.excluded_net_sales, currency) })}
         </p>
       )}
       {data && Object.keys(data.definitions).length > 0 && (
         <details className="kpi-definition">
-          <summary>¿Cómo se calcula?</summary>
+          <summary>{t('¿Cómo se calcula?')}</summary>
           {Object.values(data.definitions).map((text) => <p key={text}>{text}</p>)}
         </details>
       )}
@@ -53,13 +54,16 @@ export function ProductGroups({ company, period, currency }: {
 }
 
 function GroupLine({ group: g }: { group: ProductGroup }) {
-  const one = g.products === 1
+  const figures = { n: g.products, catalog: formatPercent(g.products_pct), share: formatPercent(g.share_pct) }
   return (
     <li>
-      <strong className="group-name">Grupo {g.group.toUpperCase()}</strong>
+      <strong className="group-name">{t('Grupo {group}', { group: g.group.toUpperCase() })}</strong>
       <span>
-        {formatInteger(g.products)} {one ? 'producto' : 'productos'}, el {formatPercent(g.products_pct)} de
-        tu catálogo, {one ? 'hace' : 'hacen'} el {formatPercent(g.share_pct)}{g.group === 'a' && ' de tus ventas'}.
+        {g.group === 'a'
+          ? tn('{n} producto, el {catalog} de tu catálogo, hace el {share} de tus ventas.',
+               '{n} productos, el {catalog} de tu catálogo, hacen el {share} de tus ventas.', figures)
+          : tn('{n} producto, el {catalog} de tu catálogo, hace el {share}.',
+               '{n} productos, el {catalog} de tu catálogo, hacen el {share}.', figures)}
       </span>
     </li>
   )

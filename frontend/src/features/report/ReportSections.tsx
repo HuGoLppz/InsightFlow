@@ -6,11 +6,12 @@ import { useApi } from '../../api/context'
 import type { Company, IndicatorSummary } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import {
-  asSentence, formatAmount, formatCountry, formatInteger, formatPercent, formatPercentChange, formatQuantity,
+  asSentence, formatAmount, formatCountry, formatDate, formatInteger, formatPercent, formatPercentChange, formatQuantity,
 } from '../../format'
 import { monthName } from '../targets/months'
 import { EvolutionBars } from './EvolutionBars'
 import { addMonths, monthDays } from './month'
+import { options, t } from '../../i18n'
 
 const TOP = 8
 
@@ -40,12 +41,12 @@ function Table({ caption, head, children }: { caption: string, head: string[], c
   )
 }
 
-const KINDS = [
-  { id: 'net_sales', label: 'Ventas netas', money: true },
-  { id: 'orders', label: 'Pedidos', money: false },
-  { id: 'units', label: 'Unidades', money: false },
-  { id: 'average_order_value', label: 'Importe medio por pedido', money: true },
-] as const
+const KINDS = options([
+  { id: 'net_sales' as const, label: 'Ventas netas', money: true },
+  { id: 'orders' as const, label: 'Pedidos', money: false },
+  { id: 'units' as const, label: 'Unidades', money: false },
+  { id: 'average_order_value' as const, label: 'Importe medio por pedido', money: true },
+], 'label')
 
 export function Figures({ month, currency, summary }: { month: string, currency: string, summary: IndicatorSummary }) {
   const current = summary.current.by_currency.find((c) => c.currency === currency)!
@@ -59,8 +60,9 @@ export function Figures({ month, currency, summary }: { month: string, currency:
   }
 
   return (
-    <Block title="Cifras del mes">
-      <Table caption={`Cifras del mes en ${currency}`} head={['Indicador', monthName(`${month}-01`), before, 'Variación']}>
+    <Block title={t('Cifras del mes')}>
+      <Table caption={t('Cifras del mes en {currency}', { currency })}
+             head={[t('Indicador'), monthName(`${month}-01`), before, t('Variación')]}>
         {KINDS.map(({ id, label, money }) => (
           <tr key={id}>
             <th scope="row">{label}</th>
@@ -73,7 +75,7 @@ export function Figures({ month, currency, summary }: { month: string, currency:
         ))}
       </Table>
       {summary.comparison_unavailable_reason && (
-        <p className="report-note">Sin comparación: {summary.comparison_unavailable_reason}.</p>
+        <p className="report-note">{t('Sin comparación: {reason}.', { reason: summary.comparison_unavailable_reason })}</p>
       )}
       {KINDS.filter(({ id }) => !current[id].available).map(({ id, label }) => (
         <p key={id} className="report-note">{label}: {current[id].reason}.</p>
@@ -92,11 +94,11 @@ export function Evolution({ company, month, currency, first }: SectionProps & { 
   })
   const points = evolution.data?.series.find((s) => s.currency === currency)?.points
   return (
-    <Block title="Evolución mes a mes" error={evolution.error}>
+    <Block title={t('Evolución mes a mes')} error={evolution.error}>
       {points && (
         <div className="report-columns">
           <EvolutionBars currency={currency} points={points} />
-          <Table caption={`Ventas netas por mes en ${currency}`} head={['Mes', 'Ventas netas']}>
+          <Table caption={t('Ventas netas por mes en {currency}', { currency })} head={[t('Mes'), t('Ventas netas')]}>
             {points.map((p) => (
               <tr key={p.period_start}>
                 <th scope="row">{monthName(p.period_start)}</th>
@@ -118,11 +120,12 @@ export function Products({ company, month, currency }: SectionProps) {
     queryFn: () => api.listProducts(company.id, period, currency, { limit: TOP }),
   })
   return (
-    <Block title="Mejores productos" error={products.error}>
+    <Block title={t('Mejores productos')} error={products.error}>
       {products.data && (products.data.items.length === 0
-        ? <p className="report-note">Las ventas del mes no dicen qué producto es.</p>
+        ? <p className="report-note">{t('Las ventas del mes no dicen qué producto es.')}</p>
         : (
-          <Table caption={`Mejores productos en ${currency}`} head={['Producto', 'Unidades', 'Ventas netas']}>
+          <Table caption={t('Mejores productos en {currency}', { currency })}
+                 head={[t('Producto'), t('Unidades'), t('Ventas netas')]}>
             {products.data.items.map((p) => (
               <tr key={p.product_ref}>
                 <th scope="row">{p.product_name ?? p.product_ref}</th>
@@ -145,10 +148,10 @@ export function Countries({ company, month, currency }: SectionProps) {
   })
   const rows = countries.data?.by_currency.find((c) => c.currency === currency)?.countries
   return (
-    <Block title="Países" error={countries.error}>
+    <Block title={t('Países')} error={countries.error}>
       {rows && (
         <>
-          <Table caption={`Países en ${currency}`} head={['País', 'Peso', 'Ventas netas']}>
+          <Table caption={t('Países en {currency}', { currency })} head={[t('País'), t('Peso'), t('Ventas netas')]}>
             {rows.slice(0, TOP).map((c) => (
               <tr key={c.key}>
                 <th scope="row">{formatCountry(c)}</th>
@@ -157,7 +160,7 @@ export function Countries({ company, month, currency }: SectionProps) {
               </tr>
             ))}
           </Table>
-          {rows.length > TOP && <p className="report-note">Se enseñan los {TOP} primeros de {rows.length}.</p>}
+          {rows.length > TOP && <p className="report-note">{t('Se enseñan los {top} primeros de {total}.', { top: TOP, total: rows.length })}</p>}
         </>
       )}
     </Block>
@@ -180,13 +183,13 @@ export function Customers({ company, month, currency, first }: SectionProps & { 
   const groups = newReturning.data?.by_currency.find((c) => c.currency === currency)
 
   return (
-    <Block title="Clientes" error={newReturning.error ?? segments.error}>
-      {newReturning.data && !groups && <p className="report-note">Las ventas del mes no identifican al cliente.</p>}
+    <Block title={t('Clientes')} error={newReturning.error ?? segments.error}>
+      {newReturning.data && !groups && <p className="report-note">{t('Las ventas del mes no identifican al cliente.')}</p>}
       {groups && (
         <>
-          <Table caption={`Clientes nuevos y recurrentes en ${currency}`}
-                 head={['Grupo', 'Clientes', 'Ventas netas', 'Peso en ventas']}>
-            {([['Nuevos', groups.new], ['Recurrentes', groups.returning]] as const).map(([name, group]) => (
+          <Table caption={t('Clientes nuevos y recurrentes en {currency}', { currency })}
+                 head={[t('Grupo'), t('Clientes'), t('Ventas netas'), t('Peso en ventas')]}>
+            {([[t('Nuevos'), groups.new], [t('Recurrentes'), groups.returning]] as const).map(([name, group]) => (
               <tr key={name}>
                 <th scope="row">{name}</th>
                 <td className="num">{formatInteger(group.customers)}</td>
@@ -199,7 +202,7 @@ export function Customers({ company, month, currency, first }: SectionProps & { 
           </Table>
           {groups.short_history && (
             <p className="report-note">
-              Hay poca historia antes de este mes: algunos clientes nuevos pueden ser de antes.
+              {t('Hay poca historia antes de este mes: algunos clientes nuevos pueden ser de antes.')}
             </p>
           )}
         </>
@@ -207,14 +210,14 @@ export function Customers({ company, month, currency, first }: SectionProps & { 
       {segments.data?.available && (
         <>
           <p className="report-note">
-            Segmentos según las compras del {segmented.from.split('-').reverse().join('/')} al{' '}
-            {segmented.to.split('-').reverse().join('/')}. Las cifras son las del cliente típico (mediana).
+            {t('Segmentos según las compras del {from} al {to}. Las cifras son las del cliente típico (mediana).',
+               { from: formatDate(segmented.from), to: formatDate(segmented.to) })}
           </p>
-          <Table caption={`Segmentos de clientes en ${currency}`}
-                 head={['Segmento', 'Clientes', 'Peso en ventas', 'Días sin comprar', 'Pedidos', 'Gasto']}>
+          <Table caption={t('Segmentos de clientes en {currency}', { currency })}
+                 head={[t('Segmento'), t('Clientes'), t('Peso en ventas'), t('Días sin comprar'), t('Pedidos'), t('Gasto')]}>
             {segments.data.groups.map((g) => (
               <tr key={g.number}>
-                <th scope="row">Segmento {g.number}</th>
+                <th scope="row">{t('Segmento {number}', { number: g.number })}</th>
                 <td className="num">{formatInteger(g.customers)}</td>
                 <td className="num">{formatPercent(g.net_sales_share)}</td>
                 <td className="num">{formatQuantity(g.recency.median)}</td>
@@ -226,7 +229,7 @@ export function Customers({ company, month, currency, first }: SectionProps & { 
         </>
       )}
       {segments.data && !segments.data.available && segments.data.reason && (
-        <p className="report-note">Sin segmentos: {asSentence(segments.data.reason)}</p>
+        <p className="report-note">{t('Sin segmentos: {reason}', { reason: asSentence(segments.data.reason) })}</p>
       )}
     </Block>
   )

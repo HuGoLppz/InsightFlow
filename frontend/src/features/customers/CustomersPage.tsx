@@ -38,19 +38,20 @@ import { RetentionSection } from './RetentionSection'
 import { SecondPurchaseSection } from './SecondPurchaseSection'
 import '../panel/Panel.css'
 import './Customers.css'
+import { t, options, tn, tx } from '../../i18n'
 
 const PAGE_SIZE = 50
 
 const NewReturningChart = lazy(() => import('./NewReturningChart').then((m) => ({ default: m.NewReturningChart })))
 
-const GRANULARITIES: { id: Granularity, label: string }[] = [
+const GRANULARITIES = options<{ id: Granularity, label: string }, 'label'>([
   { id: 'day', label: 'Día' },
   { id: 'week', label: 'Semana' },
   { id: 'month', label: 'Mes' },
-]
+], 'label')
 
 // D52. El título de la tabla dice en qué orden está.
-const ORDERS: SortOption<CustomerOrder>[] = [
+const ORDERS = options<SortOption<CustomerOrder>, 'label' | 'noun'>([
   { id: 'net_sales', label: 'Ventas netas', noun: 'ventas netas', type: 'number' },
   { id: 'orders', label: 'Pedidos', noun: 'pedidos', type: 'number' },
   { id: 'last_purchase', label: 'Última compra', noun: 'última compra', type: 'date' },
@@ -60,7 +61,7 @@ const ORDERS: SortOption<CustomerOrder>[] = [
   { id: 'f', label: 'F (frecuencia)', noun: 'puntuación de frecuencia', type: 'number' },
   { id: 'm', label: 'M (valor)', noun: 'puntuación de valor', type: 'number' },
   { id: 'segment', label: 'Segmento', noun: 'número de segmento', type: 'number', first: 'asc' },
-]
+], 'label', 'noun')
 
 // Las exportaciones conservan sus órdenes de siempre (T55).
 const EXPORT_ORDERS = ['net_sales', 'orders', 'last_purchase', 'customer'] as const
@@ -75,12 +76,12 @@ export function CustomersPage({ company }: { company: Company }) {
   return (
     <>
       <header className="page-header">
-        <h1>Clientes</h1>
+        <h1>{t('Clientes')}</h1>
         <p className="muted">
-          RFM y segmentos de los clientes identificados de {company.name}, con sus ventas confirmadas.
+          {t('RFM y segmentos de los clientes identificados de {name}, con sus ventas confirmadas.', { name: company.name })}
         </p>
       </header>
-      {coverage.isPending && <p className="muted">Cargando…</p>}
+      {coverage.isPending && <p className="muted">{t('Cargando…')}</p>}
       {coverage.isError && <ErrorMessage error={coverage.error} />}
       {coverage.data && (coverage.data.first_day && coverage.data.last_day
         ? <CustomersBody company={company} first={coverage.data.first_day} last={coverage.data.last_day} />
@@ -122,19 +123,19 @@ function CustomersBody({ company, first, last }: { company: Company, first: stri
           <p className="period-summary">
             <strong>{formatDateRange(rfm.data.date_from, rfm.data.date_to)}</strong>
             <PlaceSummary company={company} period={period} place={place} />
-            <span className="muted"> · La recencia se cuenta hasta el {formatDate(rfm.data.date_to)}.</span>
+            <span className="muted"> · {t('La recencia se cuenta hasta el {date}.', { date: formatDate(rfm.data.date_to) })}</span>
           </p>
           {Object.values(place).some(Boolean) && (
             <div className="notice">
-              Todo se calcula solo con las compras que cumplen el filtro: un cliente que también compra
-              fuera puede tener aquí otras puntuaciones y otro segmento.
+              {t('Todo se calcula solo con las compras que cumplen el filtro: un cliente que también compra fuera puede tener aquí otras puntuaciones y otro segmento.')}
             </div>
           )}
           {blocks.length === 0 && <div className="notice">{noSalesMessage(place)}</div>}
           {blocks.length > 1 && (
             <div className="notice">
-              Hay ventas en {blocks.length} monedas. Cada una tiene su propio RFM y sus propios
-              segmentos: los importes de monedas distintas no se convierten ni se suman.
+              {tn('Hay ventas en {n} monedas. Cada una tiene su propio RFM y sus propios segmentos: los importes de monedas distintas no se convierten ni se suman.',
+                  'Hay ventas en {n} monedas. Cada una tiene su propio RFM y sus propios segmentos: los importes de monedas distintas no se convierten ni se suman.',
+                  { n: blocks.length })}
             </div>
           )}
           {blocks.map((block) => (
@@ -161,7 +162,7 @@ function CurrencyBlock({ company, period, block, tenure }: {
 
   return (
     <section aria-labelledby={headingId} className="currency-block">
-      <h2 id={headingId}>Clientes en {block.currency}</h2>
+      <h2 id={headingId}>{t('Clientes en {currency}', { currency: block.currency })}</h2>
       <SectionIndex currency={block.currency} tenure={tenure !== undefined} rfm={block.available} />
       <Coverage block={block} />
       {tenure && <NewReturningSection company={company} period={period} data={tenure} />}
@@ -171,7 +172,7 @@ function CurrencyBlock({ company, period, block, tenure }: {
       {block.available && (
         <>
           <ErrorMessage error={segments.error} />
-          {segments.isPending && <p className="muted">Calculando los segmentos…</p>}
+          {segments.isPending && <p className="muted">{t('Calculando los segmentos…')}</p>}
           {segments.data && <SegmentsView data={segments.data} currency={block.currency} />}
           <ScoreTable block={block} />
           <DistributionSection company={company} period={period} currency={block.currency} />
@@ -190,17 +191,17 @@ function CurrencyBlock({ company, period, block, tenure }: {
 /** T51: la página es larga; de aquí se salta a cada apartado. Solo salen los que hay. */
 function SectionIndex({ currency, tenure, rfm }: { currency: string, tenure: boolean, rfm: boolean }) {
   const sections = [
-    { id: 'new-returning', label: 'Nuevos y recurrentes', shown: tenure },
-    { id: 'second', label: 'Segunda compra', shown: true },
-    { id: 'retention', label: 'Cuántos vuelven', shown: true },
-    { id: 'spend', label: 'Cuánto gastan', shown: true },
-    { id: 'segments', label: 'Segmentos', shown: rfm },
-    { id: 'distribution', label: 'Distribución', shown: rfm },
-    { id: 'lapsing', label: 'Se están perdiendo', shown: true },
-    { id: 'customer-list', label: 'Lista', shown: rfm },
+    { id: 'new-returning', label: t('Nuevos y recurrentes'), shown: tenure },
+    { id: 'second', label: t('Segunda compra'), shown: true },
+    { id: 'retention', label: t('Cuántos vuelven'), shown: true },
+    { id: 'spend', label: t('Cuánto gastan'), shown: true },
+    { id: 'segments', label: t('Segmentos'), shown: rfm },
+    { id: 'distribution', label: t('Distribución'), shown: rfm },
+    { id: 'lapsing', label: t('Se están perdiendo'), shown: true },
+    { id: 'customer-list', label: t('Lista'), shown: rfm },
   ]
   return (
-    <nav className="section-index" aria-label={`Apartados de clientes en ${currency}`}>
+    <nav className="section-index" aria-label={t('Apartados de clientes en {currency}', { currency })}>
       {sections.filter((s) => s.shown).map(({ id, label }) => (
         <a key={id} href={`#${id}-${currency}`}>{label}</a>
       ))}
@@ -226,13 +227,18 @@ function NewReturningSection({ company, period, data }: {
     <section aria-labelledby={id} className="card stack-sm">
       <div className="chart-head">
         <div className="section-head">
-          <h3 id={id}>Clientes nuevos y recurrentes</h3>
+          <h3 id={id}>{t('Clientes nuevos y recurrentes')}</h3>
           <p className="muted small">
-            Nuevo: su primera compra en {data.currency}{period.country && ' en este lugar'} es de este periodo. Recurrente: ya había
-            comprado{period.country && ' aquí'} antes. Hay ventas confirmadas en {data.currency} desde el {formatDate(data.history_from)}.
+            {period.country
+              ? t('Nuevo: su primera compra en {currency} en este lugar es de este periodo. Recurrente: ya había comprado aquí antes.',
+                  { currency: data.currency })
+              : t('Nuevo: su primera compra en {currency} es de este periodo. Recurrente: ya había comprado antes.',
+                  { currency: data.currency })}{' '}
+            {t('Hay ventas confirmadas en {currency} desde el {date}.',
+               { currency: data.currency, date: formatDate(data.history_from) })}
           </p>
         </div>
-        <div className="segmented" role="group" aria-label="Agrupar por">
+        <div className="segmented" role="group" aria-label={t('Agrupar por')}>
           {GRANULARITIES.map(({ id: g, label }) => (
             <button key={g} type="button" className="segmented-item" aria-pressed={granularity === g}
                     onClick={() => setChosen(g)}>
@@ -244,20 +250,20 @@ function NewReturningSection({ company, period, data }: {
       {data.short_history && (
         <div className="notice notice-warn">
           {data.history_days === 0
-            ? <>Los datos empiezan el {formatDate(data.history_from)}, dentro del periodo: no se ven
-                compras anteriores, así que todos los clientes cuentan como nuevos.</>
-            : <>Antes del periodo solo hay {formatInteger(data.history_days)}{' '}
-                {data.history_days === 1 ? 'día' : 'días'} de historia: muchos clientes recurrentes
-                pueden contar como nuevos, porque no se ven sus compras anteriores.</>}
+            ? t('Los datos empiezan el {date}, dentro del periodo: no se ven compras anteriores, así que todos los clientes cuentan como nuevos.',
+                { date: formatDate(data.history_from) })
+            : tn('Antes del periodo solo hay {n} día de historia: muchos clientes recurrentes pueden contar como nuevos, porque no se ven sus compras anteriores.',
+                 'Antes del periodo solo hay {n} días de historia: muchos clientes recurrentes pueden contar como nuevos, porque no se ven sus compras anteriores.',
+                 { n: data.history_days })}
         </div>
       )}
       <div className="tenure-grid">
-        <TenureGroup name="Nuevos" group={data.new} currency={data.currency} />
-        <TenureGroup name="Recurrentes" group={data.returning} currency={data.currency} />
+        <TenureGroup name={t('Nuevos')} group={data.new} currency={data.currency} />
+        <TenureGroup name={t('Recurrentes')} group={data.returning} currency={data.currency} />
       </div>
       <ErrorMessage error={evolution.error} />
       {evolution.data && (
-        <Suspense fallback={<div className="chart-placeholder muted">Cargando el gráfico…</div>}>
+        <Suspense fallback={<div className="chart-placeholder muted">{t('Cargando el gráfico…')}</div>}>
           <NewReturningChart evolution={evolution.data} period={period} />
         </Suspense>
       )}
@@ -271,12 +277,12 @@ function TenureGroup({ name, group, currency }: { name: string, group: CustomerG
       <span className="segment-name">{name}</span>
       <p className="segment-size">
         <strong className="num">{formatInteger(group.customers)}</strong>
-        <span className="muted"> clientes{group.share_pct !== null && ` · ${formatPercent(group.share_pct)}`}</span>
+        <span className="muted"> {t('clientes')}{group.share_pct !== null && ` · ${formatPercent(group.share_pct)}`}</span>
       </p>
       <p className="small">
-        {formatAmount(group.net_sales, currency)} de ventas netas
+        {t('{amount} de ventas netas', { amount: formatAmount(group.net_sales, currency) })}
         {group.net_sales_share_pct !== null && (
-          <span className="muted"> · {formatPercent(group.net_sales_share_pct)} del total</span>
+          <span className="muted"> · {t('{percent} del total', { percent: formatPercent(group.net_sales_share_pct) })}</span>
         )}
       </p>
     </div>
@@ -287,26 +293,28 @@ function Coverage({ block }: { block: CurrencyRfm }) {
   const id = `coverage-${block.currency}`
   return (
     <section aria-labelledby={id} className="card customers-coverage">
-      <h3 id={id} className="card-title">Cobertura de los identificadores de cliente</h3>
+      <h3 id={id} className="card-title">{t('Cobertura de los identificadores de cliente')}</h3>
       {block.net_sales_with_customer_pct !== null && (
         <p className="coverage-figure">
           <strong className="num">{formatPercent(block.net_sales_with_customer_pct)}</strong>
-          <span> de las ventas netas tiene cliente identificado</span>
+          <span> {t('de las ventas netas tiene cliente identificado')}</span>
         </p>
       )}
       <p className="muted small">
-        {formatPercent(block.lines_with_customer_pct)} de las líneas.
-        Sin cliente: {formatInteger(block.lines_without_customer)} líneas
-        y {formatAmount(block.net_sales_without_customer, block.currency)} de ventas netas.
-        {' '}Quedan fuera {formatInteger(block.excluded_without_sale)} clientes sin ninguna venta
-        y {formatInteger(block.excluded_without_positive_value)} con ventas netas 0 o negativas.
+        {t('{percent} de las líneas.', { percent: formatPercent(block.lines_with_customer_pct) })}{' '}
+        {t('Sin cliente: {lines} líneas y {amount} de ventas netas.',
+           { lines: formatInteger(block.lines_without_customer),
+             amount: formatAmount(block.net_sales_without_customer, block.currency) })}
+        {' '}{t('Quedan fuera {without} clientes sin ninguna venta y {negative} con ventas netas 0 o negativas.',
+                { without: formatInteger(block.excluded_without_sale),
+                  negative: formatInteger(block.excluded_without_positive_value) })}
       </p>
       {/* D43: una cobertura por encima del 100 % es correcta; la nota explica por qué. */}
       {block.coverage_note && <p className="notice">{asSentence(block.coverage_note)}.</p>}
-      {block.coverage_warning && <div className="notice notice-warn">Aviso: {block.coverage_warning}.</div>}
+      {block.coverage_warning && <div className="notice notice-warn">{t('Aviso: {warning}.', { warning: block.coverage_warning })}</div>}
       {!block.available && (
         <div className="notice notice-warn">
-          El RFM y los segmentos no están disponibles: {block.reason}.
+          {t('El RFM y los segmentos no están disponibles: {reason}.', { reason: block.reason ?? '' })}
         </div>
       )}
     </section>
@@ -319,8 +327,8 @@ function SegmentsView({ data, currency }: { data: Segments, currency: string }) 
   if (!data.available || !data.overall) {
     return (
       <section aria-labelledby={id} className="stack-sm">
-        <h3 id={id}>Segmentos</h3>
-        <div className="notice">No hay segmentos: {data.reason}.</div>
+        <h3 id={id}>{t('Segmentos')}</h3>
+        <div className="notice">{t('No hay segmentos: {reason}.', { reason: data.reason ?? '' })}</div>
       </section>
     )
   }
@@ -328,11 +336,13 @@ function SegmentsView({ data, currency }: { data: Segments, currency: string }) 
     <>
       <section aria-labelledby={id} className="stack-sm">
         <div className="section-head">
-          <h3 id={id}>Segmentos</h3>
+          <h3 id={id}>{t('Segmentos')}</h3>
           <p className="muted small">
-            {formatInteger(data.customers ?? 0)} clientes en {data.k} grupos de K-Means, numerados
-            de menor a mayor valor. Silueta {formatScore(data.silhouette ?? 0)} · estabilidad{' '}
-            {formatScore(data.stability ?? 0)}. Medianas del grupo; entre paréntesis, las de todos.
+            {t('{customers} clientes en {groups} grupos de K-Means, numerados de menor a mayor valor.',
+               { customers: formatInteger(data.customers ?? 0), groups: data.k ?? 0 })}{' '}
+            {t('Silueta {silhouette} · estabilidad {stability}.',
+               { silhouette: formatScore(data.silhouette ?? 0), stability: formatScore(data.stability ?? 0) })}{' '}
+            {t('Medianas del grupo; entre paréntesis, las de todos.')}
           </p>
         </div>
         <div className="segment-grid">
@@ -342,7 +352,7 @@ function SegmentsView({ data, currency }: { data: Segments, currency: string }) 
         </div>
       </section>
       <section aria-labelledby={limitsId} className="card limitations">
-        <h3 id={limitsId} className="card-title">Cómo leer los segmentos</h3>
+        <h3 id={limitsId} className="card-title">{t('Cómo leer los segmentos')}</h3>
         <dl>
           {data.limitations.map((item) => (
             <div key={item.title} className="limitation">
@@ -357,34 +367,34 @@ function SegmentsView({ data, currency }: { data: Segments, currency: string }) 
 }
 
 function SegmentCard({ group, overall, currency }: { group: SegmentGroup, overall: SegmentOverall, currency: string }) {
-  const name = `Segmento ${group.number}`
+  const name = t('Segmento {number}', { number: group.number })
   return (
     <div role="group" aria-label={name} className="card segment">
       <div className="segment-head">
         <span className="segment-name">{name}</span>
-        <span className="muted small">Silueta {group.silhouette === null ? '—' : formatScore(group.silhouette)}</span>
+        <span className="muted small">{t('Silueta {silhouette}', { silhouette: group.silhouette === null ? '—' : formatScore(group.silhouette) })}</span>
       </div>
       <p className="segment-size">
         <strong className="num">{formatInteger(group.customers)}</strong>
-        <span className="muted"> clientes · {formatPercent(group.share)}</span>
+        <span className="muted"> {t('clientes')} · {formatPercent(group.share)}</span>
       </p>
       <div className="segment-share">
         <div className="share-track" aria-hidden="true">
           <div className="share-fill" style={{ width: `${Math.min(100, Number(group.net_sales_share))}%` }} />
         </div>
-        <span className="small"><strong>{formatPercent(group.net_sales_share)}</strong> de las ventas netas</span>
+        <span className="small">{tx('<b>{percent}</b> de las ventas netas', { percent: formatPercent(group.net_sales_share), b: (text) => <strong>{text}</strong> })}</span>
       </div>
       <dl className="segment-measures">
         <div>
-          <dt>Última compra</dt>
-          <dd>hace {days(group.recency.median)} <span className="muted">({days(overall.recency.median)})</span></dd>
+          <dt>{t('Última compra')}</dt>
+          <dd>{ago(group.recency.median)} <span className="muted">({days(overall.recency.median)})</span></dd>
         </div>
         <div>
-          <dt>Pedidos</dt>
+          <dt>{t('Pedidos')}</dt>
           <dd>{formatQuantity(group.frequency.median)} <span className="muted">({formatQuantity(overall.frequency.median)})</span></dd>
         </div>
         <div>
-          <dt>Ventas netas por cliente</dt>
+          <dt>{t('Ventas netas por cliente')}</dt>
           <dd>
             {formatAmount(group.monetary.median, currency)}{' '}
             <span className="muted">({formatAmount(overall.monetary.median, currency)})</span>
@@ -396,14 +406,25 @@ function SegmentCard({ group, overall, currency }: { group: SegmentGroup, overal
 }
 
 function days(value: string): string {
-  return `${formatQuantity(value)} ${Number(value) === 1 ? 'día' : 'días'}`
+  const vars = { days: formatQuantity(value) }
+  return Number(value) === 1 ? t('{days} día', vars) : t('{days} días', vars)
+}
+
+function ago(value: string): string {
+  const vars = { days: formatQuantity(value) }
+  return Number(value) === 1 ? t('hace {days} día', vars) : t('hace {days} días', vars)
 }
 
 /** «12 – 30 días»; si el rango es un solo valor, «3 pedidos» o «1 pedido». */
-function range(group: ScoreGroup, one: string, many: string): string {
+function range(group: ScoreGroup, unit: 'days' | 'orders'): string {
   const [min, max] = [String(group.min), String(group.max)]
-  if (min === max) return `${formatQuantity(min)} ${Number(min) === 1 ? one : many}`
-  return `${formatQuantity(min)} – ${formatQuantity(max)} ${many}`
+  if (min === max) {
+    if (unit === 'days') return days(min)
+    const vars = { orders: formatQuantity(min) }
+    return Number(min) === 1 ? t('{orders} pedido', vars) : t('{orders} pedidos', vars)
+  }
+  const vars = { min: formatQuantity(min), max: formatQuantity(max) }
+  return unit === 'days' ? t('{min} – {max} días', vars) : t('{min} – {max} pedidos', vars)
 }
 
 function ScoreTable({ block }: { block: CurrencyRfm }) {
@@ -417,22 +438,22 @@ function ScoreTable({ block }: { block: CurrencyRfm }) {
   return (
     <div className="table-wrap">
       <table className="table table-records">
-        <caption>Puntuaciones R, F y M: clientes en cada una y su rango (5 es lo mejor)</caption>
+        <caption>{t('Puntuaciones R, F y M: clientes en cada una y su rango (5 es lo mejor)')}</caption>
         <thead>
           <tr>
-            <th scope="col">Puntuación</th>
-            <th scope="col">Recencia (última compra)</th>
-            <th scope="col">Frecuencia (pedidos)</th>
-            <th scope="col">Valor (ventas netas)</th>
+            <th scope="col">{t('Puntuación')}</th>
+            <th scope="col">{t('Recencia (última compra)')}</th>
+            <th scope="col">{t('Frecuencia (pedidos)')}</th>
+            <th scope="col">{t('Valor (ventas netas)')}</th>
           </tr>
         </thead>
         <tbody>
           {[5, 4, 3, 2, 1].map((score) => (
             <tr key={score}>
-              <th scope="row" className="cell-title" data-label="Puntuación">{score}</th>
-              <td data-label="Recencia">{cell(byScore(block.recency, score), (g) => range(g, 'día', 'días'))}</td>
-              <td data-label="Frecuencia">{cell(byScore(block.frequency, score), (g) => range(g, 'pedido', 'pedidos'))}</td>
-              <td data-label="Valor">
+              <th scope="row" className="cell-title" data-label={t('Puntuación')}>{score}</th>
+              <td data-label={t('Recencia')}>{cell(byScore(block.recency, score), (g) => range(g, 'days'))}</td>
+              <td data-label={t('Frecuencia')}>{cell(byScore(block.frequency, score), (g) => range(g, 'orders'))}</td>
+              <td data-label={t('Valor')}>
                 {cell(byScore(block.monetary, score),
                       (g) => `${formatAmount(String(g.min))} – ${formatAmount(String(g.max))} ${block.currency}`)}
               </td>
@@ -467,74 +488,74 @@ function CustomerList({ company, period, currency, segments }: {
 
   return (
     <section aria-labelledby={id} className="stack-sm">
-      <h3 id={id}>Lista de clientes</h3>
+      <h3 id={id}>{t('Lista de clientes')}</h3>
       <div className="customers-controls">
         {segments > 0 && (
           <div className="field customers-filter">
-            <label htmlFor={filterId}>Segmento</label>
+            <label htmlFor={filterId}>{t('Segmento')}</label>
             <select id={filterId} className="select" value={segment ?? ''}
                     onChange={(e) => setSegment(e.target.value ? Number(e.target.value) : null)}>
-              <option value="">Todos</option>
+              <option value="">{t('Todos')}</option>
               {Array.from({ length: segments }, (_, i) => i + 1).map((n) => (
-                <option key={n} value={n}>Segmento {n}</option>
+                <option key={n} value={n}>{t('Segmento {number}', { number: n })}</option>
               ))}
             </select>
           </div>
         )}
       </div>
       {items.length > 0 && (
-        <ExportButtons company={company} table="segments/customers" what={`clientes en ${currency}`}
+        <ExportButtons company={company} table="segments/customers" what={t('clientes en {currency}', { currency })}
                        scope={period} currency={currency} query={{ order: EXPORT_ORDERS.find((id) => id === order), segment: segment ?? undefined }} />
       )}
       {items.length > 0 && (
         <ContactDownload company={company} list={{ kind: 'segment', scope: period, currency, segment: segment ?? undefined }}
-                         title={segment === null ? 'Correos de los clientes de la lista, para Mailchimp o Klaviyo'
-                           : `Correos del segmento ${segment}, para Mailchimp o Klaviyo`} />
+                         title={segment === null ? t('Correos de los clientes de la lista, para Mailchimp o Klaviyo')
+                           : t('Correos del segmento {number}, para Mailchimp o Klaviyo', { number: segment })} />
       )}
       <ErrorMessage error={customers.error} />
       <div className="table-wrap">
-        <SortSelect sort={sort} what={`clientes en ${currency}`} />
+        <SortSelect sort={sort} what={t('clientes en {currency}', { currency })} />
         <table className="table table-records records-wide" aria-busy={customers.isFetching}>
-          <caption>Clientes en {currency}, {sort.caption}</caption>
+          <caption>{t('Clientes en {currency}, {order}', { currency, order: sort.caption })}</caption>
           <thead>
             <tr>
-              <SortHeader sort={sort} id="customer">Cliente</SortHeader>
-              <SortHeader sort={sort} id="last_purchase">Última compra</SortHeader>
-              <SortHeader sort={sort} id="recency" className="num">Días</SortHeader>
-              <SortHeader sort={sort} id="orders" className="num">Pedidos</SortHeader>
-              <SortHeader sort={sort} id="net_sales" className="num">Ventas netas</SortHeader>
-              <SortHeader sort={sort} id="r" className="num"><abbr title="Recencia">R</abbr></SortHeader>
-              <SortHeader sort={sort} id="f" className="num"><abbr title="Frecuencia">F</abbr></SortHeader>
-              <SortHeader sort={sort} id="m" className="num"><abbr title="Valor">M</abbr></SortHeader>
-              <SortHeader sort={sort} id="segment" className="num">Segmento</SortHeader>
+              <SortHeader sort={sort} id="customer">{t('Cliente')}</SortHeader>
+              <SortHeader sort={sort} id="last_purchase">{t('Última compra')}</SortHeader>
+              <SortHeader sort={sort} id="recency" className="num">{t('Días')}</SortHeader>
+              <SortHeader sort={sort} id="orders" className="num">{t('Pedidos')}</SortHeader>
+              <SortHeader sort={sort} id="net_sales" className="num">{t('Ventas netas')}</SortHeader>
+              <SortHeader sort={sort} id="r" className="num"><abbr title={t('Recencia')}>R</abbr></SortHeader>
+              <SortHeader sort={sort} id="f" className="num"><abbr title={t('Frecuencia')}>F</abbr></SortHeader>
+              <SortHeader sort={sort} id="m" className="num"><abbr title={t('Valor')}>M</abbr></SortHeader>
+              <SortHeader sort={sort} id="segment" className="num">{t('Segmento')}</SortHeader>
             </tr>
           </thead>
           <tbody>
             {items.map((c) => (
               <tr key={c.customer_ref}>
                 <td className="cell-title"><Link to={customerPath(company, c.customer_ref, currency, period)}>{c.customer_ref}</Link></td>
-                <td className="nowrap" data-label="Última compra">{formatDate(c.last_purchase)}</td>
-                <td className="num" data-label="Días">{formatInteger(c.recency_days)}</td>
-                <td className="num" data-label="Pedidos">{formatInteger(c.frequency)}</td>
+                <td className="nowrap" data-label={t('Última compra')}>{formatDate(c.last_purchase)}</td>
+                <td className="num" data-label={t('Días')}>{formatInteger(c.recency_days)}</td>
+                <td className="num" data-label={t('Pedidos')}>{formatInteger(c.frequency)}</td>
                 <td className="num cell-main" data-unit={currency}>{formatAmount(c.monetary)}</td>
                 <td className="num" data-label="R">{c.r_score}</td>
                 <td className="num" data-label="F">{c.f_score}</td>
                 <td className="num" data-label="M">{c.m_score}</td>
-                <td className="num" data-label="Segmento">{c.segment ?? '—'}</td>
+                <td className="num" data-label={t('Segmento')}>{c.segment ?? '—'}</td>
               </tr>
             ))}
             {customers.isSuccess && items.length === 0 && (
-              <tr><td colSpan={9} className="muted">No hay clientes que mostrar.</td></tr>
+              <tr><td colSpan={9} className="muted">{t('No hay clientes que mostrar.')}</td></tr>
             )}
           </tbody>
         </table>
       </div>
-      {customers.isPending && <p className="muted">Cargando clientes…</p>}
+      {customers.isPending && <p className="muted">{t('Cargando clientes…')}</p>}
       {customers.hasNextPage && (
         <div>
           <button type="button" className="btn btn-secondary" disabled={customers.isFetchingNextPage}
                   onClick={() => void customers.fetchNextPage()}>
-            Ver más clientes
+            {t('Ver más clientes')}
           </button>
         </div>
       )}

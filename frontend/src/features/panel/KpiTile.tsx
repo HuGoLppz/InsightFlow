@@ -8,15 +8,16 @@ import { useId } from 'react'
 import type { Indicator } from '../../api/types'
 import { ArrowDownIcon, ArrowUpIcon, FlatIcon } from '../../components/icons'
 import { formatAmount, formatPercentChange, formatQuantity } from '../../format'
+import { labels, t } from '../../i18n'
 
 export type KpiKind = 'net_sales' | 'orders' | 'units' | 'average_order_value'
 
-const LABELS: Record<KpiKind, string> = {
+const LABELS = labels({
   net_sales: 'Ventas netas',
   orders: 'Pedidos',
   units: 'Unidades vendidas',
   average_order_value: 'Importe medio por pedido',
-}
+} satisfies Record<KpiKind, string>)
 
 const IS_AMOUNT: Record<KpiKind, boolean> = {
   net_sales: true, orders: false, units: false, average_order_value: true,
@@ -47,7 +48,7 @@ export function KpiTile({ kind, currency, current, previous, change, definition 
           </p>
         )
         : (
-          <p className="kpi-value kpi-value-missing">No disponible</p>
+          <p className="kpi-value kpi-value-missing">{t('No disponible')}</p>
         )}
 
       {(change || !current.available || current.value === null) && (
@@ -59,7 +60,7 @@ export function KpiTile({ kind, currency, current, previous, change, definition 
 
       {definition && (
         <details className="kpi-definition">
-          <summary>¿Cómo se calcula?</summary>
+          <summary>{t('¿Cómo se calcula?')}</summary>
           <p>{definition}</p>
         </details>
       )}
@@ -71,7 +72,7 @@ function Change({ change, previous, isAmount, currency }: {
   change: Indicator, previous?: Indicator, isAmount: boolean, currency: string,
 }) {
   if (!change.available || change.value === null) {
-    return <p className="kpi-reason">Sin variación: {change.reason}</p>
+    return <p className="kpi-reason">{t('Sin variación: {reason}', { reason: change.reason ?? '' })}</p>
   }
 
   // La dirección es la de la cifra redondeada que se ve: +0,04 % se muestra 0,0 %.
@@ -86,11 +87,11 @@ function Change({ change, previous, isAmount, currency }: {
       <span className={`delta delta-${direction}`}>
         {direction === 'up' ? <ArrowUpIcon /> : direction === 'down' ? <ArrowDownIcon /> : <FlatIcon />}
         <span className="visually-hidden">
-          {direction === 'up' ? 'Sube' : direction === 'down' ? 'Baja' : 'Sin cambios'}
+          {direction === 'up' ? t('Sube') : direction === 'down' ? t('Baja') : t('Sin cambios')}
         </span>
         {formatPercentChange(change.value)}
       </span>
-      {previousText && <span className="kpi-previous">antes {previousText}</span>}
+      {previousText && <span className="kpi-previous">{t('antes {value}', { value: previousText })}</span>}
     </p>
   )
 }

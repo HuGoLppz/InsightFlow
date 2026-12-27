@@ -30,6 +30,7 @@ import '../batches/Batches.css'
 import '../panel/Panel.css'
 import '../geography/Analysis.css'
 import './Customers.css'
+import { t, options, tx, txn } from '../../i18n'
 
 const EvolutionChart = lazy(() => import('../panel/EvolutionChart').then((m) => ({ default: m.EvolutionChart })))
 
@@ -50,16 +51,17 @@ export function CustomerPage({ company }: { company: Company }) {
   if (!customer || !currency) {
     return (
       <>
-        <header className="page-header"><h1>Ficha de cliente</h1></header>
+        <header className="page-header"><h1>{t('Ficha de cliente')}</h1></header>
         <p className="notice">
-          Falta el cliente. Elígelo en la lista de <Link to={`/empresas/${company.id}/clientes`}>Clientes</Link>.
+          {tx('Falta el cliente. Elígelo en la lista de <a>Clientes</a>.',
+              { a: (text) => <Link to={`/empresas/${company.id}/clientes`}>{text}</Link> })}
         </p>
       </>
     )
   }
   return (
     <>
-      {coverage.isPending && <p className="muted">Cargando…</p>}
+      {coverage.isPending && <p className="muted">{t('Cargando…')}</p>}
       {coverage.isError && <ErrorMessage error={coverage.error} />}
       {coverage.data && (first && last
         ? <CustomerBody key={customer} company={company} customer={customer} currency={currency}
@@ -102,21 +104,21 @@ function CustomerBody({ company, customer, currency, first, last }: {
   return (
     <>
       <header className="page-header">
-        <Link to={customersPath(company, listScope)} className="back-link">← Clientes</Link>
-        <h1 className="customer-title">Cliente {shown}</h1>
-        <p className="muted">Sus ventas confirmadas en {company.name}.</p>
+        <Link to={customersPath(company, listScope)} className="back-link">← {t('Clientes')}</Link>
+        <h1 className="customer-title">{t('Cliente {ref}', { ref: shown })}</h1>
+        <p className="muted">{t('Sus ventas confirmadas en {name}.', { name: company.name })}</p>
         <MergedCodes company={company} kind="customer" code={customer} />
       </header>
       <div className="stack panel">
         <FilterBar state={periodState}>
           <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
           {data && data.currencies.length > 1 && (
-            <SegmentedField label="Moneda" options={data.currencies.map((code) => ({ id: code, label: code }))}
+            <SegmentedField label={t('Moneda')} options={data.currencies.map((code) => ({ id: code, label: code }))}
                             value={currency} onChange={setCurrency} />
           )}
         </FilterBar>
         <ErrorMessage error={detail.error} />
-        {!data && detail.isPending && <p className="muted">Cargando la ficha…</p>}
+        {!data && detail.isPending && <p className="muted">{t('Cargando la ficha…')}</p>}
         {data && !detail.isError && (
           <div className="stack panel-summary" aria-busy={detail.isFetching}>
             <p className="period-summary">
@@ -133,7 +135,7 @@ function CustomerBody({ company, customer, currency, first, last }: {
             </div>
             <Purchases detail={data} />
             <SegmentCard company={company} customer={customer} currency={currency} scope={listScope} />
-            <Suspense fallback={<div className="card chart-placeholder muted">Cargando el gráfico…</div>}>
+            <Suspense fallback={<div className="card chart-placeholder muted">{t('Cargando el gráfico…')}</div>}>
               <EvolutionChart
                 currency={data.currency} series={data} period={{ from: data.date_from, to: data.date_to }}
                 granularity={data.granularity as Granularity} onGranularity={setChosenGranularity}
@@ -151,13 +153,14 @@ function CustomerBody({ company, customer, currency, first, last }: {
 
 function Purchases({ detail }: { detail: CustomerDetail }) {
   if (!detail.last_purchase || detail.recency_days === null || !detail.first_purchase) {
-    return <div className="notice">No hizo ninguna compra en {detail.currency} en este periodo.</div>
+    return <div className="notice">{t('No hizo ninguna compra en {currency} en este periodo.', { currency: detail.currency })}</div>
   }
   return (
     <p>
-      Última compra: <strong>{formatDate(detail.last_purchase)}</strong>
-      {' '}({formatInteger(detail.recency_days)} {detail.recency_days === 1 ? 'día' : 'días'} antes del
-      final del periodo). Primera del periodo: {formatDate(detail.first_purchase)}.
+      {txn('Última compra: <b>{date}</b> ({n} día antes del final del periodo).',
+           'Última compra: <b>{date}</b> ({n} días antes del final del periodo).',
+           { n: detail.recency_days, date: formatDate(detail.last_purchase), b: (text) => <strong>{text}</strong> })}{' '}
+      {t('Primera del periodo: {date}.', { date: formatDate(detail.first_purchase) })}
     </p>
   )
 }
@@ -175,38 +178,39 @@ function SegmentCard({ company, customer, currency, scope }: {
 
   return (
     <section className="card customer-segment" aria-labelledby="customer-segment-title">
-      <h2 id="customer-segment-title">{row?.segment ? `Segmento ${row.segment}` : 'Segmento'}</h2>
+      <h2 id="customer-segment-title">{row?.segment ? t('Segmento {number}', { number: row.segment }) : t('Segmento')}</h2>
       <ErrorMessage error={segment.error} />
-      {segment.isPending && <p className="muted">Calculando el segmento…</p>}
+      {segment.isPending && <p className="muted">{t('Calculando el segmento…')}</p>}
       {row && (
         <p>
-          Puntuaciones de 1 a 5: recencia <strong>{row.r_score}</strong>, frecuencia{' '}
-          <strong>{row.f_score}</strong> y valor <strong>{row.m_score}</strong>.
+          {tx('Puntuaciones de 1 a 5: recencia <b>{r}</b>, frecuencia <b>{f}</b> y valor <b>{m}</b>.',
+              { r: row.r_score ?? '', f: row.f_score ?? '', m: row.m_score ?? '', b: (text) => <strong>{text}</strong> })}
         </p>
       )}
-      {segment.data?.reason && <p>{row ? 'Sin segmento' : 'Sin puntuaciones ni segmento'}: {segment.data.reason}.</p>}
+      {segment.data?.reason && <p>{row ? t('Sin segmento: {reason}.', { reason: segment.data.reason })
+        : t('Sin puntuaciones ni segmento: {reason}.', { reason: segment.data.reason })}</p>}
       <p className="muted small">
-        Es el del periodo elegido en «Clientes», del {formatDate(scope.from)} al {formatDate(scope.to)}
-        <PlaceSummary company={company} period={scope} place={scope} />. No cambia con el periodo de esta ficha.
+        {t('Es el del periodo elegido en «Clientes», del {from} al {to}', { from: formatDate(scope.from), to: formatDate(scope.to) })}
+        <PlaceSummary company={company} period={scope} place={scope} />. {t('No cambia con el periodo de esta ficha.')}
       </p>
     </section>
   )
 }
 
-const PRODUCT_ORDERS: SortOption<ProductOrder>[] = [
+const PRODUCT_ORDERS = options<SortOption<ProductOrder>, 'label' | 'noun'>([
   { id: 'net_sales', label: 'Ventas netas', noun: 'ventas netas', type: 'number' },
   { id: 'units', label: 'Unidades', noun: 'unidades', type: 'number' },
   { id: 'name', label: 'Producto', noun: 'nombre', type: 'text' },
-]
+], 'label', 'noun')
 
-const DOCUMENT_ORDERS: SortOption<DocumentOrder>[] = [
+const DOCUMENT_ORDERS = options<SortOption<DocumentOrder>, 'label' | 'noun'>([
   { id: 'date', label: 'Fecha', noun: 'fecha', type: 'date' },
   { id: 'document', label: 'Documento', noun: 'número de documento', type: 'text' },
   { id: 'kind', label: 'Tipo', noun: 'tipo', type: 'number' },
   { id: 'lines', label: 'Líneas', noun: 'líneas', type: 'number' },
   { id: 'units', label: 'Unidades', noun: 'unidades', type: 'number' },
   { id: 'net_sales', label: 'Ventas netas', noun: 'ventas netas', type: 'number' },
-]
+], 'label', 'noun')
 
 type TableProps = { company: Company, customer: string, currency: string, period: Scope }
 
@@ -227,31 +231,31 @@ function ProductTable({ company, customer, currency, period }: TableProps) {
     <div className="stack-sm">
       <ErrorMessage error={products.error} />
       <div className="table-wrap">
-        <SortSelect sort={sort} what="productos que ha comprado" />
+        <SortSelect sort={sort} what={t('productos que ha comprado')} />
         <table className="table table-records" aria-busy={products.isFetching}>
-          <caption>Productos que ha comprado, {sort.caption}</caption>
+          <caption>{t('Productos que ha comprado, {order}', { order: sort.caption })}</caption>
           <thead>
             <tr>
-              <SortHeader sort={sort} id="name">Producto</SortHeader>
-              <SortHeader sort={sort} id="units" className="num">Unidades</SortHeader>
-              <SortHeader sort={sort} id="net_sales" className="num">Ventas netas ({currency})</SortHeader>
+              <SortHeader sort={sort} id="name">{t('Producto')}</SortHeader>
+              <SortHeader sort={sort} id="units" className="num">{t('Unidades')}</SortHeader>
+              <SortHeader sort={sort} id="net_sales" className="num">{t('Ventas netas ({currency})', { currency })}</SortHeader>
             </tr>
           </thead>
           <tbody>
             {items.map((p) => (
               <tr key={p.product_ref}>
                 <td className="product-name cell-title">{p.product_name ?? p.product_ref}<small>{p.product_ref}</small></td>
-                <td className="num" data-label="Unidades">{p.units === null ? '—' : formatQuantity(p.units)}</td>
+                <td className="num" data-label={t('Unidades')}>{p.units === null ? '—' : formatQuantity(p.units)}</td>
                 <td className="num cell-main" data-unit={currency}>{formatAmount(p.net_sales)}</td>
               </tr>
             ))}
             {products.isSuccess && items.length === 0 && (
-              <tr><td colSpan={3} className="muted">No hay productos en este periodo.</td></tr>
+              <tr><td colSpan={3} className="muted">{t('No hay productos en este periodo.')}</td></tr>
             )}
           </tbody>
         </table>
       </div>
-      <More query={products} label="Ver más productos" />
+      <More query={products} label={t('Ver más productos')} />
     </div>
   )
 }
@@ -273,44 +277,44 @@ function DocumentTable({ company, customer, currency, period }: TableProps) {
     <div className="stack-sm">
       <ErrorMessage error={documents.error} />
       <div className="table-wrap">
-        <SortSelect sort={sort} what="pedidos y devoluciones" />
+        <SortSelect sort={sort} what={t('pedidos y devoluciones')} />
         <table className="table table-records" aria-busy={documents.isFetching}>
-          <caption>Pedidos y devoluciones, {sort.caption}</caption>
+          <caption>{t('Pedidos y devoluciones, {order}', { order: sort.caption })}</caption>
           <thead>
             <tr>
-              <SortHeader sort={sort} id="document">Documento</SortHeader>
-              <SortHeader sort={sort} id="date">Fecha</SortHeader>
-              <SortHeader sort={sort} id="kind">Tipo</SortHeader>
-              <SortHeader sort={sort} id="lines" className="num">Líneas</SortHeader>
-              <SortHeader sort={sort} id="units" className="num">Unidades</SortHeader>
-              <SortHeader sort={sort} id="net_sales" className="num">Ventas netas ({currency})</SortHeader>
+              <SortHeader sort={sort} id="document">{t('Documento')}</SortHeader>
+              <SortHeader sort={sort} id="date">{t('Fecha')}</SortHeader>
+              <SortHeader sort={sort} id="kind">{t('Tipo')}</SortHeader>
+              <SortHeader sort={sort} id="lines" className="num">{t('Líneas')}</SortHeader>
+              <SortHeader sort={sort} id="units" className="num">{t('Unidades')}</SortHeader>
+              <SortHeader sort={sort} id="net_sales" className="num">{t('Ventas netas ({currency})', { currency })}</SortHeader>
             </tr>
           </thead>
           <tbody>
             {items.map((d) => (
               <tr key={d.document_id === null ? 'none' : `id:${d.document_id}`}>
-                <td className="cell-title">{d.document_id ?? 'Sin número de documento'}</td>
-                <td className="nowrap">{d.day ? formatDate(d.day) : 'Varias'}</td>
+                <td className="cell-title">{d.document_id ?? t('Sin número de documento')}</td>
+                <td className="nowrap">{d.day ? formatDate(d.day) : t('Varias')}</td>
                 <td>{kindOf(d)}</td>
-                <td className="num" data-label="Líneas">{formatInteger(d.lines)}</td>
-                <td className="num" data-label="Unidades">{d.units === null ? '—' : formatQuantity(d.units)}</td>
+                <td className="num" data-label={t('Líneas')}>{formatInteger(d.lines)}</td>
+                <td className="num" data-label={t('Unidades')}>{d.units === null ? '—' : formatQuantity(d.units)}</td>
                 <td className="num cell-main" data-unit={currency}>{formatAmount(d.net_sales)}</td>
               </tr>
             ))}
             {documents.isSuccess && items.length === 0 && (
-              <tr><td colSpan={6} className="muted">No hay documentos en este periodo.</td></tr>
+              <tr><td colSpan={6} className="muted">{t('No hay documentos en este periodo.')}</td></tr>
             )}
           </tbody>
         </table>
       </div>
-      <More query={documents} label="Ver más documentos" />
+      <More query={documents} label={t('Ver más documentos')} />
     </div>
   )
 }
 
 function kindOf(document: { document_id: string | null, is_order: boolean }): string {
-  if (document.document_id === null) return 'Varias líneas'
-  return document.is_order ? 'Pedido' : 'Anulación, devolución o descuento'
+  if (document.document_id === null) return t('Varias líneas')
+  return document.is_order ? t('Pedido') : t('Anulación, devolución o descuento')
 }
 
 function More({ query, label }: {

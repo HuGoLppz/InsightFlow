@@ -1,0 +1,83 @@
+{
+  "Tiendas, marcas y pagos": "Stores, brands and payments",
+  "Ventas confirmadas de {name} por tienda, vendedor, marca y otros datos de tu archivo, y la evolución de cada uno.": "Confirmed sales of {name} by store, salesperson, brand and other data in your file, and how each has developed.",
+  "Tus ventas no traen tienda, vendedor, marca ni otros datos para compararlas": "Your sales have no store, salesperson, brand or other data to compare them by",
+  "Si tu archivo los tiene, indica sus columnas al importarlo, en el perfil. Para las cargas ya hechas, revierte la carga y vuelve a importar el archivo.": "If your file has them, point out their columns when importing it, in the profile. For imports already done, revert the import and import the file again.",
+  "Panel": "Dashboard",
+  "Panel de {name}": "Dashboard for {name}",
+  "Clientes de {name}": "Customers of {name}",
+  "Unidades": "Units",
+  "unidades": "units",
+  "Importe medio": "Average order value",
+  "importe medio": "average order value",
+  "Tienda": "Store",
+  "Todas las tiendas": "All stores",
+  "tienda": "store",
+  "{n} tiendas": {
+    "one": "{n} store",
+    "other": "{n} stores"
+  },
+  "Ventas por tienda en {currency}": "Sales by store in {currency}",
+  "tiendas en {currency}": "stores in {currency}",
+  "Ventas por tienda en {currency}, {order}": "Sales by store in {currency}, {order}",
+  "Canal": "Channel",
+  "Canales": "Channels",
+  "Todos los canales": "All channels",
+  "Sin canal": "No channel",
+  "canal": "channel",
+  "{n} canales": {
+    "one": "{n} channel",
+    "other": "{n} channels"
+  },
+  "Ventas por canal en {currency}": "Sales by channel in {currency}",
+  "canales en {currency}": "channels in {currency}",
+  "Ventas por canal en {currency}, {order}": "Sales by channel in {currency}, {order}",
+  "Vendedor": "Salesperson",
+  "Vendedores": "Salespeople",
+  "Todos los vendedores": "All salespeople",
+  "Sin vendedor": "No salesperson",
+  "vendedor": "salesperson",
+  "{n} vendedores": {
+    "one": "{n} salesperson",
+    "other": "{n} salespeople"
+  },
+  "Ventas por vendedor en {currency}": "Sales by salesperson in {currency}",
+  "vendedores en {currency}": "salespeople in {currency}",
+  "Ventas por vendedor en {currency}, {order}": "Sales by salesperson in {currency}, {order}",
+  "Proveedor": "Supplier",
+  "Proveedores": "Suppliers",
+  "Todos los proveedores": "All suppliers",
+  "Sin proveedor": "No supplier",
+  "proveedor": "supplier",
+  "{n} proveedores": {
+    "one": "{n} supplier",
+    "other": "{n} suppliers"
+  },
+  "Ventas por proveedor en {currency}": "Sales by supplier in {currency}",
+  "proveedores en {currency}": "suppliers in {currency}",
+  "Ventas por proveedor en {currency}, {order}": "Sales by supplier in {currency}, {order}",
+  "Marca": "Brand",
+  "Marcas": "Brands",
+  "Todas las marcas": "All brands",
+  "Sin marca": "No brand",
+  "marca": "brand",
+  "{n} marcas": {
+    "one": "{n} brand",
+    "other": "{n} brands"
+  },
+  "Ventas por marca en {currency}": "Sales by brand in {currency}",
+  "marcas en {currency}": "brands in {currency}",
+  "Ventas por marca en {currency}, {order}": "Sales by brand in {currency}, {order}",
+  "Forma de pago": "Payment method",
+  "Formas de pago": "Payment methods",
+  "Todas las formas de pago": "All payment methods",
+  "Sin forma de pago": "No payment method",
+  "forma de pago": "payment method",
+  "{n} formas de pago": {
+    "one": "{n} payment method",
+    "other": "{n} payment methods"
+  },
+  "Ventas por forma de pago en {currency}": "Sales by payment method in {currency}",
+  "formas de pago en {currency}": "payment methods in {currency}",
+  "Ventas por forma de pago en {currency}, {order}": "Sales by payment method in {currency}, {order}"
+}

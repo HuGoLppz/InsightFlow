@@ -14,6 +14,7 @@ import { formatDate } from '../../format'
 import { companyYear, PRESETS, yearLabel } from './period'
 import type { PeriodState } from './usePeriod'
 import './FilterBar.css'
+import { t } from '../../i18n'
 
 type Props = {
   state: PeriodState
@@ -31,7 +32,7 @@ export function FilterBar({ state, view, children, saved }: Props) {
   // En un ordenador, las fechas caben al lado de los atajos; donde no, va «Ver por».
   const datesFirst = screen === 'desktop'
   return (
-    <section className="card filter-bar" aria-label="Filtros">
+    <section className="card filter-bar" aria-label={t('Filtros')}>
       <div className="filter-row">
         <Presets state={state} />
         {datesFirst ? <DateForm state={state} /> : view}
@@ -39,7 +40,7 @@ export function FilterBar({ state, view, children, saved }: Props) {
       {phone
         ? (
           <details className="filter-more">
-            <summary><FilterIcon />Fechas y más filtros<ChevronDownIcon /></summary>
+            <summary><FilterIcon />{t('Fechas y más filtros')}<ChevronDownIcon /></summary>
             <div className="filter-more-body">
               <DateForm state={state} />
               {children}
@@ -64,12 +65,12 @@ export function FilterBar({ state, view, children, saved }: Props) {
 function Presets({ state }: { state: PeriodState }) {
   const { selection } = state
   return (
-    <div className="segmented period-presets" role="group" aria-label="Atajos de periodo">
+    <div className="segmented period-presets" role="group" aria-label={t('Atajos de periodo')}>
       {PRESETS.map((preset) => (
         <button key={preset.id} type="button" className="segmented-item"
                 aria-pressed={'preset' in selection && selection.preset === preset.id}
                 onClick={() => state.choosePreset(preset.id)}>
-          {preset.last && <><span className="preset-last">Últimos</span>{' '}</>}{preset.label}
+          {preset.last && <><span className="preset-last">{t('Últimos')}</span>{' '}</>}{preset.label}
         </button>
       ))}
     </div>
@@ -88,16 +89,16 @@ function DateForm({ state }: { state: PeriodState }) {
   return (
     <form className="period-form" onSubmit={submit}>
       <div className="field">
-        <label htmlFor="period-from">Desde</label>
+        <label htmlFor="period-from">{t('Desde')}</label>
         <input id="period-from" type="date" className="input" value={draft.from}
                onChange={(e) => setDraft({ ...draft, from: e.target.value })} />
       </div>
       <div className="field">
-        <label htmlFor="period-to">Hasta</label>
+        <label htmlFor="period-to">{t('Hasta')}</label>
         <input id="period-to" type="date" className="input" value={draft.to}
                onChange={(e) => setDraft({ ...draft, to: e.target.value })} />
       </div>
-      <button type="submit" className="btn btn-secondary" disabled={!draftValid}>Ver periodo</button>
+      <button type="submit" className="btn btn-secondary" disabled={!draftValid}>{t('Ver periodo')}</button>
     </form>
   )
 }
@@ -107,9 +108,12 @@ function Hint({ state: { coverage, selection, period, yearStart } }: { state: Pe
   const ownYear = yearStart !== 1 && 'preset' in selection && selection.preset === 'thisYear'
   return (
     <p className="muted filter-hint">
-      {ownYear && `Año ${yearLabel(companyYear(period.from, yearStart), yearStart)}: del ${formatDate(period.from)} al ${formatDate(period.to)}. `}
-      Hay ventas confirmadas del {formatDate(coverage.first)} al {formatDate(coverage.last)}.
-      Los atajos cuentan hasta el último día con ventas.
+      {ownYear && <>{t('Año {year}: del {from} al {to}.', {
+        year: yearLabel(companyYear(period.from, yearStart), yearStart),
+        from: formatDate(period.from), to: formatDate(period.to),
+      })}{' '}</>}
+      {t('Hay ventas confirmadas del {from} al {to}. Los atajos cuentan hasta el último día con ventas.',
+         { from: formatDate(coverage.first), to: formatDate(coverage.last) })}
     </p>
   )
 }

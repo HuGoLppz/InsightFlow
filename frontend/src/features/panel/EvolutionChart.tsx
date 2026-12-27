@@ -22,6 +22,7 @@ import { useChartNotes } from '../notes/useChartNotes'
 import { BAR, useChartFrame } from './chartFrame'
 import { compactAmount, longLabel, shortLabel } from './chartLabels'
 import { GRANULARITIES, isPartial, type Granularity, type Period } from './period'
+import { t } from '../../i18n'
 
 type Props = {
   currency: string
@@ -43,7 +44,7 @@ type Props = {
 type Datum = { start: string, value: number, amount: string, partial: boolean, margin: MarginFigures | null }
 
 export function EvolutionChart({
-  currency, title = 'Evolución de las ventas netas', series, period, granularity,
+  currency, title = t('Evolución de las ventas netas'), series, period, granularity,
   chosenGranularity = granularity, onGranularity, definition, loading, error,
 }: Props) {
   const titleId = useId()
@@ -66,7 +67,7 @@ export function EvolutionChart({
           <h3 id={titleId}>{title}</h3>
           {definition && <p className="muted small">{definition}</p>}
         </div>
-        <div className="segmented" role="group" aria-label="Agrupar por">
+        <div className="segmented" role="group" aria-label={t('Agrupar por')}>
           {GRANULARITIES.map(({ id, label }) => (
             <button key={id} type="button" className="segmented-item"
                     aria-pressed={chosenGranularity === id} onClick={() => onGranularity(id)}>
@@ -77,9 +78,9 @@ export function EvolutionChart({
       </div>
 
       <ErrorMessage error={error} />
-      {loading && !series && <div className="chart-placeholder muted">Cargando…</div>}
+      {loading && !series && <div className="chart-placeholder muted">{t('Cargando…')}</div>}
       {!loading && !error && data.length === 0 && (
-        <p className="notice">No hay ventas en {currency} en este periodo.</p>
+        <p className="notice">{t('No hay ventas en {currency} en este periodo.', { currency })}</p>
       )}
 
       {data.length > 0 && (
@@ -106,28 +107,28 @@ export function EvolutionChart({
           </div>
           {anyPartial && (
             <p className="muted small chart-note">
-              <span className="swatch swatch-partial" aria-hidden="true" /> Las columnas más claras son
-              periodos incompletos: el periodo elegido solo cubre una parte de esa semana o ese mes.
+              <span className="swatch swatch-partial" aria-hidden="true" />{' '}
+              {t('Las columnas más claras son periodos incompletos: el periodo elegido solo cubre una parte de esa semana o ese mes.')}
             </p>
           )}
           <ChartNotes data={notes} />
           <details className="chart-table">
-            <summary>Ver los datos en una tabla</summary>
+            <summary>{t('Ver los datos en una tabla')}</summary>
             <div className="table-wrap">
               <table className="table">
-                <caption className="visually-hidden">Ventas netas por periodo, en {currency}</caption>
+                <caption className="visually-hidden">{t('Ventas netas por periodo, en {currency}', { currency })}</caption>
                 <thead>
                   <tr>
-                    <th scope="col">Periodo</th>
-                    <th scope="col" className="num">Ventas netas</th>
-                    {anyMargin && <th scope="col" className="num">Margen</th>}
-                    {anyMargin && <th scope="col" className="num">Ventas con coste</th>}
+                    <th scope="col">{t('Periodo')}</th>
+                    <th scope="col" className="num">{t('Ventas netas')}</th>
+                    {anyMargin && <th scope="col" className="num">{t('Margen')}</th>}
+                    {anyMargin && <th scope="col" className="num">{t('Ventas con coste')}</th>}
                   </tr>
                 </thead>
                 <tbody>
                   {data.map((d) => (
                     <tr key={d.start}>
-                      <td>{longLabel(d.start, granularity)}{d.partial && ' (incompleto)'}</td>
+                      <td>{longLabel(d.start, granularity)}{d.partial && ` ${t('(incompleto)')}`}</td>
                       <td className="num">{formatAmount(d.amount, currency)}</td>
                       {anyMargin && (
                         <td className="num">
@@ -160,9 +161,9 @@ function ChartTooltip({ active, datum, granularity, currency, notes }: {
       <p className="chart-tooltip-label">{longLabel(datum.start, granularity)}</p>
       <p className="chart-tooltip-value">{formatAmount(datum.amount, currency)}</p>
       {datum.margin?.margin && (
-        <p className="chart-tooltip-note">Margen: {formatAmount(datum.margin.margin, currency)}</p>
+        <p className="chart-tooltip-note">{t('Margen: {amount}', { amount: formatAmount(datum.margin.margin, currency) })}</p>
       )}
-      {datum.partial && <p className="chart-tooltip-note">Incompleto: solo cuenta la parte del periodo elegido.</p>}
+      {datum.partial && <p className="chart-tooltip-note">{t('Incompleto: solo cuenta la parte del periodo elegido.')}</p>}
       <TooltipNotes groups={notes} start={datum.start} granularity={granularity} />
     </div>
   )

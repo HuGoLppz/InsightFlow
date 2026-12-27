@@ -14,6 +14,7 @@ import { useChartNotes } from '../notes/useChartNotes'
 import { BAR, useChartFrame } from '../panel/chartFrame'
 import { compactAmount, longLabel, shortLabel } from '../panel/chartLabels'
 import { isPartial, type Granularity, type Period } from '../panel/period'
+import { t } from '../../i18n'
 
 /** `Number()` solo para dibujar: las cifras se escriben desde el texto de `point`. */
 type Datum = { start: string, returned: number, cancelled: number, partial: boolean, point: ReturnsPoint }
@@ -32,7 +33,7 @@ export function ReturnsChart({ evolution, period, granularity }: {
 
   return (
     <>
-      {nothing && <p className="notice">No hay devoluciones ni anulaciones en este periodo.</p>}
+      {nothing && <p className="notice">{t('No hay devoluciones ni anulaciones en este periodo.')}</p>}
       {!nothing && (
         <>
           <div className="chart" aria-hidden="true">
@@ -56,42 +57,41 @@ export function ReturnsChart({ evolution, period, granularity }: {
             </ResponsiveContainer>
           </div>
           <p className="muted small chart-legend">
-            <span><span className="swatch swatch-returned" aria-hidden="true" /> Devoluciones</span>
-            <span><span className="swatch swatch-cancelled" aria-hidden="true" /> Anulaciones</span>
+            <span><span className="swatch swatch-returned" aria-hidden="true" /> {t('Devoluciones')}</span>
+            <span><span className="swatch swatch-cancelled" aria-hidden="true" /> {t('Anulaciones')}</span>
           </p>
           {data.some((d) => d.partial) && (
             <p className="muted small">
-              Hay periodos incompletos: el periodo elegido solo cubre una parte de esa semana o ese
-              mes. Están señalados en la tabla.
+              {t('Hay periodos incompletos: el periodo elegido solo cubre una parte de esa semana o ese mes. Están señalados en la tabla.')}
             </p>
           )}
         </>
       )}
       <ChartNotes data={notes} />
       <details className="chart-table">
-        <summary>Ver los datos en una tabla</summary>
+        <summary>{t('Ver los datos en una tabla')}</summary>
         <div className="table-wrap">
           <table className="table table-records">
-            <caption>Devoluciones, anulaciones y descuentos por periodo, en {currency}</caption>
+            <caption>{t('Devoluciones, anulaciones y descuentos por periodo, en {currency}', { currency })}</caption>
             <thead>
               <tr>
-                <th scope="col">Periodo</th>
-                <th scope="col" className="num">Vendido</th>
-                <th scope="col" className="num">Devoluciones</th>
-                <th scope="col" className="num">Anulaciones</th>
-                <th scope="col" className="num">Tasa</th>
-                <th scope="col" className="num">Descuentos</th>
+                <th scope="col">{t('Periodo')}</th>
+                <th scope="col" className="num">{t('Vendido')}</th>
+                <th scope="col" className="num">{t('Devoluciones')}</th>
+                <th scope="col" className="num">{t('Anulaciones')}</th>
+                <th scope="col" className="num">{t('Tasa')}</th>
+                <th scope="col" className="num">{t('Descuentos')}</th>
               </tr>
             </thead>
             <tbody>
               {data.map(({ start, partial, point }) => (
                 <tr key={start}>
-                  <td className="cell-title">{longLabel(start, granularity)}{partial && ' (incompleto)'}</td>
-                  <td className="num" data-label="Vendido">{formatAmount(point.sales)}</td>
-                  <td className="num" data-label="Devoluciones">{formatAmount(point.returned)}</td>
-                  <td className="num" data-label="Anulaciones">{formatAmount(point.cancelled)}</td>
-                  <td className="num" data-label="Tasa">{point.rate_pct === null ? '—' : formatPercent(point.rate_pct)}</td>
-                  <td className="num" data-label="Descuentos">{formatAmount(point.discounts)}</td>
+                  <td className="cell-title">{longLabel(start, granularity)}{partial && ` ${t('(incompleto)')}`}</td>
+                  <td className="num" data-label={t('Vendido')}>{formatAmount(point.sales)}</td>
+                  <td className="num" data-label={t('Devoluciones')}>{formatAmount(point.returned)}</td>
+                  <td className="num" data-label={t('Anulaciones')}>{formatAmount(point.cancelled)}</td>
+                  <td className="num" data-label={t('Tasa')}>{point.rate_pct === null ? '—' : formatPercent(point.rate_pct)}</td>
+                  <td className="num" data-label={t('Descuentos')}>{formatAmount(point.discounts)}</td>
                 </tr>
               ))}
             </tbody>
@@ -110,10 +110,10 @@ function ChartTooltip({ active, datum, granularity, currency, notes }: {
   return (
     <div className="chart-tooltip">
       <p className="chart-tooltip-label">{longLabel(datum.start, granularity)}</p>
-      <p className="chart-tooltip-value">{formatAmount(point.returned, currency)} devueltos</p>
-      <p className="chart-tooltip-value">{formatAmount(point.cancelled, currency)} anulados</p>
-      {point.rate_pct !== null && <p className="chart-tooltip-note">Tasa: {formatPercent(point.rate_pct)}</p>}
-      {datum.partial && <p className="chart-tooltip-note">Incompleto: solo cuenta la parte del periodo elegido.</p>}
+      <p className="chart-tooltip-value">{t('{amount} devueltos', { amount: formatAmount(point.returned, currency) })}</p>
+      <p className="chart-tooltip-value">{t('{amount} anulados', { amount: formatAmount(point.cancelled, currency) })}</p>
+      {point.rate_pct !== null && <p className="chart-tooltip-note">{t('Tasa: {percent}', { percent: formatPercent(point.rate_pct) })}</p>}
+      {datum.partial && <p className="chart-tooltip-note">{t('Incompleto: solo cuenta la parte del periodo elegido.')}</p>}
       <TooltipNotes groups={notes} start={datum.start} granularity={granularity} />
     </div>
   )
