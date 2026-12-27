@@ -11,7 +11,7 @@ export const KINDS = [
   { id: 'company', label: 'Empresa y objetivos' },
   { id: 'api_key', label: 'Claves de subida' },
   { id: 'report', label: 'Informe por correo' },
-  { id: 'view', label: 'Vistas compartidas' },
+  { id: 'view', label: 'Vistas e informes compartidos' },
   { id: 'note', label: 'Notas' },
   { id: 'stock', label: 'Existencias' },
 ]
@@ -63,7 +63,16 @@ const SETTINGS: Record<string, string> = {
 
 const FREQUENCIES: Record<string, string> = { weekly: 'Cada semana', monthly: 'Cada mes' }
 
+// Un informe a medida es una vista con la pantalla «report»: la API lo dice en el detalle.
+const REPORT_LABELS: Record<string, string> = {
+  'view.shared': 'Compartió un informe',
+  'view.unshared': 'Dejó de compartir un informe',
+  'view.changed': 'Cambió un informe compartido',
+  'view.deleted': 'Borró un informe compartido',
+}
+
 export function actionLabel(entry: ActivityEntry): string {
+  if (entry.detail === 'report' && entry.action in REPORT_LABELS) return REPORT_LABELS[entry.action]
   return LABELS[entry.action] ?? entry.action
 }
 
@@ -73,7 +82,7 @@ export function about(entry: ActivityEntry): string {
 }
 
 function detailOf({ action, detail }: ActivityEntry): string {
-  if (!detail) return ''
+  if (!detail || action.startsWith('view.')) return ''
   if (action === 'company.updated') return detail.split(',').map((field) => SETTINGS[field] ?? field).join(', ')
   if (action.startsWith('member.')) return ROLE_LABELS[detail as Role] ?? detail
   if (action.startsWith('note.')) {

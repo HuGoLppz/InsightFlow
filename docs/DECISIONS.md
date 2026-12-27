@@ -1331,6 +1331,25 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - No se guarda el archivo subido: solo su nombre y lo leído.
 - En la empresa de ejemplo no se puede subir ninguna foto, como tampoco ventas.
 
+### D99 · 2026-12-28 · Elegida por el usuario: informes a medida
+
+**Decisión:** «Informes» deja agrupar las ventas por una o dos cosas y elegir las cifras, partiendo siempre de un informe ya hecho. Cada informe es de quien lo crea, que puede compartirlo con la empresa. Se descarga en Excel o CSV y se imprime.
+
+**Motivo:** ver una combinación que ninguna pantalla trae, sin un constructor vacío ni las demasiadas opciones que se critican en otras aplicaciones.
+
+**Detalles del asistente, revisables:**
+- **Lista cerrada** de agrupaciones (día, semana, mes, trimestre, año, producto, categoría, marca, proveedor, país, región, tienda, canal, vendedor, forma de pago y cliente) y de cifras. De la petición solo llegan sus claves. Trimestre y año son los naturales, como en impuestos (D101).
+- **Ocho informes ya hechos:** ventas por mes, productos y su margen, mejores clientes, ventas por tienda y mes, por proveedor, impuestos por mes, productos que hace tiempo que no se venden y ventas por país. «Hace tiempo que no se venden» ordena por la última venta; no usa la regla de «parado» de las existencias (D102).
+- **El total se calcula aparte,** con las mismas líneas sin agrupar, y coincide con el del panel. Los descuentos en su propia línea van en su fila «Descuentos» al agrupar por producto o categoría (D34).
+- **No se ofrecen** dos agrupaciones de tiempo, el importe medio ni los descuentos por producto o categoría, los clientes por cliente ni los productos por producto. El margen y el coste, solo si las ventas traen coste (D79).
+- Los filtros son los de las demás pantallas: país, región, tienda, canal, vendedor, proveedor, marca y forma de pago.
+- Hasta 10 columnas, 10.000 filas por moneda (la pantalla las enseña de 50 en 50 y al imprimir, hasta 1.000) y 20 segundos de consulta.
+- Con 500.000 líneas y dos años, cada informe tarda entre 3 y 5 segundos en el equipo de desarrollo con otras pruebas en marcha (medido el 28/12/2026).
+- El gráfico, solo si se agrupa únicamente por tiempo: la primera cifra, con hasta 1.000 periodos.
+- **Se guardan como las vistas (D103),** con la pantalla «report»: mismas reglas para compartir, cambiar y borrar; hasta 50 informes por persona y empresa, aparte de las 50 vistas. Duplicar es «Guardar como nuevo».
+- Ver un informe lo puede cualquiera; descargarlo, quien puede exportar (D72). Imprimir, cualquiera, como en «Informe».
+- La sección se llama «Informes a medida» en el menú, para no confundirla con «Informe» (D90).
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

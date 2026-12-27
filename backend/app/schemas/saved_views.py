@@ -20,6 +20,7 @@ class SavedViewIn(BaseModel):
 class SavedViewChange(BaseModel):
     name: Name | None = None
     shared: bool | None = None
+    params: dict[str, str] | None = Field(None, max_length=20)
 
 
 class SavedViewOut(BaseModel):

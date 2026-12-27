@@ -172,3 +172,9 @@ export type CategoryReturnsList = Schemas['CategoryReturnsList']
 
 // El resumen de una carga (T38). Los importes llegan como texto para no perder precisión.
 export type ImportSummary = Schemas['BatchSummaryOut']
+
+// Informes a medida (D99).
+export type ReportCatalog = Schemas['ReportCatalogOut']
+export type ReportTemplate = Schemas['ReportTemplateOut']
+export type CustomReport = Schemas['ReportOut']
+export type CurrencyReport = Schemas['CurrencyReportOut']

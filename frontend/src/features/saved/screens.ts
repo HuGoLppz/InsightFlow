@@ -16,4 +16,5 @@ export const SCREENS: Record<ViewScreen, { path: string, label: string, params: 
   returns: { path: '/devoluciones', label: 'Devoluciones', params: [...COMMON, 'ver', 'orden', 'orden_categorias'] },
   customers: { path: '/clientes', label: 'Clientes', params: [...COMMON, 'orden'] },
   schedule: { path: '/horarios', label: 'Horarios', params: [...COMMON] },
+  report: { path: '/informes', label: 'Informe a medida', params: [...COMMON, 'agrupar', 'columnas', 'orden', 'filas'] },
 }

@@ -209,6 +209,9 @@ def call(client, method, path, *, company, profile, batch, member, invitation, k
     if "/customers/" in path and "/rfm" not in path and "/segments" not in path:
         # Un cliente de B: su ficha no debe existir para A.
         return client.get(url, params=PERIOD | {"currency": "GBP", "customer": MARKER_CUSTOMER})
+    if path.endswith("/reports/run") or path.endswith("/reports/export"):
+        # Por cliente, producto y tienda: lo de B se vería en las filas.
+        return client.get(url, params=PERIOD | {"group": ["customer", "store"], "figure": "net_sales"})
     if path.endswith("/origins/export"):
         return client.get(url, params=PERIOD | {"currency": "GBP", "dimension": "store"})
     if path.endswith("/export"):
@@ -401,6 +404,9 @@ COMPANY_ROUTES = {
     ("POST", "/companies/{company_id}/api-keys"): None,
     ("DELETE", "/companies/{company_id}/api-keys/{key_id}"): None,
     ("GET", "/companies/{company_id}/saved-views"): None,
+    ("GET", "/companies/{company_id}/reports/catalog"): None,
+    ("GET", "/companies/{company_id}/reports/run"): None,
+    ("GET", "/companies/{company_id}/reports/export"): None,
     ("POST", "/companies/{company_id}/saved-views"): None,
     ("PATCH", "/companies/{company_id}/saved-views/{view_id}"): None,
     ("DELETE", "/companies/{company_id}/saved-views/{view_id}"): None,
@@ -492,6 +498,9 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/api-keys"),
     ("GET", "/companies/{company_id}/reconciliation"),
     ("GET", "/companies/{company_id}/saved-views"),
+    ("GET", "/companies/{company_id}/reports/catalog"),
+    ("GET", "/companies/{company_id}/reports/run"),
+    ("GET", "/companies/{company_id}/reports/export"),
     ("GET", "/companies/{company_id}/notes"),
     ("GET", "/companies/{company_id}/activity"),
     ("GET", "/companies/{company_id}/alerts"),
