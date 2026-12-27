@@ -1,0 +1,23 @@
+/* Lo demás que hace: tarjetas de texto, de cuatro a una según el ancho. */
+
+.extras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: var(--space-8);
+  margin: var(--space-10) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.extras li {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.extras h3 {
+  margin-bottom: var(--space-2);
+}
+
+.extras p {
+  color: var(--ink-2);
+}

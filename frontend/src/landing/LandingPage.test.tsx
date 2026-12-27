@@ -4,7 +4,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
-import { analysis, fields, sampleFiles } from './content'
+import { analysis, extras, fields, sampleFiles } from './content'
 import { LandingPage } from './LandingPage'
 
 const images = import.meta.glob('./images/*.webp')
@@ -65,6 +65,18 @@ describe('de las columnas del archivo a los campos', () => {
   it.each(sampleFiles)('«$label» llega a todos los campos', ({ columns }) => {
     expect(new Set(columns.flatMap(({ to }) => to))).toEqual(new Set(fields.map(({ id }) => id)))
   })
+})
+
+it('cuenta lo demás que hace, con el enlace en el menú', () => {
+  show(null)
+  const section = screen.getByRole('region', { name: extras.title })
+  expect(within(section).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+    'Informes a medida', 'Por qué cambian las ventas', 'La segunda compra', 'Existencias',
+    'Avisos', 'Impuestos', 'Pregunta a tu asistente de IA', 'En tu idioma y en el móvil',
+  ])
+  for (const link of screen.getAllByRole('link', { name: 'Más' })) {
+    expect(link).toHaveAttribute('href', '#mas')
+  }
 })
 
 describe('las preguntas', () => {

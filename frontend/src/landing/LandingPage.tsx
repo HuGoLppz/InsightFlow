@@ -9,6 +9,7 @@
 import './landing.css' // la primera: cada sección puede cambiar lo común en su hoja
 import { Analysis } from './sections/Analysis'
 import { Closing } from './sections/Closing'
+import { Extras } from './sections/Extras'
 import { Faq } from './sections/Faq'
 import { Footer } from './sections/Footer'
 import { Header } from './sections/Header'
@@ -36,6 +37,7 @@ export function LandingPage({ contactEmail = CONTACT_EMAIL, signupOpen = false }
         <Hero {...contact} />
         <Importing />
         <Analysis />
+        <Extras />
         <Team />
         <Faq signupOpen={signupOpen} />
         <Closing {...contact} />
