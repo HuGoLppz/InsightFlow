@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import type { Company } from '../../api/types'
 import {
-  BatchesIcon, CountriesIcon, CustomersIcon, ImportIcon, MembersIcon, PanelIcon, ProductsIcon, ReportIcon,
+  BatchesIcon, CountriesIcon, CustomersIcon, HelpIcon, ImportIcon, MembersIcon, PanelIcon, ProductsIcon, ReportIcon,
   ReturnsIcon, SettingsIcon, StoresIcon,
 } from '../../components/icons'
 import { canDeleteCompany, canImport, canManageCompany } from '../../permissions'
@@ -52,6 +52,8 @@ export function sectionGroups(company: Company, hasOrigins = false): SectionGrou
         { path: '/miembros', label: 'Miembros', icon: <MembersIcon /> },
         // Al acabar la prueba ya no se cambian, pero ahí está borrar la empresa (D94).
         ...(canManageCompany(company) || canDeleteCompany(company) ? [{ path: '/ajustes', label: 'Ajustes', icon: <SettingsIcon /> }] : []),
+        // Para todos los roles (D98). En el móvil sale en «Más», no en la barra.
+        { path: '/ayuda', label: 'Ayuda', icon: <HelpIcon /> },
       ],
     },
   ]

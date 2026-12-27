@@ -74,6 +74,10 @@ export function AlertIcon() {
   return <Icon size={16}><circle cx="12" cy="12" r="9" /><path d="M12 8v5" /><path d="M12 16.5v.01" /></Icon>
 }
 
+export function HelpIcon() {
+  return <Icon><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7" /><path d="M12 17h.01" /></Icon>
+}
+
 export function ChevronDownIcon() {
   return <Icon size={16}><path d="m6 9 6 6 6-6" /></Icon>
 }

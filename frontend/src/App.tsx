@@ -41,6 +41,7 @@ import { ImportWizard } from './features/imports/ImportWizard'
 import { CompanyLayout } from './features/layout/CompanyLayout'
 import { PanelPage } from './features/panel/PanelPage'
 import './features/layout/Layout.css'
+import { HelpPage } from './features/help/HelpPage'
 import { ROLE_LABELS } from './labels'
 import { canImport, trialEnded } from './permissions'
 import { SELECTED_COMPANY_KEY } from './selectedCompany'
@@ -80,6 +81,7 @@ export default function App({ pollMs = 1500 }: Props) {
         <Route path="cargas/:batchId" element={<BatchRoute pollMs={pollMs} />} />
         <Route path="miembros" element={<MembersRoute />} />
         <Route path="ajustes" element={<SettingsRoute />} />
+        <Route path="ayuda" element={<HelpPage />} />
       </Route>
       <Route path="*" element={<NotFound />} />
     </Routes>

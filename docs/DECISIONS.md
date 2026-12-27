@@ -986,6 +986,20 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Las barras del informe son un dibujo propio, no Recharts: este mide la ventana y en papel no salía igual de fiable.
 - Los segmentos usan los doce meses que acaban en el mes: en uno solo casi todos compran una vez.
 
+### D98 · 2026-12-27 · Tomada por el asistente, revisable: ayuda y contacto
+
+**Decisión:** «Ayuda» reúne 19 dudas frecuentes en cinco temas (importar ventas, entender las cifras, clientes y productos, cuenta y equipo, privacidad y tus datos), con un filtro por texto y, al final, el contacto. Está en `/ayuda`, pública, para quien no ha entrado, y dentro de cada empresa, en `/empresas/:id/ayuda`, en el grupo «Empresa» y para todos los roles. Sale también en el pie de la presentación y en la pantalla de entrada.
+- **Contacto:** con `VITE_CONTACT_EMAIL` (el mismo correo que la presentación, T53), un enlace `mailto:` con el asunto «Ayuda con InsightFlow» y nada más: ni la empresa ni el usuario van en el correo. Sin esa variable, la página pide escribir a quien dio el acceso.
+- **Textos:** cada respuesta sale de una decisión aprobada o de lo que hace el código. Una duda sin ninguna de las dos cosas no entra. Está en `frontend/src/features/help/content.ts`, con el número de la decisión en un comentario encima de cada duda y nunca en el texto que lee el usuario.
+
+**Motivo:** las mismas preguntas llegan una y otra vez sobre qué admite cada importación, por qué una cifra no cuadra o quién puede hacer qué. Una página que las responde, sin escribir a nadie, ahorra ese tiempo, y dejar el texto en un archivo permite cambiarlo sin tocar la pantalla.
+
+**Detalles del asistente, revisables:**
+- El filtro ignora mayúsculas y tildes, en la pregunta y en la respuesta. La «ñ» cuenta como «n», porque al quitar la tilde queda así.
+- En el móvil, «Ayuda» va en «Más», no en la barra: la barra es para lo que se usa a diario.
+- Las respuestas nombran los botones y secciones tal como aparecen en la aplicación («Revertir la carga», «Miembros»). Si cambia una etiqueta, cambia también la respuesta.
+- El correo de contacto se lee del `.env` al construir el frontend: cambiarlo exige volver a construirlo, como en la presentación.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

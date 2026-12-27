@@ -13,6 +13,7 @@ import { AuthGate } from './features/auth/AuthGate'
 import { ForgotPasswordPage, ResetPasswordPage } from './features/auth/RecoverPages'
 import { useSignupOpen } from './features/auth/signup'
 import { ConfirmSignupPage, SignupPage } from './features/auth/SignupPages'
+import { PublicHelpPage } from './features/help/HelpPage'
 import { InvitationPage } from './features/invitations/InvitationPage'
 import { UnsubscribePage } from './features/report/UnsubscribePage'
 
@@ -28,6 +29,7 @@ export function Root() {
       <Route path="/crear-cuenta" element={<SignupPage />} />
       <Route path="/confirmar-cuenta" element={<ConfirmSignupPage />} />
       <Route path="/baja-informe" element={<UnsubscribePage />} />
+      <Route path="/ayuda" element={<PublicHelpPage />} />
       <Route path="*" element={
         <AuthGate welcome={<Welcome />}>
           <Suspense fallback={<p className="screen-message muted">Cargando…</p>}><App /></Suspense>

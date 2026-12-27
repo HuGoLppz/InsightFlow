@@ -1,0 +1,23 @@
+/** El filtro de «Ayuda» (D98): sin distinguir mayúsculas ni tildes, en la pregunta y en la respuesta. */
+
+import type { HelpGroup } from './content'
+
+export type { HelpGroup, HelpItem } from './content'
+
+/** «Cómo» y «como» son lo mismo para quien busca: se quitan las tildes y se pasa a minúsculas. */
+export function normalizeForSearch(text: string): string {
+  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('es')
+}
+
+/** Los grupos con sus dudas que coinciden; sin grupos vacíos. Sin texto, todo. */
+export function filterHelp(groups: HelpGroup[], query: string): HelpGroup[] {
+  const needle = normalizeForSearch(query.trim())
+  if (needle === '') return groups
+  return groups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter(({ question, answer }) =>
+        normalizeForSearch(`${question} ${answer}`).includes(needle)),
+    }))
+    .filter((group) => group.items.length > 0)
+}

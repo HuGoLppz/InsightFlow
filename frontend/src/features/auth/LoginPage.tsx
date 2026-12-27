@@ -70,6 +70,7 @@ export function LoginPage({ onLoggedIn }: { onLoggedIn: (user: CurrentUser) => v
         <button type="submit" className="btn btn-primary" disabled={login.isPending}>Entrar</button>
       </form>
       <p className="small"><Link to="/olvide" className="touch-link">He olvidado mi contraseña</Link></p>
+      <p className="small"><Link to="/ayuda" className="touch-link">Ayuda y contacto</Link></p>
     </AuthLayout>
   )
 }

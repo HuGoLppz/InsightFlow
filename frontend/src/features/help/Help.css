@@ -1,0 +1,94 @@
+/* Pantalla «Ayuda» (D98): las dudas plegadas por grupos. Colores y medidas, de los tokens de app.css. */
+
+.help {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.help-search {
+  max-width: 36rem;
+}
+
+.help-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.help-group h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.help-list {
+  border-top: 1px solid var(--border-strong);
+}
+
+.help-item {
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.help-item summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 44px;
+  padding: var(--space-3) 0;
+  font-weight: 600;
+  line-height: 1.35;
+  list-style: none;
+  cursor: pointer;
+}
+
+.help-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.help-item summary svg {
+  flex-shrink: 0;
+  color: var(--ink-3);
+  transition: transform 160ms var(--ease);
+}
+
+.help-item[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.help-item p {
+  max-width: 65ch;
+  margin: 0 0 var(--space-4);
+}
+
+.help-contact {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.help-contact h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.help-contact p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .help-item summary svg {
+    transition: none;
+  }
+}
+
+/* Sin el marco de la empresa, la página pública necesita su propio margen y su ancho. */
+.help-public {
+  box-sizing: border-box;
+  max-width: 48rem;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+}

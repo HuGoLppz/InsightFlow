@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { BrandMark } from '../../components/BrandMark'
-import { credit, nav } from '../content'
+import { credit, help, nav } from '../content'
 
 export function Footer() {
   return (
@@ -10,6 +10,7 @@ export function Footer() {
         <nav aria-label="Pie de página">
           {nav.map(({ href, label }) => <a key={href} href={href}>{label}</a>)}
           <Link to="/entrar">Entrar</Link>
+          <Link to={help.href}>{help.label}</Link>
         </nav>
         <p className="muted small">
           {credit.before}<a href={credit.href}>{credit.label}</a>{credit.after}

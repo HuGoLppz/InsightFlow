@@ -244,6 +244,9 @@ export const closing = {
   withoutContact: { title: '¿Ya tienes cuenta?', lead: 'Entra y sube tu primer archivo de ventas.' },
 }
 
+/** El enlace de «Ayuda» del pie (las dudas y el contacto están en `/ayuda`, D98). */
+export const help = { label: 'Ayuda y contacto', href: '/ayuda' }
+
 /** Online Retail pide citar la fuente (CC BY 4.0). */
 export const credit = {
   before: 'Las pantallas usan datos públicos: ',
