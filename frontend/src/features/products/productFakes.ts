@@ -35,6 +35,11 @@ export function productRoutes(extra: Record<string, (call: Call) => Response | P
         { group: 'c', products: 1, products_pct: '0.3', net_sales: '50.00', share_pct: '5.0' },
       ],
     }),
+    'GET /companies/c1/products/stopping': () => json(200, {
+      last_day: '2011-12-09', total: 1, next_cursor: null, definitions: {},
+      items: [{ product_ref: 'T1', product_name: 'TAZA ROJA', sale_days: 4, usual_interval_days: '20',
+                last_sale: '2011-11-20', days_without: 41, net_sales: '100.00' }],
+    }),
     ...extra,
   })
 }

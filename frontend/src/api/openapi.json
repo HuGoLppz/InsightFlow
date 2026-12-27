@@ -4065,6 +4065,144 @@
         }
       }
     },
+    "/companies/{company_id}/products/stopping": {
+      "get": {
+        "tags": [
+          "productos"
+        ],
+        "summary": "List Stopping",
+        "description": "Los productos que se están parando, por páginas. Mira toda la historia.",
+        "operationId": "list_stopping_companies__company_id__products_stopping_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/StoppingOrder",
+              "default": "net_sales"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Direction"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Direction"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoppingPageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/companies/{company_id}/returns": {
       "get": {
         "tags": [
@@ -12207,6 +12345,123 @@
           "max"
         ],
         "title": "SpreadOut"
+      },
+      "StoppingOrder": {
+        "type": "string",
+        "enum": [
+          "net_sales",
+          "name",
+          "usual_interval",
+          "sale_days",
+          "last_sale",
+          "days_without"
+        ],
+        "title": "StoppingOrder"
+      },
+      "StoppingPageOut": {
+        "properties": {
+          "last_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Day"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StoppingProductOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "definitions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Definitions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "last_day",
+          "total",
+          "items",
+          "next_cursor",
+          "definitions"
+        ],
+        "title": "StoppingPageOut"
+      },
+      "StoppingProductOut": {
+        "properties": {
+          "product_ref": {
+            "type": "string",
+            "title": "Product Ref"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "sale_days": {
+            "type": "integer",
+            "title": "Sale Days"
+          },
+          "usual_interval_days": {
+            "type": "string",
+            "title": "Usual Interval Days"
+          },
+          "last_sale": {
+            "type": "string",
+            "format": "date",
+            "title": "Last Sale"
+          },
+          "days_without": {
+            "type": "integer",
+            "title": "Days Without"
+          },
+          "net_sales": {
+            "type": "string",
+            "title": "Net Sales"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_ref",
+          "product_name",
+          "sale_days",
+          "usual_interval_days",
+          "last_sale",
+          "days_without",
+          "net_sales"
+        ],
+        "title": "StoppingProductOut"
       },
       "SummaryOut": {
         "properties": {

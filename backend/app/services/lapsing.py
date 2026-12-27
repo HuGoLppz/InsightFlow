@@ -18,11 +18,12 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from enum import StrEnum
+from zoneinfo import ZoneInfo
 
-from sqlalchemy import Date, Numeric, cast, func, literal, literal_column, select
+from sqlalchemy import Date, Numeric, Select, cast, func, literal, literal_column, select
 from sqlalchemy.orm import Session
 
-from app.models import SalesLine
+from app.models import Company, SalesLine
 from app.services import indicators
 from app.services.access import CompanyAccess
 from app.services.analysis import lines_in_period
@@ -75,26 +76,23 @@ class LapsingOrder(StrEnum):
     DAYS_WITHOUT = "days_without"
 
 
-def customers(session: Session, *, access: CompanyAccess, currency: str,
-              place: Place = EVERYWHERE, limit: int = 20,
-              after: str | None = None, order: LapsingOrder = LapsingOrder.NET_SALES,
-              direction: Direction | None = None) -> LapsingPage:
-    """Los clientes que se están perdiendo, por páginas: sin elegir, de más a menos ventas
-    netas. Los empates van por identificador (T55)."""
-    covered = indicators.coverage(session, access=access)     # Comprueba el permiso.
-    if covered.last_day is None:
-        return LapsingPage(None, 0, [], None)
-    last_day = covered.last_day
-    tz, query = lines_in_period(session, access, covered.first_day, last_day, place)
+def stopped(lines: Select, *, session: Session, access: CompanyAccess, key, types,
+            last_day: date):
+    """La regla de D76 sobre lo que diga `key` (un cliente o un producto): quienes la cumplen,
+    como subconsulta (ref, purchase_days, usual, last, days_without, net, total).
+
+    `lines` son las líneas de toda la historia, ya de una moneda y con `key`; `types`, los
+    tipos que cuentan en las ventas netas. Compra o venta es un día con alguna línea de venta.
+    """
+    tz = ZoneInfo(session.get(Company, access.company_id).timezone)
     day = cast(func.timezone(tz.key, SalesLine.transaction_date), Date)
-    lines = (query.where(SalesLine.currency == currency, SalesLine.customer_ref.is_not(None),
-                         SalesLine.line_type.in_(NET_SALES_TYPES))
-             .with_only_columns(SalesLine.customer_ref.label("ref"), day.label("day"),
+    lines = (lines.where(SalesLine.line_type.in_(types))
+             .with_only_columns(key.label("ref"), day.label("day"),
                                 (SalesLine.line_type == LineType.SALE).label("is_sale"),
                                 func.sum(SalesLine.amount).label("net"))
-             .group_by(SalesLine.customer_ref, day, SalesLine.line_type).cte("lines"))
+             .group_by(key, day, SalesLine.line_type).cte("lines"))
 
-    # Una fila por cliente y día: los pedidos del mismo día ya están juntos.
+    # Una fila por `key` y día: los pedidos del mismo día ya están juntos.
     purchases = select(lines.c.ref, lines.c.day).where(lines.c.is_sale).subquery()
     gaps = select(purchases.c.ref, purchases.c.day, (
         purchases.c.day - func.lag(purchases.c.day).over(
@@ -110,11 +108,27 @@ def customers(session: Session, *, access: CompanyAccess, currency: str,
               .having(func.count() >= MIN_PURCHASE_DAYS, end - last >= MIN_DAYS_WITHOUT,
                       end - last > TIMES_USUAL * usual, last > end - _TWELVE_MONTHS)
               .subquery("habits"))
-    spent = (select(habits, func.sum(lines.c.net).label("net"),
-                    func.count().over().label("total"))
-             .join(lines, (lines.c.ref == habits.c.ref) & (lines.c.day <= habits.c.last)
-                   & (lines.c.day > habits.c.last - _TWELVE_MONTHS))
-             .group_by(*habits.c).subquery("spent"))
+    return (select(habits, func.sum(lines.c.net).label("net"),
+                   func.count().over().label("total"))
+            .join(lines, (lines.c.ref == habits.c.ref) & (lines.c.day <= habits.c.last)
+                  & (lines.c.day > habits.c.last - _TWELVE_MONTHS))
+            .group_by(*habits.c).subquery("spent"))
+
+
+def customers(session: Session, *, access: CompanyAccess, currency: str,
+              place: Place = EVERYWHERE, limit: int = 20,
+              after: str | None = None, order: LapsingOrder = LapsingOrder.NET_SALES,
+              direction: Direction | None = None) -> LapsingPage:
+    """Los clientes que se están perdiendo, por páginas: sin elegir, de más a menos ventas
+    netas. Los empates van por identificador (T55)."""
+    covered = indicators.coverage(session, access=access)     # Comprueba el permiso.
+    if covered.last_day is None:
+        return LapsingPage(None, 0, [], None)
+    last_day = covered.last_day
+    _, query = lines_in_period(session, access, covered.first_day, last_day, place)
+    query = query.where(SalesLine.currency == currency, SalesLine.customer_ref.is_not(None))
+    spent = stopped(query, access=access, session=session, key=SalesLine.customer_ref,
+                    types=NET_SALES_TYPES, last_day=last_day)
 
     value, type_ = {
         LapsingOrder.NET_SALES: (spent.c.net, "number"),

@@ -141,6 +141,8 @@ def call(client, method, path, *, company, profile, batch, member, invitation):
         return client.get(url, params=PERIOD | {"currency": "GBP", "customer": MARKER_CUSTOMER})
     if path.endswith("/export"):
         return client.get(url, params=PERIOD | {"currency": "GBP"})     # La moneda de B.
+    if path.endswith("/products/stopping"):
+        return client.get(url, params={"currency": "GBP"})
     if path.endswith("/products/groups"):
         return client.get(url, params=PERIOD | {"currency": "GBP"})
     if path.endswith("/products"):
@@ -242,6 +244,7 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/products/summary"): None,
     ("GET", "/companies/{company_id}/products/evolution"): None,
     ("GET", "/companies/{company_id}/products/comparison"): None,
+    ("GET", "/companies/{company_id}/products/stopping"): None,
     ("GET", "/companies/{company_id}/products/groups"): None,
     ("GET", "/companies/{company_id}/categories"): None,
     ("GET", "/companies/{company_id}/categories/comparison"): None,
@@ -303,6 +306,7 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/products/summary"),
     ("GET", "/companies/{company_id}/products/evolution"),
     ("GET", "/companies/{company_id}/products/comparison"),
+    ("GET", "/companies/{company_id}/products/stopping"),
     ("GET", "/companies/{company_id}/products/groups"),
     ("GET", "/companies/{company_id}/categories"),
     ("GET", "/companies/{company_id}/categories/comparison"),

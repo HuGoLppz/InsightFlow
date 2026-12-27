@@ -5,6 +5,7 @@ export function ProductsIndex({ currency }: { currency: string }) {
     { id: 'groups', label: 'Grupos A, B y C' },
     { id: 'evolution', label: 'Evolución' },
     { id: 'product-list', label: 'Lista' },
+    { id: 'stopping', label: 'Se están parando' },
   ]
   return (
     <nav className="section-index" aria-label={`Apartados de productos en ${currency}`}>

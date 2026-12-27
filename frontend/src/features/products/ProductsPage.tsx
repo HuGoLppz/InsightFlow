@@ -32,6 +32,7 @@ import { CategoriesView } from './CategoriesView'
 import { CompareCell, CompareStatus } from './CompareControls'
 import { ProductGroups } from './ProductGroups'
 import { ProductsIndex } from './ProductsIndex'
+import { StoppingSection } from './StoppingSection'
 import { useCompared, type Compared } from './useCompared'
 import '../panel/Panel.css'
 import '../customers/Customers.css'
@@ -266,6 +267,7 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
           </button>
         </div>
       )}
+      <StoppingSection company={company} period={period} currency={block.currency} />
     </section>
   )
 }

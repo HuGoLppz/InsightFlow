@@ -84,6 +84,11 @@
   scroll-margin-top: var(--space-5);
 }
 
+/* La lista de parados empieza con su título, sin tarjeta: necesita aire encima. */
+.products-block > section:not(.card) {
+  margin-top: var(--space-5);
+}
+
 .group-list {
   display: grid;
   gap: var(--space-2);

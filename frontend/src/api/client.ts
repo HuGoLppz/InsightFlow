@@ -9,7 +9,7 @@
 import type {
   Batch, BatchPage, Overlaps, Company, Inspection, Preview, CompanyCreate, CompanyUpdate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
   Profile, ProfileDefinition, ProfileState, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments, CustomerDistribution,
-  AbcGroup, ProductGroups, Comparison, CustomerOrder, Order, SearchResults, Direction, DocumentOrder, LapsingOrder, LapsingCustomers, CustomerDetail, CustomerDocumentPage, CustomerSegment,
+  AbcGroup, ProductGroups, StoppingOrder, StoppingProducts, Comparison, CustomerOrder, Order, SearchResults, Direction, DocumentOrder, LapsingOrder, LapsingCustomers, CustomerDetail, CustomerDocumentPage, CustomerSegment,
   Countries, CountryEvolution, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder, Retention,
   Returns, ReturnsEvolution, ReturnOrder, ProductReturnsPage, CategoryReturnsList,
   ProductPage, ProductSummary, ProductComparison, Categories, CategoryComparison, Regions,
@@ -298,6 +298,11 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     getProductGroups: (companyId: string, scope: Scope, currency: string) =>
       request<ProductGroups>('GET', `${company(companyId)}/products/groups`, undefined,
                              { ...inScope(scope), currency }),
+    // Los que se están parando (D83): miran toda la historia, no un periodo.
+    listStoppingProducts: (companyId: string, place: Pick<Scope, 'country' | 'region'>, currency: string,
+                           page: { order?: StoppingOrder, direction?: Direction, cursor?: string, limit?: number } = {}) =>
+      request<StoppingProducts>('GET', `${company(companyId)}/products/stopping`, undefined,
+                                { country: place.country, region: place.region, currency, ...page }),
     getProductEvolution: (companyId: string, scope: Scope, currency: string,
                           productRef: string, granularity: string) =>
       request<ProductEvolution>('GET', `${company(companyId)}/products/evolution`, undefined,

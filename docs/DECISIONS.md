@@ -848,6 +848,18 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - El filtro por lugar cuenta: cada lugar tiene sus propios grupos.
 - El archivo que se descarga de la lista sigue llevando todos los productos, sin su grupo.
 
+### D83 · 2026-12-27 · Aprobada: productos que se están parando
+
+**Decisión:** la misma regla que los clientes que se pierden (D76), por moneda: vendido en 3 días distintos o más, lleva sin venderse más del doble de su intervalo habitual (mediana de los días entre ventas), al menos 30 días y menos de 12 meses, contando hasta el último día con ventas de la empresa. Van de más a menos ventas netas (D34) en los 12 meses anteriores a su última venta.
+
+**Motivo:** ver a tiempo lo que se deja de vender, con una regla que ya se conoce.
+
+**Detalles del asistente, revisables:**
+- Mira toda la historia, no el periodo elegido. El filtro por lugar cuenta.
+- El archivo no trae existencias: la pantalla avisa de que puede que se agotara o se dejara de vender a propósito.
+- Las anulaciones y devoluciones no son ventas para contar días, pero restan de las ventas netas.
+- Entran todos los códigos de producto, también los que no son artículos (portes, ajustes manuales), como en la lista.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

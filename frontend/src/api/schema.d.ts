@@ -1167,6 +1167,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/products/stopping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Stopping
+         * @description Los productos que se están parando, por páginas. Mira toda la historia.
+         */
+        get: operations["list_stopping_companies__company_id__products_stopping_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/returns": {
         parameters: {
             query?: never;
@@ -3684,6 +3704,46 @@ export interface components {
             /** Max */
             max: string;
         };
+        /**
+         * StoppingOrder
+         * @enum {string}
+         */
+        StoppingOrder: "net_sales" | "name" | "usual_interval" | "sale_days" | "last_sale" | "days_without";
+        /** StoppingPageOut */
+        StoppingPageOut: {
+            /** Last Day */
+            last_day: string | null;
+            /** Total */
+            total: number;
+            /** Items */
+            items: components["schemas"]["StoppingProductOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+        };
+        /** StoppingProductOut */
+        StoppingProductOut: {
+            /** Product Ref */
+            product_ref: string;
+            /** Product Name */
+            product_name: string | null;
+            /** Sale Days */
+            sale_days: number;
+            /** Usual Interval Days */
+            usual_interval_days: string;
+            /**
+             * Last Sale
+             * Format: date
+             */
+            last_sale: string;
+            /** Days Without */
+            days_without: number;
+            /** Net Sales */
+            net_sales: string;
+        };
         /** SummaryOut */
         SummaryOut: {
             /** Timezone */
@@ -5780,6 +5840,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductGroupsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_stopping_companies__company_id__products_stopping_get: {
+        parameters: {
+            query: {
+                currency: string;
+                limit?: number;
+                cursor?: string | null;
+                order?: components["schemas"]["StoppingOrder"];
+                direction?: components["schemas"]["Direction"] | null;
+                country?: string | null;
+                region?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoppingPageOut"];
                 };
             };
             /** @description Validation Error */
