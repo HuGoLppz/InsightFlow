@@ -53,13 +53,15 @@ Para que el proyecto sea realista, la primera versión no intentará:
 
 - Conectarse directamente a todos los ERP, TPV o plataformas de comercio electrónico del mercado.
 - Ser una plataforma Big Data distribuida ni utilizar Hadoop, Spark o Kafka sin una necesidad demostrada.
-- Generar previsiones empresariales complejas o prometer resultados comerciales.
-- Incluir un chatbot que responda preguntas sobre el negocio.
+- Generar previsiones empresariales complejas o prometer resultados comerciales. (Desde el 27/12/2026 hay una estimación simple de 3 meses, con su margen de error: D112.)
+- Incluir un chatbot que responda preguntas sobre el negocio. (Sigue sin haberlo dentro de la aplicación; un asistente de IA de fuera puede consultar las cifras, solo lectura: D109.)
 - Sustituir a un sistema de facturación, contabilidad o gestión empresarial.
-- Gestionar pagos, inventario en tiempo real o campañas de marketing.
+- Gestionar pagos, inventario en tiempo real o campañas de marketing. (Sí hay existencias, como una foto que se sube en un archivo aparte: D102. Y listas de correos para otros programas, sin enviar campañas: D107.)
 - Unificar automáticamente monedas diferentes mediante tipos de cambio externos.
 
 Estas posibilidades podrán estudiarse en fases posteriores, pero no deben retrasar el MVP.
+
+**Cambio del 27/12/2026, por decisión del usuario:** las existencias por archivo, la previsión de ventas y las consultas desde un asistente de IA ya no quedan fuera (`IMPROVEMENTS.md`, apartado F).
 
 ## 5. Usuarios y espacios de trabajo
 
@@ -144,6 +146,8 @@ El modelo inicial estará orientado a registros de ventas a nivel de línea. Una
 | `status` | Opcional | Estado original de la operación o línea. |
 | `discount_amount` | Opcional | Descuento aplicado, con una regla explícita sobre si es por unidad o por línea. |
 | `tax_amount` | Opcional | Impuesto asociado, cuando el origen lo facilite. |
+
+Después se añadieron más campos opcionales (coste, tienda, canal, vendedor, proveedor, marca, forma de pago, tipo de impuesto y correo del cliente): la lista vigente está en `IMPORT_FORMAT.md`.
 
 Los nombres anteriores son nombres internos, no nombres que deban aparecer necesariamente en los archivos de las empresas.
 

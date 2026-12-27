@@ -17,6 +17,8 @@ Cómo está montado InsightFlow: qué piezas hay, cómo viaja un archivo de vent
 ```mermaid
 flowchart LR
     U([Navegador]) -->|HTTPS| F[Frontend<br/>React + Vite]
+    IA([Asistente de IA]) -->|/api/mcp, solo lectura| A
+    P([Otro programa]) -->|sube archivos con clave| A
     F -->|/api, misma web| A[API<br/>FastAPI]
     A --> DB[(PostgreSQL)]
     A -->|archivo original| S[(Almacenamiento<br/>disco o S3)]
@@ -26,9 +28,9 @@ flowchart LR
 
 | Pieza | Qué hace | Dónde |
 |---|---|---|
-| **Frontend** | La página de presentación (T53), que no usa la API, y las pantallas de la aplicación. No calcula indicadores: pide, muestra y da formato. | `frontend/src/` |
+| **Frontend** | La página de presentación (T53), que no usa la API, y las pantallas de la aplicación. No calcula indicadores: pide, muestra y da formato. En español, inglés y francés, e instalable como icono. | `frontend/src/` |
 | **API** | Recibe las peticiones, comprueba la sesión y el acceso a la empresa, y llama a los servicios. Guarda el archivo subido y deja la carga en cola: no la procesa. | `backend/app/api/` |
-| **Trabajador** | Toma las cargas en cola, las importa y las deja pendientes de revisar. También borra en segundo plano lo revertido o descartado y, cada hora, las sesiones caducadas y las cuentas sin confirmar, y envía los informes por correo. Se pueden arrancar varios. | `backend/app/worker.py` |
+| **Trabajador** | Toma las cargas en cola, las importa y las deja pendientes de revisar. También borra en segundo plano lo revertido o descartado y, cada hora, las sesiones caducadas, las cuentas sin confirmar y la actividad de más de 12 meses; calcula los avisos y la comparación con otras tiendas; y envía los informes y las descargas programadas por correo. Se pueden arrancar varios. | `backend/app/worker.py` |
 | **PostgreSQL** | Los datos, los totales precalculados (con disparadores), la cola de cargas y la seguridad a nivel de fila. | Migraciones en `backend/migrations/` |
 | **Almacenamiento** | Los archivos originales tal como se subieron, en `{empresa}/{carga}/`. En disco o en un servicio compatible con S3, con la misma interfaz (`Storage`). | `backend/app/services/storage.py` |
 
@@ -126,9 +128,34 @@ Todos aceptan `country` y `region` (D67, `app/services/places.py`). Con filtro, 
 
 `…/returns`, con `evolution`, `products` y `categories` (D78, `app/services/returns.py`). Las cuatro cuentan igual, con las mismas expresiones de SQL, sobre las líneas confirmadas. La tasa se calcula en la consulta, porque la lista se ordena por ella. El nombre de cada producto sale de la misma función que en «Productos» (`products.ranked_names`, D35).
 
+### Códigos unidos (D118)
+
+Los análisis no leen la tabla `sales_lines` sino `SalesLine` (`app/models/merges.py`): la misma tabla con los códigos de cliente y producto cambiados por el principal, según `merged_codes`. No es una vista de la base de datos, sino una subconsulta mapeada, y **solo se lee**. Para escribir o borrar está `ImportedLine`, que es la tabla tal como se importó. El buscador hace lo mismo. Las líneas no se tocan, así que separar los códigos deja todo como estaba. Sugerencias y uniones: `matches.py` y `merges.py`.
+
+### Existencias (D102)
+
+Se suben en un archivo aparte (`stock_file.py`, `…/stock/…`) a sus propias tablas, `stock_snapshots` y `stock_items`, y no se mezclan con las ventas. Cada foto confirmada es la actual; se guardan las 12 últimas. `stock.py` calcula lo parado, la cobertura y lo vendido, cruzando la foto con las ventas de los 90 días anteriores.
+
+### Avisos y tareas del trabajador
+
+Cuando no hay cargas en cola, el trabajador ejecuta lo periódico (`app/worker.py`):
+
+- **Avisos** (`alerts.py`, D111): tras cambiar las cargas confirmadas y una vez al día. Solo dentro de la aplicación.
+- **Comparación con otras tiendas** (`benchmark.py`, D115): a partir del día 8, el mes anterior, solo de las empresas que participan. Guarda cuartiles por sector y moneda en `benchmark_results`, nunca datos de una empresa, y solo con 10 o más.
+- **Informe por correo y descargas programadas** (`report_mail.py` y `scheduled_downloads.py`), si hay correo configurado.
+- **Limpieza:** sesiones, enlaces y cuentas sin confirmar caducados, y actividad de más de 12 meses.
+
+### Informes a medida (D99)
+
+`…/reports/catalog`, `run` y `export` (`custom_reports.py`). La lista de agrupaciones y cifras es cerrada: de la petición solo llegan sus claves. Los guardados comparten tabla con las vistas (`saved_views`, D103) y se pueden programar (`report_downloads`, D113); el Excel lo escribe `report_files.py`.
+
+### Preguntar desde un asistente de IA (D109)
+
+`POST /api/mcp` (`app/api/mcp.py`, T56) es un servidor MCP de solo lectura, hecho a mano. La clave (`assistant_keys.py`) dice de qué empresa se trata, y la sesión entra en ella como en cualquier petición. Cada herramienta (`assistant_tools.py`) usa el mismo endpoint o servicio que la pantalla, así que no calcula nada propio. Cómo conectarlo: [`AI_ASSISTANT.md`](AI_ASSISTANT.md).
+
 ### Coste, tienda, canal y vendedor
 
-Son cuatro columnas opcionales de `sales_lines` (D79, D80) que el perfil asigna como las demás. El coste se guarda con el signo de la línea, así que el margen es una suma. `app/services/margins.py` decide si se enseña, según la parte de las ventas que lo trae. La tienda, el canal y el vendedor son parte del filtro de lugar (`places.py`), así que cualquier análisis los acepta sin código propio; `origins.py` los compara entre sí.
+Son cuatro columnas opcionales de `sales_lines` (D79, D80) que el perfil asigna como las demás. El coste se guarda con el signo de la línea, así que el margen es una suma. `app/services/margins.py` decide si se enseña, según la parte de las ventas que lo trae. Después se añadieron, igual de opcionales, `supplier`, `brand` y `payment_method` (D105, D106), `tax_rate` (D101) y `customer_email` (D107). La tienda, el canal, el vendedor, el proveedor, la marca y la forma de pago son parte del filtro de lugar (`places.py`), así que cualquier análisis los acepta sin código propio; `origins.py` los compara entre sí.
 
 ### Más análisis
 
@@ -141,6 +168,13 @@ Todos salen de las líneas confirmadas, aceptan el filtro de lugar y guardan su 
 | Productos que se están parando | `product_stopping.py`, con la regla de `lapsing.py` | D83 |
 | Productos que se compran juntos | `baskets.py` | D84 |
 | Gasto de un cliente a 3, 6 y 12 meses | `customer_spend.py`, con los grupos de `cohorts.py` | D85 |
+| De la primera a la segunda compra | `second_purchase.py` | D100 |
+| Impuestos | `taxes.py` | D101 |
+| Por qué han cambiado las ventas | `why_changed.py` | D108 |
+| Previsión de 3 meses | `forecast.py` | D112 |
+| Listas de correos | `contacts.py` | D107 |
+
+Además: el resumen de varias empresas (`company_overview.py`, D110, sin sumar unas con otras), la semana y el año propios (`company_calendar.py`, D114), las notas de los gráficos (`notes.py`, D104) y las vistas guardadas (`saved_views.py`, D103).
 
 El objetivo del mes (`targets.py`, D89) sale de los totales precalculados. Cuadrar con otro programa (`reconciliation.py`, D91) recorre las líneas del periodo.
 
@@ -209,7 +243,10 @@ flowchart LR
   - la base de datos aplica políticas de seguridad a nivel de fila (E11): aunque una consulta olvide el filtro, PostgreSQL no devuelve filas de otra empresa.
 
   El trabajador y los scripts usan el rol propietario, al que no se aplican las políticas: ahí el filtro depende del código.
+- **Registro de actividad (D116):** `activity.record` apunta cada cambio en la misma transacción; la aplicación solo puede añadir y leer (`activity_log`).
 - **Comprobación continua:**
+  - `tests/api/test_activity_routes.py` exige que cada ruta que escribe deje apunte o diga por qué no;
+  - `tests/api/test_merged_codes.py` exige que cada ruta que lee aplique los códigos unidos;
   - `tests/api/test_isolation.py` exige que cada ruta esté clasificada, y prueba sin sesión y con una empresa ajena;
   - `tests/db/test_row_level_security.py` exige la política en cada tabla con `company_id`;
   - las pruebas de punta a punta lo repiten en el navegador.
@@ -221,6 +258,8 @@ flowchart LR
 - **Datos:** toda llamada pasa por `src/api/client.ts` y se usa con TanStack Query, que guarda en caché, reintenta los fallos pasajeros (`src/api/queryClient.ts`, T49) y vuelve a pedir. Los tipos salen del esquema OpenAPI de la API (`src/api/schema.d.ts`), y un test del backend falla si el esquema publicado no está al día.
 - **Sin reglas de negocio:** la variación, los indicadores y los segmentos llegan calculados. El frontend formatea los importes desde texto, sin pasar por `Number`, en la zona horaria de la empresa.
 - **Direcciones** (`src/App.tsx`): `/` para elegir empresa; `/empresas/:id` para el panel, una por sección (`…/productos`, `…/clientes`, `…/horarios`, `…/informe`…). Los filtros, el periodo y el orden de las tablas van en la dirección (`?pais=`, `?tienda=`…).
+- **Idiomas (D119):** español, inglés y francés, sin bibliotecas. El texto español es la clave y las traducciones van en JSON (`src/i18n` y `backend/app/i18n`); cada persona elige el suyo. Guía: [`I18N.md`](I18N.md).
+- **Instalable (D117):** manifiesto y un service worker a mano (`public/sw.js`) que guarda la página «Sin conexión» y los archivos compilados, nunca `/api`.
 - **Desarrollo:** Vite reenvía `/api` a la API, así que el navegador habla con un solo origen y no hace falta CORS (T26).
 
 ---
@@ -231,10 +270,10 @@ flowchart LR
 |---|---|---|---|
 | Unidad | Motor de importación, formatos, traducción de errores | `backend/tests/services/`, `frontend/src/**/*.test.ts` | Segundos |
 | Base de datos | Servicios contra PostgreSQL de verdad, con las migraciones | `backend/tests/db/` | |
-| API | Endpoints con sesión real, aislamiento y contrato OpenAPI | `backend/tests/api/` | `pytest`: 2279, entre 5 y 10 min |
-| Pantallas | Componentes con la API simulada | `frontend/src/**/*.test.tsx` | `npm test`: 516 en unos 25 s |
+| API | Endpoints con sesión real, aislamiento y contrato OpenAPI | `backend/tests/api/` | `pytest`: 2912, unos 25 min en el equipo de desarrollo cargado (27/12/2026, sin los idiomas) |
+| Pantallas | Componentes con la API simulada | `frontend/src/**/*.test.tsx` | `npm test`: 599 (27/12/2026, sin los idiomas), unos 2 min |
 | Aceptación | Online Retail completo: 541.909 filas, cifras de referencia | `pytest -m dataset` | 15 en unos 6 min |
-| Punta a punta | La aplicación montada en Chrome: la página de presentación, login, importar, crear un perfil con el asistente, panel, clientes (con nuevos y recurrentes), países, productos, devoluciones, el filtro por país, exportar, la ficha de un cliente, descartar una carga repetida, revertir, lo que un lector no puede hacer, aislamiento, invitar y quitar miembros, analistas que importan, recuperar la contraseña, borrar y recuperar una empresa, archivar un perfil | `frontend/e2e/` (T34) | `npm run e2e`: 47 en unos 2 min |
+| Punta a punta | La aplicación montada en Chrome: la página de presentación, login, importar, crear un perfil con el asistente, panel, clientes (con nuevos y recurrentes), países, productos, devoluciones, el filtro por país, exportar, la ficha de un cliente, descartar una carga repetida, revertir, lo que un lector no puede hacer, aislamiento, invitar y quitar miembros, analistas que importan, recuperar la contraseña, borrar y recuperar una empresa, archivar un perfil | `frontend/e2e/` (T34) | `npm run e2e`: 58 |
 
 Además, `pytest` ejecuta el linter (Ruff) y falla si encuentra nombres sin definir o importaciones sin usar.
 
@@ -262,6 +301,8 @@ Lo que hace falta, y lo que falta por decidir:
 - **Copias de seguridad (D65):** `python scripts/backup.py crear`, programado una vez al día ([guía](MAIL_AND_BACKUPS.md)), con `BACKUP_DIR` en otro disco o máquina y `PG_TOOLS=local` si `pg_dump` está instalado. Contienen datos de clientes: hay que restringir quién las lee, y probar de vez en cuando a restaurar una.
 - **Reinicios de PostgreSQL o del almacén de archivos:** el trabajador espera y sigue solo (T42, T50).
 - **Registros:** `LOG_FORMAT=json` para el agregador de registros. `GET /health` da el estado de la base de datos y de la cola.
+- **Instalable:** el servidor debe entregar `sw.js` sin caché larga y con la raíz como ámbito (D117).
+- **Asistente de IA:** para Claude en la web hace falta una dirección pública con HTTPS. El límite de 60 peticiones por minuto y clave está en la memoria de cada proceso.
 - **Pendiente:** si el frontend y la API van en orígenes distintos, hay que configurar CORS (T26).
 
 Las sesiones caducadas las borra el trabajador, como mucho una vez por hora, cuando no tiene importaciones.

@@ -30,6 +30,7 @@ La aplicación, a su vez, solo la conoce por una línea de `Root.tsx`. Se carga 
 |---|---|
 | Cambiar un texto, una pregunta o una duda | `content.ts` |
 | Cambiar las dudas de «Ayuda» (`/ayuda`, D98), que no son las de la presentación | `frontend/src/features/help/content.ts` |
+| Cambiar lo que se cuenta sin pantallas («Y cuando quieras saber más») | `extras`, en `content.ts`; su diseño, `sections/Extras.*` |
 | Mover, quitar o añadir una sección | La lista de `LandingPage.tsx` |
 | Dar más aire, o cambiar el ancho o el tamaño de los títulos | Las variables `--lp-*`, al principio de `landing.css` |
 | Rediseñar una sección | Su `.tsx` y su `.css`, en `sections/` |
