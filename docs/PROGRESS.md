@@ -100,6 +100,19 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 
 ## Historial
 
+### 109 · 27/12/2026 · Segunda investigación de aplicaciones parecidas
+
+**Pedido por el usuario:** seguir investigando otras aplicaciones, sus reseñas y opiniones, y registrar en un documento qué convendría añadir, de más a menos importante.
+
+**Qué se hizo**
+- **`docs/MARKET_RESEARCH_2.md`:** glosario de 21 funciones que InsightFlow no tiene, ordenadas por importancia, con el porqué y sus fuentes. También qué ofrecen 13 aplicaciones y 5 programas usados en España, qué valoran sus usuarios, 69 reseñas bajas agrupadas por tema y lo que se pide en los foros.
+- **Las cuatro primeras:** informes a medida, el paso de la primera a la segunda compra, un resumen de impuestos para la gestoría y las existencias.
+- Enlaces desde `README.md`, `AGENTS.md`, `IMPROVEMENTS.md` y `MARKET_RESEARCH.md`.
+
+**Sin decidir:** qué se hace. Las existencias y la conexión con un asistente de IA tocan el §4 de `InsightFlow.md`.
+
+**Límites:** Capterra, G2 y TrustRadius rechazan la lectura automática, y no se han encontrado opiniones sobre los informes de los programas españoles. No cambia el código.
+
 ### 108 · 27/12/2026 · Los dos PDFs, al día
 
 **Pedido por el usuario:** actualizar el manual de uso y la documentación del código, que se habían quedado en la entrada 98.

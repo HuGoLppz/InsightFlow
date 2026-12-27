@@ -330,7 +330,7 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 
 ## E. Para que la usen más clases de usuario
 
-**Propuestas del 27/12/2026, sin decidir.** Las 25 a 36 salen de comparar InsightFlow con aplicaciones parecidas y leer a sus usuarios: ver [`MARKET_RESEARCH.md`](MARKET_RESEARCH.md). Al elegir una, primero se resuelve su decisión principal y se le da su número D.
+**Propuestas del 27/12/2026, sin decidir.** Las 25 a 36 salen de comparar InsightFlow con aplicaciones parecidas y leer a sus usuarios: ver [`MARKET_RESEARCH.md`](MARKET_RESEARCH.md). Al elegir una, primero se resuelve su decisión principal y se le da su número D. Hay más ideas, sin número todavía y ordenadas por importancia, en [`MARKET_RESEARCH_2.md`](MARKET_RESEARCH_2.md); la siguiente que se elija será la 37.
 
 ### 17. Tienda, canal y vendedor
 

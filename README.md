@@ -100,6 +100,7 @@ Datos: Chen, D. (2015). *Online Retail* [Conjunto de datos]. UCI Machine Learnin
 - [`docs/IMPORT_FORMAT.md`](docs/IMPORT_FORMAT.md): modelo canónico, reglas de importación y perfiles de Online Retail y del TPV de ejemplo.
 - [`docs/IMPROVEMENTS.md`](docs/IMPROVEMENTS.md): las mejoras previstas y cómo hacerlas.
 - [`docs/MARKET_RESEARCH.md`](docs/MARKET_RESEARCH.md): qué ofrecen las aplicaciones parecidas y qué dicen sus usuarios.
+- [`docs/MARKET_RESEARCH_2.md`](docs/MARKET_RESEARCH_2.md): qué más se podría añadir, de más a menos importante.
 - [`docs/LANDING.md`](docs/LANDING.md): la página de presentación, cómo cambiarla y dónde se pone el correo de contacto.
 - [`docs/MAIL_AND_BACKUPS.md`](docs/MAIL_AND_BACKUPS.md): cómo activar el correo y la copia de seguridad diaria.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): piezas, cómo viaja un archivo hasta el panel, aislamiento entre empresas, pruebas y despliegue, con diagramas.

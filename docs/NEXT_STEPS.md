@@ -2,7 +2,7 @@
 
 Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qué decisiones hay que tomar antes de seguir. Se reescribe al cerrar cada sesión; el historial detallado está en [`PROGRESS.md`](PROGRESS.md).
 
-**Actualizado:** 27 de diciembre de 2026. Lo último, los dos PDFs de `docs/manuals/`, al día (entrada 108). Antes, veinte mejoras hechas con varios agentes: márgenes, tiendas y vendedores, horarios, informe, objetivos, buscador, importación automática, plantillas, empresa de ejemplo, registro con prueba, verificación en dos pasos y las demás (entrada 107, D79 a D98). Lo consumido, en [`AGENT_RUN_2026-12-27.md`](AGENT_RUN_2026-12-27.md). Antes, la investigación de aplicaciones parecidas (entrada 106) y la página de presentación (entrada 105, T53).
+**Actualizado:** 27 de diciembre de 2026. Lo último, una segunda investigación de aplicaciones parecidas, con lo que falta por añadir ordenado por importancia: [`MARKET_RESEARCH_2.md`](MARKET_RESEARCH_2.md) (entrada 109). Antes, los dos PDFs de `docs/manuals/`, al día (entrada 108). Antes, veinte mejoras hechas con varios agentes: márgenes, tiendas y vendedores, horarios, informe, objetivos, buscador, importación automática, plantillas, empresa de ejemplo, registro con prueba, verificación en dos pasos y las demás (entrada 107, D79 a D98). Lo consumido, en [`AGENT_RUN_2026-12-27.md`](AGENT_RUN_2026-12-27.md). Antes, la investigación de aplicaciones parecidas (entrada 106) y la página de presentación (entrada 105, T53).
 
 ---
 
@@ -54,6 +54,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   | Investigación de aplicaciones parecidas | 106 |
   | Veinte mejoras, con varios agentes | 107 |
   | Los dos PDFs, al día | 108 |
+  | Segunda investigación de aplicaciones parecidas | 109 |
 - **Terminado:**
   - las etapas 0 a 5 y la etapa E de escalabilidad;
   - de la Etapa 6, todo salvo publicar la demo;
@@ -245,7 +246,7 @@ Lo que queda de la Etapa 6 lo decide el usuario (`AGENTS.md`, apartado 1):
 |---|---|---|
 | 1 | ¿Publicar una demo en internet? Dónde y cómo | El 22/12/2026 el usuario dijo que de momento no. Hace falta alojar la API, el trabajador, PostgreSQL y el frontend; algunas opciones cuestan dinero. Recomendado: una sola máquina con Docker Compose, con Online Retail precargado, y los visitantes con el rol `reader`, que no importa ni revierte. Los datos se restauran cada noche. Antes: HTTPS (`COOKIE_SECURE=true`). Y poner el email de la cuenta compartida en `SHARED_ACCOUNT_EMAIL` (D66): así solo consulta, y nadie puede cerrarla a los demás. Ver `ARCHITECTURE.md`, apartado 7. |
 | 2 | ¿Qué correo recibe las peticiones de demo? | `VITE_CONTACT_EMAIL`, en `.env` (T53). Hasta que se ponga, el botón de la presentación es «Entrar». Quedará a la vista de cualquiera |
-| 3 | ¿Cuáles de las mejoras que quedan se hacen? | Ocho de `IMPROVEMENTS.md`: 6, 12, 15, 19, 23, 24, 31 y 33. Ninguna está decidida |
+| 3 | ¿Cuáles de las mejoras que quedan se hacen? | Ocho de `IMPROVEMENTS.md`: 6, 12, 15, 19, 23, 24, 31 y 33. La 6 y la 15 están aprobadas sin hacer, la 12 está aplazada y el resto, sin decidir. Con las ideas nuevas, ordenadas en `MARKET_RESEARCH_2.md` |
 | 4 | ¿Abrir el registro a cualquiera? | Está hecho y apagado (D94). Antes hacen falta condiciones de uso y política de privacidad, HTTPS y correo. La prueba de 30 días se puede repetir con otro email |
 
 ---

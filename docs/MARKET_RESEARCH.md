@@ -2,6 +2,8 @@
 
 **Consultado:** 27 de diciembre de 2026. Sirve para elegir las mejoras de `IMPROVEMENTS.md`, apartado E.
 
+**La continúa [`MARKET_RESEARCH_2.md`](MARKET_RESEARCH_2.md),** con lo que falta por añadir. Este documento es anterior a las veinte mejoras de la entrada 107 de `PROGRESS.md`: muchos «No» de la columna de InsightFlow ya están hechos.
+
 ## Cómo leerlo
 
 - Las funciones salen de la web de cada producto: es lo que anuncian, no algo comprobado.
