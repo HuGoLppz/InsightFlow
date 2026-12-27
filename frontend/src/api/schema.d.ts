@@ -1834,6 +1834,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reconcile
+         * @description Compara el total del programa de la tienda, con lo que se dice que incluye, con las
+         *     ventas netas, y reparte la diferencia por los motivos que se pueden calcular.
+         */
+        get: operations["reconcile_companies__company_id__reconciliation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3927,6 +3948,91 @@ export interface components {
             skip_rows: number;
             /** Sheet Name */
             sheet_name: string | null;
+        };
+        /** ReconciliationBatchOut */
+        ReconciliationBatchOut: {
+            /**
+             * Batch Id
+             * Format: uuid
+             */
+            batch_id: string;
+            /** Source Filename */
+            source_filename: string;
+            /** Lines */
+            lines: number;
+            /** Amount */
+            amount: string | null;
+        };
+        /** ReconciliationCheckOut */
+        ReconciliationCheckOut: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "duplicates" | "pending" | "errors" | "left_out" | "processing";
+            /** Label */
+            label: string;
+            /** Explanation */
+            explanation: string;
+            /** Lines */
+            lines: number;
+            /** Amount */
+            amount: string | null;
+            /** Batches */
+            batches: components["schemas"]["ReconciliationBatchOut"][];
+        };
+        /** ReconciliationOut */
+        ReconciliationOut: {
+            /** Timezone */
+            timezone: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Total */
+            total: string;
+            /** Net Sales */
+            net_sales: string;
+            /** Difference */
+            difference: string;
+            /** Reasons */
+            reasons: components["schemas"]["ReconciliationReasonOut"][];
+            /** Expected */
+            expected: string;
+            /** Unexplained */
+            unexplained: string;
+            /** Matches */
+            matches: boolean;
+            /** Checks */
+            checks: components["schemas"]["ReconciliationCheckOut"][];
+            /** Hints */
+            hints: string[];
+        };
+        /** ReconciliationReasonOut */
+        ReconciliationReasonOut: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "returns" | "discounts" | "shipping" | "other" | "tax";
+            /** Label */
+            label: string;
+            /** Explanation */
+            explanation: string;
+            /** Amount */
+            amount: string | null;
+            /** Lines */
+            lines: number;
+            /** Unknown Lines */
+            unknown_lines: number;
         };
         /** RecoveryCodesOut */
         RecoveryCodesOut: {
@@ -7758,6 +7864,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reconcile_companies__company_id__reconciliation_get: {
+        parameters: {
+            query: {
+                currency: string;
+                date_from: string;
+                date_to: string;
+                total: number | string;
+                includes_tax?: boolean;
+                includes_shipping?: boolean;
+                after_returns?: boolean;
+                after_discounts?: boolean;
+                includes_other?: boolean;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationOut"];
                 };
             };
             /** @description Validation Error */

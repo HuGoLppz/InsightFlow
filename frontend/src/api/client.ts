@@ -14,7 +14,7 @@ import type {
   Returns, ReturnsEvolution, ReturnOrder, ProductReturnsPage, CategoryReturnsList,
   ProductPage, ProductSummary, ProductComparison, Categories, CategoryComparison, Regions,
   LoginAnswer, RecoveryCodes, TwoFactorSetup,
-  ApiKey, CreatedApiKey, RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
+  ApiKey, CreatedApiKey, Reconciliation, ReconciliationQuery, RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
 } from './types'
 
 export class ApiError extends Error {
@@ -162,6 +162,9 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
 
     listProfileTemplates: () => request<ProfileTemplate[]>('GET', '/profile-templates'),
     // Con los archivados (D63), para la pantalla «Ajustes».
+    reconcile: (companyId: string, query: ReconciliationQuery) =>
+      request<Reconciliation>('GET', `${company(companyId)}/reconciliation`, undefined,
+                              Object.fromEntries(Object.entries(query).map(([k, v]) => [k, String(v)]))),
     listApiKeys: (companyId: string) => request<ApiKey[]>('GET', `${company(companyId)}/api-keys`),
     createApiKey: (companyId: string, key: { name: string, profile_id: string }) =>
       request<CreatedApiKey>('POST', `${company(companyId)}/api-keys`, { json: key }),

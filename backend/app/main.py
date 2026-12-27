@@ -17,7 +17,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import DataError
 
-from app.api import (api_keys, auth, companies, company_deletions, customers, exports, geography, health, imports, indicators,
+from app.api import (api_keys, auth, reconciliation, companies, company_deletions, customers, exports, geography, health, imports, indicators,
                      invitations, members, new_customers, origins, product_insights, products, profiles,
                      returns, rfm, search, segments)
 from app.api.limits import BodySizeLimitMiddleware
@@ -103,6 +103,7 @@ def create_app() -> FastAPI:
     app.include_router(customers.router)
     app.include_router(exports.router)
     app.include_router(search.router)
+    app.include_router(reconciliation.router)
     for error, status_code in SERVICE_ERRORS.items():
         app.add_exception_handler(error, _responds_with(status_code))
     app.add_exception_handler(FileAlreadyImported, _file_already_imported)

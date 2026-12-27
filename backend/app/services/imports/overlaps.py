@@ -40,6 +40,21 @@ class Overlaps:
     batches: list[OverlappingBatch]
 
 
+def same_line(old, new):
+    """La condición de D69 para que dos líneas de cargas distintas sean la misma venta."""
+    return and_(
+        old.company_id == new.company_id,
+        old.transaction_date == new.transaction_date,
+        old.amount == new.amount,
+        old.currency == new.currency,
+        # Con «is not distinct from» PostgreSQL no podría cruzarlas con una tabla hash.
+        *(func.coalesce(getattr(old, name), "") == func.coalesce(getattr(new, name), "")
+          for name in ("document_id", "product_ref", "customer_ref")),
+        func.coalesce(old.quantity, _NO_QUANTITY) == func.coalesce(new.quantity, _NO_QUANTITY),
+        or_(old.external_line_id.is_(None), new.external_line_id.is_(None),
+            old.external_line_id == new.external_line_id))
+
+
 def find(session: Session, *, access: CompanyAccess, batch_id: uuid.UUID) -> Overlaps:
     """Compara fecha y hora, pedido, producto, cliente, cantidad, importe y moneda.
 
@@ -55,17 +70,7 @@ def find(session: Session, *, access: CompanyAccess, batch_id: uuid.UUID) -> Ove
     new, old = aliased(SalesLine), aliased(SalesLine)
     matches = (
         select(new.id.label("line_id"), new.transaction_date.label("moment"), old.import_batch_id.label("batch_id"))
-        .join(old, and_(
-            old.company_id == new.company_id,
-            old.transaction_date == new.transaction_date,
-            old.amount == new.amount,
-            old.currency == new.currency,
-            # Con «is not distinct from» PostgreSQL no podría cruzarlas con una tabla hash.
-            *(func.coalesce(getattr(old, name), "") == func.coalesce(getattr(new, name), "")
-              for name in ("document_id", "product_ref", "customer_ref")),
-            func.coalesce(old.quantity, _NO_QUANTITY) == func.coalesce(new.quantity, _NO_QUANTITY),
-            or_(old.external_line_id.is_(None), new.external_line_id.is_(None),
-                old.external_line_id == new.external_line_id)))
+        .join(old, same_line(old, new))
         .join(ImportBatch, and_(ImportBatch.id == old.import_batch_id,
                                 ImportBatch.company_id == old.company_id))
         .where(new.company_id == access.company_id, new.import_batch_id == batch_id,

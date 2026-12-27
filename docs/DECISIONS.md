@@ -973,6 +973,22 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - La clave no tiene límite propio de peticiones: valen el tamaño, la cola por empresa (D25) y el archivo repetido (D4).
 - El script de ejemplo y cómo programarlo, en [`AUTOMATIC_IMPORT.md`](AUTOMATIC_IMPORT.md).
 
+### D91 · 2026-12-27 · Aprobada: cuadrar con el programa de la tienda
+
+**Decisión:** se escribe el total que da ese programa para un periodo y moneda, y qué incluye. La diferencia con las ventas netas se reparte por motivos conocidos, cada uno con su importe si se puede calcular exactamente. Lo que queda sin explicar se enseña tal cual, con pistas, y no se reparte. No se guarda nada.
+
+**Motivo:** que quien no sabe de contabilidad entienda por qué dos cifras no coinciden. Ninguna aplicación parecida lo anuncia.
+
+**Detalles del asistente, revisables:**
+- Cinco respuestas sobre el total: con impuestos, con envíos, con las devoluciones y anulaciones restadas, con los descuentos restados y con otros cargos (comisiones, ajustes y líneas sin clasificar). Salen marcadas «con impuestos», «devoluciones restadas» y «descuentos restados».
+- **Total que debería dar el programa** = ventas netas + motivos. **Sin explicar** = total escrito − ese total. «Cuadra» si es menor de medio céntimo.
+- Devoluciones: se suman las devoluciones y anulaciones que InsightFlow resta. Un envío en negativo tampoco está restado en ese total.
+- Descuentos: las líneas de descuento y lo ya restado dentro de cada línea. Si el descuento se anotó con otros impuestos que los del total, esa línea se cuenta aparte y sin importe.
+- Impuestos: los de las líneas que el programa cuenta. Las que no los traen se cuentan, sin importe.
+- **No se restan,** porque no son seguros: las filas posibles repetidas (D4 y D69), las cargas pendientes, las filas con error (solo cuántas, de cargas con ventas del periodo) y los archivos aún leyéndose.
+- Se acepta el filtro por lugar en la API; la pantalla no lo ofrece. No se usan los resultados guardados (D68): no se guarda ni lo escrito.
+- Pantalla propia, `/empresas/{id}/cuadrar`, con el enlace en «De dónde salen estos datos» del panel. La ve cualquier miembro.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

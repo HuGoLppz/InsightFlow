@@ -143,6 +143,8 @@ def call(client, method, path, *, company, profile, batch, member, invitation, k
         return client.patch(url, json={"name": "Cambiada", "timezone": "Europe/London"})
     if method in ("POST", "PUT") and path.endswith("/profiles") or method == "PUT":
         return client.request(method, url, json=TEMPLATE | {"name": "Perfil nuevo"})
+    if path.endswith("/reconciliation"):
+        return client.get(url, params=PERIOD | {"currency": "GBP", "total": "0"})
     if path.endswith("/indicators/evolution"):
         return client.get(url, params=PERIOD | {"granularity": "day"})
     if path.endswith("/products/evolution"):
@@ -310,6 +312,7 @@ COMPANY_ROUTES = {
     ("POST", "/companies/{company_id}/invitations"): None,
     ("DELETE", "/companies/{company_id}/invitations/{invitation_id}"): None,
     ("GET", "/companies/{company_id}/api-keys"): None,
+    ("GET", "/companies/{company_id}/reconciliation"): None,
     ("POST", "/companies/{company_id}/api-keys"): None,
     ("DELETE", "/companies/{company_id}/api-keys/{key_id}"): None,
 }
@@ -374,6 +377,7 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/members"),
     ("GET", "/companies/{company_id}/invitations"),
     ("GET", "/companies/{company_id}/api-keys"),
+    ("GET", "/companies/{company_id}/reconciliation"),
 }
 
 

@@ -8798,6 +8798,226 @@
           }
         }
       }
+    },
+    "/companies/{company_id}/reconciliation": {
+      "get": {
+        "tags": [
+          "cuadrar"
+        ],
+        "summary": "Reconcile",
+        "description": "Compara el total del programa de la tienda, con lo que se dice que incluye, con las\nventas netas, y reparte la diferencia por los motivos que se pueden calcular.",
+        "operationId": "reconcile_companies__company_id__reconciliation_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$",
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "total",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "title": "Total"
+            }
+          },
+          {
+            "name": "includes_tax",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Includes Tax"
+            }
+          },
+          {
+            "name": "includes_shipping",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Includes Shipping"
+            }
+          },
+          {
+            "name": "after_returns",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "After Returns"
+            }
+          },
+          {
+            "name": "after_discounts",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "After Discounts"
+            }
+          },
+          {
+            "name": "includes_other",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Includes Other"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          },
+          {
+            "name": "store",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Store"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Channel"
+            }
+          },
+          {
+            "name": "seller",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seller"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -14789,6 +15009,233 @@
         ],
         "title": "ReadingOut",
         "description": "Cómo se ha leído el archivo: lo indicado por el usuario o lo detectado."
+      },
+      "ReconciliationBatchOut": {
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Batch Id"
+          },
+          "source_filename": {
+            "type": "string",
+            "title": "Source Filename"
+          },
+          "lines": {
+            "type": "integer",
+            "title": "Lines"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "batch_id",
+          "source_filename",
+          "lines",
+          "amount"
+        ],
+        "title": "ReconciliationBatchOut"
+      },
+      "ReconciliationCheckOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "duplicates",
+              "pending",
+              "errors",
+              "left_out",
+              "processing"
+            ],
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          },
+          "lines": {
+            "type": "integer",
+            "title": "Lines"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "batches": {
+            "items": {
+              "$ref": "#/components/schemas/ReconciliationBatchOut"
+            },
+            "type": "array",
+            "title": "Batches"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "explanation",
+          "lines",
+          "amount",
+          "batches"
+        ],
+        "title": "ReconciliationCheckOut"
+      },
+      "ReconciliationOut": {
+        "properties": {
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "date_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Date From"
+          },
+          "date_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Date To"
+          },
+          "total": {
+            "type": "string",
+            "title": "Total"
+          },
+          "net_sales": {
+            "type": "string",
+            "title": "Net Sales"
+          },
+          "difference": {
+            "type": "string",
+            "title": "Difference"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/ReconciliationReasonOut"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "expected": {
+            "type": "string",
+            "title": "Expected"
+          },
+          "unexplained": {
+            "type": "string",
+            "title": "Unexplained"
+          },
+          "matches": {
+            "type": "boolean",
+            "title": "Matches"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/ReconciliationCheckOut"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "hints": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hints"
+          }
+        },
+        "type": "object",
+        "required": [
+          "timezone",
+          "currency",
+          "date_from",
+          "date_to",
+          "total",
+          "net_sales",
+          "difference",
+          "reasons",
+          "expected",
+          "unexplained",
+          "matches",
+          "checks",
+          "hints"
+        ],
+        "title": "ReconciliationOut"
+      },
+      "ReconciliationReasonOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "returns",
+              "discounts",
+              "shipping",
+              "other",
+              "tax"
+            ],
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "lines": {
+            "type": "integer",
+            "title": "Lines"
+          },
+          "unknown_lines": {
+            "type": "integer",
+            "title": "Unknown Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "explanation",
+          "amount",
+          "lines",
+          "unknown_lines"
+        ],
+        "title": "ReconciliationReasonOut"
       },
       "RecoveryCodesOut": {
         "properties": {
