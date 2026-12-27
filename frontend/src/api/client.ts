@@ -15,7 +15,7 @@ import type {
   ProductPage, ProductSummary, SalesTimes, Taxes, Contacts, CustomerSpend, ProductComparison, Categories, CategoryComparison, Regions,
   LoginAnswer, RecoveryCodes, TwoFactorSetup,
   ActivityPage, AlertList, CompanyOverview, ChartNote, ChartNoteIn, SavedView, SavedViewIn, ApiKey, CreatedApiKey, Reconciliation, ReconciliationQuery, RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
-  MonthProgress, YearTargets, ReportFrequency, ReportSubscription, UnsubscribeInfo,
+  MonthProgress, YearTargets, ReportFrequency, ReportSubscription, UnsubscribeInfo, Forecast,
 } from './types'
 
 export class ApiError extends Error {
@@ -300,6 +300,8 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     getWhyChanged: (companyId: string, scope: Scope, compare?: Comparison, other?: { from: string, to: string }) =>
       request<WhyChanged>('GET', `${company(companyId)}/indicators/why`, undefined,
                           { ...inScope(scope), compare, compare_from: other?.from, compare_to: other?.to }),
+    getForecast: (companyId: string, place: PlaceQuery) =>
+      request<Forecast>('GET', `${company(companyId)}/indicators/forecast`, undefined, inPlace(place)),
     getEvolution: (companyId: string, scope: Scope, granularity: string) =>
       request<Evolution>('GET', `${company(companyId)}/indicators/evolution`, undefined,
                          { ...inScope(scope), granularity }),

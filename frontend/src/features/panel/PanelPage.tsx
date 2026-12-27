@@ -15,6 +15,7 @@ import type { Company, Comparison, Evolution, IndicatorSummary, WhyChanged } fro
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { ExampleNotice } from '../example/ExampleNotice'
 import { FirstSteps } from '../example/FirstSteps'
+import { ForecastSection } from '../forecast/ForecastSection'
 import { MarginCard } from '../margins/Margin'
 import { SegmentedField } from '../../components/SegmentedField'
 import { formatDateRange } from '../../format'
@@ -141,6 +142,8 @@ function PanelBody({ company, first, last }: { company: Company, first: string, 
         <Summary company={company} data={summary.data} busy={summary.isFetching} chart={chart}
                  why={summary.data.previous ? why.data : undefined} />
       )}
+      {/* D112: aparte de lo real y sin depender del periodo elegido. */}
+      <ForecastSection company={company} place={place} />
       <Provenance company={company} period={period} />
     </div>
   )

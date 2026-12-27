@@ -2992,6 +2992,178 @@
         }
       }
     },
+    "/companies/{company_id}/indicators/forecast": {
+      "get": {
+        "tags": [
+          "indicadores"
+        ],
+        "summary": "Get Forecast",
+        "description": "Estimación de las ventas netas de los 3 meses que siguen al último completo (D112), por\nmoneda, con su margen. No depende del periodo elegido.",
+        "operationId": "get_forecast_companies__company_id__indicators_forecast_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          },
+          {
+            "name": "store",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Store"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Channel"
+            }
+          },
+          {
+            "name": "seller",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seller"
+            }
+          },
+          {
+            "name": "supplier",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Supplier"
+            }
+          },
+          {
+            "name": "brand",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Brand"
+            }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForecastOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/companies/{company_id}/indicators/coverage": {
       "get": {
         "tags": [
@@ -16148,6 +16320,107 @@
         ],
         "title": "CurrencyCountriesOut"
       },
+      "CurrencyForecastOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "complete_months": {
+            "type": "integer",
+            "title": "Complete Months"
+          },
+          "missing_months": {
+            "type": "integer",
+            "title": "Missing Months"
+          },
+          "last_month": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Month"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryPointOut"
+            },
+            "type": "array",
+            "title": "History"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/MonthEstimateOut"
+            },
+            "type": "array",
+            "title": "Months"
+          },
+          "growth_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Growth Pct"
+          },
+          "margin_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Pct"
+          },
+          "typical_error_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Typical Error Pct"
+          },
+          "past_estimates": {
+            "type": "integer",
+            "title": "Past Estimates"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "complete_months",
+          "missing_months",
+          "last_month",
+          "history",
+          "months",
+          "growth_pct",
+          "margin_pct",
+          "typical_error_pct",
+          "past_estimates",
+          "notes"
+        ],
+        "title": "CurrencyForecastOut"
+      },
       "CurrencyIndicatorsOut": {
         "properties": {
           "currency": {
@@ -17478,6 +17751,30 @@
         ],
         "title": "FirstProductOut"
       },
+      "ForecastOut": {
+        "properties": {
+          "by_currency": {
+            "items": {
+              "$ref": "#/components/schemas/CurrencyForecastOut"
+            },
+            "type": "array",
+            "title": "By Currency"
+          },
+          "definitions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Definitions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "by_currency",
+          "definitions"
+        ],
+        "title": "ForecastOut"
+      },
       "Granularity": {
         "type": "string",
         "enum": [
@@ -17588,6 +17885,25 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HistoryPointOut": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date",
+            "title": "Month"
+          },
+          "net_sales": {
+            "type": "string",
+            "title": "Net Sales"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "net_sales"
+        ],
+        "title": "HistoryPointOut"
       },
       "HorizonOut": {
         "properties": {
@@ -18943,6 +19259,35 @@
           "role"
         ],
         "title": "MemberUpdate"
+      },
+      "MonthEstimateOut": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date",
+            "title": "Month"
+          },
+          "estimate": {
+            "type": "string",
+            "title": "Estimate"
+          },
+          "low": {
+            "type": "string",
+            "title": "Low"
+          },
+          "high": {
+            "type": "string",
+            "title": "High"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "estimate",
+          "low",
+          "high"
+        ],
+        "title": "MonthEstimateOut"
       },
       "MonthProgressOut": {
         "properties": {

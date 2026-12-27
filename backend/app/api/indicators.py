@@ -11,8 +11,9 @@ from app.api.deps import CompanyAccessDep, SessionDep
 from app.schemas.margins import MarginOut
 from app.schemas.indicators import (CoverageOut, CurrencyMarginOut, EvolutionOut, EvolutionPoint,
                                     EvolutionSeriesOut, SummaryOut)
+from app.schemas.forecast import ForecastOut
 from app.schemas.why_changed import WhyChangedOut
-from app.services import indicators, margins, why_changed
+from app.services import forecast, indicators, margins, why_changed
 from app.services.indicators import DEFINITIONS, Comparison, Granularity
 
 router = APIRouter(prefix="/companies/{company_id}/indicators", tags=["indicadores"])
@@ -50,6 +51,18 @@ def get_why(date_from: date, date_to: date, access: CompanyAccessDep, session: S
             session, access=access, date_from=date_from, date_to=date_to, place=place,
             compare=compare, compare_from=compare_from, compare_to=compare_to)
         return WhyChangedOut(**asdict(result), definitions=why_changed.DEFINITIONS)
+    return saved.respond(build)
+
+
+@router.get("/forecast", response_model=ForecastOut)
+def get_forecast(access: CompanyAccessDep, session: SessionDep, place: PlaceDep,
+                 saved: SavedDep):
+    """Estimación de las ventas netas de los 3 meses que siguen al último completo (D112), por
+    moneda, con su margen. No depende del periodo elegido."""
+    def build() -> ForecastOut:
+        found = forecast.forecast(session, access=access, place=place)
+        return ForecastOut(by_currency=[asdict(f) for f in found],
+                           definitions=forecast.DEFINITIONS)
     return saved.respond(build)
 
 

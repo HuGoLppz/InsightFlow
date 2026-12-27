@@ -244,6 +244,19 @@ def coverage(session: Session, *, access: CompanyAccess) -> Coverage:
     return Coverage(tz.key, first.astimezone(tz).date(), last.astimezone(tz).date())
 
 
+def coverage_by_currency(session: Session, *,
+                         access: CompanyAccess) -> dict[str, tuple[date, date]]:
+    """Primer y último día con ventas netas confirmadas de cada moneda."""
+    tz = _company_timezone(session, access)
+    rows = session.execute(
+        _counted(SalesBucket, access).where(SalesBucket.net_line_count > 0)
+        .with_only_columns(SalesBucket.currency, func.min(SalesBucket.bucket_start),
+                           func.max(SalesBucket.bucket_start))
+        .group_by(SalesBucket.currency)).all()
+    return {currency: (first.astimezone(tz).date(), last.astimezone(tz).date())
+            for currency, first, last in rows}
+
+
 def first_day_in(session: Session, *, access: CompanyAccess, currency: str) -> date | None:
     """Primer día con alguna línea confirmada en la moneda, de cualquier tipo. Sale de los
     totales: recorrer las líneas tarda mucho más."""

@@ -88,6 +88,7 @@ function panelRoutes(overrides: Record<string, unknown> = {}, extra: Record<stri
     'GET /companies/c1/indicators': (call: Call) => summaryFor(call, overrides),
     'GET /companies/c1/indicators/evolution': (call: Call) => evolutionFor(call),
     'GET /companies/c1/indicators/why': () => json(200, whyData()),
+    'GET /companies/c1/indicators/forecast': () => json(200, { by_currency: [], definitions: {} }),
     'GET /companies/c1/imports': noBatches,
     'GET /companies/c1/countries': countriesFor,
     'GET /companies/c1/regions': regionsFor,

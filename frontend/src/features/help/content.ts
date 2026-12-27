@@ -55,6 +55,11 @@ export const helpGroups: HelpGroup[] = [
         question: '¿Sirve la pantalla «Impuestos» para hacer la declaración?',
         answer: 'Es una ayuda para tu gestoría, no una declaración. Suma tus ventas por mes o trimestre, país y tipo de impuesto, y se puede descargar o imprimir. El tipo es el que trae tu archivo o el que indicas en el perfil: si no se sabe, sale como «Sin tipo», y las ventas sin impuesto van aparte.',
       },
+      // D112
+      {
+        question: '¿Cómo se calcula la estimación de los próximos meses?',
+        answer: 'Parte de las ventas del mismo mes del año anterior y las corrige con el crecimiento reciente. Hacen falta 24 meses completos. Siempre va con un margen, sacado de cuánto se habría equivocado en el pasado, y no se suma a tus ventas ni a tus objetivos.',
+      },
       // D24, regla 7
       {
         question: '¿Por qué no se suman monedas distintas?',

@@ -316,6 +316,7 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/indicators/evolution"): None,
     ("GET", "/companies/{company_id}/indicators/coverage"): None,
     ("GET", "/companies/{company_id}/indicators/why"): None,
+    ("GET", "/companies/{company_id}/indicators/forecast"): None,
     ("GET", "/companies/{company_id}/rfm"): None,
     ("GET", "/companies/{company_id}/rfm/customers"): None,
     ("GET", "/companies/{company_id}/rfm/distribution"): None,

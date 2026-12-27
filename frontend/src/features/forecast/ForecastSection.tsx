@@ -1,0 +1,112 @@
+/**
+ * Mejora 12 (D112): los 3 meses que siguen al último completo. Va aparte de las cifras reales,
+ * con el rótulo «Estimación», y no se suma a nada. Las cifras las calcula el backend.
+ */
+
+import { useQuery } from '@tanstack/react-query'
+import { lazy, Suspense, useId } from 'react'
+import { useApi } from '../../api/context'
+import type { Company, CurrencyForecast, Forecast } from '../../api/types'
+import { ErrorMessage } from '../../components/ErrorMessage'
+import { formatAmount, formatPercent } from '../../format'
+import type { Place } from '../geography/usePlace'
+import { longLabel } from '../panel/chartLabels'
+import './Forecast.css'
+
+const ForecastChart = lazy(() => import('./ForecastChart').then((m) => ({ default: m.ForecastChart })))
+
+export function ForecastSection({ company, place }: { company: Company, place: Place }) {
+  const api = useApi()
+  const forecast = useQuery({
+    queryKey: ['forecast', company.id, place],
+    queryFn: () => api.getForecast(company.id, place),
+  })
+  return (
+    <>
+      <ErrorMessage error={forecast.error} />
+      {forecast.data?.by_currency.map((item) => (
+        <ForecastCard key={item.currency} item={item} definitions={forecast.data.definitions} />
+      ))}
+    </>
+  )
+}
+
+function missingText({ missing_months: missing, complete_months: complete }: CurrencyForecast): string {
+  return missing === 1
+    ? `Falta 1 mes completo para poder estimar: hacen falta 24 y hay ${complete}.`
+    : `Faltan ${missing} meses completos para poder estimar: hacen falta 24 y hay ${complete}.`
+}
+
+function ForecastCard({ item, definitions }: {
+  item: CurrencyForecast, definitions: Forecast['definitions'],
+}) {
+  const titleId = useId()
+  const { currency } = item
+  return (
+    <section className="card chart-card forecast-card" aria-labelledby={titleId}>
+      <div>
+        <p className="forecast-label">Estimación</p>
+        <h2 id={titleId}>Estimación de los próximos 3 meses en {currency}</h2>
+        <p className="muted small">{definitions.estimate}</p>
+      </div>
+      {item.months.length === 0 ? <p className="notice">{missingText(item)}</p> : (
+        <>
+          <p className="muted small">{definitions.interval}</p>
+          {item.typical_error_pct && (
+            <p className="small">
+              <strong>Error habitual: {formatPercent(item.typical_error_pct)}.</strong>{' '}
+              <span className="muted">{definitions.typical_error}</span>
+            </p>
+          )}
+          {item.notes.map((note) => <p key={note} className="notice">{note}</p>)}
+          <Suspense fallback={<div className="chart-placeholder muted">Cargando el gráfico…</div>}>
+            <ForecastChart item={item} />
+          </Suspense>
+          <p className="muted small chart-note">
+            La línea continua son ventas reales; la discontinua, la estimación, y la zona
+            sombreada, su margen. No se suma a las ventas ni a los objetivos, y no depende del
+            periodo elegido arriba.
+          </p>
+          <details className="chart-table">
+            <summary>Ver los datos en una tabla</summary>
+            <div className="table-wrap">
+              <table className="table table-records">
+                <caption className="visually-hidden">
+                  Ventas reales y estimadas por mes, en {currency}
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Mes</th>
+                    <th scope="col">Qué es</th>
+                    <th scope="col" className="num">Ventas netas</th>
+                    <th scope="col" className="num">Margen probable</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {item.history.map((point) => (
+                    <tr key={point.month}>
+                      <td data-label="Mes">{longLabel(point.month, 'month')}</td>
+                      <td data-label="Qué es">Real</td>
+                      <td data-label="Ventas netas" className="num">{formatAmount(point.net_sales, currency)}</td>
+                      <td data-label="Margen probable" className="num">—</td>
+                    </tr>
+                  ))}
+                  {item.months.map((month) => (
+                    <tr key={month.month}>
+                      <td data-label="Mes">{longLabel(month.month, 'month')}</td>
+                      <td data-label="Qué es">Estimación</td>
+                      <td data-label="Ventas netas" className="num">{formatAmount(month.estimate, currency)}</td>
+                      <td data-label="Margen probable" className="num">
+                        {formatAmount(month.low, currency)} – {formatAmount(month.high, currency)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </>
+      )}
+    </section>
+  )
+}

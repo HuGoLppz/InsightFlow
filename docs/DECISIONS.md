@@ -1308,6 +1308,20 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Cambiar la semana borra los resultados guardados (D68). Los dos cambios quedan en el registro de actividad.
 - El día que se cambia la semana, el siguiente informe semanal puede repetir algunos días del anterior.
 
+### D112 · 2026-12-27 · Elegida por el usuario: previsión de ventas
+
+**Decisión:** se estiman las ventas netas de los 3 meses siguientes, solo con 24 meses completos o más, a partir del mismo mes del año anterior y siempre con su margen de error.
+
+**Motivo:** anticipar los próximos meses sin presentar una estimación como si fuera un dato.
+
+**Detalles del asistente, revisables:**
+- Estimación = mismo mes del año anterior × (últimos 12 meses completos ÷ los 12 anteriores). La corrección se limita a entre −50 % y +50 %. Si los 12 anteriores suman cero o menos, no se corrige. Un mes que el año anterior fue negativo se estima en 0.
+- Los 3 meses son los que siguen al último completo, aunque los datos sean antiguos. Un mes está completo como en los avisos (D111); el último día se mira en toda la empresa, así que una moneda que se deja de usar cuenta meses a cero. Cada moneda aparte (D24).
+- Margen: la cuenta se repite parándose en cada mes desde el 12 (con menos de 15 meses, sin corregir), a 1, 2 y 3 meses. El margen es el error, en porcentaje de lo estimado, que no superan 8 de cada 10 de esas pruebas; los tres horizontes juntos. Si casi todo lo estimado es 0, va en importe. Por abajo no pasa de 0.
+- «Error habitual» es la mediana de esos errores.
+- Va en el panel, al final, con borde discontinuo y rótulo «Estimación». Respeta el filtro de lugar, no el periodo elegido. No se suma a ventas ni a objetivos, no se exporta y no sale en «Informe».
+- No se añade un modelo más complejo. Holt-Winters acertó más con datos sintéticos, pero no parte del mismo mes del año anterior y no hay datos reales con los que confirmarlo (`FORECASTING.md`).
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`
