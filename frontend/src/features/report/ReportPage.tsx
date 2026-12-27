@@ -67,7 +67,7 @@ function Report({ company, first, last }: { company: Company, first: string, las
       <div className="card report-controls no-print">
         <div className="field">
           <label htmlFor="report-month">Mes del informe</label>
-          <select id="report-month" className="input" value={month}
+          <select id="report-month" className="select" value={month}
                   onChange={(e) => setParams({ mes: e.target.value }, { replace: true })}>
             {months.map((m) => <option key={m} value={m}>{monthName(`${m}-01`)}</option>)}
           </select>

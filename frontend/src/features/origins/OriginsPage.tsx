@@ -192,7 +192,7 @@ function OriginTable({ company, info, block, selected, onSelect }: {
   return (
     <div className="table-wrap">
       <SortSelect sort={sort} what={`${info.plural.toLowerCase()} en ${block.currency}`} />
-      <table className="table table-records records-wide">
+      <table className="table table-records records-wide origins-table">
         <caption>Ventas por {info.with} en {block.currency}, {sort.caption}</caption>
         <thead>
           <tr>
@@ -204,7 +204,6 @@ function OriginTable({ company, info, block, selected, onSelect }: {
             <SortHeader sort={sort} id="average" className="num">Importe medio</SortHeader>
             <SortHeader sort={sort} id="customers" className="num">Clientes</SortHeader>
             {withMargin && <MarginHeaders sort={sort} />}
-            <th scope="col"><span className="visually-hidden">Ver en otros análisis</span></th>
           </tr>
         </thead>
         <tbody>
@@ -218,6 +217,14 @@ function OriginTable({ company, info, block, selected, onSelect }: {
                           aria-label={`Ver la evolución de ${name}`} onClick={() => onSelect(o.key)}>
                     {name}
                   </button>
+                  <span className="origin-links">
+                    {LINKS.map((link) => (
+                      <Link key={link.label} to={`/empresas/${company.id}${link.path}?${filter}`}
+                            aria-label={`${link.label} de ${name}`}>
+                        {link.label}
+                      </Link>
+                    ))}
+                  </span>
                 </td>
                 <td className="num cell-main" data-unit={block.currency}>{formatAmount(o.net_sales)}</td>
                 <td data-label="Peso"><ShareCell share={o.share_pct} /></td>
@@ -228,16 +235,6 @@ function OriginTable({ company, info, block, selected, onSelect }: {
                 </td>
                 <td className="num" data-label="Clientes">{formatInteger(o.customers)}</td>
                 {withMargin && <MarginCells margin={o.margin} currency={block.currency} />}
-                <td>
-                  <span className="origin-links">
-                    {LINKS.map((link) => (
-                      <Link key={link.label} to={`/empresas/${company.id}${link.path}?${filter}`}
-                            aria-label={`${link.label} de ${name}`}>
-                        {link.label}
-                      </Link>
-                    ))}
-                  </span>
-                </td>
               </tr>
             )
           })}

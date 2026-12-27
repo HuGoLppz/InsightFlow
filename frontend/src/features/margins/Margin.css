@@ -20,9 +20,11 @@
 
 .margin-figures dd {
   margin: 0;
+  text-align: left;
 }
 
 .margin-figures dd:first-of-type {
+  color: var(--ink);
   font-size: var(--text-lg);
   font-weight: 600;
 }

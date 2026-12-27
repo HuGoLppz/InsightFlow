@@ -102,16 +102,20 @@ describe('elegir empresa', () => {
 
 describe('dentro de la empresa de ejemplo', () => {
   it('avisa de que es inventada y se borra con una confirmación, sin contraseña', async () => {
+    let companies = [example]
     const fetch = fakeFetch({
       'GET /auth/me': () => json(200, { id: 'u1', email: 'ana@example.com', display_name: 'Ana', shared: false,
                                         two_factor: false, trial: null }),
-      'GET /companies': () => json(200, [example]),
+      'GET /companies': () => json(200, companies),
       'GET /company-deletions': () => json(200, []),
       ...empty('ej'),
       'GET /companies/ej/imports': () => json(200, { items: [], next_cursor: null }),
       'GET /companies/ej/targets': () => json(200, { currencies: [], months: [] }),
       'GET /companies/ej/origins/values': () => json(200, { dimensions: [] }),
-      'DELETE /companies/ej/example': () => new Response(null, { status: 204 }),
+      'DELETE /companies/ej/example': () => {
+        companies = []
+        return new Response(null, { status: 204 })
+      },
     })
     renderWithApi(<Root />, fetch, { route: '/empresas/ej' })
 

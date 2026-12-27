@@ -60,7 +60,7 @@ function Load({ company, load }: { company: Company, load: OrderLoad }) {
               { cliente: customer, moneda: currency })}`}>{customer}</Link>{' '}
           </span>
         ))}
-        · Carga <Link className="touch-link" to={`/empresas/${company.id}/cargas/${load.batch_id}`}>{load.file_name}</Link>
+        {' · '}Carga <Link className="touch-link" to={`/empresas/${company.id}/cargas/${load.batch_id}`}>{load.file_name}</Link>
       </p>
       <div className="table-wrap">
         <table className="table table-records records-wide">

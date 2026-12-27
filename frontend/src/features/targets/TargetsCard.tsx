@@ -32,13 +32,13 @@ export function TargetsCard({ company }: { company: Company }) {
       <div className="target-choice">
         <div className="field">
           <label htmlFor="target-year">Año</label>
-          <select id="target-year" className="input" value={year ?? ''} onChange={(e) => setYear(Number(e.target.value))}>
+          <select id="target-year" className="select" value={year ?? ''} onChange={(e) => setYear(Number(e.target.value))}>
             {years.map((y) => <option key={y} value={y}>{y}</option>)}
           </select>
         </div>
         <div className="field">
           <label htmlFor="target-currency">Moneda</label>
-          <select id="target-currency" className="input" value={currency} onChange={(e) => setCurrency(e.target.value)}>
+          <select id="target-currency" className="select" value={currency} onChange={(e) => setCurrency(e.target.value)}>
             {currencies.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>

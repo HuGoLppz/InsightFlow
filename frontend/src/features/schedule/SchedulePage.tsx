@@ -205,7 +205,7 @@ function HeatTable({ block, metric }: { block: CurrencyTimes, metric: Metric }) 
         </tbody>
       </table>
       <p className="muted small">
-        Cuanto más oscuro el fondo en claro (más claro en oscuro), más se vende. «k» son miles.
+        Cuanto más azul, más se vende. «k» son miles.
         — Sin cifra: el periodo no tiene ningún día así.
       </p>
     </>

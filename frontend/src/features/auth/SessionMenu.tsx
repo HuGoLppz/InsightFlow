@@ -91,13 +91,13 @@ export function SessionLine() {
     <>
       <p className="muted small session-line">
         Has entrado como {session.user.email} ·{' '}
-        <button type="button" className="link-button" onClick={session.logout} disabled={session.loggingOut}>
+        <button type="button" className="link-button touch-link" onClick={session.logout} disabled={session.loggingOut}>
           Cerrar sesión
         </button>
         {!session.user.shared && (
           <>
             {' '}·{' '}
-            <button type="button" className="link-button" onClick={() => setDeleting(true)}>Borrar mi cuenta</button>
+            <button type="button" className="link-button touch-link" onClick={() => setDeleting(true)}>Borrar mi cuenta</button>
           </>
         )}
       </p>

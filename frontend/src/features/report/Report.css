@@ -96,7 +96,7 @@
 
 /* El nombre no se aplasta hasta partir palabras: en estrecho, la tabla se desplaza. */
 .report-table tbody th {
-  min-width: 9em;
+  min-width: min(9em, 26cqi);
   overflow-wrap: break-word;
 }
 

@@ -95,8 +95,9 @@ export function ReconciliationPage({ company }: { company: Company }) {
             </div>
             <div className="field">
               <label htmlFor="rec-currency">Moneda</label>
-              <select id="rec-currency" className="input" value={currency}
+              <select id="rec-currency" className="select" value={currency} disabled={currencies.length === 0}
                       onChange={(e) => { setCurrency(e.target.value); change() }}>
+                {currencies.length === 0 && <option value="">Elige antes las fechas</option>}
                 {currencies.map((code) => <option key={code} value={code}>{code}</option>)}
               </select>
             </div>

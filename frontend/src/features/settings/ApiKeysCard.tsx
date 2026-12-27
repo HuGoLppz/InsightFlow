@@ -102,7 +102,7 @@ export function ApiKeysCard({ company }: { company: Company }) {
               </div>
               <div className="field">
                 <label htmlFor="api-key-profile">Perfil con el que se leen sus archivos</label>
-                <select id="api-key-profile" className="input" value={profileId}
+                <select id="api-key-profile" className="select" value={profileId}
                         onChange={(e) => setChosen(e.target.value)}>
                   {usable.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>
