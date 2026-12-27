@@ -1,6 +1,6 @@
 <header class="cover">
   <div class="brand">
-    <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#fff"/><path d="M7 16.5v-4M12 16.5v-6.500M17 16.5V7.500" stroke="#1d4ed8" stroke-width="2.600" stroke-linecap="round"/></svg>
+    <svg width="34" height="34" viewBox="0 0 32 32" fill="#fff" aria-hidden="true"><path d="M3.12 6.5A16 16 0 1 1 3.12 25.5C12.95 23.99 14.5 18.29 26.29 18.29C12.49 18.29 11.38 21.06.98 21.51A16 16 0 0 1 .98 10.49C11.38 10.94 12.49 13.71 26.29 13.71C14.5 13.71 12.95 8.01 3.12 6.5Z"/></svg>
     InsightFlow
   </div>
   <h1>Documentación del código</h1>
@@ -50,7 +50,7 @@
       <tr><td><code>DECISIONS.md</code></td><td>Cada decisión con su motivo y sus alternativas</td></tr>
       <tr><td><code>AGENTS.md</code></td><td>Convenciones de trabajo y de código</td></tr>
       <tr><td><code>PROGRESS.md</code></td><td>Estado actual e historial de cada bloque de trabajo</td></tr>
-      <tr><td><code>SEGMENTATION.md</code>, <code>MAIL_AND_BACKUPS.md</code></td><td>Evaluación de los segmentos; correo y copias diarias</td></tr>
+      <tr><td>Guías</td><td><code>SEGMENTATION.md</code> (segmentos), <code>MAIL_AND_BACKUPS.md</code> (correo y copias), <code>LANDING.md</code> (presentación) y <code>AUTOMATIC_IMPORT.md</code> (subida con clave)</td></tr>
     </tbody>
   </table>
 </section>
@@ -82,7 +82,7 @@
     <tbody>
       <tr><td><strong>Frontend</strong></td><td>Pantallas. No calcula indicadores: pide, muestra y da formato.</td><td><code>frontend/src/</code></td></tr>
       <tr><td><strong>API</strong></td><td>Comprueba la sesión y el acceso a la empresa y llama a los servicios. Guarda el archivo subido y deja la carga en cola, sin procesarla.</td><td><code>backend/app/api/</code></td></tr>
-      <tr><td><strong>Trabajador</strong></td><td>Importa las cargas en cola. También borra en segundo plano lo revertido, lo descartado y las empresas borradas, y cada hora las sesiones caducadas. Se pueden arrancar varios.</td><td><code>backend/app/worker.py</code></td></tr>
+      <tr><td><strong>Trabajador</strong></td><td>Importa las cargas en cola. También borra en segundo plano lo revertido, lo descartado y las empresas borradas, y cada hora las sesiones caducadas. Cada 10 minutos mira si toca enviar algún informe por correo. Se pueden arrancar varios.</td><td><code>backend/app/worker.py</code></td></tr>
       <tr><td><strong>PostgreSQL</strong></td><td>Datos, totales precalculados con disparadores, cola de cargas y seguridad a nivel de fila.</td><td><code>backend/migrations/</code></td></tr>
       <tr><td><strong>Almacenamiento</strong></td><td>Los archivos originales, en <code>{empresa}/{carga}/</code>, en disco o en un servicio compatible con S3.</td><td><code>backend/app/services/storage.py</code></td></tr>
     </tbody>
@@ -110,7 +110,7 @@
     <tbody>
       <tr><td style="width:21%"><strong>Backend</strong></td><td>Python 3.14, FastAPI 0.168.1, SQLAlchemy 2.1.10, psycopg 3.3.10, Alembic 1.20.1, Pydantic 2.14.4, uvicorn 0.58.0</td></tr>
       <tr><td><strong>Datos</strong></td><td>pandas 3.1.2 y openpyxl 3.1.5 para leer archivos, scikit-learn 1.10.0 para K-Means, pycountry para los países</td></tr>
-      <tr><td><strong>Seguridad y archivos</strong></td><td>argon2-cffi 25.1.0 para contraseñas, boto3 1.45.2 para S3</td></tr>
+      <tr><td><strong>Seguridad y archivos</strong></td><td>argon2-cffi 25.1.0 para contraseñas, cryptography 51.0.1 y segno 1.6.6 para la verificación en dos pasos, boto3 1.45.2 para S3</td></tr>
       <tr><td><strong>Frontend</strong></td><td>React 19, TypeScript 7, Vite 8, TanStack Query 5, React Router 8, Recharts 3 y CSS propio</td></tr>
       <tr><td><strong>Pruebas</strong></td><td>pytest y Ruff; Vitest 5, Testing Library y oxlint; Playwright 1.66 de punta a punta</td></tr>
       <tr><td><strong>Servicios</strong></td><td>PostgreSQL 18; SeaweedFS como S3 en local; PgBouncer, opcional</td></tr>
@@ -125,9 +125,9 @@
   scripts/        tareas de línea de comandos (capítulo 13)
   tests/          pytest: api, core, db y services
 frontend/
-  src/            aplicación React (capítulo 11)
+  src/            aplicación React y página de presentación (capítulo 11)
   e2e/            pruebas de punta a punta
-  demo/           capturas del README y del manual
+  demo/           capturas del README, de la presentación y del manual
 docs/             documentación; manuals/ tiene los dos PDFs y sus fuentes
 docker/           script que crea la base de datos de tests
 docker-compose.yml, .env.example, .github/workflows/pruebas.yml</pre>
@@ -177,7 +177,7 @@ docker-compose.yml, .env.example, .github/workflows/pruebas.yml</pre>
 
   <h3>Un análisis</h3>
   <ol class="steps">
-    <li>La ruta recibe el periodo, el lugar (<code>PlaceDep</code>, D67) y <code>SavedDep</code>.</li>
+    <li>La ruta recibe el periodo, el lugar (<code>PlaceDep</code>: país, región, tienda, canal y vendedor; D67, D80) y <code>SavedDep</code>.</li>
     <li><code>saved.respond(…)</code> busca un resultado guardado. La clave es la ruta con sus parámetros. La huella son las cargas confirmadas, la zona horaria y la versión del código.</li>
     <li>Si no lo hay, el servicio lo calcula: desde los totales precalculados si es el panel sin filtro de lugar, o desde <code>counted_sales_lines</code> en los demás casos.</li>
     <li>La respuesta se guarda, con un máximo de 500 por empresa. Se borran al confirmar o revertir una carga y al cambiar la zona horaria.</li>
@@ -186,9 +186,20 @@ docker-compose.yml, .env.example, .github/workflows/pruebas.yml</pre>
   <h3>Entrar, invitar y recuperar la contraseña</h3>
   <ul>
     <li><strong>Entrar:</strong> <code>auth.py</code> comprueba la contraseña con Argon2id, crea una fila en <code>user_sessions</code> y envía el token en una cookie <code>HttpOnly</code>. Solo se guarda su huella.</li>
+    <li><strong>Segundo paso:</strong> si la cuenta tiene la verificación (D95), la contraseña no abre sesión: deja un resguardo de 5 minutos en <code>login_challenges</code>, y <code>POST /auth/login/code</code> la abre con el código. Los códigos se calculan en <code>totp.py</code> y el secreto se guarda cifrado con <code>TWO_FACTOR_KEY</code> (T54).</li>
+    <li><strong>Crear una cuenta</strong> (<code>signup.py</code>, D94): apagado salvo con <code>SIGNUP_ENABLED=true</code>. Se confirma con un enlace del correo y volviendo a escribir la contraseña. La prueba dura 30 días, y la hereda cada empresa que se crea (<code>trial.py</code>).</li>
     <li><strong>Invitar:</strong> <code>invitations.py</code> crea un token de un solo uso que dura 7 días. El enlace lo lleva detrás de <code>#</code>, que el navegador no envía al servidor, y a la API va en el cuerpo.</li>
     <li><strong>Recuperar la contraseña:</strong> <code>password_reset.py</code> responde igual exista o no la cuenta, y envía el correo después de responder. El enlace dura una hora y cierra todas las sesiones al usarse.</li>
   </ul>
+
+  <h3>Subir un archivo con una clave</h3>
+  <p><code>POST …/imports</code> admite también <code>Authorization: Bearer …</code> (<code>api_keys.py</code>, D93). La clave es de una empresa y un perfil, solo sirve para esa ruta y vale mientras quien la creó sea propietario o administrador. La carga queda pendiente de revisar. <code>scripts/upload_folder.py</code> sube los archivos de una carpeta.</p>
+
+  <h3>La empresa de ejemplo</h3>
+  <p><code>example_company.py</code> la crea dentro de la petición: <code>example_data.py</code> escribe un CSV con semilla fija que pasa por la importación de siempre. Lleva <code>companies.is_example</code>; en ella no se importa ni se revierte, y se borra al momento con <code>DELETE …/example</code>, que rechaza cualquier otra empresa (D92).</p>
+
+  <h3>Descargar todos los datos</h3>
+  <p><code>data_export.py</code> escribe el ZIP mientras se descarga, sin guardarlo en el servidor: ventas confirmadas, perfiles, originales y un texto que lo explica. Solo el propietario; una descarga a la vez por empresa y dos por proceso (D96).</p>
 
   <h3>Borrar una empresa</h3>
   <p><code>company_deletion.py</code> pide la contraseña y el nombre exacto y pone <code>delete_after</code> a 7 días. Desde entonces <code>require_access</code> la trata como inexistente. Un propietario puede recuperarla en ese plazo. Después, el trabajador borra sus líneas por bloques, sus archivos y, al final, la empresa.</p>
@@ -239,6 +250,8 @@ docker-compose.yml, .env.example, .github/workflows/pruebas.yml</pre>
     <li><strong>Impuestos:</strong> con <code>included</code> se quitan, con la columna del impuesto o con el tipo. Con <code>unknown</code> el importe se deja como viene y se avisa.</li>
     <li><strong>Redondeo:</strong> a 4 decimales y solo al calcular impuestos con un tipo.</li>
   </ol>
+  <p><strong>Coste</strong> (D79): <code>cost_amount</code> es el de toda la línea, sin impuestos y con su signo. Si no se puede leer, la línea se importa sin coste y con aviso.</p>
+  <p><strong>Importes del pedido entero</strong> (D97): el descuento, el envío y el reembolso de un pedido van cada uno en su propia línea. <code>row_part</code> las distingue de la fila de la que salen: 1, 2 y 3; la fila es 0.</p>
   <h3>El perfil</h3>
   <p>Es un JSON validado por <code>ImportProfile</code> (<code>profile.py</code>). Las reglas de clasificación se prueban en orden y vale la primera que se cumple.</p>
   <table>
@@ -250,6 +263,8 @@ docker-compose.yml, .env.example, .github/workflows/pruebas.yml</pre>
       <tr><td><code>decimal_separator</code>, <code>thousands_separator</code></td><td>Números</td></tr>
       <tr><td><code>currency</code>, <code>tax_mode</code>, <code>default_tax_rate</code></td><td>Moneda e impuestos</td></tr>
       <tr><td><code>discount_basis</code>, <code>discount_applied</code></td><td>Descuento por línea o por unidad, y si ya está restado</td></tr>
+      <tr><td><code>cost_basis</code></td><td>Coste por unidad o de toda la línea; obligatorio si se lee el coste</td></tr>
+      <tr><td><code>fill_down</code></td><td>Datos del pedido que solo trae su primera fila y se completan en las demás</td></tr>
       <tr><td><code>status_values</code>, <code>document_status_prefixes</code></td><td>Qué significa cada estado o prefijo de pedido</td></tr>
       <tr><td><code>use_country_catalog</code>, <code>country_codes</code></td><td>Catálogo ISO de países y equivalencias propias</td></tr>
       <tr><td><code>uppercase_product_ref</code></td><td>Pasar las referencias a mayúsculas</td></tr>
@@ -257,7 +272,7 @@ docker-compose.yml, .env.example, .github/workflows/pruebas.yml</pre>
       <tr><td><code>duplicate_key</code></td><td>Qué campos identifican una línea repetida; vacío, la fila entera</td></tr>
     </tbody>
   </table>
-  <p>Los perfiles incluidos están en <code>app/services/imports/profiles/</code>: <code>online_retail.json</code> y <code>tpv_tienda.json</code>. Los que crea el asistente los arma <code>newProfile.ts</code> en el frontend, y la API los valida igual.</p>
+  <p>Los perfiles incluidos están en <code>app/services/imports/profiles/</code>: <code>online_retail.json</code>, <code>tpv_tienda.json</code>, <code>shopify.json</code>, <code>woocommerce.json</code> y <code>prestashop.json</code>. Las tres últimas se han hecho con documentación, sin un archivo real. Los que crea el asistente los arma <code>newProfile.ts</code> en el frontend, y la API los valida igual.</p>
   <h3>Errores, advertencias e información</h3>
   <table>
     <tbody>
@@ -289,7 +304,7 @@ docker-compose.yml, .env.example, .github/workflows/pruebas.yml</pre>
   <h2>Reglas de cálculo de los análisis</h2>
   <p class="intro">Todas cuentan solo las cargas confirmadas de la empresa, por moneda y en su zona horaria.</p>
   <h3>Panel general</h3>
-  <p><code>services/indicators.py</code> · D1, D24, D26, D27, D74, D75</p>
+  <p><code>services/indicators.py</code> · D1, D24, D26, D27, D74, D75, D86</p>
   <table>
     <tbody>
       <tr><td style="width:27%"><strong>Ventas netas</strong></td><td>Ventas + anulaciones + devoluciones + descuentos, con su signo.</td></tr>
@@ -298,9 +313,16 @@ docker-compose.yml, .env.example, .github/workflows/pruebas.yml</pre>
       <tr><td><strong>Importe medio</strong></td><td>Ventas netas / pedidos.</td></tr>
       <tr><td><strong>Variación</strong></td><td>(actual − anterior) / anterior × 100. No se da si el anterior es 0 o negativo, ni si los datos no cubren todo el otro periodo.</td></tr>
       <tr><td><strong>Año anterior</strong></td><td>Las mismas fechas un año antes; el 29 de febrero pasa al 28.</td></tr>
+      <tr><td><strong>Otras fechas</strong></td><td>Con <code>compare=custom</code>. Si los periodos no duran lo mismo, la variación usa los totales tal cual y se avisa.</td></tr>
     </tbody>
   </table>
-  <p>Una serie tiene como mucho 1.000 puntos. Con filtro de lugar se suman las líneas, porque los totales precalculados no guardan el país.</p>
+  <p>Una serie tiene como mucho 1.000 puntos. Con filtro de lugar se suman las líneas, porque los totales precalculados no guardan el país ni la tienda.</p>
+  <h3>Margen</h3>
+  <p><code>services/margins.py</code> · D79</p>
+  <p>Margen = ventas netas − coste, solo con las líneas que traen coste. El coste se guarda sin impuestos y con el signo de la línea, así que una devolución devuelve el suyo. No se da si las ventas con coste son menos del 50 % de las ventas netas; la respuesta lleva siempre esa cobertura.</p>
+  <h3>Objetivos</h3>
+  <p><code>services/targets.py</code> · D89</p>
+  <p>Ventas netas por mes y moneda, para toda la empresa. El mes en curso es el del último día con ventas, no el de hoy. No depende del periodo ni de los filtros.</p>
   <h3>Productos y categorías</h3>
   <p><code>services/products.py</code>, <code>services/categories.py</code> · D34, D35, D54, D55</p>
   <ul>
@@ -309,6 +331,21 @@ docker-compose.yml, .env.example, .github/workflows/pruebas.yml</pre>
     <li>La categoría es la de cada línea. Se agrupan sin distinguir mayúsculas.</li>
     <li>Se comparan de 2 a 5 a la vez.</li>
   </ul>
+  <h3>Productos que sostienen el negocio</h3>
+  <p><code>services/product_abc.py</code> · D82</p>
+  <p>De más a menos ventas netas y sumando: A, hasta el 80 %; B, hasta el 95 %; C, el resto. El producto que cruza un corte entra en el grupo de arriba. Los de ventas 0 o negativas van aparte.</p>
+  <h3>Productos que se están parando</h3>
+  <p><code>services/product_stopping.py</code> · D83</p>
+  <p>La regla de los clientes que se pierden, aplicada a productos: 3 días de venta o más; sin venderse más del doble de su intervalo mediano, 30 días o más y menos de 12 meses.</p>
+  <h3>Productos que se compran juntos</h3>
+  <p><code>services/baskets.py</code> · D84</p>
+  <p>Los que coinciden con uno en 20 pedidos o más, ordenados por <em>lift</em>: cuántas veces más van juntos de lo esperable. Como mucho 10, y solo con <em>lift</em> mayor que 1.</p>
+  <h3>Tiendas, canales y vendedores</h3>
+  <p><code>services/origins.py</code> · D80</p>
+  <p>Se agrupan sin distinguir mayúsculas ni espacios sobrantes. Las líneas sin el dato van aparte, así que la suma es la del panel. Los tres filtran cualquier análisis, junto con el país y la región.</p>
+  <h3>Días y horas de venta</h3>
+  <p><code>services/sales_times.py</code> · D81</p>
+  <p>Media por día de calendario: el total de los lunes entre todos los lunes del periodo, entre el primer y el último día con ventas. Una línea a las 00:00 en punto en la zona de su perfil se trata como sin hora y solo cuenta en los días de la semana.</p>
   <h3>Países y regiones</h3>
   <p><code>services/geography.py</code>, <code>services/places.py</code> · D36, D56, D67</p>
   <p>Se agrupa por código ISO y, si no lo hay, por el texto original. La clave de un país (<code>key</code>) es <code>IE</code>, <code>label:Channel Islands</code> o <code>none</code>. Una región siempre va dentro de su país. Los países sí incluyen los descuentos, así que suman lo mismo que el panel.</p>
@@ -321,6 +358,9 @@ docker-compose.yml, .env.example, .github/workflows/pruebas.yml</pre>
   <h3>Retención por cohortes</h3>
   <p><code>services/cohorts.py</code> · D77</p>
   <p>Agrupa a los clientes por el mes de su primera compra y da qué parte compra en cada uno de los 12 meses siguientes. Enseña los 24 últimos grupos, sin porcentaje en los de menos de 10 clientes. No depende del periodo elegido.</p>
+  <h3>Gasto de un cliente con el tiempo</h3>
+  <p><code>services/customer_spend.py</code> · D85</p>
+  <p>Gasto medio acumulado a los 3, 6 y 12 meses naturales, por mes de primera compra, contando a quien no volvió. Solo grupos de 10 clientes o más y con los meses completos.</p>
   <h3>Clientes que se están perdiendo</h3>
   <p><code>services/lapsing.py</code> · D76</p>
   <p>Al menos 3 días de compra; llevan sin comprar más del doble de su intervalo mediano, 30 días o más y menos de 12 meses. Se cuenta hasta el último día con ventas. Van ordenados por lo que gastaron en 12 meses.</p>
@@ -338,6 +378,15 @@ docker-compose.yml, .env.example, .github/workflows/pruebas.yml</pre>
   <h3>Distribución de clientes</h3>
   <p><code>services/customer_distribution.py</code> · D50, D51</p>
   <p>El valor, en 10 grupos iguales de más a menos ventas. La actividad, por pedidos (1, 2, 3, 4-5, 6-10, 11-20, 21 o más) y por días desde la última compra (0-30, 31-60, 61-90, 91-180, 181-365, 366 o más).</p>
+  <h3>Cuadrar con otro programa</h3>
+  <p><code>services/reconciliation.py</code> · D91</p>
+  <p>Total esperado = ventas netas + motivos con importe exacto (impuestos, envíos, devoluciones, descuentos y otros cargos, según lo que se marque). Lo que falta hasta el total escrito es «sin explicar», y no se reparte. No se guarda nada.</p>
+  <h3>Informe por correo</h3>
+  <p><code>services/report_mail.py</code> · D90</p>
+  <p>Última semana o último mes completos. Sale desde las 8 de la mañana si los datos llegan al final del periodo; si no, 3 días después (7 el mensual) con lo que haya. El periodo se reserva en la base de datos antes de enviar, para no repetirlo.</p>
+  <h3>Buscar</h3>
+  <p><code>services/search.py</code> · D87</p>
+  <p>Hasta 5 clientes, 5 productos y 5 pedidos, con 2 caracteres como mínimo. Lee <code>search_entries</code>, que mantiene la base de datos, y no recorre las líneas.</p>
   <h3>Exportar</h3>
   <p><code>services/export.py</code>, <code>api/exports.py</code> · D72</p>
   <p>Las filas son las del mismo servicio que la pantalla, sin paginar. El CSV va con <code>;</code>, coma decimal y BOM, para abrirse bien en Excel en español. Un texto que empieza como una fórmula se escribe como texto.</p>
@@ -355,11 +404,13 @@ docker-compose.yml, .env.example, .github/workflows/pruebas.yml</pre>
       <tr><td><code>import</code></td><td>Importar, confirmar y descartar</td><td>owner, admin; analyst si la empresa tiene <code>analysts_can_import</code> (D47)</td></tr>
       <tr><td><code>revert</code></td><td>Revertir una carga confirmada</td><td>owner, admin</td></tr>
       <tr><td><code>manage_profiles</code></td><td>Crear, corregir, archivar y borrar perfiles</td><td>owner, admin</td></tr>
-      <tr><td><code>manage_company</code></td><td>Cambiar el nombre y la zona horaria</td><td>owner, admin</td></tr>
+      <tr><td><code>manage_company</code></td><td>Cambiar el nombre y la zona horaria, fijar objetivos y crear claves de subida</td><td>owner, admin</td></tr>
       <tr><td><code>manage_members</code></td><td>Miembros, invitaciones y <code>analysts_can_import</code></td><td>owner</td></tr>
       <tr><td><code>delete_company</code></td><td>Borrar la empresa</td><td>owner</td></tr>
+      <tr><td><code>download_all</code></td><td>Descargar todos los datos en un ZIP (D96)</td><td>owner</td></tr>
     </tbody>
   </table>
+  <p><strong>Al acabar la prueba</strong> (D94) quedan, si el rol ya los tenía, <code>view</code>, <code>export</code>, <code>manage_members</code> (sin invitar), <code>delete_company</code> y <code>download_all</code>. <strong>En la empresa de ejemplo</strong> (D92) nadie tiene <code>import</code>, <code>revert</code> ni <code>manage_profiles</code>.</p>
   <h3>Dos barreras entre empresas</h3>
   <ul>
     <li><strong>En el código:</strong> cada consulta filtra por <code>access.company_id</code>.</li>
@@ -373,26 +424,30 @@ docker-compose.yml, .env.example, .github/workflows/pruebas.yml</pre>
       <tr><td style="width:44%">Contraseña</td><td>Argon2id; 12 caracteres como mínimo en las nuevas (D58)</td></tr>
       <tr><td>Sesión</td><td>Caduca tras 8 horas sin uso o 7 días en total</td></tr>
       <tr><td>Fallos seguidos en una cuenta</td><td>5, y después 15 minutos de espera</td></tr>
+      <tr><td>Segundo paso, opcional (D95)</td><td>Código de 6 cifras, con 5 minutos para escribirlo; 5 fallos y 15 minutos de espera; 10 códigos de recuperación</td></tr>
       <tr><td>Fallos desde una dirección IP</td><td>30 cada 15 minutos en cada proceso de la API (T40)</td></tr>
-      <tr><td>Enlaces, de un solo uso</td><td>Invitación, 7 días; contraseña, 1 hora y 2 minutos entre peticiones</td></tr>
+      <tr><td>Enlaces, de un solo uso</td><td>Invitación, 7 días; confirmar una cuenta, 3 días; contraseña, 1 hora. En la contraseña y en la cuenta, 2 minutos entre peticiones</td></tr>
     </tbody>
   </table>
-  <p>De los tokens de sesión, invitación y contraseña solo se guarda el SHA-256. Las copias de seguridad contienen datos de clientes: hay que restringir quién puede leerlas.</p>
+  <p>De los tokens de sesión, invitación, contraseña y claves de subida solo se guarda el SHA-256. El secreto de los dos pasos va cifrado, y su clave (<code>TWO_FACTOR_KEY</code>) hay que guardarla lejos de las copias de seguridad. Las copias de seguridad contienen datos de clientes: hay que restringir quién puede leerlas.</p>
   <h3>Al desplegar</h3>
   <ul>
     <li><code>COOKIE_SECURE=true</code>, con HTTPS.</li>
     <li>Detrás de un proxy, <code>--forwarded-allow-ips</code> en uvicorn. Si no, todos los usuarios parecerán la misma dirección IP.</li>
+    <li>Antes de abrir el registro: condiciones de uso, política de privacidad y correo real (D94).</li>
   </ul>
 </section>
 
 <section class="chapter">
   <h2>Base de datos</h2>
   <p class="intro">{{table_count}} tablas en PostgreSQL 18. Columnas, restricciones e índices salen de los modelos de SQLAlchemy.</p>
-<pre>companies ─┬─&lt; company_memberships &gt;── users ─┬─&lt; user_sessions
-           │                                  └── password_resets
-           ├─&lt; invitations
-           ├─&lt; analysis_results
-           ├─&lt; import_profiles
+<pre>companies ─┬─&lt; company_memberships &gt;── users ─┬─&lt; user_sessions, login_challenges
+           │                                  ├── password_resets
+           │                                  └── two_factor, recovery_codes
+           ├─&lt; invitations                 signups: cuentas sin confirmar
+           ├─&lt; analysis_results, search_entries
+           ├─&lt; sales_targets, report_subscriptions
+           ├─&lt; import_profiles ─&lt; api_keys
            │        │ (opcional)
            └─&lt; import_batches ─┬─&lt; sales_lines ··&gt; sales_buckets, sales_documents
                                └─&lt; import_issues</pre>
@@ -410,7 +465,8 @@ docker-compose.yml, .env.example, .github/workflows/pruebas.yml</pre>
   <ul>
     <li><strong>Sesión:</strong> cookie <code>insightflow_session</code>, que pone <code>POST /auth/login</code>. En el navegador, todo va bajo <code>/api</code>, que Vite reenvía a la API en desarrollo.</li>
     <li><strong>Periodo:</strong> <code>date_from</code> y <code>date_to</code>, incluidos los dos días, en la zona de la empresa.</li>
-    <li><strong>Lugar:</strong> <code>country</code> y <code>region</code>, con la <code>key</code> que dan <code>…/countries</code> y <code>…/regions</code>.</li>
+    <li><strong>Lugar:</strong> <code>country</code>, <code>region</code>, <code>store</code>, <code>channel</code> y <code>seller</code>, con la <code>key</code> que dan <code>…/countries</code>, <code>…/regions</code> y <code>…/origins/values</code>.</li>
+    <li><strong>Orden:</strong> <code>order</code> y <code>direction</code> en las listas por páginas; lo que no tiene dato va siempre al final (T55).</li>
     <li><strong>Listas largas:</strong> <code>items</code> y <code>next_cursor</code>. Para la página siguiente se envía <code>?cursor=</code>; si es nulo, no hay más (T19).</li>
     <li><strong>Importes:</strong> como texto, con 4 decimales como máximo.</li>
   </ul>
@@ -420,13 +476,13 @@ docker-compose.yml, .env.example, .github/workflows/pruebas.yml</pre>
     <thead><tr><th style="width:11%">Código</th><th style="width:29%">Error de dominio</th><th>Cuándo</th></tr></thead>
     <tbody>
       <tr><td>400</td><td>—</td><td>La contraseña que confirma una acción no es correcta</td></tr>
-      <tr><td>401</td><td>—</td><td>Sin sesión, o email o contraseña incorrectos</td></tr>
-      <tr><td>403</td><td><code>AccessDenied</code></td><td>El rol no lo permite, o es la cuenta compartida de una demo</td></tr>
+      <tr><td>401</td><td>—</td><td>Sin sesión, email, contraseña o código incorrectos, o clave de subida que no vale</td></tr>
+      <tr><td>403</td><td><code>AccessDenied</code></td><td>El rol no lo permite, la prueba ha terminado, es la empresa de ejemplo o es la cuenta compartida de una demo</td></tr>
       <tr><td>404</td><td><code>NotFound</code></td><td>No existe, o es de otra empresa</td></tr>
       <tr><td>409</td><td><code>Conflict</code>, <code>FileAlreadyImported</code></td><td>El estado no lo permite, o el archivo ya se importó</td></tr>
       <tr><td>413</td><td>—</td><td>Cuerpo de más de 51 MB</td></tr>
       <tr><td>422</td><td><code>ImportRejected</code>, <code>InvalidCursor</code>, <code>SourceFormatError</code></td><td>Datos no válidos, límite superado o archivo ilegible</td></tr>
-      <tr><td>429</td><td><code>TooManyImports</code>, <code>TooManyLogins</code></td><td>Demasiadas cargas sin terminar, o demasiados intentos de entrar</td></tr>
+      <tr><td>429</td><td><code>TooManyImports</code>, <code>TooManyLogins</code></td><td>Demasiadas cargas sin terminar, intentos de entrar, cuentas pedidas o descargas a la vez</td></tr>
     </tbody>
   </table>
   <p>El cuerpo es <code>{"detail": "…"}</code>, con un mensaje en español para el usuario. Los de validación los reescribe <code>app/api/validation.py</code>.</p>
@@ -451,19 +507,27 @@ docker-compose.yml, .env.example, .github/workflows/pruebas.yml</pre>
   <ul>
     <li><strong>Datos:</strong> toda llamada pasa por <code>src/api/client.ts</code> y se usa con TanStack Query. Las claves de caché llevan el id de la empresa en segundo lugar, para poder olvidar todo lo de una.</li>
     <li><strong>Tipos:</strong> <code>schema.d.ts</code> se genera desde <code>openapi.json</code>. No se editan a mano, y un test del backend falla si no están al día.</li>
-    <li><strong>Estado en la dirección:</strong> el lugar (<code>?pais=</code>, <code>?region=</code>), la vista (<code>?ver=</code>) y el cliente de una ficha van en la URL, para poder enlazarlos.</li>
+    <li><strong>Dos partes:</strong> <code>src/Root.tsx</code> decide entre la presentación (<code>src/landing/</code>) y la aplicación, que se cargan por separado.</li>
+    <li><strong>Estado en la dirección:</strong> el lugar (<code>?pais=</code>, <code>?region=</code>, <code>?tienda=</code>…), el orden (<code>?orden=</code>), la vista (<code>?ver=</code>) y el cliente de una ficha van en la URL, para poder enlazarlos.</li>
     <li><strong>Gráficos:</strong> Recharts, cargado con <code>lazy</code> y siempre con una tabla con los mismos datos.</li>
-    <li><strong>Estilos:</strong> CSS propio con los tokens de <code>src/app.css</code>.</li>
+    <li><strong>Estilos:</strong> CSS propio con los tokens de <code>src/app.css</code>, cada uno con su valor claro y oscuro; el modo sigue al sistema (T51).</li>
+    <li><strong>Tamaños:</strong> móvil por debajo de 700 px, tablet hasta 1.099 y ordenador desde 1.100, decididos en <code>useScreen</code>. Las secciones salen de una sola lista, <code>features/layout/sections.tsx</code>.</li>
     <li><strong>Permisos:</strong> lo que el usuario no puede hacer no se muestra (<code>src/permissions.ts</code>).</li>
   </ul>
   <h3>Direcciones</h3>
   <table>
     <thead><tr><th style="width:40%">Dirección</th><th>Pantalla</th><th style="width:36%">Componente</th></tr></thead>
     <tbody>
-      <tr><td><code>/</code></td><td>Elegir o crear una empresa</td><td><code>CompanyPicker</code></td></tr>
+      <tr><td><code>/</code></td><td>Sin sesión, la presentación; con ella, elegir o crear una empresa</td><td><code>LandingPage</code>, <code>CompanyPicker</code></td></tr>
+      <tr><td><code>/entrar</code></td><td>Entrar, con el segundo paso si lo hay</td><td><code>LoginPage</code></td></tr>
       <tr><td><code>/empresas/:id</code></td><td>Panel general</td><td><code>PanelPage</code></td></tr>
       <tr><td><code>…/productos</code></td><td>Productos y categorías</td><td><code>ProductsPage</code></td></tr>
       <tr><td><code>…/paises</code></td><td>Países y regiones</td><td><code>CountriesPage</code></td></tr>
+      <tr><td><code>…/tiendas</code></td><td>Tiendas, canales y vendedores</td><td><code>OriginsPage</code></td></tr>
+      <tr><td><code>…/horarios</code></td><td>Días y horas de venta</td><td><code>SchedulePage</code></td></tr>
+      <tr><td><code>…/informe</code></td><td>Informe mensual</td><td><code>ReportPage</code></td></tr>
+      <tr><td><code>…/cuadrar</code></td><td>Cuadrar con otro programa</td><td><code>ReconciliationPage</code></td></tr>
+      <tr><td><code>…/pedido</code></td><td>Un pedido, desde el buscador</td><td><code>OrderPage</code></td></tr>
       <tr><td><code>…/devoluciones</code></td><td>Devoluciones</td><td><code>ReturnsPage</code></td></tr>
       <tr><td><code>…/clientes</code>, <code>…/clientes/ficha</code></td><td>Clientes y ficha de uno</td><td><code>CustomersPage</code>, <code>CustomerPage</code></td></tr>
       <tr><td><code>…/importar</code></td><td>Asistente de importación</td><td><code>ImportWizard</code></td></tr>
@@ -472,22 +536,33 @@ docker-compose.yml, .env.example, .github/workflows/pruebas.yml</pre>
       <tr><td><code>…/ajustes</code></td><td>Ajustes de la empresa</td><td><code>SettingsPage</code></td></tr>
       <tr><td><code>/invitacion#…</code></td><td>Aceptar una invitación, sin sesión</td><td><code>InvitationPage</code></td></tr>
       <tr><td><code>/olvide</code>, <code>/restablecer#…</code></td><td>Recuperar la contraseña, sin sesión</td><td><code>RecoverPages.tsx</code></td></tr>
+      <tr><td><code>/crear-cuenta</code>, <code>/confirmar-cuenta</code></td><td>Registro abierto, sin sesión</td><td><code>SignupPages.tsx</code></td></tr>
+      <tr><td><code>/baja-informe</code></td><td>Dejar de recibir el informe, sin sesión</td><td><code>UnsubscribePage</code></td></tr>
+      <tr><td><code>/ayuda</code>, <code>…/ayuda</code></td><td>Dudas frecuentes y contacto</td><td><code>HelpPage</code></td></tr>
     </tbody>
   </table>
   <h3>Raíz: src</h3>{{frontend_base}}
   <h3>Cliente de la API: src/api</h3>{{frontend_api}}
   <h3>Piezas compartidas: src/components</h3>{{frontend_componentes}}
-  <h3>Sesión: features/auth</h3>{{features_auth}}
+  <h3>Página de presentación: src/landing</h3>{{frontend_landing}}
+  <h3>Sesión y prueba: features/auth y trial</h3>{{features_auth}}{{features_trial}}
   <h3>Empresas y barra lateral: features/companies y layout</h3>{{features_companies}}{{features_layout}}
+  <h3>Empresa de ejemplo y primeros pasos: features/example</h3>{{features_example}}
   <h3>Panel general: features/panel</h3>{{features_panel}}
+  <h3>Margen y objetivos: features/margins y targets</h3>{{features_margins}}{{features_targets}}
+  <h3>Buscador y pedidos: features/search</h3>{{features_search}}
   <h3>Asistente de importación: features/imports</h3>{{features_imports}}
   <h3>Cargas: features/batches</h3>{{features_batches}}
   <h3>Productos: features/products</h3>{{features_products}}
   <h3>Países y filtro por lugar: features/geography</h3>{{features_geography}}
+  <h3>Tiendas, canales y vendedores: features/origins</h3>{{features_origins}}
   <h3>Devoluciones: features/returns</h3>{{features_returns}}
+  <h3>Horarios: features/schedule</h3>{{features_schedule}}
+  <h3>Informe y cuadrar: features/report y reconciliation</h3>{{features_report}}{{features_reconciliation}}
   <h3>Clientes: features/customers</h3>{{features_customers}}
   <h3>Miembros e invitaciones: features/members e invitations</h3>{{features_members}}{{features_invitations}}
   <h3>Ajustes: features/settings</h3>{{features_settings}}
+  <h3>Ayuda: features/help</h3>{{features_help}}
   <h3>Ayudas para los tests: src/test</h3>{{frontend_pruebas}}
 </section>
 
@@ -495,8 +570,8 @@ docker-compose.yml, .env.example, .github/workflows/pruebas.yml</pre>
   <h2>Configuración</h2>
   <p class="intro">Se lee de las variables de entorno y del archivo <code>.env</code> de la raíz, que no está en Git. <code>.env.example</code> trae las que se suelen cambiar, con valores de ejemplo.</p>
   {{configuracion}}
-  <p>Docker Compose usa además <code>S3_PORT</code> (8333) y <code>PGBOUNCER_PORT</code> (6432). El frontend, en desarrollo, usa <code>API_PROXY_TARGET</code> para saber a qué API reenviar. Al compilar, <code>VITE_API_URL</code> cambia la dirección de la API, que por defecto es <code>/api</code>.</p>
-  <p>La aplicación no arranca con una configuración incoherente: la base de datos de tests igual que la de trabajo, <code>SMTP_HOST</code> sin <code>MAIL_FROM</code>, o una contraseña de correo que viajaría sin cifrar.</p>
+  <p>Docker Compose usa además <code>S3_PORT</code> (8333) y <code>PGBOUNCER_PORT</code> (6432). El frontend, en desarrollo, usa <code>API_PROXY_TARGET</code> para saber a qué API reenviar. Al compilar, <code>VITE_API_URL</code> cambia la dirección de la API, que por defecto es <code>/api</code>, y <code>VITE_CONTACT_EMAIL</code> pone el correo de la presentación y de la ayuda. Vite lee el mismo <code>.env</code>, y a la página solo pasan las variables que empiezan por <code>VITE_</code>: quedan a la vista de cualquiera.</p>
+  <p>La aplicación no arranca con una configuración incoherente: la base de datos de tests igual que la de trabajo, <code>SMTP_HOST</code> sin <code>MAIL_FROM</code>, <code>SIGNUP_ENABLED=true</code> sin correo, una <code>TWO_FACTOR_KEY</code> mal escrita, o una contraseña de correo que viajaría sin cifrar.</p>
 </section>
 
 <section class="chapter">
@@ -549,6 +624,8 @@ python scripts/backup.py restaurar 20261222T031500Z --base insightflow_restaurad
   <p>Incluyen la base de datos y los archivos originales. Se conservan 7 diarias y 4 semanales (D65). En Windows, <code>scripts/schedule_backup.ps1</code> programa una cada día. Se restaura siempre en una base de datos aparte, sin tocar la actual. Una copia en el mismo disco no protege si falla el disco: <code>BACKUP_DIR</code> debería estar en otro.</p>
   <h3>Correo</h3>
   <p>Con <code>SMTP_HOST</code> se envía por ese servidor; con <code>MAIL_DIR</code>, cada correo se escribe en un archivo; sin ninguno, no se envía nada y «He olvidado mi contraseña» no está disponible. <code>python scripts/send_test_mail.py &lt;dirección&gt;</code> comprueba la configuración.</p>
+  <h3>Cuentas</h3>
+  <p><code>scripts/users.py</code> crea cuentas, cambia contraseñas y da acceso a una empresa. También amplía una prueba (<code>ampliar &lt;correo&gt; &lt;días&gt;</code> o <code>--sin-limite</code>) y quita la verificación en dos pasos a quien perdió el móvil y sus códigos (<code>quitar-dos-pasos</code>).</p>
   <h3>Problemas habituales</h3>
   <table>
     <tbody>
@@ -595,6 +672,11 @@ python scripts/backup.py restaurar 20261222T031500Z --base insightflow_restaurad
       <tr><td><code>members.spec.ts</code>, <code>members-analysts.spec.ts</code></td><td>Invitar, cambiar roles, quitar, y analistas que importan</td></tr>
       <tr><td><code>recover.spec.ts</code></td><td>Recuperar la contraseña con el enlace del correo</td></tr>
       <tr><td><code>settings.spec.ts</code></td><td>Datos de la empresa, perfiles, y borrar y recuperar una empresa</td></tr>
+      <tr><td><code>access.spec.ts</code></td><td>Verificación en dos pasos, y subir un archivo con una clave</td></tr>
+      <tr><td><code>new-analysis.spec.ts</code></td><td>Margen, tiendas, horarios, buscador, objetivos, informe, cuadrar y el ZIP de todos los datos</td></tr>
+      <tr><td><code>example.spec.ts</code></td><td>Crear, consultar y borrar la empresa de ejemplo</td></tr>
+      <tr><td><code>landing.spec.ts</code></td><td>La página de presentación, en varios tamaños y en claro y oscuro</td></tr>
+      <tr><td><code>screens.spec.ts</code></td><td>Todas las secciones en móvil y tablet, y el modo oscuro</td></tr>
     </tbody>
   </table>
 </section>
@@ -623,7 +705,7 @@ python scripts/backup.py restaurar 20261222T031500Z --base insightflow_restaurad
   <h3>Añadir una pantalla</h3>
   <ol class="steps">
     <li>El componente, en <code>src/features/&lt;funcionalidad&gt;/</code>, con su test y su CSS al lado.</li>
-    <li>Su ruta en <code>src/App.tsx</code> y su enlace en <code>features/layout/CompanyLayout.tsx</code>.</li>
+    <li>Su ruta en <code>src/App.tsx</code> y su enlace en <code>features/layout/sections.tsx</code>, que sirve para todos los tamaños.</li>
     <li>Si depende de un permiso, con las funciones de <code>src/permissions.ts</code>.</li>
     <li>Si tiene gráficos, <code>lazy</code>, una tabla con los mismos datos, e importar <code>src/test/charts.ts</code> en el test.</li>
   </ol>
@@ -661,11 +743,14 @@ node docs/manuals/fuentes/generar.mjs                # los dos PDFs</pre>
       <tr><td><strong>Modelo canónico</strong></td><td>El formato interno común de una línea de venta.</td></tr>
       <tr><td><strong>Incidencia</strong> (<code>import_issue</code>)</td><td>Error, advertencia o nota de una fila o de toda la carga.</td></tr>
       <tr><td><strong>Tramo</strong> (<code>sales_bucket</code>)</td><td>Total de 15 minutos en UTC, por carga y moneda.</td></tr>
-      <tr><td><strong>Lugar</strong> (<code>Place</code>)</td><td>El país, y la región, con que se filtra un análisis.</td></tr>
+      <tr><td><strong>Lugar</strong> (<code>Place</code>)</td><td>El país, la región, la tienda, el canal y el vendedor con que se filtra un análisis.</td></tr>
       <tr><td><strong>Latido</strong> (<code>heartbeat</code>)</td><td>La señal con que un trabajador dice que sigue con una carga.</td></tr>
       <tr><td><strong>Huella</strong></td><td>SHA-256 de un archivo o de un token. En los análisis guardados, lo que dice si siguen valiendo.</td></tr>
       <tr><td><strong>RLS</strong></td><td>Seguridad a nivel de fila de PostgreSQL.</td></tr>
       <tr><td><strong>RFM</strong></td><td>Recencia, frecuencia y valor monetario de un cliente.</td></tr>
+      <tr><td><strong>Cobertura</strong></td><td>Qué parte de las ventas trae un dato: el cliente o el coste.</td></tr>
+      <tr><td><strong>Prueba</strong> (<code>Trial</code>)</td><td>Los 30 días de una cuenta creada con el registro abierto.</td></tr>
+      <tr><td><strong>TOTP</strong></td><td>El código que cambia cada 30 segundos en la aplicación del móvil.</td></tr>
       <tr><td><strong>Cohorte</strong></td><td>Clientes que compraron por primera vez el mismo mes.</td></tr>
       <tr><td><strong>Silueta</strong></td><td>De −1 a 1, cuánto se separan los grupos de una segmentación.</td></tr>
     </tbody>

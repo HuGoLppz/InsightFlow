@@ -1,19 +1,19 @@
 <header class="cover">
   <div class="brand">
-    <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#fff"/><path d="M7 16.5v-4M12 16.5v-6.500M17 16.5V7.500" stroke="#1d4ed8" stroke-width="2.600" stroke-linecap="round"/></svg>
+    <svg width="34" height="34" viewBox="0 0 32 32" fill="#fff" aria-hidden="true"><path d="M3.12 6.5A16 16 0 1 1 3.12 25.5C12.95 23.99 14.5 18.29 26.29 18.29C12.49 18.29 11.38 21.06.98 21.51A16 16 0 0 1 .98 10.49C11.38 10.94 12.49 13.71 26.29 13.71C14.5 13.71 12.95 8.01 3.12 6.5Z"/></svg>
     InsightFlow
   </div>
   <h1>Manual de uso</h1>
   <p class="lead">Cómo pasar de un archivo de ventas a saber qué se vende, dónde, y qué clientes vuelven o se pierden.</p>
   <p class="version">Corresponde a la versión del {{fecha}} ({{commit}}).<br>
-  Las capturas usan <em>Online Retail</em>, un conjunto de datos público (D. Chen, UCI, licencia CC BY 4.0),<br>y archivos y personas inventados.</p>
+  Las capturas usan <em>Online Retail</em>, un conjunto de datos público (D. Chen, UCI, licencia CC BY 4.0),<br>la empresa de ejemplo de la aplicación, y archivos y personas inventados.</p>
 </header>
 
 <nav class="contents">
   <h2>Contenido</h2>
   <div id="indice-general"></div>
   <h3 style="margin-top:12mm">Cómo leer este manual</h3>
-  <p>Si solo consultas datos, te bastan los capítulos 1, 2 y del 5 al 8. Si importas archivos, lee también el 3 y el 4. Los capítulos 9 y 10 son para quien administra la empresa y para gestionar tu propia cuenta.</p>
+  <p>Si solo consultas datos, te bastan los capítulos 1, 2 y del 5 al 10. Si importas archivos, lee también el 3 y el 4. Los capítulos 11 y 12 son para quien administra la empresa y para gestionar tu propia cuenta.</p>
   <p>Debajo de algunos títulos hay una etiqueta como <span class="who" style="margin:0">Propietario y administradores</span>, que dice quién puede hacer lo que se explica. Si no la hay, puede hacerlo cualquiera.</p>
 </nav>
 
@@ -27,7 +27,7 @@
     <li><strong>Subes un archivo</strong> CSV o Excel (.xlsx) exportado de tu tienda, tu TPV o tu programa de facturación.</li>
     <li><strong>Un perfil dice cómo leerlo:</strong> qué columna es la fecha, cuál el importe, qué es una devolución. Se crea una vez y sirve para todos los archivos del mismo origen.</li>
     <li><strong>Revisas el resultado y lo confirmas.</strong> Hasta ese momento, los datos no cuentan en ningún análisis.</li>
-    <li><strong>Consultas los análisis:</strong> panel general, productos, países, devoluciones y clientes.</li>
+    <li><strong>Consultas los análisis:</strong> panel general, productos, países, tiendas, devoluciones, clientes, horarios y el informe del mes.</li>
   </ol>
 
   <h3>Qué puede hacer cada rol</h3>
@@ -39,9 +39,9 @@
       <tr><td>Exportar tablas a Excel o CSV</td><td class="no">No</td><td class="yes">Sí</td><td class="yes">Sí</td><td class="yes">Sí</td></tr>
       <tr><td>Importar archivos, y confirmar o descartar cargas</td><td class="no">No</td><td>Si el propietario lo permite</td><td class="yes">Sí</td><td class="yes">Sí</td></tr>
       <tr><td>Crear y corregir perfiles, y revertir cargas</td><td class="no">No</td><td class="no">No</td><td class="yes">Sí</td><td class="yes">Sí</td></tr>
-      <tr><td>Cambiar el nombre y la zona horaria de la empresa</td><td class="no">No</td><td class="no">No</td><td class="yes">Sí</td><td class="yes">Sí</td></tr>
+      <tr><td>Cambiar el nombre y la zona horaria, fijar objetivos y crear claves de subida</td><td class="no">No</td><td class="no">No</td><td class="yes">Sí</td><td class="yes">Sí</td></tr>
       <tr><td>Ver, invitar y quitar miembros</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="yes">Sí</td></tr>
-      <tr><td>Borrar la empresa</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="yes">Sí</td></tr>
+      <tr><td>Descargar todos los datos y borrar la empresa</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="yes">Sí</td></tr>
     </tbody>
   </table>
   <div class="note"><p><strong>Las monedas nunca se mezclan.</strong> Si vendes en euros y en libras, cada análisis muestra un bloque por moneda. La aplicación no convierte importes ni los suma entre sí.</p></div>
@@ -49,12 +49,12 @@
 
 <section class="chapter">
   <h2>Entrar y elegir empresa</h2>
-  <div class="side" style="--cols: 1.35fr 1fr">
+  <div class="side" style="--cols: 1fr 1.15fr">
     <div>
-      <p>No hay registro abierto. Tu cuenta la crea quien gestiona la instalación, o la creas tú al aceptar una invitación (capítulo 9).</p>
+      <p>Tu cuenta la crea quien gestiona la instalación, o la creas tú al aceptar una invitación (capítulo 11).</p>
       <ol class="steps">
-        <li>Abre la dirección que te hayan dado y escribe tu email y tu contraseña.</li>
-        <li>Pulsa <strong>Entrar</strong>.</li>
+        <li>Abre la dirección que te hayan dado, pulsa <strong>Entrar</strong> y escribe tu email y tu contraseña.</li>
+        <li>Si tienes la verificación en dos pasos (capítulo 12), escribe el código de tu móvil.</li>
         <li>Elige la empresa. La próxima vez se abrirá directamente la última que usaste.</li>
       </ol>
       <p>Tras 5 intentos fallidos seguidos, la cuenta espera 15 minutos antes de admitir otro.</p>
@@ -62,16 +62,21 @@
     <figure><div class="shot" style="--h: 66mm"><img src="imagenes/entrar.png" alt="Pantalla de inicio de sesión"></div></figure>
   </div>
 
+  <h3>Crear una cuenta de prueba</h3>
+  <p>Algunas instalaciones dejan que cualquiera se registre. Si la tuya lo permite, en la pantalla de entrada verás «¿No tienes cuenta? Crea la tuya». Recibirás un correo para confirmarla, que caduca a los 3 días.</p>
+  <p>La prueba dura <strong>30 días</strong> desde que la confirmas. Después, tu empresa queda en solo consulta: puedes ver y descargar tus datos, pero no importar más.</p>
+
   <h3>Si has olvidado la contraseña</h3>
   <p>Pulsa <strong>He olvidado mi contraseña</strong> y escribe tu email. Recibirás un enlace para elegir otra, que caduca en una hora. Por seguridad, la pantalla responde lo mismo tanto si existe una cuenta con ese email como si no. Si la instalación no tiene correo configurado, pide a quien la gestiona que te ponga una nueva.</p>
   <p>La contraseña debe tener al menos 12 caracteres.</p>
 
   <h3>Crear una empresa</h3>
-  <div class="side" style="--cols: 1fr 1fr">
+  <div class="side" style="--cols: 1fr 1.25fr">
   <div>
     <p>En «Elige una empresa» están las tuyas, con tu rol en cada una. Debajo puedes crear otra con su nombre y su zona horaria, y quedas como propietario.</p>
     <p>La zona horaria decide a qué día pertenece cada venta, y se puede cambiar después.</p>
     <p>Para volver a esta pantalla, pulsa <strong>Cambiar de empresa</strong> en la barra lateral.</p>
+    <p><strong>¿Aún no tienes un archivo a mano?</strong> Pulsa <strong>Ver una empresa de ejemplo</strong>. Está llena de ventas inventadas, con costes, tiendas y vendedores. En ella no se puede importar, y se borra al momento desde su panel.</p>
   </div>
   <figure><div class="shot" style="--h: 100mm"><img src="imagenes/elegir-empresa.png" alt="Lista de empresas y formulario para crear una"></div></figure>
   </div>
@@ -86,18 +91,24 @@
   <p>Elige el CSV o el Excel. La aplicación lo lee y te dice cuántas columnas y filas ha encontrado; todavía no guarda nada. Los Excel antiguos (.xls) hay que guardarlos antes como .xlsx.</p>
 
   <h3>Paso 2: elegir el perfil</h3>
-  <figure><div class="shot" style="--h: 92mm"><img src="imagenes/perfil-encaja.png" alt="Paso de perfil con un perfil que encaja con el archivo"></div>
+  <figure><div class="shot" style="--h: 78mm"><img src="imagenes/perfil-encaja.png" alt="Paso de perfil con un perfil que encaja con el archivo"></div>
     <figcaption>Si ya importaste un archivo del mismo origen, su perfil aparece entre los que encajan.</figcaption></figure>
   <ul>
     <li><strong>Hay un perfil que encaja:</strong> selecciónalo y pulsa <strong>Importar con este perfil</strong>.</li>
     <li><strong>Encajaba, pero el archivo ha cambiado</strong> (por ejemplo, una columna tiene otro nombre): pulsa <strong>Corregir el perfil</strong>.</li>
-    <li><strong>Es la primera vez:</strong> pulsa <strong>Crear un perfil nuevo</strong>, o parte de una plantilla si tu archivo tiene ese formato.</li>
+    <li><strong>Es la primera vez:</strong> pulsa <strong>Crear un perfil nuevo</strong>, o usa una plantilla si tu programa está en la lista.</li>
   </ul>
   <p>Los analistas usan los perfiles que ya hay. Si ninguno encaja, tiene que crearlo un administrador o el propietario.</p>
 
+  <h3>Si vendes con Shopify, WooCommerce o PrestaShop</h3>
+  <p class="who">Propietario y administradores</p>
+  <p>En <strong>¿De qué programa viene?</strong> hay una plantilla para cada uno. Dice cómo sacar el archivo, qué datos no trae, y propone la que encaja con sus columnas.</p>
+  <figure><div class="shot" style="--h: 80mm"><img src="imagenes/importar.png" alt="Plantillas por programa, con la forma de sacar el archivo"></div></figure>
+  <div class="note"><p><strong>Revisa bien la primera carga.</strong> Estas tres plantillas se han hecho con la documentación oficial de cada programa y no se han probado con un archivo real. Antes de confirmar, compara las cifras con las de tu tienda.</p></div>
+
   <h3>Crear un perfil nuevo</h3>
   <p class="who">Propietario y administradores</p>
-  <p>Solo son obligatorias la <strong>fecha</strong> y el <strong>importe</strong>, que puede ser una columna o calcularse como cantidad por precio. Las demás columnas abren más análisis: sin cliente no hay análisis de clientes, y sin país no hay reparto por países.</p>
+  <p>Solo son obligatorias la <strong>fecha</strong> y el <strong>importe</strong>, que puede ser una columna o calcularse como cantidad por precio. Las demás columnas abren más análisis: sin cliente no hay análisis de clientes; sin país no hay reparto por países; sin coste no hay margen, y sin tienda, canal o vendedor no aparece «Tiendas y vendedores».</p>
   <figure><div class="shot" style="--h: 124mm; width: 88%"><img src="imagenes/perfil-columnas.png" alt="Formulario de un perfil nuevo con las columnas sugeridas"></div>
     <figcaption>Las columnas marcadas como «Sugerida» se han elegido por su nombre. Compruébalas con los ejemplos de la derecha.</figcaption></figure>
   <p>Después de las columnas hay que indicar cómo están escritos los datos y qué significan:</p>
@@ -107,6 +118,7 @@
       <tr><td><strong>Qué significa cada estado</strong></td><td>Si el archivo tiene una columna de estado, qué es una venta, qué está pendiente y qué está anulado. Un pedido pendiente aún no cuenta como venta.</td></tr>
       <tr><td><strong>Cómo indica las devoluciones</strong></td><td>En negativo, con un estado, o que el archivo no tiene. Hay que elegirlo: la aplicación no lo supone.</td></tr>
       <tr><td><strong>Si los importes incluyen impuestos</strong></td><td>Los análisis usan importes sin impuestos. Si eliges «No se sabe», se guardan tal como vienen y queda avisado.</td></tr>
+      <tr><td><strong>De qué es el coste</strong></td><td>Si el archivo trae coste, si es el de una unidad o el de toda la línea.</td></tr>
       <tr><td><strong>Opciones avanzadas</strong></td><td>Referencias que no son productos (como los portes), prefijos de pedido, países escritos de otra forma y qué datos identifican una línea repetida.</td></tr>
     </tbody>
   </table>
@@ -126,6 +138,15 @@
   </ul>
   <p>Pulsa <strong>Confirmar la carga</strong> para que cuente en los análisis, o <strong>Descartar la carga</strong> si algo no cuadra. Descartar no afecta a los datos que ya tenías.</p>
   <div class="note"><p><strong>Si subes dos veces el mismo archivo,</strong> la aplicación lo detecta aunque le hayas cambiado el nombre. Puedes ver la carga anterior o importarlo de todas formas.</p></div>
+
+  <h3>Que los archivos lleguen solos</h3>
+  <p class="who">Propietario y administradores</p>
+  <p>En <strong>Ajustes → Subida automática</strong> puedes crear una clave para que un programa de tu equipo suba los archivos. Cada clave sirve para una empresa y un perfil, y no permite ver, confirmar ni borrar nada. Las cargas quedan pendientes de revisar, como las demás.</p>
+  <ul>
+    <li>La clave se enseña <strong>una sola vez</strong>. Si la pierdes, revócala y crea otra.</li>
+    <li>Deja de valer si quien la creó ya no es propietario ni administrador.</li>
+    <li>El programa que sube los archivos lo prepara quien lleva la informática. Los pasos están en <code>docs/AUTOMATIC_IMPORT.md</code>.</li>
+  </ul>
 </section>
 
 <section class="chapter">
@@ -151,12 +172,12 @@
 <section class="chapter">
   <h2>Panel general</h2>
   <p>Es la primera pantalla de la empresa. Resume las ventas de un periodo y las compara con otro.</p>
-  <figure><div class="shot" style="--h: 146mm"><img src="imagenes/panel.png" alt="Panel general, con números en cada zona"></div></figure>
+  <figure><div class="shot" style="--h: 130mm; width: 88%"><img src="imagenes/panel.png" alt="Panel general, con números en cada zona"></div></figure>
   <ol class="steps marks">
-    <li><strong>Barra lateral.</strong> Las secciones de la empresa y, abajo, tu cuenta.</li>
-    <li><strong>Periodo.</strong> Un atajo, o dos fechas y <strong>Ver periodo</strong>. Los atajos cuentan hasta el último día con ventas, no hasta hoy.</li>
-    <li><strong>País.</strong> Limita todas las cifras a un país. Si sus ventas traen región, aparece otro filtro.</li>
-    <li><strong>Comparar con.</strong> El periodo anterior de la misma duración, o las mismas fechas del año anterior.</li>
+    <li><strong>Barra lateral.</strong> El buscador, las secciones de la empresa y, abajo, tu cuenta.</li>
+    <li><strong>Periodo.</strong> Un atajo, o dos fechas y <strong>Ver periodo</strong>. Los atajos cuentan hasta el último día con ventas, no hasta hoy: «Este mes» es el de ese día.</li>
+    <li><strong>País.</strong> Limita todas las cifras a un país. Si tus ventas traen región, tienda, canal o vendedor, aparecen más filtros, y se pueden combinar.</li>
+    <li><strong>Comparar con.</strong> El periodo anterior de la misma duración, las mismas fechas del año anterior, u otras fechas que elijas. Si no duran lo mismo, se avisa.</li>
     <li><strong>Indicadores.</strong> La cifra, cuánto ha variado y cuánto era antes. «¿Cómo se calcula?» explica cada uno.</li>
     <li><strong>Evolución.</strong> Por día, semana o mes. Las columnas claras son periodos incompletos: no las compares con las demás.</li>
   </ol>
@@ -171,14 +192,27 @@
     </tbody>
   </table>
   <p>Si un dato no se puede calcular bien, la tarjeta pone <strong>No disponible</strong> o <strong>Sin variación</strong> y explica el motivo. Por ejemplo, no hay comparación si tus datos no cubren todo el otro periodo.</p>
+  <h3>Margen</h3>
+  <figure><div class="shot" style="--h: 44mm"><img src="imagenes/margen.png" alt="Coste, margen y porcentaje de margen del periodo"></div></figure>
+  <p>Es lo que queda de las ventas netas al quitar el coste. Solo aparece si <strong>al menos la mitad de las ventas</strong> del periodo trae su coste, y siempre dice qué parte lo trae. Se calcula únicamente con esas ventas; el coste que falta no se estima. También está en productos, categorías y tiendas.</p>
+  <h3>Buscar un cliente, un producto o un pedido</h3>
+  <div class="side" style="--cols: 1fr 1fr">
+    <div>
+      <p>Escribe al menos dos letras o números en <strong>Buscar</strong>, en la barra lateral. También se abre con <strong>Ctrl+K</strong>; en el móvil, con la lupa de arriba.</p>
+      <p>Un cliente abre su ficha; un producto, su evolución; y un pedido, una página con sus líneas, sus totales y la carga de la que viene.</p>
+    </div>
+    <figure><div class="shot" style="--h: 62mm"><img src="imagenes/buscador.png" alt="Buscador con productos que contienen una palabra"></div></figure>
+  </div>
+  <h3>Ordenar una tabla</h3>
+  <p>Pulsa el título de una columna para ordenar por ella, y otra vez para invertir el orden. En el móvil, elige en <strong>Ordenar por</strong>.</p>
   <h3>De dónde salen los datos</h3>
-  <p>Al final del panel están las cargas que forman esas cifras, con sus avisos. Es el primer sitio donde mirar si algo te sorprende.</p>
+  <p>Al final del panel están las cargas que forman esas cifras, con sus avisos. Es el primer sitio donde mirar si algo te sorprende. Ahí está también el enlace para cuadrar el total con el de tu programa (capítulo 10).</p>
 </section>
 
 <section class="chapter">
   <h2>Productos y países</h2>
   <h3>Productos</h3>
-  <p>La lista va por ventas netas o por unidades. Pulsa un producto para ver su evolución en el gráfico. En <strong>Ver por</strong> puedes cambiar a <strong>Categorías</strong>, si tus archivos las traen.</p>
+  <p>La lista va de más a menos ventas netas. Pulsa un producto para ver su evolución en el gráfico. En <strong>Ver por</strong> puedes cambiar a <strong>Categorías</strong>, si tus archivos las traen.</p>
   <figure><div class="shot" style="--h: 100mm"><img src="imagenes/productos.png" alt="Pantalla de productos"></div>
     <figcaption>Los descuentos generales no son de ningún producto: la pantalla dice cuánto suman aparte.</figcaption></figure>
   <h3>Comparar productos</h3>
@@ -186,12 +220,22 @@
     <p>Marca de 2 a 5 productos en la columna <strong>Comparar</strong>. El gráfico pasa a mostrar una línea por cada uno y, debajo, sus totales y su peso. Funciona igual con las categorías. Para volver, pulsa <strong>Quitar la selección</strong>.</p>
     <figure><div class="shot" style="--h: 80mm"><img src="imagenes/comparacion.png" alt="Comparación de tres productos"></div></figure>
   </div>
+  <h3>Productos que sostienen el negocio</h3>
+  <p>Reparte los productos en tres grupos según lo que venden en el periodo. Los del grupo A suman el 80 % de las ventas; con los del B se llega al 95 %, y los del C son el resto.</p>
+  <figure><div class="shot" style="--h: 46mm"><img src="imagenes/sostienen.png" alt="Los grupos A, B y C de productos"></div>
+    <figcaption>En este ejemplo, 828 productos, el 22 % del catálogo, hacen el 80 % de las ventas.</figcaption></figure>
+  <h3>Productos que se están parando</h3>
+  <p>Se vendían con regularidad y llevan sin venderse más del doble de lo habitual en ellos, y al menos 30 días. La lista mira toda la historia. El archivo no trae existencias, así que un producto puede estar aquí porque se agotó o porque dejaste de venderlo.</p>
+  <figure><div class="shot" style="--h: 76mm"><img src="imagenes/parando.png" alt="Lista de productos que se están parando"></div></figure>
+  <h3>Productos que se compran juntos</h3>
+  <p>Al elegir un producto, dice cuáles van con él en el mismo pedido más veces de lo esperable. Solo salen los que coinciden en 20 pedidos o más. Que vayan juntos no quiere decir que uno haga vender el otro.</p>
+  <figure><div class="shot" style="--h: 50mm"><img src="imagenes/juntos.png" alt="Productos que se compran junto con el elegido"></div></figure>
   <h3>Países</h3>
   <p>Ventas netas, peso, pedidos y clientes de cada país. Pulsa un país para ver su evolución, o <strong>Productos</strong> para ver qué se vende en él. En <strong>Ver por</strong> puedes cambiar a <strong>Regiones</strong>.</p>
   <figure><div class="shot" style="--h: 92mm"><img src="imagenes/paises.png" alt="Pantalla de países"></div></figure>
   <h3>Descargar una tabla</h3>
   <p class="who">Todos menos los lectores</p>
-  <p>Sobre las tablas de productos, categorías, países, regiones y clientes hay dos botones, <strong>Excel</strong> y <strong>CSV</strong>. Descargan todas las filas del periodo y los filtros que tengas puestos, no solo las que se ven.</p>
+  <p>Sobre las tablas de productos, categorías, países, regiones, tiendas, canales, vendedores y clientes hay dos botones, <strong>Excel</strong> y <strong>CSV</strong>. Descargan todas las filas del periodo y los filtros que tengas puestos, no solo las que se ven.</p>
 </section>
 
 <section class="chapter">
@@ -204,7 +248,7 @@
     <li><strong>Descuentos:</strong> los que vienen en su propia línea. Si además tu archivo trae descuentos ya aplicados al precio, se muestran aparte.</li>
     <li>Cada devolución cuenta <strong>el día en que se hizo</strong>, no el día de la venta original.</li>
   </ul>
-  <p>La lista de productos se ordena por importe o por tasa. Ordenar por tasa ayuda a encontrar artículos con problemas aunque se vendan poco.</p>
+  <p>Ordenar la lista de productos por su tasa ayuda a encontrar artículos con problemas aunque se vendan poco.</p>
 </section>
 
 <section class="chapter">
@@ -219,6 +263,11 @@
   <figure><div class="shot" style="--h: 92mm; width: 80%"><img src="imagenes/retencion.png" alt="Tabla de clientes que vuelven por mes de primera compra"></div>
     <figcaption>Por ejemplo, de los 452 clientes nuevos de marzo de 2011, el 25,2 % compró dos meses después. El asterisco marca un mes sin terminar.</figcaption></figure>
 
+  <h3>Cuánto gasta un cliente con el tiempo</h3>
+  <p>El gasto medio de un cliente a los 3, 6 y 12 meses de su primera compra. Cuenta también a los que no volvieron, y sirve para saber cuánto puedes esperar de un cliente nuevo. Solo se da con grupos de 10 clientes o más y con los meses completos; si no, pone «Aún no se sabe».</p>
+  <figure><div class="shot" style="--h: 78mm; width: 88%"><img src="imagenes/gasto.png" alt="Gasto medio por cliente a los 3, 6 y 12 meses"></div>
+    <figcaption>El signo † marca los primeros meses de tus datos: muchos de esos clientes ya lo eran antes y gastan más que uno nuevo.</figcaption></figure>
+
   <h3>Segmentos</h3>
   <p>La aplicación reparte a los clientes en 4 grupos según tres datos: cuánto hace que compraron, cuántos pedidos hacen y cuánto gastan. El segmento 1 es el de menor valor y el 4, el de mayor.</p>
   <figure><div class="shot" style="--h: 80mm; width: 86%"><img src="imagenes/segmentos.png" alt="Los cuatro segmentos de clientes"></div>
@@ -229,17 +278,52 @@
   <h3>Clientes que se están perdiendo</h3>
   <p>Son quienes compraban con regularidad y llevan sin comprar más del doble de lo habitual en ellos. Van de más a menos gasto, para saber a quién llamar primero.</p>
   <figure><div class="shot" style="--h: 70mm"><img src="imagenes/perdidos.png" alt="Lista de clientes que se están perdiendo"></div>
-    <figcaption>Esta lista y la de clientes que vuelven miran toda la historia: no cambian con el periodo elegido arriba.</figcaption></figure>
+    <figcaption>Esta lista, la de clientes que vuelven y la del gasto con el tiempo miran toda la historia: no cambian con el periodo elegido arriba.</figcaption></figure>
 
   <h3>La ficha de un cliente</h3>
   <div class="side" style="--cols: 1fr 1.3fr">
     <div>
       <p>Pulsa el identificador de un cliente en cualquier lista. Verás sus cifras, su última compra, su segmento, su evolución, sus productos y sus pedidos.</p>
       <p>Se abre con toda su historia, y puedes acotar el periodo. Su segmento es siempre el del periodo que tenías en «Clientes».</p>
-      <p>Al final de «Clientes» está la lista completa, que se ordena por ventas, pedidos, última compra o identificador y se filtra por segmento.</p>
+      <p>Al final de «Clientes» está la lista completa, que se filtra por segmento.</p>
     </div>
     <figure><div class="shot" style="--h: 96mm"><img src="imagenes/ficha.png" alt="Ficha de un cliente"></div></figure>
   </div>
+</section>
+
+<section class="chapter">
+  <h2>Tiendas, vendedores y horarios</h2>
+  <h3>Tiendas y vendedores</h3>
+  <p>Esta sección solo aparece si tus archivos traen tienda, canal o vendedor. En <strong>Ver por</strong> eliges cuál de los tres. Pulsa uno para ver su evolución, o usa los enlaces de su fila para abrir el panel, los productos o los clientes solo con sus ventas.</p>
+  <figure><div class="shot" style="--h: 100mm; width: 86%"><img src="imagenes/tiendas.png" alt="Ventas por tienda, con su margen y la evolución de una"></div></figure>
+  <p>Las ventas sin ese dato van aparte, en «Sin tienda», «Sin canal» o «Sin vendedor». Nunca se reparten entre las demás, y así la suma coincide con la del panel.</p>
+  <h3>Horarios</h3>
+  <p>Cuánto vendes de media cada día de la semana y a cada hora, en la zona horaria de la empresa. Cuanto más azul es una casilla, más se vende. Puedes verlo por ventas netas o por pedidos.</p>
+  <figure><div class="shot" style="--h: 140mm; width: 84%"><img src="imagenes/horarios.png" alt="Ventas medias por día de la semana y hora"></div></figure>
+  <p>La media de los lunes cuenta todos los lunes del periodo, se vendiera o no. Si tu archivo no trae la hora, solo se ven los días de la semana.</p>
+</section>
+
+<section class="chapter">
+  <h2>Informe, objetivos y cuadrar cifras</h2>
+  <h3>Informe mensual</h3>
+  <p>En <strong>Informe</strong> tienes el resumen de un mes en una o dos hojas: sus cifras frente al mes anterior, la evolución, los mejores productos, los países y los clientes. Se abre con el último mes completo. Desde ahí puedes imprimirlo o guardarlo como PDF.</p>
+  <figure><div class="shot" style="--h: 112mm; width: 80%"><img src="imagenes/informe.png" alt="Informe de un mes, listo para imprimir"></div></figure>
+  <p><strong>Recibirlo por correo.</strong> Al final de la página eliges si lo quieres cada semana o cada mes. Es para ti y para esa empresa: cada miembro decide lo suyo. Sale cuando los datos llegan hasta el final del periodo, y cada correo lleva un enlace para dejar de recibirlo. Si no ves esta opción, la instalación no tiene correo configurado.</p>
+  <h3>Objetivos de ventas</h3>
+  <p class="who">Los fijan el propietario y los administradores; los ve cualquiera</p>
+  <p>En <strong>Ajustes → Objetivos de ventas</strong> escribe cuánto quieres vender cada mes. Un mes en blanco no tiene objetivo.</p>
+  <figure><div class="shot" style="--h: 50mm"><img src="imagenes/objetivo.png" alt="Objetivo del mes en el panel, con lo que se lleva y lo que falta"></div>
+    <figcaption>El panel enseña el objetivo del mes del último día con ventas, que puede no ser el mes de hoy.</figcaption></figure>
+  <h3>Cuadrar con tu programa</h3>
+  <p>Sirve para saber por qué el total de tu tienda no coincide con las ventas netas. Se abre desde «De dónde salen estos datos», al final del panel.</p>
+  <ol class="steps">
+    <li>Escribe las fechas y el total que da tu programa.</li>
+    <li>Marca qué incluye ese total: impuestos, envíos, devoluciones, descuentos u otros cargos.</li>
+    <li>Pulsa <strong>Comparar</strong>. Verás cada diferencia con su importe y, al final, lo que queda <strong>sin explicar</strong>.</li>
+  </ol>
+  <figure><div class="shot" style="--h: 118mm; width: 74%"><img src="imagenes/cuadrar.png" alt="Comparación del total de otro programa con las ventas netas"></div>
+    <figcaption>Un total inventado: quedan 67.739,86 GBP sin explicar. Debajo, pistas de dónde mirar.</figcaption></figure>
+  <p>Lo que escribas aquí no se guarda.</p>
 </section>
 
 <section class="chapter">
@@ -253,7 +337,7 @@
     <li>Si no le llega, pulsa <strong>Copiar enlace</strong> y envíaselo tú. Solo se ve en ese momento; si lo pierdes, vuelve a invitarle.</li>
   </ol>
   <p>El enlace caduca en 7 días y solo sirve una vez. <strong>Revocar</strong> lo anula antes.</p>
-  <figure><div class="shot" style="--h: 150mm; width: 74%"><img src="imagenes/miembros.png" alt="Pantalla de miembros con una invitación recién creada"></div></figure>
+  <figure><div class="shot" style="--h: 118mm; width: 74%"><img src="imagenes/miembros.png" alt="Pantalla de miembros con una invitación recién creada"></div></figure>
   <h3>Cambiar permisos o quitar a alguien</h3>
   <p>Cambia el rol en la propia lista, o pulsa <strong>Quitar</strong>: pierde el acceso al momento. La empresa siempre conserva al menos un propietario. La casilla <strong>Los analistas pueden importar</strong> les deja importar archivos y confirmar o descartar cargas, pero no revertirlas ni tocar los perfiles.</p>
   <h3>Si te han invitado</h3>
@@ -262,7 +346,7 @@
       <p>Abre el enlace. Si no tienes cuenta, escribe tu nombre y elige una contraseña. Si ya la tienes, pulsa <strong>Ya tengo cuenta</strong> y entra con ella.</p>
       <p>Para dejar una empresa, ve a <strong>Miembros</strong> y pulsa <strong>Salir de la empresa</strong>. Puede hacerlo cualquiera, salvo quien sea su único propietario.</p>
     </div>
-    <figure><div class="shot" style="--h: 66mm"><img src="imagenes/invitacion.png" alt="Página para aceptar una invitación"></div></figure>
+    <figure><div class="shot" style="--h: 58mm"><img src="imagenes/invitacion.png" alt="Página para aceptar una invitación"></div></figure>
   </div>
 </section>
 
@@ -273,19 +357,43 @@
   <div class="side" style="--cols: 1fr 1.15fr">
     <ul>
       <li><strong>Datos de la empresa.</strong> Su nombre y su zona horaria. Al cambiar la zona, las ventas cercanas a medianoche pueden pasar a otro día.</li>
+      <li><strong>Objetivos de ventas</strong> (capítulo 10) y <strong>Subida automática</strong> (capítulo 3).</li>
       <li><strong>Perfiles de importación.</strong> Uno que nadie ha usado se borra. Uno ya usado se archiva: deja de ofrecerse, y sus cargas no cambian.</li>
+      <li><strong>Descargar todos los datos</strong> (solo el propietario). Un ZIP con las ventas confirmadas, los archivos originales y los perfiles. No lleva los miembros.</li>
       <li><strong>Borrar la empresa</strong> (solo el propietario). Pide el nombre y tu contraseña, y se cierra para todos al momento. Durante 7 días puedes recuperarla desde «Elige una empresa». Después se borra todo.</li>
     </ul>
-    <figure><div class="shot" style="--h: 78mm"><img src="imagenes/ajustes.png" alt="Pantalla de ajustes"></div></figure>
+    <figure><div class="shot" style="--h: 108mm"><img src="imagenes/ajustes.png" alt="Pantalla de ajustes"></div></figure>
   </div>
   <h3>Tu cuenta</h3>
-  <p>Abajo en la barra lateral:</p>
+  <p>Pulsa tu nombre, abajo en la barra lateral:</p>
   <ul>
     <li><strong>Cambiar contraseña.</strong> Cierra tus sesiones en los demás dispositivos.</li>
+    <li><strong>Verificación en dos pasos.</strong> Con ella, al entrar se pide también un código de tu móvil.</li>
     <li><strong>Cerrar sesión.</strong> También se cierra sola tras 8 horas sin usarla, o a los 7 días.</li>
     <li><strong>Borrar mi cuenta.</strong> Es inmediato y no se puede deshacer. Si eres el único propietario de una empresa, antes tienes que nombrar a otro o borrarla.</li>
   </ul>
-  <p>En el móvil, la aplicación funciona igual. Las tablas anchas se desplazan con el dedo dentro de su recuadro.</p>
+  <h3>Activar la verificación en dos pasos</h3>
+  <p>Protege tu cuenta aunque alguien averigüe tu contraseña. Es opcional, y solo aparece si quien gestiona la instalación la ha preparado.</p>
+  <ol class="steps">
+    <li>Instala en el móvil una aplicación de códigos, como Google Authenticator.</li>
+    <li>Pulsa <strong>Verificación en dos pasos</strong> y escribe tu contraseña.</li>
+    <li>Lee el código QR con esa aplicación y escribe el número que te da.</li>
+    <li>Guarda los <strong>10 códigos de recuperación</strong>. Solo se enseñan esta vez, y cada uno sirve para entrar una vez si pierdes el móvil.</li>
+  </ol>
+  <p>Al activarla se cierran tus demás sesiones. Si pierdes el móvil y los códigos, tendrá que quitártela quien gestiona la instalación.</p>
+  <h3>En el móvil y la tablet</h3>
+  <div class="side" style="--cols: 1.7fr 1fr">
+    <div>
+      <p>La aplicación hace lo mismo en cualquier tamaño, pero se coloca de otra forma.</p>
+      <ul>
+        <li><strong>Secciones:</strong> en el móvil están abajo. En <strong>Más</strong> tienes las que no caben, tu empresa y tu cuenta. En la tablet, la barra lateral es más estrecha.</li>
+        <li><strong>Filtros:</strong> se ven los atajos de periodo; lo demás está en <strong>Fechas y más filtros</strong>.</li>
+        <li><strong>Tablas:</strong> cada fila se lee como una ficha. Las de meses se desplazan de lado.</li>
+        <li><strong>Colores:</strong> si tu dispositivo usa el modo oscuro, la aplicación también. No hay que activar nada.</li>
+      </ul>
+    </div>
+    <figure><div class="shot" style="--h: 120mm"><img src="imagenes/movil.png" alt="Panel general en un móvil"></div></figure>
+  </div>
 </section>
 
 <section class="chapter">
@@ -295,15 +403,20 @@
   <h4>La carga lleva mucho tiempo en cola.</h4>
   <p>Las cargas se procesan por turnos, y cada empresa puede tener dos a la vez. Si no avanza en varios minutos, avisa a quien gestiona la instalación.</p>
   <h4>Las ventas netas no coinciden con mi programa.</h4>
-  <p>Suele ser por los envíos, las comisiones o los impuestos, que no entran en las ventas netas. En la página de la carga, «Líneas por tipo» dice cuánto suma cada cosa.</p>
+  <p>Suele ser por los envíos, las comisiones o los impuestos, que no entran en las ventas netas. En la página de la carga, «Líneas por tipo» dice cuánto suma cada cosa. Para ver cada diferencia con su importe, usa «Cuadrar con tu programa» (capítulo 10).</p>
   <h4>La suma de los productos no da las ventas netas del panel.</h4>
   <p>Los productos no incluyen los descuentos generales ni las ventas sin código de producto. Encima de la lista pone cuánto queda fuera. Los países sí suman lo mismo que el panel.</p>
   <h4>Faltan filas de mi archivo.</h4>
   <p>En la carga, filtra las incidencias por «Errores»: cada una dice la fila, el dato y el motivo. Corrige el archivo o el perfil, revierte la carga e impórtalo de nuevo.</p>
   <h4>No me sale la categoría ni la región en ventas antiguas.</h4>
   <p>Se guardan al importar. Si el perfil no tenía esa columna, añádela, revierte la carga y vuelve a importar el archivo.</p>
+  <h4>No veo el margen, o no aparecen las tiendas.</h4>
+  <p>Tus archivos no traen esos datos, o el perfil no los lee. El margen necesita además que al menos la mitad de las ventas del periodo tenga coste. Si el archivo sí los trae, corrige el perfil, revierte la carga e impórtalo de nuevo.</p>
+  <h4>No puedo importar y antes sí podía.</h4>
+  <p>Si tu empresa estaba en prueba, puede haber terminado: queda en solo consulta. En la empresa de ejemplo tampoco se importa; crea la tuya.</p>
   <h4>No veo un botón que aparece en este manual.</h4>
   <p>Tu rol no lo permite. La tabla del capítulo 1 dice quién puede hacer cada cosa.</p>
+  <p>Hay más respuestas en <strong>Ayuda</strong>, dentro de la aplicación.</p>
 
   <h3>Palabras que usa la aplicación</h3>
   <table>
@@ -312,6 +425,8 @@
       <tr><td><strong>Perfil</strong></td><td>Las instrucciones para leer los archivos de un origen.</td></tr>
       <tr><td><strong>Línea</strong></td><td>Una fila de venta. Un pedido con tres productos suele tener tres líneas.</td></tr>
       <tr><td><strong>Incidencia</strong></td><td>Un aviso sobre una fila o sobre toda la carga: error, advertencia o información.</td></tr>
+      <tr><td><strong>Margen</strong></td><td>Lo que queda de las ventas netas al quitar el coste.</td></tr>
+      <tr><td><strong>Canal</strong></td><td>Por dónde se vende: tienda física, web, marketplace…</td></tr>
       <tr><td><strong>Recencia</strong></td><td>Los días que han pasado desde la última compra.</td></tr>
       <tr><td><strong>Mediana</strong></td><td>El valor del medio: la mitad de los clientes está por debajo y la otra mitad, por encima.</td></tr>
     </tbody>

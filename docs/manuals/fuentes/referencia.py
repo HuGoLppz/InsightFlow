@@ -197,7 +197,9 @@ def frontend_files(folder: str, recursive: bool = False) -> list[Path]:
 
 # --- API -----------------------------------------------------------------------------------
 
-PUBLIC = {"/health", "/auth/login", "/auth/logout", "/auth/password/forgot", "/auth/password/reset",
+PUBLIC = {"/health", "/auth/login", "/auth/login/code", "/auth/logout", "/auth/signup", "/auth/signup/confirm",
+          "/report-unsubscribe", "/report-unsubscribe/info",
+          "/auth/password/forgot", "/auth/password/reset",
           "/invitations/info", "/invitations/register", "/invitations/accept"}
 
 
@@ -208,7 +210,7 @@ def permission(method: str, path: str) -> str:
     if not path.startswith("/companies/{company_id}"):
         return "sesión"
     rest = path.removeprefix("/companies/{company_id}")
-    if rest == "/deletion":
+    if rest in ("/deletion", "/example"):
         return "delete_company"
     if rest == "":
         return "view" if method == "GET" else "manage_company"
@@ -216,6 +218,10 @@ def permission(method: str, path: str) -> str:
         return "ser miembro"
     if rest.startswith(("/members", "/invitations")):
         return "manage_members"
+    if rest == "/data-download":
+        return "download_all"
+    if rest.startswith("/api-keys") or rest == "/targets" and method != "GET":
+        return "manage_company"
     if rest.startswith("/profiles"):
         return "view" if method == "GET" else "manage_profiles"
     if rest.endswith("/export"):
@@ -408,6 +414,7 @@ def main() -> None:
         + modules(sorted((BACKEND / "scripts").glob("*.ps1")), powershell_module),
         "frontend_base": modules(frontend_files("."), typescript_module),
         "frontend_api": modules(frontend_files("api"), typescript_module),
+        "frontend_landing": modules(frontend_files("landing", recursive=True), typescript_module),
         "frontend_componentes": modules(frontend_files("components"), typescript_module),
         "frontend_pruebas": modules(frontend_files("test"), typescript_module),
         "tests": tests(),

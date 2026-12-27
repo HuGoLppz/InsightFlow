@@ -51,14 +51,6 @@ async function part(page: Page, target: Locator, name: string, height?: number, 
   })
 }
 
-/** El centro de una página estrecha, sin los márgenes vacíos. */
-async function middle(page: Page, name: string, width: number, top: number, height: number) {
-  await settle(page)
-  await page.screenshot({
-    path: path.join(OUT, `${name}.png`), clip: { x: (page.viewportSize()!.width - width) / 2, y: top, width, height },
-  })
-}
-
 /** Un número encima de la esquina de un elemento, para explicarlo en el manual. */
 async function mark(page: Page, target: Locator, n: number) {
   await page.evaluate('window.scrollTo(0, 0)')
@@ -86,15 +78,18 @@ test('capturas del manual de uso', async ({ page, browser }) => {
   await page.goto('/entrar')
   await page.getByLabel('Email').fill(user.email)
   await page.getByLabel('Contraseña').fill(seed.password)
-  await middle(page, 'entrar', 480, 90, 490)
+  await capture(page, 'entrar', 760)
   await page.getByRole('button', { name: 'Entrar' }).click()
   await expect(page.getByRole('link', { name: /Tienda de regalos/ })).toBeVisible()
-  await middle(page, 'elegir-empresa', 560, 70, 640)
+  await part(page, page.getByRole('main'), 'elegir-empresa')
   await page.getByRole('link', { name: /Tienda de regalos/ }).click()
 
   // Un perfil nuevo con el asistente.
   await goTo(page, 'Importar')
   await page.getByLabel('Archivo CSV o Excel').setInputFiles(SHOP)
+  const programs = page.getByRole('heading', { name: '¿De qué programa viene?' })
+  await expect(programs).toBeVisible()
+  await part(page, page.getByRole('main'), 'importar', 620, programs)
   await page.getByRole('button', { name: 'Crear un perfil nuevo' }).click()
   await page.getByRole('textbox', { name: 'Nombre del perfil' }).fill('Tienda online')
   await page.getByRole('combobox', { name: 'Estado «Paid»' }).selectOption('completed')
@@ -141,14 +136,31 @@ test('capturas del manual de uso', async ({ page, browser }) => {
   await capture(page, 'panel', 1250)
   await unmark(page)
   await part(page, page.locator('.provenance'), 'procedencia')
+  await page.getByRole('combobox', { name: 'Buscar clientes, productos y pedidos' }).fill('white')
+  await expect(page.getByRole('listbox', { name: 'Resultados' }).getByRole('option').first()).toBeVisible()
+  await page.waitForTimeout(500)
+  await page.screenshot({ path: path.join(OUT, 'buscador.png'), clip: { x: 0, y: 0, width: 640, height: 520 } })
+  await page.keyboard.press('Escape')
+
+  // Cuadrar con otro programa: un total inventado, para que salga algo sin explicar.
+  await page.getByRole('link', { name: /cuadra/i }).click()
+  await page.getByLabel('Desde').fill('2011-11-01')
+  await page.getByLabel('Hasta').fill('2011-11-30')
+  await page.getByLabel('Total que da tu programa').fill('1500000,00')
+  await page.getByRole('button', { name: 'Comparar' }).click()
+  await expect(page.locator('.reconciliation-sum')).toBeVisible()
+  await part(page, page.getByRole('main'), 'cuadrar', 1150)
 
   await goTo(page, 'Productos')
   await expect(page.getByRole('button', { name: /Ver la evolución de/ }).first()).toBeVisible()
-  await part(page, page.locator('.currency-block').first(), 'productos', 860)
+  await part(page, page.locator('.currency-block').first(), 'productos', 860, page.locator('.chart-card').first())
+  await part(page, page.getByRole('region', { name: 'Productos que sostienen el negocio' }), 'sostienen', 520)
+  await part(page, page.getByRole('region', { name: 'Productos que se están parando' }), 'parando', 470)
+  await part(page, page.getByRole('region', { name: 'Productos que se compran juntos' }), 'juntos', 470)
   const rows = page.getByRole('table', { name: /Productos en GBP/ }).getByRole('checkbox')
   for (let i = 0; i < 3; i++) await rows.nth(i).check()
   await expect(page.getByRole('table', { name: 'Productos comparados en GBP' }).getByRole('row')).toHaveCount(4)
-  await part(page, page.locator('.currency-block').first(), 'comparacion', 840)
+  await part(page, page.locator('.currency-block').first(), 'comparacion', 840, page.locator('.chart-card').first())
 
   await goTo(page, 'Países')
   await expect(page.getByRole('heading', { name: /Evolución de las ventas netas: Reino Unido/ })).toBeVisible()
@@ -166,6 +178,7 @@ test('capturas del manual de uso', async ({ page, browser }) => {
   await part(page, page.getByRole('region', { name: 'Clientes nuevos y recurrentes' }), 'nuevos')
   await part(page, page.getByRole('region', { name: 'Segmentos', exact: true }), 'segmentos')
   await part(page, page.getByRole('region', { name: 'Cuántos clientes vuelven' }), 'retencion', 640)
+  await part(page, page.getByRole('region', { name: 'Cuánto gasta un cliente con el tiempo' }), 'gasto', 560)
   await part(page, page.getByRole('region', { name: 'Distribución de valor y actividad' }), 'distribucion', 560)
   await part(page, page.getByRole('region', { name: 'Clientes que se están perdiendo' }), 'perdidos', 470)
   await page.getByRole('table', { name: /^Clientes en GBP/ }).getByRole('link').first().click()
@@ -187,7 +200,7 @@ test('capturas del manual de uso', async ({ page, browser }) => {
   const guestPage = await guest.newPage()
   await guestPage.goto(link)
   await expect(guestPage.getByRole('heading', { name: /Invitación a/ })).toBeVisible()
-  await middle(guestPage, 'invitacion', 480, 70, 560)
+  await capture(guestPage, 'invitacion', 800)
   await guest.close()
 
   await goTo(page, 'Ajustes')
@@ -197,5 +210,41 @@ test('capturas del manual de uso', async ({ page, browser }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await goTo(page, 'Panel general')
   await expect(page.getByText('Ventas netas', { exact: true }).first()).toBeVisible()
-  await capture(page, 'movil', 844)
+  await expect(page.getByRole('button', { name: 'Más' })).toBeVisible()
+  await settle(page)
+  // Solo lo que se ve: en la página entera, la barra de abajo saldría a media altura.
+  await page.screenshot({ path: path.join(OUT, 'movil.png') })
+  await page.setViewportSize({ width: 1200, height: 880 })
+  await captureExample(page)
 })
+
+/** La empresa de ejemplo (D92): Online Retail no trae coste, tienda ni vendedor. */
+async function captureExample(page: Page) {
+  await page.getByRole('button', { name: 'Cambiar de empresa' }).or(page.getByRole('link', { name: 'Cambiar de empresa' })).click()
+  await page.getByRole('button', { name: /empresa de ejemplo/i }).click()
+  const margin = page.getByRole('group', { name: 'Margen en EUR' })
+  await expect(margin).toBeVisible()
+  await part(page, margin, 'margen')
+
+  await goTo(page, 'Tiendas y vendedores')
+  await expect(page.getByRole('table', { name: /Ventas por tienda en EUR/ })).toBeVisible()
+  await part(page, page.getByRole('main'), 'tiendas', 640, page.getByRole('heading', { name: /^Ventas por tienda/ }))
+  await goTo(page, 'Horarios')
+  await expect(page.getByRole('table', { name: /por día y hora/ })).toBeVisible()
+  await part(page, page.getByRole('main'), 'horarios', 900, page.getByRole('heading', { name: 'Ventas en EUR' }))
+
+  // Un objetivo para cada mes del año de los datos: el panel enseña el del último mes con ventas.
+  await goTo(page, 'Ajustes')
+  const targets = page.getByRole('region', { name: 'Objetivos de ventas' })
+  await expect(targets.getByRole('textbox')).toHaveCount(12)
+  for (const month of await targets.getByRole('textbox').all()) await month.fill('9000')
+  await targets.getByRole('button', { name: 'Guardar los objetivos' }).click()
+  await expect(targets.getByText('Objetivos guardados.')).toBeVisible()
+  await goTo(page, 'Panel general')
+  await expect(page.getByRole('region', { name: /^Objetivo de/ })).toBeVisible()
+  await part(page, page.getByRole('region', { name: /^Objetivo de/ }), 'objetivo')
+
+  await goTo(page, 'Informe')
+  await expect(page.getByRole('table', { name: /Mejores productos en EUR/ })).toBeVisible()
+  await part(page, page.getByRole('main'), 'informe', 1350)
+}

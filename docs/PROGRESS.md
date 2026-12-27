@@ -39,7 +39,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Logo nuevo, «Confluencia» (añadido) | Terminado: en toda la aplicación y en los iconos del navegador y del móvil (entradas 103 y 104); T52 |
 | Página de presentación (añadido) | Terminado: en la dirección principal, para quien no ha entrado; el formulario pasa a `/entrar` (entrada 105). Falta poner el correo de contacto; T53 |
 | Veinte mejoras del documento de mejoras (añadido) | Terminado: márgenes, tiendas y vendedores, horarios, informe mensual, objetivos, buscador, importación automática, plantillas, empresa de ejemplo, registro con prueba, verificación en dos pasos y las demás (entrada 107); D79 a D98, T54 y T55. Falta probarlas con un correo de verdad y con archivos reales de Shopify, WooCommerce y PrestaShop |
-| Manual de uso y documentación del código, en PDF (añadido) | Terminado: los dos PDFs de `docs/manuals/`, que solo se actualizan si el usuario lo pide (entrada 100) |
+| Manual de uso y documentación del código, en PDF (añadido) | Terminado: los dos PDFs de `docs/manuals/`, que solo se actualizan si el usuario lo pide (entradas 100 y 108). Recogen hasta la entrada 107 |
 | Exportar a Excel y CSV (mejora 1) | Terminado: las cinco tablas, para todos menos los lectores (entrada 91); D72 |
 | Retención por cohortes (mejora 8) | Terminado: sección «Cuántos clientes vuelven» en «Clientes» (entrada 96); D77 |
 | Devoluciones y descuentos (mejora 11) | Terminado: pantalla «Devoluciones», por producto, categoría y mes (entrada 97); D78 |
@@ -99,6 +99,20 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 108 · 27/12/2026 · Los dos PDFs, al día
+
+**Pedido por el usuario:** actualizar el manual de uso y la documentación del código, que se habían quedado en la entrada 98.
+
+**Qué se hizo**
+- **`InsightFlow - Manual de uso.pdf`,** 27 páginas (antes, 18): el diseño y el logo nuevos, el móvil y la tablet, y las mejoras de la entrada 107. Dos capítulos nuevos: «Tiendas, vendedores y horarios» e «Informe, objetivos y cuadrar cifras».
+- **`InsightFlow - Documentacion del codigo.pdf`,** 150 páginas (antes, 108): reglas de cálculo de D79 a D97, permisos, verificación en dos pasos, claves de subida, registro con prueba, empresa de ejemplo, presentación y las 11 carpetas nuevas del frontend. Tiene los 109 endpoints y las 21 tablas. Describe el commit `8967125`.
+- **Capturas** del manual, rehechas con `demo/manual.config.ts`, con 12 nuevas. Las de margen, tiendas, horarios, objetivos e informe usan la empresa de ejemplo.
+- `referencia.py` conoce los permisos de las rutas nuevas y lee `frontend/src/landing`.
+
+**Cómo se ha comprobado:** vistas todas las páginas del manual y, del otro PDF, las escritas a mano, la base de datos y la API hasta la página 40, y una muestra del resto. `tsc` y el linter pasan. No cambia el código de la aplicación, así que no se han repetido sus tests.
+
+**Límites:** los pasos de la verificación en dos pasos, el correo y el registro abierto se explican sin captura, porque dependen de la configuración.
 
 ### 107 · 27/12/2026 · Veinte mejoras, hechas con varios agentes
 

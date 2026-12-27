@@ -2,7 +2,7 @@
 
 Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qué decisiones hay que tomar antes de seguir. Se reescribe al cerrar cada sesión; el historial detallado está en [`PROGRESS.md`](PROGRESS.md).
 
-**Actualizado:** 27 de diciembre de 2026. Lo último, veinte mejoras hechas con varios agentes: márgenes, tiendas y vendedores, horarios, informe, objetivos, buscador, importación automática, plantillas, empresa de ejemplo, registro con prueba, verificación en dos pasos y las demás (entrada 107, D79 a D98). Lo consumido, en [`AGENT_RUN_2026-12-27.md`](AGENT_RUN_2026-12-27.md). Antes, la investigación de aplicaciones parecidas (entrada 106) y la página de presentación (entrada 105, T53).
+**Actualizado:** 27 de diciembre de 2026. Lo último, los dos PDFs de `docs/manuals/`, al día (entrada 108). Antes, veinte mejoras hechas con varios agentes: márgenes, tiendas y vendedores, horarios, informe, objetivos, buscador, importación automática, plantillas, empresa de ejemplo, registro con prueba, verificación en dos pasos y las demás (entrada 107, D79 a D98). Lo consumido, en [`AGENT_RUN_2026-12-27.md`](AGENT_RUN_2026-12-27.md). Antes, la investigación de aplicaciones parecidas (entrada 106) y la página de presentación (entrada 105, T53).
 
 ---
 
@@ -53,6 +53,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   | Página de presentación | 105 |
   | Investigación de aplicaciones parecidas | 106 |
   | Veinte mejoras, con varios agentes | 107 |
+  | Los dos PDFs, al día | 108 |
 - **Terminado:**
   - las etapas 0 a 5 y la etapa E de escalabilidad;
   - de la Etapa 6, todo salvo publicar la demo;
@@ -227,7 +228,6 @@ Entrada 88, D67 a D71: el filtro por país y región, los resultados guardados, 
 | Probar las plantillas con una exportación real de Shopify, WooCommerce y PrestaShop: se hicieron con su documentación | PROGRESS, entrada 107 | En cuanto haya un archivo real |
 | El trabajo de la entrada 107 no está subido a GitHub | PROGRESS, entrada 107 | Cuando el usuario lo pida |
 | Mirar el diseño nuevo en un móvil de verdad y en Safari: solo se ha probado con Chrome, simulando los tamaños | PROGRESS, entrada 101 | Antes de publicar la demo |
-| Los dos PDFs de `docs/manuals/` describen el commit de la entrada 98. Desde la 101, las capturas del manual de uso y lo que dice del menú ya no coinciden con la aplicación. No se actualizan sin que el usuario lo pida (`AGENTS.md`, apartado 2) | PROGRESS, entrada 100 | Cuando el usuario lo pida |
 | Revisar si alguna carga hecha con coma decimal y sin separador de miles en el perfil tiene importes o unidades divididos entre 1.000 | PROGRESS, entrada 98 | Antes de usar esas cifras |
 | `npm run demo:capturas` falló una vez de cuatro el 20/12/2026, sin guardar el motivo | PROGRESS, entrada 78 | Si vuelve a fallar: mirar `e2e-results/demo/` antes de repetirlo |
 | Guardar las copias de seguridad en otro disco: ya se hacen cada día, pero en el mismo que los datos | D71 | Cuando haya otro disco, o al desplegar |
