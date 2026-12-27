@@ -50,6 +50,11 @@ export const helpGroups: HelpGroup[] = [
         question: '¿Qué son las ventas netas? ¿Llevan impuestos?',
         answer: 'Son tus ventas menos las anulaciones, las devoluciones y los descuentos. Los envíos, las comisiones y los ajustes se muestran aparte y no cuentan como ventas. Los importes se guardan sin impuestos cuando el archivo lo indica; si no lo dice, el resumen de la carga lo avisa.',
       },
+      // D101 (impuestos)
+      {
+        question: '¿Sirve la pantalla «Impuestos» para hacer la declaración?',
+        answer: 'Es una ayuda para tu gestoría, no una declaración. Suma tus ventas por mes o trimestre, país y tipo de impuesto, y se puede descargar o imprimir. El tipo es el que trae tu archivo o el que indicas en el perfil: si no se sabe, sale como «Sin tipo», y las ventas sin impuesto van aparte.',
+      },
       // D24, regla 7
       {
         question: '¿Por qué no se suman monedas distintas?',

@@ -12,7 +12,7 @@ import type {
   AbcGroup, ProductGroups, StoppingOrder, StoppingProducts, ProductsTogether, Comparison, CustomerOrder, Order, SearchResults, Direction, DocumentOrder, LapsingOrder, LapsingCustomers, CustomerDetail, CustomerDocumentPage, CustomerSegment,
   Countries, CountryEvolution, Dimension, Origins, OriginValues, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder, Retention,
   Returns, ReturnsEvolution, ReturnOrder, ProductReturnsPage, CategoryReturnsList,
-  ProductPage, ProductSummary, SalesTimes, CustomerSpend, ProductComparison, Categories, CategoryComparison, Regions,
+  ProductPage, ProductSummary, SalesTimes, Taxes, CustomerSpend, ProductComparison, Categories, CategoryComparison, Regions,
   LoginAnswer, RecoveryCodes, TwoFactorSetup,
   ApiKey, CreatedApiKey, Reconciliation, ReconciliationQuery, RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
   MonthProgress, YearTargets, ReportFrequency, ReportSubscription, UnsubscribeInfo,
@@ -44,9 +44,9 @@ const inPlace = ({ country, region, store, channel, seller, supplier, brand, pay
 const inScope = (scope: Scope) => ({ ...inPeriod(scope), ...inPlace(scope) })
 
 /** Las tablas que se exportan y sus parámetros propios (D72). */
-export type ExportTable = 'products' | 'categories' | 'countries' | 'regions' | 'origins' | 'segments/customers'
+export type ExportTable = 'products' | 'categories' | 'countries' | 'regions' | 'origins' | 'segments/customers' | 'taxes'
 export type ExportFormat = 'csv' | 'xlsx'
-export type ExportQuery = { order?: Exclude<ProductOrder, 'name'> | 'net_sales' | 'orders' | 'last_purchase' | 'customer', segment?: number, dimension?: Dimension }
+export type ExportQuery = { order?: Exclude<ProductOrder, 'name'> | 'net_sales' | 'orders' | 'last_purchase' | 'customer', segment?: number, dimension?: Dimension, granularity?: 'month' | 'quarter' }
 
 type Options = {
   baseUrl: string
@@ -330,6 +330,9 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       request<Origins>('GET', `${company(companyId)}/origins`, undefined, { ...inPeriod(period), dimension }),
     getOriginValues: (companyId: string) =>
       request<OriginValues>('GET', `${company(companyId)}/origins/values`),
+    // Base, impuesto y total por periodo, país y tipo (D101).
+    getTaxes: (companyId: string, scope: Scope, granularity: 'month' | 'quarter') =>
+      request<Taxes>('GET', `${company(companyId)}/taxes`, undefined, { ...inScope(scope), granularity }),
     // Devoluciones, anulaciones y descuentos (D78).
     getSalesTimes: (companyId: string, scope: Scope) =>
       request<SalesTimes>('GET', `${company(companyId)}/sales-times`, undefined, inScope(scope)),

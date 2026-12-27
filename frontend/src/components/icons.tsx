@@ -30,6 +30,10 @@ export function ReportIcon() {
   return <Icon><path d="M6 3h9l4 4v14H6z" /><path d="M15 3v4h4" /><path d="M9 12h6" /><path d="M9 16h6" /></Icon>
 }
 
+export function TaxIcon() {
+  return <Icon><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="m9.5 13.5 5-5" /><path d="M9.5 8.5h.01" /><path d="M14.5 13.5h.01" /></Icon>
+}
+
 export function CustomersIcon() {
   return <Icon><circle cx="9" cy="8" r="3.5" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7" /><path d="M18 14.5c1.8.8 3 2.7 3 5.5" /></Icon>
 }

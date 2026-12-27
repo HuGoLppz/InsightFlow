@@ -14,13 +14,15 @@ from fastapi import APIRouter, Depends, Query, Response
 from app.api.analysis import PlaceDep, or_422
 from app.api.deps import CompanyAccessDep, SessionDep
 from app.models import Company
-from app.services import categories, export, geography, margins, origins, products, segmentation
+from app.services import (categories, export, geography, margins, origins, products, segmentation,
+                          taxes)
 from app.services.access import Permission
 from app.services.export import MAX_ROWS, Column, ExportFormat, Kind, Table
 from app.services.imports.countries import country_name
 from app.services.places import EVERYWHERE, NO_COUNTRY, NO_TEXT, Dimension, Place
 from app.services.products import ProductOrder
 from app.services.segmentation import CustomerOrder
+from app.services.taxes import TaxGranularity
 
 router = APIRouter(prefix="/companies/{company_id}", tags=["exportar"])
 
@@ -142,6 +144,40 @@ def export_regions(ask: ExportDep):
                        r.share_pct, r.orders, r.customers, ask.currency)
                       for r in (block.regions if block else [])])
     return ask.respond(build, definitions=geography.REGION_DEFINITIONS)
+
+
+@router.get("/taxes/export", response_class=Response, responses=_FILES)
+def export_taxes(ask: ExportDep, place: PlaceDep, granularity: TaxGranularity = TaxGranularity.MONTH):
+    """El resumen de impuestos de una moneda por mes o trimestre, país y tipo (D101). Las ventas sin
+    impuesto indicado van en su propia columna, para que nadie las sume a la base."""
+    def build() -> Table:
+        block = ask.block(taxes.summary(ask.session, **ask.period, granularity=granularity,
+                                        place=place).by_currency)
+        rows = []
+        for period in block.periods if block else []:
+            when = _tax_period(period.start, granularity)
+            rows += [(when, _country(r), r.country_code, _rate(r.rate), r.base, r.tax, r.total, None,
+                      ask.currency) for r in period.rows]
+            rows += [(when, _country(r), r.country_code, "Sin impuesto indicado", None, None, None,
+                      r.net_sales, ask.currency) for r in period.untaxed_rows]
+        return Table("impuestos", [
+            Column("Periodo", Kind.TEXT), *_COUNTRY, Column("Tipo de impuesto", Kind.TEXT),
+            Column("Base (ventas netas)", Kind.AMOUNT), Column("Impuesto", Kind.AMOUNT),
+            Column("Total con impuesto", Kind.AMOUNT),
+            Column("Ventas sin impuesto indicado", Kind.AMOUNT), _CURRENCY], rows)
+    return ask.respond(build, definitions=taxes.DEFINITIONS, place=place, notes=[
+        ("Qué es", "Una ayuda para la gestoría. No es una declaración de impuestos.")])
+
+
+def _tax_period(start: date, granularity: TaxGranularity) -> str:
+    """«2026-03» o «2026-T1»: se ordenan solos."""
+    if granularity is TaxGranularity.MONTH:
+        return f"{start:%Y-%m}"
+    return f"{start.year}-T{(start.month + 2) // 3}"
+
+
+def _rate(rate) -> str:
+    return "Sin tipo" if rate is None else f"{rate} %".replace(".", ",")
 
 
 _PLURALS = {Dimension.STORE: "tiendas", Dimension.CHANNEL: "canales",

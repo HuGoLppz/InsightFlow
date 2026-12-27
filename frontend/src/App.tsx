@@ -5,6 +5,7 @@
  *   /empresas/:id               panel general (tarea 4.4)
  *   /empresas/:id/tiendas      ventas por tienda, vendedor, marca… (D80 y D105)
  *   /empresas/:id/informe       el informe mensual, para imprimir, con ?mes= (D90)
+ *   /empresas/:id/impuestos     resumen de impuestos para la gestoría (D101)
  *   /empresas/:id/devoluciones  devoluciones, anulaciones y descuentos (D78)
  *   /empresas/:id/clientes      RFM y segmentos de clientes (tarea 5.5)
  *   /empresas/:id/clientes/ficha  un cliente, con ?cliente=&moneda= (D73)
@@ -44,6 +45,7 @@ import { ImportWizard } from './features/imports/ImportWizard'
 import { CompanyLayout } from './features/layout/CompanyLayout'
 import { PanelPage } from './features/panel/PanelPage'
 import './features/layout/Layout.css'
+import { TaxesPage } from './features/taxes/TaxesPage'
 import { HelpPage } from './features/help/HelpPage'
 import { ROLE_LABELS } from './labels'
 import { canImport, trialEnded } from './permissions'
@@ -72,6 +74,7 @@ export default function App({ pollMs = 1500 }: Props) {
       <Route path="/empresas/:companyId" element={<CompanyLayout companies={companies.data} />}>
         <Route index element={<PanelRoute />} />
         <Route path="informe" element={<ReportRoute />} />
+        <Route path="impuestos" element={<TaxesRoute />} />
         <Route path="productos" element={<ProductsRoute />} />
         <Route path="paises" element={<CountriesRoute />} />
         <Route path="tiendas" element={<OriginsRoute />} />
@@ -115,6 +118,10 @@ function PanelRoute() {
 
 function ReportRoute() {
   return <ReportPage company={useOutletContext<Company>()} />
+}
+
+function TaxesRoute() {
+  return <TaxesPage company={useOutletContext<Company>()} />
 }
 
 function ProductsRoute() {

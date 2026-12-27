@@ -1147,6 +1147,28 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - «Pago» y «Vendor» no se sugieren al crear un perfil: «Pago» puede ser un importe o un estado.
 - **Tiempos, con un millón de líneas inventadas en dos años** (40 proveedores, 300 marcas, 4 formas de pago): comparar un mes tarda 0,2 s; los dos años, entre 1,8 y 2,4 s; los valores de los seis filtros, 2,7 s; el panel de una marca, 0,3 s. Es la primera vez: después se usa la respuesta guardada. No compensa precalcularlo, y los totales del panel siguen con el mismo número de filas.
 
+### D101 · 2026-12-27 · Elegida por el usuario: resumen de impuestos para la gestoría
+
+**Decisión:**
+- La sección «Impuestos» suma, por mes o trimestre, país y tipo: la base (ventas netas sin impuestos, D1), el impuesto y el total. Las devoluciones, anulaciones y descuentos restan.
+- **El tipo se guarda desde ahora** (`tax_rate`), si lo trae el archivo o lo dice el perfil. **Nunca se deduce** de los importes. Si no se sabe, «Sin tipo»: también en todo lo importado antes.
+- Las ventas de las que no se sabe el impuesto van aparte y a la vista, en «Sin impuesto indicado». No son un 0 %.
+- La base más lo que no trae impuesto suman las ventas netas del panel, y la pantalla lo enseña.
+- Se descarga en Excel o CSV y se imprime.
+- Es una ayuda para la gestoría, no una declaración, y lo dice en la pantalla, en papel y en el Excel.
+
+**Motivo:** dividir el impuesto entre la base da un tipo que parece bueno y puede no serlo: con redondeos, o con dos tipos en la misma línea, saldría uno que no existe. Un hueco a la vista se puede corregir; un tipo inventado, no se ve.
+
+**Detalles del asistente, revisables:**
+- El tipo del perfil solo se guarda si ha servido para calcular el impuesto. Si el impuesto viene en su propia columna, no se sabe a qué tipo corresponde.
+- Una línea que dice su tipo pero de la que no se sabe el impuesto va en «Sin impuesto indicado»: su importe puede llevar el impuesto dentro.
+- **Los envíos van aparte,** en una frase con su importe y su impuesto, porque no son ventas netas (D1). La gestoría los necesita, así que no se esconden. Las comisiones y los ajustes tampoco entran, y el texto lo dice.
+- Son años y trimestres naturales, aunque la empresa tenga un año fiscal propio.
+- Se abre con el año entero de la última venta, por meses. Admite los mismos filtros que los demás análisis.
+- En la descarga, las ventas sin impuesto indicado tienen su propia columna, para que nadie las sume a la base.
+- Se guardan hasta 4 decimales del tipo: existen tipos como 5,5 % o 8,875 %.
+- La ven todos los papeles; la descargan los que pueden exportar (D72).
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

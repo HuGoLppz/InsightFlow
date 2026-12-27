@@ -1554,6 +1554,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/taxes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Taxes
+         * @description Por moneda y por mes o trimestre: base, impuesto y total de cada país y tipo, y aparte las
+         *     ventas sin impuesto indicado.
+         */
+        get: operations["get_taxes_companies__company_id__taxes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/new-customers": {
         parameters: {
             query?: never;
@@ -1808,6 +1829,27 @@ export interface paths {
          * @description Las regiones de una moneda, con su país, de más a menos ventas netas.
          */
         get: operations["export_regions_companies__company_id__regions_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/taxes/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Taxes
+         * @description El resumen de impuestos de una moneda por mes o trimestre, país y tipo (D101). Las ventas sin
+         *     impuesto indicado van en su propia columna, para que nadie las sume a la base.
+         */
+        get: operations["export_taxes_companies__company_id__taxes_export_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2695,6 +2737,23 @@ export interface components {
             /** Customers */
             customers: number;
         };
+        /** CountryTaxesOut */
+        CountryTaxesOut: {
+            /** Base */
+            base: string;
+            /** Tax */
+            tax: string;
+            /** Total */
+            total: string;
+            /** Rate */
+            rate: string | null;
+            /** Country Key */
+            country_key: string;
+            /** Country Code */
+            country_code: string | null;
+            /** Country Label */
+            country_label: string | null;
+        };
         /**
          * CoverageOut
          * @description Primer y último día con ventas netas confirmadas, en la zona de la empresa (D27).
@@ -2855,6 +2914,29 @@ export interface components {
             frequency: components["schemas"]["ScoreGroupOut"][];
             /** Monetary */
             monetary: components["schemas"]["ScoreGroupOut"][];
+        };
+        /** CurrencyTaxesOut */
+        CurrencyTaxesOut: {
+            /** Base */
+            base: string;
+            /** Tax */
+            tax: string;
+            /** Total */
+            total: string;
+            /** Currency */
+            currency: string;
+            /** Net Sales */
+            net_sales: string;
+            /** Untaxed */
+            untaxed: string;
+            /** Shipping */
+            shipping: string;
+            /** Shipping Tax */
+            shipping_tax: string | null;
+            /** Rates */
+            rates: components["schemas"]["RateTaxesOut"][];
+            /** Periods */
+            periods: components["schemas"]["PeriodTaxesOut"][];
         };
         /** CurrencyTimesOut */
         CurrencyTimesOut: {
@@ -3901,6 +3983,26 @@ export interface components {
             /** By Currency */
             by_currency: components["schemas"]["CurrencyIndicatorsOut"][];
         };
+        /** PeriodTaxesOut */
+        PeriodTaxesOut: {
+            /** Base */
+            base: string;
+            /** Tax */
+            tax: string;
+            /** Total */
+            total: string;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Untaxed */
+            untaxed: string;
+            /** Rows */
+            rows: components["schemas"]["CountryTaxesOut"][];
+            /** Untaxed Rows */
+            untaxed_rows: components["schemas"]["UntaxedSalesOut"][];
+        };
         /**
          * Permission
          * @enum {string}
@@ -4226,6 +4328,17 @@ export interface components {
             key: string;
             definition: components["schemas"]["ImportProfile-Output"];
             guide: components["schemas"]["TemplateGuideOut"] | null;
+        };
+        /** RateTaxesOut */
+        RateTaxesOut: {
+            /** Base */
+            base: string;
+            /** Tax */
+            tax: string;
+            /** Total */
+            total: string;
+            /** Rate */
+            rate: string | null;
         };
         /**
          * ReadingOut
@@ -4776,6 +4889,34 @@ export interface components {
             /** Amounts */
             amounts: (number | string | null)[];
         };
+        /**
+         * TaxGranularity
+         * @enum {string}
+         */
+        TaxGranularity: "month" | "quarter";
+        /** TaxesOut */
+        TaxesOut: {
+            /** Timezone */
+            timezone: string;
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Granularity */
+            granularity: string;
+            /** By Currency */
+            by_currency: components["schemas"]["CurrencyTaxesOut"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+        };
         /** TemplateFitOut */
         TemplateFitOut: {
             /** Key */
@@ -4946,6 +5087,20 @@ export interface components {
             /** Company */
             company: string;
             frequency: components["schemas"]["ReportFrequency"];
+        };
+        /**
+         * UntaxedSalesOut
+         * @description Ventas de las que no se sabe el impuesto: no son una base al 0 %.
+         */
+        UntaxedSalesOut: {
+            /** Country Key */
+            country_key: string;
+            /** Country Code */
+            country_code: string | null;
+            /** Country Label */
+            country_label: string | null;
+            /** Net Sales */
+            net_sales: string;
         };
         /** UserOut */
         UserOut: {
@@ -7844,6 +7999,49 @@ export interface operations {
             };
         };
     };
+    get_taxes_companies__company_id__taxes_get: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+                granularity?: components["schemas"]["TaxGranularity"];
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_summary_companies__company_id__new_customers_get: {
         parameters: {
             query: {
@@ -8377,6 +8575,52 @@ export interface operations {
                 date_from: string;
                 date_to: string;
                 format?: components["schemas"]["ExportFormat"];
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_taxes_companies__company_id__taxes_export_get: {
+        parameters: {
+            query: {
+                granularity?: components["schemas"]["TaxGranularity"];
+                currency: string;
+                date_from: string;
+                date_to: string;
+                format?: components["schemas"]["ExportFormat"];
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {

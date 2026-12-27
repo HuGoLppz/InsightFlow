@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import type { Company } from '../../api/types'
 import {
   BatchesIcon, CountriesIcon, CustomersIcon, HelpIcon, ImportIcon, MembersIcon, PanelIcon, ProductsIcon, ReportIcon,
-  ReturnsIcon, ScheduleIcon, SettingsIcon, StoresIcon,
+  ReturnsIcon, ScheduleIcon, SettingsIcon, StoresIcon, TaxIcon,
 } from '../../components/icons'
 import { canDeleteCompany, canImport, canManageCompany } from '../../permissions'
 
@@ -37,6 +37,7 @@ export function sectionGroups(company: Company, hasOrigins = false): SectionGrou
         { path: '/clientes', label: 'Clientes', icon: <CustomersIcon /> },
         { path: '/horarios', label: 'Horarios', icon: <ScheduleIcon /> },
         { path: '/informe', label: 'Informe', icon: <ReportIcon /> },
+        { path: '/impuestos', label: 'Impuestos', icon: <TaxIcon /> },
       ],
     },
     {
