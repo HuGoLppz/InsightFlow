@@ -5,7 +5,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query'
-import { Link, useLocation, useSearchParams } from 'react-router'
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, ReportCatalog, SavedView } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
@@ -40,13 +40,32 @@ export function ReportsPage({ company }: { company: Company }) {
       {(coverage.isPending || catalog.isPending) && <p className="muted">Cargando…</p>}
       <ErrorMessage error={coverage.error ?? catalog.error} />
       {coverage.data && catalog.data && (coverage.data.first_day && coverage.data.last_day
-        ? (definition
+        // El enlace del correo (D113) solo dice qué informe: sus filtros se leen aquí.
+        ? (!definition && params.get('vista') ? <OpenSaved company={company} id={params.get('vista')!} />
+          : definition
           ? <ReportView key={opened} company={company} catalog={catalog.data} definition={definition}
                         first={coverage.data.first_day} last={coverage.data.last_day} />
           : <Start company={company} catalog={catalog.data} />)
         : <NoSales company={company} />)}
     </div>
   )
+}
+
+function OpenSaved({ company, id }: { company: Company, id: string }) {
+  const api = useApi()
+  const views = useQuery({ queryKey: ['saved-views', company.id], queryFn: () => api.listSavedViews(company.id) })
+  const view = views.data?.find((v) => v.id === id && v.screen === 'report')
+  if (views.isPending) return <p className="muted">Cargando…</p>
+  if (!view) {
+    return (
+      <>
+        <ErrorMessage error={views.error} />
+        <p className="notice">Ese informe ya no existe o ya no se comparte contigo.</p>
+        <p><Link to={`/empresas/${company.id}/informes`}>Ver todos los informes</Link></p>
+      </>
+    )
+  }
+  return <Navigate to={`?${new URLSearchParams({ ...view.params, vista: view.id })}`} replace />
 }
 
 function Start({ company, catalog }: { company: Company, catalog: ReportCatalog }) {

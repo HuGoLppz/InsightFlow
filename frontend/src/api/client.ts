@@ -16,7 +16,7 @@ import type {
   LoginAnswer, RecoveryCodes, TwoFactorSetup,
   ActivityPage, AlertList, CompanyOverview, ChartNote, ChartNoteIn, SavedView, SavedViewIn, ApiKey, CreatedApiKey, Reconciliation, ReconciliationQuery, RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
   MonthProgress, YearTargets, ReportFrequency, ReportSubscription, UnsubscribeInfo,
-  ProductStock, Stock, StockInspection, StockPreview, StockSnapshot, CustomReport, ReportCatalog,
+  ProductStock, Stock, StockInspection, StockPreview, StockSnapshot, CustomReport, ReportCatalog, ReportDownloads,
 } from './types'
 
 export class ApiError extends Error {
@@ -503,6 +503,15 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       const response = await send('GET', `${company(companyId)}/reports/export`, undefined,
                                   { ...inScope(scope), ...query, format, name })
       return asFile(response, `informe.${format}`)
+    },
+
+    // Descargas programadas (D113): sin frecuencia, se deja de recibir.
+    getReportDownloads: (companyId: string) =>
+      request<ReportDownloads>('GET', `${company(companyId)}/report-downloads`),
+    saveReportDownload: (companyId: string, viewId: string, frequency: ReportFrequency | null) => {
+      const path = `${company(companyId)}/report-downloads/${encodeURIComponent(viewId)}`
+      return frequency ? request<ReportDownloads>('PUT', path, { json: { frequency } })
+        : request<ReportDownloads>('DELETE', path)
     },
 
     // Una tabla entera en un archivo (D72), con el nombre que le da la API.

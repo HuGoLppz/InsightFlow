@@ -99,6 +99,7 @@ class World:
 
 NOTE = {"date_from": "2026-03-01", "date_to": "2026-03-01", "text": "Obras"}
 VIEW = {"name": "Vista", "screen": "panel", "shared": True}
+REPORT = {"name": "Informe", "screen": "report", "params": {"agrupar": "month", "columnas": "net_sales"}}
 DELETION = {"password": DEV_PASSWORD, "name": "Empresa A"}
 
 
@@ -143,6 +144,12 @@ def _unsubscribe(w):
     assert w.client.put(w.url + "/report-subscription", json={"frequency": "weekly"}).status_code == 200
     token = w.db.scalar(select(ReportSubscription.token))
     return w.client.post("/report-unsubscribe", json={"token": token})
+
+
+def _cancel_download(w):
+    url = f"{w.url}/report-downloads/{w.created('/saved-views', REPORT)}"
+    assert w.client.put(url, json={"frequency": "weekly"}).status_code == 200
+    return w.client.delete(url)
 
 
 STOCK = {"data": {"options": '{"columns": {"product_ref": "C", "quantity": "Q"}}', "snapshot_date": "2026-03-01"},
@@ -206,6 +213,9 @@ LOGGED = {
         f"{w.url}/saved-views/{w.created('/saved-views', VIEW)}", json={"shared": False})),
     ("DELETE", C + "/saved-views/{view_id}"): ("view.deleted", lambda w: w.client.delete(
         f"{w.url}/saved-views/{w.created('/saved-views', VIEW)}")),
+    ("PUT", C + "/report-downloads/{view_id}"): ("download.scheduled", lambda w: w.client.put(
+        f"{w.url}/report-downloads/{w.created('/saved-views', REPORT)}", json={"frequency": "weekly"})),
+    ("DELETE", C + "/report-downloads/{view_id}"): ("download.cancelled", _cancel_download),
     ("POST", C + "/stock/snapshots"): ("stock.uploaded", lambda w: w.post("/stock/snapshots", **STOCK)),
     ("DELETE", C + "/stock/snapshots/{snapshot_id}"): ("stock.deleted", _delete_stock),
     ("POST", C + "/notes"): ("note.created", lambda w: w.post("/notes", json=NOTE)),

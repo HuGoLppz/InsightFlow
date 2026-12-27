@@ -17,7 +17,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import CompanyMembership, SavedView, User, ViewScreen
-from app.services import activity, custom_reports
+from app.services import activity, custom_reports, scheduled_downloads
 from app.services.activity import Action
 from app.services.access import AccessDenied, CompanyAccess, Permission
 from app.services.errors import Conflict, NotFound
@@ -143,6 +143,8 @@ def update(session: Session, *, access: CompanyAccess, view_id: uuid.UUID,
         view.name = name
     if shared is not None:
         view.shared = shared
+        if not shared:
+            scheduled_downloads.drop_others(session, view)
     # Solo lo que ve el resto de la empresa: una vista propia sin compartir no se apunta.
     if (view.name, view.shared, view.params) != before and (before[1] or view.shared):
         action = (Action.VIEW_CHANGED if before[1] == view.shared

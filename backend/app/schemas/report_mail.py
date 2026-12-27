@@ -23,3 +23,5 @@ class UnsubscribeIn(BaseModel):
 class UnsubscribeInfoOut(BaseModel):
     company: str
     frequency: ReportFrequency
+    # El informe a medida del que llega el Excel (D113); vacío, el informe del mes (D90).
+    report: str | None = None

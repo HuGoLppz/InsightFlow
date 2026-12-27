@@ -52,6 +52,8 @@ class Action(StrEnum):
     KEY_REVOKED = "api_key.revoked"
     REPORT_SUBSCRIBED = "report.subscribed"
     REPORT_UNSUBSCRIBED = "report.unsubscribed"
+    DOWNLOAD_SCHEDULED = "download.scheduled"
+    DOWNLOAD_CANCELLED = "download.cancelled"
     VIEW_SHARED = "view.shared"
     VIEW_UNSHARED = "view.unshared"
     VIEW_CHANGED = "view.changed"

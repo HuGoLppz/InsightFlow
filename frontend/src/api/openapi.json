@@ -13378,6 +13378,164 @@
         }
       }
     },
+    "/companies/{company_id}/report-downloads": {
+      "get": {
+        "tags": [
+          "descargas programadas"
+        ],
+        "summary": "Get Downloads",
+        "operationId": "get_downloads_companies__company_id__report_downloads_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DownloadsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/report-downloads/{view_id}": {
+      "put": {
+        "tags": [
+          "descargas programadas"
+        ],
+        "summary": "Put Download",
+        "description": "Programa el Excel de un informe propio o compartido, o cambia cada cuánto.",
+        "operationId": "put_download_companies__company_id__report_downloads__view_id__put",
+        "parameters": [
+          {
+            "name": "view_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "View Id"
+            }
+          },
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DownloadIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DownloadsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "descargas programadas"
+        ],
+        "summary": "Delete Download",
+        "operationId": "delete_download_companies__company_id__report_downloads__view_id__delete",
+        "parameters": [
+          {
+            "name": "view_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "View Id"
+            }
+          },
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DownloadsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/companies/{company_id}/stock/inspect": {
       "post": {
         "tags": [
@@ -18859,6 +19017,84 @@
           "net_sales"
         ],
         "title": "DocumentOrder"
+      },
+      "DownloadIn": {
+        "properties": {
+          "frequency": {
+            "$ref": "#/components/schemas/ReportFrequency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "frequency"
+        ],
+        "title": "DownloadIn"
+      },
+      "DownloadOut": {
+        "properties": {
+          "view_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "View Id"
+          },
+          "frequency": {
+            "$ref": "#/components/schemas/ReportFrequency"
+          },
+          "has_customers": {
+            "type": "boolean",
+            "title": "Has Customers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "view_id",
+          "frequency",
+          "has_customers"
+        ],
+        "title": "DownloadOut"
+      },
+      "DownloadsOut": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "max": {
+            "type": "integer",
+            "title": "Max"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DownloadOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "available",
+          "reason",
+          "email",
+          "max",
+          "items"
+        ],
+        "title": "DownloadsOut"
       },
       "EvolutionOut": {
         "properties": {
@@ -25993,6 +26229,17 @@
           },
           "frequency": {
             "$ref": "#/components/schemas/ReportFrequency"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report"
           }
         },
         "type": "object",

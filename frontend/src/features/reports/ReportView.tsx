@@ -20,6 +20,7 @@ import { usePeriod } from '../panel/usePeriod'
 import { SavedViews } from '../saved/SavedViews'
 import { SCREENS } from '../saved/screens'
 import { figureText } from './cells'
+import { ReportMail } from './ReportMail'
 import { toAddress, toQuery, type Definition } from './definition'
 import '../../components/sortable.css'
 import '../panel/Panel.css'
@@ -88,6 +89,9 @@ export function ReportView({ company, catalog, definition, first, last }: {
         </FilterBar>
         <Columns catalog={catalog} definition={definition} onChange={change} />
         {name.view?.mine && <SaveChanges company={company} viewId={name.view.id} period={periodState.selection} />}
+        {name.view ? <ReportMail company={company} view={name.view} /> : (
+          <p className="muted small">Guarda el informe para poder recibirlo por correo cada semana o cada mes.</p>
+        )}
       </div>
       <ErrorMessage error={report.error} />
       {report.isPending && <p className="muted">Calculando…</p>}

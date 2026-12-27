@@ -10,7 +10,7 @@ from .imports import (ACTIVE_BATCH_STATUSES, BatchStatus, ImportBatch, ImportIss
                       SalesBucket, SalesDocument, SalesLine,
                       SearchEntry)
 from .notes import ChartNote
-from .reporting import ReportFrequency, ReportSubscription, SalesTarget
+from .reporting import ReportDownload, ReportFrequency, ReportSubscription, SalesTarget
 from .results import AnalysisResult
 from .saved_views import SavedView, ViewScreen
 from .stock import StockItem, StockSnapshot
@@ -41,6 +41,7 @@ __all__ = [
     "SearchEntry",
     "SalesLine",
     "SalesTarget",
+    "ReportDownload",
     "ReportFrequency",
     "ReportSubscription",
     "SavedView",

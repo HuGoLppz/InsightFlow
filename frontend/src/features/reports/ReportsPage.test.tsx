@@ -42,6 +42,8 @@ const saved = {
   params: { agrupar: 'store', columnas: 'net_sales' },
 }
 
+const downloads = { available: true, reason: null, email: 'ana@example.com', max: 10, items: [] as unknown[] }
+
 function fetchFor(extra: Parameters<typeof fakeFetch>[0] = {}) {
   return fakeFetch({
     [`GET ${BASE}/indicators/coverage`]: () => json(200, { timezone: 'Europe/Madrid', first_day: '2026-01-01', last_day: '2026-03-31' }),
@@ -51,6 +53,7 @@ function fetchFor(extra: Parameters<typeof fakeFetch>[0] = {}) {
     [`GET ${BASE}/countries`]: () => json(200, { by_currency: [] }),
     [`GET ${BASE}/regions`]: () => json(200, { by_currency: [] }),
     [`GET ${BASE}/origins/values`]: () => json(200, { dimensions: [] }),
+    [`GET ${BASE}/report-downloads`]: () => json(200, downloads),
     ...extra,
   })
 }
@@ -112,12 +115,37 @@ describe('informes a medida', () => {
       .toEqual({ params: { agrupar: 'store', columnas: 'net_sales', periodo: 'last12m' } })
   })
 
+  it('programa el Excel de un informe guardado y avisa si lleva clientes', async () => {
+    const item = { view_id: 'v1', frequency: 'weekly', has_customers: true }
+    const fetch = fetchFor({
+      [`GET ${BASE}/saved-views`]: () => json(200, [{ ...saved, params: { agrupar: 'customer', columnas: 'net_sales' } }]),
+      [`PUT ${BASE}/report-downloads/v1`]: () => json(200, { ...downloads, items: [item] }),
+    })
+    show(fetch, company, '/informes?agrupar=customer&columnas=net_sales&vista=v1')
+
+    expect(await screen.findByText(/lleva los identificadores de tus clientes/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Cada semana' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Lo recibirás en ana@example.com')
+    expect(callsTo(fetch, `PUT ${BASE}/report-downloads/v1`)[0].json).toEqual({ frequency: 'weekly' })
+  })
+
+  it('sin correo lo explica, y el enlace del correo abre el informe guardado', async () => {
+    const fetch = fetchFor({
+      [`GET ${BASE}/report-downloads`]: () => json(200, { ...downloads, available: false, reason: 'Esta instalación no envía correos.' }),
+    })
+    show(fetch, company, '/informes?vista=v1')
+
+    expect(await screen.findByText('Esta instalación no envía correos.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cada semana' })).not.toBeInTheDocument()
+    expect(callsTo(fetch, `GET ${BASE}/reports/run`)[0].url.searchParams.getAll('group')).toEqual(['store'])
+  })
+
   it('quien no puede exportar no ve Excel ni CSV, pero puede imprimir todas las filas', async () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => {})
     const fetch = fakeFetch(Object.fromEntries(Object.entries({
       'indicators/coverage': { timezone: 'Europe/Madrid', first_day: '2026-01-01', last_day: '2026-03-31' },
       'reports/catalog': catalog, 'reports/run': report, 'saved-views': [], countries: { by_currency: [] },
-      regions: { by_currency: [] }, 'origins/values': { dimensions: [] },
+      regions: { by_currency: [] }, 'origins/values': { dimensions: [] }, 'report-downloads': downloads,
     }).map(([path, body]) => [`GET /companies/c2/${path}`, () => json(200, body)])))
     show(fetch, otherCompany, '/informes?agrupar=store&columnas=net_sales')
     await screen.findByRole('table', { name: 'Informe en EUR' })

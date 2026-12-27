@@ -5,7 +5,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, Date, ForeignKey, ForeignKeyConstraint, Numeric, Text
+from sqlalchemy import CheckConstraint, Date, ForeignKey, ForeignKeyConstraint, Index, Numeric, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .base import Base, created_at, text_enum
@@ -51,4 +51,26 @@ class ReportSubscription(Base):
         ForeignKeyConstraint(["company_id", "user_id"],
                              ["company_memberships.company_id", "company_memberships.user_id"],
                              ondelete="CASCADE"),
+    )
+
+
+class ReportDownload(Base):
+    """El Excel de un informe a medida que un miembro recibe por correo (D113). Al salir de la
+    empresa o borrarse el informe, se borra con él."""
+    __tablename__ = "report_downloads"
+
+    view_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("saved_views.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    company_id: Mapped[uuid.UUID]
+    frequency: Mapped[ReportFrequency] = mapped_column(text_enum(ReportFrequency, "frequency"))
+    token: Mapped[str] = mapped_column(Text, unique=True)      # Para dejar de recibirlo.
+    sent_through: Mapped[date | None] = mapped_column(Date)
+    created_at: Mapped[datetime] = created_at()
+
+    __table_args__ = (
+        ForeignKeyConstraint(["company_id", "user_id"],
+                             ["company_memberships.company_id", "company_memberships.user_id"],
+                             ondelete="CASCADE"),
+        Index(None, "company_id", "user_id"),
     )

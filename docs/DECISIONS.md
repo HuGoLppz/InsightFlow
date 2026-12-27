@@ -1350,6 +1350,22 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Ver un informe lo puede cualquiera; descargarlo, quien puede exportar (D72). Imprimir, cualquiera, como en «Informe».
 - La sección se llama «Informes a medida» en el menú, para no confundirla con «Informe» (D90).
 
+### D113 · 2026-12-28 · Elegida por el usuario: descargas programadas
+
+**Decisión:** cada miembro puede recibir por correo, cada semana o cada mes, el Excel de un informe a medida suyo o compartido. Solo miembros: dejan de enviarse a quien sale de la empresa.
+
+**Motivo:** tener las cifras sin entrar a descargarlas.
+
+**Detalles del asistente, revisables:**
+- Mismas reglas de envío que el informe por correo (D90): semana o mes completos en la zona de la empresa, desde las 8, esperando a los datos (3 o 7 días), una vez por periodo y reintentando si el correo falla. Sin ninguna venta en la semana o el mes, no se manda.
+- El periodo del informe se cuenta hasta el último día de la semana o el mes que se envía: «Últimos 12 meses» son los 12 que acaban ahí y «Mes pasado», el mes que se envía o, en los semanales, el último completo. Unas fechas elegidas no cambian.
+- Solo a la dirección de la propia persona. Deja de enviarse al salir de la empresa, al borrar el informe, al dejar de compartirlo o al perder el permiso de exportar (D72). Quien pasa a lector y vuelve a analista lo recibe otra vez.
+- Hasta 10 por persona y empresa. La cuenta compartida (D66) no puede; con la prueba terminada no se programan nuevas, pero las que hay siguen, como la descarga (D94).
+- El adjunto llega hasta 5 MB; si pesa más, el correo lleva solo el enlace a la pantalla.
+- Si el informe agrupa por cliente, se avisa al programarlo: el archivo lleva sus identificadores.
+- Cada correo trae un enlace para dejar de recibirlo sin entrar, que pide confirmar. Queda en el registro de actividad.
+- Un informe que no se puede calcular (ya no hay costes, o tarda demasiado) no se vuelve a intentar hasta el periodo siguiente.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

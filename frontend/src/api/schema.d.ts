@@ -2248,6 +2248,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/report-downloads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Downloads */
+        get: operations["get_downloads_companies__company_id__report_downloads_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/report-downloads/{view_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Download
+         * @description Programa el Excel de un informe propio o compartido, o cambia cada cuánto.
+         */
+        put: operations["put_download_companies__company_id__report_downloads__view_id__put"];
+        post?: never;
+        /** Delete Download */
+        delete: operations["delete_download_companies__company_id__report_downloads__view_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/stock/inspect": {
         parameters: {
             query?: never;
@@ -3829,6 +3867,34 @@ export interface components {
          * @enum {string}
          */
         DocumentOrder: "document" | "date" | "kind" | "lines" | "units" | "net_sales";
+        /** DownloadIn */
+        DownloadIn: {
+            frequency: components["schemas"]["ReportFrequency"];
+        };
+        /** DownloadOut */
+        DownloadOut: {
+            /**
+             * View Id
+             * Format: uuid
+             */
+            view_id: string;
+            frequency: components["schemas"]["ReportFrequency"];
+            /** Has Customers */
+            has_customers: boolean;
+        };
+        /** DownloadsOut */
+        DownloadsOut: {
+            /** Available */
+            available: boolean;
+            /** Reason */
+            reason: string | null;
+            /** Email */
+            email: string;
+            /** Max */
+            max: number;
+            /** Items */
+            items: components["schemas"]["DownloadOut"][];
+        };
         /** EvolutionOut */
         EvolutionOut: {
             /** Granularity */
@@ -6275,6 +6341,8 @@ export interface components {
             /** Company */
             company: string;
             frequency: components["schemas"]["ReportFrequency"];
+            /** Report */
+            report?: string | null;
         };
         /**
          * UntaxedSalesOut
@@ -10735,6 +10803,105 @@ export interface operations {
                 content: {
                     "text/csv": string;
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_downloads_companies__company_id__report_downloads_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DownloadsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_download_companies__company_id__report_downloads__view_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                view_id: string;
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DownloadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DownloadsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_download_companies__company_id__report_downloads__view_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                view_id: string;
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DownloadsOut"];
                 };
             };
             /** @description Validation Error */

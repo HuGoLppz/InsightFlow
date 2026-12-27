@@ -11,6 +11,7 @@ export const KINDS = [
   { id: 'company', label: 'Empresa y objetivos' },
   { id: 'api_key', label: 'Claves de subida' },
   { id: 'report', label: 'Informe por correo' },
+  { id: 'download', label: 'Descargas programadas' },
   { id: 'view', label: 'Vistas e informes compartidos' },
   { id: 'note', label: 'Notas' },
   { id: 'stock', label: 'Existencias' },
@@ -42,6 +43,8 @@ const LABELS: Record<string, string> = {
   'api_key.revoked': 'Revocó una clave de subida',
   'report.subscribed': 'Se apuntó al informe por correo',
   'report.unsubscribed': 'Dejó de recibir el informe por correo',
+  'download.scheduled': 'Programó el envío de un informe por correo',
+  'download.cancelled': 'Dejó de recibir un informe por correo',
   'view.shared': 'Compartió una vista',
   'view.unshared': 'Dejó de compartir una vista',
   'view.changed': 'Cambió una vista compartida',
@@ -90,7 +93,7 @@ function detailOf({ action, detail }: ActivityEntry): string {
     return noteDates({ date_from, date_to })
   }
   if (action.startsWith('stock.')) return noteDates({ date_from: detail, date_to: detail })
-  if (action === 'report.subscribed') return FREQUENCIES[detail] ?? detail
+  if (action === 'report.subscribed' || action === 'download.scheduled') return FREQUENCIES[detail] ?? detail
   if (action === 'import.uploaded') return `Con la clave «${detail}»`
   return detail
 }

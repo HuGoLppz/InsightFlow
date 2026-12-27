@@ -189,6 +189,10 @@ def call(client, method, path, *, company, profile, batch, member, invitation, k
                            files={"file": ("ventas.csv", EXAMPLE_CSV, "text/csv")})
     if path.endswith("/deletion"):
         return client.post(url, json={"password": DEV_PASSWORD, "name": company.name})
+    if "/report-downloads/" in path and method == "PUT":
+        return client.put(url, json={"frequency": "weekly"})
+    if "/report-downloads/" in path:
+        return client.delete(url)
     if path.endswith("/report-subscription") and method == "PUT":
         return client.put(url, json={"frequency": "weekly"})
     if path.endswith("/targets") and method == "PUT":
@@ -405,6 +409,9 @@ COMPANY_ROUTES = {
     ("DELETE", "/companies/{company_id}/api-keys/{key_id}"): None,
     ("GET", "/companies/{company_id}/saved-views"): None,
     ("GET", "/companies/{company_id}/reports/catalog"): None,
+    ("GET", "/companies/{company_id}/report-downloads"): None,
+    ("PUT", "/companies/{company_id}/report-downloads/{view_id}"): None,
+    ("DELETE", "/companies/{company_id}/report-downloads/{view_id}"): None,
     ("GET", "/companies/{company_id}/reports/run"): None,
     ("GET", "/companies/{company_id}/reports/export"): None,
     ("POST", "/companies/{company_id}/saved-views"): None,
@@ -501,6 +508,7 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/reports/catalog"),
     ("GET", "/companies/{company_id}/reports/run"),
     ("GET", "/companies/{company_id}/reports/export"),
+    ("GET", "/companies/{company_id}/report-downloads"),
     ("GET", "/companies/{company_id}/notes"),
     ("GET", "/companies/{company_id}/activity"),
     ("GET", "/companies/{company_id}/alerts"),

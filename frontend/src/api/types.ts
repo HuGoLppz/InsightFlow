@@ -178,3 +178,5 @@ export type ReportCatalog = Schemas['ReportCatalogOut']
 export type ReportTemplate = Schemas['ReportTemplateOut']
 export type CustomReport = Schemas['ReportOut']
 export type CurrencyReport = Schemas['CurrencyReportOut']
+// Descargas programadas (D113).
+export type ReportDownloads = Schemas['DownloadsOut']

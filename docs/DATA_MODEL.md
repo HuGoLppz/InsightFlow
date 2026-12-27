@@ -271,6 +271,10 @@ Una fila por miembro y empresa: `company_id` y `user_id` (clave primaria y ajena
 
 `id`, empresa, persona, `name` (1 a 60 caracteres, `CHECK`), `screen` (una de la lista, `CHECK`), `params` (JSON con los filtros que admite la pantalla, comprobados al guardar) y `shared`. Depende de la pertenencia (`company_id`, `user_id`) con `ON DELETE CASCADE`: al salir de la empresa se borran. Un informe a medida (D99) es una fila con `screen` = `report`; sus columnas y agrupaciones van en `params`.
 
+### `report_downloads`: descargas programadas (D113)
+
+Informe (`view_id`, de `saved_views`), persona, empresa, `frequency` (semanal o mensual), `token` para dejar de recibirlo y `sent_through` (último día ya enviado). La clave es informe y persona. Se borra con el informe y con la pertenencia (`ON DELETE CASCADE`).
+
 ### `chart_notes`: notas en los gráficos (D104)
 
 `id`, empresa, `author_id` (`ON DELETE SET NULL`), `date_from` y `date_to` (días en la zona de la empresa; `CHECK` de orden), `text` (1 a 150 caracteres) y fecha de creación. No intervienen en ningún cálculo.
