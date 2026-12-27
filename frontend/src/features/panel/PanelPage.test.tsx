@@ -60,11 +60,34 @@ function evolutionFor(call: Call, points: [string, string][] = [['2011-11-10', '
 
 const noBatches = () => json(200, { items: [], next_cursor: null })
 
+function whyData(split: Record<string, string> | null = {
+  orders: '-900.00', average_order: '-300.00', outside_orders: '0.00' }, change = '-1200.00') {
+  const figures = (net: string, orders: number) =>
+    ({ net_sales: net, orders, average_order: '100.00', outside_orders: '0.00' })
+  const list = {
+    up: [], rest: '-200.00',
+    down: [{ key: 'A', name: 'Taza azul', country_code: null, change: '-1000.00' }],
+  }
+  return {
+    date_from: '2011-11-10', date_to: '2011-12-09', previous_from: '2011-10-11',
+    previous_to: '2011-11-09', reason: null, length_warning: null,
+    definitions: { split: 'Ventas netas = pedidos × importe medio.' },
+    by_currency: [{
+      currency: 'GBP', current: figures('8800.00', 88), previous: figures('10000.00', 100), change,
+      split, split_reason: split ? null : 'No hay pedidos en el periodo elegido.',
+      products: list, categories: null, stores: null,
+      countries: { up: [], down: [{ key: 'FR', name: null, country_code: 'FR', change: '-1200.00' }],
+                   rest: '0.00' },
+    }],
+  }
+}
+
 function panelRoutes(overrides: Record<string, unknown> = {}, extra: Record<string, (call: Call) => Response | Promise<Response>> = {}) {
   return {
     'GET /companies/c1/indicators/coverage': () => json(200, coverage),
     'GET /companies/c1/indicators': (call: Call) => summaryFor(call, overrides),
     'GET /companies/c1/indicators/evolution': (call: Call) => evolutionFor(call),
+    'GET /companies/c1/indicators/why': () => json(200, whyData()),
     'GET /companies/c1/imports': noBatches,
     'GET /companies/c1/countries': countriesFor,
     'GET /companies/c1/regions': regionsFor,
@@ -114,6 +137,45 @@ describe('panel general', () => {
     expect(within(tile('Pedidos')).getByText(/baja/i)).toBeInTheDocument()
     expect(within(tile('Importe medio por pedido')).getByText(/el periodo anterior es 0/)).toBeInTheDocument()
     expect(screen.getByText(/11\/10\/2011 – 09\/11\/2011/)).toBeInTheDocument()
+  })
+
+  it('explica en una frase por qué han cambiado las ventas, y en qué (D108)', async () => {
+    const fetch = fakeFetch(panelRoutes())
+    renderWithApi(<PanelPage company={company} />, fetch)
+
+    const card = await screen.findByRole('region', { name: 'Por qué han cambiado las ventas' })
+    expect(plain(card.textContent)).toContain('Has vendido 1.200,00 GBP menos: 900,00 GBP porque hubo '
+      + 'menos pedidos y 300,00 GBP porque cada uno fue más pequeño.')
+    const products = within(card).getByRole('table', { name: 'Productos que más suman y restan' })
+    expect(plain(within(products).getByRole('row', { name: /El resto/ }).textContent)).toContain('-200,00')
+    expect(within(card).getByRole('row', { name: /Francia/ })).toBeInTheDocument()
+    expect(within(card).queryByRole('table', { name: /Tiendas/ })).not.toBeInTheDocument()
+    const asked = callsTo(fetch, 'GET /companies/c1/indicators/why')[0].url.searchParams
+    expect(asked.get('date_from')).toBe('2011-11-10')
+  })
+
+  it('si los motivos se contradicen, cada importe dice si suma o resta (D108)', async () => {
+    renderWithApi(<PanelPage company={company} />, fakeFetch(panelRoutes({}, {
+      'GET /companies/c1/indicators/why': () => json(200, whyData(
+        { orders: '300.00', average_order: '-200.00', outside_orders: '0.00' }, '100.00')),
+    })))
+    const card = await screen.findByRole('region', { name: 'Por qué han cambiado las ventas' })
+    expect(plain(card.textContent)).toContain('Has vendido 100,00 GBP más: 300,00 GBP más porque hubo '
+      + 'más pedidos y 200,00 GBP menos porque cada uno fue más pequeño.')
+  })
+
+  it('si no se puede repartir, dice por qué; y sin comparación no lo pide (D108)', async () => {
+    const { unmount } = renderWithApi(<PanelPage company={company} />, fakeFetch(panelRoutes({}, {
+      'GET /companies/c1/indicators/why': () => json(200, whyData(null)),
+    })))
+    expect(await screen.findByText('No hay pedidos en el periodo elegido.')).toBeInTheDocument()
+    unmount()
+
+    const fetch = fakeFetch(panelRoutes({ previous: null, changes: null,
+                                          comparison_unavailable_reason: 'faltan datos' }))
+    renderWithApi(<PanelPage company={company} />, fetch)
+    await screen.findByRole('group', { name: 'Ventas netas' })
+    expect(callsTo(fetch, 'GET /companies/c1/indicators/why')).toHaveLength(0)
   })
 
   it('se puede comparar con el mismo periodo del año anterior, y la elección va en la dirección (D74)', async () => {

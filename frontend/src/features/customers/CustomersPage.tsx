@@ -2,7 +2,7 @@
  * Tarea 5.5: pantalla «Clientes» (InsightFlow.md §7.5, D32).
  *
  * En cada moneda, de arriba abajo: la cobertura de los identificadores (D29),
- * los nuevos y recurrentes (D37), cuántos vuelven (D77), los segmentos de K-Means
+ * los nuevos y recurrentes (D37), la segunda compra (D100), cuántos vuelven (D77), los segmentos de K-Means
  * frente a todos los clientes (D31), el reparto de las puntuaciones RFM (D28), la distribución de valor y
  * actividad (D50 y D51), los que se están perdiendo (D76) y la lista de clientes con su
  * segmento, por ventas netas (D52). Todas las cifras y los textos de las limitaciones llegan de la API: aquí solo se da formato.
@@ -34,6 +34,7 @@ import { CustomerSpendSection } from './CustomerSpendSection'
 import { DistributionSection } from './DistributionSection'
 import { LapsingSection } from './LapsingSection'
 import { RetentionSection } from './RetentionSection'
+import { SecondPurchaseSection } from './SecondPurchaseSection'
 import '../panel/Panel.css'
 import './Customers.css'
 
@@ -163,6 +164,7 @@ function CurrencyBlock({ company, period, block, tenure }: {
       <SectionIndex currency={block.currency} tenure={tenure !== undefined} rfm={block.available} />
       <Coverage block={block} />
       {tenure && <NewReturningSection company={company} period={period} data={tenure} />}
+      <SecondPurchaseSection company={company} period={period} currency={block.currency} />
       <RetentionSection company={company} period={period} currency={block.currency} />
       <CustomerSpendSection company={company} period={period} currency={block.currency} />
       {block.available && (
@@ -188,6 +190,7 @@ function CurrencyBlock({ company, period, block, tenure }: {
 function SectionIndex({ currency, tenure, rfm }: { currency: string, tenure: boolean, rfm: boolean }) {
   const sections = [
     { id: 'new-returning', label: 'Nuevos y recurrentes', shown: tenure },
+    { id: 'second', label: 'Segunda compra', shown: true },
     { id: 'retention', label: 'Cuántos vuelven', shown: true },
     { id: 'spend', label: 'Cuánto gastan', shown: true },
     { id: 'segments', label: 'Segmentos', shown: rfm },

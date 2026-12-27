@@ -11,7 +11,7 @@ from datetime import date, datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import Date, Select, cast, func
+from sqlalchemy import Date, Select, cast, func, select
 from sqlalchemy.orm import Session
 
 from app.models import Company, SalesLine
@@ -37,6 +37,12 @@ def local_period_start(granularity: Granularity, tz: ZoneInfo):
     """Inicio del día, la semana (lunes) o el mes de cada línea, en la zona de la empresa."""
     local = func.timezone(tz.key, SalesLine.transaction_date)
     return cast(func.date_trunc(granularity.value, local), Date)
+
+
+def more_work_memory(session: Session) -> None:
+    """Para los análisis que agrupan y ordenan cientos de miles de líneas: con los 4 MB de
+    serie, PostgreSQL ordena en disco y tarda el doble. Solo hasta el final de la transacción."""
+    session.execute(select(func.set_config("work_mem", "64MB", True)))
 
 
 def filled_series(rows, date_from: date, date_to: date,

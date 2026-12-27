@@ -214,6 +214,8 @@ def call(client, method, path, *, company, profile, batch, member, invitation, k
         return client.get(url, params={"currency": "GBP"})
     if path.endswith("/new-customers"):
         return client.get(url, params=PERIOD)
+    if path.endswith("/cohorts/second-purchase"):
+        return client.get(url, params=PERIOD | {"currency": "GBP"})
     if path.endswith("/countries/evolution"):
         return client.get(url, params=PERIOD | {"currency": "GBP", "country": "GB",
                                                 "granularity": "day"})
@@ -226,7 +228,7 @@ def call(client, method, path, *, company, profile, batch, member, invitation, k
                                                 "region": "none"})
     if path.endswith("/origins"):
         return client.get(url, params=PERIOD | {"dimension": "store"})
-    if path.endswith(("/indicators", "/rfm", "/countries", "/regions", "/categories")):
+    if path.endswith(("/indicators", "/indicators/why", "/rfm", "/countries", "/regions", "/categories")):
         return client.get(url, params=PERIOD)
     if path.endswith(("/rfm/customers", "/rfm/distribution")) or "/segments" in path:
         return client.get(url, params=PERIOD | {"currency": "GBP"})     # La moneda de B.
@@ -305,6 +307,7 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/indicators"): None,
     ("GET", "/companies/{company_id}/indicators/evolution"): None,
     ("GET", "/companies/{company_id}/indicators/coverage"): None,
+    ("GET", "/companies/{company_id}/indicators/why"): None,
     ("GET", "/companies/{company_id}/rfm"): None,
     ("GET", "/companies/{company_id}/rfm/customers"): None,
     ("GET", "/companies/{company_id}/rfm/distribution"): None,
@@ -348,6 +351,7 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/targets/progress"): None,
     ("GET", "/companies/{company_id}/cohorts"): None,
     ("GET", "/companies/{company_id}/cohorts/spend"): None,
+    ("GET", "/companies/{company_id}/cohorts/second-purchase"): None,
     ("GET", "/companies/{company_id}/sales-times"): None,
     ("GET", "/companies/{company_id}/search"): None,
     ("GET", "/companies/{company_id}/orders"): None,
@@ -395,6 +399,7 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/indicators"),
     ("GET", "/companies/{company_id}/indicators/evolution"),
     ("GET", "/companies/{company_id}/indicators/coverage"),
+    ("GET", "/companies/{company_id}/indicators/why"),
     ("GET", "/companies/{company_id}/rfm"),
     ("GET", "/companies/{company_id}/rfm/customers"),
     ("GET", "/companies/{company_id}/rfm/distribution"),
@@ -432,6 +437,7 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/new-customers"),
     ("GET", "/companies/{company_id}/cohorts"),
     ("GET", "/companies/{company_id}/cohorts/spend"),
+    ("GET", "/companies/{company_id}/cohorts/second-purchase"),
     ("GET", "/companies/{company_id}/sales-times"),
     ("GET", "/companies/{company_id}/new-customers/evolution"),
     ("GET", "/companies/{company_id}/search"),

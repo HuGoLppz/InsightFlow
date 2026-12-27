@@ -2683,6 +2683,193 @@
         }
       }
     },
+    "/companies/{company_id}/indicators/why": {
+      "get": {
+        "tags": [
+          "indicadores"
+        ],
+        "summary": "Get Why",
+        "description": "Por qué han cambiado las ventas frente al otro periodo (D108): el reparto entre pedidos e\nimporte medio, y qué productos, categorías, tiendas y países suman y restan más.",
+        "operationId": "get_why_companies__company_id__indicators_why_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "compare",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Comparison",
+              "default": "previous"
+            }
+          },
+          {
+            "name": "compare_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Compare From"
+            }
+          },
+          {
+            "name": "compare_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Compare To"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          },
+          {
+            "name": "store",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Store"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Channel"
+            }
+          },
+          {
+            "name": "seller",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seller"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhyChangedOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/companies/{company_id}/indicators/coverage": {
       "get": {
         "tags": [
@@ -7003,6 +7190,159 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CustomerSpendOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/cohorts/second-purchase": {
+      "get": {
+        "tags": [
+          "clientes"
+        ],
+        "summary": "Get Second Purchase",
+        "description": "De los clientes cuya primera compra cae en el periodo, cuántos vuelven, cuánto tardan y\nqué compran (D100).",
+        "operationId": "get_second_purchase_companies__company_id__cohorts_second_purchase_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          },
+          {
+            "name": "store",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Store"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Channel"
+            }
+          },
+          {
+            "name": "seller",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seller"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecondPurchaseOut"
                 }
               }
             }
@@ -12705,6 +13045,92 @@
         ],
         "title": "CurrencyTimesOut"
       },
+      "CurrencyWhyOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "current": {
+            "$ref": "#/components/schemas/WhyFiguresOut"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/WhyFiguresOut"
+          },
+          "change": {
+            "type": "string",
+            "title": "Change"
+          },
+          "split": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WhySplitOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "split_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Split Reason"
+          },
+          "products": {
+            "$ref": "#/components/schemas/WhyBreakdownOut"
+          },
+          "categories": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WhyBreakdownOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stores": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WhyBreakdownOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "countries": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WhyBreakdownOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "current",
+          "previous",
+          "change",
+          "split",
+          "split_reason",
+          "products",
+          "categories",
+          "stores",
+          "countries"
+        ],
+        "title": "CurrencyWhyOut"
+      },
       "CustomerDetailOut": {
         "properties": {
           "customer_ref": {
@@ -13350,6 +13776,53 @@
         ],
         "title": "ExportFormat"
       },
+      "FirstProductOut": {
+        "properties": {
+          "product_ref": {
+            "type": "string",
+            "title": "Product Ref"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "customers": {
+            "type": "integer",
+            "title": "Customers"
+          },
+          "returned": {
+            "type": "integer",
+            "title": "Returned"
+          },
+          "share_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_ref",
+          "product_name",
+          "customers",
+          "returned",
+          "share_pct"
+        ],
+        "title": "FirstProductOut"
+      },
       "Granularity": {
         "type": "string",
         "enum": [
@@ -13460,6 +13933,41 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HorizonOut": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "customers": {
+            "type": "integer",
+            "title": "Customers"
+          },
+          "returned": {
+            "type": "integer",
+            "title": "Returned"
+          },
+          "share_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "customers",
+          "returned",
+          "share_pct"
+        ],
+        "title": "HorizonOut"
       },
       "ImportProfile-Input": {
         "properties": {
@@ -17130,6 +17638,48 @@
         ],
         "title": "RetentionOut"
       },
+      "ReturnDaysBucketOut": {
+        "properties": {
+          "from_days": {
+            "type": "integer",
+            "title": "From Days"
+          },
+          "to_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Days"
+          },
+          "customers": {
+            "type": "integer",
+            "title": "Customers"
+          },
+          "share_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_days",
+          "to_days",
+          "customers",
+          "share_pct"
+        ],
+        "title": "ReturnDaysBucketOut"
+      },
       "ReturnOrder": {
         "type": "string",
         "enum": [
@@ -17566,6 +18116,162 @@
           "orders"
         ],
         "title": "SearchOut"
+      },
+      "SecondProductOut": {
+        "properties": {
+          "product_ref": {
+            "type": "string",
+            "title": "Product Ref"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "customers": {
+            "type": "integer",
+            "title": "Customers"
+          },
+          "share_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_ref",
+          "product_name",
+          "customers",
+          "share_pct"
+        ],
+        "title": "SecondProductOut"
+      },
+      "SecondPurchaseOut": {
+        "properties": {
+          "last_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Day"
+          },
+          "history_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History From"
+          },
+          "short_history": {
+            "type": "boolean",
+            "title": "Short History"
+          },
+          "customers": {
+            "type": "integer",
+            "title": "Customers"
+          },
+          "returned": {
+            "type": "integer",
+            "title": "Returned"
+          },
+          "horizons": {
+            "items": {
+              "$ref": "#/components/schemas/HorizonOut"
+            },
+            "type": "array",
+            "title": "Horizons"
+          },
+          "median_days": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Days"
+          },
+          "distribution": {
+            "items": {
+              "$ref": "#/components/schemas/ReturnDaysBucketOut"
+            },
+            "type": "array",
+            "title": "Distribution"
+          },
+          "average_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Pct"
+          },
+          "first_products": {
+            "items": {
+              "$ref": "#/components/schemas/FirstProductOut"
+            },
+            "type": "array",
+            "title": "First Products"
+          },
+          "second_products": {
+            "items": {
+              "$ref": "#/components/schemas/SecondProductOut"
+            },
+            "type": "array",
+            "title": "Second Products"
+          },
+          "definitions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Definitions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "last_day",
+          "history_from",
+          "short_history",
+          "customers",
+          "returned",
+          "horizons",
+          "median_days",
+          "distribution",
+          "average_pct",
+          "first_products",
+          "second_products",
+          "definitions"
+        ],
+        "title": "SecondPurchaseOut",
+        "description": "De la primera a la segunda compra (D100)."
       },
       "SecondStepOut": {
         "properties": {
@@ -18939,6 +19645,236 @@
         ],
         "title": "ViewScreen",
         "description": "Las pantallas que se pueden guardar. La dirección la arma el frontend desde aquí."
+      },
+      "WhyBreakdownOut": {
+        "properties": {
+          "up": {
+            "items": {
+              "$ref": "#/components/schemas/WhyItemOut"
+            },
+            "type": "array",
+            "title": "Up"
+          },
+          "down": {
+            "items": {
+              "$ref": "#/components/schemas/WhyItemOut"
+            },
+            "type": "array",
+            "title": "Down"
+          },
+          "rest": {
+            "type": "string",
+            "title": "Rest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "up",
+          "down",
+          "rest"
+        ],
+        "title": "WhyBreakdownOut"
+      },
+      "WhyChangedOut": {
+        "properties": {
+          "date_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Date From"
+          },
+          "date_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Date To"
+          },
+          "previous_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous From"
+          },
+          "previous_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous To"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "length_warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length Warning"
+          },
+          "by_currency": {
+            "items": {
+              "$ref": "#/components/schemas/CurrencyWhyOut"
+            },
+            "type": "array",
+            "title": "By Currency"
+          },
+          "definitions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Definitions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date_from",
+          "date_to",
+          "previous_from",
+          "previous_to",
+          "reason",
+          "length_warning",
+          "by_currency",
+          "definitions"
+        ],
+        "title": "WhyChangedOut"
+      },
+      "WhyFiguresOut": {
+        "properties": {
+          "net_sales": {
+            "type": "string",
+            "title": "Net Sales"
+          },
+          "orders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders"
+          },
+          "average_order": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Order"
+          },
+          "outside_orders": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outside Orders"
+          }
+        },
+        "type": "object",
+        "required": [
+          "net_sales",
+          "orders",
+          "average_order",
+          "outside_orders"
+        ],
+        "title": "WhyFiguresOut"
+      },
+      "WhyItemOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          },
+          "change": {
+            "type": "string",
+            "title": "Change"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "country_code",
+          "change"
+        ],
+        "title": "WhyItemOut"
+      },
+      "WhySplitOut": {
+        "properties": {
+          "orders": {
+            "type": "string",
+            "title": "Orders"
+          },
+          "average_order": {
+            "type": "string",
+            "title": "Average Order"
+          },
+          "outside_orders": {
+            "type": "string",
+            "title": "Outside Orders"
+          }
+        },
+        "type": "object",
+        "required": [
+          "orders",
+          "average_order",
+          "outside_orders"
+        ],
+        "title": "WhySplitOut",
+        "description": "Las tres partes suman exactamente el cambio."
       },
       "YearTargetsOut": {
         "properties": {

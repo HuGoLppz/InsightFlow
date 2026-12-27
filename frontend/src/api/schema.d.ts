@@ -1016,6 +1016,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/indicators/why": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Why
+         * @description Por qué han cambiado las ventas frente al otro periodo (D108): el reparto entre pedidos e
+         *     importe medio, y qué productos, categorías, tiendas y países suman y restan más.
+         */
+        get: operations["get_why_companies__company_id__indicators_why_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/indicators/coverage": {
         parameters: {
             query?: never;
@@ -1627,6 +1648,27 @@ export interface paths {
          * @description Cuánto gasta de media un cliente en sus primeros 3, 6 y 12 meses (D85). Toda la historia.
          */
         get: operations["get_spend_companies__company_id__cohorts_spend_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/cohorts/second-purchase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Second Purchase
+         * @description De los clientes cuya primera compra cae en el periodo, cuántos vuelven, cuánto tardan y
+         *     qué compran (D100).
+         */
+        get: operations["get_second_purchase_companies__company_id__cohorts_second_purchase_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3002,6 +3044,22 @@ export interface components {
             cells: components["schemas"]["TimesCellOut"][];
             highlights: components["schemas"]["TimesHighlightsOut"];
         };
+        /** CurrencyWhyOut */
+        CurrencyWhyOut: {
+            /** Currency */
+            currency: string;
+            current: components["schemas"]["WhyFiguresOut"];
+            previous: components["schemas"]["WhyFiguresOut"];
+            /** Change */
+            change: string;
+            split: components["schemas"]["WhySplitOut"] | null;
+            /** Split Reason */
+            split_reason: string | null;
+            products: components["schemas"]["WhyBreakdownOut"];
+            categories: components["schemas"]["WhyBreakdownOut"] | null;
+            stores: components["schemas"]["WhyBreakdownOut"] | null;
+            countries: components["schemas"]["WhyBreakdownOut"] | null;
+        };
         /** CustomerDetailOut */
         CustomerDetailOut: {
             /** Customer Ref */
@@ -3211,6 +3269,19 @@ export interface components {
          * @enum {string}
          */
         ExportFormat: "csv" | "xlsx";
+        /** FirstProductOut */
+        FirstProductOut: {
+            /** Product Ref */
+            product_ref: string;
+            /** Product Name */
+            product_name: string | null;
+            /** Customers */
+            customers: number;
+            /** Returned */
+            returned: number;
+            /** Share Pct */
+            share_pct: string | null;
+        };
         /**
          * Granularity
          * @enum {string}
@@ -3250,6 +3321,17 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HorizonOut */
+        HorizonOut: {
+            /** Days */
+            days: number;
+            /** Customers */
+            customers: number;
+            /** Returned */
+            returned: number;
+            /** Share Pct */
+            share_pct: string | null;
         };
         /** ImportProfile */
         "ImportProfile-Input": {
@@ -4559,6 +4641,17 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** ReturnDaysBucketOut */
+        ReturnDaysBucketOut: {
+            /** From Days */
+            from_days: number;
+            /** To Days */
+            to_days: number | null;
+            /** Customers */
+            customers: number;
+            /** Share Pct */
+            share_pct: string | null;
+        };
         /**
          * ReturnOrder
          * @enum {string}
@@ -4736,6 +4829,49 @@ export interface components {
             products: components["schemas"]["ProductHitOut"][];
             /** Orders */
             orders: components["schemas"]["OrderHitOut"][];
+        };
+        /** SecondProductOut */
+        SecondProductOut: {
+            /** Product Ref */
+            product_ref: string;
+            /** Product Name */
+            product_name: string | null;
+            /** Customers */
+            customers: number;
+            /** Share Pct */
+            share_pct: string | null;
+        };
+        /**
+         * SecondPurchaseOut
+         * @description De la primera a la segunda compra (D100).
+         */
+        SecondPurchaseOut: {
+            /** Last Day */
+            last_day: string | null;
+            /** History From */
+            history_from: string | null;
+            /** Short History */
+            short_history: boolean;
+            /** Customers */
+            customers: number;
+            /** Returned */
+            returned: number;
+            /** Horizons */
+            horizons: components["schemas"]["HorizonOut"][];
+            /** Median Days */
+            median_days: string | null;
+            /** Distribution */
+            distribution: components["schemas"]["ReturnDaysBucketOut"][];
+            /** Average Pct */
+            average_pct: string | null;
+            /** First Products */
+            first_products: components["schemas"]["FirstProductOut"][];
+            /** Second Products */
+            second_products: components["schemas"]["SecondProductOut"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
         };
         /**
          * SecondStepOut
@@ -5199,6 +5335,76 @@ export interface components {
          * @enum {string}
          */
         ViewScreen: "panel" | "products" | "countries" | "origins" | "returns" | "customers" | "schedule";
+        /** WhyBreakdownOut */
+        WhyBreakdownOut: {
+            /** Up */
+            up: components["schemas"]["WhyItemOut"][];
+            /** Down */
+            down: components["schemas"]["WhyItemOut"][];
+            /** Rest */
+            rest: string;
+        };
+        /** WhyChangedOut */
+        WhyChangedOut: {
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Previous From */
+            previous_from: string | null;
+            /** Previous To */
+            previous_to: string | null;
+            /** Reason */
+            reason: string | null;
+            /** Length Warning */
+            length_warning: string | null;
+            /** By Currency */
+            by_currency: components["schemas"]["CurrencyWhyOut"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+        };
+        /** WhyFiguresOut */
+        WhyFiguresOut: {
+            /** Net Sales */
+            net_sales: string;
+            /** Orders */
+            orders: number | null;
+            /** Average Order */
+            average_order: string | null;
+            /** Outside Orders */
+            outside_orders: string | null;
+        };
+        /** WhyItemOut */
+        WhyItemOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string | null;
+            /** Country Code */
+            country_code: string | null;
+            /** Change */
+            change: string;
+        };
+        /**
+         * WhySplitOut
+         * @description Las tres partes suman exactamente el cambio.
+         */
+        WhySplitOut: {
+            /** Orders */
+            orders: string;
+            /** Average Order */
+            average_order: string;
+            /** Outside Orders */
+            outside_orders: string;
+        };
         /** YearTargetsOut */
         YearTargetsOut: {
             /** Year */
@@ -6960,6 +7166,48 @@ export interface operations {
             };
         };
     };
+    get_why_companies__company_id__indicators_why_get: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+                compare?: components["schemas"]["Comparison"];
+                compare_from?: string | null;
+                compare_to?: string | null;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhyChangedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_coverage_companies__company_id__indicators_coverage_get: {
         parameters: {
             query?: never;
@@ -8130,6 +8378,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomerSpendOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_second_purchase_companies__company_id__cohorts_second_purchase_get: {
+        parameters: {
+            query: {
+                currency: string;
+                date_from: string;
+                date_to: string;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondPurchaseOut"];
                 };
             };
             /** @description Validation Error */

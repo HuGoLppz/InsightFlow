@@ -112,3 +112,48 @@ class CustomerSpendOut(BaseModel):
     summary: list[SpendTotalOut]
     cohorts: list[SpendCohortOut]
     definitions: dict[str, str]
+
+
+class HorizonOut(BaseModel):
+    days: int
+    customers: int                          # Los que ya han tenido ese tiempo.
+    returned: int
+    share_pct: Decimal | None               # Sin porcentaje con menos de 10.
+
+
+class ReturnDaysBucketOut(BaseModel):
+    from_days: int
+    to_days: int | None                     # None: sin tope.
+    customers: int
+    share_pct: Decimal | None
+
+
+class FirstProductOut(BaseModel):
+    product_ref: str
+    product_name: str | None
+    customers: int
+    returned: int
+    share_pct: Decimal | None
+
+
+class SecondProductOut(BaseModel):
+    product_ref: str
+    product_name: str | None
+    customers: int
+    share_pct: Decimal | None
+
+
+class SecondPurchaseOut(BaseModel):
+    """De la primera a la segunda compra (D100)."""
+    last_day: date | None
+    history_from: date | None
+    short_history: bool
+    customers: int
+    returned: int
+    horizons: list[HorizonOut]
+    median_days: Decimal | None
+    distribution: list[ReturnDaysBucketOut]
+    average_pct: Decimal | None
+    first_products: list[FirstProductOut]
+    second_products: list[SecondProductOut]
+    definitions: dict[str, str]

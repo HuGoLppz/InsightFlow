@@ -1157,6 +1157,43 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Si se borra la cuenta, sale «Usuario eliminado». El registro se borra con la empresa (D61).
 - Con la prueba terminada (D94) se sigue pudiendo leer.
 - `tests/api/test_activity_routes.py` falla si una ruta que escribe no deja apunte ni dice por qué.
+### D100 · 2026-12-27 · Aprobada: de la primera a la segunda compra
+
+**Decisión:**
+- En «Clientes», por moneda, con los clientes cuya primera compra (D37) cae en el periodo elegido.
+- **Segunda compra:** la primera venta en un día distinto, en la zona horaria de la empresa.
+- **Porcentaje que vuelve a 30, 60, 90 y 365 días:** cada plazo, solo con quienes ya han tenido ese tiempo hasta el último día con datos, y se dice cuántos son. Con menos de 10 no hay porcentaje.
+- Días hasta la segunda compra (mediana y tramos), solo de quienes han vuelto.
+- Por producto de la primera compra, qué parte vuelve a 90 días frente a la media, con 10 clientes o más; y qué compran en la segunda. Con el aviso de que ir juntos no es ser la causa.
+
+**Motivo:** dice cuántos se quedan y con qué productos empiezan los que vuelven.
+
+**Detalles del asistente, revisables:**
+- «A los 30 días» incluye el día 30.
+- La mediana, los tramos (1–30, 31–60, 61–90, 91–180, 181–365 y más) y la tabla de la segunda compra piden también 10 clientes que hayan vuelto.
+- Los productos de un día son todos los que se compran en él; un cliente cuenta una vez por producto. Se enseñan los 20 con más clientes en la primera compra y los 10 más comprados en la segunda.
+- El filtro por lugar cuenta como en D37: primera y segunda compra, en ese lugar.
+- Mismo aviso de historia corta que D37.
+- Con 540.000 líneas sintéticas tarda 0,9 s; con un millón, 1,2 s.
+
+### D108 · 2026-12-27 · Aprobada: por qué han cambiado las ventas
+
+**Decisión:**
+- En el «Panel», con la comparación elegida (D24, D74 y D86) y por moneda.
+- **Ventas netas = pedidos × importe medio.** El cambio se reparte de forma simétrica: Δpedidos × media de los importes medios + Δimporte medio × media de pedidos. Suma exactamente la diferencia; el redondeo se ajusta al céntimo.
+- Lo que no está en ningún pedido es un **tercer motivo** a la vista.
+- Sin pedidos en uno de los periodos, o con ventas sin número de documento, no se reparte y se dice por qué.
+- Después, los 5 productos, categorías, tiendas y países que más suman y que más restan, y «el resto».
+- Una frase arriba lo dice en lenguaje llano.
+
+**Motivo:** la variación dice cuánto, no por qué.
+
+**Detalles del asistente, revisables:**
+- **Qué es un pedido:** un documento con alguna venta en el periodo (D24); sus devoluciones y descuentos son suyos. Las devoluciones, anulaciones y descuentos de documentos sin ventas, o sin número, son el tercer motivo. Por eso el importe medio del reparto puede no ser el de la tarjeta del panel, que divide todas las ventas netas entre los pedidos.
+- Al céntimo: se redondean el efecto de los pedidos y el de lo suelto; el del importe medio es lo que falta.
+- En productos, los descuentos y las líneas sin código van en «El resto» (D34). En categorías, tiendas y países, «sin ese dato» es un grupo más. Una lista sin ningún dato no sale.
+- Avisa de que los periodos no duran lo mismo con el aviso que ya tiene el panel (D86).
+- Con 540.000 líneas sintéticas, un año contra otro tarda 0,9 s; con un millón, 1,9 s. Los últimos 30 días, 0,2 s. La respuesta se guarda (D68).
 
 ## Decisiones técnicas
 

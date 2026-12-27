@@ -11,7 +11,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
-import type { Company, Comparison, Evolution, IndicatorSummary } from '../../api/types'
+import type { Company, Comparison, Evolution, IndicatorSummary, WhyChanged } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { ExampleNotice } from '../example/ExampleNotice'
 import { FirstSteps } from '../example/FirstSteps'
@@ -30,6 +30,7 @@ import { autoGranularity, periodFromAddress, type Granularity } from './period'
 import { useComparison } from './useComparison'
 import { usePeriod } from './usePeriod'
 import { Provenance } from './Provenance'
+import { WhyChangedCard } from './WhyChanged'
 import './Panel.css'
 
 // Recharts pesa más que el resto de la aplicación: se descarga aparte, al abrir el panel.
@@ -105,6 +106,15 @@ function PanelBody({ company, first, last }: { company: Company, first: string, 
     placeholderData: keepPreviousData,
   })
 
+  // D108: solo hay algo que explicar cuando hay con qué comparar.
+  const why = useQuery({
+    queryKey: ['why', company.id, period, comparison, other],
+    queryFn: () => api.getWhyChanged(company.id, period,
+                                     comparison === 'previous' ? undefined : comparison, other),
+    enabled: Boolean(summary.data?.previous),
+    placeholderData: keepPreviousData,
+  })
+
   // «Otras fechas» empieza por las que ya se comparaban, para cambiarlas desde ahí.
   function comparedNow() {
     const previous = summary.data?.previous
@@ -126,7 +136,11 @@ function PanelBody({ company, first, last }: { company: Company, first: string, 
                                 onApply={(dates) => choose('custom', dates)} />}
       </FilterBar>
       <ErrorMessage error={summary.error} />
-      {summary.data && <Summary company={company} data={summary.data} busy={summary.isFetching} chart={chart} />}
+      <ErrorMessage error={why.error} />
+      {summary.data && (
+        <Summary company={company} data={summary.data} busy={summary.isFetching} chart={chart}
+                 why={summary.data.previous ? why.data : undefined} />
+      )}
       <Provenance company={company} period={period} />
     </div>
   )
@@ -143,8 +157,9 @@ type ChartState = {
   onGranularity: (granularity: Granularity) => void
 }
 
-function Summary({ company, data, busy, chart }: {
+function Summary({ company, data, busy, chart, why }: {
   company: Company, data: IndicatorSummary, busy: boolean, chart: ChartState,
+  why: WhyChanged | undefined,
 }) {
   const currencies = data.current.by_currency
   return (
@@ -173,6 +188,7 @@ function Summary({ company, data, busy, chart }: {
         const previous = data.previous?.by_currency.find((c) => c.currency === current.currency)
         const changes = data.changes?.find((c) => c.currency === current.currency)
         const margin = data.margins?.find((m) => m.currency === current.currency)
+        const reasons = why?.by_currency.find((w) => w.currency === current.currency)
         const headingId = `currency-${current.currency}`
         return (
           <section key={current.currency} aria-labelledby={headingId} className="currency-block">
@@ -188,6 +204,7 @@ function Summary({ company, data, busy, chart }: {
               <MarginCard currency={current.currency} current={margin.current} previous={margin.previous}
                           definition={data.definitions.margin} />
             )}
+            {why && reasons && <WhyChangedCard why={reasons} definitions={why.definitions} />}
             <Suspense fallback={<div className="card chart-placeholder muted">Cargando el gráfico…</div>}>
               <EvolutionChart
                 currency={current.currency}

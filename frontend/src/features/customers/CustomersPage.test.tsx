@@ -169,6 +169,25 @@ function spendData() {
   }
 }
 
+function secondData(overrides: Record<string, unknown> = {}) {
+  return {
+    last_day: '2011-12-09', history_from: '2010-12-01', short_history: false, customers: 200,
+    returned: 80, median_days: '45.5', average_pct: '30.0',
+    horizons: [
+      { days: 30, customers: 190, returned: 38, share_pct: '20.0' },
+      { days: 60, customers: 180, returned: 54, share_pct: '30.0' },
+      { days: 90, customers: 9, returned: 3, share_pct: null },
+      { days: 365, customers: 0, returned: 0, share_pct: null },
+    ],
+    distribution: [{ from_days: 1, to_days: 30, customers: 38, share_pct: '47.5' },
+                   { from_days: 366, to_days: null, customers: 0, share_pct: '0.0' }],
+    first_products: [{ product_ref: 'A', product_name: 'Taza azul', customers: 40, returned: 20, share_pct: '50.0' }],
+    second_products: [{ product_ref: 'S', product_name: 'Vela', customers: 12, share_pct: '15.0' }],
+    definitions: { cause: 'Que vayan juntos no quiere decir que el producto sea la causa.' },
+    ...overrides,
+  }
+}
+
 function routes(extra: Record<string, (call: Call) => Response | Promise<Response>> = {}) {
   return {
     'GET /companies/c1/indicators/coverage': () => json(200, coverage),
@@ -180,6 +199,7 @@ function routes(extra: Record<string, (call: Call) => Response | Promise<Respons
     'GET /companies/c1/customers/lapsing': () => json(200, lapsingPage()),
     'GET /companies/c1/cohorts': () => json(200, retentionData()),
     'GET /companies/c1/cohorts/spend': () => json(200, spendData()),
+    'GET /companies/c1/cohorts/second-purchase': () => json(200, secondData()),
     'GET /companies/c1/segments/customers': () => json(200, {
       items: [customer('12347', 4), customer('12348', 3)], next_cursor: null }),
     'GET /companies/c1/countries': countriesFor,
@@ -439,6 +459,30 @@ describe('pantalla de clientes', () => {
     expect(callsTo(fetch, 'GET /companies/c1/cohorts/spend').at(-1)!.url.searchParams.get('store')).toBe('centro')
   })
 
+  it('enseña cuántos vuelven, cuánto tardan y qué compran (D100)', async () => {
+    const fetch = fakeFetch(routes())
+    renderWithApi(<CustomersPage company={company} />, fetch)
+
+    const section = (await screen.findAllByRole('region', { name: 'De la primera a la segunda compra' }))[0]
+    const totals = await within(section).findByRole('list', { name: /que vuelven/ })
+    const [month, , few, never] = within(totals).getAllByRole('listitem').map((li) => li.textContent)
+    expect(month).toContain('38 de 190 clientes')
+    expect(few).toContain('hacen falta 10')
+    expect(never).toContain('Aún no se sabe')
+    expect(within(section).getByText('45,5 días')).toBeInTheDocument()
+    expect(within(section).getByRole('row', { name: /Taza azul/ })).toHaveTextContent('50')
+    expect(within(section).getByRole('row', { name: /Vela/ })).toHaveTextContent('12')
+    const asked = callsTo(fetch, 'GET /companies/c1/cohorts/second-purchase')[0].url.searchParams
+    expect([asked.get('date_from'), asked.get('date_to')]).toEqual(['2010-12-10', '2011-12-09'])
+  })
+
+  it('si nadie compró por primera vez en el periodo, lo dice (D100)', async () => {
+    renderWithApi(<CustomersPage company={company} />, fakeFetch(routes({
+      'GET /companies/c1/cohorts/second-purchase': () => json(200, secondData({ customers: 0 })),
+    })))
+    expect(await screen.findAllByText('Nadie hizo su primera compra en este periodo.')).not.toHaveLength(0)
+  })
+
   it('enseña cuánto gasta un cliente nuevo y qué grupos aún no se pueden medir (D85)', async () => {
     renderWithApi(<CustomersPage company={company} />, fakeFetch(routes()))
 
@@ -566,7 +610,7 @@ describe('pantalla de clientes', () => {
     const index = await screen.findByRole('navigation', { name: 'Apartados de clientes en GBP' })
     const links = within(index).getAllByRole('link')
     expect(links.map((a) => a.textContent)).toEqual([
-      'Nuevos y recurrentes', 'Cuántos vuelven', 'Cuánto gastan', 'Segmentos', 'Distribución', 'Se están perdiendo', 'Lista'])
+      'Nuevos y recurrentes', 'Segunda compra', 'Cuántos vuelven', 'Cuánto gastan', 'Segmentos', 'Distribución', 'Se están perdiendo', 'Lista'])
     // Con los segmentos ya cargados, cada enlace lleva a un título que existe.
     await screen.findByRole('group', { name: 'Segmento 1' })
     for (const link of links) {
@@ -581,7 +625,7 @@ describe('pantalla de clientes', () => {
 
     const index = await screen.findByRole('navigation', { name: 'Apartados de clientes en GBP' })
     expect(within(index).getAllByRole('link').map((a) => a.textContent))
-      .toEqual(['Nuevos y recurrentes', 'Cuántos vuelven', 'Cuánto gastan', 'Se están perdiendo'])
+      .toEqual(['Nuevos y recurrentes', 'Segunda compra', 'Cuántos vuelven', 'Cuánto gastan', 'Se están perdiendo'])
   })
 
   it('al cambiar de periodo vuelve a pedirlo todo con las fechas nuevas', async () => {
