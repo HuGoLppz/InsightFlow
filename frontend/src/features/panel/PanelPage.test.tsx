@@ -9,6 +9,8 @@ import { batch, company, countriesFor, regionsFor, summary } from '../../test/fi
 import '../../test/charts'
 import { renderWithApi } from '../../test/render'
 import { PanelPage } from './PanelPage'
+import { needWords, setLanguage } from '../../i18n'
+import { leftovers, settled } from '../../test/spanish'
 
 const plain = (text: string | null) => (text ?? '').replace(/\u00a0/g, ' ')
 
@@ -480,5 +482,19 @@ describe('de dónde salen los datos (tarea 4.6, T31)', () => {
     const block = await screen.findByRole('region', { name: 'De dónde salen estos datos' })
     expect(await within(block).findByText(/2 cargas pendientes de revisar/)).toBeInTheDocument()
     expect(within(block).getByRole('link', { name: 'Ver las cargas' })).toHaveAttribute('href', '/empresas/c1/cargas')
+  })
+})
+
+describe('en otros idiomas', () => {
+  it.each(['en', 'fr'] as const)('en %s no queda nada en español', async (language) => {
+    await needWords('app')
+    await setLanguage(language)
+    try {
+      const { container } = renderWithApi(<PanelPage company={company} />, fakeFetch(panelRoutes()))
+      await settled(container, '.kpi-grid')
+      expect(leftovers(container, [company.name, 'Ventas + anulaciones + devoluciones + descuentos (D1).', 'Documentos distintos con al menos una línea de venta.', 'Unidades vendidas menos las anuladas y las devueltas.', 'Unidades vendidas', 'el periodo anterior es 0: no se puede calcular un porcentaje', 'Ventas netas entre pedidos.', 'Ventas netas = pedidos × importe medio.', 'Ventas netas por día, semana (de lunes a domingo) o mes.'])).toEqual([])
+    } finally {
+      await setLanguage('es')
+    }
   })
 })

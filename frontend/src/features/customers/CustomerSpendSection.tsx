@@ -101,7 +101,7 @@ function SpendFigures({ data, currency }: { data: CustomerSpend, currency: strin
             {data.cohorts.filter((c) => c.customers > 0).map((c) => (
               <tr key={c.month}>
                 <th scope="row" className="cell-title">{shortLabel(c.month, 'month')}{c.short_history && ' †'}</th>
-                <td className="num" data-label="Clientes:">{formatInteger(c.customers)}</td>
+                <td className="num" data-label={t('Clientes:')}>{formatInteger(c.customers)}</td>
                 {c.spend.map((s) => (
                   <td key={s.months} className="num" data-label={t('En {months} meses:', { months: s.months })}>
                     {s.average === null

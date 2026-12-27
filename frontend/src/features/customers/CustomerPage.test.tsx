@@ -8,6 +8,8 @@ import { company, countriesFor, regionsFor } from '../../test/fixtures'
 import '../../test/charts'
 import { renderWithApi } from '../../test/render'
 import { CustomerPage } from './CustomerPage'
+import { needWords, setLanguage } from '../../i18n'
+import { leftovers, settled } from '../../test/spanish'
 
 const plain = (text: string | null) => (text ?? '').replace(/\u00a0/g, ' ')
 const BASE = 'GET /companies/c1/customers'
@@ -131,5 +133,19 @@ describe('ficha de cliente', () => {
 
     renderWithApi(<CustomerPage company={company} />, fakeFetch(routes()), { route: '/' })
     expect(await screen.findByText(/Falta el cliente/)).toBeInTheDocument()
+  })
+})
+
+describe('en otros idiomas', () => {
+  it.each(['en', 'fr'] as const)('en %s no queda nada en español', async (language) => {
+    await needWords('app')
+    await setLanguage(language)
+    try {
+      const { container } = renderWithApi(<CustomerPage company={company} />, fakeFetch(routes()), { route: FROM_LIST })
+      await settled(container)
+      expect(leftovers(container, [company.name, 'Ventas netas (D1).', 'Unidades vendidas'])).toEqual([])
+    } finally {
+      await setLanguage('es')
+    }
   })
 })

@@ -8,6 +8,8 @@ import { company, countriesFor, regionsFor } from '../../test/fixtures'
 import '../../test/charts'
 import { renderWithApi } from '../../test/render'
 import { CustomersPage } from './CustomersPage'
+import { needWords, setLanguage } from '../../i18n'
+import { leftovers, settled } from '../../test/spanish'
 
 const plain = (text: string | null) => (text ?? '').replace(/\u00a0/g, ' ')
 
@@ -738,5 +740,19 @@ describe('pantalla de clientes', () => {
 
       expect(await section()).toBeInTheDocument()
     })
+  })
+})
+
+describe('en otros idiomas', () => {
+  it.each(['en', 'fr'] as const)('en %s no queda nada en español', async (language) => {
+    await needWords('app')
+    await setLanguage(language)
+    try {
+      const { container } = renderWithApi(<CustomersPage company={company} />, fakeFetch(routes()))
+      await settled(container)
+      expect(leftovers(container, [company.name, 'Que vayan juntos no quiere decir que el producto sea la causa.', 'Cada fila reúne a los clientes de un mes (D77).', 'En 3 meses es el mes de la primera compra y los 2 siguientes.', 'Los grupos describen este periodo.', 'Periodo', 'Clientes que han comprado en 3 días distintos o más (D76).'])).toEqual([])
+    } finally {
+      await setLanguage('es')
+    }
   })
 })

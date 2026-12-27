@@ -8,6 +8,8 @@ import { company } from '../../test/fixtures'
 import '../../test/charts'
 import { renderWithApi } from '../../test/render'
 import { CountriesPage } from './CountriesPage'
+import { needWords, setLanguage } from '../../i18n'
+import { leftovers, settled } from '../../test/spanish'
 
 const plain = (text: string | null) => (text ?? '').replace(/\u00a0/g, ' ')
 
@@ -223,5 +225,19 @@ describe('ventas por región (D56)', () => {
 
     expect(header).toHaveAttribute('aria-sort', 'ascending')
     expect(first()).not.toBe(desc)
+  })
+})
+
+describe('en otros idiomas', () => {
+  it.each(['en', 'fr'] as const)('en %s no queda nada en español', async (language) => {
+    await needWords('app')
+    await setLanguage(language)
+    try {
+      const { container } = renderWithApi(<CountriesPage company={company} />, fakeFetch(routes()))
+      await settled(container)
+      expect(leftovers(container, [company.name, 'Ventas + anulaciones + devoluciones + descuentos (D1).'])).toEqual([])
+    } finally {
+      await setLanguage('es')
+    }
   })
 })

@@ -8,6 +8,8 @@ import { callsTo, fakeFetch, json } from '../../test/fakeApi'
 import { company } from '../../test/fixtures'
 import { renderWithApi } from '../../test/render'
 import { StockPage } from './StockPage'
+import { needWords, setLanguage } from '../../i18n'
+import { leftovers, settled } from '../../test/spanish'
 
 const VIEW = 'GET /companies/c1/stock'
 
@@ -109,5 +111,19 @@ describe('existencias', () => {
     expect(screen.queryByRole('button', { name: 'Subir otro archivo' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Borrar la foto/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Exportar las existencias' })).not.toBeInTheDocument()
+  })
+})
+
+describe('en otros idiomas', () => {
+  it.each(['en', 'fr'] as const)('en %s no queda nada en español', async (language) => {
+    await needWords('app')
+    await setLanguage(language)
+    try {
+      const { container } = renderWithApi(<StockPage company={company} />, routes(FULL))
+      await settled(container)
+      expect(leftovers(container, [company.name, 'Producto A', 'Producto B'])).toEqual([])
+    } finally {
+      await setLanguage('es')
+    }
   })
 })
