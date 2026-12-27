@@ -143,8 +143,12 @@ class ImportBatch(Base):
     )
 
 
-class SalesLine(Base):
-    """Línea de venta en el modelo canónico (IMPORT_FORMAT.md §1.1)."""
+class ImportedLine(Base):
+    """Línea de venta en el modelo canónico (IMPORT_FORMAT.md §1.1), tal como se importó.
+
+    No cambia nunca. Los análisis no leen de aquí, sino de SalesLine (models/merges.py), que
+    aplica los códigos unidos (D118).
+    """
     __tablename__ = "sales_lines"
 
     # Entero y no UUID: puede haber millones de líneas y nunca se exponen una a una.

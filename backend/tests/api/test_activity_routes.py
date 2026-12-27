@@ -25,6 +25,8 @@ _ACCOUNT = "Es de la cuenta de la persona: no cambia nada de ninguna empresa."
 _READ = "No cambia nada: va por POST para no llevar el enlace o el archivo en la dirección."
 
 NOT_LOGGED = {
+    ("POST", "/companies/{company_id}/merges/dismissals"):
+        "Quita una sugerencia de la lista: ninguna cifra cambia.",
     ("POST", "/auth/login"): _ACCOUNT,
     ("POST", "/auth/login/code"): _ACCOUNT,
     ("POST", "/auth/logout"): _ACCOUNT,
@@ -72,7 +74,8 @@ class World:
         batch.status = status
         if status is BatchStatus.CONFIRMED:
             batch.confirmed_at = datetime.now(timezone.utc)
-        self._make_line(batch)
+        self._make_line(batch, row=2, product_ref="A-1")
+        self._make_line(batch, row=3, product_ref="A-2")
         self.db.commit()
         return batch
 
@@ -142,6 +145,11 @@ def _unsubscribe(w):
     return w.client.post("/report-unsubscribe", json={"token": token})
 
 
+def _merge(w):
+    w.batch(BatchStatus.CONFIRMED)      # Con las ventas de los dos productos.
+    return {"kind": "product", "code": "A-1", "main_code": "A-2"}
+
+
 C = "/companies/{company_id}"
 # (método, ruta): (lo que se apunta, cómo llamarla)
 LOGGED = {
@@ -198,6 +206,9 @@ LOGGED = {
         f"{w.url}/notes/{w.created('/notes', NOTE)}", json=NOTE | {"text": "Otra"})),
     ("DELETE", C + "/notes/{note_id}"): ("note.deleted", lambda w: w.client.delete(
         f"{w.url}/notes/{w.created('/notes', NOTE)}")),
+    ("POST", C + "/merges"): ("merge.created", lambda w: w.post("/merges", json=_merge(w))),
+    ("DELETE", C + "/merges/{merge_id}"): ("merge.undone", lambda w: w.client.delete(
+        f"{w.url}/merges/{w.created('/merges', _merge(w))}")),
 }
 
 

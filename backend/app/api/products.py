@@ -13,7 +13,8 @@ from app.schemas.geography import SeriesPoint
 from app.schemas.products import (CategoriesOut, CategoryComparisonOut, ComparedCategoryOut,
                                   ComparedProductOut, ProductComparisonOut, ProductEvolutionOut,
                                   ProductPage, ProductSummaryOut)
-from app.services import categories, margins, products
+from app.models import CodeKind
+from app.services import categories, margins, merges, products
 from app.services.indicators import Granularity
 from app.services.pagination import Direction
 from app.services.product_abc import AbcGroup
@@ -62,11 +63,12 @@ def get_evolution(currency: str, product_ref: str, date_from: date, date_to: dat
     check_points(date_from, date_to, granularity)
 
     def build() -> ProductEvolutionOut:
+        main = merges.main_code(session, access, CodeKind.PRODUCT, product_ref)     # D118.
         points = products.product_evolution(
-            session, access=access, currency=currency, product_ref=product_ref,
+            session, access=access, currency=currency, product_ref=main,
             date_from=date_from, date_to=date_to, granularity=granularity, place=place)
         return ProductEvolutionOut(
-            currency=currency, product_ref=product_ref, country=place.country,
+            currency=currency, product_ref=main, country=place.country,
             region=place.region, granularity=granularity.value, points=_points(points))
     return saved.respond(build)
 
@@ -81,8 +83,10 @@ def get_comparison(currency: str,
     check_points(date_from, date_to, granularity)
 
     def build() -> ProductComparisonOut:
+        # Dos unidos entre sí son el mismo: sale una vez (D118).
+        mains = [merges.main_code(session, access, CodeKind.PRODUCT, ref) for ref in product_ref]
         compared = products.comparison(
-            session, access=access, currency=currency, product_refs=product_ref,
+            session, access=access, currency=currency, product_refs=mains,
             date_from=date_from, date_to=date_to, granularity=granularity, place=place)
         return ProductComparisonOut(
             currency=currency, country=place.country, region=place.region,

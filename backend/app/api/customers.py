@@ -12,7 +12,8 @@ from app.schemas.customers import (CustomerDetailOut, CustomerDocumentOut, Custo
 from app.schemas.geography import SeriesPoint
 from app.schemas.indicators import CurrencyIndicatorsOut
 from app.schemas.products import ProductPage
-from app.services import customer_detail, lapsing, products, segmentation
+from app.models import CodeKind
+from app.services import customer_detail, lapsing, merges, products, segmentation
 from app.services.customer_detail import DocumentOrder
 from app.services.indicators import Granularity
 from app.services.lapsing import LapsingOrder
@@ -28,6 +29,13 @@ def _asked(access: CompanyAccessDep, place: PlaceDep,
     """Lo que piden todas: qué cliente, en qué moneda, periodo y lugar."""
     return {"access": access, "customer": customer, "currency": currency,
             "date_from": date_from, "date_to": date_to, "place": place}
+
+
+def _of_main(session: SessionDep, asked: dict) -> dict:
+    """Si el código está unido a otro (D118), el cliente es el principal. Se mira al calcular, y no
+    antes, para no guardar la respuesta de una unión que acaba de cambiar."""
+    return asked | {"customer": merges.main_code(session, asked["access"], CodeKind.CUSTOMER,
+                                                 asked["customer"])}
 
 
 AskedDep = Annotated[dict, Depends(_asked)]
@@ -57,9 +65,10 @@ def get_detail(asked: AskedDep, session: SessionDep, saved: SavedDep,
     check_points(asked["date_from"], asked["date_to"], granularity)
 
     def build() -> CustomerDetailOut:
-        result = customer_detail.detail(session, **asked, granularity=granularity)
+        who = _of_main(session, asked)
+        result = customer_detail.detail(session, **who, granularity=granularity)
         return CustomerDetailOut(
-            customer_ref=asked["customer"], currency=asked["currency"],
+            customer_ref=who["customer"], currency=asked["currency"],
             currencies=result.currencies, date_from=asked["date_from"], date_to=asked["date_to"],
             indicators=CurrencyIndicatorsOut.model_validate(result.indicators),
             first_purchase=result.first_purchase, last_purchase=result.last_purchase,
@@ -75,7 +84,7 @@ def list_documents(asked: AskedDep, session: SessionDep, saved: SavedDep, limit:
                    direction: Direction | None = None):
     """Los pedidos y las devoluciones de un cliente, del más reciente al más antiguo. Por páginas."""
     def build() -> CustomerDocumentPage:
-        page = customer_detail.documents(session, **asked, limit=limit, after=cursor,
+        page = customer_detail.documents(session, **_of_main(session, asked), limit=limit, after=cursor,
                                          order=order, direction=direction)
         return CustomerDocumentPage(
             items=[CustomerDocumentOut.model_validate(item) for item in page.items],
@@ -89,7 +98,7 @@ def list_products(asked: AskedDep, session: SessionDep, saved: SavedDep, limit: 
                   direction: Direction | None = None):
     """Los productos de un cliente, de más a menos ventas netas. Por páginas."""
     def build() -> ProductPage:
-        page = products.ranking(session, **asked, limit=limit, after=cursor, order=order,
+        page = products.ranking(session, **_of_main(session, asked), limit=limit, after=cursor, order=order,
                                 direction=direction)
         return ProductPage(items=page.items, next_cursor=page.next_cursor)
     return saved.respond(build)
@@ -99,6 +108,6 @@ def list_products(asked: AskedDep, session: SessionDep, saved: SavedDep, limit: 
 def get_segment(asked: AskedDep, session: SessionDep, saved: SavedDep):
     """La fila de un cliente en la lista de «Clientes»: sus puntuaciones y su segmento."""
     def build() -> CustomerSegmentOut:
-        customer, reason = segmentation.customer_segment(session, **asked)
+        customer, reason = segmentation.customer_segment(session, **_of_main(session, asked))
         return CustomerSegmentOut(customer=customer, reason=reason)
     return saved.respond(build)

@@ -12,7 +12,8 @@ from app.api.deps import CompanyAccessDep, SessionDep
 from app.schemas.baskets import TogetherOut
 from app.schemas.product_abc import ProductGroupsOut
 from app.schemas.product_stopping import StoppingPageOut, StoppingProductOut
-from app.services import baskets, product_abc, product_stopping
+from app.models import CodeKind
+from app.services import baskets, merges, product_abc, product_stopping
 from app.services.pagination import Direction
 from app.services.product_stopping import StoppingOrder
 
@@ -52,7 +53,8 @@ def get_together(currency: str, product: str, date_from: date, date_to: date,
                  access: CompanyAccessDep, session: SessionDep, place: PlaceDep, saved: SavedDep):
     """Los productos que van en los mismos pedidos que `product` (20 o más), por *lift*."""
     def build() -> TogetherOut:
-        result = baskets.together(session, access=access, currency=currency, product_ref=product,
+        main = merges.main_code(session, access, CodeKind.PRODUCT, product)     # D118.
+        result = baskets.together(session, access=access, currency=currency, product_ref=main,
                                   date_from=date_from, date_to=date_to, place=place)
         return TogetherOut(**asdict(result), definitions=baskets.DEFINITIONS)
     return saved.respond(build)

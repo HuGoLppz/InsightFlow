@@ -16,7 +16,7 @@ router = APIRouter(prefix="/companies/{company_id}/activity", tags=["actividad"]
 def list_activity(access: CompanyAccessDep, session: SessionDep, kind: str | None = None,
                   limit: Annotated[int, Query(ge=1, le=200)] = 50, cursor: str | None = None):
     """Quién hizo qué, lo más reciente primero. `kind`: company, member, profile, import,
-    api_key, report, view o note."""
+    api_key, report, view, note o merge."""
     page = or_422(lambda: activity.list_entries(session, access=access, kind=kind, limit=limit,
                                                 after=cursor))
     return ActivityPage(items=page.items, next_cursor=page.next_cursor)

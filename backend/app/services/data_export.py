@@ -37,9 +37,11 @@ _SALES = (
     ("Tipo de línea", Kind.TEXT, SalesLine.line_type),
     ("Pedido", Kind.TEXT, SalesLine.document_id),
     ("Identificador de línea", Kind.TEXT, SalesLine.external_line_id),
-    ("Cliente", Kind.TEXT, SalesLine.customer_ref),
+    ("Cliente", Kind.TEXT, SalesLine.original_customer_ref),
+    ("Cliente principal", Kind.TEXT, SalesLine.customer_ref),
     ("Correo del cliente", Kind.TEXT, SalesLine.customer_email),
-    ("Código de producto", Kind.TEXT, SalesLine.product_ref),
+    ("Código de producto", Kind.TEXT, SalesLine.original_product_ref),
+    ("Código de producto principal", Kind.TEXT, SalesLine.product_ref),
     ("Producto", Kind.TEXT, SalesLine.product_name),
     ("Categoría", Kind.TEXT, SalesLine.product_category),
     ("Proveedor", Kind.TEXT, SalesLine.supplier),
@@ -74,6 +76,8 @@ ventas.csv
   negativo cuando resta. Una hoja de Excel admite 1.048.575 filas: con más, ábrelo con otro
   programa. A un texto que empieza por =, +, - o @ se le pone un apóstrofo delante para que
   Excel no lo tome por una fórmula.
+  «Cliente» y «Código de producto» son los que traía el archivo. Si los has unido a otro en
+  InsightFlow, las columnas con «principal» llevan el código con el que cuentan.
   Si tus archivos traían el correo de los clientes, está aquí: guarda este ZIP con cuidado.
 
 cargas.csv

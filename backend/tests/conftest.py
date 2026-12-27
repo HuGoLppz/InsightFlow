@@ -21,7 +21,7 @@ from app.core.config import get_settings
 from app.db.engine import create_db_engine
 from app.db.migrations import claim_test_database, rebuild
 from app.models import (Company, CompanyMembership, ImportBatch, ImportProfile, Role,
-                        SalesLine, User)
+                        ImportedLine, User)
 from app.services.access import CompanyAccess, require_access
 from app.services.imports.canonical import LineType
 
@@ -105,7 +105,7 @@ def make_batch(db):
 
 @pytest.fixture
 def make_line(db):
-    def make(batch: ImportBatch, row: int = 2, **overrides) -> SalesLine:
+    def make(batch: ImportBatch, row: int = 2, **overrides) -> ImportedLine:
         values = {
             "company_id": batch.company_id,
             "import_batch_id": batch.id,
@@ -116,7 +116,7 @@ def make_line(db):
             "currency": "GBP",
         }
         values.update(overrides)
-        line = SalesLine(**values)
+        line = ImportedLine(**values)
         db.add(line)
         db.flush()
         return line

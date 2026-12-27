@@ -19,6 +19,7 @@ import { formatAmount, formatDate, formatDateRange, formatInteger, formatQuantit
 import { Definitions } from '../geography/CountriesPage'
 import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
 import { usePlace, type Scope } from '../geography/usePlace'
+import { MergedCodes } from '../merges/MergedCodes'
 import { KpiTile, type KpiKind } from '../panel/KpiTile'
 import { FilterBar } from '../panel/FilterBar'
 import { NoSales } from '../panel/PanelPage'
@@ -87,6 +88,8 @@ function CustomerBody({ company, customer, currency, first, last }: {
     placeholderData: keepPreviousData,
   })
   const data = detail.data
+  // Con el código de un cliente unido a otro (D118), la ficha es la del principal.
+  const shown = data && !detail.isPlaceholderData ? data.customer_ref : customer
 
   function setCurrency(value: string) {
     setParams((old) => {
@@ -100,8 +103,9 @@ function CustomerBody({ company, customer, currency, first, last }: {
     <>
       <header className="page-header">
         <Link to={customersPath(company, listScope)} className="back-link">← Clientes</Link>
-        <h1 className="customer-title">Cliente {customer}</h1>
+        <h1 className="customer-title">Cliente {shown}</h1>
         <p className="muted">Sus ventas confirmadas en {company.name}.</p>
+        <MergedCodes company={company} kind="customer" code={customer} />
       </header>
       <div className="stack panel">
         <FilterBar state={periodState}>

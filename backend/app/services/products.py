@@ -23,8 +23,8 @@ from enum import StrEnum
 from sqlalchemy import Select, case, func, literal, select
 from sqlalchemy.orm import Session
 
-from app.models import SalesLine
-from app.services import margins, product_abc
+from app.models import CodeKind, SalesLine
+from app.services import margins, merges, product_abc
 from app.services.access import CompanyAccess
 from app.services.analysis import (filled_series, lines_in_period, local_period_start,
                                    most_frequent_forms, share)
@@ -160,7 +160,7 @@ def ranking(session: Session, *, access: CompanyAccess, currency: str, date_from
     lines = lines.where(SalesLine.currency == currency, SalesLine.line_type.in_(PRODUCT_TYPES),
                         SalesLine.product_ref.is_not(None))
     if customer is not None:
-        lines = lines.where(SalesLine.customer_ref == customer)
+        lines = lines.where(merges.is_one_of(session, access, CodeKind.CUSTOMER, [customer]))
     without_quantity = func.count().filter(SalesLine.quantity.is_(None))
     totals = (lines.with_only_columns(
         SalesLine.product_ref.label("ref"),
@@ -223,7 +223,8 @@ def product_evolution(session: Session, *, access: CompanyAccess, currency: str,
     tz, lines = lines_in_period(session, access, date_from, date_to, place)
     start = local_period_start(granularity, tz)
     rows = session.execute(
-        lines.where(SalesLine.currency == currency, SalesLine.product_ref == product_ref,
+        lines.where(SalesLine.currency == currency,
+                    merges.is_one_of(session, access, CodeKind.PRODUCT, [product_ref]),
                     SalesLine.line_type.in_(PRODUCT_TYPES))
         .with_only_columns(start, func.sum(SalesLine.amount))
         .group_by(start)).all()
@@ -242,7 +243,7 @@ def comparison(session: Session, *, access: CompanyAccess, currency: str,
     lines = lines.where(SalesLine.currency == currency, SalesLine.line_type.in_(PRODUCT_TYPES),
                         SalesLine.product_ref.is_not(None))
     total = session.scalar(lines.with_only_columns(func.sum(SalesLine.amount))) or Decimal("0")
-    chosen = lines.where(SalesLine.product_ref.in_(refs))
+    chosen = lines.where(merges.is_one_of(session, access, CodeKind.PRODUCT, refs))
     names = most_frequent_forms(session.execute(
         chosen.where(SalesLine.product_name.is_not(None))
         .with_only_columns(SalesLine.product_ref, SalesLine.product_name, func.count(),

@@ -30,6 +30,11 @@ export function canViewActivity(company: Company): boolean {
   return has(company, 'view_activity')
 }
 
+/** Unir clientes o productos repetidos: propietario y administradores (D118). */
+export function canMergeCodes(company: Company): boolean {
+  return has(company, 'merge_codes')
+}
+
 /** Escribir notas en los gráficos: propietario, administradores y analistas (D104). */
 export function canWriteNotes(company: Company): boolean {
   return has(company, 'write_notes')

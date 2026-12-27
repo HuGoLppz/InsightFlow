@@ -28,6 +28,7 @@ from app.models.api_keys import ApiKey
 from app.models.saved_views import SavedView, ViewScreen
 from app.models.notes import ChartNote
 from app.models.activity import ActivityLog
+from app.models.merges import CodeKind, DismissedMatch, MergedCode
 from app.services.imports.profiles import load_builtin_profile
 
 from .conftest import DEV_PASSWORD
@@ -42,6 +43,7 @@ MARKER_KEY = "clave-de-b"
 MARKER_INVITED = "invitada-a-b@example.com"   # Persona invitada solo a B.
 MARKER_VIEW = "vista-de-b"
 MARKER_NOTE = "nota-de-b"
+MARKER_MERGED = "CLIENTE-REPETIDO-DE-B"
 PERIOD = {"date_from": "2026-03-01", "date_to": "2026-03-31"}
 EXAMPLE_CSV = (Path(__file__).resolve().parents[2] / "sample-data" / "examples"
                / "tpv_tienda_cases.csv").read_bytes()
@@ -59,6 +61,7 @@ class World:
     b_key: ApiKey                # Clave de subida de B: se podría revocar.
     b_view: SavedView            # Vista compartida de B: se podría cambiar o borrar.
     b_note: ChartNote
+    b_merge: MergedCode          # Un cliente de B unido a otro: se podría separar.
     storage: Path
 
 
@@ -84,6 +87,9 @@ def world(db, dev_user, make_company, make_user, join, make_batch, make_line, st
     b_note = ChartNote(company_id=b.id, author_id=b_member.id, date_from=date(2026, 3, 1),
                        date_to=date(2026, 3, 2), text=MARKER_NOTE)
     db.add(b_note)
+    b_merge = MergedCode(company_id=b.id, kind=CodeKind.CUSTOMER, code=MARKER_MERGED,
+                         main_code=MARKER_CUSTOMER, joined_to=MARKER_CUSTOMER)
+    db.add(b_merge)
     db.add(ActivityLog(company_id=b.id, user_id=b_member.id, action="profile.created",
                        target="Perfil de B"))
     db.flush()
@@ -104,7 +110,7 @@ def world(db, dev_user, make_company, make_user, join, make_batch, make_line, st
     # Las peticiones comparten la sesión del test: un rechazo deshace lo no confirmado.
     db.commit()
     return World(a, b, profile, batches[BatchStatus.PENDING_REVIEW],
-                 batches[BatchStatus.CONFIRMED], b_member, b_invitation, b_key, b_view, b_note, storage)
+                 batches[BatchStatus.CONFIRMED], b_member, b_invitation, b_key, b_view, b_note, b_merge, storage)
 
 
 def state_of(db, world: World, company: Company) -> dict:
@@ -128,6 +134,9 @@ def state_of(db, world: World, company: Company) -> dict:
             select(SavedView).where(SavedView.company_id == company.id))),
         "notes": sorted((n.id, n.text) for n in db.scalars(
             select(ChartNote).where(ChartNote.company_id == company.id))),
+        "merges": sorted((m.id, m.code, m.main_code) for m in db.scalars(
+            select(MergedCode).where(MergedCode.company_id == company.id))),
+        "dismissals": db.scalar(select(func.count()).where(DismissedMatch.company_id == company.id)),
         "files": sorted(str(p.relative_to(world.storage))
                         for p in (world.storage / str(company.id)).rglob("*") if p.is_file()),
     }
@@ -139,10 +148,17 @@ def state_of(db, world: World, company: Company) -> dict:
 # un rechazo no pueda deberse a un error de validación.
 
 def call(client, method, path, *, company, profile, batch, member, invitation, key_id=None,
-         view_id=None, note_id=None):
+         view_id=None, note_id=None, merge_id=None):
     url = path.format(company_id=company.id, profile_id=profile.id, batch_id=batch.id,
                       user_id=member.id, invitation_id=invitation.id,
-                      key_id=key_id, view_id=view_id, note_id=note_id)
+                      key_id=key_id, view_id=view_id, note_id=note_id, merge_id=merge_id)
+    if path.endswith("/merges") and method == "POST":
+        return client.post(url, json={"kind": "customer", "code": MARKER_CUSTOMER, "main_code": "OTRO"})
+    if path.endswith("/dismissals"):
+        return client.post(url, json={"kind": "customer", "code": MARKER_CUSTOMER, "other_code": "OTRO"})
+    if "/merges" in path and method == "GET":
+        code = {"code": MARKER_MERGED} if path.endswith("/group") else {}
+        return client.get(url, params={"kind": "customer"} | code)
     if "/notes" in path and method in ("POST", "PUT"):
         return client.request(method, url, json={"date_from": "2026-03-01", "date_to": "2026-03-01",
                                                  "text": "Nueva"})
@@ -383,6 +399,12 @@ COMPANY_ROUTES = {
     ("POST", "/companies/{company_id}/notes"): None,
     ("PUT", "/companies/{company_id}/notes/{note_id}"): None,
     ("DELETE", "/companies/{company_id}/notes/{note_id}"): None,
+    ("GET", "/companies/{company_id}/merges"): None,
+    ("POST", "/companies/{company_id}/merges"): None,
+    ("DELETE", "/companies/{company_id}/merges/{merge_id}"): None,
+    ("GET", "/companies/{company_id}/merges/group"): None,
+    ("GET", "/companies/{company_id}/merges/suggestions"): None,
+    ("POST", "/companies/{company_id}/merges/dismissals"): None,
 }
 
 # Rutas que apuntan a algo de la empresa además de a la empresa: un perfil o una carga.
@@ -390,8 +412,10 @@ NESTED_ROUTES = {route for route in COMPANY_ROUTES
                  if "{profile_id}" in route[1] or "{batch_id}" in route[1]
                  or "{user_id}" in route[1] or "{invitation_id}" in route[1]
                  or "{key_id}" in route[1] or "{view_id}" in route[1]
-                 or "{note_id}" in route[1]
-                 or route in {("POST", "/companies/{company_id}/imports"),
+                 or "{note_id}" in route[1] or "{merge_id}" in route[1]
+                 or route in {("POST", "/companies/{company_id}/merges"),
+                              ("POST", "/companies/{company_id}/merges/dismissals"),
+                              ("POST", "/companies/{company_id}/imports"),
                               ("GET", "/companies/{company_id}/customers/detail"),
                               ("GET", "/companies/{company_id}/orders"),
                               ("POST", "/companies/{company_id}/api-keys")}}
@@ -460,6 +484,8 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/saved-views"),
     ("GET", "/companies/{company_id}/notes"),
     ("GET", "/companies/{company_id}/activity"),
+    ("GET", "/companies/{company_id}/merges"),
+    ("GET", "/companies/{company_id}/merges/suggestions"),
 }
 
 
@@ -494,7 +520,7 @@ def test_without_a_session_nothing_is_reachable(client, db, world, route):
     if route in COMPANY_ROUTES:
         response = call(client, *route, company=world.b, profile=world.b_profile,
                         batch=batch_for(world, route), member=world.b_member,
-                        invitation=world.b_invitation, key_id=world.b_key.id, view_id=world.b_view.id, note_id=world.b_note.id)
+                        invitation=world.b_invitation, key_id=world.b_key.id, view_id=world.b_view.id, note_id=world.b_note.id, merge_id=world.b_merge.id)
     else:
         response = client.request(route[0], route[1].format(company_id=world.b.id),
                                   json={"name": "Nueva"})
@@ -512,7 +538,7 @@ def test_an_outsider_cannot_reach_anything_of_a_company(client, db, world, route
 
     response = call(client, *route, company=world.b, profile=world.b_profile,
                     batch=batch_for(world, route), member=world.b_member,
-                        invitation=world.b_invitation, key_id=world.b_key.id, view_id=world.b_view.id, note_id=world.b_note.id)
+                        invitation=world.b_invitation, key_id=world.b_key.id, view_id=world.b_view.id, note_id=world.b_note.id, merge_id=world.b_merge.id)
 
     assert response.status_code == 404, response.text
     assert response.json() == {"detail": "Empresa no encontrada"}
@@ -533,7 +559,7 @@ def test_a_member_of_both_cannot_reach_b_through_a(client, db, dev_user, join, w
 
     response = call(client, *route, company=world.a, profile=world.b_profile,
                     batch=batch_for(world, route), member=world.b_member,
-                        invitation=world.b_invitation, key_id=world.b_key.id, view_id=world.b_view.id, note_id=world.b_note.id)
+                        invitation=world.b_invitation, key_id=world.b_key.id, view_id=world.b_view.id, note_id=world.b_note.id, merge_id=world.b_merge.id)
 
     assert response.status_code == 404, response.text
     assert state_of(db, world, world.b) == before_b
@@ -549,7 +575,7 @@ def test_listings_of_a_show_nothing_of_b(client, db, dev_user, join, world, rout
 
     response = call(client, *route, company=world.a, profile=world.b_profile,
                     batch=world.b_confirmed, member=world.b_member,
-                        invitation=world.b_invitation, key_id=world.b_key.id, view_id=world.b_view.id, note_id=world.b_note.id)
+                        invitation=world.b_invitation, key_id=world.b_key.id, view_id=world.b_view.id, note_id=world.b_note.id, merge_id=world.b_merge.id)
 
     assert response.status_code == 200, response.text
     for secret in (world.b_profile.id, world.b_pending.id, world.b_confirmed.id,

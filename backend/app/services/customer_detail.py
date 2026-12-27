@@ -20,8 +20,8 @@ from enum import StrEnum
 from sqlalchemy import Date, Integer, Select, case, cast, func, select
 from sqlalchemy.orm import Session
 
-from app.models import SalesLine
-from app.services import indicators
+from app.models import CodeKind, SalesLine
+from app.services import indicators, merges
 from app.services.access import CompanyAccess
 from app.services.analysis import filled_series, lines_in_period, local_period_start
 from app.services.errors import NotFound
@@ -70,7 +70,8 @@ def detail(session: Session, *, access: CompanyAccess, customer: str, currency: 
     tz, lines = _lines(session, access, customer, currency, date_from, date_to, place)
     currencies = list(session.scalars(
         counted_sales_lines(access)
-        .where(SalesLine.customer_ref == customer, SalesLine.line_type.in_(NET_SALES_TYPES))
+        .where(merges.is_one_of(session, access, CodeKind.CUSTOMER, [customer]),
+               SalesLine.line_type.in_(NET_SALES_TYPES))
         .with_only_columns(SalesLine.currency).distinct().order_by(SalesLine.currency)))
     if not currencies:
         raise NotFound("este cliente no tiene ventas confirmadas en la empresa")
@@ -145,6 +146,7 @@ def _lines(session: Session, access: CompanyAccess, customer: str, currency: str
            date_from: date, date_to: date, place: Place) -> tuple:
     """Las líneas de ventas netas (D1) del cliente en una moneda y un periodo."""
     tz, lines = lines_in_period(session, access, date_from, date_to, place)
-    query: Select = lines.where(SalesLine.customer_ref == customer, SalesLine.currency == currency,
+    query: Select = lines.where(merges.is_one_of(session, access, CodeKind.CUSTOMER, [customer]),
+                                SalesLine.currency == currency,
                                 SalesLine.line_type.in_(NET_SALES_TYPES))
     return tz, query

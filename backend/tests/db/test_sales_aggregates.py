@@ -21,7 +21,7 @@ import pytest
 from sqlalchemy import delete, select, text, update
 from sqlalchemy.exc import DBAPIError
 
-from app.models import Company, SalesBucket, SalesDocument, SalesLine
+from app.models import Company, SalesBucket, SalesDocument, ImportedLine
 from app.services.imports.canonical import LineType
 from app.services.indicators import NET_SALES_TYPES, UNIT_TYPES, summary
 
@@ -162,7 +162,7 @@ def test_deleting_the_lines_of_a_batch_removes_only_its_totals(db, batch, add, m
     add(batch)
     add(other)
 
-    db.execute(delete(SalesLine).where(SalesLine.import_batch_id == batch.id))
+    db.execute(delete(ImportedLine).where(ImportedLine.import_batch_id == batch.id))
 
     assert buckets(db, batch) == [] and documents(db, batch) == set()
     assert len(buckets(db, other)) == 1 and len(documents(db, other)) == 1
@@ -173,7 +173,7 @@ def test_lines_cannot_be_changed_once_written(db, batch, add):
     line = add(batch)
     with pytest.raises(DBAPIError, match="no se modifican"):
         with db.begin_nested():
-            db.execute(update(SalesLine).where(SalesLine.id == line.id).values(amount=99))
+            db.execute(update(ImportedLine).where(ImportedLine.id == line.id).values(amount=99))
 
 
 # --- Zonas horarias -------------------------------------------------------------

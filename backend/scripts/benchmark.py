@@ -40,7 +40,7 @@ sys.path.insert(0, str(BACKEND_DIR))
 from app.core.config import get_settings  # noqa: E402
 from app.db.engine import create_db_engine  # noqa: E402
 from app.db.migrations import upgrade  # noqa: E402
-from app.models import Company, CompanyMembership, Role, SalesLine, User  # noqa: E402
+from app.models import Company, CompanyMembership, Role, ImportedLine, User  # noqa: E402
 from app.services import indicators  # noqa: E402
 from app.services.access import require_access  # noqa: E402
 from app.services.imports.cleanup import purge_next  # noqa: E402
@@ -134,7 +134,7 @@ def main() -> None:
                 print(f"Carga {copy}: {status.value}, procesada en {processed:.1f} s, "
                       f"confirmada en {confirmed:.2f} s")
             memory = peak_memory_mb()
-            lines = session.scalar(select(func.count()).where(SalesLine.company_id == company.id))
+            lines = session.scalar(select(func.count()).where(ImportedLine.company_id == company.id))
             session.commit()
 
             print(f"\nLíneas de la empresa: {lines:,}".replace(",", "."))

@@ -12,7 +12,7 @@ from sqlalchemy import delete, func, select, text
 from sqlalchemy.exc import IntegrityError
 
 from app.models import (Company, CompanyMembership, ImportBatch, ImportIssue, ImportProfile,
-                        Invitation, Role, SalesLine)
+                        Invitation, Role, ImportedLine)
 from app.services.imports.canonical import LineType
 from app.services.imports.issues import Level
 from app.services.imports.profiles import load_builtin_profile
@@ -34,7 +34,7 @@ def test_amounts_keep_four_decimals_and_dates_keep_utc(db, make_company, make_ba
                      quantity=Decimal("1.500"), transaction_date=moment)
     db.expire_all()
 
-    stored = db.get(SalesLine, line.id)
+    stored = db.get(ImportedLine, line.id)
     assert stored.amount == Decimal("0.0010")
     assert stored.unit_price == Decimal("0.0010")
     assert stored.quantity == Decimal("1.500")
@@ -74,7 +74,7 @@ def test_status_outside_the_vocabulary_is_rejected(db, make_company, make_batch)
 def test_currency_must_be_an_uppercase_iso_code(db, make_company, make_batch):
     batch = make_batch(make_company())
     with pytest.raises(IntegrityError, match="currency"):
-        db.add(SalesLine(company_id=batch.company_id, import_batch_id=batch.id, source_row_number=2,
+        db.add(ImportedLine(company_id=batch.company_id, import_batch_id=batch.id, source_row_number=2,
                          transaction_date=datetime(2011, 1, 1, tzinfo=timezone.utc),
                          line_type=LineType.SALE, amount=Decimal("1"), currency="eur"))
         db.flush()
@@ -118,7 +118,7 @@ def test_deleting_a_company_deletes_its_data_and_nothing_else(
 
     db.execute(delete(Company).where(Company.id == company_a.id))
 
-    for model in (ImportProfile, ImportBatch, SalesLine):
+    for model in (ImportProfile, ImportBatch, ImportedLine):
         owners = set(db.scalars(select(model.company_id)))
         assert owners == {company_b.id}, model.__tablename__
 

@@ -13,7 +13,8 @@ import type { Company, CompanyUpdate } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SplitCard } from '../../components/SplitCard'
 import { ROLE_LABELS } from '../../labels'
-import { canDeleteCompany, canDownloadData, canViewActivity, canManageCompany, canManageProfiles, trialEnded } from '../../permissions'
+import { canDeleteCompany, canDownloadData, canViewActivity, canManageCompany, canManageProfiles, canMergeCodes, trialEnded } from '../../permissions'
+import { MergesCard } from '../merges/MergesCard'
 import { TargetsCard } from '../targets/TargetsCard'
 import { ActivityCard } from './ActivityCard'
 import { ApiKeysCard } from './ApiKeysCard'
@@ -45,6 +46,7 @@ export function SettingsPage({ company }: { company: Company }) {
           )}
         {canManageCompany(company) && <TargetsCard key={`targets-${company.id}`} company={company} />}
         {canManageProfiles(company) && <ProfilesCard key={`profiles-${company.id}`} company={company} />}
+        {canMergeCodes(company) && <MergesCard key={`merges-${company.id}`} company={company} />}
         {canManageCompany(company) && !company.is_example && <ApiKeysCard key={`keys-${company.id}`} company={company} />}
         {canDownloadData(company) && <DownloadDataCard company={company} />}
         {canViewActivity(company) && <ActivityCard key={`activity-${company.id}`} company={company} />}

@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import Numeric, and_, cast, func, literal, or_, select
 from sqlalchemy.orm import Session, aliased
 
-from app.models import BatchStatus, Company, ImportBatch, SalesLine
+from app.models import BatchStatus, Company, ImportBatch, ImportedLine
 from app.services.access import CompanyAccess
 from app.services.imports import persistence
 
@@ -62,12 +62,12 @@ def find(session: Session, *, access: CompanyAccess, batch_id: uuid.UUID) -> Ove
     """
     persistence.get_batch(session, access=access, batch_id=batch_id)    # Permiso, y 404 si no es suya.
     first, last = session.execute(
-        select(func.min(SalesLine.transaction_date), func.max(SalesLine.transaction_date))
-        .where(SalesLine.company_id == access.company_id, SalesLine.import_batch_id == batch_id)).one()
+        select(func.min(ImportedLine.transaction_date), func.max(ImportedLine.transaction_date))
+        .where(ImportedLine.company_id == access.company_id, ImportedLine.import_batch_id == batch_id)).one()
     if first is None:
         return Overlaps(0, [])
 
-    new, old = aliased(SalesLine), aliased(SalesLine)
+    new, old = aliased(ImportedLine), aliased(ImportedLine)
     matches = (
         select(new.id.label("line_id"), new.transaction_date.label("moment"), old.import_batch_id.label("batch_id"))
         .join(old, same_line(old, new))

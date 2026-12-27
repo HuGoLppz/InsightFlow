@@ -12,7 +12,7 @@ from sqlalchemy import insert
 
 from app.api import data_download
 from app.core.config import get_settings
-from app.models import BatchStatus, ImportProfile, Role, SalesLine
+from app.models import BatchStatus, ImportProfile, Role, ImportedLine
 from app.services import data_export, trial
 from app.services.imports.canonical import LineType
 
@@ -146,7 +146,7 @@ def test_one_at_a_time_per_company_and_two_in_all(client, company, data):
 def test_it_comes_out_in_pieces(db, company, data, storage, access_to, dev_user):
     batch = data[BatchStatus.CONFIRMED]
     start = datetime(2026, 1, 1, tzinfo=timezone.utc)
-    db.execute(insert(SalesLine), [
+    db.execute(insert(ImportedLine), [
         {"company_id": company.id, "import_batch_id": batch.id, "source_row_number": row,
          "transaction_date": start + timedelta(seconds=row), "line_type": LineType.SALE,
          "amount": Decimal(row), "currency": "EUR", "product_name": f"Producto {row} {row * 7919}"}

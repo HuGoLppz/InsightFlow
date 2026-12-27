@@ -38,6 +38,7 @@ class Permission(StrEnum):
     DOWNLOAD_ALL = "download_all"        # Llevarse todos los datos en un ZIP (D96).
     WRITE_NOTES = "write_notes"          # Escribir notas en los gráficos (D104).
     VIEW_ACTIVITY = "view_activity"      # Ver quién hizo qué (D116).
+    MERGE_CODES = "merge_codes"          # Unir clientes o productos repetidos (D118).
 
 
 # D19. El analista puede además importar si su empresa lo permite (D47, D48):
@@ -79,6 +80,7 @@ _ACTIONS = {
     Permission.DOWNLOAD_ALL: "descargar todos los datos",
     Permission.WRITE_NOTES: "escribir notas en los gráficos",
     Permission.VIEW_ACTIVITY: "ver el registro de actividad",
+    Permission.MERGE_CODES: "unir clientes o productos",
 }
 
 
