@@ -1415,7 +1415,25 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - **No se ofrecen** dos agrupaciones de tiempo, el importe medio ni los descuentos por producto o categoría, los clientes por cliente ni los productos por producto. El margen y el coste, solo si las ventas traen coste (D79).
 - Los filtros son los de las demás pantallas: país, región, tienda, canal, vendedor, proveedor, marca y forma de pago.
 - Hasta 10 columnas, 10.000 filas por moneda (la pantalla las enseña de 50 en 50 y al imprimir, hasta 1.000) y 20 segundos de consulta.
-- Con 500.000 líneas y dos años, cada informe tarda entre 3 y 5 segundos en el equipo de desarrollo con otras pruebas en marcha (medido el 28/12/2026).
+- **Velocidad:** solo se lee lo que piden las columnas elegidas; el total de lo que se suma sale de las filas; pedidos, clientes y productos distintos se cuentan aparte, quitando antes los repetidos, para que PostgreSQL lo reparta entre hasta 4 procesos. No usan los totales diarios precalculados: no hizo falta.
+- Medido el 28/12/2026 en el equipo de desarrollo (16 núcleos), con 560.000 líneas, dos años enteros y códigos unidos; las cifras son las mismas antes y después:
+
+| Informe | Antes | Después |
+| --- | --- | --- |
+| Ventas por mes | 5,9 s | 0,4 s |
+| Productos y su margen | 4,1 s | 0,6 s |
+| Mejores clientes | 4,4 s | 0,9 s |
+| Ventas por tienda y mes | 6,3 s | 0,7 a 1,4 s |
+| Por proveedor | 5,2 s | 0,4 s |
+| Impuestos por mes | 5,7 s | 0,2 s |
+| Productos que hace tiempo que no se venden | 4,3 s | 0,4 s |
+| Ventas por país | 3,7 s | 0,7 s |
+| Por día, categoría, tienda, región o marca y país | 3,2 a 5,1 s | 0,4 a 1,1 s |
+| Producto y mes (91.000 filas) | 6,0 s | 2,0 s |
+| Cliente con 8 columnas (20.000 filas) | 3,2 s | 1,9 a 2,4 s |
+| Producto y tienda con pedidos y clientes (30.000 filas) | 5,2 s | 2,3 a 3,7 s |
+
+- **Los dos últimos pueden pasar de 2 s:** miles de filas y varias cuentas de distintos a la vez.
 - El gráfico, solo si se agrupa únicamente por tiempo: la primera cifra, con hasta 1.000 periodos.
 - **Se guardan como las vistas (D103),** con la pantalla «report»: mismas reglas para compartir, cambiar y borrar; hasta 50 informes por persona y empresa, aparte de las 50 vistas. Duplicar es «Guardar como nuevo».
 - Ver un informe lo puede cualquiera; descargarlo, quien puede exportar (D72). Imprimir, cualquiera, como en «Informe».

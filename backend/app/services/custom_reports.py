@@ -253,6 +253,7 @@ def run(session: Session, *, access: CompanyAccess, definition: Definition, date
     try:
         session.execute(select(func.set_config("statement_timeout", str(TIMEOUT_MS), True)))
         more_work_memory(session)
+        _more_processes(session)
         report = _run(session, access, definition, date_from, date_to, place, offset, page_size)
         session.execute(select(func.set_config("statement_timeout", "0", True)))
     except OperationalError as exc:
@@ -263,6 +264,14 @@ def run(session: Session, *, access: CompanyAccess, definition: Definition, date
     return report
 
 
+def _more_processes(session: Session) -> None:
+    """Que PostgreSQL reparta la lectura entre varios procesos también cuando cree que no
+    compensa: con estas sumas tarda la mitad o menos. Solo hasta el final de la transacción."""
+    for name, value in (("parallel_setup_cost", "0"), ("parallel_tuple_cost", "0.001"),
+                        ("min_parallel_table_scan_size", "0"), ("max_parallel_workers_per_gather", "4")):
+        session.execute(select(func.set_config(name, value, True)))
+
+
 def _run(session, access, definition, date_from, date_to, place, offset, page_size) -> Report:
     tz, lines = lines_in_period(session, access, date_from, date_to, place)
     lines = lines.where(SalesLine.line_type.in_(NET_SALES_TYPES))
@@ -271,22 +280,39 @@ def _run(session, access, definition, date_from, date_to, place, offset, page_si
     keys = [column for group in definition.groups
             for column in _key_columns(group, local, week_start)]
     keys = [column.label(f"k{i}") for i, column in enumerate(keys)]
-    aggregates = _aggregates(local)
+    # Solo lo que piden las columnas elegidas: contar pedidos o clientes distintos cuesta varias
+    # veces más que sumar.
+    needed = {name for figure in definition.figures for name in _NEEDS[figure]} | {"net"}
+    sums = [column for name, column in _sums(local).items() if name in needed]
 
-    totals = {row.currency: row for row in session.execute(
-        lines.with_only_columns(SalesLine.currency, *aggregates).group_by(SalesLine.currency))}
     grouped = session.execute(
-        lines.with_only_columns(SalesLine.currency, *keys, *aggregates)
+        lines.with_only_columns(SalesLine.currency, *keys, *sums)
         .group_by(SalesLine.currency, *keys).limit(MAX_GROUPS + 1)).all()
     if len(grouped) > MAX_GROUPS:
         raise ValueError(TOO_MANY)
+    # Con decenas de miles de filas, leerlas por posición ahorra medio segundo.
+    width = 1 + len(keys)       # La moneda y las claves; después, las sumas.
+    columns = [column.name for column in sums]
+    found = {tuple(row[:width]): (tuple(row[:width]), dict(zip(columns, row[width:])))
+             for row in grouped}
+    # Lo que se suma, en el total es la suma de las filas: no hace falta leer otra vez.
+    totals: dict[str, dict] = {}
+    for (currency, *_), data in found.values():
+        total = totals.setdefault(currency, {})
+        for name in columns:
+            _add(total, name, data[name])
+    for name in needed & set(_DISTINCT):
+        for key, count in _distinct(session, lines, keys, _DISTINCT[name]).items():
+            found[key][1][name] = count
+        for (currency,), count in _distinct(session, lines, [], _DISTINCT[name]).items():
+            totals[currency][name] = count
 
     names = _names(session, lines, definition.groups)
     by_currency: dict[str, list[Row]] = {}
-    for row in grouped:
-        by_currency.setdefault(row.currency, []).append(
-            Row(_cells(definition.groups, row, names), _values(definition.figures, row)))
-    charts = _charts(session, lines, definition, local, week_start, date_from, date_to)
+    for row, data in found.values():
+        by_currency.setdefault(row[0], []).append(
+            Row(_cells(definition.groups, row, names), _values(definition.figures, data)))
+    charts = _charts(definition, found.values(), week_start, date_from, date_to)
 
     result = []
     for currency in sorted(by_currency):
@@ -297,6 +323,25 @@ def _run(session, access, definition, date_from, date_to, place, offset, page_si
             currency, page, _values(definition.figures, totals[currency]), len(rows), len(kept),
             charts.get(currency)))
     return Report(tz.key, date_from, date_to, definition, result)
+
+
+def _add(total: dict, name: str, value) -> None:
+    if name != "last_sale":
+        total[name] = total[name] + value if name in total else value
+    elif value is not None and (total.get(name) is None or value > total[name]):
+        total[name] = value
+
+
+def _distinct(session, lines, keys, column) -> dict[tuple, int]:
+    """Cuántos valores distintos con alguna venta hay en cada grupo. En dos pasos, primero sin
+    repetidos y después contando, para que PostgreSQL lo reparta entre varios procesos:
+    `count(distinct …)` obliga a ordenar todas las líneas en uno solo."""
+    once = (lines.where(SalesLine.line_type == LineType.SALE)
+            .with_only_columns(SalesLine.currency, *keys, column.label("x"))
+            .group_by(SalesLine.currency, *keys, column).subquery())
+    by = [once.c.currency, *(once.c[k.name] for k in keys)]
+    return {tuple(row[:-1]): row[-1] for row in session.execute(
+        select(*by, func.count(once.c.x)).group_by(*by))}
 
 
 def _key_columns(group: str, local, week_start: int) -> list:
@@ -323,7 +368,8 @@ def _country_label():
     return case((SalesLine.country_code.is_(None), SalesLine.country_label))
 
 
-def _aggregates(local) -> tuple:
+def _sums(local) -> dict:
+    """Lo que se puede sumar (o, la última venta, comparar): el total sale de las filas."""
     kind = SalesLine.line_type
     is_sale, is_unit = kind == LineType.SALE, kind.in_(UNIT_TYPES)
     known = SalesLine.tax_amount.is_not(None)
@@ -331,38 +377,64 @@ def _aggregates(local) -> tuple:
     def total(column, *conditions):
         return func.coalesce(func.sum(column).filter(*conditions), literal(_ZERO))
 
-    return (
+    columns = (
         func.sum(SalesLine.amount).label("net"),
-        func.count(SalesLine.document_id.distinct()).filter(is_sale).label("orders"),
         func.count().filter(is_sale, SalesLine.document_id.is_(None)).label("without_doc"),
         total(SalesLine.quantity, is_unit).label("units"),
         func.count().filter(is_unit, SalesLine.quantity.is_(None)).label("without_quantity"),
         (-total(SalesLine.amount, kind == LineType.RETURN)).label("returns"),
         (-total(SalesLine.amount, kind == LineType.CANCELLATION)).label("cancellations"),
         (-total(SalesLine.amount, kind == LineType.DISCOUNT)).label("discounts"),
-        func.count(SalesLine.customer_ref.distinct()).filter(is_sale).label("customers"),
-        func.count(SalesLine.product_ref.distinct()).filter(is_sale).label("products"),
         total(SalesLine.amount, known).label("tax_base"),
         total(SalesLine.tax_amount, known).label("tax"),
         func.max(cast(local, Date)).filter(is_sale).label("last_sale"),
         *margins.line_columns(),
     )
+    return {column.name: column for column in columns}
 
 
-def _values(figures: tuple[str, ...], row) -> dict[str, object]:
-    margin = margins.margin_of(row.net, row.costed_net, row.cost, row.costed_lines)
-    orders = None if row.without_doc else row.orders
-    every = {
-        "net_sales": row.net, "orders": orders,
-        "units": None if row.without_quantity else row.units,
-        "average_order_value": (row.net / orders).quantize(Decimal("0.01")) if orders else None,
-        "returns": row.returns, "cancellations": row.cancellations, "discounts": row.discounts,
-        "customers": row.customers, "products": row.products,
-        "cost": margin.cost, "costed_net": row.costed_net, "margin": margin.margin,
-        "margin_pct": margin.margin_pct, "tax_base": row.tax_base, "tax": row.tax,
-        "untaxed": row.net - row.tax_base, "last_sale": row.last_sale,
-    }
-    return {figure: every[figure] for figure in figures}
+_MARGIN_NEEDS = ("costed_net", "cost", "costed_lines")
+_FROM_MARGIN = ("cost", "margin", "margin_pct")
+# Cifra -> lo que hay que leer para darla.
+_NEEDS: dict[str, tuple[str, ...]] = {
+    "net_sales": ("net",), "orders": ("orders", "without_doc"),
+    "units": ("units", "without_quantity"),
+    "average_order_value": ("orders", "without_doc"), "returns": ("returns",),
+    "cancellations": ("cancellations",), "discounts": ("discounts",),
+    "customers": ("customers",), "products": ("products",), "cost": _MARGIN_NEEDS,
+    "costed_net": _MARGIN_NEEDS, "margin": _MARGIN_NEEDS, "margin_pct": _MARGIN_NEEDS,
+    "tax_base": ("tax_base",), "tax": ("tax",), "untaxed": ("tax_base",),
+    "last_sale": ("last_sale",),
+}
+# Lo que no se puede sumar: de qué columna se cuentan los distintos.
+_DISTINCT = {"orders": SalesLine.document_id, "customers": SalesLine.customer_ref,
+             "products": SalesLine.product_ref}
+def _values(figures: tuple[str, ...], data: dict) -> dict[str, object]:
+    """Las cifras pedidas, a partir de lo que se ha leído para ellas (`_NEEDS`)."""
+    margin, values = None, {}
+    for figure in figures:
+        if figure in _FROM_MARGIN:
+            margin = margin or margins.margin_of(data["net"], data["costed_net"], data["cost"],
+                                                 data["costed_lines"])
+            values[figure] = getattr(margin, figure)
+        elif figure == "net_sales":
+            values[figure] = data["net"]
+        elif figure in ("orders", "average_order_value"):
+            orders = None if data["without_doc"] else data.get("orders", 0)
+            if figure == "orders":
+                values[figure] = orders
+            else:
+                values[figure] = ((data["net"] / orders).quantize(Decimal("0.01"))
+                                  if orders else None)
+        elif figure == "units":
+            values[figure] = None if data["without_quantity"] else data["units"]
+        elif figure == "untaxed":
+            values[figure] = data["net"] - data["tax_base"]
+        elif figure in ("customers", "products"):
+            values[figure] = data.get(figure, 0)     # Un grupo sin ninguna venta no tiene.
+        else:                       # La cifra es una de las sumas.
+            values[figure] = data[figure]
+    return values
 
 
 def _names(session, lines, groups) -> dict[str, dict]:
@@ -395,27 +467,27 @@ def _names(session, lines, groups) -> dict[str, dict]:
 
 
 def _cells(groups, row, names) -> list[Cell]:
-    found, i = [], 0
+    found, i = [], 1      # row[0] es la moneda.
     for group in groups:
         missing = GROUPS[group][1]
         if group in _TIME:
-            start = row._mapping[f"k{i}"]
+            start = row[i]
             found.append(Cell(start.isoformat(), time_label(group, start)))
             i += 1
         elif group in ("country", "region"):
-            code, label = row._mapping[f"k{i}"], row._mapping[f"k{i + 1}"]
+            code, label = row[i], row[i + 1]
             key = country_key(code, label)
             country = country_name(code) if code else label or "Sin país"
             i += 2
             if group == "country":
                 found.append(Cell(None if key == NO_COUNTRY else key, country))
                 continue
-            text = row._mapping[f"k{i}"]
+            text = row[i]
             i += 1
             region = names[group].get((key, text)) if text is not None else missing
             found.append(Cell(f"{key}|{text or ''}", f"{region} ({country})"))
         elif group in _PRODUCT_LIKE:
-            discount, key = row._mapping[f"k{i}"], row._mapping[f"k{i + 1}"]
+            discount, key = row[i], row[i + 1]
             i += 2
             if discount:
                 found.append(Cell("discounts", "Descuentos"))
@@ -425,7 +497,7 @@ def _cells(groups, row, names) -> list[Cell]:
                 found.append(Cell(key, names[group].get(key) or key,
                                   key if group == "product" else None))
         else:
-            key = row._mapping[f"k{i}"]
+            key = row[i]
             i += 1
             name = names.get(group, {}).get(key) if group != "customer" else key
             found.append(Cell(key, missing if key is None else name or key))
@@ -470,9 +542,9 @@ def _sorted(rows: list[Row], definition: Definition) -> list[Row]:
     return with_value + [r for r in rows if r.values[by] is None]
 
 
-def _charts(session, lines, definition, local, week_start, date_from, date_to) -> dict:
+def _charts(definition, found, week_start, date_from, date_to) -> dict:
     """Solo si la primera agrupación es tiempo y no hay otra: la primera cifra, periodo a
-    periodo, con los que no tienen ventas."""
+    periodo (las propias filas), con los que no tienen ventas."""
     group = definition.groups[0]
     figure = next((f for f in definition.figures if FIGURES[f].kind is not FigureKind.DATE), None)
     if group not in _TIME or len(definition.groups) > 1 or figure is None:
@@ -480,15 +552,12 @@ def _charts(session, lines, definition, local, week_start, date_from, date_to) -
     starts = _starts(group, date_from, date_to, week_start)
     if len(starts) > MAX_POINTS:
         return {}
-    start = _key_columns(group, local, week_start)[0].label("start")
-    found: dict[str, dict] = {}
-    for row in session.execute(
-            lines.with_only_columns(SalesLine.currency, start, *_aggregates(local))
-            .group_by(SalesLine.currency, start)):
-        found.setdefault(row.currency, {})[row.start] = _values((figure,), row)[figure]
+    points: dict[str, dict] = {}
+    for row, data in found:
+        points.setdefault(row[0], {})[row[1]] = _values((figure,), data)[figure]
     empty = None if figure in ("average_order_value", "margin", "margin_pct", "cost") else _ZERO
-    return {currency: Chart(figure, [(s, points.get(s, empty)) for s in starts])
-            for currency, points in found.items()}
+    return {currency: Chart(figure, [(s, values.get(s, empty)) for s in starts])
+            for currency, values in points.items()}
 
 
 def _starts(group: str, date_from: date, date_to: date, week_start: int) -> list[date]:
