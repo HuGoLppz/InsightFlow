@@ -21,7 +21,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import delete, select
+from sqlalchemy import ColumnElement, delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -78,6 +78,7 @@ def create_invitation(session: Session, *, access: CompanyAccess, email: str, ro
                       now: datetime | None = None) -> CreatedInvitation:
     """Invita a un email con un rol y devuelve el enlace. Solo el propietario."""
     access.require(Permission.MANAGE_MEMBERS)
+    access.require_trial("invitar a nadie")
     now = now or _now()
     email = auth.normalize_email(email)
     is_member = session.scalar(
@@ -133,13 +134,18 @@ def describe(session: Session, token: str, *, now: datetime | None = None) -> In
 
 def register(session: Session, token: str, *, display_name: str, password: str,
              now: datetime | None = None) -> auth.LoginResult:
-    """Crea la cuenta del email invitado, la une a la empresa y abre su sesión."""
+    """Crea la cuenta del email invitado, la une a la empresa y abre su sesión.
+
+    Si la empresa está en prueba, la cuenta acaba el mismo día (D94). Sin fecha, bastaría con
+    invitarse a uno mismo con otro correo para no caducar nunca."""
     now = now or _now()
     invitation = _valid(session, token, now, lock=True)
     if session.scalar(select(User.id).where(User.email == invitation.email)) is not None:
         raise Conflict(ACCOUNT_EXISTS)
     user = User(email=invitation.email, display_name=display_name.strip() or invitation.email,
-                password_hash=auth.hash_password(password))
+                password_hash=auth.hash_password(password),
+                trial_ends_at=session.scalar(select(Company.trial_ends_at)
+                                             .where(Company.id == invitation.company_id)))
     session.add(user)
     try:
         session.flush()
@@ -155,22 +161,35 @@ def accept(session: Session, token: str, *, password: str,
     """Entra con la cuenta del email invitado, la une a la empresa y abre su sesión.
 
     Una contraseña incorrecta, o un email sin cuenta, falla como un login (LoginFailed):
-    cuenta como intento fallido y no revela qué cuentas existen.
+    cuenta como intento fallido y no revela qué cuentas existen. Con la verificación en dos
+    pasos no acepta nada todavía: lo hace `join_accepted` tras el código (D95).
     """
     now = now or _now()
     invitation = _valid(session, token, now)
-    result = auth.login(session, email=invitation.email, password=password, now=now)
+    result = auth.login(session, email=invitation.email, password=password, now=now,
+                        invitation_id=invitation.id)
+    if result.token is None:
+        return result
     # El login hace commit; se vuelve a buscar la invitación, ahora bloqueada.
     _join(session, _valid(session, token, now, lock=True), result.user)
     return result
 
 
+def join_accepted(session: Session, invitation_id: uuid.UUID, user: User, *, now: datetime) -> None:
+    """Une a la empresa a quien aceptó la invitación y acaba de dar el código (D95)."""
+    _join(session, _usable(session, Invitation.id == invitation_id, now, lock=True), user)
+
+
 # --- Detalles ------------------------------------------------------------------------
 
 def _valid(session: Session, token: str, now: datetime, *, lock: bool = False) -> Invitation:
+    return _usable(session, Invitation.token_hash == auth.digest(token), now, lock=lock)
+
+
+def _usable(session: Session, this: ColumnElement[bool], now: datetime, *, lock: bool) -> Invitation:
     # Una empresa que se está borrando no admite a nadie más (D61).
     query = (select(Invitation).join(Company, Company.id == Invitation.company_id)
-             .where(Invitation.token_hash == auth.digest(token), Company.delete_after.is_(None)))
+             .where(this, Company.delete_after.is_(None)))
     if lock:
         # El enlace es de un solo uso: otra petición con el mismo espera aquí.
         query = query.with_for_update(of=Invitation)

@@ -184,6 +184,13 @@ GLOBAL_ROUTES = {
     ("GET", "/profile-templates"),
     ("POST", "/auth/login"),
     ("POST", "/auth/logout"),
+    ("POST", "/auth/login/code"),
+    ("GET", "/auth/signup"),
+    ("POST", "/auth/signup"),
+    ("POST", "/auth/signup/confirm"),
+    ("POST", "/auth/two-factor/setup"),
+    ("POST", "/auth/two-factor/enable"),
+    ("POST", "/auth/two-factor/disable"),
     ("POST", "/invitations/info"),
     ("POST", "/invitations/register"),
     ("POST", "/invitations/accept"),
@@ -200,6 +207,10 @@ GLOBAL_ROUTES = {
 # Las únicas que responden sin sesión (D33); /auth/logout, sin sesión, no hace nada.
 # Aceptar una invitación es antes de tener sesión: la protege el enlace (D44).
 PUBLIC_ROUTES = {("GET", "/health"), ("POST", "/auth/login"), ("POST", "/auth/logout"),
+                 # Crear una cuenta es antes de tener sesión (D94).
+                 ("GET", "/auth/signup"), ("POST", "/auth/signup"), ("POST", "/auth/signup/confirm"),
+                 # El segundo paso del login: lo protege el resguardo del primero (D95).
+                 ("POST", "/auth/login/code"),
                  ("POST", "/invitations/info"), ("POST", "/invitations/register"),
                  ("POST", "/invitations/accept"),
                  # Quien ha olvidado la contraseña no puede tener sesión (D60).

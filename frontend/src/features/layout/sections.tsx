@@ -6,7 +6,7 @@ import {
   BatchesIcon, CountriesIcon, CustomersIcon, ImportIcon, MembersIcon, PanelIcon, ProductsIcon, ReturnsIcon,
   SettingsIcon,
 } from '../../components/icons'
-import { canImport, canManageCompany } from '../../permissions'
+import { canDeleteCompany, canImport, canManageCompany } from '../../permissions'
 
 export type Section = {
   /** Lo que va detrás de la dirección de la empresa; el panel es la propia empresa. */
@@ -46,7 +46,8 @@ export function sectionGroups(company: Company): SectionGroup[] {
       sections: [
         // Todos: la lista solo la ve el propietario, pero salir de la empresa puede cualquiera.
         { path: '/miembros', label: 'Miembros', icon: <MembersIcon /> },
-        ...(canManageCompany(company) ? [{ path: '/ajustes', label: 'Ajustes', icon: <SettingsIcon /> }] : []),
+        // Al acabar la prueba ya no se cambian, pero ahí está borrar la empresa (D94).
+        ...(canManageCompany(company) || canDeleteCompany(company) ? [{ path: '/ajustes', label: 'Ajustes', icon: <SettingsIcon /> }] : []),
       ],
     },
   ]

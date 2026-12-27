@@ -16,7 +16,7 @@ const info: InvitationInfo = {
 const bea = { id: 'u9', email: 'bea@example.com', display_name: 'Bea' }
 const tiendaNorte: Company = {
   id: 'c9', name: 'Tienda Norte', timezone: 'Europe/Madrid', role: 'analyst',
-  analysts_can_import: false, permissions: ['view'],
+  analysts_can_import: false, permissions: ['view'], trial: null,
 }
 const NOT_FOUND = { detail: 'esta invitación no existe, ya se ha usado o ha caducado' }
 

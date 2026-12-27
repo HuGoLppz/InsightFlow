@@ -2,7 +2,8 @@
 
 import type { QueryClient } from '@tanstack/react-query'
 import { createContext, useContext } from 'react'
-import type { CurrentUser } from '../../api/types'
+import type { CurrentUser, LoginAnswer, SecondStep } from '../../api/types'
+import { SIGNUP } from './signup'
 
 export type Session = {
   user: CurrentUser
@@ -24,6 +25,11 @@ export function useIsShared(): boolean {
   return useSession()?.user.shared ?? false
 }
 
+/** Si, con la contraseña correcta, falta el código de la verificación en dos pasos (D95). */
+export function needsSecondStep(answer: LoginAnswer): answer is SecondStep {
+  return 'challenge' in answer
+}
+
 /** Clave de la caché para el usuario de la sesión: null si no hay sesión. */
 export const ME = ['me'] as const
 
@@ -32,6 +38,7 @@ export const ME = ['me'] as const
  * (null: sin sesión, al login). Así nada de un usuario se ve con la sesión de otro.
  */
 export function endSession(queryClient: QueryClient, user: CurrentUser | null = null) {
-  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== ME[0] })
+  const kept: unknown[] = [ME[0], SIGNUP[0]]
+  queryClient.removeQueries({ predicate: (query) => !kept.includes(query.queryKey[0]) })
   queryClient.setQueryData(ME, user)
 }

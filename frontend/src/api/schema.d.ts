@@ -40,9 +40,31 @@ export interface paths {
          * Login
          * @description Inicia sesión. Con email o contraseña incorrectos, o con la cuenta en espera
          *     tras 5 fallos, responde 401 siempre con el mismo mensaje. Con demasiados
-         *     fallos desde la misma dirección, 429 (T40).
+         *     fallos desde la misma dirección, 429 (T40). Con la verificación en dos pasos activada,
+         *     202 y sin sesión: falta POST /auth/login/code (D95).
          */
         post: operations["login_auth_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/login/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Login Code
+         * @description El segundo paso: con el código de la aplicación, o uno de recuperación, abre la sesión.
+         *     Un código equivocado, 401, y a los 5 hay que esperar; un primer paso caducado, 404.
+         */
+        post: operations["login_code_auth_login_code_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -110,6 +132,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/two-factor/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Setup Two Factor
+         * @description Empieza a activar la verificación en dos pasos, pidiendo la contraseña (D95): da el
+         *     secreto para la aplicación del móvil. No cambia nada hasta POST /auth/two-factor/enable.
+         */
+        post: operations["setup_two_factor_auth_two_factor_setup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/two-factor/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enable Two Factor
+         * @description La activa con un primer código y da los de recuperación, solo esta vez. Las demás
+         *     sesiones del usuario se cierran.
+         */
+        post: operations["enable_two_factor_auth_two_factor_enable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/two-factor/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Disable Two Factor
+         * @description La desactiva, pidiendo la contraseña.
+         */
+        post: operations["disable_two_factor_auth_two_factor_disable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/password": {
         parameters: {
             query?: never;
@@ -168,6 +252,55 @@ export interface paths {
          *     las sesiones de la cuenta. Sin sesión: la protege el enlace, de un solo uso.
          */
         post: operations["reset_password_auth_password_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/signup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Signup Status
+         * @description Si cualquiera puede crearse una cuenta. Sin sesión: lo pregunta la presentación.
+         */
+        get: operations["signup_status_auth_signup_get"];
+        put?: never;
+        /**
+         * Sign Up
+         * @description Pide una cuenta: envía un enlace para confirmarla. Sin sesión. Con el registro cerrado, 403.
+         *
+         *     Responde lo mismo tenga o no cuenta ese email, y trabaja después de responder: el tiempo
+         *     tampoco lo revela. Si la tiene, se le dice por correo. Con demasiadas desde la misma
+         *     dirección, 429.
+         */
+        post: operations["sign_up_auth_signup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/signup/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Signup
+         * @description Crea la cuenta con el enlace del correo y la contraseña que se eligió, y deja la sesión
+         *     iniciada. Empieza la prueba de 30 días. Sin sesión: la protege el enlace, de un solo uso.
+         */
+        post: operations["confirm_signup_auth_signup_confirm_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -364,6 +497,7 @@ export interface paths {
          * @description Invita a un email con un rol: se lo envía por correo, si hay correo configurado
          *     (D59), y devuelve el token del enlace, solo esta vez.
          *     Invitar otra vez al mismo email sustituye el enlace anterior. Solo el propietario.
+         *     En una empresa en prueba, demasiadas en un día responden 429 (D94).
          */
         post: operations["post_invitation_companies__company_id__invitations_post"];
         delete?: never;
@@ -445,7 +579,8 @@ export interface paths {
         /**
          * Accept
          * @description Entra con la cuenta del email invitado y la une a la empresa. Con una contraseña
-         *     incorrecta responde como el login: 401, siempre con el mismo mensaje.
+         *     incorrecta responde como el login: 401, siempre con el mismo mensaje. Con la verificación
+         *     en dos pasos, 202: la acepta POST /auth/login/code (D95).
          */
         post: operations["accept_invitations_accept_post"];
         delete?: never;
@@ -2011,6 +2146,7 @@ export interface components {
             analysts_can_import: boolean;
             /** Permissions */
             permissions: components["schemas"]["Permission"][];
+            trial: components["schemas"]["TrialOut"] | null;
         };
         /** CompanyUpdate */
         CompanyUpdate: {
@@ -2902,6 +3038,13 @@ export interface components {
          * @enum {string}
          */
         LineType: "sale" | "cancellation" | "return" | "discount" | "shipping" | "fee" | "financial_adjustment" | "inventory_movement" | "other";
+        /** LoginCodeIn */
+        LoginCodeIn: {
+            /** Challenge */
+            challenge: string;
+            /** Code */
+            code: string;
+        };
         /** LoginIn */
         LoginIn: {
             /** Email */
@@ -3503,6 +3646,11 @@ export interface components {
             /** Sheet Name */
             sheet_name: string | null;
         };
+        /** RecoveryCodesOut */
+        RecoveryCodesOut: {
+            /** Recovery Codes */
+            recovery_codes: string[];
+        };
         /** RegionEvolutionOut */
         RegionEvolutionOut: {
             /** Currency */
@@ -3683,6 +3831,14 @@ export interface components {
             /** Orders */
             orders: components["schemas"]["OrderHitOut"][];
         };
+        /**
+         * SecondStepOut
+         * @description La contraseña es correcta y falta el código: aún no hay sesión (D95).
+         */
+        SecondStepOut: {
+            /** Challenge */
+            challenge: string;
+        };
         /** SegmentedCustomerOut */
         SegmentedCustomerOut: {
             /** Customer Ref */
@@ -3750,6 +3906,27 @@ export interface components {
             /** Net Sales */
             net_sales: string;
         };
+        /** SignupConfirmIn */
+        SignupConfirmIn: {
+            /** Token */
+            token: string;
+            /** Password */
+            password: string;
+        };
+        /** SignupIn */
+        SignupIn: {
+            /** Email */
+            email: string;
+            /** Display Name */
+            display_name: string;
+            /** Password */
+            password: string;
+        };
+        /** SignupStatusOut */
+        SignupStatusOut: {
+            /** Open */
+            open: boolean;
+        };
         /** SpreadOut */
         SpreadOut: {
             /** Median */
@@ -3796,6 +3973,38 @@ export interface components {
             /** Cumulative Share Pct */
             cumulative_share_pct: string;
         };
+        /** TrialOut */
+        TrialOut: {
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Days Left */
+            days_left: number;
+        };
+        /** TwoFactorDisableIn */
+        TwoFactorDisableIn: {
+            /** Password */
+            password: string;
+        };
+        /** TwoFactorEnableIn */
+        TwoFactorEnableIn: {
+            /** Code */
+            code: string;
+        };
+        /** TwoFactorSetupIn */
+        TwoFactorSetupIn: {
+            /** Password */
+            password: string;
+        };
+        /** TwoFactorSetupOut */
+        TwoFactorSetupOut: {
+            /** Qr */
+            qr: string;
+            /** Secret */
+            secret: string;
+        };
         /** UserOut */
         UserOut: {
             /**
@@ -3807,6 +4016,22 @@ export interface components {
             email: string;
             /** Display Name */
             display_name: string;
+            /**
+             * Two Factor Available
+             * @default false
+             */
+            two_factor_available: boolean;
+            /**
+             * Two Factor Enabled
+             * @default false
+             */
+            two_factor_enabled: boolean;
+            /**
+             * Recovery Codes Left
+             * @default 0
+             */
+            recovery_codes_left: number;
+            trial?: components["schemas"]["TrialOut"] | null;
             /**
              * Shared
              * @description Si es la cuenta compartida de la demo, que solo puede consultar (D66).
@@ -3865,6 +4090,48 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["LoginIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondStepOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    login_code_auth_login_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginCodeIn"];
             };
         };
         responses: {
@@ -3957,6 +4224,103 @@ export interface operations {
             };
         };
     };
+    setup_two_factor_auth_two_factor_setup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorSetupIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFactorSetupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    enable_two_factor_auth_two_factor_enable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorEnableIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disable_two_factor_auth_two_factor_disable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorDisableIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     change_password_auth_password_post: {
         parameters: {
             query?: never;
@@ -4038,6 +4402,90 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    signup_status_auth_signup_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignupStatusOut"];
+                };
+            };
+        };
+    };
+    sign_up_auth_signup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignupIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_signup_auth_signup_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignupConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -4561,6 +5009,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondStepOut"];
                 };
             };
             /** @description Validation Error */

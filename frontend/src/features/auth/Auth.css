@@ -265,6 +265,40 @@
   margin: 0;
 }
 
+/* Verificación en dos pasos (D95). */
+.code-input {
+  max-width: 12rem;
+  font-size: var(--text-xl);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.2em;
+}
+
+/* Siempre negro sobre blanco, también en oscuro: si no, muchas cámaras no lo leen. El margen
+   blanco lo trae la imagen. */
+.qr-code {
+  align-self: center;
+  width: min(220px, 100%);
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.secret-key {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.recovery-codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+  list-style: none;
+}
+
 .link-button {
   padding: 0;
   border: 0;

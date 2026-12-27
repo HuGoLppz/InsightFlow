@@ -11,6 +11,12 @@ type Schemas = components['schemas']
 
 export type Company = Schemas['CompanyOut']
 export type CurrentUser = Schemas['UserOut']
+// Lo que responde el login: quién ha entrado o, con la verificación en dos pasos, el resguardo
+// para dar el código (D95).
+export type SecondStep = Schemas['SecondStepOut']
+export type LoginAnswer = CurrentUser | SecondStep
+export type TwoFactorSetup = Schemas['TwoFactorSetupOut']
+export type RecoveryCodes = Schemas['RecoveryCodesOut']
 export type CompanyCreate = Schemas['CompanyCreate']
 export type CompanyUpdate = Schemas['CompanyUpdate']
 export type PendingDeletion = Schemas['PendingDeletionOut']

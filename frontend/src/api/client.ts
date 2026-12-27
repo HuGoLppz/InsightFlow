@@ -13,6 +13,7 @@ import type {
   Countries, CountryEvolution, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder, Retention,
   Returns, ReturnsEvolution, ReturnOrder, ProductReturnsPage, CategoryReturnsList,
   ProductPage, ProductSummary, ProductComparison, Categories, CategoryComparison, Regions,
+  LoginAnswer, RecoveryCodes, TwoFactorSetup,
   RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
 } from './types'
 
@@ -92,7 +93,15 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     // D33: la sesión va en una cookie HttpOnly que el navegador envía solo (mismo origen).
     me: () => request<CurrentUser>('GET', '/auth/me'),
     login: (email: string, password: string) =>
-      request<CurrentUser>('POST', '/auth/login', { json: { email, password } }),
+      request<LoginAnswer>('POST', '/auth/login', { json: { email, password } }),
+    // Verificación en dos pasos (D95): el código al entrar, activarla y desactivarla.
+    loginCode: (challenge: string, code: string) =>
+      request<CurrentUser>('POST', '/auth/login/code', { json: { challenge, code } }),
+    setupTwoFactor: (password: string) =>
+      request<TwoFactorSetup>('POST', '/auth/two-factor/setup', { json: { password } }),
+    enableTwoFactor: (code: string) => request<RecoveryCodes>('POST', '/auth/two-factor/enable', { json: { code } }),
+    disableTwoFactor: (password: string) =>
+      request<void>('POST', '/auth/two-factor/disable', { json: { password } }),
     logout: () => request<void>('POST', '/auth/logout'),
     changePassword: (currentPassword: string, newPassword: string) =>
       request<void>('POST', '/auth/password',
@@ -102,6 +111,12 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     forgotPassword: (email: string) => request<void>('POST', '/auth/password/forgot', { json: { email } }),
     resetPassword: (token: string, password: string) =>
       request<void>('POST', '/auth/password/reset', { json: { token, password } }),
+    // Registro abierto (D94): si lo está, pedir una cuenta y confirmarla con el enlace del correo.
+    signupStatus: () => request<{ open: boolean }>('GET', '/auth/signup'),
+    signUp: (displayName: string, email: string, password: string) =>
+      request<void>('POST', '/auth/signup', { json: { display_name: displayName, email, password } }),
+    confirmSignup: (token: string, password: string) =>
+      request<CurrentUser>('POST', '/auth/signup/confirm', { json: { token, password } }),
     deleteAccount: (password: string) => request<void>('POST', '/auth/account/delete', { json: { password } }),
 
     // Borrar una empresa y recuperarla durante el margen (D61): solo el propietario.
@@ -139,7 +154,7 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       request<CurrentUser>('POST', '/invitations/register',
                            { json: { token, display_name: displayName, password } }),
     acceptInvitation: (token: string, password: string) =>
-      request<CurrentUser>('POST', '/invitations/accept', { json: { token, password } }),
+      request<LoginAnswer>('POST', '/invitations/accept', { json: { token, password } }),
 
     listProfileTemplates: () => request<ProfileTemplate[]>('GET', '/profile-templates'),
     // Con los archivados (D63), para la pantalla «Ajustes».

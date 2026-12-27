@@ -32,13 +32,74 @@
           "sesión"
         ],
         "summary": "Login",
-        "description": "Inicia sesión. Con email o contraseña incorrectos, o con la cuenta en espera\ntras 5 fallos, responde 401 siempre con el mismo mensaje. Con demasiados\nfallos desde la misma dirección, 429 (T40).",
+        "description": "Inicia sesión. Con email o contraseña incorrectos, o con la cuenta en espera\ntras 5 fallos, responde 401 siempre con el mismo mensaje. Con demasiados\nfallos desde la misma dirección, 429 (T40). Con la verificación en dos pasos activada,\n202 y sin sesión: falta POST /auth/login/code (D95).",
         "operationId": "login_auth_login_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/LoginIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut",
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/UserOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SecondStepOut"
+                    }
+                  ],
+                  "title": "Response Login Auth Login Post"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecondStepOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/login/code": {
+      "post": {
+        "tags": [
+          "sesión"
+        ],
+        "summary": "Login Code",
+        "description": "El segundo paso: con el código de la aplicación, o uno de recuperación, abre la sesión.\nUn código equivocado, 401, y a los 5 hay que esperar; un primer paso caducado, 404.",
+        "operationId": "login_code_auth_login_code_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginCodeIn"
               }
             }
           },
@@ -140,6 +201,125 @@
         }
       }
     },
+    "/auth/two-factor/setup": {
+      "post": {
+        "tags": [
+          "sesión"
+        ],
+        "summary": "Setup Two Factor",
+        "description": "Empieza a activar la verificación en dos pasos, pidiendo la contraseña (D95): da el\nsecreto para la aplicación del móvil. No cambia nada hasta POST /auth/two-factor/enable.",
+        "operationId": "setup_two_factor_auth_two_factor_setup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorSetupIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorSetupOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/two-factor/enable": {
+      "post": {
+        "tags": [
+          "sesión"
+        ],
+        "summary": "Enable Two Factor",
+        "description": "La activa con un primer código y da los de recuperación, solo esta vez. Las demás\nsesiones del usuario se cierran.",
+        "operationId": "enable_two_factor_auth_two_factor_enable_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorEnableIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/two-factor/disable": {
+      "post": {
+        "tags": [
+          "sesión"
+        ],
+        "summary": "Disable Two Factor",
+        "description": "La desactiva, pidiendo la contraseña.",
+        "operationId": "disable_two_factor_auth_two_factor_disable_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorDisableIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/password": {
       "post": {
         "tags": [
@@ -231,6 +411,103 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/signup": {
+      "get": {
+        "tags": [
+          "sesión"
+        ],
+        "summary": "Signup Status",
+        "description": "Si cualquiera puede crearse una cuenta. Sin sesión: lo pregunta la presentación.",
+        "operationId": "signup_status_auth_signup_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignupStatusOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "sesión"
+        ],
+        "summary": "Sign Up",
+        "description": "Pide una cuenta: envía un enlace para confirmarla. Sin sesión. Con el registro cerrado, 403.\n\nResponde lo mismo tenga o no cuenta ese email, y trabaja después de responder: el tiempo\ntampoco lo revela. Si la tiene, se le dice por correo. Con demasiadas desde la misma\ndirección, 429.",
+        "operationId": "sign_up_auth_signup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/signup/confirm": {
+      "post": {
+        "tags": [
+          "sesión"
+        ],
+        "summary": "Confirm Signup",
+        "description": "Crea la cuenta con el enlace del correo y la contraseña que se eligió, y deja la sesión\niniciada. Empieza la prueba de 30 días. Sin sesión: la protege el enlace, de un solo uso.",
+        "operationId": "confirm_signup_auth_signup_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupConfirmIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -723,7 +1000,7 @@
           "invitaciones"
         ],
         "summary": "Post Invitation",
-        "description": "Invita a un email con un rol: se lo envía por correo, si hay correo configurado\n(D59), y devuelve el token del enlace, solo esta vez.\nInvitar otra vez al mismo email sustituye el enlace anterior. Solo el propietario.",
+        "description": "Invita a un email con un rol: se lo envía por correo, si hay correo configurado\n(D59), y devuelve el token del enlace, solo esta vez.\nInvitar otra vez al mismo email sustituye el enlace anterior. Solo el propietario.\nEn una empresa en prueba, demasiadas en un día responden 429 (D94).",
         "operationId": "post_invitation_companies__company_id__invitations_post",
         "parameters": [
           {
@@ -954,7 +1231,7 @@
           "invitaciones"
         ],
         "summary": "Accept",
-        "description": "Entra con la cuenta del email invitado y la une a la empresa. Con una contraseña\nincorrecta responde como el login: 401, siempre con el mismo mensaje.",
+        "description": "Entra con la cuenta del email invitado y la une a la empresa. Con una contraseña\nincorrecta responde como el login: 401, siempre con el mismo mensaje. Con la verificación\nen dos pasos, 202: la acepta POST /auth/login/code (D95).",
         "operationId": "accept_invitations_accept_post",
         "requestBody": {
           "content": {
@@ -972,7 +1249,26 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserOut"
+                  "$ref": "#/components/schemas/UserOut",
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/UserOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SecondStepOut"
+                    }
+                  ],
+                  "title": "Response Accept Invitations Accept Post"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecondStepOut"
                 }
               }
             }
@@ -8848,6 +9144,16 @@
             },
             "type": "array",
             "title": "Permissions"
+          },
+          "trial": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrialOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -8857,7 +9163,8 @@
           "timezone",
           "role",
           "analysts_can_import",
-          "permissions"
+          "permissions",
+          "trial"
         ],
         "title": "CompanyOut"
       },
@@ -11387,6 +11694,24 @@
         "title": "LineType",
         "description": "Qué representa una línea. Determina en qué métricas entra (§1.2 y §1.3)."
       },
+      "LoginCodeIn": {
+        "properties": {
+          "challenge": {
+            "type": "string",
+            "title": "Challenge"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "challenge",
+          "code"
+        ],
+        "title": "LoginCodeIn"
+      },
       "LoginIn": {
         "properties": {
           "email": {
@@ -13104,6 +13429,22 @@
         "title": "ReadingOut",
         "description": "Cómo se ha leído el archivo: lo indicado por el usuario o lo detectado."
       },
+      "RecoveryCodesOut": {
+        "properties": {
+          "recovery_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recovery Codes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recovery_codes"
+        ],
+        "title": "RecoveryCodesOut"
+      },
       "RegionEvolutionOut": {
         "properties": {
           "currency": {
@@ -13602,6 +13943,20 @@
         ],
         "title": "SearchOut"
       },
+      "SecondStepOut": {
+        "properties": {
+          "challenge": {
+            "type": "string",
+            "title": "Challenge"
+          }
+        },
+        "type": "object",
+        "required": [
+          "challenge"
+        ],
+        "title": "SecondStepOut",
+        "description": "La contraseña es correcta y falta el código: aún no hay sesión (D95)."
+      },
       "SegmentedCustomerOut": {
         "properties": {
           "customer_ref": {
@@ -13823,6 +14178,63 @@
         ],
         "title": "SeriesPoint"
       },
+      "SignupConfirmIn": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token"
+          },
+          "password": {
+            "type": "string",
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "password"
+        ],
+        "title": "SignupConfirmIn"
+      },
+      "SignupIn": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "display_name": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Display Name"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 1024,
+            "minLength": 12,
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "display_name",
+          "password"
+        ],
+        "title": "SignupIn"
+      },
+      "SignupStatusOut": {
+        "properties": {
+          "open": {
+            "type": "boolean",
+            "title": "Open"
+          }
+        },
+        "type": "object",
+        "required": [
+          "open"
+        ],
+        "title": "SignupStatusOut"
+      },
       "SpreadOut": {
         "properties": {
           "median": {
@@ -13965,6 +14377,82 @@
         "title": "TenthOut",
         "description": "Una décima parte de los clientes, por sus ventas netas (D50)."
       },
+      "TrialOut": {
+        "properties": {
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          },
+          "days_left": {
+            "type": "integer",
+            "title": "Days Left"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ends_at",
+          "days_left"
+        ],
+        "title": "TrialOut"
+      },
+      "TwoFactorDisableIn": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "title": "TwoFactorDisableIn"
+      },
+      "TwoFactorEnableIn": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "TwoFactorEnableIn"
+      },
+      "TwoFactorSetupIn": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "title": "TwoFactorSetupIn"
+      },
+      "TwoFactorSetupOut": {
+        "properties": {
+          "qr": {
+            "type": "string",
+            "title": "Qr"
+          },
+          "secret": {
+            "type": "string",
+            "title": "Secret"
+          }
+        },
+        "type": "object",
+        "required": [
+          "qr",
+          "secret"
+        ],
+        "title": "TwoFactorSetupOut"
+      },
       "UserOut": {
         "properties": {
           "id": {
@@ -13979,6 +14467,31 @@
           "display_name": {
             "type": "string",
             "title": "Display Name"
+          },
+          "two_factor_available": {
+            "type": "boolean",
+            "title": "Two Factor Available",
+            "default": false
+          },
+          "two_factor_enabled": {
+            "type": "boolean",
+            "title": "Two Factor Enabled",
+            "default": false
+          },
+          "recovery_codes_left": {
+            "type": "integer",
+            "title": "Recovery Codes Left",
+            "default": 0
+          },
+          "trial": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrialOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "shared": {
             "type": "boolean",

@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import (Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, Text,
+from sqlalchemy import (BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, Text,
                         UniqueConstraint, false)
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -36,6 +36,8 @@ class Company(Base):
     analysts_can_import: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     # D61: con fecha, la empresa está cerrada y a partir de entonces se borra.
     delete_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # D94: cuándo pasa a solo consulta. La hereda de quien la crea; vacío, no caduca.
+    trial_ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = created_at()
 
     __table_args__ = (
@@ -56,6 +58,8 @@ class User(Base):
     # Intentos fallidos seguidos; al quinto, la cuenta espera 15 minutos (D33).
     failed_logins: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # D94: fin de la prueba de una cuenta creada desde la web. Vacío: no caduca.
+    trial_ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (
         # Se guarda normalizado: «Ana@x.com» y «ana@x.com» no pueden ser dos usuarios.
@@ -107,6 +111,72 @@ class PasswordReset(Base):
     token_hash: Mapped[str] = mapped_column(Text, unique=True)
     created_at: Mapped[datetime] = created_at()
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))   # 1 hora (D60).
+
+    __table_args__ = (
+        CheckConstraint("length(token_hash) = 64", name="token_hash_is_sha256"),
+    )
+
+
+class Signup(Base):
+    """Una cuenta pedida desde la web y sin confirmar (D94). Al confirmarla, se borra."""
+    __tablename__ = "signups"
+
+    email: Mapped[str] = mapped_column(Text, primary_key=True)
+    display_name: Mapped[str] = mapped_column(Text)
+    password_hash: Mapped[str] = mapped_column(Text)
+    token_hash: Mapped[str] = mapped_column(Text, unique=True)
+    created_at: Mapped[datetime] = created_at()
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))   # 3 días.
+
+    __table_args__ = (
+        CheckConstraint("email = lower(btrim(email)) AND position('@' in email) > 1",
+                        name="email_normalized"),
+        CheckConstraint("length(token_hash) = 64", name="token_hash_is_sha256"),
+    )
+
+
+class TwoFactor(Base):
+    """La verificación en dos pasos de un usuario (D95). Sin `enabled_at`, está a medio activar."""
+    __tablename__ = "two_factor"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    # Cifrado con TWO_FACTOR_KEY (T54): hace falta entero para comprobar los códigos.
+    secret: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = created_at()
+    enabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # El tramo de 30 segundos del último código usado: ni ese ni los anteriores valen otra vez.
+    last_step: Mapped[int | None] = mapped_column(BigInteger)
+    # La misma regla que con la contraseña (D33), en su propio recuento.
+    failed_codes: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class RecoveryCode(Base):
+    """Un código de recuperación sin usar (D95). Solo su SHA-256; al usarlo se borra."""
+    __tablename__ = "recovery_codes"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    code_hash: Mapped[str] = mapped_column(Text, primary_key=True)
+
+    __table_args__ = (
+        CheckConstraint("length(code_hash) = 64", name="code_hash_is_sha256"),
+    )
+
+
+class LoginChallenge(Base):
+    """Alguien ha acertado la contraseña y le falta el código (D95). Solo el SHA-256 de su token."""
+    __tablename__ = "login_challenges"
+
+    token_hash: Mapped[str] = mapped_column(Text, primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    # La invitación que se acepta al terminar. Si se revoca antes, hay que volver a empezar.
+    invitation_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("invitations.id", ondelete="CASCADE"), index=True)
+    created_at: Mapped[datetime] = created_at()
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))   # 5 minutos.
 
     __table_args__ = (
         CheckConstraint("length(token_hash) = 64", name="token_hash_is_sha256"),

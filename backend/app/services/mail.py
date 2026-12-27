@@ -1,4 +1,5 @@
-"""Correos que envía la aplicación (D59): invitaciones y enlaces para la contraseña.
+"""Correos que envía la aplicación (D59): invitaciones, enlaces para la contraseña y para
+confirmar una cuenta nueva (D94).
 
 Tres formas de enviarlos, según .env:
 
@@ -156,6 +157,34 @@ Alguien ha pedido cambiar la contraseña de tu cuenta de InsightFlow. Si has sid
 {_link(settings, 'restablecer', token)}
 
 El enlace sirve una sola vez y caduca en una hora. Si no lo has pedido tú, no hagas nada: tu contraseña no cambia.
+""")
+
+
+# Los dos del registro (D94) no llevan el nombre que se escribió: cualquiera puede poner el
+# correo de otra persona, y su «nombre» sería un anuncio enviado por nosotros.
+
+def signup_mail(settings: Settings, *, to: str, token: str) -> Mail:
+    return Mail(to=to, subject="Confirma tu cuenta de InsightFlow", text=f"""Hola:
+
+Alguien ha creado una cuenta de InsightFlow con este correo. Si has sido tú, abre este enlace para confirmarla. Te pedirá la contraseña que elegiste:
+
+{_link(settings, 'confirmar-cuenta', token)}
+
+El enlace sirve una sola vez y caduca en 3 días. Si no has sido tú, no hagas nada: sin confirmar, la cuenta no se crea y estos datos se borran.
+""")
+
+
+def already_registered_mail(settings: Settings, *, to: str) -> Mail:
+    site = settings.app_url.rstrip("/")
+    return Mail(to=to, subject="Ya tienes una cuenta de InsightFlow", text=f"""Hola:
+
+Alguien ha querido crear una cuenta de InsightFlow con este correo, pero ya tienes una cuenta. Si has sido tú, entra aquí:
+
+{site}/entrar
+
+Si no recuerdas la contraseña, elige otra en {site}/olvide
+
+Si no has sido tú, no hagas nada: tu cuenta no ha cambiado.
 """)
 
 

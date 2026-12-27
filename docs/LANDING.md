@@ -21,7 +21,7 @@ La aplicación, a su vez, solo la conoce por una línea de `Root.tsx`. Se carga 
 | `landing.css` | Las medidas de la página (`--lp-*`) y las piezas comunes (`lp-…`) |
 | `sections/` | Una sección por archivo, con su hoja de estilos al lado |
 | `ProductShot.tsx` | Elige la imagen según el tamaño y el modo claro u oscuro |
-| `MainAction.tsx` | El botón principal: pedir una demo o entrar |
+| `MainAction.tsx` | El botón principal: probarlo, pedir una demo o entrar |
 | `images/` | Las pantallas de la aplicación. Se generan, no se editan |
 
 ## Qué se toca para cada cambio
@@ -46,6 +46,10 @@ Se puede rehacer entera sin tocar la aplicación:
 3. Se borra `src/landing/` cuando ya no haga falta.
 
 `content.ts` y las imágenes sirven para cualquier diseño: están separados de cómo se ven. Los tests de `LandingPage.test.tsx` buscan por el texto y por la función de cada cosa, no por sus clases, así que avisan si el diseño nuevo pierde un botón o un enlace. En `e2e/landing.spec.ts` hay dos nombres que sí dependen del diseño: `#analisis` y `.lp-hero-shot`.
+
+## Con el registro abierto
+
+Si la instalación deja crear cuentas (`SIGNUP_ENABLED`, D94), el botón principal es «Pruébalo 30 días» y lleva a `/crear-cuenta`, aunque haya correo de contacto. También cambian el cierre y las últimas dudas: sus textos están en `signup`, en `content.ts`. La página no llama a la API: `Root.tsx` lo pregunta y se lo pasa en `signupOpen`. Mientras no se sabe, o si la API no responde, se ve como si estuviera cerrado.
 
 ## El correo de contacto
 

@@ -1,0 +1,5 @@
+/* El aviso de la prueba, encima de cada pantalla de la empresa (D94). */
+
+.trial-line {
+  margin: 0 0 var(--space-5);
+}

@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.db.engine import get_engine
-from app.services import auth, password_reset
+from app.services import auth, password_reset, signup, two_factor
 from app.services.company_deletion import purge_next_company
 from app.services.imports.cleanup import purge_next
 from app.services.storage import Storage, StorageUnavailable, storage_from_settings
@@ -96,6 +96,8 @@ class SessionSweeper:
         self.last_run = now
         purged = auth.purge_expired_sessions(session, now=now)
         password_reset.purge_expired(session, now=now)      # Y los enlaces sin usar (D60).
+        two_factor.purge_expired(session, now=now)          # Y los logins a medias (D95).
+        signup.purge_expired(session, now=now)              # Y las cuentas sin confirmar (D94).
         if purged:
             logger.info("Sesiones caducadas borradas: %s", purged, extra={"sessions_purged": purged})
         return purged

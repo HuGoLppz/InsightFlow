@@ -9,6 +9,7 @@ import type { Company } from '../../api/types'
 import { ErrorBoundary } from '../../components/ErrorBoundary'
 import { useScreen } from '../../components/useScreen'
 import { SELECTED_COMPANY_KEY } from '../../selectedCompany'
+import { TrialNotice } from '../trial/TrialNotice'
 import { PhoneBar, Rail, Sidebar } from './Navigation'
 
 const NAVIGATION = { desktop: Sidebar, tablet: Rail, phone: PhoneBar }
@@ -53,6 +54,7 @@ export function CompanyLayout({ companies }: { companies: Company[] }) {
           se vuelve a montar la página ni se pierde lo escrito en ella. */}
       <main className="main" id="contenido" tabIndex={-1}>
         <div className="main-inner">
+          <TrialNotice company={company} />
           <ErrorBoundary resetKey={locationKey}>
             <Outlet context={company} />
           </ErrorBoundary>

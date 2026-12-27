@@ -7,8 +7,9 @@ import { useApi } from '../../api/context'
 import type { Company } from '../../api/types'
 import { BrandMark } from '../../components/BrandMark'
 import { ErrorMessage } from '../../components/ErrorMessage'
+import { daysLeft, formatDateTime } from '../../format'
 import { ROLE_LABELS } from '../../labels'
-import { useIsShared } from '../auth/session'
+import { useIsShared, useSession } from '../auth/session'
 import { SessionLine } from '../auth/SessionMenu'
 import { PendingDeletions } from './PendingDeletions'
 import './CompanyPicker.css'
@@ -23,6 +24,9 @@ type Props = {
 
 export function CompanyPicker({ companies, onCreated }: Props) {
   const shared = useIsShared()
+  const trial = useSession()?.user.trial ?? null       // El de la cuenta (D94), no el de una empresa.
+  const trialEnd = trial && formatDateTime(trial.ends_at, Intl.DateTimeFormat().resolvedOptions().timeZone)
+  const ended = trial?.days_left === 0
   return (
     <main className={shared ? 'picker picker-single' : 'picker'}>
       <div className="brand picker-brand"><BrandMark /><span>InsightFlow</span></div>
@@ -30,7 +34,7 @@ export function CompanyPicker({ companies, onCreated }: Props) {
       <section className="card picker-card" aria-labelledby="picker-title">
         <h1 id="picker-title">Elige una empresa</h1>
         {companies.length === 0
-          ? <p className="muted">Todavía no tienes ninguna empresa.{!shared && ' Crea la primera.'}</p>
+          ? <p className="muted">Todavía no tienes ninguna empresa.{!shared && !ended && ' Crea la primera.'}</p>
           : (
             <ul className="company-list">
               {companies.map((company) => (
@@ -52,7 +56,10 @@ export function CompanyPicker({ companies, onCreated }: Props) {
       </section>
 
       <div className="picker-side">
-        {!shared && <CreateCompanyForm onCreated={onCreated} />}
+        {!shared && !ended && <CreateCompanyForm onCreated={onCreated} />}
+        {trial && (ended
+          ? <p className="notice">Tu prueba terminó el {trialEnd}. Ya no puedes crear empresas, pero sí consultar las que tienes.</p>
+          : <p className="muted small">Tu prueba: {daysLeft(trial.days_left)}, hasta el {trialEnd}.</p>)}
         <PendingDeletions />
       </div>
       <div className="picker-session"><SessionLine /></div>

@@ -211,9 +211,28 @@ export const faq = {
       answer: 'Sí. El propietario puede borrar la empresa cuando quiera. Hay siete días para recuperarla; '
         + 'después se eliminan sus ventas y sus archivos.',
     },
+  ],
+  /** Mientras el registro está cerrado, la última; con él abierto van las de `signup`. */
+  withoutSignup: {
+    question: '¿Cómo consigo una cuenta?',
+    answer: 'Con la invitación de una empresa que ya use InsightFlow, o pidiéndola. No hay registro abierto.',
+  },
+}
+
+/** Con el registro abierto (SIGNUP_ENABLED, D94): el botón principal y lo que cambia con él. */
+export const signup = {
+  label: 'Pruébalo 30 días',
+  closing: { title: 'Míralo con tus propias ventas', lead: 'Crea tu cuenta y sube tu primer archivo.' },
+  faq: [
     {
       question: '¿Cómo consigo una cuenta?',
-      answer: 'Con la invitación de una empresa que ya use InsightFlow, o pidiéndola. No hay registro abierto.',
+      answer: 'Créala aquí con tu correo y confírmala con el enlace que te llega. Si alguien te ha '
+        + 'invitado a su empresa, usa el enlace de la invitación.',
+    },
+    {
+      question: '¿Qué pasa cuando acaban los 30 días?',
+      answer: 'Sigues viendo los análisis y descargándolos, pero ya no puedes importar más ventas. Tus '
+        + 'datos no se borran, y puedes borrarlos tú cuando quieras.',
     },
   ],
 }

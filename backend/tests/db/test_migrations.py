@@ -15,7 +15,8 @@ pytestmark = pytest.mark.db
 TABLES = {
     "analysis_results","companies", "users", "company_memberships", "user_sessions",
           "import_profiles", "import_batches", "sales_lines", "import_issues",
-          "sales_buckets", "sales_documents", "search_entries", "invitations", "password_resets"}
+          "sales_buckets", "sales_documents", "search_entries", "invitations", "password_resets",
+          "two_factor", "recovery_codes", "login_challenges", "signups"}
 
 
 def user_tables(conn) -> set[str]:

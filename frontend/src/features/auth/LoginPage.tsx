@@ -1,4 +1,4 @@
-/** Entrar con email y contraseña (D33). No hay registro: se entra con una invitación o las crea un script. */
+/** Entrar con email y contraseña (D33). Enlaza a crear una cuenta solo si el registro está abierto (D94). */
 
 import { useMutation } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
@@ -6,15 +6,28 @@ import { Link } from 'react-router'
 import { useApi } from '../../api/context'
 import type { CurrentUser } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
+import { asSentence } from '../../format'
 import { AuthLayout } from './AuthLayout'
+import { SecondStepForm } from './SecondStepForm'
+import { needsSecondStep } from './session'
+import { useSignupOpen } from './signup'
 
 export function LoginPage({ onLoggedIn }: { onLoggedIn: (user: CurrentUser) => void }) {
   const api = useApi()
+  const signupOpen = useSignupOpen()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  // El resguardo de la contraseña, mientras falta el código (D95).
+  const [challenge, setChallenge] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const login = useMutation({
     mutationFn: () => api.login(email, password),
-    onSuccess: onLoggedIn,
+    onSuccess: (answer) => {
+      if (!needsSecondStep(answer)) { onLoggedIn(answer); return }
+      setPassword('')
+      setNotice(null)
+      setChallenge(answer.challenge)
+    },
     onError: () => setPassword(''),
   })
 
@@ -23,10 +36,25 @@ export function LoginPage({ onLoggedIn }: { onLoggedIn: (user: CurrentUser) => v
     login.mutate()
   }
 
+  if (challenge) {
+    return (
+      <AuthLayout titleId="login-title">
+        <h1 id="login-title">Escribe tu código</h1>
+        <p className="muted">
+          Tu cuenta tiene la verificación en dos pasos: además de la contraseña, pide un código.
+        </p>
+        <SecondStepForm challenge={challenge} onDone={onLoggedIn}
+                        onExpired={(message) => { setNotice(message); setChallenge(null) }} />
+      </AuthLayout>
+    )
+  }
   return (
-    <AuthLayout titleId="login-title" note="¿No tienes cuenta? Las crea el administrador de InsightFlow.">
+    <AuthLayout titleId="login-title" note={signupOpen
+      ? <>¿No tienes cuenta? <Link to="/crear-cuenta" className="touch-link">Crea la tuya</Link></>
+      : '¿No tienes cuenta? Las crea el administrador de InsightFlow.'}>
       <h1 id="login-title">Inicia sesión</h1>
       <p className="muted">Entra con el email y la contraseña de tu cuenta.</p>
+      {notice && <p role="status" className="notice">{asSentence(notice)}</p>}
       <form onSubmit={submit} className="stack">
         <div className="field">
           <label htmlFor="login-email">Email</label>

@@ -165,7 +165,7 @@ def test_simultaneous_failures_are_all_counted(engine):
 def test_an_attempt_counts_before_its_password_is_checked(db, ana, monkeypatch):
     # Así, muchas peticiones a la vez no prueban más contraseñas que las permitidas.
     seen = []
-    monkeypatch.setattr(auth, "_verify", lambda *_: seen.append(
+    monkeypatch.setattr(auth, "verify", lambda *_: seen.append(
         db.scalar(select(User.failed_logins).where(User.id == ana.id))) or False)
 
     with pytest.raises(auth.LoginFailed):

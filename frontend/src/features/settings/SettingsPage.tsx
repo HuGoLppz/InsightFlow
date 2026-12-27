@@ -13,7 +13,7 @@ import type { Company, CompanyUpdate } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SplitCard } from '../../components/SplitCard'
 import { ROLE_LABELS } from '../../labels'
-import { canDeleteCompany, canManageCompany, canManageProfiles } from '../../permissions'
+import { canDeleteCompany, canManageCompany, canManageProfiles, trialEnded } from '../../permissions'
 import { DeleteCompanyCard } from './DeleteCompanyCard'
 import { ProfilesCard } from './ProfilesCard'
 import './Settings.css'
@@ -32,7 +32,7 @@ export function SettingsPage({ company }: { company: Company }) {
         {canManageCompany(company)
           // Con `key`, al cambiar de empresa no queda lo escrito para la anterior.
           ? <CompanyForm key={company.id} company={company} />
-          : (
+          : !trialEnded(company) && (
             <p className="notice">
               Tu rol ({ROLE_LABELS[company.role]}) no permite cambiar los datos de la empresa. Pide al
               propietario o a un administrador que lo haga.
