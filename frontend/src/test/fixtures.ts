@@ -30,7 +30,7 @@ export function profileSummary(id: string, name: string): ProfileSummary {
 }
 
 export function template(key: string, name: string): ProfileTemplate {
-  return { key, definition: { name, columns: { transaction_date: 'Fecha' } } } as unknown as ProfileTemplate
+  return { key, guide: null, definition: { name, columns: { transaction_date: 'Fecha' } } } as unknown as ProfileTemplate
 }
 
 /** Un archivo CSV de dos columnas y una fila, leído sin perfiles que comprobar. */
@@ -42,6 +42,7 @@ export function inspection(overrides: Partial<Inspection> = {}): Inspection {
     distinct_values: { Fecha: ['2025-01-01'], Importe: ['10'] },
     rows_scanned: 1, scan_complete: true, profiles: [],
     suggestions: { transaction_date: 'Fecha', amount: 'Importe' },
+    templates: [],
     ...overrides,
   }
 }

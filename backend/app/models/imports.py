@@ -7,7 +7,7 @@ from enum import StrEnum
 from typing import Any
 
 from sqlalchemy import (BigInteger, CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint,
-                        Identity, Index, Integer, Numeric, Text, UniqueConstraint, func, text)
+                        Identity, Index, Integer, Numeric, SmallInteger, Text, UniqueConstraint, func, text)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -153,6 +153,8 @@ class SalesLine(Base):
     import_batch_id: Mapped[uuid.UUID]
 
     source_row_number: Mapped[int] = mapped_column(Integer)
+    # 0: la fila del archivo; 1 a 3: un importe de su pedido, en una línea propia (D97).
+    row_part: Mapped[int] = mapped_column(SmallInteger, default=0, server_default=text("0"))
     external_line_id: Mapped[str | None] = mapped_column(Text)
     transaction_date: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     line_type: Mapped[LineType] = mapped_column(text_enum(LineType, "line_type"))
@@ -185,7 +187,7 @@ class SalesLine(Base):
         ForeignKeyConstraint(["import_batch_id", "company_id"],
                              ["import_batches.id", "import_batches.company_id"],
                              ondelete="CASCADE"),
-        UniqueConstraint("import_batch_id", "source_row_number"),
+        UniqueConstraint("import_batch_id", "source_row_number", "row_part"),
         # Casi todos los análisis filtran por empresa y periodo.
         Index(None, "company_id", "transaction_date"),
         # Para abrir un pedido por su número (D87).

@@ -1,0 +1,67 @@
+{
+  "name": "PrestaShop: lista de pedidos",
+  "source_system": "PrestaShop, lista de pedidos (una fila por pedido, total con impuestos)",
+  "notes": "Hecha con su código fuente; no se ha probado con un archivo real. El total incluye impuestos: se quita el tipo que indiques.",
+  "columns": {
+    "document_id": "ID",
+    "transaction_date": "Date",
+    "status": "Status",
+    "customer_ref": "Customer",
+    "amount": "Total",
+    "country": "Delivery"
+  },
+  "timezone": "Europe/Madrid",
+  "currency": "EUR",
+  "tax_mode": "included",
+  "default_tax_rate": "21",
+  "status_values": {
+    "Payment accepted": "completed",
+    "Remote payment accepted": "completed",
+    "Processing in progress": "completed",
+    "Shipped": "completed",
+    "Delivered": "completed",
+    "On backorder (paid)": "completed",
+    "Awaiting check payment": "pending",
+    "Awaiting bank wire payment": "pending",
+    "On backorder (not paid)": "pending",
+    "Awaiting Cash On Delivery validation": "pending",
+    "Canceled": "cancelled",
+    "Payment error": "cancelled",
+    "Refunded": "refunded",
+    "Pago aceptado": "completed",
+    "Enviado": "completed",
+    "Entregado": "completed",
+    "Cancelado": "cancelled",
+    "Reembolsado": "refunded"
+  },
+  "classification_rules": [
+    {
+      "line_type": "other",
+      "description": "Pedido anulado: no es una venta",
+      "statuses": [
+        "cancelled"
+      ]
+    },
+    {
+      "line_type": "other",
+      "description": "Pedido sin pagar: todavía no es una venta",
+      "statuses": [
+        "pending"
+      ]
+    },
+    {
+      "line_type": "other",
+      "description": "Pedido reembolsado: no cuenta como venta",
+      "statuses": [
+        "refunded"
+      ]
+    },
+    {
+      "line_type": "sale",
+      "description": "Venta",
+      "statuses": [
+        "completed"
+      ]
+    }
+  ]
+}

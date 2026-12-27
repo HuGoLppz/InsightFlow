@@ -1,0 +1,75 @@
+{
+  "name": "Shopify: pedidos",
+  "source_system": "Shopify, «Exportar pedidos» (una fila por artículo)",
+  "notes": "Hecha con la documentación oficial; no se ha probado con un archivo real.",
+  "columns": {
+    "document_id": "Name",
+    "transaction_date": "Created at",
+    "currency": "Currency",
+    "status": "Financial Status",
+    "cancelled_at": "Cancelled at",
+    "customer_ref": "Email",
+    "product_ref": "Lineitem sku",
+    "product_name": "Lineitem name",
+    "quantity": "Lineitem quantity",
+    "unit_price": "Lineitem price",
+    "discount_amount": "Lineitem discount",
+    "order_discount": "Discount Amount",
+    "order_shipping": "Shipping",
+    "order_refund": "Refunded Amount",
+    "country": "Shipping Country",
+    "region": "Shipping Province Name",
+    "store": "Location",
+    "channel": "Source",
+    "seller": "Employee"
+  },
+  "timezone": "Europe/Madrid",
+  "discount_applied": false,
+  "fill_down": [
+    "transaction_date",
+    "currency",
+    "status",
+    "cancelled_at",
+    "customer_ref",
+    "country",
+    "region",
+    "store",
+    "channel",
+    "seller"
+  ],
+  "status_values": {
+    "paid": "completed",
+    "partially_refunded": "completed",
+    "refunded": "refunded",
+    "pending": "pending",
+    "authorized": "pending",
+    "partially_paid": "pending",
+    "voided": "cancelled",
+    "expired": "cancelled"
+  },
+  "classification_rules": [
+    {
+      "line_type": "other",
+      "description": "Pedido anulado: no es una venta",
+      "statuses": [
+        "cancelled"
+      ]
+    },
+    {
+      "line_type": "other",
+      "description": "Pedido sin pagar: todavía no es una venta",
+      "statuses": [
+        "pending"
+      ]
+    },
+    {
+      "line_type": "sale",
+      "description": "Venta",
+      "statuses": [
+        "completed",
+        "refunded"
+      ],
+      "quantity_sign": "positive"
+    }
+  ]
+}

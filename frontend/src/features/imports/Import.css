@@ -330,3 +330,23 @@
   padding-block: var(--space-2);
   resize: vertical;
 }
+
+/* «¿De qué programa viene?»: cada programa apila su nombre, sus pasos y su botón. */
+.template-item.program {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.program .template-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.program summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}

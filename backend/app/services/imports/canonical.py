@@ -62,6 +62,24 @@ MAPPABLE_FIELDS = frozenset({
     "store",
     "channel",
     "seller",
+    "cancelled_at",
+    "order_discount",
+    "order_shipping",
+    "order_refund",
+})
+
+# Importes del pedido entero (D97): cada uno es una línea propia, con su número de parte
+# (`row_part`) dentro de la fila del archivo y su tipo.
+ORDER_AMOUNTS: tuple[tuple[str, int, LineType], ...] = (
+    ("order_discount", 1, LineType.DISCOUNT),
+    ("order_shipping", 2, LineType.SHIPPING),
+    ("order_refund", 3, LineType.RETURN),
+)
+
+# Lo que se puede completar hacia abajo dentro de un pedido (D97): nunca importes ni cantidades.
+FILLABLE_FIELDS = frozenset({
+    "transaction_date", "transaction_time", "currency", "status", "cancelled_at", "customer_ref",
+    "country", "region", "store", "channel", "seller",
 })
 
 
@@ -74,6 +92,7 @@ class CanonicalLine:
     """
 
     source_row_number: int
+    row_part: int = 0       # 0: la fila; 1 a 3: un importe de su pedido (ORDER_AMOUNTS, D97).
     transaction_date: datetime
     line_type: LineType
     amount: Decimal          # Sin impuestos (D10) y después de descuentos (D11), con signo.

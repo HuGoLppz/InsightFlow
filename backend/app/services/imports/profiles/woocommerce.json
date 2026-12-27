@@ -1,0 +1,65 @@
+{
+  "name": "WooCommerce: pedidos",
+  "source_system": "WooCommerce, Analytics > Pedidos (una fila por pedido)",
+  "notes": "Hecha con su código fuente; no se ha probado con un archivo real. Elige tu moneda.",
+  "columns": {
+    "document_id": "Order #",
+    "transaction_date": "Date",
+    "status": "Status",
+    "customer_ref": "Customer",
+    "quantity": "Items sold",
+    "amount": "Net Sales"
+  },
+  "timezone": "Europe/Madrid",
+  "currency": "EUR",
+  "tax_mode": "excluded",
+  "status_values": {
+    "completed": "completed",
+    "processing": "completed",
+    "on-hold": "pending",
+    "on hold": "pending",
+    "pending": "pending",
+    "pending payment": "pending",
+    "cancelled": "cancelled",
+    "failed": "cancelled",
+    "refunded": "refunded",
+    "Completado": "completed",
+    "Procesando": "completed",
+    "En espera": "pending",
+    "Pendiente de pago": "pending",
+    "Cancelado": "cancelled",
+    "Fallido": "cancelled",
+    "Reembolsado": "refunded"
+  },
+  "classification_rules": [
+    {
+      "line_type": "other",
+      "description": "Pedido anulado: no es una venta",
+      "statuses": [
+        "cancelled"
+      ]
+    },
+    {
+      "line_type": "other",
+      "description": "Pedido sin pagar: todavía no es una venta",
+      "statuses": [
+        "pending"
+      ]
+    },
+    {
+      "line_type": "return",
+      "description": "Fila de un reembolso",
+      "amount_sign": "negative",
+      "force_sign": "negative"
+    },
+    {
+      "line_type": "sale",
+      "description": "Venta",
+      "statuses": [
+        "completed",
+        "refunded"
+      ],
+      "quantity_sign": "positive"
+    }
+  ]
+}

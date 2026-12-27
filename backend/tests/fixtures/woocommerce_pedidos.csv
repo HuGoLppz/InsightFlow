@@ -1,0 +1,7 @@
+Date,Order #,N. Revenue (formatted),Status,Customer,Customer type,Product(s),Items sold,Coupon(s),Net Sales,Attribution,Payment method
+2026-03-02 10:00:00,2001,"100,00€",completed,Ana Prueba,new,"2× Taza, 1× Manta",3,,100.00,Direct,Card
+2026-03-03 10:00:00,2002,"40,00€",processing,Ana Prueba,returning,1× Vela,1,,40.00,Direct,Card
+2026-03-04 10:00:00,2003,"60,00€",refunded,Luis Prueba,new,2× Manta,2,,60.00,Direct,Card
+2026-03-05 10:00:00,2003,"-60,00€",refunded,Luis Prueba,returning,2× Manta,-2,,-60.00,Direct,Card
+2026-03-06 10:00:00,2004,"25,00€",cancelled,Eva Prueba,new,1× Taza,1,,25.00,Direct,Card
+2026-03-07 10:00:00,2005,"15,00€",pending,Eva Prueba,new,1× Vela,1,,15.00,Direct,Card

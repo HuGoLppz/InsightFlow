@@ -76,8 +76,8 @@ function Load({ company, load }: { company: Company, load: OrderLoad }) {
             </tr>
           </thead>
           <tbody>
-            {load.lines.map((line) => (
-              <tr key={line.source_row_number}>
+            {load.lines.map((line, index) => (
+              <tr key={`${line.source_row_number}-${index}`}>
                 <td className="product-name cell-title">
                   {line.product_name ?? line.product_ref ?? 'Sin producto'}
                   {line.product_name && line.product_ref && <small>{line.product_ref}</small>}

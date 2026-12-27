@@ -3181,6 +3181,11 @@ export interface components {
              * @default []
              */
             classification_rules: components["schemas"]["ClassificationRule-Input"][];
+            /**
+             * Fill Down
+             * @default []
+             */
+            fill_down: string[];
             /** Duplicate Key */
             duplicate_key?: string[] | null;
         };
@@ -3285,6 +3290,11 @@ export interface components {
              * @default []
              */
             classification_rules: components["schemas"]["ClassificationRule-Output"][];
+            /**
+             * Fill Down
+             * @default []
+             */
+            fill_down: string[];
             /** Duplicate Key */
             duplicate_key?: string[] | null;
         };
@@ -3325,6 +3335,8 @@ export interface components {
             suggestions: {
                 [key: string]: string;
             };
+            /** Templates */
+            templates: components["schemas"]["TemplateFitOut"][];
         };
         /** InvitationAccept */
         InvitationAccept: {
@@ -4158,6 +4170,7 @@ export interface components {
             /** Key */
             key: string;
             definition: components["schemas"]["ImportProfile-Output"];
+            guide: components["schemas"]["TemplateGuideOut"] | null;
         };
         /**
          * ReadingOut
@@ -4707,6 +4720,42 @@ export interface components {
             currency: string;
             /** Amounts */
             amounts: (number | string | null)[];
+        };
+        /** TemplateFitOut */
+        TemplateFitOut: {
+            /** Key */
+            key: string;
+            /** Fits */
+            fits: boolean;
+            /** Missing Columns */
+            missing_columns: string[];
+            definition: components["schemas"]["ImportProfile-Output"];
+            questions: components["schemas"]["TemplateQuestionsOut"];
+        };
+        /** TemplateGuideOut */
+        TemplateGuideOut: {
+            /** Steps */
+            steps: string[];
+            /** Missing */
+            missing: string[];
+            /** Untested */
+            untested: boolean;
+        };
+        /**
+         * TemplateQuestionsOut
+         * @description Lo que el archivo no dice y hay que preguntar antes de crear el perfil (D97).
+         */
+        TemplateQuestionsOut: {
+            /** Currency */
+            currency: boolean;
+            /** Tax Rate */
+            tax_rate: boolean;
+            /** Decimal Separator */
+            decimal_separator: boolean;
+            /** Date Formats */
+            date_formats: string[];
+            /** Statuses */
+            statuses: string[];
         };
         /**
          * TenthOut

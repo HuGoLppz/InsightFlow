@@ -20,7 +20,7 @@ Los datos que justifican cada regla están en `docs/inspection/online_retail.md`
 
 ## 1. Modelo canónico
 
-Cada registro representa **una línea** de un documento de venta (pedido, ticket o factura) tal como venía en el archivo de origen. La transformación no agrupa ni elimina líneas.
+Cada registro representa **una línea** de un documento de venta (pedido, ticket o factura) tal como venía en el archivo de origen. La transformación no agrupa ni elimina líneas. Solo añade las de los importes del pedido entero (§2.11).
 
 ### 1.1. Campos
 
@@ -229,6 +229,31 @@ Un perfil es un archivo JSON, no código: se puede crear o modificar sin program
 - **Campos para los posibles duplicados** (`duplicate_key`); sin elegir ninguno, la fila entera (D4).
 
 Una línea que no cumple ninguna queda como `other`, con aviso. El ejemplo es `backend/sample-data/examples/tienda_online_cases.csv`, una tienda online inventada con columnas en inglés (también categoría y región), fechas ISO y devoluciones en negativo; no tiene perfil incluido: las pruebas de punta a punta (`frontend/e2e/wizard.spec.ts`) se lo crean con el asistente.
+
+### 2.11. Exportaciones de tiendas online (D97)
+
+**Completar los datos del pedido (`fill_down`).** Algunas exportaciones traen una fila por artículo y los datos del pedido solo en la primera. El perfil lista los campos que las filas siguientes toman de ella: `transaction_date`, `transaction_time`, `currency`, `status`, `cancelled_at`, `customer_ref`, `country`, `region`, `store`, `channel` y `seller`. Nunca importes ni cantidades. Solo se rellenan celdas vacías, en filas **seguidas** con el mismo `document_id`. Sin `fill_down` (lo habitual) nada cambia.
+
+**Anulado por su fecha (`cancelled_at`).** Una columna que, si tiene algo, marca la línea como anulada, diga lo que diga su estado.
+
+**Importes del pedido entero (`order_discount`, `order_shipping`, `order_refund`).** Cada uno da **una** línea propia por pedido, además de la del artículo:
+
+| Columna | `line_type` | Signo | `row_part` |
+|---|---|---|---|
+| `order_discount` | `discount` | negativo | 1 |
+| `order_shipping` | `shipping` | positivo | 2 |
+| `order_refund` | `return` | negativo | 3 |
+
+- La línea toma la fecha, la moneda, el pedido, el cliente, el país, la región, la tienda, el canal, el vendedor y el estado de la primera línea importada del pedido. No tiene producto ni cantidad.
+- El mismo importe repetido en cada artículo cuenta una vez. Uno **distinto** en una fila posterior no se importa y da una advertencia con la cifra.
+- Un importe de un pedido anulado o sin pagar no se importa; la carga dice cuántos pedidos son.
+- Si no se puede leer, no se le puede quitar el impuesto o no se importa ninguna fila del pedido, se avisa con la cifra.
+- Impuestos: según `tax_mode`, con el tipo de la fila o el predeterminado del perfil.
+- `rows_imported` cuenta filas del archivo; los recuentos por tipo de línea, líneas.
+
+Las dos opciones exigen la columna del pedido (`document_id`).
+
+**Plantillas.** `shopify.json`, `woocommerce.json` y `prestashop.json`, en `profiles/`. Al inspeccionar un archivo, `services/imports/templates.py` las ajusta a él (columnas opcionales, codificación, separador, decimales y formato de fecha) y pregunta lo que no se puede saber: moneda, IVA, una fecha ambigua y estados desconocidos. Se han hecho con la documentación oficial y el código abierto: **no se han probado con un archivo real**.
 
 ---
 

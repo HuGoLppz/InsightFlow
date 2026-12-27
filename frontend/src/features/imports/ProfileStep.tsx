@@ -6,7 +6,7 @@
  * queda en cola (T9) y la revisión sigue en su página (T29).
  */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { useApi } from '../../api/context'
@@ -15,6 +15,7 @@ import type { Company, Inspection, ProfileDefinition, ProfileFit, ProfileTemplat
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { canManageProfiles } from '../../permissions'
 import { describeFile, misfitReason } from './describe'
+import { ProgramList } from './ProgramList'
 
 type Props = {
   company: Company
@@ -129,9 +130,10 @@ export function ProfileStep({ company, file, inspection: initial, preselectedId 
               </span>
             </div>
           </section>
-          <CreateFromTemplate available={(t) => !usedNames.has(t.definition.name)}
-                              pending={createFromTemplate.isPending}
-                              onCreate={(template) => createFromTemplate.mutate(template)} />
+          <ProgramList company={company} fits={inspection.templates}
+                       available={(t) => !usedNames.has(t.definition.name)}
+                       pending={createFromTemplate.isPending}
+                       onCreate={(template) => createFromTemplate.mutate(template)} />
           <ErrorMessage error={createFromTemplate.error} />
           {createFromTemplate.isError && created[createFromTemplate.variables.key] && (
             <p className="notice">
@@ -231,42 +233,6 @@ function Misfits({ profiles, onCorrect }: {
           </li>
         ))}
       </ul>
-    </section>
-  )
-}
-
-function CreateFromTemplate({ available, pending, onCreate }: {
-  available: (template: ProfileTemplate) => boolean, pending: boolean,
-  onCreate: (template: ProfileTemplate) => void,
-}) {
-  const api = useApi()
-  const templates = useQuery({ queryKey: ['profile-templates'], queryFn: api.listProfileTemplates })
-  const offered = (templates.data ?? []).filter(available)
-
-  return (
-    <section aria-labelledby="profile-templates" className="stack templates">
-      <h3 id="profile-templates">Crear un perfil desde una plantilla</h3>
-      {templates.isPending && <p className="muted">Cargando las plantillas…</p>}
-      {templates.isSuccess && offered.length === 0
-        && <p className="muted">La empresa ya tiene un perfil de cada plantilla incluida.</p>}
-      {offered.length > 0 && (
-        <ul className="template-list">
-          {offered.map((template) => (
-            <li key={template.key} className="template-item">
-              <span className="template-text">
-                <span className="template-name">{template.definition.name}</span>
-                {template.definition.source_system
-                  && <span className="muted small">{template.definition.source_system}</span>}
-              </span>
-              <button type="button" className="btn btn-secondary btn-sm" disabled={pending}
-                      onClick={() => onCreate(template)}>
-                Crear el perfil «{template.definition.name}»
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <ErrorMessage error={templates.error} />
     </section>
   )
 }

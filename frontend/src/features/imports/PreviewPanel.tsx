@@ -50,8 +50,8 @@ export function PreviewPanel({ preview, timeZone }: { preview: Preview, timeZone
               </tr>
             </thead>
             <tbody>
-              {shown.map((line) => (
-                <tr key={line.source_row_number}>
+              {shown.map((line, index) => (
+                <tr key={`${line.source_row_number}-${index}`}>
                   <td className="num" data-label="Fila">{line.source_row_number}</td>
                   <td data-label="Fecha">{formatDateTime(line.transaction_date, timeZone)}</td>
                   <td data-label="Tipo">{lineTypeLabel(line.line_type)}</td>

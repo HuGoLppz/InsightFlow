@@ -43,6 +43,15 @@ export const FIELD_GROUPS: FieldGroup[] = [
       ['seller', 'Vendedor'],
     ],
   },
+  {
+    title: 'Importes del pedido entero y anulación',
+    fields: [
+      ['order_discount', 'Descuento del pedido'],
+      ['order_shipping', 'Envío del pedido'],
+      ['order_refund', 'Reembolso del pedido'],
+      ['cancelled_at', 'Anulado el'],
+    ],
+  },
 ]
 
 export const FIELDS = FIELD_GROUPS.flatMap((group) => group.fields.map(([field]) => field))
