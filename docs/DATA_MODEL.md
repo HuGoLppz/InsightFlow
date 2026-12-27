@@ -15,7 +15,10 @@ Describe las tablas de PostgreSQL y las reglas que garantiza la propia base de d
 
 ```text
 companies ─┬─< company_memberships >── users ─┬─< user_sessions
-           │                              └── password_resets
+           │                              ├── password_resets
+           │                              ├── two_factor
+           │                              ├─< recovery_codes
+           │                              └─< login_challenges
            ├─< invitations
            ├─< analysis_results
            ├─< import_profiles
@@ -78,6 +81,34 @@ Como mucho uno por usuario: pedir otro lo sustituye. Usarlo, o cambiar la contra
 | `expires_at` | `timestamptz` | No | Una hora después |
 
 No es de ninguna empresa, y el rol `insightflow_app` no tiene ningún permiso sobre ella.
+
+### `two_factor`, `recovery_codes` y `login_challenges`: verificación en dos pasos (D95, T54)
+
+`two_factor`, como mucho una por usuario. Sin `enabled_at` está a medio activar, no cambia nada al entrar, y el trabajador la borra a los 30 minutos.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `user_id` | `uuid` | No | Clave primaria. Borrar el usuario la borra |
+| `secret` | `text` | No | El secreto de la aplicación del móvil, cifrado con `TWO_FACTOR_KEY` |
+| `created_at` | `timestamptz` | No | Cuándo se empezó a activar |
+| `enabled_at` | `timestamptz` | Sí | Desde cuándo está activada |
+| `last_step` | `bigint` | Sí | Tramo de 30 segundos del último código usado: ni ese ni los anteriores valen otra vez |
+| `failed_codes` | `integer` | No | Códigos equivocados seguidos. Por defecto 0 |
+| `locked_until` | `timestamptz` | Sí | Tras 5, no se admiten códigos hasta esta hora: 15 minutos |
+
+`recovery_codes`: los códigos de recuperación sin usar; usarlo lo borra. Su clave primaria son `user_id` y `code_hash`, el SHA-256 del código (`CHECK`).
+
+`login_challenges`: quien ha acertado la contraseña y aún no ha dado el código. Usarlo, cambiar la contraseña o desactivar la verificación lo borra; el trabajador borra los caducados.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `token_hash` | `text` | No | Clave primaria. SHA-256 del token que recibe el navegador |
+| `user_id` | `uuid` | No | Borrar el usuario lo borra |
+| `invitation_id` | `uuid` | Sí | La invitación que se acepta al terminar. Revocarla borra la fila |
+| `created_at` | `timestamptz` | No | |
+| `expires_at` | `timestamptz` | No | 5 minutos después |
+
+Ninguna es de una empresa, y el rol `insightflow_app` no tiene ningún permiso sobre ellas.
 
 ### `company_memberships`: quién accede a qué empresa
 

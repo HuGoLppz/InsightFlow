@@ -1,4 +1,4 @@
-/** Quién ha entrado, con las opciones de cambiar la contraseña y cerrar la sesión (D33). */
+/** Quién ha entrado, con las opciones de su cuenta: contraseña, dos pasos y cerrar la sesión (D33, D95). */
 
 import { useState } from 'react'
 import { ErrorMessage } from '../../components/ErrorMessage'
@@ -6,6 +6,7 @@ import { ChevronDownIcon } from '../../components/icons'
 import { DeleteAccountDialog } from './DeleteAccountDialog'
 import { PasswordDialog } from './PasswordDialog'
 import { useSession } from './session'
+import { TwoFactorDialog } from './TwoFactorDialog'
 
 const LOGOUT_FAILED = new Error('No se ha podido cerrar la sesión: sigue abierta. Vuelve a intentarlo.')
 
@@ -16,10 +17,14 @@ const LOGOUT_FAILED = new Error('No se ha podido cerrar la sesión: sigue abiert
 export function SessionMenu({ collapsible = false }: { collapsible?: boolean }) {
   const session = useSession()
   const [changing, setChanging] = useState(false)
-  const [changed, setChanged] = useState(false)
+  const [twoFactor, setTwoFactor] = useState(false)
+  const [done, setDone] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
   if (!session) return null
 
+  // Activada, también se ofrece si la instalación ya no puede: hay que poder quitarla (D95).
+  const offersTwoFactor = !session.user.shared
+    && (session.user.two_factor_available || session.user.two_factor_enabled)
   const user = (
     <span className="session-user">
       <strong>{session.user.display_name}</strong>
@@ -30,8 +35,14 @@ export function SessionMenu({ collapsible = false }: { collapsible?: boolean }) 
     <div className="session-actions">
       {!session.user.shared && (
         <button type="button" className="btn btn-ghost btn-sm"
-                onClick={() => { setChanged(false); setChanging(true) }}>
+                onClick={() => { setDone(null); setChanging(true) }}>
           Cambiar contraseña
+        </button>
+      )}
+      {offersTwoFactor && (
+        <button type="button" className="btn btn-ghost btn-sm"
+                onClick={() => { setDone(null); setTwoFactor(true) }}>
+          Verificación en dos pasos
         </button>
       )}
       <button type="button" className="btn btn-ghost btn-sm" onClick={session.logout}
@@ -50,11 +61,7 @@ export function SessionMenu({ collapsible = false }: { collapsible?: boolean }) 
     <div className="session-menu">
       {/* Encima de los botones: debajo, la ventana puede cortarlo. */}
       <ErrorMessage error={session.logoutFailed ? LOGOUT_FAILED : null} />
-      {changed && (
-        <p role="status" className="small session-status">
-          Contraseña cambiada. Se han cerrado tus otras sesiones.
-        </p>
-      )}
+      {done && <p role="status" className="small session-status">{done}</p>}
       {collapsible
         ? <details className="session-details"><summary>{user}<ChevronDownIcon /></summary>{actions}</details>
         : <>{user}{actions}</>}
@@ -62,7 +69,14 @@ export function SessionMenu({ collapsible = false }: { collapsible?: boolean }) 
       {deleting && <DeleteAccountDialog onCancel={() => setDeleting(false)} />}
       {changing && (
         <PasswordDialog onCancel={() => setChanging(false)}
-                        onChanged={() => { setChanging(false); setChanged(true) }} />
+                        onChanged={() => {
+                          setChanging(false)
+                          setDone('Contraseña cambiada. Se han cerrado tus otras sesiones.')
+                        }} />
+      )}
+      {twoFactor && (
+        <TwoFactorDialog user={session.user} onCancel={() => setTwoFactor(false)}
+                         onDone={(message) => { setTwoFactor(false); setDone(message) }} />
       )}
     </div>
   )

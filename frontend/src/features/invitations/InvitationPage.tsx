@@ -21,7 +21,8 @@ import { asSentence, formatDateTime } from '../../format'
 import { ROLE_LABELS } from '../../labels'
 import { AuthLayout } from '../auth/AuthLayout'
 import { MIN_PASSWORD_LENGTH, PASSWORD_HINT } from '../auth/password'
-import { endSession } from '../auth/session'
+import { SecondStepForm } from '../auth/SecondStepForm'
+import { endSession, needsSecondStep } from '../auth/session'
 import '../members/Members.css'
 
 export function InvitationPage() {
@@ -100,7 +101,7 @@ function Accept({ token, info }: { token: string, info: InvitationInfo }) {
       {mode === 'register'
         ? <RegisterForm token={token} onDone={enter}
                         onAccountExists={(message) => { setNotice(message); setMode('login') }} />
-        : <LoginForm token={token} email={info.email} notice={notice} onDone={enter} />}
+        : <LoginForm token={token} email={info.email} notice={notice} onNotice={setNotice} onDone={enter} />}
     </>
   )
 }
@@ -146,17 +147,25 @@ function RegisterForm({ token, onDone, onAccountExists }: {
   )
 }
 
-function LoginForm({ token, email, notice, onDone }: {
+function LoginForm({ token, email, notice, onNotice, onDone }: {
   token: string
   email: string
   notice: string | null
+  onNotice: (message: string | null) => void
   onDone: (user: CurrentUser) => void
 }) {
   const api = useApi()
   const [password, setPassword] = useState('')
+  // Con la verificación en dos pasos, la invitación se acepta al dar el código (D95).
+  const [challenge, setChallenge] = useState<string | null>(null)
   const accept = useMutation({
     mutationFn: () => api.acceptInvitation(token, password),
-    onSuccess: onDone,
+    onSuccess: (answer) => {
+      if (!needsSecondStep(answer)) { onDone(answer); return }
+      setPassword('')
+      onNotice(null)
+      setChallenge(answer.challenge)
+    },
     onError: () => setPassword(''),
   })
 
@@ -165,6 +174,10 @@ function LoginForm({ token, email, notice, onDone }: {
     accept.mutate()
   }
 
+  if (challenge) {
+    return <SecondStepForm challenge={challenge} onDone={onDone}
+                           onExpired={(message) => { onNotice(message); setChallenge(null) }} />
+  }
   return (
     <form className="stack" aria-label="Entrar con mi cuenta" onSubmit={submit}>
       {notice && <p role="status" className="notice">{asSentence(notice)}</p>}

@@ -8,6 +8,10 @@ Uso (desde backend/ con el entorno virtual activado y la base de datos migrada):
     python scripts/users.py crear ana@tienda.example --nombre "Ana" --empresa <id> --rol analyst
     python scripts/users.py clave ana@tienda.example
     python scripts/users.py acceso ana@tienda.example --empresa <id> --rol admin
+    python scripts/users.py quitar-dos-pasos ana@tienda.example
+
+Antes de quitarle a alguien la verificación en dos pasos (D95), comprueba que quien lo pide es
+esa persona, y no por correo: es lo que intentaría quien ya tiene su contraseña.
 
 Roles: owner, admin, analyst, reader (InsightFlow.md §5).
 """

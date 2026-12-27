@@ -1,7 +1,8 @@
 """Modelos de base de datos. Importarlos aquí registra todas las tablas en Base.metadata."""
 
 from .base import Base
-from .company import Company, CompanyMembership, Invitation, PasswordReset, Role, User, UserSession
+from .company import (Company, CompanyMembership, Invitation, LoginChallenge, PasswordReset,
+                      RecoveryCode, Role, TwoFactor, User, UserSession)
 from .imports import (ACTIVE_BATCH_STATUSES, BatchStatus, ImportBatch, ImportIssue, ImportProfile,
                       SalesBucket, SalesDocument, SalesLine)
 from .results import AnalysisResult
@@ -17,11 +18,14 @@ __all__ = [
     "ImportIssue",
     "ImportProfile",
     "Invitation",
+    "LoginChallenge",
     "PasswordReset",
+    "RecoveryCode",
     "Role",
     "SalesBucket",
     "SalesDocument",
     "SalesLine",
+    "TwoFactor",
     "User",
     "UserSession",
 ]

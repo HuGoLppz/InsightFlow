@@ -2,7 +2,7 @@
 
 import type { QueryClient } from '@tanstack/react-query'
 import { createContext, useContext } from 'react'
-import type { CurrentUser } from '../../api/types'
+import type { CurrentUser, LoginAnswer, SecondStep } from '../../api/types'
 
 export type Session = {
   user: CurrentUser
@@ -22,6 +22,11 @@ export function useSession(): Session | null {
 /** Si es la cuenta compartida de una demo, que solo puede consultar (D66): la API rechaza lo demás. */
 export function useIsShared(): boolean {
   return useSession()?.user.shared ?? false
+}
+
+/** Si, con la contraseña correcta, falta el código de la verificación en dos pasos (D95). */
+export function needsSecondStep(answer: LoginAnswer): answer is SecondStep {
+  return 'challenge' in answer
 }
 
 /** Clave de la caché para el usuario de la sesión: null si no hay sesión. */

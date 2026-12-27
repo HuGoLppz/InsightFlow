@@ -802,6 +802,26 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Si ninguna venta trae el descuento en el precio, se dice que no hay dato, no que sea 0.
 - El descuento en el precio se enseña tal como se guardó (D11): si los precios del archivo incluyen impuestos, los lleva, aunque las ventas se cuenten sin ellos (D10). Se dice en pantalla. Por eso no se da como porcentaje de lo vendido.
 
+### D95 · 2026-12-27 · Elegida por el usuario: verificación en dos pasos, opcional para cada usuario
+
+**Decisión:** quien quiera la activa desde el menú de su sesión, junto a «Cambiar contraseña». Desde entonces, al entrar escribe además un código de una aplicación del móvil, como Google Authenticator. Activarla y desactivarla pide la contraseña.
+- **Códigos de recuperación:** 10, de un solo uso. Se enseñan una vez, al activarla, y solo se guarda su hash.
+- **Un código usado no vale otra vez,** ni ninguno anterior a él.
+- **La sesión no se abre hasta el segundo paso,** tampoco al aceptar una invitación. Restablecer la contraseña por correo no lo salta.
+- **Quien pierda el móvil y los códigos** pide que se la quiten con `scripts/users.py quitar-dos-pasos`.
+- **La cuenta compartida** de una demo (D66) no puede activarla.
+
+**Motivo:** una contraseña robada o repetida en otra web ya no basta para ver las ventas de una empresa. Obligar a todos dejaría fuera a quien no quiere instalar nada.
+
+**Detalles del asistente, revisables:**
+- Tras 5 códigos equivocados hay que esperar 15 minutos, como con la contraseña (D33), pero con su propio recuento. Con uno común, quien ya tiene la contraseña tendría 5 códigos nuevos cada vez que la acertara, o cada vez que la restableciera por correo. Los fallos cuentan también para el límite por dirección (T40).
+- Entre la contraseña y el código pueden pasar 5 minutos. Después hay que volver a escribir la contraseña.
+- Al activarla se cierran las demás sesiones: se abrieron sin el segundo paso.
+- Para tener otros 10 códigos, se desactiva y se vuelve a activar.
+- Mientras una cuenta espera por fallos de contraseña, el mensaje es el de siempre. Que pida el código sí dice que la contraseña es correcta: no se puede evitar.
+
+**Límite:** protege de quien tiene la contraseña, no de quien engaña a la persona para que escriba el código en una web falsa.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`
@@ -1362,3 +1382,16 @@ El usuario pidió una web para enseñar el producto a futuros clientes, con los 
 - **Qué dice:** solo lo que la aplicación hace. Sin precios, opiniones ni clientes inventados.
 
 **Límite:** es una página que se dibuja en el navegador. Los buscadores que no ejecutan JavaScript, y las vistas previas al compartir el enlace, solo ven el título y la descripción de `index.html`. Si importa salir en buscadores, habrá que generarla al compilar.
+
+### T54 · 2026-12-27 · Códigos TOTP propios, con el secreto cifrado: `cryptography` y `segno`
+
+**Decisión:**
+- **Los códigos** (TOTP, RFC 6238) se calculan con la biblioteca estándar, en `app/services/totp.py`: son unas 20 líneas, comprobadas con los vectores de la RFC. `pyotp` no añadiría nada: no impide repetir un código, que es lo delicado. Vale el código actual y los de 30 segundos antes y después, por si el reloj del móvil no va exacto.
+- **El secreto se cifra** (Fernet, de `cryptography`) con `TWO_FACTOR_KEY`, de `.env`. No basta un hash, porque hace falta entero para comprobar cada código. Quien lea la base de datos o una copia de seguridad no puede sacar códigos.
+- **El QR** lo dibuja `segno` como SVG, en el servidor. Se envía como imagen `data:`, sin que el secreto pase por ninguna web de códigos QR.
+- **Sin la clave** la aplicación arranca y no ofrece la verificación. Con una mal escrita, no arranca y lo dice. Si la clave falta o cambia cuando alguien ya la tiene activada, su cuenta sigue cerrada: entra con un código de recuperación o se la quita el administrador.
+- **Tres tablas:** `two_factor`, `recovery_codes` y `login_challenges`. El rol de las peticiones de una empresa no puede leerlas (T23).
+
+**Por qué dos dependencias:** la biblioteca estándar no cifra ni dibuja códigos QR. `cryptography` es la habitual en Python. `segno` no depende de ninguna otra; `qrcode` necesita Pillow para dibujar imágenes.
+
+**Alternativas descartadas:** guardar el secreto sin cifrar, que haría de una copia robada un segundo factor robado; y un token firmado entre los dos pasos, que no se puede anular al cambiar la contraseña.

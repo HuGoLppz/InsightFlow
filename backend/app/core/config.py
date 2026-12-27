@@ -5,6 +5,8 @@ del proyecto: el mismo que usa Docker Compose para crear la base de datos.
 `.env` está fuera de Git; `.env.example` documenta las variables.
 """
 
+import base64
+import binascii
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -21,6 +23,7 @@ class Settings(BaseSettings):
         env_file=ROOT_DIR / ".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        hide_input_in_errors=True,      # Un error de configuración no enseña las contraseñas.
     )
 
     postgres_user: str
@@ -67,6 +70,11 @@ class Settings(BaseSettings):
 
     # Cuenta compartida de una demo pública (D66): solo consulta, aunque su rol permita más.
     shared_account_email: str | None = None
+
+    # Clave con la que se cifran los secretos de la verificación en dos pasos (D95). Sin ella
+    # no se ofrece. Si se pierde o se cambia, quien la tenía activada solo puede entrar con un
+    # código de recuperación.
+    two_factor_key: SecretStr | None = None
 
     # Dirección de la web, para los enlaces de los correos (D59).
     app_url: str = "http://localhost:5173"
@@ -119,6 +127,23 @@ class Settings(BaseSettings):
                 raise ValueError("con SMTP_USER hace falta SMTP_PASSWORD")
             if self.smtp_user and self.smtp_security == "none":
                 raise ValueError("SMTP_SECURITY=none enviaría la contraseña del correo sin cifrar")
+        return self
+
+    @model_validator(mode="after")
+    def _two_factor_key_is_valid(self) -> "Settings":
+        if self.two_factor_key is None:
+            return self
+        key = self.two_factor_key.get_secret_value().strip()
+        if not key:                     # «TWO_FACTOR_KEY=» es no tenerla.
+            self.two_factor_key = None
+            return self
+        try:
+            valid = len(base64.b64decode(key, altchars=b"-_", validate=True)) == 32
+        except (binascii.Error, ValueError):
+            valid = False
+        if not valid:
+            raise ValueError("TWO_FACTOR_KEY no es una clave válida: genérala con la orden que "
+                             "hay en .env.example")
         return self
 
     def _url(self, database: str) -> URL:

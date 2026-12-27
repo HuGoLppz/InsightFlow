@@ -1,6 +1,7 @@
 """Configuración leída del entorno o de .env (tarea 2.1)."""
 
 import pytest
+from cryptography.fernet import Fernet
 from pydantic import ValidationError
 
 from app.core.config import Settings
@@ -74,3 +75,23 @@ def test_the_app_can_be_told_to_work_on_the_test_database():
 
 def test_by_default_the_app_works_on_the_main_database():
     assert make_settings().use_test_database is False
+
+
+# --- Verificación en dos pasos (D95) ---------------------------------------------
+
+def test_without_a_two_factor_key_the_app_starts_and_does_not_offer_it():
+    assert make_settings().two_factor_key is None
+    assert make_settings(two_factor_key="").two_factor_key is None
+
+
+def test_the_two_factor_key_is_the_one_the_documented_command_makes():
+    key = Fernet.generate_key().decode()
+    assert make_settings(two_factor_key=key).two_factor_key.get_secret_value() == key
+    assert key not in repr(make_settings(two_factor_key=key))
+
+
+@pytest.mark.parametrize("key", ["corta", "x" * 44, "clave que no es base64: ñ"])
+def test_a_wrong_two_factor_key_stops_the_app_and_says_why(key):
+    with pytest.raises(ValidationError, match="TWO_FACTOR_KEY no es una clave válida") as error:
+        make_settings(two_factor_key=key)
+    assert key not in str(error.value) and "secreto" not in str(error.value)

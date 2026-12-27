@@ -1,9 +1,12 @@
 """Script de usuarios: crear cuentas, restablecer contraseñas y dar acceso (D33)."""
 
+from datetime import datetime, timezone
+
 import pytest
+from cryptography.fernet import Fernet
 
 from app.models import Role
-from app.services import auth
+from app.services import auth, totp, two_factor
 from app.services.access import require_access
 from app.services.user_admin import UserAdminError, run
 
@@ -62,8 +65,24 @@ def test_access_gives_or_changes_the_role_in_a_company(db, make_company):
     assert require_access(db, user_id=user.id, company_id=company.id).role == Role.ADMIN
 
 
+def test_it_turns_off_the_second_step_of_whoever_lost_the_phone(db):
+    run(["crear", "ana@tienda.example"], db, answers("clave-larga-1", "clave-larga-1"))
+    user = auth.login(db, email="ana@tienda.example", password="clave-larga-1").user
+    cipher, now = Fernet(Fernet.generate_key()), datetime.now(timezone.utc)
+    secret = two_factor.begin(db, user, password="clave-larga-1", cipher=cipher, now=now).secret
+    two_factor.enable(db, user, code=totp.code(secret, totp.step_at(now)), cipher=cipher, keep="", now=now)
+    assert auth.login(db, email=user.email, password="clave-larga-1").token is None
+
+    assert "desactivada" in run(["quitar-dos-pasos", "ANA@tienda.example"], db, answers())
+
+    assert auth.login(db, email=user.email, password="clave-larga-1").token
+    with pytest.raises(UserAdminError, match="no tiene activada"):
+        run(["quitar-dos-pasos", user.email], db, answers())
+
+
 @pytest.mark.parametrize("argv, error", [
     (["clave", "nadie@x.example"], "No existe ningún usuario"),
+    (["quitar-dos-pasos", "nadie@x.example"], "No existe ningún usuario"),
     (["acceso", "nadie@x.example", "--empresa", "01a280d6-a74c-7564-a445-086b369fa273", "--rol", "reader"],
      "No existe ningún usuario"),
     (["crear", "ana@tienda.example", "--empresa", "01a280d6-a74c-7564-a445-086b369fa273", "--rol", "reader"],
@@ -71,7 +90,7 @@ def test_access_gives_or_changes_the_role_in_a_company(db, make_company):
     (["crear", "ana@tienda.example", "--empresa", "no-es-un-id", "--rol", "reader"], "No existe ninguna empresa"),
     (["crear", "ana@tienda.example", "--empresa", "01a280d6-a74c-7564-a445-086b369fa273"], "van juntos"),
     (["crear", "ana@tienda.example", "--rol", "admin"], "--empresa"),
-], ids=["clave-sin-usuario", "acceso-sin-usuario", "empresa-inexistente", "id-no-valido",
+], ids=["clave-sin-usuario", "dos-pasos-sin-usuario", "acceso-sin-usuario", "empresa-inexistente", "id-no-valido",
          "empresa-sin-rol", "rol-sin-empresa"])
 def test_mistakes_are_explained_and_change_nothing(db, argv, error):
     with pytest.raises(UserAdminError, match=error):

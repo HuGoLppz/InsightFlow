@@ -7,6 +7,8 @@
 - Tras 5 intentos fallidos seguidos, la cuenta espera 15 minutos. El error es el
   mismo falle lo que falle, para no revelar qué cuentas existen. Confirmar algo con la
   contraseña cuenta igual: una sesión ajena abierta no sirve para adivinarla (T50).
+- Con la verificación en dos pasos (D95), la contraseña no abre la sesión: da un resguardo
+  de 5 minutos para el segundo paso (two_factor.py).
 
 Las funciones hacen commit: cada una es una operación completa.
 """
@@ -15,21 +17,24 @@ from __future__ import annotations
 
 import hashlib
 import secrets
+import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
-from sqlalchemy import case, delete, or_, select, update
-from sqlalchemy.orm import Session
+from sqlalchemy import ColumnElement, case, delete, or_, select, update
+from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from app.core.config import Settings
-from app.models import Company, CompanyMembership, PasswordReset, Role, User, UserSession
+from app.models import (Company, CompanyMembership, LoginChallenge, PasswordReset, Role, TwoFactor,
+                        User, UserSession)
 
 IDLE_TIMEOUT = timedelta(hours=8)
 MAX_AGE = timedelta(days=7)
 MAX_FAILURES = 5
 LOCKOUT = timedelta(minutes=15)
+CHALLENGE_TTL = timedelta(minutes=5)    # Para escribir el código del segundo paso (D95).
 MIN_PASSWORD_LENGTH = 12         # D58. Solo para contraseñas nuevas: las de antes siguen valiendo.
 TOUCH_EVERY = timedelta(minutes=1)      # La última actividad se escribe como mucho así de a menudo.
 
@@ -63,7 +68,10 @@ class TooManyAttempts(WrongPassword):
 @dataclass(frozen=True, slots=True)
 class LoginResult:
     user: User
-    token: str      # Va en la cookie; no se guarda en ningún sitio.
+    # El de la sesión: va en la cookie y no se guarda en ningún sitio. None si aún falta el
+    # segundo paso (D95): entonces hay `challenge`, y con él sigue two_factor.finish_login.
+    token: str | None
+    challenge: str | None = None
 
 
 def normalize_email(email: str) -> str:
@@ -87,8 +95,8 @@ def set_password(session: Session, user: User, password: str) -> None:
     """Pone una contraseña nueva sin pedir la actual (script) y cierra todas sus sesiones."""
     user.password_hash = hash_password(password)
     user.failed_logins, user.locked_until = 0, None
+    _cancel_pending(session, user)
     session.execute(delete(UserSession).where(UserSession.user_id == user.id))
-    _cancel_reset(session, user)
     session.commit()
 
 
@@ -105,8 +113,10 @@ def grant(session: Session, user: User, company: Company, role: Role) -> None:
 # --- Login y sesiones -------------------------------------------------------------------
 
 def login(session: Session, *, email: str, password: str, now: datetime | None = None,
-          lockout: bool = True) -> LoginResult:
-    """Sin `lockout`, los fallos no se cuentan ni hacen esperar a la cuenta (D66)."""
+          lockout: bool = True, invitation_id: uuid.UUID | None = None) -> LoginResult:
+    """Con la verificación en dos pasos no abre la sesión: ver LoginResult. `invitation_id`,
+    la invitación que se acepta al terminar. Sin `lockout`, los fallos no se cuentan ni hacen
+    esperar a la cuenta (D66)."""
     now = now or _now()
     user = session.scalar(select(User).where(User.email == normalize_email(email)))
     if user is None or user.password_hash is None:
@@ -122,7 +132,20 @@ def login(session: Session, *, email: str, password: str, now: datetime | None =
     user.failed_logins, user.locked_until = 0, None
     if _hasher.check_needs_rehash(user.password_hash):
         user.password_hash = _hasher.hash(password)
+    if session.scalar(select(TwoFactor.enabled_at).where(TwoFactor.user_id == user.id)) is not None:
+        return LoginResult(user=user, token=None,
+                           challenge=_open_challenge(session, user, invitation_id, now))
     return LoginResult(user=user, token=open_session(session, user, now=now))
+
+
+def _open_challenge(session: Session, user: User, invitation_id: uuid.UUID | None,
+                    now: datetime) -> str:
+    """El resguardo de haber acertado la contraseña, para el segundo paso (D95)."""
+    token = secrets.token_urlsafe(32)
+    session.add(LoginChallenge(token_hash=digest(token), user_id=user.id, invitation_id=invitation_id,
+                               expires_at=now + CHALLENGE_TTL))
+    session.commit()
+    return token
 
 
 def is_shared_account(settings: Settings, email: str) -> bool:
@@ -132,23 +155,30 @@ def is_shared_account(settings: Settings, email: str) -> bool:
 
 
 def _claim_attempt(session: Session, user: User, now: datetime) -> bool:
-    """Apunta un intento antes de mirar la contraseña; False si la cuenta está en espera.
+    """Apunta un intento con la contraseña; False si la cuenta está en espera."""
+    return claim_attempt(session, User.failed_logins, User.locked_until, User.id == user.id, now)
+
+
+def claim_attempt(session: Session, failures: InstrumentedAttribute[int],
+                  locked_until: InstrumentedAttribute[datetime | None], this: ColumnElement[bool],
+                  now: datetime) -> bool:
+    """Apunta un intento antes de mirar el secreto; False si toca esperar. Vale para la
+    contraseña y para los códigos (D95): cada uno, con sus dos columnas y su fila, `this`.
 
     Se cuenta como fallido, y un login correcto lo borra. Contarlo después dejaría que
     muchas peticiones a la vez probaran más contraseñas que las permitidas. Es un solo
     UPDATE: PostgreSQL las pone en fila y ninguna cuenta se pierde. El quinto intento
     deja ya puesta la espera, así que tampoco se pierde si el proceso se cae.
     """
-    last = User.failed_logins + 1 >= MAX_FAILURES
-    claimed = session.scalar(
-        update(User)
-        .where(User.id == user.id, or_(User.locked_until.is_(None), User.locked_until <= now))
-        .values(failed_logins=case((last, 0), else_=User.failed_logins + 1),
-                locked_until=case((last, now + LOCKOUT), else_=None))
-        .returning(User.id)
-        .execution_options(synchronize_session=False))
+    last = failures + 1 >= MAX_FAILURES
+    claimed = session.execute(
+        update(failures.class_)
+        .where(this, or_(locked_until.is_(None), locked_until <= now))
+        .values({failures: case((last, 0), else_=failures + 1),
+                 locked_until: case((last, now + LOCKOUT), else_=None)})
+        .execution_options(synchronize_session=False)).rowcount
     session.commit()        # Suelta la fila antes de verificar, que es lento. Y recarga `user`.
-    return claimed is not None
+    return bool(claimed)
 
 
 def open_session(session: Session, user: User, *, now: datetime | None = None) -> str:
@@ -224,15 +254,20 @@ def change_password(session: Session, user: User, *, current: str, new: str, kee
     """Cambia la contraseña pidiendo la actual; cierra todas las sesiones salvo `keep`."""
     check_password(session, user, current)
     user.password_hash = hash_password(new)
+    _cancel_pending(session, user)
     session.execute(delete(UserSession).where(UserSession.user_id == user.id,
                                               UserSession.token_hash != digest(keep)))
-    _cancel_reset(session, user)
     session.commit()
 
 
-def _cancel_reset(session: Session, user: User) -> None:
-    """Con la contraseña cambiada, un enlace pendiente para restablecerla deja de valer (D60)."""
+def _cancel_pending(session: Session, user: User) -> None:
+    """Con la contraseña cambiada dejan de valer el enlace para restablecerla (D60) y los
+    logins a los que les falta el código (D95).
+
+    Va antes de cerrar las sesiones: si uno de esos logins está terminando ahora mismo, este
+    borrado lo espera, y la sesión que abra se cierra después con las demás."""
     session.execute(delete(PasswordReset).where(PasswordReset.user_id == user.id))
+    session.execute(delete(LoginChallenge).where(LoginChallenge.user_id == user.id))
 
 
 # --- Detalles -----------------------------------------------------------------------------

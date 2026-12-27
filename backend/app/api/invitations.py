@@ -9,12 +9,12 @@ import uuid
 
 from fastapi import APIRouter, HTTPException, Response, status
 
-from app.api.auth import set_session_cookie
+from app.api.auth import LOGIN_RESPONSES, logged_in
 from app.api.deps import CompanyAccessDep, MailerDep, SessionDep
 from app.api.login_throttle import LoginThrottleDep
 from app.core.config import get_settings
 from app.models import Role
-from app.schemas.auth import UserOut
+from app.schemas.auth import SecondStepOut, UserOut
 from app.schemas.invitation import (InvitationAccept, InvitationCreate, InvitationCreatedOut,
                                     InvitationInfoOut, InvitationOut, InvitationRegister,
                                     InvitationToken)
@@ -84,22 +84,21 @@ def register(data: InvitationRegister, response: Response, session: SessionDep):
     Si el email ya tiene cuenta, 409: hay que aceptar con la contraseña."""
     result = invitations.register(session, data.token, display_name=data.display_name,
                                   password=data.password)
-    set_session_cookie(response, result.token)
-    return result.user
+    return logged_in(session, response, result)
 
 
-@router.post("/invitations/accept", response_model=UserOut)
+@router.post("/invitations/accept", response_model=UserOut | SecondStepOut, responses=LOGIN_RESPONSES)
 def accept(data: InvitationAccept, response: Response, session: SessionDep,
            throttle: LoginThrottleDep):
     """Entra con la cuenta del email invitado y la une a la empresa. Con una contraseña
-    incorrecta responde como el login: 401, siempre con el mismo mensaje."""
+    incorrecta responde como el login: 401, siempre con el mismo mensaje. Con la verificación
+    en dos pasos, 202: la acepta POST /auth/login/code (D95)."""
     try:
         with throttle:
             result = invitations.accept(session, data.token, password=data.password)
     except auth.LoginFailed as exc:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, str(exc)) from None
-    set_session_cookie(response, result.token)
-    return result.user
+    return logged_in(session, response, result)
 
 
 def _fields(invitation: invitations.PendingInvitation) -> dict:

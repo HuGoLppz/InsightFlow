@@ -30,6 +30,8 @@ FIELD_LABELS = {
     "new_password": "Contraseña nueva",
     "display_name": "Nombre",
     "token": "Enlace",
+    "code": "Código",
+    "challenge": "Inicio de sesión",
     "role": "Rol",
     "company_id": "Empresa",
     "batch_id": "Carga",

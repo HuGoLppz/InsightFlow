@@ -13,12 +13,47 @@ class LoginIn(BaseModel):
     password: str
 
 
+class SecondStepOut(BaseModel):
+    """La contraseña es correcta y falta el código: aún no hay sesión (D95)."""
+    challenge: str      # Para POST /auth/login/code. Caduca a los 5 minutos.
+
+
+class LoginCodeIn(BaseModel):
+    challenge: str
+    code: str           # El de la aplicación o uno de recuperación.
+
+
+class TwoFactorSetupIn(BaseModel):
+    password: str
+
+
+class TwoFactorSetupOut(BaseModel):
+    qr: str             # Imagen SVG, como dirección «data:».
+    secret: str         # Lo mismo, para escribirlo a mano.
+
+
+class TwoFactorEnableIn(BaseModel):
+    code: str
+
+
+class RecoveryCodesOut(BaseModel):
+    recovery_codes: list[str]       # Solo aparecen aquí: no se pueden volver a ver.
+
+
+class TwoFactorDisableIn(BaseModel):
+    password: str
+
+
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
     email: str
     display_name: str
+    # Verificación en dos pasos (D95): si puede activarla, si la tiene y qué códigos le quedan.
+    two_factor_available: bool = False
+    two_factor_enabled: bool = False
+    recovery_codes_left: int = 0
 
     @computed_field
     @property

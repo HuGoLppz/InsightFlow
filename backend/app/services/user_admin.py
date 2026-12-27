@@ -3,6 +3,7 @@
     crear EMAIL [--nombre NOMBRE] [--empresa ID --rol ROL]
     clave EMAIL                               restablece la contraseña y cierra sus sesiones
     acceso EMAIL --empresa ID --rol ROL       da acceso a una empresa o cambia el rol
+    quitar-dos-pasos EMAIL                    desactiva la verificación en dos pasos (D95)
 
 La contraseña se pide dos veces y nunca se pasa como argumento: quedaría en el
 historial de la terminal. Está separado del script para probarlo con la base de
@@ -19,7 +20,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Company, Role, User
-from app.services import auth
+from app.services import auth, two_factor
 
 ROLES = [role.value for role in Role]
 
@@ -42,6 +43,12 @@ def run(argv: Sequence[str], session: Session, read_password: Callable[[str], st
         user = _user(session, args.email)
         auth.set_password(session, user, _ask(read_password))
         return f"Contraseña de {user.email} cambiada. Sus sesiones abiertas se han cerrado."
+    if args.command == "quitar-dos-pasos":
+        user = _user(session, args.email)
+        if not two_factor.remove(session, user):
+            raise UserAdminError(f"{user.email} no tiene activada la verificación en dos pasos")
+        return (f"Verificación en dos pasos de {user.email} desactivada: entra solo con su contraseña. "
+                "Puede volver a activarla desde el menú.")
     user = _user(session, args.email)
     company = _company(session, args.empresa)
     auth.grant(session, user, company, Role(args.rol))
@@ -103,6 +110,9 @@ def _parser() -> argparse.ArgumentParser:
     create.add_argument("--rol", choices=ROLES, help="rol en esa empresa")
     password = commands.add_parser("clave", help="restablece la contraseña y cierra sus sesiones")
     password.add_argument("email")
+    two_steps = commands.add_parser(
+        "quitar-dos-pasos", help="desactiva la verificación en dos pasos de quien ha perdido el móvil y los códigos")
+    two_steps.add_argument("email")
     access = commands.add_parser("acceso", help="da acceso a una empresa o cambia el rol")
     access.add_argument("email")
     access.add_argument("--empresa", required=True)
