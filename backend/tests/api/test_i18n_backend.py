@@ -12,6 +12,8 @@ import pytest
 from openpyxl import load_workbook
 
 from app import i18n
+from app.services import data_export
+from app.services.imports import suggestions
 from app.models import BatchStatus, ReportFrequency, Role
 
 from tests.db.test_scheduled_downloads import (mailer, report, schedule, send,  # noqa: F401
@@ -150,3 +152,13 @@ def test_the_assistant_speaks_the_language_of_the_key_and_gives_no_email(
         assert not EMAIL.search(found), name
         everything += found
     assert hidden in everything
+
+
+def test_the_headers_of_our_own_download_are_recognised_in_the_three_languages():
+    found = {}
+    for language in ("es", "en", "fr"):
+        with i18n.use(language):
+            header = [i18n._(title) for title, *_rest in data_export._SALES]
+        found[language] = set(suggestions.suggest_columns(header))
+    assert "country" in found["es"]
+    assert found["es"] <= found["en"] and found["es"] <= found["fr"]

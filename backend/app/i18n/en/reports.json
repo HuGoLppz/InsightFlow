@@ -144,7 +144,7 @@
   "Importe": "Amount",
   "Descuento": "Discount",
   "Tipo de impuesto (%)": "Tax rate (%)",
-  "Código de país": "Country code",
+  "Código de país": "ISO country code",
   "Estado": "Status",
   "Fila del archivo": "File row",
   "Moneda del coste": "Cost currency",
