@@ -69,7 +69,7 @@ def main_code(session: Session, access: CompanyAccess, kind: CodeKind, code: str
 def all_mains(session: Session, access: CompanyAccess, kind: CodeKind) -> dict[str, str]:
     """El principal de cada código unido, para lo que no sale de SalesLine (las existencias)."""
     return dict(session.execute(_rows(access, kind).with_only_columns(
-        MergedCode.code, MergedCode.main_code)).tuples().all())
+        MergedCode.code, MergedCode.main_code)).all())
 
 
 def is_one_of(session: Session, access: CompanyAccess, kind: CodeKind, mains: list[str]):
