@@ -1,0 +1,180 @@
+"""Endpoints de las existencias (D102): el archivo, las fotos y la pantalla."""
+
+import tempfile
+import uuid
+from dataclasses import asdict
+from datetime import date, datetime
+from itertools import islice
+from pathlib import Path
+from typing import Annotated
+from zoneinfo import ZoneInfo
+
+from fastapi import APIRouter, Form, Query, Response, UploadFile, status
+from fastapi.exceptions import RequestValidationError
+from pydantic import ValidationError
+
+from app.api.analysis import PlaceDep, SavedDep, or_422
+from app.api.deps import CompanyAccessDep, SessionDep
+from app.api.imports import _copy_limited, _supported_name
+from app.models import Company
+from app.schemas.stock import (StockInspectionOut, StockOptions, StockOut, StockPreviewOut,
+                               StockProductOut, StockSnapshotOut)
+from app.services import export, stock, stock_file
+from app.services.access import Permission
+from app.services.export import Column, ExportFormat, Kind, Table
+from app.services.imports.persistence import MAX_FILE_BYTES
+
+router = APIRouter(prefix="/companies/{company_id}/stock", tags=["existencias"])
+
+CoverageDays = Annotated[int, Query(ge=1, le=365)]
+
+_FILES = {200: {"description": "El archivo", "content": {
+    media.split(";")[0]: {"schema": {"type": "string", "format": "binary"}}
+    for media in export.MEDIA_TYPES.values()}}}
+
+
+def _options(text: str) -> tuple[stock_file.Options, str | None]:
+    try:
+        data = StockOptions.model_validate_json(text)
+    except ValidationError as exc:
+        raise RequestValidationError(
+            [error | {"loc": ("body", *error["loc"])} for error in exc.errors(include_url=False)]
+        ) from None
+    values = data.model_dump()
+    currency = values.pop("currency")
+    return stock_file.Options(**values), currency
+
+
+def _with_file(file: UploadFile, work):
+    """Copia la subida, con el límite de tamaño de las ventas, y la borra al acabar."""
+    _, suffix = _supported_name(file)
+    with tempfile.TemporaryDirectory(prefix="insightflow-") as tmp:
+        path = Path(tmp) / f"existencias{suffix}"
+        _copy_limited(file, path, MAX_FILE_BYTES)
+        return or_422(lambda: work(path))
+
+
+@router.post("/inspect", response_model=StockInspectionOut)
+def inspect_stock_file(
+    file: UploadFile, access: CompanyAccessDep, session: SessionDep,
+    sheet_name: Annotated[str | None, Form(min_length=1)] = None,
+    encoding: Annotated[str | None, Form(min_length=1)] = None,
+    csv_delimiter: Annotated[str | None, Form(min_length=1, max_length=1)] = None,
+    skip_rows: Annotated[int | None, Form(ge=0, le=1000)] = None,
+):
+    """Lee el archivo sin guardar nada: sus columnas y cuál parece cada cosa."""
+    access.require(Permission.IMPORT)
+    options = stock_file.Options(columns={}, sheet_name=sheet_name, encoding=encoding,
+                                 csv_delimiter=csv_delimiter, skip_rows=skip_rows)
+    found = _with_file(file, lambda path: stock_file.inspect(path, options))
+    before = stock.remembered(session, access=access)
+    columns = before.get("columns", {})
+    known = bool(columns) and all(column in found.columns for column in columns.values())
+    delimiter = found.reading.csv_delimiter
+    decimal = (before.get("decimal_separator") if known else None) or (
+        "," if delimiter in (";", None) else ".")
+    return StockInspectionOut(
+        format=found.format, sheets=found.sheets, sheet_name=found.reading.sheet_name,
+        encoding=found.reading.encoding, csv_delimiter=delimiter, skip_rows=found.reading.skip_rows,
+        columns=found.columns, sample_rows=found.sample_rows[:5],
+        suggestions=columns if known else stock_file.suggest(found.columns), remembered=known,
+        decimal_separator=decimal, default_currency=stock.default_currency(session, access=access),
+        today=stock.today(session, access.company_id))
+
+
+@router.post("/preview", response_model=StockPreviewOut)
+def preview_stock_file(file: UploadFile, options: Annotated[str, Form()], access: CompanyAccessDep):
+    """Cómo se leería todo el archivo: filas con error y productos. No guarda nada."""
+    access.require(Permission.IMPORT)
+    chosen, _ = _options(options)
+    parsed = _with_file(file, lambda path: stock_file.parse(path, chosen))
+    return StockPreviewOut(
+        rows=parsed.rows, rows_with_errors=parsed.rows_with_errors,
+        repeated_rows=parsed.repeated_rows, products=parsed.products,
+        negative_products=parsed.negative_products, issues=parsed.issues,
+        items=list(islice(parsed.items.values(), 20)))
+
+
+@router.get("/snapshots", response_model=list[StockSnapshotOut])
+def list_snapshots(access: CompanyAccessDep, session: SessionDep):
+    """Las fotos que se conservan, la actual primero."""
+    return stock.list_snapshots(session, access=access)
+
+
+@router.post("/snapshots", response_model=StockSnapshotOut, status_code=status.HTTP_201_CREATED)
+def confirm_snapshot(file: UploadFile, options: Annotated[str, Form()],
+                     snapshot_date: Annotated[date, Form()], access: CompanyAccessDep,
+                     session: SessionDep):
+    """Guarda las existencias de ese día, que sustituyen a las anteriores como actuales."""
+    access.require(Permission.IMPORT)
+    chosen, currency = _options(options)
+    filename, _ = _supported_name(file)
+    parsed = _with_file(file, lambda path: stock_file.parse(path, chosen))
+    currency = currency or stock.default_currency(session, access=access)
+    return or_422(lambda: stock.save(session, access=access, filename=filename,
+                                     snapshot_date=snapshot_date, currency=currency,
+                                     options=chosen, parsed=parsed))
+
+
+@router.delete("/snapshots/{snapshot_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_snapshot(snapshot_id: uuid.UUID, access: CompanyAccessDep, session: SessionDep):
+    stock.remove(session, access=access, snapshot_id=snapshot_id)
+
+
+@router.get("", response_model=StockOut)
+def get_stock(access: CompanyAccessDep, session: SessionDep, place: PlaceDep, saved: SavedDep,
+              coverage_days: CoverageDays = stock.DEFAULT_COVERAGE_DAYS,
+              category: str | None = None):
+    """La foto actual junto a las ventas. Del lugar solo vale la tienda (`store`)."""
+    def build() -> StockOut:
+        result = stock.view(session, access=access, coverage_days=coverage_days,
+                            category=category, place=place)
+        return StockOut(**asdict(result), definitions=stock.DEFINITIONS)
+    return saved.respond(build)
+
+
+@router.get("/product", response_model=StockProductOut)
+def get_product_stock(product_ref: str, access: CompanyAccessDep, session: SessionDep,
+                      saved: SavedDep):
+    """Las existencias de un producto, para su ficha."""
+    def build() -> StockProductOut:
+        result = stock.view(session, access=access)
+        item = next((i for i in result.items if i.product_ref == product_ref), None)
+        return StockProductOut(
+            snapshot_date=result.snapshot.snapshot_date if result.snapshot else None,
+            item=None if item is None else asdict(item), days_used=result.days_used)
+    return saved.respond(build)
+
+
+@router.get("/export", response_class=Response, responses=_FILES)
+def export_stock(access: CompanyAccessDep, session: SessionDep, place: PlaceDep,
+                 coverage_days: CoverageDays = stock.DEFAULT_COVERAGE_DAYS,
+                 category: str | None = None, format: ExportFormat = ExportFormat.CSV):
+    """La tabla de existencias en CSV o Excel, con los mismos filtros."""
+    access.require(Permission.EXPORT)
+    result = or_422(lambda: stock.view(session, access=access, coverage_days=coverage_days,
+                                       category=category, place=place))
+    source = {"file": "El archivo", "sales": "Las ventas", None: None}
+    table = Table("existencias", [
+        Column("Código", Kind.TEXT), Column("Producto", Kind.TEXT), Column("Categoría", Kind.TEXT),
+        Column("Existencias", Kind.NUMBER), Column("Coste por unidad", Kind.AMOUNT),
+        Column("Valor", Kind.AMOUNT), Column("Moneda", Kind.TEXT), Column("Coste de", Kind.TEXT),
+        Column("Vendidas en 90 días", Kind.NUMBER), Column("Cobertura (días)", Kind.NUMBER),
+        Column("Vendido (%)", Kind.NUMBER), Column("Parado", Kind.TEXT),
+        Column("Días sin vender", Kind.NUMBER)],
+        [(i.product_ref, i.product_name, i.category, i.quantity, i.unit_cost, i.value, i.currency,
+          source[i.cost_source], i.units_sold, i.coverage_days, i.sell_through,
+          "Sí" if i.stopped else "No", i.days_without_sale) for i in result.items])
+    company = session.get(Company, access.company_id)
+    day = result.snapshot.snapshot_date if result.snapshot else None
+    if format is ExportFormat.CSV:
+        content = export.to_csv(table)
+    else:
+        content = export.to_xlsx(table, [
+            ("Empresa", company.name),
+            ("Fecha de la foto", f"{day:%d/%m/%Y}" if day else "Sin foto"),
+            ("Exportado", f"{datetime.now(ZoneInfo(company.timezone)):%d/%m/%Y %H:%M}"),
+            *(("Cómo se calcula", text) for text in stock.DEFINITIONS.values())])
+    name = export.file_name([company.name, table.name, str(day or "")], format.value)
+    return Response(content, media_type=export.MEDIA_TYPES[format], headers={
+        "Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})

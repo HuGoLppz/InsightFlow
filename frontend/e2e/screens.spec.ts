@@ -7,7 +7,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { ana, logInToCompany } from './helpers.ts'
 
 const SECTIONS = ['Panel', 'Productos', 'Clientes', 'Devoluciones']
-const MORE = ['Países', 'Horarios', 'Informe', 'Cargas', 'Importar', 'Miembros', 'Ajustes', 'Ayuda']
+const MORE = ['Existencias', 'Países', 'Horarios', 'Informe', 'Cargas', 'Importar', 'Miembros', 'Ajustes', 'Ayuda']
 
 /** Lo que sobra a la derecha: con 0, la página no se desplaza de lado. */
 function overflow(page: Page) {

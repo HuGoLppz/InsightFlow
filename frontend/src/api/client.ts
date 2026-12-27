@@ -16,6 +16,7 @@ import type {
   LoginAnswer, RecoveryCodes, TwoFactorSetup,
   ActivityPage, ChartNote, ChartNoteIn, SavedView, SavedViewIn, ApiKey, CreatedApiKey, Reconciliation, ReconciliationQuery, RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
   MonthProgress, YearTargets, ReportFrequency, ReportSubscription, UnsubscribeInfo,
+  ProductStock, Stock, StockInspection, StockPreview, StockSnapshot,
 } from './types'
 
 export class ApiError extends Error {
@@ -42,6 +43,19 @@ const inPeriod = (period: Period) => ({ date_from: period.from, date_to: period.
 const inPlace = ({ country, region, store, channel, seller }: PlaceQuery) =>
   ({ country, region, store, channel, seller })
 const inScope = (scope: Scope) => ({ ...inPeriod(scope), ...inPlace(scope) })
+
+/** Los filtros de «Existencias» (D102): tienda, categoría y cuántos días es «se acaba». */
+export type StockFilters = { store?: string, category?: string, coverage_days?: number }
+/** Qué columna del archivo de existencias es cada cosa y cómo se leen sus números. */
+export type StockOptions = {
+  columns: Record<string, string>
+  encoding?: string | null
+  csv_delimiter?: string | null
+  skip_rows?: number
+  sheet_name?: string | null
+  decimal_separator?: ',' | '.'
+  currency?: string
+}
 
 /** Las tablas que se exportan y sus parámetros propios (D72). */
 export type ExportTable = 'products' | 'categories' | 'countries' | 'regions' | 'origins' | 'segments/customers'
@@ -426,6 +440,39 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       request<RegionEvolution>('GET', `${company(companyId)}/regions/evolution`, undefined,
                                { ...inPeriod(period), currency, ...region,
                                  granularity }),
+
+    // Existencias (D102): la foto actual junto a las ventas, y los archivos que las suben.
+    getStock: (companyId: string, filters: StockFilters) =>
+      request<Stock>('GET', `${company(companyId)}/stock`, undefined, filters),
+    getProductStock: (companyId: string, productRef: string) =>
+      request<ProductStock>('GET', `${company(companyId)}/stock/product`, undefined, { product_ref: productRef }),
+    listStockSnapshots: (companyId: string) =>
+      request<StockSnapshot[]>('GET', `${company(companyId)}/stock/snapshots`),
+    inspectStock: (companyId: string, file: File) => {
+      const form = new FormData()
+      form.append('file', file)
+      return request<StockInspection>('POST', `${company(companyId)}/stock/inspect`, { form })
+    },
+    previewStock: (companyId: string, file: File, options: StockOptions) => {
+      const form = new FormData()
+      form.append('file', file)
+      form.append('options', JSON.stringify(options))
+      return request<StockPreview>('POST', `${company(companyId)}/stock/preview`, { form })
+    },
+    saveStock: (companyId: string, file: File, options: StockOptions, snapshotDate: string) => {
+      const form = new FormData()
+      form.append('file', file)
+      form.append('options', JSON.stringify(options))
+      form.append('snapshot_date', snapshotDate)
+      return request<StockSnapshot>('POST', `${company(companyId)}/stock/snapshots`, { form })
+    },
+    deleteStockSnapshot: (companyId: string, snapshotId: string) =>
+      request<void>('DELETE', `${company(companyId)}/stock/snapshots/${encodeURIComponent(snapshotId)}`),
+    exportStock: async (companyId: string, filters: StockFilters, format: ExportFormat) => {
+      const response = await send('GET', `${company(companyId)}/stock/export`, undefined, { ...filters, format })
+      const filename = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1]
+      return { blob: await response.blob(), filename: filename ?? `existencias.${format}` }
+    },
 
     // Una tabla entera en un archivo (D72), con el nombre que le da la API.
     exportTable: async (companyId: string, table: ExportTable, scope: Scope, currency: string,

@@ -21,7 +21,7 @@ from app.models import BatchStatus, Company, CompanyMembership, ImportBatch, Rol
 from app.models.company import DEFAULT_TIMEZONE
 from app.services import activity
 from app.services.activity import Action
-from app.services import companies, company_deletion, example_data, profiles
+from app.services import companies, company_deletion, example_data, profiles, stock, stock_file
 from app.services.access import CompanyAccess, Permission
 from app.services.errors import Conflict
 from app.services.imports import queue
@@ -29,6 +29,7 @@ from app.services.storage import Storage
 
 NAME = "Tienda de ejemplo"
 FILENAME = "ventas-de-ejemplo.csv"
+STOCK_FILENAME = "existencias-de-ejemplo.csv"
 # Una sin carga confirmada después de este rato se quedó a medias: el proceso se cortó.
 ABANDONED_AFTER = timedelta(minutes=5)
 
@@ -126,5 +127,12 @@ def _fill(session: Session, *, user_id: uuid.UUID, company_id: uuid.UUID,
     if status is not BatchStatus.PENDING_REVIEW:
         raise RuntimeError(f"no se pudieron importar las ventas de ejemplo: {status}")
     queue.confirm_batch(session, access=access, batch_id=batch_id)
+    options = stock_file.Options(columns=example_data.STOCK_COLUMNS)
+    with tempfile.TemporaryDirectory(prefix="insightflow-") as tmp:
+        path = Path(tmp) / "existencias.csv"
+        path.write_text(example_data.build_stock_csv(), encoding="utf-8", newline="")
+        stock.save(session, access=access, filename=STOCK_FILENAME, snapshot_date=yesterday,
+                   currency=example_data.CURRENCY, options=options,
+                   parsed=stock_file.parse(path, options))
     logger.info("Empresa %s: creada con ventas de ejemplo", company_id,
                 extra={"company_id": company_id})

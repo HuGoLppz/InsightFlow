@@ -275,6 +275,10 @@ Una fila por miembro y empresa: `company_id` y `user_id` (clave primaria y ajena
 
 `id`, empresa, `user_id` (`ON DELETE SET NULL`), `action` (`tipo.lo_que_pasó`), `target`, `detail` y fecha. El rol de la aplicación solo puede añadir y leer (sin `UPDATE`, `DELETE` ni `TRUNCATE`). El trabajador borra lo de más de 12 meses.
 
+### `stock_snapshots` y `stock_items`: existencias (D102)
+
+`stock_snapshots` es una foto confirmada: fecha (`snapshot_date`), nombre del archivo, moneda de su coste, cómo se leyó (`reading`, para proponerlo la próxima vez) y quién la subió (`created_by`, que queda vacío si borra su cuenta). `stock_items` tiene un producto por foto y tienda (clave `snapshot_id`, `store_key`, `product_ref`), con la cantidad (puede ser negativa) y el coste por unidad. Se borran con su foto (`company_id`, `snapshot_id`) y con la empresa. Solo se conservan 12 por empresa. No tienen relación con `sales_lines`: se unen por el código al consultar. Las dos con seguridad a nivel de fila.
+
 ### `import_issues`: errores, advertencias y notas de cada carga
 
 Se guardan todas las incidencias de la importación, también las de las filas con error que no llegaron a ser líneas (D17): la carga explica por qué falta cada fila.

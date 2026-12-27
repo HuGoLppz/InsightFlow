@@ -59,6 +59,8 @@ class Action(StrEnum):
     NOTE_CREATED = "note.created"
     NOTE_CHANGED = "note.changed"
     NOTE_DELETED = "note.deleted"
+    STOCK_UPLOADED = "stock.uploaded"
+    STOCK_DELETED = "stock.deleted"
 
 
 KINDS = frozenset(action.split(".")[0] for action in Action)

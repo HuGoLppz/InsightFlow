@@ -3,6 +3,7 @@
  *
  *   /                           elegir o crear una empresa (tarea 4.1)
  *   /empresas/:id               panel general (tarea 4.4)
+ *   /empresas/:id/existencias   lo que hay, lo parado y lo que se acaba (D102)
  *   /empresas/:id/tiendas      ventas por tienda, canal y vendedor (D80)
  *   /empresas/:id/informe       el informe mensual, para imprimir, con ?mes= (D90)
  *   /empresas/:id/devoluciones  devoluciones, anulaciones y descuentos (D78)
@@ -40,6 +41,7 @@ import { ReturnsPage } from './features/returns/ReturnsPage'
 import { SchedulePage } from './features/schedule/SchedulePage'
 import { OrderPage } from './features/search/OrderPage'
 import { SettingsPage } from './features/settings/SettingsPage'
+import { StockPage } from './features/stock/StockPage'
 import { ImportWizard } from './features/imports/ImportWizard'
 import { CompanyLayout } from './features/layout/CompanyLayout'
 import { PanelPage } from './features/panel/PanelPage'
@@ -73,6 +75,7 @@ export default function App({ pollMs = 1500 }: Props) {
         <Route index element={<PanelRoute />} />
         <Route path="informe" element={<ReportRoute />} />
         <Route path="productos" element={<ProductsRoute />} />
+        <Route path="existencias" element={<StockRoute />} />
         <Route path="paises" element={<CountriesRoute />} />
         <Route path="tiendas" element={<OriginsRoute />} />
         <Route path="devoluciones" element={<ReturnsRoute />} />
@@ -119,6 +122,10 @@ function ReportRoute() {
 
 function ProductsRoute() {
   return <ProductsPage company={useOutletContext<Company>()} />
+}
+
+function StockRoute() {
+  return <StockPage company={useOutletContext<Company>()} />
 }
 
 function CountriesRoute() {

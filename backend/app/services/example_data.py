@@ -249,3 +249,31 @@ def build_csv(end: date) -> str:
     writer.writerow(_COLUMNS)
     writer.writerows(row for _, _, row in sorted(lines, key=lambda item: item[:2]))
     return output.getvalue()
+
+
+# Existencias (D102): de estos quedan pocas unidades; de este, menos de cero (un recuento mal hecho),
+# y este no está en la lista aunque se vende.
+_LOW_STOCK = {"CAF-01": 9, "CAF-02": 6}
+_NEGATIVE_STOCK = {"ACC-04": -2}
+_NOT_LISTED = "DUL-02"
+STOCK_COLUMNS = {"product_ref": "Código", "product_name": "Nombre", "quantity": "Cantidad",
+                 "unit_cost": "Coste por unidad"}
+
+
+def build_stock_csv() -> str:
+    """Las existencias de la empresa de ejemplo. Uno de cada cuatro productos va sin coste,
+    para que se vea el que se toma de las ventas."""
+    rng = Random(SEED)
+    output = io.StringIO()
+    writer = csv.writer(output, delimiter=";", lineterminator="\n")
+    writer.writerow(STOCK_COLUMNS.values())
+    for position, product in enumerate(_PRODUCTS):
+        if product.ref == _NOT_LISTED:
+            continue
+        quantity = (_LOW_STOCK | _NEGATIVE_STOCK).get(product.ref, rng.randrange(20, 120))
+        cost = ""
+        if product.cost_ratio and position % 4:
+            unit = (Decimal(product.price) * Decimal(product.cost_ratio)).quantize(Decimal("0.01"))
+            cost = str(unit).replace(".", ",")
+        writer.writerow((product.ref, product.name, quantity, cost))
+    return output.getvalue()

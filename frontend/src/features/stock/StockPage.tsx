@@ -1,0 +1,522 @@
+/**
+ * Pantalla «Existencias» (D102): lo que hay según el último archivo, lo que está parado, lo que
+ * se acaba y lo que se vende y no está en la lista. Todas las cifras llegan de la API.
+ */
+
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useId, useState, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router'
+import { useApi } from '../../api/context'
+import type { ExportFormat, StockFilters } from '../../api/client'
+import type { Company, Stock, StockItem, StockSnapshot } from '../../api/types'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { ErrorMessage } from '../../components/ErrorMessage'
+import { SortHeader, SortSelect } from '../../components/sortable'
+import { sortRows, useSort, type SortOption } from '../../components/useSort'
+import { formatAmount, formatDate, formatDateTime, formatInteger, formatPercent, formatQuantity } from '../../format'
+import { canExport, canImport, canRevert } from '../../permissions'
+import { Definitions } from '../geography/CountriesPage'
+import '../../components/ExportButtons.css'
+import '../panel/Panel.css'
+import { StockUpload } from './StockUpload'
+import './Stock.css'
+
+const PAGE_SIZE = 50
+const COVERAGE = 14
+
+type Order = 'name' | 'quantity' | 'value' | 'sold' | 'coverage' | 'sell_through'
+
+const ORDERS: SortOption<Order>[] = [
+  { id: 'value', label: 'Valor', noun: 'valor', type: 'number' },
+  { id: 'quantity', label: 'Existencias', noun: 'existencias', type: 'number' },
+  { id: 'sold', label: 'Vendidas en 90 días', noun: 'unidades vendidas', type: 'number' },
+  { id: 'coverage', label: 'Cobertura', noun: 'días de cobertura', type: 'number', first: 'asc' },
+  { id: 'sell_through', label: 'Vendido', noun: 'porcentaje vendido', type: 'number' },
+  { id: 'name', label: 'Producto', noun: 'nombre', type: 'text' },
+]
+
+const name = (p: { product_ref: string, product_name: string | null }) => p.product_name ?? p.product_ref
+
+export function StockPage({ company }: { company: Company }) {
+  const api = useApi()
+  const [params, setParams] = useSearchParams()
+  const [uploading, setUploading] = useState(false)
+  const days = Number(params.get('dias'))
+  const filters: StockFilters = {
+    store: params.get('tienda') ?? undefined,
+    category: params.get('categoria') ?? undefined,
+    coverage_days: Number.isInteger(days) && days >= 1 && days <= 365 ? days : COVERAGE,
+  }
+  const stock = useQuery({
+    queryKey: ['stock', company.id, 'view', filters],
+    queryFn: () => api.getStock(company.id, filters),
+    placeholderData: keepPreviousData,
+  })
+  const data = stock.data
+
+  function setParam(param: string, value: string) {
+    setParams((old) => {
+      const next = new URLSearchParams(old)
+      if (value) next.set(param, value)
+      else next.delete(param)
+      return next
+    }, { replace: true })
+  }
+
+  return (
+    <>
+      <header className="page-header">
+        <h1>Existencias</h1>
+        <p className="muted">Lo que hay en {company.name}, comparado con lo que se vende.</p>
+      </header>
+      {stock.isPending && <p className="muted">Cargando…</p>}
+      <ErrorMessage error={stock.error} />
+      {data && (
+        <div className="stack panel stock" aria-busy={stock.isFetching}>
+          {data.snapshot === null && (
+            <div className="notice">
+              Todavía no hay existencias. Sube un archivo con lo que hay de cada producto y verás su valor,
+              lo que está parado y lo que se va a acabar.
+              {!canImport(company) && ' Lo puede subir quien tenga permiso para importar.'}
+            </div>
+          )}
+          {data.snapshot !== null && <SnapshotLine company={company} snapshot={data.snapshot} />}
+          {canImport(company) && (data.snapshot === null || uploading
+            ? <StockUpload company={company} onSaved={() => setUploading(false)} />
+            : (
+              <div>
+                <button type="button" className="btn btn-secondary" onClick={() => setUploading(true)}>
+                  Subir otro archivo
+                </button>
+              </div>
+            ))}
+          {data.snapshot !== null && (
+            <>
+              <Warnings stock={data} />
+              <Filters stock={data} filters={filters} onChange={setParam} />
+              <Summary stock={data} />
+              <StoppedSection stock={data} />
+              <RunningOutSection stock={data} />
+              <ItemsSection company={company} stock={data} filters={filters} />
+              <MissingSection stock={data} />
+              <History company={company} />
+              <Definitions definitions={data.definitions} />
+            </>
+          )}
+        </div>
+      )}
+    </>
+  )
+}
+
+function SnapshotLine({ company, snapshot }: { company: Company, snapshot: StockSnapshot }) {
+  return (
+    <p className="period-summary">
+      <strong>Foto del {formatDate(snapshot.snapshot_date)}</strong>
+      {' '}· {snapshot.filename}, subido el {formatDateTime(snapshot.created_at, company.timezone)}
+      {snapshot.created_by && ` por ${snapshot.created_by}`}
+    </p>
+  )
+}
+
+function Warnings({ stock }: { stock: Stock }) {
+  return (
+    <>
+      {stock.sales_behind && (
+        <div className="notice">
+          {stock.last_sale_date
+            ? `Las ventas solo llegan hasta el ${formatDate(stock.last_sale_date)}, antes de la foto. Importa las que faltan para que las cifras sean ciertas.`
+            : 'No hay ventas importadas: no se puede saber qué está parado ni para cuántos días hay.'}
+        </div>
+      )}
+      {stock.days_used === null && (
+        <div className="notice">
+          Hay menos de 30 días de ventas antes de la foto ({formatInteger(stock.history_days)}): todavía no
+          se calculan la cobertura, el porcentaje vendido ni lo parado.
+        </div>
+      )}
+      {stock.days_used !== null && stock.days_used < 90 && (
+        <div className="notice">
+          Hay menos de 90 días de ventas antes de la foto: el ritmo se calcula con los {formatInteger(stock.days_used)}
+          {' '}días que hay.
+        </div>
+      )}
+    </>
+  )
+}
+
+function Filters({ stock, filters, onChange }: {
+  stock: Stock, filters: StockFilters, onChange: (param: string, value: string) => void,
+}) {
+  const id = useId()
+  return (
+    <div className="stock-fields">
+      {stock.stores.length > 0 && (
+        <div className="field">
+          <label htmlFor={`${id}-store`}>Tienda</label>
+          <select id={`${id}-store`} className="select" value={filters.store ?? ''}
+                  onChange={(e) => onChange('tienda', e.target.value)}>
+            <option value="">Todas</option>
+            {stock.stores.map((s) => <option key={s.key} value={s.key}>{s.name}</option>)}
+          </select>
+        </div>
+      )}
+      <div className="field">
+        <label htmlFor={`${id}-category`}>Categoría</label>
+        <select id={`${id}-category`} className="select" value={filters.category ?? ''}
+                onChange={(e) => onChange('categoria', e.target.value)}>
+          <option value="">Todas</option>
+          {stock.categories.map((c) => <option key={c.key} value={c.key}>{c.name ?? 'Sin categoría'}</option>)}
+        </select>
+      </div>
+      <div className="field">
+        <label htmlFor={`${id}-days`}>Se acaba si hay para menos de (días)</label>
+        <input id={`${id}-days`} type="number" className="input" min={1} max={365} inputMode="numeric"
+               defaultValue={filters.coverage_days}
+               onChange={(e) => {
+                 const value = Number(e.target.value)
+                 if (Number.isInteger(value) && value >= 1 && value <= 365) onChange('dias', String(value))
+               }} />
+      </div>
+    </div>
+  )
+}
+
+function Tile({ label, children }: { label: string, children: ReactNode }) {
+  const id = useId()
+  return (
+    <div role="group" aria-labelledby={id} className="kpi">
+      <span id={id} className="kpi-label">{label}</span>
+      {children}
+    </div>
+  )
+}
+
+const Figure = ({ value, unit }: { value: string, unit?: string }) => (
+  <p className="kpi-value">
+    <span className="kpi-number">{value}</span>
+    {unit && <span className="kpi-unit"> {unit}</span>}
+  </p>
+)
+
+function Summary({ stock }: { stock: Stock }) {
+  return (
+    <>
+      <div className="kpi-grid">
+        <Tile label="Valor de las existencias">
+          {stock.value.length === 0
+            ? <p className="kpi-value kpi-value-missing">No disponible</p>
+            : stock.value.map((v) => <Figure key={v.currency} value={formatAmount(v.value)} unit={v.currency} />)}
+          {stock.value.length === 0 && <p className="kpi-reason">No hay coste de ningún producto.</p>}
+        </Tile>
+        <Tile label="Unidades">
+          <Figure value={formatQuantity(stock.units)} />
+          <p className="kpi-reason">Productos en la foto: {formatInteger(stock.products)}.</p>
+        </Tile>
+        <Tile label="Productos parados">
+          <Figure value={formatInteger(stock.stopped_products)} />
+          {stock.stopped_value.map((v) => (
+            <p key={v.currency} className="kpi-reason">Suponen {formatAmount(v.value, v.currency)}.</p>
+          ))}
+        </Tile>
+      </div>
+      {stock.costs_from_sales > 0 && (
+        <p className="muted small">
+          Productos valorados con el último coste de sus ventas, porque el archivo no lo trae:
+          {' '}{formatInteger(stock.costs_from_sales)}.
+        </p>
+      )}
+      {stock.products_without_value > 0 && (
+        <p className="muted small">
+          Productos sin valor, porque no hay coste en el archivo ni en las ventas:
+          {' '}{formatInteger(stock.products_without_value)}. No están en el total.
+        </p>
+      )}
+      {stock.negative_products > 0 && (
+        <p className="muted small">
+          Productos con cantidad negativa, que conviene revisar y no cuentan en el valor:
+          {' '}{formatInteger(stock.negative_products)}.
+        </p>
+      )}
+    </>
+  )
+}
+
+const money = (item: StockItem) =>
+  item.value !== null && item.currency !== null ? formatAmount(item.value, item.currency) : 'Sin valor'
+
+const ProductCell = ({ item }: { item: { product_ref: string, product_name: string | null } }) => (
+  <th scope="row" className="cell-title">
+    {name(item)}<span className="muted small"> {item.product_ref}</span>
+  </th>
+)
+
+function Section({ title, hint, children }: { title: string, hint: string, children: ReactNode }) {
+  const id = useId()
+  return (
+    <section aria-labelledby={id} className="stack-sm">
+      <h2 id={id}>{title}</h2>
+      <p className="muted small">{hint}</p>
+      {children}
+    </section>
+  )
+}
+
+/** Las dos listas cortas: las primeras filas y «Ver más». */
+function useShown<Row>(rows: Row[]) {
+  const [shown, setShown] = useState(PAGE_SIZE)
+  return {
+    rows: rows.slice(0, shown),
+    more: rows.length > shown && (
+      <div>
+        <button type="button" className="btn btn-secondary" onClick={() => setShown(shown + PAGE_SIZE)}>
+          Ver más productos
+        </button>
+      </div>
+    ),
+  }
+}
+
+function StoppedSection({ stock }: { stock: Stock }) {
+  // Lo que más dinero tiene parado, primero.
+  const list = useShown(stock.items.filter((i) => i.stopped)
+    .sort((a, b) => Number(b.value ?? -1) - Number(a.value ?? -1)))
+  return (
+    <Section title="Parados" hint="Hay existencias y no se han vendido en los 90 días anteriores a la foto.">
+      {list.rows.length === 0 ? <p className="muted">No hay ningún producto parado.</p> : (
+        <div className="table-wrap">
+          <table className="table table-records">
+            <caption>Productos parados, de más a menos valor</caption>
+            <thead>
+              <tr>
+                <th scope="col">Producto</th>
+                <th scope="col" className="num">Existencias</th>
+                <th scope="col" className="num">Valor</th>
+                <th scope="col" className="num">Sin venderse</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.rows.map((item) => (
+                <tr key={item.product_ref}>
+                  <ProductCell item={item} />
+                  <td className="num" data-label="Existencias">{formatQuantity(item.quantity)}</td>
+                  <td className="num cell-main" data-label="Valor">{money(item)}</td>
+                  <td className="num" data-label="Sin venderse">
+                    {item.days_without_sale === null ? 'Nunca se ha vendido' : `${formatInteger(item.days_without_sale)} días`}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {list.more}
+    </Section>
+  )
+}
+
+function RunningOutSection({ stock }: { stock: Stock }) {
+  const list = useShown(stock.items.filter((i) => i.running_out)
+    .sort((a, b) => Number(a.coverage_days) - Number(b.coverage_days)))
+  return (
+    <Section title="Se acaban antes"
+             hint={`Al ritmo de venta de antes de la foto, hay para menos de ${stock.coverage_days} días.`}>
+      {list.rows.length === 0 ? <p className="muted">Ningún producto se acaba en ese plazo.</p> : (
+        <div className="table-wrap">
+          <table className="table table-records">
+            <caption>Productos que se acaban antes, del más urgente al menos</caption>
+            <thead>
+              <tr>
+                <th scope="col">Producto</th>
+                <th scope="col" className="num">Existencias</th>
+                <th scope="col" className="num">Vendidas en 90 días</th>
+                <th scope="col" className="num">Para (días)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.rows.map((item) => (
+                <tr key={item.product_ref}>
+                  <ProductCell item={item} />
+                  <td className="num" data-label="Existencias">{formatQuantity(item.quantity)}</td>
+                  <td className="num" data-label="Vendidas en 90 días">{formatQuantity(item.units_sold ?? '0')}</td>
+                  <td className="num cell-main" data-label="Para (días)">{formatQuantity(item.coverage_days ?? '0')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {list.more}
+    </Section>
+  )
+}
+
+function state(item: StockItem): string {
+  if (item.negative) return 'Cantidad negativa'
+  if (item.stopped) return 'Parado'
+  if (item.running_out) return 'Se acaba'
+  return ''
+}
+
+const figure = (value: string | null) => value === null ? null : Number(value)
+
+function ItemsSection({ company, stock, filters }: { company: Company, stock: Stock, filters: StockFilters }) {
+  const api = useApi()
+  const sort = useSort<Order>('orden', ORDERS, 'value')
+  const sorted = sortRows(stock.items, sort, {
+    name: (i) => name(i),
+    quantity: (i) => Number(i.quantity),
+    value: (i) => figure(i.value),
+    sold: (i) => figure(i.units_sold),
+    coverage: (i) => figure(i.coverage_days),
+    sell_through: (i) => figure(i.sell_through),
+  })
+  const list = useShown(sorted)
+  const download = useMutation({
+    mutationFn: (format: ExportFormat) => api.exportStock(company.id, filters, format),
+    onSuccess: ({ blob, filename }) => {
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = filename
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(url), 10_000)
+    },
+  })
+
+  return (
+    <Section title="Todos los productos" hint="Los productos de la foto, con lo que se ha vendido de cada uno.">
+      {canExport(company) && (
+        <div className="export-buttons" role="group" aria-label="Exportar las existencias">
+          <span className="muted small" aria-hidden="true">Exportar</span>
+          <button type="button" className="btn btn-secondary btn-sm" disabled={download.isPending}
+                  onClick={() => download.mutate('xlsx')}>Excel</button>
+          <button type="button" className="btn btn-secondary btn-sm" disabled={download.isPending}
+                  onClick={() => download.mutate('csv')}>CSV</button>
+        </div>
+      )}
+      <ErrorMessage error={download.error} />
+      <div className="table-wrap">
+        <SortSelect sort={sort} what="existencias" />
+        <table className="table table-records records-wide">
+          <caption>Existencias, {sort.caption}</caption>
+          <thead>
+            <tr>
+              <SortHeader sort={sort} id="name">Producto</SortHeader>
+              <SortHeader sort={sort} id="quantity" className="num">Existencias</SortHeader>
+              <SortHeader sort={sort} id="value" className="num">Valor</SortHeader>
+              <SortHeader sort={sort} id="sold" className="num">Vendidas en 90 días</SortHeader>
+              <SortHeader sort={sort} id="coverage" className="num">Cobertura</SortHeader>
+              <SortHeader sort={sort} id="sell_through" className="num">Vendido</SortHeader>
+              <th scope="col">Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.rows.map((item) => (
+              <tr key={item.product_ref}>
+                <ProductCell item={item} />
+                <td className="num" data-label="Existencias">{formatQuantity(item.quantity)}</td>
+                <td className="num cell-main" data-label="Valor">{money(item)}</td>
+                <td className="num" data-label="Vendidas en 90 días">
+                  {item.units_sold === null ? 'Sin dato' : formatQuantity(item.units_sold)}
+                </td>
+                <td className="num" data-label="Cobertura">
+                  {item.coverage_days === null ? 'Sin dato' : `${formatQuantity(item.coverage_days)} días`}
+                </td>
+                <td className="num" data-label="Vendido">
+                  {item.sell_through === null ? 'Sin dato' : formatPercent(item.sell_through)}
+                </td>
+                <td data-label="Estado">{state(item)}</td>
+              </tr>
+            ))}
+            {stock.items.length === 0 && (
+              <tr><td colSpan={7} className="muted">No hay productos que mostrar.</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      {list.more}
+    </Section>
+  )
+}
+
+function MissingSection({ stock }: { stock: Stock }) {
+  const list = useShown(stock.missing)
+  if (stock.missing.length === 0) return null
+  return (
+    <Section title="Se venden y no están en la lista"
+             hint="Tienen ventas en los 90 días anteriores a la foto, pero no salen en el archivo.">
+      <div className="table-wrap">
+        <table className="table table-records records-narrow">
+          <caption>Productos vendidos que faltan en el archivo, de más a menos unidades</caption>
+          <thead>
+            <tr>
+              <th scope="col">Producto</th>
+              <th scope="col" className="num">Vendidas en 90 días</th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.rows.map((item) => (
+              <tr key={item.product_ref}>
+                <ProductCell item={item} />
+                <td className="num cell-main" data-label="Vendidas en 90 días">
+                  {item.units_sold === null ? 'Sin dato' : formatQuantity(item.units_sold)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {list.more}
+    </Section>
+  )
+}
+
+/** Las fotos que se conservan, con la posibilidad de borrar una. */
+function History({ company }: { company: Company }) {
+  const api = useApi()
+  const client = useQueryClient()
+  const snapshots = useQuery({
+    queryKey: ['stock', company.id, 'snapshots'],
+    queryFn: () => api.listStockSnapshots(company.id),
+  })
+  const [doomed, setDoomed] = useState<StockSnapshot | null>(null)
+  const remove = useMutation({
+    mutationFn: (snapshot: StockSnapshot) => api.deleteStockSnapshot(company.id, snapshot.id),
+    onSuccess: async () => {
+      setDoomed(null)
+      await client.invalidateQueries({ queryKey: ['stock', company.id] })
+    },
+  })
+
+  return (
+    <details className="card definitions">
+      <summary>Fotos guardadas</summary>
+      <p className="muted small">Se conservan las 12 últimas. La primera es la que se usa.</p>
+      <ErrorMessage error={snapshots.error} />
+      <ul className="stock-history">
+        {snapshots.data?.map((snapshot) => (
+          <li key={snapshot.id}>
+            <span>Foto del {formatDate(snapshot.snapshot_date)} · {snapshot.filename}</span>
+            {canRevert(company) && (
+              <button type="button" className="btn btn-secondary btn-sm"
+                      aria-label={`Borrar la foto del ${formatDate(snapshot.snapshot_date)}, ${snapshot.filename}`}
+                      onClick={() => { remove.reset(); setDoomed(snapshot) }}>
+                Borrar
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {doomed && (
+        <ConfirmDialog title="Borrar esta foto de existencias" confirmLabel="Borrar la foto" busy={remove.isPending}
+                       error={remove.error} onConfirm={() => remove.mutate(doomed)} onCancel={() => setDoomed(null)}>
+          <p>
+            Se borra la foto del {formatDate(doomed.snapshot_date)} ({doomed.filename}). No se puede deshacer.
+            Las ventas no cambian.
+          </p>
+        </ConfirmDialog>
+      )}
+    </details>
+  )
+}

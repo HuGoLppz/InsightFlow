@@ -5,7 +5,7 @@ unos segundos). La primera consulta guarda su resultado y las siguientes iguales
 devuelven tal cual, sea cual sea el periodo o el filtro.
 
 Un resultado solo vale con los mismos datos y el mismo código. Lo dice su huella: las
-cargas confirmadas de la empresa (cuyas líneas no cambian nunca), su zona horaria y la
+cargas confirmadas de la empresa (cuyas líneas no cambian nunca), sus fotos de existencias (D102), su zona horaria y la
 versión del código de los análisis. Con otra huella, se calcula de nuevo.
 
 Además se borran al confirmar o revertir una carga y al cambiar la zona horaria: pueden
@@ -26,7 +26,7 @@ from sqlalchemy.dialects.postgresql import aggregate_order_by, insert
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.models import AnalysisResult, BatchStatus, Company, ImportBatch
+from app.models import AnalysisResult, BatchStatus, Company, ImportBatch, StockSnapshot
 from app.services.access import CompanyAccess, Permission
 
 logger = logging.getLogger(__name__)
@@ -84,14 +84,17 @@ def _save(session: Session, company_id: uuid.UUID, key: str, fingerprint: str,
 
 
 def _fingerprint(session: Session, company_id: uuid.UUID) -> str:
-    timezone, batches = session.execute(
+    timezone, batches, stock = session.execute(
         select(Company.timezone,
                select(func.string_agg(cast(ImportBatch.id, Text),
                                       aggregate_order_by(",", ImportBatch.id)))
                .where(ImportBatch.company_id == company_id,
-                      ImportBatch.status == BatchStatus.CONFIRMED).scalar_subquery())
+                      ImportBatch.status == BatchStatus.CONFIRMED).scalar_subquery(),
+               select(func.string_agg(cast(StockSnapshot.id, Text),
+                                      aggregate_order_by(",", StockSnapshot.id)))
+               .where(StockSnapshot.company_id == company_id).scalar_subquery())
         .where(Company.id == company_id)).one()
-    return hashlib.sha256(f"{_code_version()}|{timezone}|{batches}".encode()).hexdigest()
+    return hashlib.sha256(f"{_code_version()}|{timezone}|{batches}|{stock}".encode()).hexdigest()
 
 
 @lru_cache
