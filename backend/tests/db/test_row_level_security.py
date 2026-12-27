@@ -20,6 +20,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from app.db.tenancy import APP_ROLE, enter_company, leave_company
+from app.models.api_keys import ApiKey
 from app.models import (AnalysisResult, ReportFrequency, ReportSubscription, SalesTarget, Company, ImportBatch, ImportIssue, Invitation, Role,
                         SalesLine)
 
@@ -40,6 +41,7 @@ TENANT_TABLES = {
     "analysis_results": "company_id",
     "sales_targets": "company_id",
     "report_subscriptions": "company_id",
+    "api_keys": "company_id",
 }
 
 
@@ -61,6 +63,8 @@ def two_companies(db, make_company, make_profile, make_batch, make_line, access_
                           expires_at=datetime(2030, 1, 1, tzinfo=timezone.utc)))
         db.add(AnalysisResult(company_id=company.id, key="x", fingerprint="x", payload="{}"))
         db.add(SalesTarget(company_id=company.id, month=date(2030, 1, 1), currency="EUR", amount=1))
+        db.add(ApiKey(company_id=company.id, name="x", profile_id=batch.profile_id,
+                      token_hash=name[-1].lower() * 64))
         db.flush()
         companies.append(company)
     return companies

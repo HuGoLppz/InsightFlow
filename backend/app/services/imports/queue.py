@@ -101,6 +101,7 @@ def enqueue_import(
     max_bytes: int = MAX_FILE_BYTES,
     allow_duplicate_file: bool = False,
     max_unfinished: int = MAX_UNFINISHED_PER_COMPANY,
+    api_key_name: str | None = None,
 ) -> ImportBatch:
     """Guarda el archivo y deja la carga en cola. No lee el contenido: es inmediato.
 
@@ -133,6 +134,7 @@ def enqueue_import(
 
     batch = new_batch(access, profile=profile, profile_id=profile_id, path=path,
                       original_filename=original_filename, sha256=sha256, size=size)
+    batch.uploaded_with_key = api_key_name
     batch.id = uuid.uuid7()     # El archivo se guarda antes que la fila: hace falta ya.
     try:
         store_original(storage, batch, path)

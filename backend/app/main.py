@@ -17,9 +17,10 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import DataError
 
-from app.api import (auth, companies, company_deletions, customers, exports, geography, health, imports, indicators,
-                     invitations, members, new_customers, origins, product_insights, products, profiles,
-                     report_mail, returns, rfm, sales_times, search, segments, targets)
+from app.api import (api_keys, auth, companies, company_deletions, customers, data_download, exports, geography,
+                     health, imports, indicators, invitations, members, new_customers, origins, product_insights,
+                     products, profiles, reconciliation, report_mail, returns, rfm, sales_times, search, segments,
+                     targets)
 from app.api.limits import BodySizeLimitMiddleware
 from app.api.login_throttle import LoginThrottle, TooManyLogins
 from app.api.observability import RequestLogMiddleware
@@ -87,6 +88,7 @@ def create_app() -> FastAPI:
     app.include_router(invitations.router)
     app.include_router(profiles.router)
     app.include_router(imports.router)
+    app.include_router(api_keys.router)
     app.include_router(indicators.router)
     app.include_router(rfm.router)
     app.include_router(segments.router)
@@ -101,10 +103,12 @@ def create_app() -> FastAPI:
     app.include_router(new_customers.cohorts_router)
     app.include_router(customers.router)
     app.include_router(exports.router)
+    app.include_router(data_download.router)
     app.include_router(search.router)
     app.include_router(targets.router)
     app.include_router(report_mail.router)
     app.include_router(sales_times.router)
+    app.include_router(reconciliation.router)
     for error, status_code in SERVICE_ERRORS.items():
         app.add_exception_handler(error, _responds_with(status_code))
     app.add_exception_handler(FileAlreadyImported, _file_already_imported)

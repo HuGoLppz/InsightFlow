@@ -18,6 +18,7 @@ function routes(initial: Company = company, extra: Record<string, (call: Call) =
     'GET /companies/c1/profiles': () => json(200, []),
     // La tarjeta de los objetivos (D89), que tiene sus propios tests.
     'GET /companies/c1/targets': () => json(200, { year: 2026, currencies: [], targets: [] }),
+    'GET /companies/c1/api-keys': () => json(200, []),
     'PATCH /companies/c1': (call: Call) => {
       current = { ...current, ...(call.json as Partial<Company>) }
       return json(200, current)

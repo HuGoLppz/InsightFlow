@@ -8,7 +8,7 @@ import type {
 
 /** Lo que puede hacer cada rol, como lo devuelve la API (D19, D45, D48). */
 export const OWNER_PERMISSIONS: Company['permissions'] =
-  ['delete_company', 'export', 'import', 'manage_company', 'manage_members', 'manage_profiles', 'revert', 'view']
+  ['delete_company', 'download_all', 'export', 'import', 'manage_company', 'manage_members', 'manage_profiles', 'revert', 'view']
 
 export const company: Company = {
   id: 'c1', name: 'Empresa de demostración', timezone: 'Europe/Madrid', role: 'owner',
@@ -78,7 +78,7 @@ export function batch(status: BatchStatus, overrides: Partial<Batch> = {}): Batc
   return {
     id: 'b1', status, source_filename: 'ventas.csv', source_size_bytes: 2048,
     profile_id: 'p1', summary: processed && status !== 'failed' ? summary() : null,
-    failure_reason: null, created_by: 'u1', created_at: '2026-12-17T10:00:00+00:00',
+    failure_reason: null, created_by: 'u1', uploaded_with_key: null, created_at: '2026-12-17T10:00:00+00:00',
     confirmed_at: null, discarded_at: null, reverted_at: null, purged_at: null,
     ...overrides,
   }

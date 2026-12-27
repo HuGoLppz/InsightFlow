@@ -26,3 +26,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+.settings-list-detail {
+  display: block;
+}

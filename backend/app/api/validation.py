@@ -23,6 +23,13 @@ from fastapi.responses import JSONResponse
 # con su ruta (columns.transaction_date): así se ve que falta.
 FIELD_LABELS = {
     "name": "Nombre",
+    "total": "Total de tu programa",
+    "includes_tax": "Con impuestos",
+    "includes_shipping": "Con envíos",
+    "after_returns": "Con las devoluciones restadas",
+    "after_discounts": "Con los descuentos restados",
+    "includes_other": "Con otros cargos",
+    "key_id": "Clave",
     "timezone": "Zona horaria",
     "email": "Email",
     "password": "Contraseña",

@@ -56,6 +56,8 @@ class BatchOut(BaseModel):
     summary: BatchSummaryOut | None
     failure_reason: str | None
     created_by: uuid.UUID | None
+    # D93: nombre de la clave con la que la subió un programa; null si la subió una persona.
+    uploaded_with_key: str | None = None
     created_at: datetime
     confirmed_at: datetime | None
     discarded_at: datetime | None

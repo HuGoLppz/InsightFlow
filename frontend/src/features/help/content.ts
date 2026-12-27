@@ -53,7 +53,7 @@ export const helpGroups: HelpGroup[] = [
       // D1, D20, D41 (lo que cuenta en cada cifra)
       {
         question: '¿Por qué mi total no coincide con el de mi programa?',
-        answer: 'Las ventas netas restan las devoluciones, las anulaciones y los descuentos, y dejan fuera los envíos, las comisiones y los ajustes. Solo cuentan las cargas confirmadas, y un pedido pendiente no es una venta.',
+        answer: 'Las ventas netas restan las devoluciones, las anulaciones y los descuentos, y dejan fuera los envíos, las comisiones y los ajustes. Solo cuentan las cargas confirmadas, y un pedido pendiente no es una venta. En el panel, «De dónde salen estos datos» tiene un enlace para cuadrar tu total y ver cada diferencia con su importe.',
       },
       // D79 (margen y cobertura)
       {

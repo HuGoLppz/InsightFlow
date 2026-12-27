@@ -69,6 +69,9 @@ export function BatchHistory({ company }: { company: Company }) {
                         <Link to={`/empresas/${company.id}/cargas/${batch.id}`} className="batch-link">
                           {batch.source_filename}
                         </Link>
+                        {batch.uploaded_with_key && (
+                          <span className="muted small batch-key">Llegó por la clave «{batch.uploaded_with_key}»</span>
+                        )}
                       </td>
                       <td className="cell-main"><span className={`badge ${STATUS_BADGE[batch.status]}`}>{BATCH_STATUS_LABELS[batch.status]}</span></td>
                       <td className="nowrap" data-label="Subida">{formatDateTime(batch.created_at, company.timezone)}</td>

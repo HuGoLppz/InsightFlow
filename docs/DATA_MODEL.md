@@ -202,6 +202,12 @@ Una fila por archivo importado.
 
 Las cargas creadas antes de la migración `ea558ac4ec6e` estaban en `completed`: pasan a `confirmed`, con `confirmed_at` igual a su fecha de creación, porque ya contaban en los datos.
 
+`uploaded_with_key` es el nombre de la clave con la que la subió un programa (D93); vacío si la subió una persona.
+
+### `api_keys`: claves para subir archivos desde otro programa (D93)
+
+Nombre, SHA-256 de la clave (`token_hash`, único), perfil, quién la creó, último uso y revocación. La clave en sí no se guarda. El perfil es de la misma empresa (clave foránea compuesta); al borrarlo, o al borrar la empresa, se van sus claves. Si se borra la cuenta que la creó, `created_by` queda vacío y la clave deja de valer. Tiene la política `company_isolation`.
+
 ### `sales_lines`: líneas de venta en el modelo canónico
 
 | Columna | Tipo | Nulo | Notas |

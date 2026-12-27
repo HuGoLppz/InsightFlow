@@ -8,6 +8,7 @@
  *   /empresas/:id/devoluciones  devoluciones, anulaciones y descuentos (D78)
  *   /empresas/:id/clientes      RFM y segmentos de clientes (tarea 5.5)
  *   /empresas/:id/clientes/ficha  un cliente, con ?cliente=&moneda= (D73)
+ *   /empresas/:id/cuadrar       comparar con el total del programa de la tienda (D91)
  *   /empresas/:id/importar      asistente de importación (tarea 4.2)
  *   /empresas/:id/cargas        historial de cargas (tarea 4.3)
  *   /empresas/:id/cargas/:carga una carga: revisarla, confirmarla, descartarla o revertirla
@@ -33,6 +34,7 @@ import { MembersPage } from './features/members/MembersPage'
 import { CountriesPage } from './features/geography/CountriesPage'
 import { OriginsPage } from './features/origins/OriginsPage'
 import { ProductsPage } from './features/products/ProductsPage'
+import { ReconciliationPage } from './features/reconciliation/ReconciliationPage'
 import { ReportPage } from './features/report/ReportPage'
 import { ReturnsPage } from './features/returns/ReturnsPage'
 import { SchedulePage } from './features/schedule/SchedulePage'
@@ -77,6 +79,7 @@ export default function App({ pollMs = 1500 }: Props) {
         <Route path="clientes" element={<CustomersRoute />} />
         <Route path="horarios" element={<ScheduleRoute />} />
         <Route path="clientes/ficha" element={<CustomerRoute />} />
+        <Route path="cuadrar" element={<ReconciliationRoute />} />
         <Route path="pedido" element={<OrderRoute />} />
         <Route path="importar" element={<ImportRoute />} />
         <Route path="cargas" element={<HistoryRoute />} />
@@ -140,6 +143,10 @@ function CustomersRoute() {
 
 function CustomerRoute() {
   return <CustomerPage company={useOutletContext<Company>()} />
+}
+
+function ReconciliationRoute() {
+  return <ReconciliationPage company={useOutletContext<Company>()} />
 }
 
 function OrderRoute() {

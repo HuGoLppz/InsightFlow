@@ -86,6 +86,12 @@ export function Provenance({ company, period }: { company: Company, period: Peri
           })}
         </ul>
       )}
+      <p className="small">
+        ¿No coincide con la cifra de tu programa?{' '}
+        <Link to={`/empresas/${company.id}/cuadrar?desde=${period.from}&hasta=${period.to}`} className="touch-link">
+          Cuadrar con tu programa
+        </Link>
+      </p>
       {pending > 0 && (
         <p className="notice">
           Hay {pending === 1 ? '1 carga pendiente' : `${pending} cargas pendientes`} de revisar: no

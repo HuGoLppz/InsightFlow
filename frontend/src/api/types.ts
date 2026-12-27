@@ -25,6 +25,14 @@ export type Member = Schemas['MemberOut']
 export type Invitation = Schemas['InvitationOut']
 export type CreatedInvitation = Schemas['InvitationCreatedOut']
 export type InvitationInfo = Schemas['InvitationInfoOut']
+export type ApiKey = Schemas['ApiKeyOut']
+export type CreatedApiKey = Schemas['ApiKeyCreated']
+export type Reconciliation = Schemas['ReconciliationOut']
+export type ReconciliationQuery = {
+  date_from: string, date_to: string, currency: string, total: string,
+  includes_tax: boolean, includes_shipping: boolean, after_returns: boolean,
+  after_discounts: boolean, includes_other: boolean,
+}
 export type ProfileSummary = Schemas['ProfileListItemOut']
 export type Profile = Schemas['ProfileOut']
 // Lo que responde archivar o recuperar un perfil: sin la definición, que puede no ser válida ya.

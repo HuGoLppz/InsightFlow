@@ -1034,6 +1034,53 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - La cifra de arriba usa todos los grupos medibles, aunque la tabla enseñe solo los 24 últimos, e incluye los del principio de la historia, con su aviso. Se destaca la de 6 meses y, si aún no existe, la de 3.
 - El filtro por lugar cuenta, como en D77: el grupo es el mes de la primera compra en ese lugar y solo suma lo comprado allí. El periodo no cuenta.
 
+### D93 · 2026-12-27 · Elegida por el usuario: importación automática con una clave
+
+**Decisión:** el propietario y los administradores crean en «Ajustes» claves para que otro programa suba archivos. Cada clave es de la empresa y de un perfil, y solo sirve para `POST /companies/{id}/imports`: la carga queda pendiente de revisar y nadie se salta la confirmación.
+
+**Motivo:** que el archivo llegue sin subirlo a mano, sin dar a un programa la contraseña de una persona.
+
+**Detalles del asistente, revisables:**
+- La clave viaja en `Authorization: Bearer …`, se enseña una vez y solo se guarda su SHA-256. No caduca; se revoca.
+- **Vale mientras quien la creó sea propietario o administrador de la empresa.** Si se le quita el acceso, cambia de rol o borra su cuenta, deja de funcionar (401) y en «Ajustes» sale «Sin efecto»: esa persona vio la clave y no debe conservar una puerta abierta. La carga queda a su nombre y con el de la clave.
+- Clave revocada, de otra empresa, inexistente o sin efecto: 401 con el mismo mensaje. Con la prueba terminada (D94): 403, diciendo por qué.
+- Con la clave no se puede usar otro perfil ni volver a importar un archivo repetido (403): eso lo decide una persona.
+- La cuenta compartida (D66) no puede crear claves, ni sirven las suyas.
+- Al borrar un perfil sin cargas se borran sus claves. Con un perfil archivado, la subida se rechaza.
+- La clave no tiene límite propio de peticiones: valen el tamaño, la cola por empresa (D25) y el archivo repetido (D4).
+- El script de ejemplo y cómo programarlo, en [`AUTOMATIC_IMPORT.md`](AUTOMATIC_IMPORT.md).
+
+### D91 · 2026-12-27 · Aprobada: cuadrar con el programa de la tienda
+
+**Decisión:** se escribe el total que da ese programa para un periodo y moneda, y qué incluye. La diferencia con las ventas netas se reparte por motivos conocidos, cada uno con su importe si se puede calcular exactamente. Lo que queda sin explicar se enseña tal cual, con pistas, y no se reparte. No se guarda nada.
+
+**Motivo:** que quien no sabe de contabilidad entienda por qué dos cifras no coinciden. Ninguna aplicación parecida lo anuncia.
+
+**Detalles del asistente, revisables:**
+- Cinco respuestas sobre el total: con impuestos, con envíos, con las devoluciones y anulaciones restadas, con los descuentos restados y con otros cargos (comisiones, ajustes y líneas sin clasificar). Salen marcadas «con impuestos», «devoluciones restadas» y «descuentos restados».
+- **Total que debería dar el programa** = ventas netas + motivos. **Sin explicar** = total escrito − ese total. «Cuadra» si es menor de medio céntimo.
+- Devoluciones: se suman las devoluciones y anulaciones que InsightFlow resta. Un envío en negativo tampoco está restado en ese total.
+- Descuentos: las líneas de descuento y lo ya restado dentro de cada línea. Si el descuento se anotó con otros impuestos que los del total, esa línea se cuenta aparte y sin importe.
+- Impuestos: los de las líneas que el programa cuenta. Las que no los traen se cuentan, sin importe.
+- **No se restan,** porque no son seguros: las filas posibles repetidas (D4 y D69), las cargas pendientes, las filas con error (solo cuántas, de cargas con ventas del periodo) y los archivos aún leyéndose.
+- Se acepta el filtro por lugar en la API; la pantalla no lo ofrece. No se usan los resultados guardados (D68): no se guarda ni lo escrito.
+- Pantalla propia, `/empresas/{id}/cuadrar`, con el enlace en «De dónde salen estos datos» del panel. La ve cualquier miembro.
+
+### D96 · 2026-12-27 · Aprobada: llevarse todos los datos
+
+**Decisión:** el propietario descarga un ZIP con las ventas normalizadas de las cargas confirmadas (CSV), los perfiles (JSON), los archivos originales y un LEEME en español. Los miembros no van.
+
+**Motivo:** que los datos sean de la empresa, también si deja de usar InsightFlow o la va a borrar.
+
+**Detalles del asistente, revisables:**
+- **El ZIP se hace mientras se descarga** y no se guarda en el servidor, así que no hay que decidir cuánto dura una descarga preparada. Con 500.000 líneas: 7 MB, unos 26 s y 4 MB de memoria, medido en el equipo de desarrollo.
+- **Permiso propio** (`download_all`), solo del propietario y también con la prueba acabada (D94). La cuenta compartida (D66), no.
+- **A la vez,** una descarga por empresa y dos en cada proceso de la API; la siguiente recibe 429.
+- **ventas.csv** como los demás CSV (D72): «;», coma decimal y a prueba de fórmulas. Las fechas, en la zona de la empresa.
+- **Originales** de todas las cargas que aún conservan el suyo, también sin confirmar. `cargas.csv` dice cuál es cada uno.
+- No pide la contraseña: es el mismo dato que ya se ve y se exporta en pantalla.
+- Se ofrece en «Ajustes», junto a «Borrar la empresa», y en la ventana que confirma el borrado.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

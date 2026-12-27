@@ -24,7 +24,10 @@ export function BatchPage({ company, pollMs = 1500 }: Props) {
         <Link to={`/empresas/${company.id}/cargas`} className="back-link">← Cargas</Link>
         <h1>{batch.data?.source_filename ?? 'Carga'}</h1>
         {batch.data && (
-          <p className="muted">Subida el {formatDateTime(batch.data.created_at, company.timezone)}</p>
+          <p className="muted">
+              Subida el {formatDateTime(batch.data.created_at, company.timezone)}
+              {batch.data.uploaded_with_key && <> · llegó sola, por la clave «{batch.data.uploaded_with_key}»</>}
+            </p>
         )}
       </header>
       {batch.isPending && <p className="muted">Cargando la carga…</p>}

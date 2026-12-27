@@ -722,6 +722,9 @@ export interface paths {
          *     Si la empresa ya tiene ese archivo en una carga activa, responde 409 con la
          *     carga anterior (`previous_batch_id`); para importarlo igualmente, se vuelve a
          *     enviar con `allow_duplicate_file` (D4).
+         *
+         *     También la usa un programa, con una clave en `Authorization: Bearer …` (D93): sube con el
+         *     perfil de la clave (no hace falta `profile_id`) y no puede repetir un archivo.
          */
         post: operations["upload_file_companies__company_id__imports_post"];
         delete?: never;
@@ -900,6 +903,50 @@ export interface paths {
          */
         post: operations["revert_batch_companies__company_id__imports__batch_id__revert_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Api Keys
+         * @description Las claves de la empresa. Nunca enseña la clave en sí: no se guarda.
+         */
+        get: operations["list_api_keys_companies__company_id__api_keys_get"];
+        put?: never;
+        /**
+         * Create Api Key
+         * @description Crea una clave para subir archivos con un perfil. La respuesta es la única vez que se ve.
+         */
+        post: operations["create_api_key_companies__company_id__api_keys_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/api-keys/{key_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke Api Key
+         * @description Revoca una clave: deja de valer al momento.
+         */
+        delete: operations["revoke_api_key_companies__company_id__api_keys__key_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1767,6 +1814,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/data-download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Data
+         * @description Todos los datos de la empresa en un ZIP, que se hace mientras se descarga. Solo el
+         *     propietario.
+         */
+        get: operations["download_data_companies__company_id__data_download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/search": {
         parameters: {
             query?: never;
@@ -1937,6 +2005,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reconcile
+         * @description Compara el total del programa de la tienda, con lo que se dice que incluye, con las
+         *     ventas netas, y reparte la diferencia por los motivos que se pueden calcular.
+         */
+        get: operations["reconcile_companies__company_id__reconciliation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1950,6 +2039,84 @@ export interface components {
         AccountDeletionIn: {
             /** Password */
             password: string;
+        };
+        /** ApiKeyCreate */
+        ApiKeyCreate: {
+            /** Name */
+            name: string;
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
+        };
+        /** ApiKeyCreated */
+        ApiKeyCreated: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
+            /** Profile Name */
+            profile_name: string;
+            /** Created By Name */
+            created_by_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Revoked At */
+            revoked_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "revoked" | "without_owner";
+            /** Key */
+            key: string;
+        };
+        /** ApiKeyOut */
+        ApiKeyOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
+            /** Profile Name */
+            profile_name: string;
+            /** Created By Name */
+            created_by_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Revoked At */
+            revoked_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "revoked" | "without_owner";
         };
         /**
          * BandOut
@@ -1988,6 +2155,8 @@ export interface components {
             failure_reason: string | null;
             /** Created By */
             created_by: string | null;
+            /** Uploaded With Key */
+            uploaded_with_key?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -2160,11 +2329,8 @@ export interface components {
              * Format: binary
              */
             file: string;
-            /**
-             * Profile Id
-             * Format: uuid
-             */
-            profile_id: string;
+            /** Profile Id */
+            profile_id?: string | null;
             /**
              * Allow Duplicate File
              * @default false
@@ -3682,7 +3848,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "view" | "export" | "import" | "revert" | "manage_profiles" | "manage_company" | "manage_members" | "delete_company";
+        Permission: "view" | "export" | "import" | "revert" | "manage_profiles" | "manage_company" | "manage_members" | "delete_company" | "download_all";
         /**
          * PreviewLineOut
          * @description Una línea como quedaría al importarla (IMPORT_FORMAT.md §1). Importes como texto.
@@ -4006,6 +4172,91 @@ export interface components {
             skip_rows: number;
             /** Sheet Name */
             sheet_name: string | null;
+        };
+        /** ReconciliationBatchOut */
+        ReconciliationBatchOut: {
+            /**
+             * Batch Id
+             * Format: uuid
+             */
+            batch_id: string;
+            /** Source Filename */
+            source_filename: string;
+            /** Lines */
+            lines: number;
+            /** Amount */
+            amount: string | null;
+        };
+        /** ReconciliationCheckOut */
+        ReconciliationCheckOut: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "duplicates" | "pending" | "errors" | "left_out" | "processing";
+            /** Label */
+            label: string;
+            /** Explanation */
+            explanation: string;
+            /** Lines */
+            lines: number;
+            /** Amount */
+            amount: string | null;
+            /** Batches */
+            batches: components["schemas"]["ReconciliationBatchOut"][];
+        };
+        /** ReconciliationOut */
+        ReconciliationOut: {
+            /** Timezone */
+            timezone: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Total */
+            total: string;
+            /** Net Sales */
+            net_sales: string;
+            /** Difference */
+            difference: string;
+            /** Reasons */
+            reasons: components["schemas"]["ReconciliationReasonOut"][];
+            /** Expected */
+            expected: string;
+            /** Unexplained */
+            unexplained: string;
+            /** Matches */
+            matches: boolean;
+            /** Checks */
+            checks: components["schemas"]["ReconciliationCheckOut"][];
+            /** Hints */
+            hints: string[];
+        };
+        /** ReconciliationReasonOut */
+        ReconciliationReasonOut: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "returns" | "discounts" | "shipping" | "other" | "tax";
+            /** Label */
+            label: string;
+            /** Explanation */
+            explanation: string;
+            /** Amount */
+            amount: string | null;
+            /** Lines */
+            lines: number;
+            /** Unknown Lines */
+            unknown_lines: number;
         };
         /** RecoveryCodesOut */
         RecoveryCodesOut: {
@@ -6212,6 +6463,102 @@ export interface operations {
             };
         };
     };
+    list_api_keys_companies__company_id__api_keys_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeyOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_api_key_companies__company_id__api_keys_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiKeyCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeyCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_api_key_companies__company_id__api_keys__key_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key_id: string;
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_summary_companies__company_id__indicators_get: {
         parameters: {
             query: {
@@ -7898,6 +8245,37 @@ export interface operations {
             };
         };
     };
+    download_data_companies__company_id__data_download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Un ZIP con las ventas, los perfiles y los archivos originales */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_search_companies__company_id__search_get: {
         parameters: {
             query: {
@@ -8221,6 +8599,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SalesTimesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reconcile_companies__company_id__reconciliation_get: {
+        parameters: {
+            query: {
+                currency: string;
+                date_from: string;
+                date_to: string;
+                total: number | string;
+                includes_tax?: boolean;
+                includes_shipping?: boolean;
+                after_returns?: boolean;
+                after_discounts?: boolean;
+                includes_other?: boolean;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationOut"];
                 };
             };
             /** @description Validation Error */

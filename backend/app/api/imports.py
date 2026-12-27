@@ -15,15 +15,16 @@ import uuid
 from pathlib import Path, PureWindowsPath
 from typing import Annotated
 
-from fastapi import APIRouter, Form, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, UploadFile, status
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
 
+from app.api.api_keys import Uploader, get_uploader
 from app.api.deps import CompanyAccessDep, SessionDep, StorageDep
 from app.core.config import get_settings
 from app.schemas.imports import BatchOut, BatchPage, InspectionOut, IssuePage, OverlapsOut, PreviewOut
 from app.services import profiles
-from app.services.access import Permission
+from app.services.access import AccessDenied, Permission
 from app.services.imports import inspection, overlaps, persistence, preview, queue
 from app.services.imports.issues import Level
 from app.services.imports.persistence import MAX_FILE_BYTES
@@ -38,10 +39,10 @@ _CHUNK = 1024 * 1024
 @router.post("", response_model=BatchOut, status_code=status.HTTP_202_ACCEPTED)
 def upload_file(
     file: UploadFile,
-    profile_id: Annotated[uuid.UUID, Form()],
-    access: CompanyAccessDep,
+    uploader: Annotated[Uploader, Depends(get_uploader)],
     session: SessionDep,
     storage: StorageDep,
+    profile_id: Annotated[uuid.UUID | None, Form()] = None,
     allow_duplicate_file: Annotated[bool, Form()] = False,
 ):
     """Sube un archivo y deja la carga en cola, con un perfil de la empresa.
@@ -49,8 +50,22 @@ def upload_file(
     Si la empresa ya tiene ese archivo en una carga activa, responde 409 con la
     carga anterior (`previous_batch_id`); para importarlo igualmente, se vuelve a
     enviar con `allow_duplicate_file` (D4).
+
+    También la usa un programa, con una clave en `Authorization: Bearer …` (D93): sube con el
+    perfil de la clave (no hace falta `profile_id`) y no puede repetir un archivo.
     """
+    access = uploader.access
     access.require(Permission.IMPORT)       # Antes de copiar nada.
+    if uploader.key_profile_id is not None:
+        if profile_id not in (None, uploader.key_profile_id):
+            raise AccessDenied("esta clave solo sube archivos con su perfil")
+        if allow_duplicate_file:
+            raise AccessDenied("con una clave no se puede importar otra vez un archivo: hazlo "
+                               "desde la aplicación")
+        profile_id = uploader.key_profile_id
+    elif profile_id is None:
+        raise RequestValidationError([{"type": "missing", "loc": ("body", "profile_id"),
+                                       "msg": "Field required", "input": None}])
     filename, suffix = _supported_name(file)
     row = profiles.get_usable_profile(session, access=access, profile_id=profile_id)
     profile = profiles.parse_definition(row)
@@ -63,7 +78,7 @@ def upload_file(
         return queue.enqueue_import(
             session, access=access, path=path, profile=profile, profile_id=row.id,
             storage=storage, original_filename=filename, max_bytes=MAX_FILE_BYTES,
-            allow_duplicate_file=allow_duplicate_file,
+            allow_duplicate_file=allow_duplicate_file, api_key_name=uploader.key_name,
             max_unfinished=get_settings().import_max_unfinished_per_company)
 
 
