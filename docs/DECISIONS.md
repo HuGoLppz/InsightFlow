@@ -1144,6 +1144,20 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Si quien la escribió borra su cuenta, la nota se queda sin nombre; si solo sale de la empresa, lo conserva.
 - Hasta 1000 por empresa. No se pueden escribir con la prueba terminada (D94) ni con la cuenta compartida (D66).
 
+### D116 · 2026-12-27 · Elegida por el usuario: registro de actividad
+
+**Decisión:** se apunta quién importó, confirmó, revirtió, cambió un perfil, un rol o un ajuste, y cuándo. Lo ven el propietario y los administradores, en «Ajustes», y se conserva 12 meses.
+
+**Motivo:** con varias personas en una empresa, saber quién cambió algo.
+
+**Detalles del asistente, revisables:**
+- El apunte va en la misma transacción que la acción. La aplicación solo puede añadir y leer (la base de datos le quita cambiar y borrar); el trabajador borra lo de más de 12 meses.
+- Se apuntan también los objetivos, las claves de subida, las invitaciones, las altas y bajas de personas, el informe por correo, las vistas compartidas (D103) y las notas (D104). No se apuntan las vistas sin compartir ni las acciones de la cuenta de cada persona (entrar, contraseña, verificación en dos pasos), que no son de una empresa. Tampoco las descargas, ni lo que se hace con los scripts del servidor.
+- Se guarda el nombre del archivo, del perfil, de la clave o de la persona del equipo, y en las invitaciones su correo. Nunca contraseñas, tokens, datos de clientes ni el texto de las notas.
+- Si se borra la cuenta, sale «Usuario eliminado». El registro se borra con la empresa (D61).
+- Con la prueba terminada (D94) se sigue pudiendo leer.
+- `tests/api/test_activity_routes.py` falla si una ruta que escribe no deja apunte ni dice por qué.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

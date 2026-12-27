@@ -6,7 +6,7 @@ import {
   BatchesIcon, CountriesIcon, CustomersIcon, HelpIcon, ImportIcon, MembersIcon, PanelIcon, ProductsIcon, ReportIcon,
   ReturnsIcon, ScheduleIcon, SettingsIcon, StoresIcon,
 } from '../../components/icons'
-import { canDeleteCompany, canImport, canManageCompany } from '../../permissions'
+import { canDeleteCompany, canImport, canManageCompany, canViewActivity } from '../../permissions'
 
 export type Section = {
   /** Lo que va detrás de la dirección de la empresa; el panel es la propia empresa. */
@@ -52,7 +52,7 @@ export function sectionGroups(company: Company, hasOrigins = false): SectionGrou
         // Todos: la lista solo la ve el propietario, pero salir de la empresa puede cualquiera.
         { path: '/miembros', label: 'Miembros', icon: <MembersIcon /> },
         // Al acabar la prueba ya no se cambian, pero ahí está borrar la empresa (D94).
-        ...(canManageCompany(company) || canDeleteCompany(company) ? [{ path: '/ajustes', label: 'Ajustes', icon: <SettingsIcon /> }] : []),
+        ...(canManageCompany(company) || canDeleteCompany(company) || canViewActivity(company) ? [{ path: '/ajustes', label: 'Ajustes', icon: <SettingsIcon /> }] : []),
         // Para todos los roles (D98). En el móvil sale en «Más», no en la barra.
         { path: '/ayuda', label: 'Ayuda', icon: <HelpIcon /> },
       ],

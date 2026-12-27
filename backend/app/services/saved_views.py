@@ -16,6 +16,8 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import CompanyMembership, SavedView, User, ViewScreen
+from app.services import activity
+from app.services.activity import Action
 from app.services.access import AccessDenied, CompanyAccess, Permission
 from app.services.errors import Conflict, NotFound
 
@@ -100,6 +102,8 @@ def create(session: Session, *, access: CompanyAccess, name: str, screen: ViewSc
                      screen=screen, params=params, shared=shared)
     session.add(view)
     session.flush()
+    if shared:
+        _record(session, access, Action.VIEW_SHARED, name)
     created = _get(session, access, view.id)
     session.commit()
     return created
@@ -112,10 +116,16 @@ def update(session: Session, *, access: CompanyAccess, view_id: uuid.UUID,
     view = _row(session, access, view_id)
     if view.user_id != access.user_id:
         raise AccessDenied("solo quien guardó la vista puede cambiarla")
+    before = (view.name, view.shared)
     if name is not None:
         view.name = name
     if shared is not None:
         view.shared = shared
+    # Solo lo que ve el resto de la empresa: una vista propia sin compartir no se apunta.
+    if (view.name, view.shared) != before and (before[1] or view.shared):
+        action = (Action.VIEW_CHANGED if before[1] == view.shared
+                  else Action.VIEW_SHARED if view.shared else Action.VIEW_UNSHARED)
+        _record(session, access, action, view.name)
     session.flush()
     changed = _get(session, access, view_id)
     session.commit()
@@ -130,7 +140,14 @@ def delete(session: Session, *, access: CompanyAccess, view_id: uuid.UUID) -> No
     if view.user_id != access.user_id and not _moderates(access):
         raise AccessDenied("solo quien guardó la vista, el propietario o un administrador pueden borrarla")
     session.delete(view)
+    if view.shared:
+        _record(session, access, Action.VIEW_DELETED, view.name)
     session.commit()
+
+
+def _record(session: Session, access: CompanyAccess, action: Action, name: str) -> None:
+    activity.record(session, company_id=access.company_id, user_id=access.user_id, action=action,
+                    target=name)
 
 
 def _require_write(access: CompanyAccess) -> None:

@@ -21,6 +21,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import Company, CompanyMembership, Role, User
+from app.services import activity
+from app.services.activity import Action
 from app.services.access import CompanyAccess, Permission
 from app.services.errors import Conflict, NotFound
 
@@ -53,7 +55,11 @@ def change_role(session: Session, *, access: CompanyAccess, user_id: uuid.UUID,
     membership = _membership(session, access.company_id, user_id)
     if membership.role is Role.OWNER and role is not Role.OWNER:
         _keep_an_owner(session, access.company_id)
-    membership.role = role
+    if membership.role is not role:
+        membership.role = role
+        activity.record(session, company_id=access.company_id, user_id=access.user_id,
+                        action=Action.MEMBER_ROLE_CHANGED,
+                        target=session.get(User, user_id).display_name, detail=role.value)
     session.commit()
     return _member(session, access.company_id, user_id)
 
@@ -61,20 +67,23 @@ def change_role(session: Session, *, access: CompanyAccess, user_id: uuid.UUID,
 def remove_member(session: Session, *, access: CompanyAccess, user_id: uuid.UUID) -> None:
     """Quita a un miembro de la empresa. Solo el propietario."""
     access.require(Permission.MANAGE_MEMBERS)
-    _remove(session, access.company_id, user_id)
+    _remove(session, access, user_id, Action.MEMBER_REMOVED)
 
 
 def leave(session: Session, *, access: CompanyAccess) -> None:
     """El usuario sale de la empresa. Cualquier miembro, salvo el último propietario."""
-    _remove(session, access.company_id, access.user_id)
+    _remove(session, access, access.user_id, Action.MEMBER_LEFT)
 
 
-def _remove(session: Session, company_id: uuid.UUID, user_id: uuid.UUID) -> None:
+def _remove(session: Session, access: CompanyAccess, user_id: uuid.UUID, action: Action) -> None:
+    company_id = access.company_id
     _lock_company(session, company_id)
     membership = _membership(session, company_id, user_id)
     if membership.role is Role.OWNER:
         _keep_an_owner(session, company_id)
     session.delete(membership)
+    activity.record(session, company_id=company_id, user_id=access.user_id, action=action,
+                    target=session.get(User, user_id).display_name)
     session.commit()
 
 

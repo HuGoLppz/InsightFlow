@@ -36,6 +36,7 @@ class Permission(StrEnum):
     DELETE_COMPANY = "delete_company"    # Borrar la empresa entera (D61).
     DOWNLOAD_ALL = "download_all"        # Llevarse todos los datos en un ZIP (D96).
     WRITE_NOTES = "write_notes"          # Escribir notas en los gráficos (D104).
+    VIEW_ACTIVITY = "view_activity"      # Ver quién hizo qué (D116).
 
 
 # D19. El analista puede además importar si su empresa lo permite (D47, D48):
@@ -54,7 +55,8 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
 # protege los datos: quitar el acceso a alguien y borrar la empresa. Invitar no: lo frena
 # create_invitation.
 AFTER_TRIAL = frozenset({Permission.VIEW, Permission.EXPORT, Permission.MANAGE_MEMBERS,
-                         Permission.DELETE_COMPANY, Permission.DOWNLOAD_ALL})
+                         Permission.DELETE_COMPANY, Permission.DOWNLOAD_ALL,
+                         Permission.VIEW_ACTIVITY})
 
 # D92: en la empresa de ejemplo nadie mete datos ni deshace su carga, así que borrarla nunca
 # borra datos de nadie. Las claves de subida piden además el permiso de importar.
@@ -72,6 +74,7 @@ _ACTIONS = {
     Permission.DELETE_COMPANY: "borrar la empresa",
     Permission.DOWNLOAD_ALL: "descargar todos los datos",
     Permission.WRITE_NOTES: "escribir notas en los gráficos",
+    Permission.VIEW_ACTIVITY: "ver el registro de actividad",
 }
 
 

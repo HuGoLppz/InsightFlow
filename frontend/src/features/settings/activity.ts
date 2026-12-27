@@ -1,0 +1,81 @@
+/** Cómo se lee cada apunte del registro de actividad (D116). */
+
+import type { ActivityEntry, Role } from '../../api/types'
+import { ROLE_LABELS } from '../../labels'
+import { noteDates } from '../notes/noteDates'
+
+export const KINDS = [
+  { id: 'import', label: 'Cargas' },
+  { id: 'profile', label: 'Perfiles de importación' },
+  { id: 'member', label: 'Personas' },
+  { id: 'company', label: 'Empresa y objetivos' },
+  { id: 'api_key', label: 'Claves de subida' },
+  { id: 'report', label: 'Informe por correo' },
+  { id: 'view', label: 'Vistas compartidas' },
+  { id: 'note', label: 'Notas' },
+]
+
+const LABELS: Record<string, string> = {
+  'company.created': 'Creó la empresa',
+  'company.updated': 'Cambió los ajustes',
+  'company.deletion_requested': 'Pidió borrar la empresa',
+  'company.deletion_cancelled': 'Canceló el borrado de la empresa',
+  'company.targets_updated': 'Cambió los objetivos de ventas',
+  'member.invited': 'Invitó a una persona',
+  'member.invitation_revoked': 'Anuló una invitación',
+  'member.joined': 'Entró en la empresa',
+  'member.role_changed': 'Cambió el rol de una persona',
+  'member.removed': 'Quitó a una persona',
+  'member.left': 'Salió de la empresa',
+  'member.account_deleted': 'Borró su cuenta',
+  'profile.created': 'Creó un perfil de importación',
+  'profile.updated': 'Cambió un perfil de importación',
+  'profile.deleted': 'Borró un perfil de importación',
+  'profile.archived': 'Archivó un perfil de importación',
+  'profile.restored': 'Recuperó un perfil de importación',
+  'import.uploaded': 'Subió un archivo',
+  'import.confirmed': 'Confirmó una carga',
+  'import.discarded': 'Descartó una carga',
+  'import.reverted': 'Revirtió una carga',
+  'api_key.created': 'Creó una clave de subida',
+  'api_key.revoked': 'Revocó una clave de subida',
+  'report.subscribed': 'Se apuntó al informe por correo',
+  'report.unsubscribed': 'Dejó de recibir el informe por correo',
+  'view.shared': 'Compartió una vista',
+  'view.unshared': 'Dejó de compartir una vista',
+  'view.changed': 'Cambió una vista compartida',
+  'view.deleted': 'Borró una vista compartida',
+  'note.created': 'Escribió una nota en los gráficos',
+  'note.changed': 'Cambió una nota de los gráficos',
+  'note.deleted': 'Borró una nota de los gráficos',
+}
+
+const SETTINGS: Record<string, string> = {
+  name: 'El nombre',
+  timezone: 'La zona horaria',
+  analysts_can_import: 'Si los analistas pueden importar',
+}
+
+const FREQUENCIES: Record<string, string> = { weekly: 'Cada semana', monthly: 'Cada mes' }
+
+export function actionLabel(entry: ActivityEntry): string {
+  return LABELS[entry.action] ?? entry.action
+}
+
+/** Sobre qué: el nombre y, traducido, lo que haya de más. */
+export function about(entry: ActivityEntry): string {
+  return [entry.target, detailOf(entry)].filter(Boolean).join(' · ')
+}
+
+function detailOf({ action, detail }: ActivityEntry): string {
+  if (!detail) return ''
+  if (action === 'company.updated') return detail.split(',').map((field) => SETTINGS[field] ?? field).join(', ')
+  if (action.startsWith('member.')) return ROLE_LABELS[detail as Role] ?? detail
+  if (action.startsWith('note.')) {
+    const [date_from, date_to] = detail.split('/')
+    return noteDates({ date_from, date_to })
+  }
+  if (action === 'report.subscribed') return FREQUENCIES[detail] ?? detail
+  if (action === 'import.uploaded') return `Con la clave «${detail}»`
+  return detail
+}

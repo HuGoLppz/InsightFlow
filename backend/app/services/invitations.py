@@ -27,6 +27,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import Company, CompanyMembership, Invitation, Role, User
+from app.services import activity
+from app.services.activity import Action
 from app.services import auth
 from app.services.access import CompanyAccess, Permission
 from app.services.errors import Conflict, NotFound
@@ -98,6 +100,8 @@ def create_invitation(session: Session, *, access: CompanyAccess, email: str, ro
         .on_conflict_do_update(index_elements=[Invitation.company_id, Invitation.email],
                                set_=values)
         .returning(Invitation.id))
+    activity.record(session, company_id=access.company_id, user_id=access.user_id,
+                    action=Action.MEMBER_INVITED, target=email, detail=role.value)
     session.commit()
     [invitation] = _pending(session, access.company_id, now, Invitation.id == invitation_id)
     return CreatedInvitation(invitation=invitation, token=token)
@@ -114,10 +118,13 @@ def revoke_invitation(session: Session, *, access: CompanyAccess,
                       invitation_id: uuid.UUID) -> None:
     """Anula una invitación: su enlace deja de valer. Solo el propietario."""
     access.require(Permission.MANAGE_MEMBERS)
-    deleted = session.execute(delete(Invitation).where(
-        Invitation.id == invitation_id, Invitation.company_id == access.company_id))
-    if deleted.rowcount == 0:
+    email = session.scalar(delete(Invitation).where(
+        Invitation.id == invitation_id, Invitation.company_id == access.company_id)
+        .returning(Invitation.email))
+    if email is None:
         raise NotFound("esta invitación no existe")
+    activity.record(session, company_id=access.company_id, user_id=access.user_id,
+                    action=Action.INVITATION_REVOKED, target=email)
     session.commit()
 
 
@@ -207,6 +214,9 @@ def _join(session: Session, invitation: Invitation, user: User) -> None:
     if session.get(CompanyMembership, (invitation.company_id, user.id)) is None:
         session.add(CompanyMembership(company_id=invitation.company_id, user_id=user.id,
                                       role=invitation.role))
+        activity.record(session, company_id=invitation.company_id, user_id=user.id,
+                        action=Action.MEMBER_JOINED, target=user.display_name,
+                        detail=invitation.role.value)
     session.delete(invitation)
     session.commit()
 

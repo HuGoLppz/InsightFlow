@@ -132,7 +132,7 @@ def test_when_it_ends_it_can_be_read_but_not_changed(client, db, ended, outbox):
     url = f"/companies/{ended.id}"
     listed = client.get("/companies").json()[0]
     assert listed["trial"]["days_left"] == 0
-    assert listed["permissions"] == ["delete_company", "download_all", "export", "manage_members", "view"]
+    assert listed["permissions"] == ["delete_company", "download_all", "export", "manage_members", "view", "view_activity"]
     assert client.get("/auth/me").json()["trial"]["days_left"] == 0
     assert client.get(f"{url}/imports").status_code == 200
     assert client.get(f"{url}/profiles").status_code == 200

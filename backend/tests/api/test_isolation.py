@@ -27,6 +27,7 @@ from app.models import (BatchStatus, Company, CompanyMembership, ImportBatch, Im
 from app.models.api_keys import ApiKey
 from app.models.saved_views import SavedView, ViewScreen
 from app.models.notes import ChartNote
+from app.models.activity import ActivityLog
 from app.services.imports.profiles import load_builtin_profile
 
 from .conftest import DEV_PASSWORD
@@ -83,6 +84,8 @@ def world(db, dev_user, make_company, make_user, join, make_batch, make_line, st
     b_note = ChartNote(company_id=b.id, author_id=b_member.id, date_from=date(2026, 3, 1),
                        date_to=date(2026, 3, 2), text=MARKER_NOTE)
     db.add(b_note)
+    db.add(ActivityLog(company_id=b.id, user_id=b_member.id, action="profile.created",
+                       target="Perfil de B"))
     db.flush()
 
     batches = {}
@@ -366,6 +369,7 @@ COMPANY_ROUTES = {
     ("PATCH", "/companies/{company_id}/saved-views/{view_id}"): None,
     ("DELETE", "/companies/{company_id}/saved-views/{view_id}"): None,
     ("GET", "/companies/{company_id}/notes"): None,
+    ("GET", "/companies/{company_id}/activity"): None,
     ("POST", "/companies/{company_id}/notes"): None,
     ("PUT", "/companies/{company_id}/notes/{note_id}"): None,
     ("DELETE", "/companies/{company_id}/notes/{note_id}"): None,
@@ -437,6 +441,7 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/reconciliation"),
     ("GET", "/companies/{company_id}/saved-views"),
     ("GET", "/companies/{company_id}/notes"),
+    ("GET", "/companies/{company_id}/activity"),
 }
 
 

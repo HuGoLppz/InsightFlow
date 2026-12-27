@@ -13,6 +13,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, aliased
 
 from app.models import Company, CompanyMembership, Role, User
+from app.services import activity
+from app.services.activity import Action
 from app.services import auth
 from app.services.errors import Conflict
 
@@ -32,6 +34,11 @@ def delete_account(session: Session, user: User, *, password: str) -> None:
         listed = ", ".join(f"«{name}»" for name in names)
         raise Conflict(f"eres el único propietario de {listed}: antes, haz propietario a otra "
                        "persona o borra la empresa")
+    for company_id in session.scalars(select(CompanyMembership.company_id)
+                                      .where(CompanyMembership.user_id == user.id)):
+        activity.record(session, company_id=company_id, user_id=user.id,
+                        action=Action.MEMBER_ACCOUNT_DELETED)
+    session.flush()     # Antes de borrar la cuenta: al hacerlo, el apunte se queda sin nombre.
     session.delete(user)
     session.commit()
 

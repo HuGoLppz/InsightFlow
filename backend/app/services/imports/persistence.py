@@ -39,6 +39,8 @@ from sqlalchemy.orm import Session
 
 from app.models import (ACTIVE_BATCH_STATUSES, BatchStatus, Company, ImportBatch, ImportIssue,
                         SalesLine)
+from app.services import activity
+from app.services.activity import Action
 from app.services import saved_results
 from app.services.access import CompanyAccess, Permission
 from app.services.errors import Conflict, NotFound
@@ -495,6 +497,8 @@ def revert_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUID
                     "confirmada. Si aún no lo está, descártala")
             batch.status = BatchStatus.REVERTED
             batch.reverted_at = datetime.now(timezone.utc)
+            activity.record(session, company_id=access.company_id, user_id=access.user_id,
+                            action=Action.IMPORT_REVERTED, target=batch.source_filename)
             saved_results.forget(session, access.company_id)
         session.commit()
     except BaseException:

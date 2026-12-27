@@ -21,6 +21,8 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.models import CompanyMembership, ImportProfile, User
 from app.models.api_keys import ApiKey
+from app.services import activity
+from app.services.activity import Action
 from app.services import auth, profiles
 from app.services.access import (AccessDenied, CompanyAccess, Permission, permissions_for,
                                  require_access)
@@ -61,6 +63,8 @@ def create(session: Session, *, access: CompanyAccess, name: str,
     session.add(key)
     session.flush()
     info = next(info for info in list_keys(session, access=access) if info.id == key.id)
+    activity.record(session, company_id=access.company_id, user_id=access.user_id,
+                    action=Action.KEY_CREATED, target=name)
     session.commit()
     return info, token
 
@@ -94,6 +98,8 @@ def revoke(session: Session, *, access: CompanyAccess, key_id: uuid.UUID) -> Non
         raise NotFound("esta clave no existe")
     if key.revoked_at is None:
         key.revoked_at = func.now()
+        activity.record(session, company_id=access.company_id, user_id=access.user_id,
+                        action=Action.KEY_REVOKED, target=key.name)
         session.commit()
 
 

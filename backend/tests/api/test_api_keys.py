@@ -85,7 +85,8 @@ def test_no_other_route_accepts_the_key(client, db, company, profile):
     batch = send(client, company, created["key"]).json()
     client.cookies.clear()
     ids = {"company_id": company.id, "profile_id": profile["id"], "batch_id": batch["id"],
-           "user_id": company.id, "invitation_id": company.id, "key_id": created["id"]}
+           "user_id": company.id, "invitation_id": company.id, "key_id": created["id"],
+           "view_id": company.id, "note_id": company.id}
     headers = {"Authorization": f"Bearer {created['key']}"}
     checked = 0
 

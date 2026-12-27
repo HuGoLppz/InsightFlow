@@ -16,6 +16,8 @@ from sqlalchemy.orm import Session
 
 from app.models import Company, CompanyMembership, Role, User
 from app.models.company import DEFAULT_TIMEZONE
+from app.services import activity
+from app.services.activity import Action
 from app.services import saved_results, trial
 from app.services.access import AccessDenied, CompanyAccess, Permission, permissions_for
 from app.services.trial import Trial
@@ -56,6 +58,8 @@ def create_company(session: Session, *, user_id: uuid.UUID, name: str,
     """Crea una empresa con el usuario como propietario, en una sola transacción. Hereda la
     fecha en la que acaba su prueba, si está en una (D94)."""
     company = add_company(session, user_id=user_id, name=name, timezone=timezone, now=now)
+    activity.record(session, company_id=company.id, user_id=user_id, action=Action.COMPANY_CREATED,
+                    target=company.name)
     session.commit()
     return user_company(company, Role.OWNER, now=now)
 
@@ -90,6 +94,9 @@ def update_company(session: Session, *, access: CompanyAccess, name: str | None 
         # D49: decide lo que pueden hacer las personas, como gestionar los miembros.
         access.require(Permission.MANAGE_MEMBERS)
     company = session.get(Company, access.company_id)
+    changed = [field for field, value in (("name", name), ("timezone", timezone),
+                                          ("analysts_can_import", analysts_can_import))
+               if value is not None and value != getattr(company, field)]
     if name is not None:
         company.name = name
     if timezone is not None:
@@ -97,6 +104,9 @@ def update_company(session: Session, *, access: CompanyAccess, name: str | None 
         saved_results.forget(session, company.id)
     if analysts_can_import is not None:
         company.analysts_can_import = analysts_can_import
+    if changed:
+        activity.record(session, company_id=company.id, user_id=access.user_id,
+                        action=Action.COMPANY_UPDATED, target=company.name, detail=",".join(changed))
     session.commit()
     return get_company(session, access=access)
 

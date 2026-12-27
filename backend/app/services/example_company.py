@@ -19,6 +19,8 @@ from sqlalchemy.orm import Session
 
 from app.models import BatchStatus, Company, CompanyMembership, ImportBatch, Role, User
 from app.models.company import DEFAULT_TIMEZONE
+from app.services import activity
+from app.services.activity import Action
 from app.services import companies, company_deletion, example_data, profiles
 from app.services.access import CompanyAccess, Permission
 from app.services.errors import Conflict
@@ -61,6 +63,8 @@ def create(session: Session, *, user_id: uuid.UUID, storage: Storage | Path,
 
     company = companies.add_company(session, user_id=user_id, name=NAME,
                                     timezone=DEFAULT_TIMEZONE, is_example=True, now=now)
+    activity.record(session, company_id=company.id, user_id=user_id, action=Action.COMPANY_CREATED,
+                    target=company.name)
     session.commit()
     company_id = company.id
     try:

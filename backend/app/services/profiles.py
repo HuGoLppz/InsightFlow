@@ -22,6 +22,8 @@ from sqlalchemy.orm import Session
 
 from app.models import ImportBatch
 from app.models import ImportProfile as ProfileRow
+from app.services import activity
+from app.services.activity import Action
 from app.services.access import CompanyAccess, Permission
 from app.services.errors import Conflict, NotFound
 from app.services.imports.inspection import INVALID_PROFILE
@@ -134,6 +136,7 @@ def create_profile(session: Session, *, access: CompanyAccess, profile: ImportPr
     row = ProfileRow(company_id=access.company_id, name=profile.name,
                      definition=profile.model_dump(mode="json"))
     session.add(row)
+    _record(session, access, Action.PROFILE_CREATED, profile.name)
     _commit(session, access, profile.name)
     return row
 
@@ -144,6 +147,7 @@ def update_profile(session: Session, *, access: CompanyAccess, profile_id: uuid.
     row = get_usable_profile(session, access=access, profile_id=profile_id)
     row.name = profile.name
     row.definition = profile.model_dump(mode="json")
+    _record(session, access, Action.PROFILE_UPDATED, profile.name)
     _commit(session, access, profile.name)
     return row
 
@@ -151,7 +155,9 @@ def update_profile(session: Session, *, access: CompanyAccess, profile_id: uuid.
 def delete_profile(session: Session, *, access: CompanyAccess, profile_id: uuid.UUID) -> None:
     """Borra un perfil que ninguna carga ha usado (D63)."""
     access.require(Permission.MANAGE_PROFILES)
-    session.delete(_find(session, access, profile_id))
+    row = _find(session, access, profile_id)
+    session.delete(row)
+    _record(session, access, Action.PROFILE_DELETED, row.name)
     try:
         # La clave foránea de las cargas lo impide si alguna lo usó, aunque sea a la vez.
         session.commit()
@@ -167,8 +173,15 @@ def set_archived(session: Session, *, access: CompanyAccess, profile_id: uuid.UU
     row = _find(session, access, profile_id)
     if archived != (row.archived_at is not None):
         row.archived_at = func.now() if archived else None
+        _record(session, access, Action.PROFILE_ARCHIVED if archived else Action.PROFILE_RESTORED,
+                row.name)
         session.commit()
     return row
+
+
+def _record(session: Session, access: CompanyAccess, action: Action, name: str) -> None:
+    activity.record(session, company_id=access.company_id, user_id=access.user_id, action=action,
+                    target=name)
 
 
 def _find(session: Session, access: CompanyAccess, profile_id: uuid.UUID) -> ProfileRow:

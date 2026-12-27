@@ -40,6 +40,8 @@ from sqlalchemy.exc import InterfaceError, OperationalError
 from sqlalchemy.orm import Session
 
 from app.models import BatchStatus, ImportBatch
+from app.services import activity
+from app.services.activity import Action
 from app.services import saved_results
 from app.services.access import CompanyAccess, Permission
 from app.services.imports.persistence import (
@@ -146,6 +148,8 @@ def enqueue_import(
         store_original(storage, batch, path)
         check()
         session.add(batch)
+        _record(session, access, Action.IMPORT_UPLOADED, batch,
+                detail=api_key_name or "")
         session.commit()
     except BaseException:
         session.rollback()
@@ -370,6 +374,7 @@ def confirm_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUI
         if batch.status is BatchStatus.PENDING_REVIEW:
             batch.status = BatchStatus.CONFIRMED
             batch.confirmed_at = datetime.now(timezone.utc)
+            _record(session, access, Action.IMPORT_CONFIRMED, batch)
             saved_results.forget(session, access.company_id)
         elif batch.status is not BatchStatus.CONFIRMED:
             raise BatchNotReady(f"la carga está {STATUS_LABELS[batch.status]}: solo se puede "
@@ -379,6 +384,12 @@ def confirm_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUI
         session.rollback()
         raise
     return batch
+
+
+def _record(session: Session, access: CompanyAccess, action: Action, batch: ImportBatch,
+            detail: str = "") -> None:
+    activity.record(session, company_id=access.company_id, user_id=access.user_id, action=action,
+                    target=batch.source_filename, detail=detail)
 
 
 _DISCARDABLE = (BatchStatus.QUEUED, BatchStatus.PENDING_REVIEW, BatchStatus.FAILED)
@@ -407,6 +418,7 @@ def discard_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUI
         batch.status = BatchStatus.DISCARDED
         # Si había fallado, conserva el motivo: es parte del historial.
         batch.discarded_at = datetime.now(timezone.utc)
+        _record(session, access, Action.IMPORT_DISCARDED, batch)
         session.commit()
     except BaseException:
         session.rollback()

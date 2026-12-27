@@ -2041,6 +2041,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Activity
+         * @description Quién hizo qué, lo más reciente primero. `kind`: company, member, profile, import,
+         *     api_key, report, view o note.
+         */
+        get: operations["list_activity_companies__company_id__activity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/report-subscription": {
         parameters: {
             query?: never;
@@ -2159,6 +2180,34 @@ export interface components {
         AccountDeletionIn: {
             /** Password */
             password: string;
+        };
+        /** ActivityOut */
+        ActivityOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** User Name */
+            user_name: string | null;
+            /** Action */
+            action: string;
+            /** Target */
+            target: string;
+            /** Detail */
+            detail: string;
+        };
+        /** ActivityPage */
+        ActivityPage: {
+            /** Items */
+            items: components["schemas"]["ActivityOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** ApiKeyCreate */
         ApiKeyCreate: {
@@ -4021,7 +4070,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "view" | "export" | "import" | "revert" | "manage_profiles" | "manage_company" | "manage_members" | "delete_company" | "download_all" | "write_notes";
+        Permission: "view" | "export" | "import" | "revert" | "manage_profiles" | "manage_company" | "manage_members" | "delete_company" | "download_all" | "write_notes" | "view_activity";
         /**
          * PreviewLineOut
          * @description Una línea como quedaría al importarla (IMPORT_FORMAT.md §1). Importes como texto.
@@ -9008,6 +9057,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_activity_companies__company_id__activity_get: {
+        parameters: {
+            query?: {
+                kind?: string | null;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityPage"];
+                };
             };
             /** @description Validation Error */
             422: {

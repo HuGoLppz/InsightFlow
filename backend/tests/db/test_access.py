@@ -50,9 +50,10 @@ EXPECTED = {
     Role.OWNER: {Permission.VIEW, Permission.EXPORT, Permission.IMPORT, Permission.REVERT, Permission.MANAGE_PROFILES,
                  Permission.MANAGE_COMPANY, Permission.MANAGE_MEMBERS, Permission.DELETE_COMPANY,
                  Permission.DOWNLOAD_ALL,       # D96.
-                 Permission.WRITE_NOTES},       # D104.
+                 Permission.WRITE_NOTES,        # D104.
+                 Permission.VIEW_ACTIVITY},     # D116.
     Role.ADMIN: {Permission.VIEW, Permission.EXPORT, Permission.IMPORT, Permission.REVERT, Permission.MANAGE_PROFILES,
-                 Permission.MANAGE_COMPANY, Permission.WRITE_NOTES},
+                 Permission.MANAGE_COMPANY, Permission.WRITE_NOTES, Permission.VIEW_ACTIVITY},
     Role.ANALYST: {Permission.VIEW, Permission.EXPORT, Permission.WRITE_NOTES},     # D72: el lector no exporta.
     Role.READER: {Permission.VIEW},
 }

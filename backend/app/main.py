@@ -17,7 +17,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import DataError
 
-from app.api import (api_keys, auth, companies, company_deletions, customers, data_download, exports, geography,
+from app.api import (activity, api_keys, auth, companies, company_deletions, customers, data_download, exports, geography,
                      health, imports, indicators, invitations, members, new_customers, notes, origins, product_insights,
                      products, profiles, reconciliation, report_mail, returns, rfm, sales_times, saved_views, search,
                      segments, targets)
@@ -109,6 +109,7 @@ def create_app() -> FastAPI:
     app.include_router(targets.router)
     app.include_router(saved_views.router)
     app.include_router(notes.router)
+    app.include_router(activity.router)
     app.include_router(report_mail.router)
     app.include_router(sales_times.router)
     app.include_router(reconciliation.router)

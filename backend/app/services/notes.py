@@ -14,6 +14,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import ChartNote, User
+from app.services import activity
+from app.services.activity import Action
 from app.services.access import AccessDenied, CompanyAccess, Permission
 from app.services.errors import Conflict, NotFound
 
@@ -55,6 +57,7 @@ def create(session: Session, *, access: CompanyAccess, date_from: date, date_to:
                      date_from=date_from, date_to=date_to, text=text)
     session.add(note)
     session.flush()
+    _record(session, access, Action.NOTE_CREATED, note)
     created = _get(session, access, note.id)
     session.commit()
     return created
@@ -64,7 +67,9 @@ def update(session: Session, *, access: CompanyAccess, note_id: uuid.UUID,
            date_from: date, date_to: date, text: str) -> Note:
     note = _editable(session, access, note_id)
     _check_dates(date_from, date_to)
-    note.date_from, note.date_to, note.text = date_from, date_to, text
+    if (note.date_from, note.date_to, note.text) != (date_from, date_to, text):
+        note.date_from, note.date_to, note.text = date_from, date_to, text
+        _record(session, access, Action.NOTE_CHANGED, note)
     session.flush()
     changed = _get(session, access, note_id)
     session.commit()
@@ -72,8 +77,16 @@ def update(session: Session, *, access: CompanyAccess, note_id: uuid.UUID,
 
 
 def delete(session: Session, *, access: CompanyAccess, note_id: uuid.UUID) -> None:
-    session.delete(_editable(session, access, note_id))
+    note = _editable(session, access, note_id)
+    session.delete(note)
+    _record(session, access, Action.NOTE_DELETED, note)
     session.commit()
+
+
+def _record(session: Session, access: CompanyAccess, action: Action, note: ChartNote) -> None:
+    # Las fechas, no el texto: podría nombrar a alguien.
+    activity.record(session, company_id=access.company_id, user_id=access.user_id, action=action,
+                    detail=f"{note.date_from.isoformat()}/{note.date_to.isoformat()}")
 
 
 def _check_dates(date_from: date, date_to: date) -> None:

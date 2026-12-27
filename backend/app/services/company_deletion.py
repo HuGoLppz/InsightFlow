@@ -24,6 +24,8 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.models import Company, CompanyMembership, ImportBatch, ImportIssue, Role, SalesLine, User
+from app.services import activity
+from app.services.activity import Action
 from app.services import auth
 from app.services.access import CompanyAccess, Permission
 from app.services.errors import NotFound
@@ -66,6 +68,8 @@ def request_deletion(session: Session, *, access: CompanyAccess, user: User, pas
         raise WrongName()
     company.delete_after = (now or _now()) + DELETION_MARGIN
     pending = PendingDeletion(company.id, company.name, company.timezone, company.delete_after)
+    activity.record(session, company_id=company.id, user_id=access.user_id,
+                    action=Action.COMPANY_DELETION_REQUESTED, target=company.name)
     session.commit()
     logger.info("Empresa %s: borrado programado", pending.company_id,
                 extra={"company_id": pending.company_id})
@@ -91,6 +95,8 @@ def cancel_deletion(session: Session, *, user_id: uuid.UUID, company_id: uuid.UU
     if company is None:
         raise NotFound("esta empresa no está pendiente de borrar o ya no se puede recuperar")
     company.delete_after = None
+    activity.record(session, company_id=company.id, user_id=user_id,
+                    action=Action.COMPANY_DELETION_CANCELLED, target=company.name)
     session.commit()
     logger.info("Empresa %s: borrado cancelado", company_id, extra={"company_id": company_id})
 

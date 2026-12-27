@@ -14,7 +14,7 @@ import type {
   Returns, ReturnsEvolution, ReturnOrder, ProductReturnsPage, CategoryReturnsList,
   ProductPage, ProductSummary, SalesTimes, CustomerSpend, ProductComparison, Categories, CategoryComparison, Regions,
   LoginAnswer, RecoveryCodes, TwoFactorSetup,
-  ChartNote, ChartNoteIn, SavedView, SavedViewIn, ApiKey, CreatedApiKey, Reconciliation, ReconciliationQuery, RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
+  ActivityPage, ChartNote, ChartNoteIn, SavedView, SavedViewIn, ApiKey, CreatedApiKey, Reconciliation, ReconciliationQuery, RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
   MonthProgress, YearTargets, ReportFrequency, ReportSubscription, UnsubscribeInfo,
 } from './types'
 
@@ -253,6 +253,10 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     getUnsubscribeInfo: (token: string) =>
       request<UnsubscribeInfo>('POST', '/report-unsubscribe/info', { json: { token } }),
     unsubscribeReport: (token: string) => request<void>('POST', '/report-unsubscribe', { json: { token } }),
+
+    // Registro de actividad (D116).
+    listActivity: (companyId: string, kind?: string, cursor?: string) =>
+      request<ActivityPage>('GET', `${company(companyId)}/activity`, undefined, { kind, cursor }),
 
     // Notas de los gráficos (D104).
     listNotes: (companyId: string, from: string, to: string) =>

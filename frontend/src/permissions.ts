@@ -25,6 +25,11 @@ export function canExport(company: Company): boolean {
   return has(company, 'export')
 }
 
+/** Ver quién hizo qué: propietario y administradores (D116). */
+export function canViewActivity(company: Company): boolean {
+  return has(company, 'view_activity')
+}
+
 /** Escribir notas en los gráficos: propietario, administradores y analistas (D104). */
 export function canWriteNotes(company: Company): boolean {
   return has(company, 'write_notes')

@@ -271,6 +271,10 @@ Una fila por miembro y empresa: `company_id` y `user_id` (clave primaria y ajena
 
 `id`, empresa, `author_id` (`ON DELETE SET NULL`), `date_from` y `date_to` (días en la zona de la empresa; `CHECK` de orden), `text` (1 a 150 caracteres) y fecha de creación. No intervienen en ningún cálculo.
 
+### `activity_log`: registro de actividad (D116)
+
+`id`, empresa, `user_id` (`ON DELETE SET NULL`), `action` (`tipo.lo_que_pasó`), `target`, `detail` y fecha. El rol de la aplicación solo puede añadir y leer (sin `UPDATE`, `DELETE` ni `TRUNCATE`). El trabajador borra lo de más de 12 meses.
+
 ### `import_issues`: errores, advertencias y notas de cada carga
 
 Se guardan todas las incidencias de la importación, también las de las filas con error que no llegaron a ser líneas (D17): la carga explica por qué falta cada fila.

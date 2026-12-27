@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 from app.db.engine import get_engine
-from app.services import auth, password_reset, report_mail, signup, two_factor
+from app.services import activity, auth, password_reset, report_mail, signup, two_factor
 from app.services.company_deletion import purge_next_company
 from app.services.imports.cleanup import purge_next
 from app.services.mail import Mailer, mailer_from_settings
@@ -100,6 +100,7 @@ class SessionSweeper:
         password_reset.purge_expired(session, now=now)      # Y los enlaces sin usar (D60).
         two_factor.purge_expired(session, now=now)          # Y los logins a medias (D95).
         signup.purge_expired(session, now=now)              # Y las cuentas sin confirmar (D94).
+        activity.purge_old(session, now=now)                # Y la actividad de más de 12 meses (D116).
         if purged:
             logger.info("Sesiones caducadas borradas: %s", purged, extra={"sessions_purged": purged})
         return purged

@@ -17,6 +17,8 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.models import BatchStatus, ImportBatch, SalesBucket, SalesTarget
+from app.services import activity
+from app.services.activity import Action
 from app.services import indicators
 from app.services.access import CompanyAccess, Permission
 
@@ -93,6 +95,8 @@ def save_year(session: Session, *, access: CompanyAccess, year: int, currency: s
                 .on_conflict_do_update(
                     index_elements=[SalesTarget.company_id, SalesTarget.month, SalesTarget.currency],
                     set_={"amount": amount}))
+    activity.record(session, company_id=access.company_id, user_id=access.user_id,
+                    action=Action.TARGETS_UPDATED, detail=f"{year} {currency}")
     session.commit()
 
 

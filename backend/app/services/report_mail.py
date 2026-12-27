@@ -29,6 +29,8 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.models import Company, ReportFrequency, ReportSubscription, User
+from app.services import activity
+from app.services.activity import Action
 from app.services import auth, indicators, targets
 from app.services.access import AccessDenied, CompanyAccess, require_access
 from app.services.errors import NotFound
@@ -70,17 +72,22 @@ def subscribe(session: Session, *, company_id: uuid.UUID, user_id: uuid.UUID,
               frequency: ReportFrequency | None) -> None:
     """Se apunta, cambia de frecuencia o, sin ella, se borra. Cada uno, solo lo suyo."""
     if frequency is None:
-        session.execute(delete(ReportSubscription).where(
-            ReportSubscription.company_id == company_id, ReportSubscription.user_id == user_id))
+        changed = session.execute(delete(ReportSubscription).where(
+            ReportSubscription.company_id == company_id, ReportSubscription.user_id == user_id)).rowcount
+        action = Action.REPORT_UNSUBSCRIBED
     else:
-        session.execute(
+        action = Action.REPORT_SUBSCRIBED
+        changed = session.execute(
             insert(ReportSubscription)
             .values(company_id=company_id, user_id=user_id, frequency=frequency,
                     token=secrets.token_urlsafe(32))
             .on_conflict_do_update(
                 index_elements=[ReportSubscription.company_id, ReportSubscription.user_id],
                 set_={"frequency": frequency, "sent_through": None},
-                where=ReportSubscription.frequency != frequency))
+                where=ReportSubscription.frequency != frequency)).rowcount
+    if changed:
+        activity.record(session, company_id=company_id, user_id=user_id, action=action,
+                        detail=frequency.value if frequency else "")
     session.commit()
 
 
@@ -96,9 +103,12 @@ def by_token(session: Session, token: str) -> tuple[str, ReportFrequency]:
 
 
 def unsubscribe(session: Session, token: str) -> None:
-    removed = session.execute(delete(ReportSubscription).where(ReportSubscription.token == token))
-    if not removed.rowcount:
+    removed = session.execute(delete(ReportSubscription).where(ReportSubscription.token == token)
+                              .returning(ReportSubscription.company_id, ReportSubscription.user_id)).first()
+    if removed is None:
         raise UnsubscribeLinkInvalid
+    activity.record(session, company_id=removed.company_id, user_id=removed.user_id,
+                    action=Action.REPORT_UNSUBSCRIBED)
     session.commit()
 
 
