@@ -35,7 +35,7 @@ const shortDay = (weekday: number) => [t('Lu'), t('Ma'), t('Mi'), t('Ju'), t('Vi
 /** Los días (0 = lunes) desde el primero de la semana de la empresa (D114). */
 const daysFrom = (first: number) => [0, 1, 2, 3, 4, 5, 6].map((index) => (first + index) % 7)
 
-const METRICS = options([{ id: 'net_sales', label: 'Ventas netas' }, { id: 'orders', label: 'Pedidos' }] as const, 'label')
+const METRICS = options([{ id: 'net_sales' as const, label: 'Ventas netas' }, { id: 'orders' as const, label: 'Pedidos' }], 'label')
 type Metric = (typeof METRICS)[number]['id']
 
 // Lo más intenso del fondo, como en la tabla de retención: con más acento se perdería contraste.

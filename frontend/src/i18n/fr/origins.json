@@ -1,0 +1,83 @@
+{
+  "Tiendas, marcas y pagos": "Magasins, marques et paiements",
+  "Ventas confirmadas de {name} por tienda, vendedor, marca y otros datos de tu archivo, y la evolución de cada uno.": "Ventes confirmées de {name} par magasin, vendeur, marque et d’autres données de votre fichier, et leur évolution.",
+  "Tus ventas no traen tienda, vendedor, marca ni otros datos para compararlas": "Vos ventes n’ont ni magasin, ni vendeur, ni marque, ni autres données pour les comparer",
+  "Si tu archivo los tiene, indica sus columnas al importarlo, en el perfil. Para las cargas ya hechas, revierte la carga y vuelve a importar el archivo.": "Si votre fichier les contient, indiquez leurs colonnes à l’import, dans le profil. Pour les imports déjà faits, annulez l’import et importez de nouveau le fichier.",
+  "Panel": "Tableau de bord",
+  "Panel de {name}": "Tableau de bord de {name}",
+  "Clientes de {name}": "Clients de {name}",
+  "Unidades": "Unités",
+  "unidades": "unités",
+  "Importe medio": "Panier moyen",
+  "importe medio": "panier moyen",
+  "Tienda": "Magasin",
+  "Todas las tiendas": "Tous les magasins",
+  "tienda": "magasin",
+  "{n} tiendas": {
+    "one": "{n} magasin",
+    "other": "{n} magasins"
+  },
+  "Ventas por tienda en {currency}": "Ventes par magasin en {currency}",
+  "tiendas en {currency}": "les magasins en {currency}",
+  "Ventas por tienda en {currency}, {order}": "Ventes par magasin en {currency}, {order}",
+  "Canal": "Canal",
+  "Canales": "Canaux",
+  "Todos los canales": "Tous les canaux",
+  "Sin canal": "Sans canal",
+  "canal": "canal",
+  "{n} canales": {
+    "one": "{n} canal",
+    "other": "{n} canaux"
+  },
+  "Ventas por canal en {currency}": "Ventes par canal en {currency}",
+  "canales en {currency}": "les canaux en {currency}",
+  "Ventas por canal en {currency}, {order}": "Ventes par canal en {currency}, {order}",
+  "Vendedor": "Vendeur",
+  "Vendedores": "Vendeurs",
+  "Todos los vendedores": "Tous les vendeurs",
+  "Sin vendedor": "Sans vendeur",
+  "vendedor": "vendeur",
+  "{n} vendedores": {
+    "one": "{n} vendeur",
+    "other": "{n} vendeurs"
+  },
+  "Ventas por vendedor en {currency}": "Ventes par vendeur en {currency}",
+  "vendedores en {currency}": "les vendeurs en {currency}",
+  "Ventas por vendedor en {currency}, {order}": "Ventes par vendeur en {currency}, {order}",
+  "Proveedor": "Fournisseur",
+  "Proveedores": "Fournisseurs",
+  "Todos los proveedores": "Tous les fournisseurs",
+  "Sin proveedor": "Sans fournisseur",
+  "proveedor": "fournisseur",
+  "{n} proveedores": {
+    "one": "{n} fournisseur",
+    "other": "{n} fournisseurs"
+  },
+  "Ventas por proveedor en {currency}": "Ventes par fournisseur en {currency}",
+  "proveedores en {currency}": "les fournisseurs en {currency}",
+  "Ventas por proveedor en {currency}, {order}": "Ventes par fournisseur en {currency}, {order}",
+  "Marca": "Marque",
+  "Marcas": "Marques",
+  "Todas las marcas": "Toutes les marques",
+  "Sin marca": "Sans marque",
+  "marca": "marque",
+  "{n} marcas": {
+    "one": "{n} marque",
+    "other": "{n} marques"
+  },
+  "Ventas por marca en {currency}": "Ventes par marque en {currency}",
+  "marcas en {currency}": "les marques en {currency}",
+  "Ventas por marca en {currency}, {order}": "Ventes par marque en {currency}, {order}",
+  "Forma de pago": "Moyen de paiement",
+  "Formas de pago": "Moyens de paiement",
+  "Todas las formas de pago": "Tous les moyens de paiement",
+  "Sin forma de pago": "Sans moyen de paiement",
+  "forma de pago": "moyen de paiement",
+  "{n} formas de pago": {
+    "one": "{n} moyen de paiement",
+    "other": "{n} moyens de paiement"
+  },
+  "Ventas por forma de pago en {currency}": "Ventes par moyen de paiement en {currency}",
+  "formas de pago en {currency}": "les moyens de paiement en {currency}",
+  "Ventas por forma de pago en {currency}, {order}": "Ventes par moyen de paiement en {currency}, {order}"
+}

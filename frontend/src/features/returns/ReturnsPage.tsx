@@ -34,7 +34,7 @@ const ReturnsChart = lazy(() => import('./ReturnsChart').then((m) => ({ default:
 
 const PAGE_SIZE = 50
 
-const VIEWS = options([{ id: 'productos', label: 'Productos' }, { id: 'categorias', label: 'Categorías' }] as const, 'label')
+const VIEWS = options([{ id: 'productos' as const, label: 'Productos' }, { id: 'categorias' as const, label: 'Categorías' }], 'label')
 
 const ORDERS = options<SortOption<ReturnOrder>, 'label' | 'noun'>([
   { id: 'amount', label: 'Devuelto y anulado', noun: 'importe devuelto y anulado', type: 'number' },

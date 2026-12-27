@@ -37,5 +37,10 @@
     "one": "{n} row",
     "other": "{n} rows"
   },
-  "Qué revisar": "What to check"
+  "Qué revisar": "What to check",
+  "Lleva los impuestos (IVA)": "Includes tax (VAT)",
+  "Suma los gastos de envío": "Includes shipping costs",
+  "Ya tiene restadas las devoluciones y anulaciones": "Returns and cancellations already taken off",
+  "Ya tiene restados los descuentos": "Discounts already taken off",
+  "Suma otros cargos (comisiones, ajustes o líneas sin clasificar)": "Includes other charges (fees, adjustments or unclassified lines)"
 }

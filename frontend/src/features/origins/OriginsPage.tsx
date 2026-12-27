@@ -29,6 +29,7 @@ import { useOriginValues } from './useOriginValues'
 import '../panel/Panel.css'
 import '../customers/Customers.css'
 import '../geography/Analysis.css'
+import { t, options, tn } from '../../i18n'
 
 const EvolutionChart = lazy(() => import('../panel/EvolutionChart').then((m) => ({ default: m.EvolutionChart })))
 
@@ -46,13 +47,13 @@ export function OriginsPage({ company }: { company: Company }) {
   return (
     <>
       <header className="page-header">
-        <h1>Tiendas, marcas y pagos</h1>
+        <h1>{t('Tiendas, marcas y pagos')}</h1>
         <p className="muted">
-          Ventas confirmadas de {company.name} por tienda, vendedor, marca y otros datos de tu archivo, y la
-          evolución de cada uno.
+          {t('Ventas confirmadas de {name} por tienda, vendedor, marca y otros datos de tu archivo, y la evolución de cada uno.',
+             { name: company.name })}
         </p>
       </header>
-      {(coverage.isPending || values.isPending) && <p className="muted">Cargando…</p>}
+      {(coverage.isPending || values.isPending) && <p className="muted">{t('Cargando…')}</p>}
       <ErrorMessage error={error} />
       {coverage.data && values.data && (coverage.data.first_day && coverage.data.last_day
         ? (available.length > 0
@@ -67,10 +68,9 @@ export function OriginsPage({ company }: { company: Company }) {
 function NoOrigins() {
   return (
     <div className="card empty-state">
-      <h2>Tus ventas no traen tienda, vendedor, marca ni otros datos para compararlas</h2>
+      <h2>{t('Tus ventas no traen tienda, vendedor, marca ni otros datos para compararlas')}</h2>
       <p className="muted">
-        Si tu archivo los tiene, indica sus columnas al importarlo, en el perfil. Para las cargas ya
-        hechas, revierte la carga y vuelve a importar el archivo.
+        {t('Si tu archivo los tiene, indica sus columnas al importarlo, en el perfil. Para las cargas ya hechas, revierte la carga y vuelve a importar el archivo.')}
       </p>
     </div>
   )
@@ -99,7 +99,7 @@ function OriginsBody({ company, first, last, available }: {
   return (
     <div className="stack panel">
       <FilterBar state={periodState} saved={<SavedViews company={company} screen="origins" period={periodState} />} view={available.length > 1 && (
-        <SegmentedField label="Ver por" options={available.map((d) => ({ id: d.param, label: d.plural }))}
+        <SegmentedField label={t('Ver por')} options={available.map((d) => ({ id: d.param, label: d.plural }))}
                         value={info.param} onChange={(id) => setParams({ ver: id })} />
       )} />
       <ErrorMessage error={origins.error} />
@@ -108,11 +108,12 @@ function OriginsBody({ company, first, last, available }: {
           <p className="period-summary">
             <strong>{formatDateRange(data.date_from, data.date_to)}</strong>
           </p>
-          {blocks.length === 0 && <div className="notice">No hay ventas confirmadas en este periodo.</div>}
+          {blocks.length === 0 && <div className="notice">{t('No hay ventas confirmadas en este periodo.')}</div>}
           {blocks.length > 1 && (
             <div className="notice">
-              Hay ventas en {blocks.length} monedas. Cada una se muestra aparte: los importes de
-              monedas distintas no se convierten ni se suman.
+              {tn('Hay ventas en {n} monedas. Cada una se muestra aparte: los importes de monedas distintas no se convierten ni se suman.',
+                  'Hay ventas en {n} monedas. Cada una se muestra aparte: los importes de monedas distintas no se convierten ni se suman.',
+                  { n: blocks.length })}
             </div>
           )}
           {blocks.map((block) => (
@@ -145,23 +146,23 @@ function CurrencyBlock({ company, info, period, block, granularity, onGranularit
 
   return (
     <section aria-labelledby={headingId} className="currency-block">
-      <h2 id={headingId}>Ventas por {info.with} en {block.currency}</h2>
+      <h2 id={headingId}>{info.salesBy(block.currency)}</h2>
       <p className="muted small">
-        {formatInteger(count)} {info.count[count === 1 ? 0 : 1]} ·
-        {' '}{formatAmount(block.net_sales, block.currency)} de ventas netas.
+        {info.count(count)} ·
+        {' '}{t('{amount} de ventas netas.', { amount: formatAmount(block.net_sales, block.currency) })}
       </p>
       <MarginLine margin={block.margin} currency={block.currency} />
       {selected && (
-        <Suspense fallback={<div className="card chart-placeholder muted">Cargando el gráfico…</div>}>
+        <Suspense fallback={<div className="card chart-placeholder muted">{t('Cargando el gráfico…')}</div>}>
           <EvolutionChart
-            currency={block.currency} title={`Evolución de las ventas netas: ${name(selected)}`}
+            currency={block.currency} title={t('Evolución de las ventas netas: {name}', { name: name(selected) })}
             series={evolution.data?.series.find((s) => s.currency === block.currency)} period={period}
             granularity={evolution.data?.granularity as Granularity ?? granularity}
             chosenGranularity={granularity} onGranularity={onGranularity}
             definition={undefined} loading={evolution.isFetching} error={evolution.error} />
         </Suspense>
       )}
-      <ExportButtons company={company} table="origins" what={`${info.plural.toLowerCase()} en ${block.currency}`}
+      <ExportButtons company={company} table="origins" what={info.listIn(block.currency)}
                      scope={period} currency={block.currency} query={{ dimension: info.id as Dimension }} />
       <OriginTable company={company} info={info} block={block} selected={selected?.key} onSelect={setChosen} />
     </section>
@@ -170,24 +171,27 @@ function CurrencyBlock({ company, info, period, block, granularity, onGranularit
 
 type Order = 'name' | 'net_sales' | 'share' | 'orders' | 'units' | 'average' | 'customers' | 'margin'
 
-const LINKS = [{ label: 'Panel', path: '' }, { label: 'Productos', path: '/productos' },
-               { label: 'Clientes', path: '/clientes' }]
+const LINKS = options([
+  { label: 'Panel', path: '', of: (name: string) => t('Panel de {name}', { name }) },
+  { label: 'Productos', path: '/productos', of: (name: string) => t('Productos de {name}', { name }) },
+  { label: 'Clientes', path: '/clientes', of: (name: string) => t('Clientes de {name}', { name }) },
+], 'label')
 
 function OriginTable({ company, info, block, selected, onSelect }: {
   company: Company, info: DimensionInfo, block: CurrencyOrigins, selected: string | undefined,
   onSelect: (key: string) => void,
 }) {
   const withMargin = Boolean(block.margin)
-  const options: SortOption<Order>[] = [
-    { id: 'net_sales', label: 'Ventas netas', noun: 'ventas netas', type: 'number' },
+  const orders: SortOption<Order>[] = [
+    { id: 'net_sales', label: t('Ventas netas'), noun: t('ventas netas'), type: 'number' },
     { id: 'name', label: info.label, noun: info.with, type: 'text' },
-    { id: 'share', label: 'Peso', noun: 'peso', type: 'number' },
-    { id: 'orders', label: 'Pedidos', noun: 'pedidos', type: 'number' },
-    { id: 'units', label: 'Unidades', noun: 'unidades', type: 'number' },
-    { id: 'average', label: 'Importe medio', noun: 'importe medio', type: 'number' },
-    { id: 'customers', label: 'Clientes', noun: 'clientes', type: 'number' },
+    { id: 'share', label: t('Peso'), noun: t('peso'), type: 'number' },
+    { id: 'orders', label: t('Pedidos'), noun: t('pedidos'), type: 'number' },
+    { id: 'units', label: t('Unidades'), noun: t('unidades'), type: 'number' },
+    { id: 'average', label: t('Importe medio'), noun: t('importe medio'), type: 'number' },
+    { id: 'customers', label: t('Clientes'), noun: t('clientes'), type: 'number' },
   ]
-  const sort = useSort<Order>('orden', withMargin ? [...options, MARGIN_SORT] : options, 'net_sales')
+  const sort = useSort<Order>('orden', withMargin ? [...orders, MARGIN_SORT] : orders, 'net_sales')
   const rows = sortRows(block.origins, sort, {
     name: (o) => originName(info, o.key, o.name), net_sales: (o) => o.net_sales, share: (o) => o.share_pct,
     orders: (o) => o.orders, units: (o) => o.units, average: (o) => o.average_order_value,
@@ -196,18 +200,18 @@ function OriginTable({ company, info, block, selected, onSelect }: {
 
   return (
     <div className="table-wrap">
-      <SortSelect sort={sort} what={`${info.plural.toLowerCase()} en ${block.currency}`} />
+      <SortSelect sort={sort} what={info.listIn(block.currency)} />
       <table className="table table-records records-wide origins-table">
-        <caption>Ventas por {info.with} en {block.currency}, {sort.caption}</caption>
+        <caption>{info.caption(block.currency, sort.caption)}</caption>
         <thead>
           <tr>
             <SortHeader sort={sort} id="name">{info.label}</SortHeader>
-            <SortHeader sort={sort} id="net_sales" className="num">Ventas netas</SortHeader>
-            <SortHeader sort={sort} id="share">Peso</SortHeader>
-            <SortHeader sort={sort} id="orders" className="num">Pedidos</SortHeader>
-            <SortHeader sort={sort} id="units" className="num">Unidades</SortHeader>
-            <SortHeader sort={sort} id="average" className="num">Importe medio</SortHeader>
-            <SortHeader sort={sort} id="customers" className="num">Clientes</SortHeader>
+            <SortHeader sort={sort} id="net_sales" className="num">{t('Ventas netas')}</SortHeader>
+            <SortHeader sort={sort} id="share">{t('Peso')}</SortHeader>
+            <SortHeader sort={sort} id="orders" className="num">{t('Pedidos')}</SortHeader>
+            <SortHeader sort={sort} id="units" className="num">{t('Unidades')}</SortHeader>
+            <SortHeader sort={sort} id="average" className="num">{t('Importe medio')}</SortHeader>
+            <SortHeader sort={sort} id="customers" className="num">{t('Clientes')}</SortHeader>
             {withMargin && <MarginHeaders sort={sort} />}
           </tr>
         </thead>
@@ -219,26 +223,26 @@ function OriginTable({ company, info, block, selected, onSelect }: {
               <tr key={o.key} className={o.key === selected ? 'row-selected' : undefined}>
                 <td className="cell-title">
                   <button type="button" className="link-button" aria-pressed={o.key === selected}
-                          aria-label={`Ver la evolución de ${name}`} onClick={() => onSelect(o.key)}>
+                          aria-label={t('Ver la evolución de {name}', { name })} onClick={() => onSelect(o.key)}>
                     {name}
                   </button>
                   <span className="origin-links">
                     {LINKS.map((link) => (
-                      <Link key={link.label} to={`/empresas/${company.id}${link.path}?${filter}`}
-                            aria-label={`${link.label} de ${name}`}>
+                      <Link key={link.path} to={`/empresas/${company.id}${link.path}?${filter}`}
+                            aria-label={link.of(name)}>
                         {link.label}
                       </Link>
                     ))}
                   </span>
                 </td>
                 <td className="num cell-main" data-unit={block.currency}>{formatAmount(o.net_sales)}</td>
-                <td data-label="Peso"><ShareCell share={o.share_pct} /></td>
-                <td className="num" data-label="Pedidos">{o.orders === null ? '—' : formatInteger(o.orders)}</td>
-                <td className="num" data-label="Unidades">{o.units === null ? '—' : formatQuantity(o.units)}</td>
-                <td className="num" data-label="Importe medio">
+                <td data-label={t('Peso')}><ShareCell share={o.share_pct} /></td>
+                <td className="num" data-label={t('Pedidos')}>{o.orders === null ? '—' : formatInteger(o.orders)}</td>
+                <td className="num" data-label={t('Unidades')}>{o.units === null ? '—' : formatQuantity(o.units)}</td>
+                <td className="num" data-label={t('Importe medio')}>
                   {o.average_order_value === null ? '—' : formatAmount(o.average_order_value)}
                 </td>
-                <td className="num" data-label="Clientes">{formatInteger(o.customers)}</td>
+                <td className="num" data-label={t('Clientes')}>{formatInteger(o.customers)}</td>
                 {withMargin && <MarginCells margin={o.margin} currency={block.currency} />}
               </tr>
             )

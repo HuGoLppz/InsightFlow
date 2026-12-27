@@ -37,5 +37,10 @@
     "one": "{n} ligne",
     "other": "{n} lignes"
   },
-  "Qué revisar": "Points à vérifier"
+  "Qué revisar": "Points à vérifier",
+  "Lleva los impuestos (IVA)": "Comprend les taxes (TVA)",
+  "Suma los gastos de envío": "Comprend les frais de livraison",
+  "Ya tiene restadas las devoluciones y anulaciones": "Retours et annulations déjà déduits",
+  "Ya tiene restados los descuentos": "Remises déjà déduites",
+  "Suma otros cargos (comisiones, ajustes o líneas sin clasificar)": "Comprend d’autres frais (commissions, ajustements ou lignes non classées)"
 }

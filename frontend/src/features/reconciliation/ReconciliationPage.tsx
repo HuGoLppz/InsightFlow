@@ -15,12 +15,12 @@ import './Reconciliation.css'
 import { t, options, tn, tx } from '../../i18n'
 
 const INCLUDES = options([
-  { key: 'includes_tax', label: 'Lleva los impuestos (IVA)' },
-  { key: 'includes_shipping', label: 'Suma los gastos de envío' },
-  { key: 'after_returns', label: 'Ya tiene restadas las devoluciones y anulaciones' },
-  { key: 'after_discounts', label: 'Ya tiene restados los descuentos' },
-  { key: 'includes_other', label: 'Suma otros cargos (comisiones, ajustes o líneas sin clasificar)' },
-] as const, 'label')
+  { key: 'includes_tax' as const, label: 'Lleva los impuestos (IVA)' },
+  { key: 'includes_shipping' as const, label: 'Suma los gastos de envío' },
+  { key: 'after_returns' as const, label: 'Ya tiene restadas las devoluciones y anulaciones' },
+  { key: 'after_discounts' as const, label: 'Ya tiene restados los descuentos' },
+  { key: 'includes_other' as const, label: 'Suma otros cargos (comisiones, ajustes o líneas sin clasificar)' },
+], 'label')
 
 type Include = (typeof INCLUDES)[number]['key']
 

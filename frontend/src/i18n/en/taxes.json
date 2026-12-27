@@ -43,5 +43,6 @@
   "primer trimestre de {year}": "first quarter of {year}",
   "segundo trimestre de {year}": "second quarter of {year}",
   "tercer trimestre de {year}": "third quarter of {year}",
-  "cuarto trimestre de {year}": "fourth quarter of {year}"
+  "cuarto trimestre de {year}": "fourth quarter of {year}",
+  "Trimestre": "Quarter"
 }

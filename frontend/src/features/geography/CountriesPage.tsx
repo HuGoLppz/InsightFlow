@@ -28,6 +28,7 @@ import { ShareCell } from './ShareCell'
 import '../panel/Panel.css'
 import '../customers/Customers.css'
 import './Analysis.css'
+import { t, options, tn } from '../../i18n'
 
 const EvolutionChart = lazy(() => import('../panel/EvolutionChart').then((m) => ({ default: m.EvolutionChart })))
 
@@ -41,10 +42,10 @@ export function CountriesPage({ company }: { company: Company }) {
   return (
     <>
       <header className="page-header">
-        <h1>Países</h1>
-        <p className="muted">Ventas confirmadas de {company.name} por país o por región, y la evolución de cada uno.</p>
+        <h1>{t('Países')}</h1>
+        <p className="muted">{t('Ventas confirmadas de {name} por país o por región, y la evolución de cada uno.', { name: company.name })}</p>
       </header>
-      {coverage.isPending && <p className="muted">Cargando…</p>}
+      {coverage.isPending && <p className="muted">{t('Cargando…')}</p>}
       {coverage.isError && <ErrorMessage error={coverage.error} />}
       {coverage.data && (coverage.data.first_day && coverage.data.last_day
         ? <CountriesBody company={company} first={coverage.data.first_day} last={coverage.data.last_day} />
@@ -53,7 +54,7 @@ export function CountriesPage({ company }: { company: Company }) {
   )
 }
 
-const VIEWS = [{ id: 'paises', label: 'Países' }, { id: 'regiones', label: 'Regiones' }] as const
+const VIEWS = options([{ id: 'paises' as const, label: 'Países' }, { id: 'regiones' as const, label: 'Regiones' }], 'label')
 
 function CountriesBody({ company, first, last }: { company: Company, first: string, last: string }) {
   const [params, setParams] = useSearchParams()
@@ -67,7 +68,7 @@ function CountriesBody({ company, first, last }: { company: Company, first: stri
   return (
     <div className="stack panel">
       <FilterBar state={periodState} saved={<SavedViews company={company} screen="countries" period={periodState} />} view={(
-        <SegmentedField label="Ver por" options={VIEWS} value={byRegion ? 'regiones' : 'paises'}
+        <SegmentedField label={t('Ver por')} options={VIEWS} value={byRegion ? 'regiones' : 'paises'}
                         onChange={(id) => setParams(id === 'regiones' ? { ver: id } : {})} />
       )} />
       {byRegion
@@ -98,11 +99,12 @@ function CountriesView({ company, period, granularity, onGranularity }: {
           <p className="period-summary">
             <strong>{formatDateRange(countries.data.date_from, countries.data.date_to)}</strong>
           </p>
-          {blocks.length === 0 && <div className="notice">No hay ventas confirmadas en este periodo.</div>}
+          {blocks.length === 0 && <div className="notice">{t('No hay ventas confirmadas en este periodo.')}</div>}
           {blocks.length > 1 && (
             <div className="notice">
-              Hay ventas en {blocks.length} monedas. Cada una se muestra aparte: los importes de
-              monedas distintas no se convierten ni se suman.
+              {tn('Hay ventas en {n} monedas. Cada una se muestra aparte: los importes de monedas distintas no se convierten ni se suman.',
+                  'Hay ventas en {n} monedas. Cada una se muestra aparte: los importes de monedas distintas no se convierten ni se suman.',
+                  { n: blocks.length })}
             </div>
           )}
           {blocks.map((block) => (
@@ -136,34 +138,34 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
 
   return (
     <section aria-labelledby={headingId} className="currency-block">
-      <h2 id={headingId}>Ventas por país en {block.currency}</h2>
+      <h2 id={headingId}>{t('Ventas por país en {currency}', { currency: block.currency })}</h2>
       <p className="muted small">
-        {formatInteger(block.countries.length)} {block.countries.length === 1 ? 'país' : 'países'} ·
-        {' '}{formatAmount(block.net_sales, block.currency)} de ventas netas.
+        {tn('{n} país', '{n} países', { n: block.countries.length })} ·
+        {' '}{t('{amount} de ventas netas.', { amount: formatAmount(block.net_sales, block.currency) })}
       </p>
       {selected && (
-        <Suspense fallback={<div className="card chart-placeholder muted">Cargando el gráfico…</div>}>
+        <Suspense fallback={<div className="card chart-placeholder muted">{t('Cargando el gráfico…')}</div>}>
           <EvolutionChart
-            currency={block.currency} title={`Evolución de las ventas netas: ${formatCountry(selected)}`}
+            currency={block.currency} title={t('Evolución de las ventas netas: {name}', { name: formatCountry(selected) })}
             series={shown} period={period} granularity={shown?.granularity as Granularity ?? granularity}
             chosenGranularity={granularity} onGranularity={onGranularity}
             definition={undefined} loading={evolution.isFetching} error={evolution.error} />
         </Suspense>
       )}
-      <ExportButtons company={company} table="countries" what={`países en ${block.currency}`}
+      <ExportButtons company={company} table="countries" what={t('países en {currency}', { currency: block.currency })}
                      scope={period} currency={block.currency} />
       <CountryTable company={company} block={block} selected={selected?.key} onSelect={setChosen} />
     </section>
   )
 }
 
-const COUNTRY_ORDERS: SortOption<'name' | 'net_sales' | 'share' | 'orders' | 'customers'>[] = [
+const COUNTRY_ORDERS = options<SortOption<'name' | 'net_sales' | 'share' | 'orders' | 'customers'>, 'label' | 'noun'>([
   { id: 'net_sales', label: 'Ventas netas', noun: 'ventas netas', type: 'number' },
   { id: 'name', label: 'País', noun: 'país', type: 'text' },
   { id: 'share', label: 'Peso', noun: 'peso', type: 'number' },
   { id: 'orders', label: 'Pedidos', noun: 'pedidos', type: 'number' },
   { id: 'customers', label: 'Clientes', noun: 'clientes', type: 'number' },
-]
+], 'label', 'noun')
 
 function CountryTable({ company, block, selected, onSelect }: {
   company: Company, block: CurrencyCountries, selected: string | undefined, onSelect: (key: string) => void,
@@ -175,17 +177,17 @@ function CountryTable({ company, block, selected, onSelect }: {
   })
   return (
     <div className="table-wrap">
-      <SortSelect sort={sort} what={`países en ${block.currency}`} />
+      <SortSelect sort={sort} what={t('países en {currency}', { currency: block.currency })} />
       <table className="table table-records records-wide">
-        <caption>Países con ventas en {block.currency}, {sort.caption}</caption>
+        <caption>{t('Países con ventas en {currency}, {order}', { currency: block.currency, order: sort.caption })}</caption>
         <thead>
           <tr>
-            <SortHeader sort={sort} id="name">País</SortHeader>
-            <SortHeader sort={sort} id="net_sales" className="num">Ventas netas</SortHeader>
-            <SortHeader sort={sort} id="share">Peso</SortHeader>
-            <SortHeader sort={sort} id="orders" className="num">Pedidos</SortHeader>
-            <SortHeader sort={sort} id="customers" className="num">Clientes</SortHeader>
-            <th scope="col"><span className="visually-hidden">Productos</span></th>
+            <SortHeader sort={sort} id="name">{t('País')}</SortHeader>
+            <SortHeader sort={sort} id="net_sales" className="num">{t('Ventas netas')}</SortHeader>
+            <SortHeader sort={sort} id="share">{t('Peso')}</SortHeader>
+            <SortHeader sort={sort} id="orders" className="num">{t('Pedidos')}</SortHeader>
+            <SortHeader sort={sort} id="customers" className="num">{t('Clientes')}</SortHeader>
+            <th scope="col"><span className="visually-hidden">{t('Productos')}</span></th>
           </tr>
         </thead>
         <tbody>
@@ -208,20 +210,20 @@ function CountryRow({ company, country, currency, selected, onSelect }: {
     <tr className={selected ? 'row-selected' : undefined}>
       <td className="cell-title">
         <button type="button" className="link-button" aria-pressed={selected}
-                aria-label={`Ver la evolución de ${name}`} onClick={() => onSelect(country.key)}>
+                aria-label={t('Ver la evolución de {name}', { name })} onClick={() => onSelect(country.key)}>
           {name}
         </button>
         {country.country_code === null && country.country_label !== null && (
-          <span className="badge badge-muted">sin código ISO</span>
+          <span className="badge badge-muted">{t('sin código ISO')}</span>
         )}
       </td>
       <td className="num cell-main" data-unit={currency}>{formatAmount(country.net_sales)}</td>
-      <td data-label="Peso"><ShareCell share={country.share_pct} /></td>
-      <td className="num" data-label="Pedidos">{country.orders === null ? '—' : formatInteger(country.orders)}</td>
-      <td className="num" data-label="Clientes">{formatInteger(country.customers)}</td>
+      <td data-label={t('Peso')}><ShareCell share={country.share_pct} /></td>
+      <td className="num" data-label={t('Pedidos')}>{country.orders === null ? '—' : formatInteger(country.orders)}</td>
+      <td className="num" data-label={t('Clientes')}>{formatInteger(country.customers)}</td>
       <td>
-        <Link to={`/empresas/${company.id}/productos?${products}`} aria-label={`Productos de ${name}`}>
-          Productos
+        <Link to={`/empresas/${company.id}/productos?${products}`} aria-label={t('Productos de {name}', { name })}>
+          {t('Productos')}
         </Link>
       </td>
     </tr>
@@ -232,7 +234,7 @@ function CountryRow({ company, country, currency, selected, onSelect }: {
 export function Definitions({ definitions }: { definitions: Record<string, string> }) {
   return (
     <details className="card definitions">
-      <summary>¿Cómo se calcula?</summary>
+      <summary>{t('¿Cómo se calcula?')}</summary>
       <ul>
         {Object.entries(definitions).map(([key, text]) => <li key={key}>{text}</li>)}
       </ul>

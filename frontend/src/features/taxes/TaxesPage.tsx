@@ -25,7 +25,7 @@ import '../report/Report.css'
 import './Taxes.css'
 import { t, options } from '../../i18n'
 
-const GROUPINGS = options([{ id: 'mes', label: 'Mes' }, { id: 'trimestre', label: 'Trimestre' }] as const, 'label')
+const GROUPINGS = options([{ id: 'mes' as const, label: 'Mes' }, { id: 'trimestre' as const, label: 'Trimestre' }], 'label')
 
 export function TaxesPage({ company }: { company: Company }) {
   const api = useApi()
