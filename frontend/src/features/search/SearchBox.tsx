@@ -9,8 +9,8 @@ import { useNavigate } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, SearchResults } from '../../api/types'
 import { SearchIcon } from '../../components/icons'
-import { formatInteger } from '../../format'
 import './search.css'
+import { t, tn } from '../../i18n'
 
 const MIN_CHARS = 2
 const PAUSE_MS = 200
@@ -45,9 +45,9 @@ export function SearchBox({ company, inputRef, onNavigate }: {
   let status = ''
   if (shown) {
     if (results.isError) status = results.error.message
-    else if (!current || results.isPending) status = 'Buscando…'
-    else if (options.length === 0) status = `Nada coincide con «${term}».`
-    else status = `${options.length} ${options.length === 1 ? 'resultado' : 'resultados'}`
+    else if (!current || results.isPending) status = t('Buscando…')
+    else if (options.length === 0) status = t('Nada coincide con «{term}».', { term })
+    else status = tn('{n} resultado', '{n} resultados', { n: options.length })
   }
 
   function go(option: Option) {
@@ -78,14 +78,14 @@ export function SearchBox({ company, inputRef, onNavigate }: {
       <div className="search-field">
         <SearchIcon />
         <input ref={inputRef} type="search" className="input" role="combobox" autoComplete="off"
-               aria-label="Buscar clientes, productos y pedidos" aria-autocomplete="list"
+               aria-label={t('Buscar clientes, productos y pedidos')} aria-autocomplete="list"
                aria-expanded={options.length > 0} aria-controls={`${id}-list`}
                aria-activedescendant={selected ? optionId(selected) : undefined}
-               aria-keyshortcuts="Control+K" placeholder="Buscar (Ctrl+K)" maxLength={100} value={text}
+               aria-keyshortcuts="Control+K" placeholder={t('Buscar (Ctrl+K)')} maxLength={100} value={text}
                onChange={(e) => { setText(e.target.value); setActive(-1); setOpen(true) }}
                onFocus={() => setOpen(true)} onKeyDown={onKeyDown} />
       </div>
-      <div id={`${id}-list`} role="listbox" aria-label="Resultados" className="search-results"
+      <div id={`${id}-list`} role="listbox" aria-label={t('Resultados')} className="search-results"
            hidden={options.length === 0}>
         {groups.map((group) => (
           <div key={group.title} role="group" aria-labelledby={`${id}-${group.title}`}>
@@ -122,14 +122,14 @@ function grouped(company: Company, found: SearchResults) {
   const base = `/empresas/${company.id}`
   const groups: { title: string, options: Option[] }[] = [
     {
-      title: 'Clientes',
+      title: t('Clientes'),
       options: found.customers.map((c, i) => ({
         key: `c${i}`, label: c.customer_ref,
         to: `${base}/clientes/ficha?${new URLSearchParams({ cliente: c.customer_ref, moneda: c.currency })}`,
       })),
     },
     {
-      title: 'Productos',
+      title: t('Productos'),
       options: found.products.map((p, i) => ({
         key: `p${i}`, label: p.product_name ?? p.product_ref, detail: p.product_name ? p.product_ref : undefined,
         to: `${base}/productos?${new URLSearchParams({
@@ -138,10 +138,10 @@ function grouped(company: Company, found: SearchResults) {
       })),
     },
     {
-      title: 'Pedidos',
+      title: t('Pedidos'),
       options: found.orders.map((o, i) => ({
         key: `o${i}`, label: o.document_id,
-        detail: o.loads > 1 ? `En ${formatInteger(o.loads)} cargas` : undefined,
+        detail: o.loads > 1 ? tn('En {n} cargas', 'En {n} cargas', { n: o.loads }) : undefined,
         to: `${base}/pedido?${new URLSearchParams({ numero: o.document_id })}`,
       })),
     },

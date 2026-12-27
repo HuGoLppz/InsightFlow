@@ -9,6 +9,7 @@ import { PasswordConfirmDialog } from '../../components/PasswordConfirmDialog'
 import { SplitCard } from '../../components/SplitCard'
 import { canDownloadData } from '../../permissions'
 import { SELECTED_COMPANY_KEY } from '../../selectedCompany'
+import { t, tx } from '../../i18n'
 
 export function DeleteCompanyCard({ company }: { company: Company }) {
   const api = useApi()
@@ -30,27 +31,26 @@ export function DeleteCompanyCard({ company }: { company: Company }) {
   })
 
   return (
-    <SplitCard titleId="delete-company" title="Borrar la empresa"
-               description={'Se cierra para todos sus miembros al momento. Durante 7 días puedes recuperarla; después '
-                 + 'se borran sus ventas, archivos, perfiles y miembros.'}>
+    <SplitCard titleId="delete-company" title={t('Borrar la empresa')}
+               description={t('Se cierra para todos sus miembros al momento. Durante 7 días puedes recuperarla; después se borran sus ventas, archivos, perfiles y miembros.')}>
       <div>
         <button type="button" className="btn btn-danger" onClick={() => { remove.reset(); setAsking(true) }}>
-          Borrar la empresa…
+          {t('Borrar la empresa…')}
         </button>
       </div>
       {asking && (
-        <PasswordConfirmDialog title={`¿Borrar «${company.name}»?`} confirmLabel="Borrar la empresa"
+        <PasswordConfirmDialog title={t('¿Borrar «{name}»?', { name: company.name })} confirmLabel={t('Borrar la empresa')}
                                typeName={company.name} busy={remove.isPending} error={remove.error}
                                onCancel={() => setAsking(false)}
                                onConfirm={(password, name) => remove.mutate({ password, name })}>
           <p>
-            Nadie podrá entrar desde ahora. Tienes 7 días para recuperarla desde «Elige una empresa»; después
-            no se podrá recuperar desde la aplicación.
+            {t('Nadie podrá entrar desde ahora. Tienes 7 días para recuperarla desde «Elige una empresa»; después no se podrá recuperar desde la aplicación.')}
           </p>
           {canDownloadData(company) && (
             <p>
-              Antes, si quieres conservarlos,{' '}
-              <a href={api.dataDownloadUrl(company.id)} download>descarga todos los datos</a>.
+              {tx('Antes, si quieres conservarlos, <a>descarga todos los datos</a>.', {
+                a: (text) => <a href={api.dataDownloadUrl(company.id)} download>{text}</a>,
+              })}
             </p>
           )}
         </PasswordConfirmDialog>

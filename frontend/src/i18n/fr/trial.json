@@ -1,0 +1,5 @@
+{
+  "Prueba: {left}, hasta el {date}.": "Essai : {left}, jusqu’au {date}.",
+  "La prueba de esta empresa terminó el {date}. Puedes consultar los análisis y descargarlos, pero no importar, confirmar cargas ni cambiar los ajustes.": "L’essai de cette entreprise s’est terminé le {date}. Vous pouvez consulter les analyses et les télécharger, mais pas importer, confirmer des imports ni modifier les paramètres.",
+  "La prueba de esta empresa terminó el {date}. Puedes consultar los análisis, pero no importar, confirmar cargas ni cambiar los ajustes.": "L’essai de cette entreprise s’est terminé le {date}. Vous pouvez consulter les analyses, mais pas importer, confirmer des imports ni modifier les paramètres."
+}

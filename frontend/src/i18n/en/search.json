@@ -1,0 +1,37 @@
+{
+  "Pedido {number}": "Order {number}",
+  "Pedido": "Order",
+  "De las ventas confirmadas de {company}.": "From the confirmed sales of {company}.",
+  "Falta el número de pedido. Búscalo en el buscador (Ctrl+K).": "The order number is missing. Look for it in the search (Ctrl+K).",
+  "Hay {n} cargas con el número {number}. Se muestran por separado y no se suman: pueden ser pedidos distintos o el mismo importado dos veces.": {
+    "one": "There is {n} import with the number {number}. They are shown separately and not added up: they may be different orders or the same one imported twice.",
+    "other": "There are {n} imports with the number {number}. They are shown separately and not added up: they may be different orders or the same one imported twice."
+  },
+  "En {file}": "In {file}",
+  "Sin cliente": "No customer",
+  "Cliente <a>{customer}</a>": "Customer <a>{customer}</a>",
+  "Carga <a>{file}</a>": "Import <a>{file}</a>",
+  "Líneas del pedido": "Order lines",
+  "Producto": "Product",
+  "Fecha": "Date",
+  "Cantidad": "Quantity",
+  "Precio": "Price",
+  "Sin producto": "No product",
+  "Ventas netas": "Net sales",
+  "Envíos y otros conceptos": "Shipping and other items",
+  "Las ventas netas suman ventas, anulaciones, devoluciones y descuentos, como en el panel.": "Net sales add up sales, cancellations, returns and discounts, as in the dashboard.",
+  "Buscando…": "Searching…",
+  "Nada coincide con «{term}».": "Nothing matches “{term}”.",
+  "{n} resultados": {
+    "one": "{n} result",
+    "other": "{n} results"
+  },
+  "Buscar clientes, productos y pedidos": "Search customers, products and orders",
+  "Buscar (Ctrl+K)": "Search (Ctrl+K)",
+  "Resultados": "Results",
+  "Pedidos": "Orders",
+  "En {n} cargas": {
+    "one": "In {n} import",
+    "other": "In {n} imports"
+  }
+}

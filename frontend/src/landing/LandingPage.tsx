@@ -16,6 +16,7 @@ import { Header } from './sections/Header'
 import { Hero } from './sections/Hero'
 import { Importing } from './sections/Importing'
 import { Team } from './sections/Team'
+import { t } from '../i18n'
 
 type Props = {
   contactEmail?: string | null
@@ -30,7 +31,7 @@ export function LandingPage({ contactEmail = CONTACT_EMAIL, signupOpen = false }
   const contact = { contactEmail, signupOpen }
   return (
     <div className="landing">
-      <a href="#contenido" className="skip-link">Saltar al contenido</a>
+      <a href="#contenido" className="skip-link">{t('Saltar al contenido')}</a>
       <Header {...contact} />
       {/* El orden de la página: para mover, quitar o añadir una sección, se hace aquí. */}
       <main id="contenido">

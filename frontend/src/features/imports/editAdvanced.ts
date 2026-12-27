@@ -11,6 +11,7 @@ import {
   type AdvancedOptions, type PrefixStatus,
 } from './advanced'
 import { classificationRules, type LineStatus, type ReturnsMode, type Rule } from './newProfile'
+import { t } from '../../i18n'
 
 export type EditableDefinition = {
   columns: Record<string, string>
@@ -55,7 +56,7 @@ export function readAdvanced(definition: EditableDefinition): EditableAdvanced {
     duplicate_key: definition.duplicate_key ?? [],
   }
   const refs = { ...NO_ADVANCED.refs }
-  for (const [kind, , description] of SPECIAL_KINDS) {
+  for (const [kind, description] of SPECIAL_KINDS) {
     refs[kind] = rules.filter((r) => r.line_type === kind && r.description === description).flatMap(refsOf).join(', ')
   }
 
@@ -109,7 +110,7 @@ export function editProblems(start: EditableAdvanced, edited: AdvancedOptions,
   if (same(edited, start.options)) return []
   const found = advancedProblems(columns, edited)
   if (start.wizard?.returns === 'status' && !start.wizard.hasStatus && !splitList(edited.prefixes.returned).length) {
-    found.push('Este perfil reconoce las devoluciones por el prefijo del pedido: deja al menos uno.')
+    found.push(t('Este perfil reconoce las devoluciones por el prefijo del pedido: deja al menos uno.'))
   }
   return found
 }
@@ -120,7 +121,7 @@ export function unusedPrefixes(definition: EditableDefinition, start: EditableAd
   if (start.wizard) return []
   const used = new Set(((definition.classification_rules ?? []) as AnyRule[])
     .flatMap((rule) => (rule.statuses ?? []) as LineStatus[]))
-  return PREFIX_STATUSES.filter(([status]) => !used.has(status)).flatMap(([status]) => {
+  return PREFIX_STATUSES.filter((status) => !used.has(status)).flatMap((status) => {
     const before = splitList(start.options.prefixes[status])
     return splitList(edited.prefixes[status]).filter((prefix) => !before.includes(prefix))
   })

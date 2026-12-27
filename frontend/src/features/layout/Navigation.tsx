@@ -21,6 +21,7 @@ import { AlertCount } from '../alerts/AlertCount'
 import { useOriginValues } from '../origins/useOriginValues'
 import { phoneSections, sectionGroups, type Section } from './sections'
 import { ExampleTag } from '../example/ExampleTag'
+import { t } from '../../i18n'
 
 type Props = {
   company: Company
@@ -38,7 +39,7 @@ export function Sidebar({ company, base, onChangeCompany }: Props) {
       <Brand base={base} />
       <CompanyBox company={company} onChangeCompany={onChangeCompany} />
       <SearchBox key={company.id} company={company} inputRef={search} />
-      <nav aria-label="Secciones" className="sidebar-nav">
+      <nav aria-label={t('Secciones')} className="sidebar-nav">
         {sectionGroups(company, hasOrigins).map((group) => (
           <SectionGroupList key={group.title} title={group.title} sections={group.sections} base={base} company={company} />
         ))}
@@ -64,22 +65,22 @@ export function Rail({ company, base, onChangeCompany }: Props) {
   return (
     <>
       <aside className="rail">
-        <Link to={base} className="rail-brand" aria-label="InsightFlow, panel general"><BrandMark /></Link>
+        <Link to={base} className="rail-brand" aria-label={t('InsightFlow, panel general')}><BrandMark /></Link>
         <SearchButton company={company} className="tab">
-          <SearchIcon /><span>Buscar</span>
+          <SearchIcon /><span>{t('Buscar')}</span>
         </SearchButton>
-        <nav aria-label="Secciones" className="rail-nav">
+        <nav aria-label={t('Secciones')} className="rail-nav">
           {sectionGroups(company, hasOrigins).flatMap((group) => group.sections).map((section) => (
             <SectionLink key={section.path} section={section} base={base} company={company} short />
           ))}
         </nav>
         <button type="button" className="tab" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
           <CompanyInitial name={company.name} />
-          <span>Cuenta</span>
+          <span>{t('Cuenta')}</span>
         </button>
       </aside>
       {open && (
-        <Sheet title="Cuenta" onClose={() => setOpen(false)}>
+        <Sheet title={t('Cuenta')} onClose={() => setOpen(false)}>
           <CompanyBox company={company} onChangeCompany={onChangeCompany} />
           <SessionMenu />
         </Sheet>
@@ -107,16 +108,16 @@ export function PhoneBar({ company, base, onChangeCompany }: Props) {
           <ChevronDownIcon />
         </button>
       </header>
-      <nav aria-label="Secciones" className="tabbar">
+      <nav aria-label={t('Secciones')} className="tabbar">
         {bar.map((section) => <SectionLink key={section.path} section={section} base={base} company={company} short />)}
         <button type="button" className="tab" aria-haspopup="dialog" aria-expanded={open}
                 aria-current={inMore || undefined} onClick={() => setOpen(true)}>
-          <MoreIcon /><span>Más</span><AlertCount company={company} />
+          <MoreIcon /><span>{t('Más')}</span><AlertCount company={company} />
         </button>
       </nav>
       {open && (
-        <Sheet title="Más" onClose={() => setOpen(false)}>
-          <nav aria-label="Más secciones" className="sheet-nav">
+        <Sheet title={t('Más')} onClose={() => setOpen(false)}>
+          <nav aria-label={t('Más secciones')} className="sheet-nav">
             {more.map((section) => <SectionLink key={section.path} section={section} base={base} company={company} />)}
           </nav>
           <CompanyBox company={company} onChangeCompany={onChangeCompany} />
@@ -153,7 +154,7 @@ function SectionLink({ section, base, company, short = false }: { section: Secti
 
 function Brand({ base }: { base: string }) {
   return (
-    <Link to={base} className="brand" aria-label="InsightFlow, panel general">
+    <Link to={base} className="brand" aria-label={t('InsightFlow, panel general')}>
       <BrandMark />
       <span>InsightFlow</span>
     </Link>
@@ -173,7 +174,7 @@ function CompanyBox({ company, onChangeCompany }: { company: Company, onChangeCo
         <ExampleTag company={company} />
         <span className="muted">{ROLE_LABELS[company.role]} · {company.timezone}</span>
       </div>
-      <button type="button" className="btn btn-secondary btn-sm" onClick={onChangeCompany}>Cambiar de empresa</button>
+      <button type="button" className="btn btn-secondary btn-sm" onClick={onChangeCompany}>{t('Cambiar de empresa')}</button>
     </div>
   )
 }

@@ -8,9 +8,10 @@ import { useState } from 'react'
 import { useApi } from '../../api/context'
 import type { IssueLevel } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
-import { asSentence, formatInteger } from '../../format'
+import { asSentence } from '../../format'
 import { LEVEL_LABELS } from '../../labels'
 import { fieldLabel } from '../imports/fields'
+import { t, tn } from '../../i18n'
 
 const LEVEL_BADGE: Record<IssueLevel, string> = {
   error: 'badge-bad',
@@ -40,46 +41,46 @@ export function IssueList({ companyId, batchId }: { companyId: string, batchId: 
     <section aria-labelledby="batch-issues" className="card stack">
       <div className="row step-head">
         <div>
-          <h2 id="batch-issues">Incidencias</h2>
+          <h2 id="batch-issues">{t('Incidencias')}</h2>
           {issues.isSuccess && (
             <p className="muted small">
-              {total === 0 ? 'Sin incidencias.' : `${formatInteger(total)} ${total === 1 ? 'incidencia' : 'incidencias'}.`}
+              {total === 0 ? t('Sin incidencias.') : tn('{n} incidencia.', '{n} incidencias.', { n: total })}
             </p>
           )}
         </div>
         <div className="field field-inline">
-          <label htmlFor="issue-level">Nivel</label>
+          <label htmlFor="issue-level">{t('Nivel')}</label>
           <select id="issue-level" className="select" value={level}
                   onChange={(e) => setLevel(e.target.value as IssueLevel | '')}>
-            <option value="">Todos</option>
-            <option value="error">Errores</option>
-            <option value="warning">Advertencias</option>
-            <option value="info">Información</option>
+            <option value="">{t('Todos')}</option>
+            <option value="error">{t('Errores')}</option>
+            <option value="warning">{t('Advertencias')}</option>
+            <option value="info">{t('Información')}</option>
           </select>
         </div>
       </div>
 
-      {issues.isPending && <p className="muted">Cargando incidencias…</p>}
+      {issues.isPending && <p className="muted">{t('Cargando incidencias…')}</p>}
       <ErrorMessage error={issues.error} />
 
       {items.length > 0 && (
         <div className="table-wrap">
           <table className="table table-records">
-            <caption className="visually-hidden">Incidencias</caption>
+            <caption className="visually-hidden">{t('Incidencias')}</caption>
             <thead>
               <tr>
-                <th scope="col">Nivel</th>
-                <th scope="col" className="num">Fila</th>
-                <th scope="col">Campo</th>
-                <th scope="col">Mensaje</th>
+                <th scope="col">{t('Nivel')}</th>
+                <th scope="col" className="num">{t('Fila')}</th>
+                <th scope="col">{t('Campo')}</th>
+                <th scope="col">{t('Mensaje')}</th>
               </tr>
             </thead>
             <tbody>
               {items.map((issue, index) => (
                 <tr key={index}>
                   <td><span className={`badge ${LEVEL_BADGE[issue.level]}`}>{LEVEL_LABELS[issue.level]}</span></td>
-                  <td className="num" data-label={issue.row === null ? undefined : 'Fila'}>{issue.row ?? 'Toda la carga'}</td>
-                  <td data-label="Campo">{issue.field === null ? '—' : fieldLabel(issue.field)}</td>
+                  <td className="num" data-label={issue.row === null ? undefined : t('Fila')}>{issue.row ?? t('Toda la carga')}</td>
+                  <td data-label={t('Campo')}>{issue.field === null ? '—' : fieldLabel(issue.field)}</td>
                   <td className="cell-wide">{asSentence(issue.message)}</td>
                 </tr>
               ))}
@@ -92,7 +93,7 @@ export function IssueList({ companyId, batchId }: { companyId: string, batchId: 
         <div>
           <button type="button" className="btn btn-secondary" disabled={issues.isFetchingNextPage}
                   onClick={() => void issues.fetchNextPage()}>
-            Ver más incidencias
+            {t('Ver más incidencias')}
           </button>
         </div>
       )}

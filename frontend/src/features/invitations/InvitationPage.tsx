@@ -24,6 +24,7 @@ import { MIN_PASSWORD_LENGTH, passwordHint } from '../auth/password'
 import { SecondStepForm } from '../auth/SecondStepForm'
 import { endSession, needsSecondStep } from '../auth/session'
 import '../members/Members.css'
+import { t, tx } from '../../i18n'
 
 export function InvitationPage() {
   const api = useApi()
@@ -37,12 +38,12 @@ export function InvitationPage() {
 
   return (
     <AuthLayout titleId="invitation-title">
-      {token === '' && <Unusable>Este enlace está incompleto: cópialo entero desde el mensaje que te enviaron.</Unusable>}
-      {token !== '' && info.isPending && <p className="muted">Cargando la invitación…</p>}
+      {token === '' && <Unusable>{t('Este enlace está incompleto: cópialo entero desde el mensaje que te enviaron.')}</Unusable>}
+      {token !== '' && info.isPending && <p className="muted">{t('Cargando la invitación…')}</p>}
       {info.isError && (
         <Unusable>
           <ErrorMessage error={info.error} />
-          <span>Si la necesitas, pide a quien te invitó que te envíe otra.</span>
+          <span>{t('Si la necesitas, pide a quien te invitó que te envíe otra.')}</span>
         </Unusable>
       )}
       {info.data && <Accept token={token} info={info.data} />}
@@ -53,9 +54,9 @@ export function InvitationPage() {
 function Unusable({ children }: { children: ReactNode }) {
   return (
     <>
-      <h1 id="invitation-title">Invitación</h1>
+      <h1 id="invitation-title">{t('Invitación')}</h1>
       <div className="stack">{children}</div>
-      <Link to="/" className="btn">Ir a InsightFlow</Link>
+      <Link to="/" className="btn">{t('Ir a InsightFlow')}</Link>
     </>
   )
 }
@@ -79,22 +80,24 @@ function Accept({ token, info }: { token: string, info: InvitationInfo }) {
   return (
     <>
       <div>
-        <h1 id="invitation-title">Invitación a {info.company_name}</h1>
+        <h1 id="invitation-title">{t('Invitación a {company}', { company: info.company_name })}</h1>
         <p className="muted">
-          Te invitan como {ROLE_LABELS[info.role]} con el email{' '}
-          <span className="invitation-email">{info.email}</span>. La invitación caduca el{' '}
-          {formatDateTime(info.expires_at, timezone)}.
+          {tx('Te invitan como {role} con el email {email}. La invitación caduca el {date}.', {
+            role: ROLE_LABELS[info.role],
+            email: <span className="invitation-email">{info.email}</span>,
+            date: formatDateTime(info.expires_at, timezone),
+          })}
         </p>
       </div>
 
-      <div className="segmented segmented-fill" role="group" aria-label="¿Tienes cuenta?">
+      <div className="segmented segmented-fill" role="group" aria-label={t('¿Tienes cuenta?')}>
         <button type="button" className="segmented-item" aria-pressed={mode === 'register'}
                 onClick={() => { setMode('register'); setNotice(null) }}>
-          No tengo cuenta
+          {t('No tengo cuenta')}
         </button>
         <button type="button" className="segmented-item" aria-pressed={mode === 'login'}
                 onClick={() => { setMode('login'); setNotice(null) }}>
-          Ya tengo cuenta
+          {t('Ya tengo cuenta')}
         </button>
       </div>
 
@@ -128,21 +131,21 @@ function RegisterForm({ token, onDone, onAccountExists }: {
   }
 
   return (
-    <form className="stack" aria-label="Crear mi cuenta" onSubmit={submit}>
+    <form className="stack" aria-label={t('Crear mi cuenta')} onSubmit={submit}>
       <div className="field">
-        <label htmlFor="invitation-name">Tu nombre</label>
+        <label htmlFor="invitation-name">{t('Tu nombre')}</label>
         <input id="invitation-name" className="input" autoComplete="name" required maxLength={200}
                value={name} onChange={(e) => setName(e.target.value)} autoFocus />
       </div>
       <div className="field">
-        <label htmlFor="invitation-new-password">Elige una contraseña</label>
+        <label htmlFor="invitation-new-password">{t('Elige una contraseña')}</label>
         <input id="invitation-new-password" type="password" className="input" autoComplete="new-password"
                required minLength={MIN_PASSWORD_LENGTH} aria-describedby="invitation-password-hint"
                value={password} onChange={(e) => setPassword(e.target.value)} />
         <span id="invitation-password-hint" className="field-hint">{passwordHint()}</span>
       </div>
       <ErrorMessage error={register.error instanceof ApiError && register.error.status === 409 ? null : register.error} />
-      <button type="submit" className="btn btn-primary" disabled={register.isPending}>Crear mi cuenta y entrar</button>
+      <button type="submit" className="btn btn-primary" disabled={register.isPending}>{t('Crear mi cuenta y entrar')}</button>
     </form>
   )
 }
@@ -179,18 +182,18 @@ function LoginForm({ token, email, notice, onNotice, onDone }: {
                            onExpired={(message) => { onNotice(message); setChallenge(null) }} />
   }
   return (
-    <form className="stack" aria-label="Entrar con mi cuenta" onSubmit={submit}>
+    <form className="stack" aria-label={t('Entrar con mi cuenta')} onSubmit={submit}>
       {notice && <p role="status" className="notice">{asSentence(notice)}</p>}
       <p className="muted small">
-        Entra con la contraseña de <span className="invitation-email">{email}</span>.
+        {tx('Entra con la contraseña de {email}.', { email: <span className="invitation-email">{email}</span> })}
       </p>
       <div className="field">
-        <label htmlFor="invitation-password">Contraseña</label>
+        <label htmlFor="invitation-password">{t('Contraseña')}</label>
         <input id="invitation-password" type="password" className="input" autoComplete="current-password"
                required value={password} onChange={(e) => setPassword(e.target.value)} autoFocus />
       </div>
       <ErrorMessage error={accept.error} />
-      <button type="submit" className="btn btn-primary" disabled={accept.isPending}>Entrar y aceptar</button>
+      <button type="submit" className="btn btn-primary" disabled={accept.isPending}>{t('Entrar y aceptar')}</button>
     </form>
   )
 }

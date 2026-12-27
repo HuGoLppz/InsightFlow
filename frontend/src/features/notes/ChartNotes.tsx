@@ -14,6 +14,7 @@ import { canWriteNotes } from '../../permissions'
 import { noteDates } from './noteDates'
 import type { ChartNotesData } from './useChartNotes'
 import './Notes.css'
+import { t } from '../../i18n'
 
 const OPEN_UP_TO = 5
 
@@ -29,7 +30,7 @@ export function ChartNotes({ data }: { data: ChartNotesData }) {
     <ul className="note-list">
       {groups.flatMap((group) => group.notes.map((note) => (
         <li key={note.id}>
-          <span className="badge" aria-label={`Marca ${group.number}`}>{group.number}</span>
+          <span className="badge" aria-label={t('Marca {number}', { number: group.number })}>{group.number}</span>
           <span className="note-text">
             {note.text}
             <span className="muted small note-meta">
@@ -38,10 +39,10 @@ export function ChartNotes({ data }: { data: ChartNotesData }) {
           </span>
           {canWrite && note.can_edit && (
             <>
-              <button type="button" className="btn btn-ghost btn-sm" aria-label={`Cambiar la nota «${note.text}»`}
-                      onClick={() => setEditing(note)}>Cambiar</button>
-              <button type="button" className="btn btn-ghost btn-sm" aria-label={`Borrar la nota «${note.text}»`}
-                      onClick={() => setRemoving(note)}>Borrar</button>
+              <button type="button" className="btn btn-ghost btn-sm" aria-label={t('Cambiar la nota «{text}»', { text: note.text })}
+                      onClick={() => setEditing(note)}>{t('Cambiar')}</button>
+              <button type="button" className="btn btn-ghost btn-sm" aria-label={t('Borrar la nota «{text}»', { text: note.text })}
+                      onClick={() => setRemoving(note)}>{t('Borrar')}</button>
             </>
           )}
         </li>
@@ -51,13 +52,13 @@ export function ChartNotes({ data }: { data: ChartNotesData }) {
 
   return (
     <div className="chart-notes">
-      {failed && <p className="muted small">No se han podido cargar las notas.</p>}
+      {failed && <p className="muted small">{t('No se han podido cargar las notas.')}</p>}
       {count > 0 && (count > OPEN_UP_TO
-        ? <details><summary>Ver las {count} notas de este periodo</summary>{list}</details>
+        ? <details><summary>{t('Ver las {count} notas de este periodo', { count })}</summary>{list}</details>
         : list)}
       {canWrite && (
         <div>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing('new')}>Añadir nota</button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing('new')}>{t('Añadir nota')}</button>
         </div>
       )}
       {editing && (
@@ -97,31 +98,31 @@ function NoteSheet({ company, note, day, onClose }: {
     save.mutate()
   }
   return (
-    <Sheet title={note ? 'Cambiar la nota' : 'Añadir nota'} onClose={onClose}>
+    <Sheet title={note ? t('Cambiar la nota') : t('Añadir nota')} onClose={onClose}>
       <form className="stack" onSubmit={submit}>
-        <p className="muted small">La verán todas las personas de la empresa. No cambia ninguna cifra.</p>
+        <p className="muted small">{t('La verán todas las personas de la empresa. No cambia ninguna cifra.')}</p>
         <div className="note-days">
           <div className="field">
-            <label htmlFor="note-from">Desde el día</label>
+            <label htmlFor="note-from">{t('Desde el día')}</label>
             <input id="note-from" type="date" className="input" value={from} required
                    onChange={(e) => { setFrom(e.target.value); if (to < e.target.value) setTo(e.target.value) }} />
           </div>
           <div className="field">
-            <label htmlFor="note-to">Hasta el día</label>
+            <label htmlFor="note-to">{t('Hasta el día')}</label>
             <input id="note-to" type="date" className="input" value={to} required min={from}
                    onChange={(e) => setTo(e.target.value)} />
           </div>
         </div>
         <div className="field">
-          <label htmlFor="note-text">Nota (hasta 150 caracteres)</label>
+          <label htmlFor="note-text">{t('Nota (hasta 150 caracteres)')}</label>
           <textarea id="note-text" className="input note-input" value={text} required maxLength={150} rows={3}
-                    placeholder="Obras en la calle" onChange={(e) => setText(e.target.value)} />
+                    placeholder={t('Obras en la calle')} onChange={(e) => setText(e.target.value)} />
         </div>
         <ErrorMessage error={save.error} />
         <div>
           <button type="submit" className="btn btn-primary"
                   disabled={!text.trim() || !from || to < from || save.isPending}>
-            Guardar la nota
+            {t('Guardar la nota')}
           </button>
         </div>
       </form>
@@ -140,9 +141,9 @@ function RemoveNote({ company, note, onClose }: { company: Company, note: ChartN
     },
   })
   return (
-    <ConfirmDialog title="¿Borrar la nota?" confirmLabel="Borrar la nota" busy={remove.isPending}
+    <ConfirmDialog title={t('¿Borrar la nota?')} confirmLabel={t('Borrar la nota')} busy={remove.isPending}
                    error={remove.error} onConfirm={() => remove.mutate()} onCancel={onClose}>
-      <p>«{note.text}», del {noteDates(note)}. No se puede deshacer.</p>
+      <p>{t('«{text}», del {dates}. No se puede deshacer.', { text: note.text, dates: noteDates(note) })}</p>
     </ConfirmDialog>
   )
 }

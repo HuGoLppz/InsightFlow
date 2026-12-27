@@ -7,6 +7,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useApi } from '../../api/context'
 import type { Company, Inspection } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
+import { t } from '../../i18n'
 
 type Props = {
   company: Company
@@ -22,9 +23,9 @@ export function FileStep({ company, onInspected }: Props) {
 
   return (
     <div className="card stack">
-      <h2>Archivo de ventas</h2>
+      <h2>{t('Archivo de ventas')}</h2>
       <div className="field">
-        <label htmlFor="import-file">Archivo CSV o Excel</label>
+        <label htmlFor="import-file">{t('Archivo CSV o Excel')}</label>
         <input id="import-file" type="file" accept=".csv,.xlsx" className="input file-input"
                disabled={inspect.isPending}
                // Al elegir el mismo archivo, ya corregido, el navegador no avisaría del cambio.
@@ -34,10 +35,10 @@ export function FileStep({ company, onInspected }: Props) {
                  if (file) inspect.mutate(file)
                }} />
         <span className="field-hint">
-          Se lee para ver sus columnas; no se guarda hasta que lo importas con un perfil.
+          {t('Se lee para ver sus columnas; no se guarda hasta que lo importas con un perfil.')}
         </span>
       </div>
-      {inspect.isPending && <p className="muted">Leyendo el archivo…</p>}
+      {inspect.isPending && <p className="muted">{t('Leyendo el archivo…')}</p>}
       <ErrorMessage error={inspect.error} />
     </div>
   )

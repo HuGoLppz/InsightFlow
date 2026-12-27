@@ -12,6 +12,7 @@ import { CopyField } from '../../components/CopyField'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SplitCard } from '../../components/SplitCard'
 import { formatDateTime } from '../../format'
+import { t } from '../../i18n'
 
 export function ApiKeysCard({ company }: { company: Company }) {
   const api = useApi()
@@ -46,13 +47,12 @@ export function ApiKeysCard({ company }: { company: Company }) {
   }
 
   return (
-    <SplitCard titleId="api-keys-title" title="Subida automática"
-               description={'Una clave permite que un programa de tu equipo suba los archivos solo. Las cargas '
-                 + 'quedan pendientes de revisar. La clave no puede ver ni confirmar nada.'}>
+    <SplitCard titleId="api-keys-title" title={t('Subida automática')}
+               description={t('Una clave permite que un programa de tu equipo suba los archivos solo. Las cargas quedan pendientes de revisar. La clave no puede ver ni confirmar nada.')}>
       <div className="stack">
-        {keys.isPending && <p className="muted">Cargando las claves…</p>}
+        {keys.isPending && <p className="muted">{t('Cargando las claves…')}</p>}
         <ErrorMessage error={keys.error} />
-        {keys.data?.length === 0 && <p className="muted small">Todavía no hay ninguna clave.</p>}
+        {keys.data?.length === 0 && <p className="muted small">{t('Todavía no hay ninguna clave.')}</p>}
         {keys.data && keys.data.length > 0 && (
           <ul className="settings-list">
             {keys.data.map((key) => (
@@ -60,23 +60,23 @@ export function ApiKeysCard({ company }: { company: Company }) {
                 <span className="settings-list-name">
                   {key.name}
                   <span className="muted small settings-list-detail">
-                    Perfil «{key.profile_name}» ·{' '}
+                    {t('Perfil «{name}»', { name: key.profile_name })} ·{' '}
                     {key.last_used_at
-                      ? `último uso: ${formatDateTime(key.last_used_at, company.timezone)}`
-                      : 'sin usar'}
+                      ? t('último uso: {date}', { date: formatDateTime(key.last_used_at, company.timezone) })
+                      : t('sin usar')}
                   </span>
                   {key.status === 'without_owner' && (
                     <span className="muted small settings-list-detail">
-                      Ya no funciona: quien la creó no puede gestionar la empresa. Crea otra.
+                      {t('Ya no funciona: quien la creó no puede gestionar la empresa. Crea otra.')}
                     </span>
                   )}
                 </span>
-                {key.status === 'revoked' && <span className="badge">Revocada</span>}
-                {key.status === 'without_owner' && <span className="badge badge-warn">Sin efecto</span>}
+                {key.status === 'revoked' && <span className="badge">{t('Revocada')}</span>}
+                {key.status === 'without_owner' && <span className="badge badge-warn">{t('Sin efecto')}</span>}
                 {key.status !== 'revoked' && (
-                  <button type="button" className="btn btn-secondary btn-sm" aria-label={`Revocar «${key.name}»`}
+                  <button type="button" className="btn btn-secondary btn-sm" aria-label={t('Revocar «{name}»', { name: key.name })}
                           onClick={() => { revoke.reset(); setRevoking(key) }}>
-                    Revocar
+                    {t('Revocar')}
                   </button>
                 )}
               </li>
@@ -86,23 +86,23 @@ export function ApiKeysCard({ company }: { company: Company }) {
 
         {create.data && (
           <div role="status" className="notice stack">
-            <p>Copia la clave ahora: no se volverá a enseñar.</p>
-            <CopyField label="Clave nueva" value={create.data.key} />
-            <CopyField label="Dirección de subida" value={api.uploadUrl(company.id)} />
+            <p>{t('Copia la clave ahora: no se volverá a enseñar.')}</p>
+            <CopyField label={t('Clave nueva')} value={create.data.key} />
+            <CopyField label={t('Dirección de subida')} value={api.uploadUrl(company.id)} />
           </div>
         )}
 
         {profiles.data && usable.length === 0
-          ? <p className="muted small">Para crear una clave hace falta un perfil: se crea al importar un archivo.</p>
+          ? <p className="muted small">{t('Para crear una clave hace falta un perfil: se crea al importar un archivo.')}</p>
           : (
             <form onSubmit={submit} className="stack">
               <div className="field">
-                <label htmlFor="api-key-name">Nombre de la clave</label>
+                <label htmlFor="api-key-name">{t('Nombre de la clave')}</label>
                 <input id="api-key-name" className="input" value={name} required maxLength={100}
-                       placeholder="Ordenador de la tienda" onChange={(e) => setName(e.target.value)} />
+                       placeholder={t('Ordenador de la tienda')} onChange={(e) => setName(e.target.value)} />
               </div>
               <div className="field">
-                <label htmlFor="api-key-profile">Perfil con el que se leen sus archivos</label>
+                <label htmlFor="api-key-profile">{t('Perfil con el que se leen sus archivos')}</label>
                 <select id="api-key-profile" className="select" value={profileId}
                         onChange={(e) => setChosen(e.target.value)}>
                   {usable.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -112,17 +112,17 @@ export function ApiKeysCard({ company }: { company: Company }) {
               <div>
                 <button type="submit" className="btn btn-primary"
                         disabled={!name.trim() || !profileId || create.isPending}>
-                  Crear la clave
+                  {t('Crear la clave')}
                 </button>
               </div>
             </form>
           )}
       </div>
       {revoking && (
-        <ConfirmDialog title={`¿Revocar la clave «${revoking.name}»?`} confirmLabel="Revocar la clave"
+        <ConfirmDialog title={t('¿Revocar la clave «{name}»?', { name: revoking.name })} confirmLabel={t('Revocar la clave')}
                        busy={revoke.isPending} error={revoke.error} onCancel={() => setRevoking(null)}
                        onConfirm={() => revoke.mutate(revoking)}>
-          <p>El programa que la usa dejará de poder subir archivos. No se puede deshacer.</p>
+          <p>{t('El programa que la usa dejará de poder subir archivos. No se puede deshacer.')}</p>
         </ConfirmDialog>
       )}
     </SplitCard>

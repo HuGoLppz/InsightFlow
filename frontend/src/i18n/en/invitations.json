@@ -1,0 +1,16 @@
+{
+  "Este enlace está incompleto: cópialo entero desde el mensaje que te enviaron.": "This link is incomplete: copy the whole of it from the message you were sent.",
+  "Cargando la invitación…": "Loading the invitation…",
+  "Si la necesitas, pide a quien te invitó que te envíe otra.": "If you need it, ask the person who invited you to send you another one.",
+  "Invitación": "Invitation",
+  "Ir a InsightFlow": "Go to InsightFlow",
+  "Invitación a {company}": "Invitation to {company}",
+  "Te invitan como {role} con el email {email}. La invitación caduca el {date}.": "You are invited as {role} with the email {email}. The invitation expires on {date}.",
+  "¿Tienes cuenta?": "Do you have an account?",
+  "No tengo cuenta": "I don’t have an account",
+  "Ya tengo cuenta": "I already have an account",
+  "Crear mi cuenta y entrar": "Create my account and sign in",
+  "Entrar con mi cuenta": "Sign in with my account",
+  "Entra con la contraseña de {email}.": "Sign in with the password for {email}.",
+  "Entrar y aceptar": "Sign in and accept"
+}

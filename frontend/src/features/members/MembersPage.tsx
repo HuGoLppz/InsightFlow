@@ -22,6 +22,7 @@ import { SELECTED_COMPANY_KEY } from '../../selectedCompany'
 import { Invitations } from './Invitations'
 import './Members.css'
 import { useIsShared, useSession } from '../auth/session'
+import { t } from '../../i18n'
 
 const ROLES: Role[] = ['owner', 'admin', 'analyst', 'reader']
 
@@ -34,8 +35,8 @@ export function MembersPage({ company }: { company: Company }) {
   return (
     <>
       <header className="page-header">
-        <h1>Miembros</h1>
-        <p className="muted">Quién tiene acceso a {company.name} y con qué rol.</p>
+        <h1>{t('Miembros')}</h1>
+        <p className="muted">{t('Quién tiene acceso a {company} y con qué rol.', { company: company.name })}</p>
       </header>
 
       <div className="stack">
@@ -51,8 +52,7 @@ export function MembersPage({ company }: { company: Company }) {
           )
           : (
             <p className="notice">
-              Solo el propietario de la empresa ve y gestiona sus miembros. Tu rol es{' '}
-              {ROLE_LABELS[company.role]}.
+              {t('Solo el propietario de la empresa ve y gestiona sus miembros. Tu rol es {role}.', { role: ROLE_LABELS[company.role] })}
             </p>
           )}
 
@@ -75,8 +75,8 @@ function AnalystsImport({ company, onDone }: { company: Company, onDone: (text: 
     onSettled: () => setChosen(null),
     onSuccess: (updated) => {
       onDone(updated.analysts_can_import
-        ? 'Los analistas ya pueden importar.'
-        : 'Los analistas ya no pueden importar.')
+        ? t('Los analistas ya pueden importar.')
+        : t('Los analistas ya no pueden importar.'))
       // La respuesta ya es la empresa con el ajuste nuevo: se usa al momento, para que
       // la casilla no vuelva atrás mientras se vuelve a pedir la lista.
       queryClient.setQueryData<Company[]>(['companies'], (companies) =>
@@ -87,18 +87,16 @@ function AnalystsImport({ company, onDone }: { company: Company, onDone: (text: 
   const checked = chosen ?? company.analysts_can_import
 
   return (
-    <SplitCard titleId="analysts-import" title="Importar datos"
-               description="Quién puede traer archivos de ventas a la empresa.">
+    <SplitCard titleId="analysts-import" title={t('Importar datos')}
+               description={t('Quién puede traer archivos de ventas a la empresa.')}>
       <label className="check">
         <input type="checkbox" checked={checked} disabled={change.isPending}
                aria-describedby="analysts-import-hint"
                onChange={(e) => { setChosen(e.target.checked); change.mutate(e.target.checked) }} />
-        <span>Los analistas pueden importar</span>
+        <span>{t('Los analistas pueden importar')}</span>
       </label>
       <p id="analysts-import-hint" className="muted small">
-        Podrán importar archivos y confirmar o descartar cargas, con los perfiles que ya tiene la
-        empresa. No podrán revertir cargas ni crear o corregir perfiles: eso sigue siendo cosa del
-        propietario y de los administradores.
+        {t('Podrán importar archivos y confirmar o descartar cargas, con los perfiles que ya tiene la empresa. No podrán revertir cargas ni crear o corregir perfiles: eso sigue siendo cosa del propietario y de los administradores.')}
       </p>
       <ErrorMessage error={change.error} />
     </SplitCard>
@@ -119,7 +117,7 @@ function MemberList({ company, onDone }: { company: Company, onDone: (text: stri
       api.changeMemberRole(company.id, member.user_id, role),
     onMutate: () => onDone(null),
     onSuccess: (updated) => {
-      onDone(`${updated.display_name} ahora es ${ROLE_LABELS[updated.role]}.`)
+      onDone(t('{name} ahora es {role}.', { name: updated.display_name, role: ROLE_LABELS[updated.role] }))
       void refresh()
       // Su propio rol cambia lo que puede hacer en toda la aplicación.
       if (updated.user_id === me?.id) void queryClient.invalidateQueries({ queryKey: ['companies'] })
@@ -131,12 +129,12 @@ function MemberList({ company, onDone }: { company: Company, onDone: (text: stri
     onMutate: () => onDone(null),
     onSuccess: (_, member) => {
       setRemoving(null)
-      onDone(`${member.display_name} ya no es miembro de la empresa.`)
+      onDone(t('{name} ya no es miembro de la empresa.', { name: member.display_name }))
       void refresh()
     },
   })
 
-  if (members.isPending) return <p className="muted">Cargando miembros…</p>
+  if (members.isPending) return <p className="muted">{t('Cargando miembros…')}</p>
   if (members.isError) return <ErrorMessage error={members.error} />
 
   return (
@@ -144,14 +142,14 @@ function MemberList({ company, onDone }: { company: Company, onDone: (text: stri
       <ErrorMessage error={changeRole.error} />
       <div className="table-wrap">
         <table className="table table-records records-wide">
-          <caption className="visually-hidden">Miembros</caption>
+          <caption className="visually-hidden">{t('Miembros')}</caption>
           <thead>
             <tr>
-              <th scope="col">Nombre</th>
-              <th scope="col">Email</th>
-              <th scope="col">Rol</th>
-              <th scope="col">Desde</th>
-              <th scope="col"><span className="visually-hidden">Acciones</span></th>
+              <th scope="col">{t('Nombre')}</th>
+              <th scope="col">{t('Email')}</th>
+              <th scope="col">{t('Rol')}</th>
+              <th scope="col">{t('Desde')}</th>
+              <th scope="col"><span className="visually-hidden">{t('Acciones')}</span></th>
             </tr>
           </thead>
           <tbody>
@@ -161,23 +159,23 @@ function MemberList({ company, onDone }: { company: Company, onDone: (text: stri
                 <tr key={member.user_id}>
                   <td className="cell-title">
                     {member.display_name}
-                    {isMe && <span className="muted"> (tú)</span>}
+                    {isMe && <span className="muted">{' '}{t('(tú)')}</span>}
                   </td>
                   <td>{member.email}</td>
                   <td className="cell-wide">
-                    <select className="select" aria-label={`Rol de ${member.display_name}`}
+                    <select className="select" aria-label={t('Rol de {name}', { name: member.display_name })}
                             value={member.role} disabled={changeRole.isPending}
                             onChange={(e) => changeRole.mutate({ member, role: e.target.value as Role })}>
                       {ROLES.map((role) => <option key={role} value={role}>{ROLE_LABELS[role]}</option>)}
                     </select>
                   </td>
-                  <td className="muted" data-label="Desde">{formatDateTime(member.joined_at, company.timezone)}</td>
+                  <td className="muted" data-label={t('Desde')}>{formatDateTime(member.joined_at, company.timezone)}</td>
                   <td className="cell-action">
                     {!isMe && (
                       <button type="button" className="btn btn-danger btn-sm"
-                              aria-label={`Quitar a ${member.display_name}`}
+                              aria-label={t('Quitar a {name}', { name: member.display_name })}
                               onClick={() => { remove.reset(); setRemoving(member) }}>
-                        Quitar
+                        {t('Quitar')}
                       </button>
                     )}
                   </td>
@@ -188,22 +186,21 @@ function MemberList({ company, onDone }: { company: Company, onDone: (text: stri
         </table>
       </div>
       <p className="muted small">
-        Para dejar de ser propietario, antes tiene que haber otra persona con ese rol: la
-        empresa nunca se queda sin propietario.
+        {t('Para dejar de ser propietario, antes tiene que haber otra persona con ese rol: la empresa nunca se queda sin propietario.')}
       </p>
 
       {removing && (
         <ConfirmDialog
-          title={`Quitar a ${removing.display_name} de la empresa`}
-          confirmLabel="Quitar de la empresa"
+          title={t('Quitar a {name} de la empresa', { name: removing.display_name })}
+          confirmLabel={t('Quitar de la empresa')}
           busy={remove.isPending}
           error={remove.error}
           onConfirm={() => remove.mutate(removing)}
           onCancel={() => { setRemoving(null); remove.reset() }}
         >
           <p>
-            {removing.display_name} ({removing.email}) dejará de tener acceso a {company.name} en
-            cuanto vuelva a usar la aplicación. Su cuenta no se borra: puedes volver a invitarle.
+            {t('{name} ({email}) dejará de tener acceso a {company} en cuanto vuelva a usar la aplicación. Su cuenta no se borra: puedes volver a invitarle.',
+              { name: removing.display_name, email: removing.email, company: company.name })}
           </p>
         </ConfirmDialog>
       )}
@@ -227,24 +224,24 @@ function LeaveCompany({ company }: { company: Company }) {
   })
 
   return (
-    <SplitCard titleId="leave-company" title="Salir de la empresa"
-               description={`Dejarás de tener acceso a ${company.name}. Para volver, tendrán que invitarte de nuevo.`}>
+    <SplitCard titleId="leave-company" title={t('Salir de la empresa')}
+               description={t('Dejarás de tener acceso a {company}. Para volver, tendrán que invitarte de nuevo.', { company: company.name })}>
       <div>
         <button type="button" className="btn btn-danger" onClick={() => { leave.reset(); setConfirming(true) }}>
-          Salir de la empresa
+          {t('Salir de la empresa')}
         </button>
       </div>
 
       {confirming && (
         <ConfirmDialog
-          title={`Salir de ${company.name}`}
-          confirmLabel="Salir de la empresa"
+          title={t('Salir de {company}', { company: company.name })}
+          confirmLabel={t('Salir de la empresa')}
           busy={leave.isPending}
           error={leave.error}
           onConfirm={() => leave.mutate()}
           onCancel={() => { setConfirming(false); leave.reset() }}
         >
-          <p>Dejarás de ver sus datos y no podrás volver salvo que te inviten de nuevo.</p>
+          <p>{t('Dejarás de ver sus datos y no podrás volver salvo que te inviten de nuevo.')}</p>
         </ConfirmDialog>
       )}
     </SplitCard>

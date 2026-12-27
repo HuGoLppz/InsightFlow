@@ -26,8 +26,12 @@ import { DeleteCompanyCard } from './DeleteCompanyCard'
 import { DownloadDataCard } from './DownloadDataCard'
 import { ProfilesCard } from './ProfilesCard'
 import './Settings.css'
+import { labels, t } from '../../i18n'
 
-const WEEKDAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
+// El índice es el valor que guarda la API: 0 es el lunes.
+const WEEKDAYS = labels({
+  0: 'Lunes', 1: 'Martes', 2: 'Miércoles', 3: 'Jueves', 4: 'Viernes', 5: 'Sábado', 6: 'Domingo',
+})
 
 // Sugerencias al escribir; la que vale es la comprobación de la API.
 const TIMEZONES = Intl.supportedValuesOf('timeZone')
@@ -36,8 +40,8 @@ export function SettingsPage({ company }: { company: Company }) {
   return (
     <>
       <header className="page-header">
-        <h1>Ajustes</h1>
-        <p className="muted">Los datos de {company.name}.</p>
+        <h1>{t('Ajustes')}</h1>
+        <p className="muted">{t('Los datos de {company}.', { company: company.name })}</p>
       </header>
       <div className="stack">
         <SettingsIndex company={company} />
@@ -46,8 +50,8 @@ export function SettingsPage({ company }: { company: Company }) {
           ? <CompanyForm key={company.id} company={company} />
           : !trialEnded(company) && (
             <p className="notice">
-              Tu rol ({ROLE_LABELS[company.role]}) no permite cambiar los datos de la empresa. Pide al
-              propietario o a un administrador que lo haga.
+              {t('Tu rol ({role}) no permite cambiar los datos de la empresa. Pide al propietario o a un administrador que lo haga.',
+                { role: ROLE_LABELS[company.role] })}
             </p>
           )}
         {canManageCompany(company) && <TargetsCard key={`targets-${company.id}`} company={company} />}
@@ -60,8 +64,8 @@ export function SettingsPage({ company }: { company: Company }) {
         {canViewActivity(company) && <ActivityCard key={`activity-${company.id}`} company={company} />}
         {canDeleteCompany(company) && (company.is_example
           ? (
-            <SplitCard titleId="delete-company" title="Borrar la empresa de ejemplo"
-                       description="Sus ventas son inventadas: se borra al momento.">
+            <SplitCard titleId="delete-company" title={t('Borrar la empresa de ejemplo')}
+                       description={t('Sus ventas son inventadas: se borra al momento.')}>
               <div><DeleteExample company={company} className="btn btn-danger" /></div>
             </SplitCard>
           )
@@ -74,19 +78,19 @@ export function SettingsPage({ company }: { company: Company }) {
 /** La pantalla es larga: de aquí se salta a cada apartado. Solo salen los que ve tu rol. */
 function SettingsIndex({ company }: { company: Company }) {
   const sections = [
-    { id: 'company-data', label: 'Datos', shown: canManageCompany(company) },
-    { id: 'targets-title', label: 'Objetivos', shown: canManageCompany(company) },
-    { id: 'profiles-title', label: 'Perfiles', shown: canManageProfiles(company) },
-    { id: 'merges-title', label: 'Repetidos', shown: canMergeCodes(company) },
-    { id: 'api-keys-title', label: 'Subida automática', shown: canManageCompany(company) && !company.is_example },
-    { id: 'benchmark', label: 'Comparación', shown: !company.is_example },
-    { id: 'download-data', label: 'Descargar datos', shown: canDownloadData(company) },
-    { id: 'activity-title', label: 'Actividad', shown: canViewActivity(company) },
-    { id: 'delete-company', label: 'Borrar empresa', shown: canDeleteCompany(company) },
+    { id: 'company-data', label: t('Datos'), shown: canManageCompany(company) },
+    { id: 'targets-title', label: t('Objetivos'), shown: canManageCompany(company) },
+    { id: 'profiles-title', label: t('Perfiles'), shown: canManageProfiles(company) },
+    { id: 'merges-title', label: t('Repetidos'), shown: canMergeCodes(company) },
+    { id: 'api-keys-title', label: t('Subida automática'), shown: canManageCompany(company) && !company.is_example },
+    { id: 'benchmark', label: t('Comparación'), shown: !company.is_example },
+    { id: 'download-data', label: t('Descargar datos'), shown: canDownloadData(company) },
+    { id: 'activity-title', label: t('Actividad'), shown: canViewActivity(company) },
+    { id: 'delete-company', label: t('Borrar empresa'), shown: canDeleteCompany(company) },
   ].filter((section) => section.shown)
   if (sections.length < 3) return null
   return (
-    <nav className="section-index" aria-label="Apartados de ajustes">
+    <nav className="section-index" aria-label={t('Apartados de ajustes')}>
       {sections.map(({ id, label }) => <a key={id} href={`#${id}`}>{label}</a>)}
     </nav>
   )
@@ -134,16 +138,16 @@ function CompanyForm({ company }: { company: Company }) {
   }
 
   return (
-    <SplitCard titleId="company-data" title="Datos de la empresa"
-               description="Los ven todos sus miembros.">
+    <SplitCard titleId="company-data" title={t('Datos de la empresa')}
+               description={t('Los ven todos sus miembros.')}>
       <form onSubmit={submit} className="stack">
         <div className="field">
-          <label htmlFor="settings-name">Nombre</label>
+          <label htmlFor="settings-name">{t('Nombre')}</label>
           <input id="settings-name" className="input" value={name} required maxLength={200}
                  onChange={(e) => { setName(e.target.value); update.reset() }} />
         </div>
         <div className="field">
-          <label htmlFor="settings-timezone">Zona horaria (nombre IANA)</label>
+          <label htmlFor="settings-timezone">{t('Zona horaria (nombre IANA)')}</label>
           <input id="settings-timezone" className="input" value={timezone} required
                  list="timezones" aria-describedby="settings-timezone-hint"
                  onChange={(e) => { setTimezone(e.target.value); update.reset() }} />
@@ -151,38 +155,34 @@ function CompanyForm({ company }: { company: Company }) {
             {TIMEZONES.map((zone) => <option key={zone} value={zone} />)}
           </datalist>
           <span id="settings-timezone-hint" className="field-hint">
-            Los análisis agrupan las ventas por día, semana y mes en esta zona. Al cambiarla, las
-            ventas cercanas a medianoche pueden pasar a otro día. Las ventas guardadas no cambian, y
-            los perfiles de importación conservan su propia zona.
+            {t('Los análisis agrupan las ventas por día, semana y mes en esta zona. Al cambiarla, las ventas cercanas a medianoche pueden pasar a otro día. Las ventas guardadas no cambian, y los perfiles de importación conservan su propia zona.')}
           </span>
         </div>
         <div className="field">
-          <label htmlFor="settings-week">La semana empieza en</label>
+          <label htmlFor="settings-week">{t('La semana empieza en')}</label>
           <select id="settings-week" className="select" value={weekStart} aria-describedby="settings-week-hint"
                   onChange={(e) => { setWeekStart(Number(e.target.value)); update.reset() }}>
-            {WEEKDAYS.map((day, index) => <option key={day} value={index}>{day}</option>)}
+            {Object.values(WEEKDAYS).map((day, index) => <option key={index} value={index}>{day}</option>)}
           </select>
           <span id="settings-week-hint" className="field-hint">
-            Cambia los gráficos por semana, «Horarios» y el informe semanal por correo. No cambia
-            ninguna venta.
+            {t('Cambia los gráficos por semana, «Horarios» y el informe semanal por correo. No cambia ninguna venta.')}
           </span>
         </div>
         <div className="field">
-          <label htmlFor="settings-year">El año empieza en</label>
+          <label htmlFor="settings-year">{t('El año empieza en')}</label>
           <select id="settings-year" className="select" value={yearStart} aria-describedby="settings-year-hint"
                   onChange={(e) => { setYearStart(Number(e.target.value)); update.reset() }}>
             {MONTHS.map((month, index) => <option key={month} value={index + 1}>{month}</option>)}
           </select>
           <span id="settings-year-hint" className="field-hint">
-            Cambia el atajo «Este año» y los objetivos, que van por años. Si no empieza en enero, un
-            año se escribe así: 2026-27. No cambia ninguna venta ni los análisis por meses.
+            {t('Cambia el atajo «Este año» y los objetivos, que van por años. Si no empieza en enero, un año se escribe así: 2026-27. No cambia ninguna venta ni los análisis por meses.')}
           </span>
         </div>
         <ErrorMessage error={update.error} />
-        {update.isSuccess && <p role="status" className="notice">Cambios guardados.</p>}
+        {update.isSuccess && <p role="status" className="notice">{t('Cambios guardados.')}</p>}
         <div>
           <button type="submit" className="btn btn-primary" disabled={!changed || update.isPending}>
-            Guardar los cambios
+            {t('Guardar los cambios')}
           </button>
         </div>
       </form>

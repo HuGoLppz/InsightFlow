@@ -1,0 +1,22 @@
+{
+  "Guardar como nuevo": "Enregistrer comme nouveau",
+  "Guardar vista": "Enregistrer la vue",
+  "Vistas guardadas": "Vues enregistrées",
+  "La verán todas las personas de la empresa. Si sales de la empresa, se borra, también si está compartida.": "Toutes les personnes de l’entreprise la verront. Si vous quittez l’entreprise, elle est supprimée, même si elle est partagée.",
+  "Francia, últimos 3 meses": "France, 3 derniers mois",
+  "Compartir con la empresa": "Partager avec l’entreprise",
+  "Vista «{name}» guardada. La encontrarás en «Vistas guardadas».": "Vue « {name} » enregistrée. Vous la trouverez dans « Vues enregistrées ».",
+  "Se guarda «{screen}» con los filtros que tienes puestos. Un periodo como «Últimos 30 días» seguirá contando desde el último día con ventas.": "« {screen} » est enregistré avec les filtres actifs. Une période comme « 30 derniers jours » continuera de compter à partir du dernier jour avec des ventes.",
+  "Guardar": "Enregistrer",
+  "Todavía no hay ninguna. Pon los filtros que quieras y pulsa «Guardar vista».": "Il n’y en a pas encore. Réglez les filtres voulus et appuyez sur « Enregistrer la vue ».",
+  "Compartida": "Partagée",
+  "Compartida por {name}": "Partagée par {name}",
+  "Cambiar «{name}»": "Modifier « {name} »",
+  "Borrar «{name}»": "Supprimer « {name} »",
+  "Guardar cambios": "Enregistrer les modifications",
+  "¿Borrar la vista «{name}»?": "Supprimer la vue « {name} » ?",
+  "Borrar la vista": "Supprimer la vue",
+  "No se puede deshacer. Las ventas no cambian.": "Cette action est irréversible. Les ventes ne changent pas.",
+  "Está compartida: dejará de verla el resto de la empresa.": "Elle est partagée : le reste de l’entreprise ne la verra plus.",
+  "Informe a medida": "Rapport sur mesure"
+}

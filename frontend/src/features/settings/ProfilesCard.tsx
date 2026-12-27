@@ -10,13 +10,14 @@ import type { Company, ProfileSummary } from '../../api/types'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SplitCard } from '../../components/SplitCard'
+import { t } from '../../i18n'
 
 type Action = { kind: 'delete' | 'archive' | 'restore', profile: ProfileSummary }
 
 const DONE = {
-  delete: (name: string) => `Perfil «${name}» borrado.`,
-  archive: (name: string) => `Perfil «${name}» archivado: ya no se ofrece al importar.`,
-  restore: (name: string) => `Perfil «${name}» recuperado: vuelve a ofrecerse al importar.`,
+  delete: (name: string) => t('Perfil «{name}» borrado.', { name }),
+  archive: (name: string) => t('Perfil «{name}» archivado: ya no se ofrece al importar.', { name }),
+  restore: (name: string) => t('Perfil «{name}» recuperado: vuelve a ofrecerse al importar.', { name }),
 }
 
 export function ProfilesCard({ company }: { company: Company }) {
@@ -38,18 +39,17 @@ export function ProfilesCard({ company }: { company: Company }) {
   })
 
   return (
-    <SplitCard titleId="profiles-title" title="Perfiles de importación"
-               description={'Se crean y se corrigen al importar un archivo. Uno que ya se usó no se borra, se archiva: '
-                 + 'deja de ofrecerse y las cargas hechas con él no cambian.'}>
-      {profiles.isPending && <p className="muted">Cargando los perfiles…</p>}
+    <SplitCard titleId="profiles-title" title={t('Perfiles de importación')}
+               description={t('Se crean y se corrigen al importar un archivo. Uno que ya se usó no se borra, se archiva: deja de ofrecerse y las cargas hechas con él no cambian.')}>
+      {profiles.isPending && <p className="muted">{t('Cargando los perfiles…')}</p>}
       <ErrorMessage error={profiles.error} />
-      {profiles.data?.length === 0 && <p className="muted small">La empresa aún no tiene perfiles.</p>}
+      {profiles.data?.length === 0 && <p className="muted small">{t('La empresa aún no tiene perfiles.')}</p>}
       {profiles.data && profiles.data.length > 0 && (
         <ul className="settings-list">
           {profiles.data.map((profile) => (
             <li key={profile.id} aria-label={profile.name}>
               <span className="settings-list-name">{profile.name}</span>
-              {profile.archived_at && <span className="badge">Archivado</span>}
+              {profile.archived_at && <span className="badge">{t('Archivado')}</span>}
               <ProfileButton profile={profile} disabled={act.isPending}
                              onAct={(kind) => {
                                act.reset()
@@ -65,10 +65,10 @@ export function ProfilesCard({ company }: { company: Company }) {
       )}
       {!deleting && <ErrorMessage error={act.error} />}
       {deleting && (
-        <ConfirmDialog title={`¿Borrar el perfil «${deleting.name}»?`} confirmLabel="Borrar el perfil"
+        <ConfirmDialog title={t('¿Borrar el perfil «{name}»?', { name: deleting.name })} confirmLabel={t('Borrar el perfil')}
                        busy={act.isPending} error={act.error} onCancel={() => setDeleting(null)}
                        onConfirm={() => act.mutate({ kind: 'delete', profile: deleting })}>
-          <p>Ninguna carga lo ha usado. No se puede deshacer.</p>
+          <p>{t('Ninguna carga lo ha usado. No se puede deshacer.')}</p>
         </ConfirmDialog>
       )}
     </SplitCard>
@@ -78,12 +78,14 @@ export function ProfilesCard({ company }: { company: Company }) {
 function ProfileButton({ profile, disabled, onAct }: {
   profile: ProfileSummary, disabled: boolean, onAct: (kind: Action['kind']) => void,
 }) {
-  const [kind, label]: [Action['kind'], string] = !profile.in_use
-    ? ['delete', 'Borrar']
-    : profile.archived_at ? ['restore', 'Recuperar'] : ['archive', 'Archivar']
+  const [kind, label, aria]: [Action['kind'], string, string] = !profile.in_use
+    ? ['delete', t('Borrar'), t('Borrar el perfil {name}', { name: profile.name })]
+    : profile.archived_at
+      ? ['restore', t('Recuperar'), t('Recuperar el perfil {name}', { name: profile.name })]
+      : ['archive', t('Archivar'), t('Archivar el perfil {name}', { name: profile.name })]
   return (
     <button type="button" className="btn btn-ghost btn-sm" disabled={disabled}
-            aria-label={`${label} el perfil ${profile.name}`} onClick={() => onAct(kind)}>
+            aria-label={aria} onClick={() => onAct(kind)}>
       {label}
     </button>
   )

@@ -16,6 +16,7 @@ import { useIsShared } from '../auth/session'
 import type { PeriodState } from '../panel/usePeriod'
 import { SCREENS } from './screens'
 import './SavedViews.css'
+import { t } from '../../i18n'
 
 type Props = { company: Company, screen: ViewScreen, period: PeriodState }
 
@@ -27,10 +28,10 @@ export function SavedViews({ company, screen, period }: Props) {
     <div className="saved-views-buttons">
       {canSave && (
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen('save')}>
-          {screen === 'report' ? 'Guardar como nuevo' : 'Guardar vista'}
+          {screen === 'report' ? t('Guardar como nuevo') : t('Guardar vista')}
         </button>
       )}
-      <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen('list')}>Vistas guardadas</button>
+      <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen('list')}>{t('Vistas guardadas')}</button>
       {open === 'save' && <SaveSheet company={company} screen={screen} period={period} onClose={() => setOpen(null)} />}
       {open === 'list' && <ListSheet company={company} canChange={canSave} onClose={() => setOpen(null)} />}
     </div>
@@ -50,8 +51,7 @@ function filtersOf(screen: ViewScreen, period: PeriodState, address: URLSearchPa
   return params
 }
 
-const WARNING = 'La verán todas las personas de la empresa. Si sales de la empresa, se borra, '
-  + 'también si está compartida.'
+const warning = () => t('La verán todas las personas de la empresa. Si sales de la empresa, se borra, también si está compartida.')
 
 function ViewForm({ name: initialName, shared: initialShared, submitLabel, busy, error, onSubmit }: {
   name: string, shared: boolean, submitLabel: string, busy: boolean, error: Error | null,
@@ -66,15 +66,15 @@ function ViewForm({ name: initialName, shared: initialShared, submitLabel, busy,
   return (
     <form className="stack" onSubmit={submit}>
       <div className="field">
-        <label htmlFor="saved-view-name">Nombre</label>
+        <label htmlFor="saved-view-name">{t('Nombre')}</label>
         <input id="saved-view-name" className="input" value={name} required maxLength={60}
-               placeholder="Francia, últimos 3 meses" onChange={(e) => setName(e.target.value)} />
+               placeholder={t('Francia, últimos 3 meses')} onChange={(e) => setName(e.target.value)} />
       </div>
       <label className="saved-views-check">
         <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} />
-        Compartir con la empresa
+        {t('Compartir con la empresa')}
       </label>
-      {shared && <p className="muted small">{WARNING}</p>}
+      {shared && <p className="muted small">{warning()}</p>}
       <ErrorMessage error={error} />
       <div><button type="submit" className="btn btn-primary" disabled={!name.trim() || busy}>{submitLabel}</button></div>
     </form>
@@ -91,16 +91,16 @@ function SaveSheet({ company, screen, period, onClose }: Props & { onClose: () =
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['saved-views', company.id] }),
   })
   return (
-    <Sheet title="Guardar vista" onClose={onClose}>
+    <Sheet title={t('Guardar vista')} onClose={onClose}>
       {save.isSuccess
-        ? <p role="status" className="notice">Vista «{save.data.name}» guardada. La encontrarás en «Vistas guardadas».</p>
+        ? <p role="status" className="notice">{t('Vista «{name}» guardada. La encontrarás en «Vistas guardadas».', { name: save.data.name })}</p>
         : (
           <>
             <p className="muted small">
-              Se guarda «{SCREENS[screen].label}» con los filtros que tienes puestos. Un periodo como
-              «Últimos 30 días» seguirá contando desde el último día con ventas.
+              {t('Se guarda «{screen}» con los filtros que tienes puestos. Un periodo como «Últimos 30 días» seguirá contando desde el último día con ventas.',
+                { screen: SCREENS[screen].label })}
             </p>
-            <ViewForm name="" shared={false} submitLabel="Guardar" busy={save.isPending} error={save.error}
+            <ViewForm name="" shared={false} submitLabel={t('Guardar')} busy={save.isPending} error={save.error}
                       onSubmit={save.mutate} />
           </>
         )}
@@ -139,11 +139,11 @@ function ListSheet({ company, canChange, onClose }: { company: Company, canChang
   }
 
   return (
-    <Sheet title="Vistas guardadas" onClose={onClose}>
-      {views.isPending && <p className="muted">Cargando…</p>}
+    <Sheet title={t('Vistas guardadas')} onClose={onClose}>
+      {views.isPending && <p className="muted">{t('Cargando…')}</p>}
       <ErrorMessage error={views.error} />
       {views.data?.length === 0 && (
-        <p className="muted">Todavía no hay ninguna. Pon los filtros que quieras y pulsa «Guardar vista».</p>
+        <p className="muted">{t('Todavía no hay ninguna. Pon los filtros que quieras y pulsa «Guardar vista».')}</p>
       )}
       <ul className="saved-views-list">
         {views.data?.map((view) => (
@@ -152,25 +152,25 @@ function ListSheet({ company, canChange, onClose }: { company: Company, canChang
               <span>{view.name}</span>
               <span className="muted small">
                 {SCREENS[view.screen].label}
-                {view.mine ? view.shared && ' · Compartida' : ` · Compartida por ${view.owner_name}`}
+                {view.mine ? view.shared && ` · ${t('Compartida')}` : ` · ${t('Compartida por {name}', { name: view.owner_name ?? '' })}`}
               </span>
             </button>
             {canChange && view.mine && (
-              <button type="button" className="btn btn-ghost btn-sm" aria-label={`Cambiar «${view.name}»`}
+              <button type="button" className="btn btn-ghost btn-sm" aria-label={t('Cambiar «{name}»', { name: view.name })}
                       aria-expanded={editing === view.id}
                       onClick={() => { change.reset(); setEditing(editing === view.id ? null : view.id) }}>
-                Cambiar
+                {t('Cambiar')}
               </button>
             )}
             {canChange && view.can_delete && (
-              <button type="button" className="btn btn-ghost btn-sm" aria-label={`Borrar «${view.name}»`}
+              <button type="button" className="btn btn-ghost btn-sm" aria-label={t('Borrar «{name}»', { name: view.name })}
                       onClick={() => { remove.reset(); setRemoving(view) }}>
-                Borrar
+                {t('Borrar')}
               </button>
             )}
             {editing === view.id && (
               <div className="saved-views-edit">
-                <ViewForm name={view.name} shared={view.shared} submitLabel="Guardar cambios"
+                <ViewForm name={view.name} shared={view.shared} submitLabel={t('Guardar cambios')}
                           busy={change.isPending} error={change.error}
                           onSubmit={(data) => change.mutate({ id: view.id, ...data })} />
               </div>
@@ -179,11 +179,11 @@ function ListSheet({ company, canChange, onClose }: { company: Company, canChang
         ))}
       </ul>
       {removing && (
-        <ConfirmDialog title={`¿Borrar la vista «${removing.name}»?`} confirmLabel="Borrar la vista"
+        <ConfirmDialog title={t('¿Borrar la vista «{name}»?', { name: removing.name })} confirmLabel={t('Borrar la vista')}
                        busy={remove.isPending} error={remove.error}
                        onConfirm={() => remove.mutate(removing)} onCancel={() => setRemoving(null)}>
-          <p>No se puede deshacer. Las ventas no cambian.</p>
-          {removing.shared && <p>Está compartida: dejará de verla el resto de la empresa.</p>}
+          <p>{t('No se puede deshacer. Las ventas no cambian.')}</p>
+          {removing.shared && <p>{t('Está compartida: dejará de verla el resto de la empresa.')}</p>}
         </ConfirmDialog>
       )}
     </Sheet>

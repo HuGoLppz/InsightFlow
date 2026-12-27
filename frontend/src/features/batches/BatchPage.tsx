@@ -7,6 +7,7 @@ import { formatDateTime } from '../../format'
 import { BatchReview } from './BatchReview'
 import { useBatch } from './batchStatus'
 import './Batches.css'
+import { t } from '../../i18n'
 
 type Props = {
   company: Company
@@ -21,16 +22,16 @@ export function BatchPage({ company, pollMs = 1500 }: Props) {
   return (
     <>
       <header className="page-header">
-        <Link to={`/empresas/${company.id}/cargas`} className="back-link">← Cargas</Link>
-        <h1>{batch.data?.source_filename ?? 'Carga'}</h1>
+        <Link to={`/empresas/${company.id}/cargas`} className="back-link">{t('← Cargas')}</Link>
+        <h1>{batch.data?.source_filename ?? t('Carga')}</h1>
         {batch.data && (
           <p className="muted">
-              Subida el {formatDateTime(batch.data.created_at, company.timezone)}
-              {batch.data.uploaded_with_key && <> · llegó sola, por la clave «{batch.data.uploaded_with_key}»</>}
+              {t('Subida el {date}', { date: formatDateTime(batch.data.created_at, company.timezone) })}
+              {batch.data.uploaded_with_key && <>{' '}{t('· llegó sola, por la clave «{key}»', { key: batch.data.uploaded_with_key })}</>}
             </p>
         )}
       </header>
-      {batch.isPending && <p className="muted">Cargando la carga…</p>}
+      {batch.isPending && <p className="muted">{t('Cargando la carga…')}</p>}
       <ErrorMessage error={batch.error} />
       {batch.data && <BatchReview company={company} batch={batch.data} />}
     </>

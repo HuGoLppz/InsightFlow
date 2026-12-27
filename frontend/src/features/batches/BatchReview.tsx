@@ -19,6 +19,7 @@ import { canImport, canRevert } from '../../permissions'
 import { BatchSummary } from './BatchSummary'
 import { DISCARDABLE, FINISHED, IN_PROGRESS, STATUS_BADGE } from './batchStatus'
 import { IssueList } from './IssueList'
+import { t, tn } from '../../i18n'
 
 type Props = {
   company: Company
@@ -67,7 +68,7 @@ export function BatchReview({ company, batch }: Props) {
       <div className="card stack">
         <div className="row step-head">
           <div>
-            <h2>Estado de la carga</h2>
+            <h2>{t('Estado de la carga')}</h2>
             <p className="muted small">
               {batch.source_filename} · {formatBytes(batch.source_size_bytes)}
             </p>
@@ -81,33 +82,31 @@ export function BatchReview({ company, batch }: Props) {
         <div className={status === 'failed' ? 'alert' : 'notice'}>
           {status === 'queued' && (
             <p>
-              Esperando a que el trabajador la procese. Si no avanza, comprueba que está en marcha
-              (desde backend/: «python -m app.worker»).
+              {t('Esperando a que el trabajador la procese. Si no avanza, comprueba que está en marcha (desde backend/: «python -m app.worker»).')}
             </p>
           )}
           {status === 'processing' && (
             <p>
-              El trabajador está leyendo el archivo. Con archivos grandes puede tardar unos minutos;
-              puedes salir de esta página, la carga sigue en segundo plano.
+              {t('El trabajador está leyendo el archivo. Con archivos grandes puede tardar unos minutos; puedes salir de esta página, la carga sigue en segundo plano.')}
             </p>
           )}
           {status === 'pending_review' && (
-            <p>Revisa el resumen y las incidencias. Mientras no la confirmes, no cuenta en los análisis.</p>
+            <p>{t('Revisa el resumen y las incidencias. Mientras no la confirmes, no cuenta en los análisis.')}</p>
           )}
-          {status === 'failed' && <p>La carga falló: {batch.failure_reason}</p>}
-          {status === 'confirmed' && <p>Carga confirmada: sus líneas ya cuentan en los análisis.</p>}
+          {status === 'failed' && <p>{t('La carga falló: {reason}', { reason: batch.failure_reason ?? '' })}</p>}
+          {status === 'confirmed' && <p>{t('Carga confirmada: sus líneas ya cuentan en los análisis.')}</p>}
           {status === 'discarded' && (
-            <p>Carga descartada: no cuenta en los análisis, y sus líneas y su archivo se borrarán.</p>
+            <p>{t('Carga descartada: no cuenta en los análisis, y sus líneas y su archivo se borrarán.')}</p>
           )}
-          {status === 'reverted' && <p>Carga revertida: sus líneas ya no cuentan en los análisis.</p>}
+          {status === 'reverted' && <p>{t('Carga revertida: sus líneas ya no cuentan en los análisis.')}</p>}
         </div>
 
         {status === 'pending_review' && overlaps.isPending && (
-          <p className="muted small">Comprobando si alguna línea ya está en otra carga…</p>
+          <p className="muted small">{t('Comprobando si alguna línea ya está en otra carga…')}</p>
         )}
         {status === 'pending_review' && overlaps.isError && (
           <div className="stack">
-            <p>No se ha podido comprobar si alguna línea ya está en otra carga.</p>
+            <p>{t('No se ha podido comprobar si alguna línea ya está en otra carga.')}</p>
             <ErrorMessage error={overlaps.error} />
           </div>
         )}
@@ -120,24 +119,24 @@ export function BatchReview({ company, batch }: Props) {
             {allowed && status === 'pending_review' && (
               <button type="button" className="btn btn-primary" disabled={deciding || overlaps.isPending}
                       onClick={() => confirm.mutate()}>
-                Confirmar la carga
+                {t('Confirmar la carga')}
               </button>
             )}
             {allowed && DISCARDABLE.includes(status) && (
               <button type="button" className="btn btn-danger" disabled={deciding}
                       onClick={() => discard.mutate()}>
-                Descartar la carga
+                {t('Descartar la carga')}
               </button>
             )}
             {revertAllowed && status === 'confirmed' && (
               <button type="button" className="btn btn-danger" onClick={() => setConfirmingRevert(true)}>
-                Revertir la carga
+                {t('Revertir la carga')}
               </button>
             )}
             {allowed && canImportAnother && (
               <Link to={`/empresas/${company.id}/importar`} state={{ profileId: batch.profile_id }}
                     className="btn btn-secondary">
-                Importar otro archivo
+                {t('Importar otro archivo')}
               </Link>
             )}
           </div>
@@ -147,19 +146,22 @@ export function BatchReview({ company, batch }: Props) {
 
       {confirmingRevert && (
         <ConfirmDialog
-          title="¿Revertir la carga?"
-          confirmLabel="Revertir la carga"
+          title={t('¿Revertir la carga?')}
+          confirmLabel={t('Revertir la carga')}
           busy={revert.isPending}
           error={revert.error}
           onConfirm={() => revert.mutate()}
           onCancel={() => { setConfirmingRevert(false); revert.reset() }}
         >
           <p>
-            Las {summary ? `${formatInteger(summary.rows_imported)} líneas` : 'líneas'} de
-            «{batch.source_filename}» dejarán de contar en el panel al momento. Después se
-            borrarán, junto con el archivo.
+            {summary
+              ? tn('Las {n} líneas de «{file}» dejarán de contar en el panel al momento. Después se borrarán, junto con el archivo.',
+                   'Las {n} líneas de «{file}» dejarán de contar en el panel al momento. Después se borrarán, junto con el archivo.',
+                   { n: summary.rows_imported, file: batch.source_filename })
+              : t('Las líneas de «{file}» dejarán de contar en el panel al momento. Después se borrarán, junto con el archivo.',
+                  { file: batch.source_filename })}
           </p>
-          <p>Esto no se puede deshacer: para recuperarlas habría que importar el archivo otra vez.</p>
+          <p>{t('Esto no se puede deshacer: para recuperarlas habría que importar el archivo otra vez.')}</p>
         </ConfirmDialog>
       )}
 
@@ -177,30 +179,30 @@ export function BatchReview({ company, batch }: Props) {
 function OverlapWarning({ company, overlaps, imported }: {
   company: Company, overlaps: Overlaps, imported: number | null,
 }) {
-  const one = overlaps.lines === 1
   return (
-    <section className="alert stack" aria-label="Líneas que ya están en otra carga">
+    <section className="alert stack" aria-label={t('Líneas que ya están en otra carga')}>
       <p>
         <strong>
-          {formatInteger(overlaps.lines)}{imported !== null && ` de ${formatInteger(imported)}`}
-          {one ? ' línea ya está' : ' líneas ya están'} en otra carga confirmada.
+          {imported !== null
+            ? tn('{n} de {total} línea ya está en otra carga confirmada.', '{n} de {total} líneas ya están en otra carga confirmada.',
+                 { n: overlaps.lines, total: formatInteger(imported) })
+            : tn('{n} línea ya está en otra carga confirmada.', '{n} líneas ya están en otra carga confirmada.', { n: overlaps.lines })}
         </strong>
-        {' '}Coinciden la fecha, el pedido, el producto, el cliente, la cantidad y el importe. Si confirmas
-        esta carga, contarán dos veces.
+        {' '}{t('Coinciden la fecha, el pedido, el producto, el cliente, la cantidad y el importe. Si confirmas esta carga, contarán dos veces.')}
       </p>
       <ul>
         {overlaps.batches.map((b) => (
           <li key={b.batch_id}>
             <Link to={`/empresas/${company.id}/cargas/${b.batch_id}`}>{b.source_filename}</Link>
-            : {formatInteger(b.lines)} {b.lines === 1 ? 'línea' : 'líneas'}, {b.first_day === b.last_day
-              ? `del ${formatDate(b.first_day)}`
-              : `entre el ${formatDate(b.first_day)} y el ${formatDate(b.last_day)}`}
+            {b.first_day === b.last_day
+              ? tn(': {n} línea, del {day}', ': {n} líneas, del {day}', { n: b.lines, day: formatDate(b.first_day) })
+              : tn(': {n} línea, entre el {first} y el {last}', ': {n} líneas, entre el {first} y el {last}',
+                   { n: b.lines, first: formatDate(b.first_day), last: formatDate(b.last_day) })}
           </li>
         ))}
       </ul>
       <p>
-        Si son las mismas ventas, descarta esta carga e importa un archivo sin esos días, o revierte la anterior.
-        Si son ventas distintas que coinciden en todo, puedes confirmarla.
+        {t('Si son las mismas ventas, descarta esta carga e importa un archivo sin esos días, o revierte la anterior. Si son ventas distintas que coinciden en todo, puedes confirmarla.')}
       </p>
     </section>
   )

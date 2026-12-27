@@ -12,6 +12,7 @@ import { useState, type FormEvent } from 'react'
 import { useApi } from '../../api/context'
 import type { Company, Inspection, ProfileTemplate } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
+import { labels, t } from '../../i18n'
 
 type Fit = Inspection['templates'][number]
 
@@ -23,12 +24,12 @@ type Props = {
   onCreate: (template: ProfileTemplate) => void
 }
 
-const STATUSES: [value: string, label: string][] = [
-  ['completed', 'Una venta cobrada'],
-  ['pending', 'Un pedido sin pagar'],
-  ['cancelled', 'Un pedido anulado'],
-  ['refunded', 'Un pedido reembolsado'],
-]
+const STATUSES = labels({
+  completed: 'Una venta cobrada',
+  pending: 'Un pedido sin pagar',
+  cancelled: 'Un pedido anulado',
+  refunded: 'Un pedido reembolsado',
+})
 
 export function ProgramList({ company, fits, available, pending, onCreate }: Props) {
   const api = useApi()
@@ -40,15 +41,13 @@ export function ProgramList({ company, fits, available, pending, onCreate }: Pro
 
   return (
     <section aria-labelledby="profile-templates" className="stack templates">
-      <h3 id="profile-templates">¿De qué programa viene?</h3>
-      {templates.isPending && <p className="muted">Cargando las plantillas…</p>}
+      <h3 id="profile-templates">{t('¿De qué programa viene?')}</h3>
+      {templates.isPending && <p className="muted">{t('Cargando las plantillas…')}</p>}
       {templates.isSuccess && offered.length === 0
-        && <p className="muted">La empresa ya tiene un perfil de cada plantilla incluida.</p>}
+        && <p className="muted">{t('La empresa ya tiene un perfil de cada plantilla incluida.')}</p>}
       {offered.some((o) => o.template.guide?.untested) && (
         <p className="muted small">
-          Las plantillas de tiendas online no se han probado con un archivo real: se han hecho con la
-          documentación oficial. Antes de confirmar la carga, revisa que las líneas y las cifras cuadran con
-          las de tu programa.
+          {t('Las plantillas de tiendas online no se han probado con un archivo real: se han hecho con la documentación oficial. Antes de confirmar la carga, revisa que las líneas y las cifras cuadran con las de tu programa.')}
         </p>
       )}
       {offered.length > 0 && (
@@ -84,17 +83,17 @@ function Program({ company, template, fit, pending, onCreate }: {
       <span className="template-text">
         <span className="template-name">
           {definition.name}
-          {fit?.fits && <span className="badge badge-good">Encaja con este archivo</span>}
+          {fit?.fits && <span className="badge badge-good">{t('Encaja con este archivo')}</span>}
         </span>
         {definition.source_system && <span className="muted small">{definition.source_system}</span>}
       </span>
       {guide && (
         <details open={shop && fit?.fits}>
-          <summary>Cómo sacar el archivo{guide.missing.length > 0 && ' y qué no tendrás'}</summary>
+          <summary>{guide.missing.length > 0 ? t('Cómo sacar el archivo y qué no tendrás') : t('Cómo sacar el archivo')}</summary>
           <ol className="small">{guide.steps.map((step) => <li key={step}>{step}</li>)}</ol>
           {guide.missing.length > 0 && (
             <>
-              <p className="small">Con este archivo no tendrás:</p>
+              <p className="small">{t('Con este archivo no tendrás:')}</p>
               <ul className="small">{guide.missing.map((item) => <li key={item}>{item}</li>)}</ul>
             </>
           )}
@@ -102,7 +101,9 @@ function Program({ company, template, fit, pending, onCreate }: {
       )}
       {shop && fit && !fit.fits && (
         <span className="muted small">
-          No encaja con este archivo: faltan {fit.missing_columns.map((c) => `«${c}»`).join(', ')}.
+          {t('No encaja con este archivo: faltan {columns}.', {
+            columns: fit.missing_columns.map((column) => t('«{column}»', { column })).join(', '),
+          })}
         </span>
       )}
       {usable && (
@@ -113,7 +114,7 @@ function Program({ company, template, fit, pending, onCreate }: {
           )}
           <div className="row">
             <button type="submit" className="btn btn-secondary btn-sm" disabled={pending}>
-              Crear el perfil «{definition.name}»
+              {t('Crear el perfil «{name}»', { name: definition.name })}
             </button>
           </div>
         </form>
@@ -130,7 +131,7 @@ function Questions({ fit: { key, questions }, answers, onChange }: {
       <label htmlFor={`${key}-${name}`}>{label}</label>
       <select id={`${key}-${name}`} required value={answers[name] ?? '?'}
               onChange={(e) => onChange(name, e.target.value)}>
-        <option value="?" disabled>Elige…</option>
+        <option value="?" disabled>{t('Elige…')}</option>
         {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
       </select>
     </div>
@@ -144,24 +145,25 @@ function Questions({ fit: { key, questions }, answers, onChange }: {
   )
   return (
     <>
-      {questions.currency && input('currency', 'Moneda de los importes',
-        { maxLength: 3, pattern: '[A-Za-z]{3}', placeholder: 'EUR', title: 'Tres letras, como EUR' })}
-      {questions.tax_rate && input('tax_rate', 'IVA que llevan los importes (%)',
+      {questions.currency && input('currency', t('Moneda de los importes'),
+        { maxLength: 3, pattern: '[A-Za-z]{3}', placeholder: 'EUR', title: t('Tres letras, como EUR') })}
+      {questions.tax_rate && input('tax_rate', t('IVA que llevan los importes (%)'),
         { type: 'number', min: 0, max: 99.99, step: 'any' })}
-      {questions.decimal_separator && select('decimal', 'Cómo se escriben los decimales',
+      {questions.decimal_separator && select('decimal', t('Cómo se escriben los decimales'),
         [[',', 'Con coma: 1.234,50'], ['.', 'Con punto: 1,234.50']])}
-      {questions.date_formats.length > 0 && select('date', 'Cómo se escriben las fechas',
+      {questions.date_formats.length > 0 && select('date', t('Cómo se escriben las fechas'),
         questions.date_formats.map((format) => [format, formatName(format)]))}
-      {questions.statuses.map((status) => select(`status:${status}`, `El estado «${status}» es`, STATUSES))}
+      {questions.statuses.map((status) => select(`status:${status}`, t('El estado «{status}» es', { status }),
+        Object.entries(STATUSES)))}
     </>
   )
 }
 
 /** «%d/%m/%Y %H:%M» → «día/mes/año hora». Vacío es ISO 8601. */
 function formatName(format: string): string {
-  if (!format) return 'año-mes-día'
-  return format.replace(/%H:%M(:%S)?/, 'hora').replace(' %z', ' y zona')
-    .replace('%d', 'día').replace('%m', 'mes').replace('%Y', 'año')
+  if (!format) return t('año-mes-día')
+  return format.replace(/%H:%M(:%S)?/, t('hora')).replace(' %z', ` ${t('y zona')}`)
+    .replace('%d', t('día')).replace('%m', t('mes')).replace('%Y', t('año'))
 }
 
 /** La plantilla ajustada al archivo, con lo que ha contestado el usuario. */

@@ -12,6 +12,7 @@ import { SELECTED_COMPANY_KEY } from '../../selectedCompany'
 import { NotesCompany } from '../notes/context'
 import { TrialNotice } from '../trial/TrialNotice'
 import { PhoneBar, Rail, Sidebar } from './Navigation'
+import { t } from '../../i18n'
 
 const NAVIGATION = { desktop: Sidebar, tablet: Rail, phone: PhoneBar }
 
@@ -39,8 +40,8 @@ export function CompanyLayout({ companies }: { companies: Company[] }) {
   if (!company) {
     return (
       <div className="screen-message">
-        <p>Esta empresa no existe o no tienes acceso a ella.</p>
-        <Link to="/">Elegir otra empresa</Link>
+        <p>{t('Esta empresa no existe o no tienes acceso a ella.')}</p>
+        <Link to="/">{t('Elegir otra empresa')}</Link>
       </div>
     )
   }
@@ -53,7 +54,7 @@ export function CompanyLayout({ companies }: { companies: Company[] }) {
   const Navigation = NAVIGATION[screen]
   return (
     <div className={`app app-${screen}`}>
-      <a href="#contenido" className="skip-link">Saltar al contenido</a>
+      <a href="#contenido" className="skip-link">{t('Saltar al contenido')}</a>
       <Navigation company={company} base={`/empresas/${company.id}`} onChangeCompany={changeCompany} />
 
       {/* Siempre en el mismo sitio del árbol: al girar una tablet cambia la navegación, pero no

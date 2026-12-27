@@ -2,7 +2,8 @@
 
 import type { Company } from '../../api/types'
 import './Example.css'
+import { t } from '../../i18n'
 
 export function ExampleTag({ company }: { company: Company }) {
-  return company.is_example ? <span className="badge badge-info example-tag">Ejemplo</span> : null
+  return company.is_example ? <span className="badge badge-info example-tag">{t('Ejemplo')}</span> : null
 }

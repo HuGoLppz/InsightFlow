@@ -7,6 +7,7 @@ import {
   ReturnsIcon, ScheduleIcon, SettingsIcon, StockIcon, StoresIcon, TaxIcon,
 } from '../../components/icons'
 import { canDeleteCompany, canImport, canManageCompany, canViewActivity } from '../../permissions'
+import { t } from '../../i18n'
 
 export type Section = {
   /** Lo que va detrás de la dirección de la empresa; el panel es la propia empresa. */
@@ -26,39 +27,39 @@ const IN_BAR = ['', '/productos', '/clientes', '/devoluciones']
 export function sectionGroups(company: Company, hasOrigins = false): SectionGroup[] {
   return [
     {
-      title: 'Análisis',
+      title: t('Análisis'),
       sections: [
-        { path: '', label: 'Panel general', short: 'Panel', icon: <PanelIcon /> },
-        { path: '/avisos', label: 'Avisos', icon: <AlertsIcon /> },
-        { path: '/productos', label: 'Productos', icon: <ProductsIcon /> },
-        { path: '/existencias', label: 'Existencias', icon: <StockIcon /> },
-        { path: '/paises', label: 'Países', icon: <CountriesIcon /> },
+        { path: '', label: t('Panel general'), short: t('Panel'), icon: <PanelIcon /> },
+        { path: '/avisos', label: t('Avisos'), icon: <AlertsIcon /> },
+        { path: '/productos', label: t('Productos'), icon: <ProductsIcon /> },
+        { path: '/existencias', label: t('Existencias'), icon: <StockIcon /> },
+        { path: '/paises', label: t('Países'), icon: <CountriesIcon /> },
         ...(hasOrigins
-          ? [{ path: '/tiendas', label: 'Tiendas, marcas y pagos', short: 'Tiendas', icon: <StoresIcon /> }] : []),
-        { path: '/devoluciones', label: 'Devoluciones', icon: <ReturnsIcon /> },
-        { path: '/clientes', label: 'Clientes', icon: <CustomersIcon /> },
-        { path: '/horarios', label: 'Horarios', icon: <ScheduleIcon /> },
-        { path: '/informe', label: 'Informe del mes', icon: <ReportIcon /> },
-        { path: '/informes', label: 'Informes a medida', short: 'A medida', icon: <ReportIcon /> },
-        { path: '/impuestos', label: 'Impuestos', icon: <TaxIcon /> },
+          ? [{ path: '/tiendas', label: t('Tiendas, marcas y pagos'), short: t('Tiendas'), icon: <StoresIcon /> }] : []),
+        { path: '/devoluciones', label: t('Devoluciones'), icon: <ReturnsIcon /> },
+        { path: '/clientes', label: t('Clientes'), icon: <CustomersIcon /> },
+        { path: '/horarios', label: t('Horarios'), icon: <ScheduleIcon /> },
+        { path: '/informe', label: t('Informe del mes'), icon: <ReportIcon /> },
+        { path: '/informes', label: t('Informes a medida'), short: t('A medida'), icon: <ReportIcon /> },
+        { path: '/impuestos', label: t('Impuestos'), icon: <TaxIcon /> },
       ],
     },
     {
-      title: 'Datos',
+      title: t('Datos'),
       sections: [
-        { path: '/cargas', label: 'Cargas', icon: <BatchesIcon /> },
-        ...(canImport(company) ? [{ path: '/importar', label: 'Importar', icon: <ImportIcon /> }] : []),
+        { path: '/cargas', label: t('Cargas'), icon: <BatchesIcon /> },
+        ...(canImport(company) ? [{ path: '/importar', label: t('Importar'), icon: <ImportIcon /> }] : []),
       ],
     },
     {
-      title: 'Empresa',
+      title: t('Empresa'),
       sections: [
         // Todos: la lista solo la ve el propietario, pero salir de la empresa puede cualquiera.
-        { path: '/miembros', label: 'Miembros', icon: <MembersIcon /> },
+        { path: '/miembros', label: t('Miembros'), icon: <MembersIcon /> },
         // Al acabar la prueba ya no se cambian, pero ahí está borrar la empresa (D94).
-        ...(canManageCompany(company) || canDeleteCompany(company) || canViewActivity(company) ? [{ path: '/ajustes', label: 'Ajustes', icon: <SettingsIcon /> }] : []),
+        ...(canManageCompany(company) || canDeleteCompany(company) || canViewActivity(company) ? [{ path: '/ajustes', label: t('Ajustes'), icon: <SettingsIcon /> }] : []),
         // Para todos los roles (D98). En el móvil sale en «Más», no en la barra.
-        { path: '/ayuda', label: 'Ayuda', icon: <HelpIcon /> },
+        { path: '/ayuda', label: t('Ayuda'), icon: <HelpIcon /> },
       ],
     },
   ]

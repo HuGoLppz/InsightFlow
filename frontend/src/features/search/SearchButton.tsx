@@ -6,6 +6,7 @@ import type { Company } from '../../api/types'
 import { Sheet } from '../../components/Sheet'
 import { SearchBox } from './SearchBox'
 import { useSearchShortcut } from './useSearchShortcut'
+import { t } from '../../i18n'
 
 export function SearchButton({ company, className, children }: {
   company: Company, className: string, children: ReactNode,
@@ -23,11 +24,11 @@ export function SearchButton({ company, className, children }: {
   return (
     <>
       <button type="button" className={className} aria-haspopup="dialog" aria-expanded={open}
-              aria-label="Buscar" onClick={() => setOpen(true)}>
+              aria-label={t('Buscar')} onClick={() => setOpen(true)}>
         {children}
       </button>
       {open && (
-        <Sheet title="Buscar" onClose={() => setOpen(false)}>
+        <Sheet title={t('Buscar')} onClose={() => setOpen(false)}>
           <SearchBox company={company} inputRef={input} onNavigate={() => setOpen(false)} />
         </Sheet>
       )}
