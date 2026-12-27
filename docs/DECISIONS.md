@@ -1000,6 +1000,40 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Las respuestas nombran los botones y secciones tal como aparecen en la aplicación («Revertir la carga», «Miembros»). Si cambia una etiqueta, cambia también la respuesta.
 - El correo de contacto se lee del `.env` al construir el frontend: cambiarlo exige volver a construirlo, como en la presentación.
 
+### D81 · 2026-12-27 · Aprobada: días y horas de venta
+
+**Decisión:**
+- «Horarios» enseña las ventas netas (D1) y los pedidos (D24) por día de la semana y hora, en la zona horaria de la empresa, con la **media por día de calendario**: el total de los lunes entre todos los lunes del periodo, vendieran o no.
+- **Archivos sin hora (regla aprobada):** solo se enseñan los días de la semana y se explica por qué.
+- Si conviven cargas con hora y sin ella, las horas salen solo de las que la tienen y se dice qué parte de las ventas netas es.
+
+**Motivo:** es lo que se usa para decidir horarios de apertura y turnos.
+
+**Tomadas por el asistente, revisables:**
+- **Qué es «sin hora»:** una línea guardada justo a las 00:00 en la zona horaria del perfil de su carga, que es como queda una fecha sin hora (`IMPORT_FORMAT.md` §2.2). No se guarda nada nuevo en la base de datos. Una venta real a las 00:00:00 en punto se trataría como sin hora. Sin filtro de lugar se lee de los tramos de 15 minutos: un tramo de medianoche con alguna línea a las 00:00 en punto queda entero sin hora.
+- Los días de calendario solo cuentan entre el primer y el último día con ventas: fuera de ahí no se sabe si se vendió.
+- Un pedido cuenta una vez, en el momento de su primera venta. Si alguna venta no tiene documento, no se dan pedidos.
+- Con los cambios de hora, cada venta cuenta una vez en la hora del reloj de la tienda; la media de la hora que no existe un domingo al año se divide igual entre todos los domingos.
+- «Cuándo se vende más y menos»: hasta 3 franjas por lado, por su media, entre las que tienen algún pedido o ventas positivas (las que no tienen nada se ven en la tabla). Una franja con más devoluciones que ventas puede salir en negativo.
+- La tabla pone las horas en filas y los días en columnas, para que quepan en un móvil, y recorta las horas sin actividad de los extremos. Va en una sección nueva, «Horarios», dentro de «Análisis»; en el móvil, en «Más».
+
+### D85 · 2026-12-27 · Aprobada: cuánto gasta un cliente con el tiempo
+
+**Decisión:**
+- En «Clientes», por mes de primera compra y por moneda, el **gasto medio acumulado** de un cliente a los 3, 6 y 12 meses, contando a todos los del grupo, también a los que no volvieron.
+- **«A los N meses»** es el mes natural de la primera compra y los N − 1 siguientes: los mismos meses que cuenta la retención (D77).
+- Solo grupos de **10 clientes o más** y con los **meses completos**. Lo que aún no se puede saber se dice, no se estima.
+- Arriba, una cifra con todos los grupos que se pueden medir, ponderada por clientes.
+- El aviso del principio de la historia de D77 vale también aquí.
+
+**Motivo:** dice cuánto se puede esperar de un cliente nuevo.
+
+**Tomadas por el asistente, revisables:**
+- El gasto son ventas netas (D1): las devoluciones restan.
+- El mes N está completo si los datos llegan, como poco, a su último día.
+- La cifra de arriba usa todos los grupos medibles, aunque la tabla enseñe solo los 24 últimos, e incluye los del principio de la historia, con su aviso. Se destaca la de 6 meses y, si aún no existe, la de 3.
+- El filtro por lugar cuenta, como en D77: el grupo es el mes de la primera compra en ese lugar y solo suma lo comprado allí. El periodo no cuenta.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

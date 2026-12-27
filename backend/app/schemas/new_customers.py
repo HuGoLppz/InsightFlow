@@ -75,3 +75,40 @@ class RetentionOut(BaseModel):
     history_from: date | None
     cohorts: list[CohortOut]
     definitions: dict[str, str]
+
+
+class SpendOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    months: int
+    average: Decimal | None
+    reason: str | None                      # «small» o «incomplete» si no hay cifra.
+
+
+class SpendCohortOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    month: date
+    customers: int
+    short_history: bool
+    spend: list[SpendOut]
+
+
+class SpendTotalOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    months: int
+    average: Decimal | None
+    customers: int
+    cohorts: int
+    short_history: bool
+
+
+class CustomerSpendOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    last_day: date | None
+    history_from: date | None
+    summary: list[SpendTotalOut]
+    cohorts: list[SpendCohortOut]
+    definitions: dict[str, str]

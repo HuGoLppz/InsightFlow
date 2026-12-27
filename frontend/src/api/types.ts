@@ -118,6 +118,10 @@ export type TargetProgressItem = Schemas['TargetProgressOut']
 export type ReportSubscription = Schemas['SubscriptionOut']
 export type ReportFrequency = NonNullable<ReportSubscription['frequency']>
 export type UnsubscribeInfo = Schemas['UnsubscribeInfoOut']
+export type CustomerSpend = Schemas['CustomerSpendOut']
+export type SalesTimes = Schemas['SalesTimesOut']
+export type CurrencyTimes = Schemas['CurrencyTimesOut']
+export type TimesSlot = Schemas['TimesSlotOut']
 export type Returns = Schemas['ReturnsOut']
 export type CurrencyReturns = Schemas['CurrencyReturnsOut']
 /** Lo común a una moneda, un periodo, un producto y una categoría. */

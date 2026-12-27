@@ -35,6 +35,7 @@ import { OriginsPage } from './features/origins/OriginsPage'
 import { ProductsPage } from './features/products/ProductsPage'
 import { ReportPage } from './features/report/ReportPage'
 import { ReturnsPage } from './features/returns/ReturnsPage'
+import { SchedulePage } from './features/schedule/SchedulePage'
 import { OrderPage } from './features/search/OrderPage'
 import { SettingsPage } from './features/settings/SettingsPage'
 import { ImportWizard } from './features/imports/ImportWizard'
@@ -74,6 +75,7 @@ export default function App({ pollMs = 1500 }: Props) {
         <Route path="tiendas" element={<OriginsRoute />} />
         <Route path="devoluciones" element={<ReturnsRoute />} />
         <Route path="clientes" element={<CustomersRoute />} />
+        <Route path="horarios" element={<ScheduleRoute />} />
         <Route path="clientes/ficha" element={<CustomerRoute />} />
         <Route path="pedido" element={<OrderRoute />} />
         <Route path="importar" element={<ImportRoute />} />
@@ -122,6 +124,10 @@ function CountriesRoute() {
 
 function OriginsRoute() {
   return <OriginsPage company={useOutletContext<Company>()} />
+}
+
+function ScheduleRoute() {
+  return <SchedulePage company={useOutletContext<Company>()} />
 }
 
 function ReturnsRoute() {

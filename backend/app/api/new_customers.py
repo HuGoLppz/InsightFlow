@@ -7,9 +7,9 @@ from fastapi import APIRouter
 
 from app.api.analysis import PlaceDep, SavedDep, check_points
 from app.api.deps import CompanyAccessDep, SessionDep
-from app.schemas.new_customers import (NewReturningEvolutionOut, NewReturningOut, NewReturningPoint,
-                                       RetentionOut)
-from app.services import cohorts, new_customers
+from app.schemas.new_customers import (CustomerSpendOut, NewReturningEvolutionOut, NewReturningOut,
+                                       NewReturningPoint, RetentionOut)
+from app.services import cohorts, customer_spend, new_customers
 from app.services.indicators import Granularity
 
 router = APIRouter(prefix="/companies/{company_id}/new-customers", tags=["clientes"])
@@ -52,4 +52,15 @@ def get_retention(currency: str, access: CompanyAccessDep, session: SessionDep, 
     def build() -> RetentionOut:
         result = cohorts.retention(session, access=access, currency=currency, place=place)
         return RetentionOut(**asdict(result), definitions=cohorts.DEFINITIONS)
+    return saved.respond(build)
+
+
+@cohorts_router.get("/spend", response_model=CustomerSpendOut)
+def get_spend(currency: str, access: CompanyAccessDep, session: SessionDep, place: PlaceDep,
+              saved: SavedDep):
+    """Cuánto gasta de media un cliente en sus primeros 3, 6 y 12 meses (D85). Toda la historia."""
+    def build() -> CustomerSpendOut:
+        result = customer_spend.customer_spend(session, access=access, currency=currency,
+                                               place=place)
+        return CustomerSpendOut(**asdict(result), definitions=customer_spend.DEFINITIONS)
     return saved.respond(build)

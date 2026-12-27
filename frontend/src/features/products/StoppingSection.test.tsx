@@ -33,6 +33,16 @@ describe('productos que se están parando', () => {
     await waitFor(() => expect(callsTo(fetch, ROUTE).at(-1)!.url.searchParams.get('order')).toBe('days_without'))
   })
 
+  it('sigue el filtro por tienda, canal y vendedor (D80)', async () => {
+    const fetch = productRoutes()
+    renderWithApi(<ProductsPage company={company} />, fetch, { route: '/?tienda=centro&vendedor=ana' })
+    await screen.findByRole('region', { name: 'Productos que se están parando' })
+
+    await waitFor(() => expect(callsTo(fetch, ROUTE)).not.toHaveLength(0))
+    const { searchParams } = callsTo(fetch, ROUTE).at(-1)!.url
+    expect([searchParams.get('store'), searchParams.get('seller')]).toEqual(['centro', 'ana'])
+  })
+
   it('lo dice si ninguno cumple la regla', async () => {
     renderWithApi(<ProductsPage company={company} />, productRoutes({ [ROUTE]: () => json(200, {
       last_day: '2011-12-09', total: 0, items: [], next_cursor: null, definitions: {},

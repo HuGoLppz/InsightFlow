@@ -12,7 +12,7 @@ import type {
   AbcGroup, ProductGroups, StoppingOrder, StoppingProducts, ProductsTogether, Comparison, CustomerOrder, Order, SearchResults, Direction, DocumentOrder, LapsingOrder, LapsingCustomers, CustomerDetail, CustomerDocumentPage, CustomerSegment,
   Countries, CountryEvolution, Dimension, Origins, OriginValues, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder, Retention,
   Returns, ReturnsEvolution, ReturnOrder, ProductReturnsPage, CategoryReturnsList,
-  ProductPage, ProductSummary, ProductComparison, Categories, CategoryComparison, Regions,
+  ProductPage, ProductSummary, SalesTimes, CustomerSpend, ProductComparison, Categories, CategoryComparison, Regions,
   LoginAnswer, RecoveryCodes, TwoFactorSetup,
   RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
   MonthProgress, YearTargets, ReportFrequency, ReportSubscription, UnsubscribeInfo,
@@ -316,6 +316,11 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     getOriginValues: (companyId: string) =>
       request<OriginValues>('GET', `${company(companyId)}/origins/values`),
     // Devoluciones, anulaciones y descuentos (D78).
+    getSalesTimes: (companyId: string, scope: Scope) =>
+      request<SalesTimes>('GET', `${company(companyId)}/sales-times`, undefined, inScope(scope)),
+    getCustomerSpend: (companyId: string, place: PlaceQuery, currency: string) =>
+      request<CustomerSpend>('GET', `${company(companyId)}/cohorts/spend`, undefined,
+                             { ...inPlace(place), currency }),
     getReturns: (companyId: string, scope: Scope) =>
       request<Returns>('GET', `${company(companyId)}/returns`, undefined, inScope(scope)),
     getReturnsEvolution: (companyId: string, scope: Scope, currency: string, granularity: string) =>
@@ -341,10 +346,10 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       request<ProductGroups>('GET', `${company(companyId)}/products/groups`, undefined,
                              { ...inScope(scope), currency }),
     // Los que se están parando (D83): miran toda la historia, no un periodo.
-    listStoppingProducts: (companyId: string, place: Pick<Scope, 'country' | 'region'>, currency: string,
+    listStoppingProducts: (companyId: string, place: PlaceQuery, currency: string,
                            page: { order?: StoppingOrder, direction?: Direction, cursor?: string, limit?: number } = {}) =>
       request<StoppingProducts>('GET', `${company(companyId)}/products/stopping`, undefined,
-                                { country: place.country, region: place.region, currency, ...page }),
+                                { ...inPlace(place), currency, ...page }),
     // Con qué se compra uno (D84).
     getProductsTogether: (companyId: string, scope: Scope, currency: string, productRef: string) =>
       request<ProductsTogether>('GET', `${company(companyId)}/products/together`, undefined,

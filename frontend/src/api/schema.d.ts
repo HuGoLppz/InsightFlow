@@ -1526,6 +1526,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/cohorts/spend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Spend
+         * @description Cuánto gasta de media un cliente en sus primeros 3, 6 y 12 meses (D85). Toda la historia.
+         */
+        get: operations["get_spend_companies__company_id__cohorts_spend_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/customers/lapsing": {
         parameters: {
             query?: never;
@@ -1891,6 +1911,26 @@ export interface paths {
          * @description Deja de enviarlo. Lo protege el token del enlace, como una invitación.
          */
         post: operations["unsubscribe_report_unsubscribe_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/sales-times": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Sales Times
+         * @description Ventas netas y pedidos por día de la semana y hora, con su media por día de calendario.
+         */
+        get: operations["get_sales_times_companies__company_id__sales_times_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2605,6 +2645,26 @@ export interface components {
             /** Monetary */
             monetary: components["schemas"]["ScoreGroupOut"][];
         };
+        /** CurrencyTimesOut */
+        CurrencyTimesOut: {
+            /** Currency */
+            currency: string;
+            /** Net Sales */
+            net_sales: string;
+            /** Orders */
+            orders: number | null;
+            /** Has Hours */
+            has_hours: boolean;
+            /** Timed Share Pct */
+            timed_share_pct: string | null;
+            /** Days */
+            days: components["schemas"]["TimesWeekdayOut"][];
+            /** Hours */
+            hours: number[];
+            /** Cells */
+            cells: components["schemas"]["TimesCellOut"][];
+            highlights: components["schemas"]["TimesHighlightsOut"];
+        };
         /** CustomerDetailOut */
         CustomerDetailOut: {
             /** Customer Ref */
@@ -2742,6 +2802,21 @@ export interface components {
             customer: components["schemas"]["SegmentedCustomerOut"] | null;
             /** Reason */
             reason: string | null;
+        };
+        /** CustomerSpendOut */
+        CustomerSpendOut: {
+            /** Last Day */
+            last_day: string | null;
+            /** History From */
+            history_from: string | null;
+            /** Summary */
+            summary: components["schemas"]["SpendTotalOut"][];
+            /** Cohorts */
+            cohorts: components["schemas"]["SpendCohortOut"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
         };
         /**
          * Dimension
@@ -4099,6 +4174,27 @@ export interface components {
          * @enum {string}
          */
         Role: "owner" | "admin" | "analyst" | "reader";
+        /** SalesTimesOut */
+        SalesTimesOut: {
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Timezone */
+            timezone: string;
+            /** By Currency */
+            by_currency: components["schemas"]["CurrencyTimesOut"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+        };
         /**
          * ScoreGroupOut
          * @description Los clientes con una puntuación y el rango de la medida que la da.
@@ -4217,6 +4313,42 @@ export interface components {
         SignupStatusOut: {
             /** Open */
             open: boolean;
+        };
+        /** SpendCohortOut */
+        SpendCohortOut: {
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /** Customers */
+            customers: number;
+            /** Short History */
+            short_history: boolean;
+            /** Spend */
+            spend: components["schemas"]["SpendOut"][];
+        };
+        /** SpendOut */
+        SpendOut: {
+            /** Months */
+            months: number;
+            /** Average */
+            average: string | null;
+            /** Reason */
+            reason: string | null;
+        };
+        /** SpendTotalOut */
+        SpendTotalOut: {
+            /** Months */
+            months: number;
+            /** Average */
+            average: string | null;
+            /** Customers */
+            customers: number;
+            /** Cohorts */
+            cohorts: number;
+            /** Short History */
+            short_history: boolean;
         };
         /** SpreadOut */
         SpreadOut: {
@@ -4344,6 +4476,57 @@ export interface components {
             net_sales_share_pct: string;
             /** Cumulative Share Pct */
             cumulative_share_pct: string;
+        };
+        /** TimesCellOut */
+        TimesCellOut: {
+            /** Net Sales */
+            net_sales: string;
+            /** Orders */
+            orders: number | null;
+            /** Avg Net Sales */
+            avg_net_sales: string | null;
+            /** Avg Orders */
+            avg_orders: string | null;
+            /** Weekday */
+            weekday: number;
+            /** Hour */
+            hour: number;
+        };
+        /** TimesHighlightsOut */
+        TimesHighlightsOut: {
+            net_sales: components["schemas"]["TimesRankingOut"];
+            orders: components["schemas"]["TimesRankingOut"] | null;
+        };
+        /** TimesRankingOut */
+        TimesRankingOut: {
+            /** Best */
+            best: components["schemas"]["TimesSlotOut"][];
+            /** Worst */
+            worst: components["schemas"]["TimesSlotOut"][];
+        };
+        /** TimesSlotOut */
+        TimesSlotOut: {
+            /** Weekday */
+            weekday: number;
+            /** Hour */
+            hour: number | null;
+            /** Value */
+            value: string;
+        };
+        /** TimesWeekdayOut */
+        TimesWeekdayOut: {
+            /** Net Sales */
+            net_sales: string;
+            /** Orders */
+            orders: number | null;
+            /** Avg Net Sales */
+            avg_net_sales: string | null;
+            /** Avg Orders */
+            avg_orders: string | null;
+            /** Weekday */
+            weekday: number;
+            /** Days */
+            days: number;
         };
         /** TogetherOut */
         TogetherOut: {
@@ -7216,6 +7399,44 @@ export interface operations {
             };
         };
     };
+    get_spend_companies__company_id__cohorts_spend_get: {
+        parameters: {
+            query: {
+                currency: string;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerSpendOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_lapsing_companies__company_id__customers_lapsing_get: {
         parameters: {
             query: {
@@ -7962,6 +8183,45 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sales_times_companies__company_id__sales_times_get: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesTimesOut"];
+                };
             };
             /** @description Validation Error */
             422: {

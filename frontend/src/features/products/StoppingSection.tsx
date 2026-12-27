@@ -13,7 +13,7 @@ import { ErrorMessage } from '../../components/ErrorMessage'
 import { SortHeader, SortSelect } from '../../components/sortable'
 import { useSort, type SortOption } from '../../components/useSort'
 import { formatAmount, formatDate, formatInteger, formatQuantity } from '../../format'
-import type { Scope } from '../geography/usePlace'
+import { placeOf, type Scope } from '../geography/usePlace'
 
 const PAGE_SIZE = 20
 
@@ -33,10 +33,10 @@ export function StoppingSection({ company, period, currency }: {
   const id = `stopping-${currency}`
   const sort = useSort('orden_parados', ORDERS, 'net_sales')
   const { order, direction } = sort
-  const { country, region } = period
+  const place = placeOf(period)
   const stopping = useInfiniteQuery({
-    queryKey: ['stopping-products', company.id, currency, country, region, order, direction],
-    queryFn: ({ pageParam }) => api.listStoppingProducts(company.id, { country, region }, currency,
+    queryKey: ['stopping-products', company.id, currency, place, order, direction],
+    queryFn: ({ pageParam }) => api.listStoppingProducts(company.id, place, currency,
                                                          { order, direction, cursor: pageParam, limit: PAGE_SIZE }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.next_cursor ?? undefined,
