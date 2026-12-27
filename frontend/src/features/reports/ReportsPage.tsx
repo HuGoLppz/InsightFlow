@@ -15,6 +15,7 @@ import { ReportView } from './ReportView'
 import '../panel/Panel.css'
 import '../geography/Analysis.css'
 import './Reports.css'
+import { t } from '../../i18n'
 
 export function ReportsPage({ company }: { company: Company }) {
   const api = useApi()
@@ -31,13 +32,13 @@ export function ReportsPage({ company }: { company: Company }) {
   return (
     <div className="reports-page">
       <header className="page-header">
-        <h1>Informes a medida</h1>
+        <h1>{t('Informes a medida')}</h1>
         <p className="muted no-print">
-          Parte de un informe ya hecho y quita o pon columnas. Las cifras se calculan como en las demás
-          pantallas, con las ventas confirmadas de {company.name}.
+          {t('Parte de un informe ya hecho y quita o pon columnas. Las cifras se calculan como en las demás pantallas, con las ventas confirmadas de {name}.',
+             { name: company.name })}
         </p>
       </header>
-      {(coverage.isPending || catalog.isPending) && <p className="muted">Cargando…</p>}
+      {(coverage.isPending || catalog.isPending) && <p className="muted">{t('Cargando…')}</p>}
       <ErrorMessage error={coverage.error ?? catalog.error} />
       {coverage.data && catalog.data && (coverage.data.first_day && coverage.data.last_day
         // El enlace del correo (D113) solo dice qué informe: sus filtros se leen aquí.
@@ -55,13 +56,13 @@ function OpenSaved({ company, id }: { company: Company, id: string }) {
   const api = useApi()
   const views = useQuery({ queryKey: ['saved-views', company.id], queryFn: () => api.listSavedViews(company.id) })
   const view = views.data?.find((v) => v.id === id && v.screen === 'report')
-  if (views.isPending) return <p className="muted">Cargando…</p>
+  if (views.isPending) return <p className="muted">{t('Cargando…')}</p>
   if (!view) {
     return (
       <>
         <ErrorMessage error={views.error} />
-        <p className="notice">Ese informe ya no existe o ya no se comparte contigo.</p>
-        <p><Link to={`/empresas/${company.id}/informes`}>Ver todos los informes</Link></p>
+        <p className="notice">{t('Ese informe ya no existe o ya no se comparte contigo.')}</p>
+        <p><Link to={`/empresas/${company.id}/informes`}>{t('Ver todos los informes')}</Link></p>
       </>
     )
   }
@@ -77,7 +78,7 @@ function Start({ company, catalog }: { company: Company, catalog: ReportCatalog 
   return (
     <div className="stack">
       <section aria-labelledby="ready-title">
-        <h2 id="ready-title">Informes ya hechos</h2>
+        <h2 id="ready-title">{t('Informes ya hechos')}</h2>
         <ul className="reports-cards">
           {catalog.templates.map((template) => (
             <li key={template.id}>
@@ -90,10 +91,10 @@ function Start({ company, catalog }: { company: Company, catalog: ReportCatalog 
         </ul>
       </section>
       <section aria-labelledby="saved-title">
-        <h2 id="saved-title">Tus informes guardados y los compartidos</h2>
+        <h2 id="saved-title">{t('Tus informes guardados y los compartidos')}</h2>
         <ErrorMessage error={views.error} />
         {views.data && saved.length === 0 && (
-          <p className="muted">Todavía no hay ninguno. Abre uno ya hecho, cámbialo y guárdalo con un nombre.</p>
+          <p className="muted">{t('Todavía no hay ninguno. Abre uno ya hecho, cámbialo y guárdalo con un nombre.')}</p>
         )}
         <ul className="reports-cards">
           {saved.map((view) => (
@@ -101,8 +102,8 @@ function Start({ company, catalog }: { company: Company, catalog: ReportCatalog 
               <Link className="card reports-card" to={open(view)}>
                 <span className="reports-card-name">{view.name}</span>
                 <span className="muted small">
-                  {view.mine ? (view.shared ? 'Tuyo, compartido con la empresa' : 'Solo lo ves tú')
-                    : `Compartido por ${view.owner_name}`}
+                  {view.mine ? (view.shared ? t('Tuyo, compartido con la empresa') : t('Solo lo ves tú'))
+                    : t('Compartido por {name}', { name: view.owner_name })}
                 </span>
               </Link>
             </li>

@@ -7,6 +7,7 @@ import { formatDate } from '../../format'
 import { BAR, useChartFrame } from '../panel/chartFrame'
 import { compactAmount } from '../panel/chartLabels'
 import { figureText } from './cells'
+import { t } from '../../i18n'
 
 type Chart = NonNullable<CurrencyReport['chart']>
 
@@ -14,7 +15,7 @@ type Chart = NonNullable<CurrencyReport['chart']>
 function tick(group: string, start: string): string {
   const [year, month] = start.split('-')
   if (group === 'year') return year
-  if (group === 'quarter') return `T${Math.ceil(Number(month) / 3)} ${year.slice(2)}`
+  if (group === 'quarter') return t('T{quarter} {year}', { quarter: Math.ceil(Number(month) / 3), year: year.slice(2) })
   if (group === 'month') return `${month}/${year.slice(2)}`
   return formatDate(start).slice(0, 5)
 }
@@ -24,7 +25,7 @@ export function ReportChart({ chart, group, label, kind, currency }: {
 }) {
   const titleId = useId()
   const frame = useChartFrame()
-  const title = kind === 'amount' ? `${label} en ${currency}` : label
+  const title = kind === 'amount' ? t('{label} en {currency}', { label, currency }) : label
   const data = chart.points.map((p) => ({
     start: p.start, value: p.value === null ? null : Number(p.value), text: figureText(kind, p.value),
   }))
@@ -52,7 +53,7 @@ export function ReportChart({ chart, group, label, kind, currency }: {
           </BarChart>
         </ResponsiveContainer>
       </div>
-      <p className="muted small">Las mismas cifras están en la tabla de abajo.</p>
+      <p className="muted small">{t('Las mismas cifras están en la tabla de abajo.')}</p>
     </section>
   )
 }

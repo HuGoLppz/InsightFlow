@@ -3,4 +3,3 @@
 src/features/customers
 src/features/products
 src/features/stock
-src/features/reports

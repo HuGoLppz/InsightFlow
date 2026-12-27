@@ -5,12 +5,13 @@ import { useApi } from '../../api/context'
 import type { Company, ReportFrequency, SavedView } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SegmentedField } from '../../components/SegmentedField'
+import { options, t } from '../../i18n'
 
-const OPTIONS: { id: ReportFrequency | 'never', label: string }[] = [
+const OPTIONS = options<{ id: ReportFrequency | 'never', label: string }, 'label'>([
   { id: 'never', label: 'No recibirlo' },
   { id: 'weekly', label: 'Cada semana' },
   { id: 'monthly', label: 'Cada mes' },
-]
+], 'label')
 
 export function ReportMail({ company, view }: { company: Company, view: SavedView }) {
   const api = useApi()
@@ -29,26 +30,26 @@ export function ReportMail({ company, view }: { company: Company, view: SavedVie
 
   return (
     <section className="card reports-mail" aria-labelledby="reports-mail-title">
-      <h3 id="reports-mail-title" className="card-title">Recibirlo por correo</h3>
+      <h3 id="reports-mail-title" className="card-title">{t('Recibirlo por correo')}</h3>
       {!data.available && <p className="muted small">{data.reason}</p>}
       {offered && (
         <>
-          <SegmentedField label="Cada cuánto" options={OPTIONS} value={current?.frequency ?? 'never'}
+          <SegmentedField label={t('Cada cuánto')} options={OPTIONS} value={current?.frequency ?? 'never'}
                           onChange={(next) => save.mutate(next === 'never' ? null : next)} />
           <ul className="muted small">
-            <li>Te llega el Excel del informe guardado, solo a tu dirección, con su periodo contado hasta el final de la última semana o mes completo.</li>
-            <li>Sale cuando los datos llegan hasta ese día. Si no, 3 días después (el mensual, 7). Sin ventas, no se manda.</li>
-            <li>Puedes recibir hasta {data.max} informes. Cada correo trae un enlace para dejar de recibirlo.</li>
+            <li>{t('Te llega el Excel del informe guardado, solo a tu dirección, con su periodo contado hasta el final de la última semana o mes completo.')}</li>
+            <li>{t('Sale cuando los datos llegan hasta ese día. Si no, 3 días después (el mensual, 7). Sin ventas, no se manda.')}</li>
+            <li>{t('Puedes recibir hasta {max} informes. Cada correo trae un enlace para dejar de recibirlo.', { max: data.max })}</li>
           </ul>
           {view.params.agrupar?.split(',').includes('customer') && (
-            <p className="notice">El archivo lleva los identificadores de tus clientes: piensa dónde guardas tu correo.</p>
+            <p className="notice">{t('El archivo lleva los identificadores de tus clientes: piensa dónde guardas tu correo.')}</p>
           )}
         </>
       )}
       <ErrorMessage error={save.error} />
       {save.isSuccess && (
         <p role="status" className="notice">
-          {current ? `Lo recibirás en ${data.email}.` : 'Ya no lo recibirás.'}
+          {current ? t('Lo recibirás en {email}.', { email: data.email }) : t('Ya no lo recibirás.')}
         </p>
       )}
     </section>
