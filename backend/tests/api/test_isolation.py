@@ -173,6 +173,8 @@ def call(client, method, path, *, company, profile, batch, member, invitation, k
         return client.post(url, json={"password": DEV_PASSWORD, "name": company.name})
     if path.endswith("/report-subscription") and method == "PUT":
         return client.put(url, json={"frequency": "weekly"})
+    if path.endswith("/benchmark") and method == "PUT":
+        return client.put(url, json={"sector": "moda"})
     if path.endswith("/targets") and method == "PUT":
         return client.put(url, json={"year": 2026, "currency": "GBP", "amounts": ["5"] * 12})
     if path.endswith("/targets"):
@@ -317,6 +319,8 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/indicators/coverage"): None,
     ("GET", "/companies/{company_id}/indicators/why"): None,
     ("GET", "/companies/{company_id}/indicators/forecast"): None,
+    ("GET", "/companies/{company_id}/benchmark"): None,
+    ("PUT", "/companies/{company_id}/benchmark"): {"sector": "moda"},
     ("GET", "/companies/{company_id}/rfm"): None,
     ("GET", "/companies/{company_id}/rfm/customers"): None,
     ("GET", "/companies/{company_id}/rfm/distribution"): None,

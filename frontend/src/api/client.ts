@@ -15,7 +15,7 @@ import type {
   ProductPage, ProductSummary, SalesTimes, Taxes, Contacts, CustomerSpend, ProductComparison, Categories, CategoryComparison, Regions,
   LoginAnswer, RecoveryCodes, TwoFactorSetup,
   ActivityPage, AlertList, CompanyOverview, ChartNote, ChartNoteIn, SavedView, SavedViewIn, ApiKey, CreatedApiKey, Reconciliation, ReconciliationQuery, RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
-  MonthProgress, YearTargets, ReportFrequency, ReportSubscription, UnsubscribeInfo, Forecast,
+  MonthProgress, YearTargets, ReportFrequency, ReportSubscription, UnsubscribeInfo, Forecast, Benchmark,
 } from './types'
 
 export class ApiError extends Error {
@@ -144,6 +144,11 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     // Nombre y zona horaria (propietario y administrador); analysts_can_import, solo el propietario (D49).
     updateCompany: (companyId: string, data: CompanyUpdate) =>
       request<Company>('PATCH', company(companyId), { json: data }),
+
+    // Comparación con otras tiendas (D115): solo el propietario la cambia.
+    getBenchmark: (companyId: string) => request<Benchmark>('GET', `${company(companyId)}/benchmark`),
+    setBenchmarkSector: (companyId: string, sector: string | null) =>
+      request<Benchmark>('PUT', `${company(companyId)}/benchmark`, { json: { sector } }),
 
     // Miembros (D45 y D46): solo el propietario los ve y gestiona; salir, cualquiera.
     listMembers: (companyId: string) => request<Member[]>('GET', `${company(companyId)}/members`),

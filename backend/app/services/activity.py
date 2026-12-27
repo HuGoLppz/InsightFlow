@@ -32,6 +32,8 @@ class Action(StrEnum):
     COMPANY_DELETION_REQUESTED = "company.deletion_requested"
     COMPANY_DELETION_CANCELLED = "company.deletion_cancelled"
     TARGETS_UPDATED = "company.targets_updated"
+    BENCHMARK_JOINED = "company.benchmark_joined"
+    BENCHMARK_LEFT = "company.benchmark_left"
     MEMBER_INVITED = "member.invited"
     INVITATION_REVOKED = "member.invitation_revoked"
     MEMBER_JOINED = "member.joined"

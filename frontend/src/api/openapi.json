@@ -13256,6 +13256,102 @@
         }
       }
     },
+    "/companies/{company_id}/benchmark": {
+      "get": {
+        "tags": [
+          "comparación"
+        ],
+        "summary": "Get Benchmark",
+        "description": "Las cifras propias del último mes calculado frente a las del sector. Sin participar, o\nsin 10 empresas en el grupo, no hay cifras del grupo.",
+        "operationId": "get_benchmark_companies__company_id__benchmark_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BenchmarkOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "comparación"
+        ],
+        "summary": "Put Benchmark",
+        "description": "Entra en la comparación con un sector o sale (`sector` vacío). Solo el propietario.",
+        "operationId": "put_benchmark_companies__company_id__benchmark_put",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BenchmarkIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BenchmarkOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/companies/{company_id}/alerts": {
       "get": {
         "tags": [
@@ -14813,6 +14909,75 @@
         "title": "BatchSummaryOut",
         "description": "El resumen de una carga (T38): los mismos campos que ImportSummary (pipeline.py).\n\nLos valores por defecto son para leer resúmenes guardados antes de que existiera\nalgún campo; en la respuesta están siempre todos."
       },
+      "BenchmarkIn": {
+        "properties": {
+          "sector": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sector"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sector"
+        ],
+        "title": "BenchmarkIn"
+      },
+      "BenchmarkOut": {
+        "properties": {
+          "sector": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sector"
+          },
+          "sectors": {
+            "items": {
+              "$ref": "#/components/schemas/SectorOut"
+            },
+            "type": "array",
+            "title": "Sectors"
+          },
+          "month": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month"
+          },
+          "by_currency": {
+            "items": {
+              "$ref": "#/components/schemas/CurrencyComparisonOut"
+            },
+            "type": "array",
+            "title": "By Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sector",
+          "sectors",
+          "month",
+          "by_currency"
+        ],
+        "title": "BenchmarkOut"
+      },
       "Body_inspect_file_companies__company_id__imports_inspect_post": {
         "properties": {
           "file": {
@@ -16293,6 +16458,27 @@
           "categories"
         ],
         "title": "CurrencyCategoriesOut"
+      },
+      "CurrencyComparisonOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/MetricComparisonOut"
+            },
+            "type": "array",
+            "title": "Metrics"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "metrics"
+        ],
+        "title": "CurrencyComparisonOut"
       },
       "CurrencyCountriesOut": {
         "properties": {
@@ -19259,6 +19445,94 @@
           "role"
         ],
         "title": "MemberUpdate"
+      },
+      "MetricComparisonOut": {
+        "properties": {
+          "metric": {
+            "type": "string",
+            "title": "Metric"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "definition": {
+            "type": "string",
+            "title": "Definition"
+          },
+          "money": {
+            "type": "boolean",
+            "title": "Money"
+          },
+          "own": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Own"
+          },
+          "p25": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P25"
+          },
+          "median": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median"
+          },
+          "p75": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P75"
+          },
+          "quarter": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quarter"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric",
+          "label",
+          "definition",
+          "money",
+          "own",
+          "p25",
+          "median",
+          "p75",
+          "quarter"
+        ],
+        "title": "MetricComparisonOut"
       },
       "MonthEstimateOut": {
         "properties": {
@@ -22432,6 +22706,24 @@
         ],
         "title": "SecondStepOut",
         "description": "La contraseña es correcta y falta el código: aún no hay sesión (D95)."
+      },
+      "SectorOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "SectorOut"
       },
       "SegmentedCustomerOut": {
         "properties": {

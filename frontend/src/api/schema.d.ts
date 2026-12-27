@@ -2268,6 +2268,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/benchmark": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Benchmark
+         * @description Las cifras propias del último mes calculado frente a las del sector. Sin participar, o
+         *     sin 10 empresas en el grupo, no hay cifras del grupo.
+         */
+        get: operations["get_benchmark_companies__company_id__benchmark_get"];
+        /**
+         * Put Benchmark
+         * @description Entra en la comparación con un sector o sale (`sector` vacío). Solo el propietario.
+         */
+        put: operations["put_benchmark_companies__company_id__benchmark_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/alerts": {
         parameters: {
             query?: never;
@@ -2760,6 +2785,22 @@ export interface components {
             /** Last Transaction */
             last_transaction: string | null;
         };
+        /** BenchmarkIn */
+        BenchmarkIn: {
+            /** Sector */
+            sector: string | null;
+        };
+        /** BenchmarkOut */
+        BenchmarkOut: {
+            /** Sector */
+            sector: string | null;
+            /** Sectors */
+            sectors: components["schemas"]["SectorOut"][];
+            /** Month */
+            month: string | null;
+            /** By Currency */
+            by_currency: components["schemas"]["CurrencyComparisonOut"][];
+        };
         /** Body_inspect_file_companies__company_id__imports_inspect_post */
         Body_inspect_file_companies__company_id__imports_inspect_post: {
             /**
@@ -3217,6 +3258,13 @@ export interface components {
             /** Categories */
             categories: components["schemas"]["CategorySalesOut"][];
             margin?: components["schemas"]["MarginOut"] | null;
+        };
+        /** CurrencyComparisonOut */
+        CurrencyComparisonOut: {
+            /** Currency */
+            currency: string;
+            /** Metrics */
+            metrics: components["schemas"]["MetricComparisonOut"][];
         };
         /** CurrencyCountriesOut */
         CurrencyCountriesOut: {
@@ -4224,6 +4272,27 @@ export interface components {
         /** MemberUpdate */
         MemberUpdate: {
             role: components["schemas"]["Role"];
+        };
+        /** MetricComparisonOut */
+        MetricComparisonOut: {
+            /** Metric */
+            metric: string;
+            /** Label */
+            label: string;
+            /** Definition */
+            definition: string;
+            /** Money */
+            money: boolean;
+            /** Own */
+            own: string | null;
+            /** P25 */
+            p25: string | null;
+            /** Median */
+            median: string | null;
+            /** P75 */
+            p75: string | null;
+            /** Quarter */
+            quarter: number | null;
         };
         /** MonthEstimateOut */
         MonthEstimateOut: {
@@ -5333,6 +5402,13 @@ export interface components {
         SecondStepOut: {
             /** Challenge */
             challenge: string;
+        };
+        /** SectorOut */
+        SectorOut: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
         };
         /** SegmentedCustomerOut */
         SegmentedCustomerOut: {
@@ -10304,6 +10380,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ActivityPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_benchmark_companies__company_id__benchmark_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BenchmarkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_benchmark_companies__company_id__benchmark_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BenchmarkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BenchmarkOut"];
                 };
             };
             /** @description Validation Error */

@@ -37,6 +37,8 @@ class Company(Base):
     # D114: el día en que empieza la semana (0 = lunes) y el mes en que empieza el año.
     week_start: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
     year_start_month: Mapped[int] = mapped_column(SmallInteger, default=1, server_default="1")
+    # D115: el sector con el que participa en la comparación. Vacío: no participa.
+    benchmark_sector: Mapped[str | None] = mapped_column(Text)
     # D61: con fecha, la empresa está cerrada y a partir de entonces se borra.
     delete_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # D94: cuándo pasa a solo consulta. La hereda de quien la crea; vacío, no caduca.

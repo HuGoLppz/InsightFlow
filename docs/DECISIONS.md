@@ -1322,6 +1322,22 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Va en el panel, al final, con borde discontinuo y rótulo «Estimación». Respeta el filtro de lugar, no el periodo elegido. No se suma a ventas ni a objetivos, no se exporta y no sale en «Informe».
 - No se añade un modelo más complejo. Holt-Winters acertó más con datos sintéticos, pero no parte del mismo mes del año anterior y no hay datos reales con los que confirmarlo (`FORECASTING.md`).
 
+### D115 · 2026-12-27 · Elegida por el usuario: comparación con otras tiendas
+
+**Decisión:** apagada de serie; la activa el propietario en «Ajustes» eligiendo sector. Compara el importe medio, la repetición a 90 días, la tasa de devolución y el crecimiento frente al año anterior, nunca las ventas totales. Solo entre empresas que participan, anónima y con 10 o más en el sector y la moneda, sin contar las de ejemplo ni las de demostración.
+
+**Motivo:** saber si una cifra propia es alta o baja sin que nadie vea datos de nadie.
+
+**Detalles del asistente, revisables:**
+- Sectores: alimentación y bebidas; moda y calzado; hogar y decoración; salud y belleza; electrónica e informática; deporte y ocio; libros, juguetes y regalos; bares y restaurantes.
+- El trabajador calcula a partir del día 8 el mes anterior. Cada mes se calcula una vez y no se rehace: entrar o salir cuenta desde el siguiente. Si el trabajador no estuvo en marcha, solo se calcula el último mes.
+- Cuentan las empresas con los datos de ese mes completos (empiezan el día 1 o antes y llegan al último). No cuentan las de ejemplo, «Empresa de demostración», las que tienen la cuenta compartida (D66) ni las pendientes de borrar.
+- **Una sola empresa por propietario y sector** (la más antigua): así nadie junta un grupo con sus propias empresas para deducir las de otros. No impide que alguien cree varias cuentas.
+- Cada cifra necesita sus 10 empresas. Se guardan los cuartiles redondeados a enteros (unidades de la moneda o puntos de porcentaje), sin el número de empresas.
+- Cifras: las del panel y «Devoluciones» (D78, con 10 ventas). Repetición: la de D100 para los clientes cuya primera compra cae en los 90 días que acaban 90 días antes del fin del mes (10 clientes como mínimo), y solo si hay datos desde al menos 90 días antes de ese grupo.
+- «Demostración» se reconoce por el nombre de la empresa o por la cuenta compartida: no hay una marca en la base de datos.
+- La ve cualquier miembro si la empresa participa, en «Ajustes». Activarla y dejarla quedan en el registro de actividad.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

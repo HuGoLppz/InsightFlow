@@ -130,6 +130,11 @@ export const helpGroups: HelpGroup[] = [
   {
     title: 'Privacidad y tus datos',
     items: [
+      // D115
+      {
+        question: '¿Qué se comparte al compararme con otras tiendas?',
+        answer: 'Nada si no lo activas. Si el propietario lo activa en «Ajustes», cuatro cifras de tu tienda (importe medio, repetición, devoluciones y crecimiento) ayudan a calcular las de tu sector, sin nombres ni ventas totales. Un grupo solo se enseña si hay 10 tiendas o más.',
+      },
       // D61 (borrar una empresa) y D65 (copias de seguridad)
       {
         question: '¿Cómo borro una empresa y cuándo desaparecen sus datos?',

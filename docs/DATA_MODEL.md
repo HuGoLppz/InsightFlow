@@ -279,6 +279,10 @@ Una fila por miembro y empresa: `company_id` y `user_id` (clave primaria y ajena
 
 `id`, empresa, `user_id` (`ON DELETE SET NULL`), `action` (`tipo.lo_que_pasó`), `target`, `detail` y fecha. El rol de la aplicación solo puede añadir y leer (sin `UPDATE`, `DELETE` ni `TRUNCATE`). El trabajador borra lo de más de 12 meses.
 
+### `benchmark_runs` y `benchmark_results`: comparación con otras tiendas (D115)
+
+`companies.benchmark_sector` es el sector con el que la empresa participa; vacío, no participa. `benchmark_runs` tiene un mes calculado por fila, y `benchmark_results` los tres cuartiles redondeados de cada cifra por mes, sector y moneda, solo de grupos de 10 empresas o más. Ninguna de las dos tiene identificadores de empresa, así que no llevan seguridad a nivel de fila. A la aplicación se le quita todo menos leer: las escribe el trabajador.
+
 ### `import_issues`: errores, advertencias y notas de cada carga
 
 Se guardan todas las incidencias de la importación, también las de las filas con error que no llegaron a ser líneas (D17): la carga explica por qué falta cada fila.
