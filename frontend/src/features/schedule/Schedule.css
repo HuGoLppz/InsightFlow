@@ -1,0 +1,48 @@
+/* Pantalla «Horarios» (D81). La tabla de color usa la misma mezcla que la de retención (D77). */
+.schedule-highlights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: var(--space-4);
+}
+
+.schedule-slots {
+  padding: var(--space-4);
+}
+
+.schedule-slots ol {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.schedule-slots li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px var(--space-3);
+  font-size: var(--text-sm);
+}
+
+/* Columnas iguales y celdas estrechas: los siete días caben también en 320 px. */
+.schedule-heat {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.table.schedule-heat :is(th, td) {
+  padding-inline: 2px;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.table.schedule-heat abbr {
+  text-decoration: none;
+}
+
+/* También con el ratón encima de la fila: su color es un dato. */
+.table.schedule-heat tbody .schedule-cell {
+  background: color-mix(in srgb, var(--accent) var(--tint), var(--surface));
+}

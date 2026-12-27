@@ -1767,6 +1767,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/sales-times": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Sales Times
+         * @description Ventas netas y pedidos por día de la semana y hora, con su media por día de calendario.
+         */
+        get: operations["get_sales_times_companies__company_id__sales_times_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2463,6 +2483,26 @@ export interface components {
             frequency: components["schemas"]["ScoreGroupOut"][];
             /** Monetary */
             monetary: components["schemas"]["ScoreGroupOut"][];
+        };
+        /** CurrencyTimesOut */
+        CurrencyTimesOut: {
+            /** Currency */
+            currency: string;
+            /** Net Sales */
+            net_sales: string;
+            /** Orders */
+            orders: number | null;
+            /** Has Hours */
+            has_hours: boolean;
+            /** Timed Share Pct */
+            timed_share_pct: string | null;
+            /** Days */
+            days: components["schemas"]["TimesWeekdayOut"][];
+            /** Hours */
+            hours: number[];
+            /** Cells */
+            cells: components["schemas"]["TimesCellOut"][];
+            highlights: components["schemas"]["TimesHighlightsOut"];
         };
         /** CustomerDetailOut */
         CustomerDetailOut: {
@@ -3917,6 +3957,27 @@ export interface components {
          * @enum {string}
          */
         Role: "owner" | "admin" | "analyst" | "reader";
+        /** SalesTimesOut */
+        SalesTimesOut: {
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Timezone */
+            timezone: string;
+            /** By Currency */
+            by_currency: components["schemas"]["CurrencyTimesOut"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+        };
         /**
          * ScoreGroupOut
          * @description Los clientes con una puntuación y el rango de la medida que la da.
@@ -4121,6 +4182,57 @@ export interface components {
             net_sales_share_pct: string;
             /** Cumulative Share Pct */
             cumulative_share_pct: string;
+        };
+        /** TimesCellOut */
+        TimesCellOut: {
+            /** Net Sales */
+            net_sales: string;
+            /** Orders */
+            orders: number | null;
+            /** Avg Net Sales */
+            avg_net_sales: string | null;
+            /** Avg Orders */
+            avg_orders: string | null;
+            /** Weekday */
+            weekday: number;
+            /** Hour */
+            hour: number;
+        };
+        /** TimesHighlightsOut */
+        TimesHighlightsOut: {
+            net_sales: components["schemas"]["TimesRankingOut"];
+            orders: components["schemas"]["TimesRankingOut"] | null;
+        };
+        /** TimesRankingOut */
+        TimesRankingOut: {
+            /** Best */
+            best: components["schemas"]["TimesSlotOut"][];
+            /** Worst */
+            worst: components["schemas"]["TimesSlotOut"][];
+        };
+        /** TimesSlotOut */
+        TimesSlotOut: {
+            /** Weekday */
+            weekday: number;
+            /** Hour */
+            hour: number | null;
+            /** Value */
+            value: string;
+        };
+        /** TimesWeekdayOut */
+        TimesWeekdayOut: {
+            /** Net Sales */
+            net_sales: string;
+            /** Orders */
+            orders: number | null;
+            /** Avg Net Sales */
+            avg_net_sales: string | null;
+            /** Avg Orders */
+            avg_orders: string | null;
+            /** Weekday */
+            weekday: number;
+            /** Days */
+            days: number;
         };
         /** TogetherOut */
         TogetherOut: {
@@ -7444,6 +7556,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sales_times_companies__company_id__sales_times_get: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesTimesOut"];
                 };
             };
             /** @description Validation Error */

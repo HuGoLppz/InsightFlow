@@ -8473,6 +8473,150 @@
           }
         }
       }
+    },
+    "/companies/{company_id}/sales-times": {
+      "get": {
+        "tags": [
+          "horarios"
+        ],
+        "summary": "Get Sales Times",
+        "description": "Ventas netas y pedidos por día de la semana y hora, con su media por día de calendario.",
+        "operationId": "get_sales_times_companies__company_id__sales_times_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          },
+          {
+            "name": "store",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Store"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Channel"
+            }
+          },
+          {
+            "name": "seller",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seller"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesTimesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -10462,6 +10606,81 @@
           "monetary"
         ],
         "title": "CurrencyRfmOut"
+      },
+      "CurrencyTimesOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "net_sales": {
+            "type": "string",
+            "title": "Net Sales"
+          },
+          "orders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders"
+          },
+          "has_hours": {
+            "type": "boolean",
+            "title": "Has Hours"
+          },
+          "timed_share_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timed Share Pct"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/TimesWeekdayOut"
+            },
+            "type": "array",
+            "title": "Days"
+          },
+          "hours": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Hours"
+          },
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/TimesCellOut"
+            },
+            "type": "array",
+            "title": "Cells"
+          },
+          "highlights": {
+            "$ref": "#/components/schemas/TimesHighlightsOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "net_sales",
+          "orders",
+          "has_hours",
+          "timed_share_pct",
+          "days",
+          "hours",
+          "cells",
+          "highlights"
+        ],
+        "title": "CurrencyTimesOut"
       },
       "CustomerDetailOut": {
         "properties": {
@@ -14515,6 +14734,47 @@
         "title": "Role",
         "description": "Roles de InsightFlow.md §5."
       },
+      "SalesTimesOut": {
+        "properties": {
+          "date_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Date From"
+          },
+          "date_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Date To"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "by_currency": {
+            "items": {
+              "$ref": "#/components/schemas/CurrencyTimesOut"
+            },
+            "type": "array",
+            "title": "By Currency"
+          },
+          "definitions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Definitions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date_from",
+          "date_to",
+          "timezone",
+          "by_currency",
+          "definitions"
+        ],
+        "title": "SalesTimesOut"
+      },
       "ScoreGroupOut": {
         "properties": {
           "score": {
@@ -15146,6 +15406,201 @@
         ],
         "title": "TenthOut",
         "description": "Una décima parte de los clientes, por sus ventas netas (D50)."
+      },
+      "TimesCellOut": {
+        "properties": {
+          "net_sales": {
+            "type": "string",
+            "title": "Net Sales"
+          },
+          "orders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders"
+          },
+          "avg_net_sales": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Net Sales"
+          },
+          "avg_orders": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Orders"
+          },
+          "weekday": {
+            "type": "integer",
+            "title": "Weekday"
+          },
+          "hour": {
+            "type": "integer",
+            "title": "Hour"
+          }
+        },
+        "type": "object",
+        "required": [
+          "net_sales",
+          "orders",
+          "avg_net_sales",
+          "avg_orders",
+          "weekday",
+          "hour"
+        ],
+        "title": "TimesCellOut"
+      },
+      "TimesHighlightsOut": {
+        "properties": {
+          "net_sales": {
+            "$ref": "#/components/schemas/TimesRankingOut"
+          },
+          "orders": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimesRankingOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "net_sales",
+          "orders"
+        ],
+        "title": "TimesHighlightsOut"
+      },
+      "TimesRankingOut": {
+        "properties": {
+          "best": {
+            "items": {
+              "$ref": "#/components/schemas/TimesSlotOut"
+            },
+            "type": "array",
+            "title": "Best"
+          },
+          "worst": {
+            "items": {
+              "$ref": "#/components/schemas/TimesSlotOut"
+            },
+            "type": "array",
+            "title": "Worst"
+          }
+        },
+        "type": "object",
+        "required": [
+          "best",
+          "worst"
+        ],
+        "title": "TimesRankingOut"
+      },
+      "TimesSlotOut": {
+        "properties": {
+          "weekday": {
+            "type": "integer",
+            "title": "Weekday"
+          },
+          "hour": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hour"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weekday",
+          "hour",
+          "value"
+        ],
+        "title": "TimesSlotOut"
+      },
+      "TimesWeekdayOut": {
+        "properties": {
+          "net_sales": {
+            "type": "string",
+            "title": "Net Sales"
+          },
+          "orders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders"
+          },
+          "avg_net_sales": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Net Sales"
+          },
+          "avg_orders": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Orders"
+          },
+          "weekday": {
+            "type": "integer",
+            "title": "Weekday"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "net_sales",
+          "orders",
+          "avg_net_sales",
+          "avg_orders",
+          "weekday",
+          "days"
+        ],
+        "title": "TimesWeekdayOut"
       },
       "TogetherOut": {
         "properties": {
