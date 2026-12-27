@@ -103,6 +103,12 @@
   gap: var(--space-3);
 }
 
+/* El nombre encima y la frase debajo. */
+.group-list.together-list li {
+  display: grid;
+  gap: var(--space-1);
+}
+
 .group-name {
   flex: none;
   min-width: 8ch;

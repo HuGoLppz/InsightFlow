@@ -860,6 +860,18 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Las anulaciones y devoluciones no son ventas para contar días, pero restan de las ventas netas.
 - Entran todos los códigos de producto, también los que no son artículos (portes, ajustes manuales), como en la lista.
 
+### D84 · 2026-12-27 · Elegida por el usuario: productos que se compran juntos
+
+**Decisión:** para un producto, los que coinciden con él en 20 pedidos o más, ordenados por *lift* (cuántas veces más van juntos de lo esperable). No se dice que uno cause el otro.
+
+**Motivo:** con pocas coincidencias, las parejas salen por casualidad; el *lift* evita que salgan solo los más vendidos.
+
+**Detalles del asistente, revisables:**
+- Cuentan las ventas con número de pedido, de la moneda, el periodo y el lugar elegidos; no las anulaciones ni las devoluciones. Si faltan números de pedido, se dice cuántas líneas quedan fuera.
+- El total de pedidos del *lift* son los que llevan algún producto. Cada producto cuenta una vez por pedido.
+- Salen como mucho 10, y también las que van juntas menos de lo esperable (*lift* menor que 1), con su cifra.
+- Se calcula al pedirlo, sin tablas nuevas: con Online Retail (541.909 líneas) tarda entre 0,8 y 1,0 s con todo el periodo.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

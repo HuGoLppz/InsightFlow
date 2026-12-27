@@ -40,6 +40,12 @@ export function productRoutes(extra: Record<string, (call: Call) => Response | P
       items: [{ product_ref: 'T1', product_name: 'TAZA ROJA', sale_days: 4, usual_interval_days: '20',
                 last_sale: '2011-11-20', days_without: 41, net_sales: '100.00' }],
     }),
+    'GET /companies/c1/products/together': (call) => json(200, {
+      currency: 'GBP', product_ref: call.url.searchParams.get('product'), orders: 100, product_orders: 80,
+      lines_without_order: 0, min_orders: 20, definitions: {},
+      items: [{ product_ref: 'R1', product_name: 'ROSES TEACUP', orders_together: 20, confidence_pct: '25.0',
+                lift: '3.25' }],
+    }),
     ...extra,
   })
 }

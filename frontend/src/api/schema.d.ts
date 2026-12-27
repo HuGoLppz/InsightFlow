@@ -1187,6 +1187,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/products/together": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Together
+         * @description Los productos que van en los mismos pedidos que `product` (20 o más), por *lift*.
+         */
+        get: operations["get_together_companies__company_id__products_together_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/returns": {
         parameters: {
             query?: never;
@@ -1978,6 +1998,19 @@ export interface components {
             short_history: boolean;
             /** Months */
             months: components["schemas"]["CohortMonthOut"][];
+        };
+        /** CompanionOut */
+        CompanionOut: {
+            /** Product Ref */
+            product_ref: string;
+            /** Product Name */
+            product_name: string | null;
+            /** Orders Together */
+            orders_together: number;
+            /** Confidence Pct */
+            confidence_pct: string;
+            /** Lift */
+            lift: string;
         };
         /** CompanyCreate */
         CompanyCreate: {
@@ -3780,6 +3813,27 @@ export interface components {
             net_sales_share_pct: string;
             /** Cumulative Share Pct */
             cumulative_share_pct: string;
+        };
+        /** TogetherOut */
+        TogetherOut: {
+            /** Currency */
+            currency: string;
+            /** Product Ref */
+            product_ref: string;
+            /** Orders */
+            orders: number;
+            /** Product Orders */
+            product_orders: number;
+            /** Lines Without Order */
+            lines_without_order: number;
+            /** Min Orders */
+            min_orders: number;
+            /** Items */
+            items: components["schemas"]["CompanionOut"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
         };
         /** UserOut */
         UserOut: {
@@ -5879,6 +5933,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoppingPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_together_companies__company_id__products_together_get: {
+        parameters: {
+            query: {
+                currency: string;
+                product: string;
+                date_from: string;
+                date_to: string;
+                country?: string | null;
+                region?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TogetherOut"];
                 };
             };
             /** @description Validation Error */

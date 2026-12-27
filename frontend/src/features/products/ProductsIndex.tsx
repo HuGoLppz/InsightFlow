@@ -4,6 +4,7 @@ export function ProductsIndex({ currency }: { currency: string }) {
   const sections = [
     { id: 'groups', label: 'Grupos A, B y C' },
     { id: 'evolution', label: 'Evolución' },
+    { id: 'together-card', label: 'Se compran juntos' },
     { id: 'product-list', label: 'Lista' },
     { id: 'stopping', label: 'Se están parando' },
   ]

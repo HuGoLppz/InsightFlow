@@ -33,6 +33,7 @@ import { CompareCell, CompareStatus } from './CompareControls'
 import { ProductGroups } from './ProductGroups'
 import { ProductsIndex } from './ProductsIndex'
 import { StoppingSection } from './StoppingSection'
+import { TogetherCard } from './TogetherCard'
 import { useCompared, type Compared } from './useCompared'
 import '../panel/Panel.css'
 import '../customers/Customers.css'
@@ -223,6 +224,12 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
           </Suspense>
         )}
       </div>
+      {selected && !comparing && (
+        <div id={`together-card-${block.currency}`} className="product-section">
+          <TogetherCard company={company} period={period} currency={block.currency}
+                        product={selected.product_ref} name={label(selected)} />
+        </div>
+      )}
       <div id={`product-list-${block.currency}`} className="product-section">
         <SegmentedField label="Grupo" options={GROUPS} value={group} onChange={setGroup} />
         {group !== 'all' && <p className="muted small">El archivo que se descarga lleva todos los productos.</p>}

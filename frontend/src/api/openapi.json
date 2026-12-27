@@ -4203,6 +4203,120 @@
         }
       }
     },
+    "/companies/{company_id}/products/together": {
+      "get": {
+        "tags": [
+          "productos"
+        ],
+        "summary": "Get Together",
+        "description": "Los productos que van en los mismos pedidos que `product` (20 o más), por *lift*.",
+        "operationId": "get_together_companies__company_id__products_together_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "product",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Product"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TogetherOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/companies/{company_id}/returns": {
       "get": {
         "tags": [
@@ -7497,6 +7611,46 @@
           "months"
         ],
         "title": "CohortOut"
+      },
+      "CompanionOut": {
+        "properties": {
+          "product_ref": {
+            "type": "string",
+            "title": "Product Ref"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "orders_together": {
+            "type": "integer",
+            "title": "Orders Together"
+          },
+          "confidence_pct": {
+            "type": "string",
+            "title": "Confidence Pct"
+          },
+          "lift": {
+            "type": "string",
+            "title": "Lift"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_ref",
+          "product_name",
+          "orders_together",
+          "confidence_pct",
+          "lift"
+        ],
+        "title": "CompanionOut"
       },
       "CompanyCreate": {
         "properties": {
@@ -12581,6 +12735,60 @@
         ],
         "title": "TenthOut",
         "description": "Una décima parte de los clientes, por sus ventas netas (D50)."
+      },
+      "TogetherOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "product_ref": {
+            "type": "string",
+            "title": "Product Ref"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
+          "product_orders": {
+            "type": "integer",
+            "title": "Product Orders"
+          },
+          "lines_without_order": {
+            "type": "integer",
+            "title": "Lines Without Order"
+          },
+          "min_orders": {
+            "type": "integer",
+            "title": "Min Orders"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CompanionOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "definitions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Definitions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "product_ref",
+          "orders",
+          "product_orders",
+          "lines_without_order",
+          "min_orders",
+          "items",
+          "definitions"
+        ],
+        "title": "TogetherOut"
       },
       "UserOut": {
         "properties": {
