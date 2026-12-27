@@ -17,7 +17,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pydantic import (BaseModel, ConfigDict, Field, field_serializer, field_validator,
                       model_validator)
 
-from app.services.imports.canonical import MAPPABLE_FIELDS, LineStatus, LineType
+from app.services.imports.canonical import (FILLABLE_FIELDS, MAPPABLE_FIELDS, ORDER_AMOUNTS,
+                                            LineStatus, LineType)
 
 _ISO_4217 = re.compile(r"[A-Z]{3}")
 _ISO_3166 = re.compile(r"[A-Z]{2}")
@@ -151,6 +152,10 @@ class ImportProfile(BaseModel):
     country_codes: dict[str, str | None] = {}               # Equivalencias propias; tienen prioridad.
     classification_rules: tuple[ClassificationRule, ...] = ()
 
+    # Exportaciones con una fila por artículo y los datos del pedido solo en la primera (D97):
+    # en las filas seguidas del mismo pedido, estos campos vacíos toman el valor de la primera.
+    fill_down: tuple[str, ...] = ()
+
     # Duplicados (carencia 7). None = se compara la fila completa (D4).
     duplicate_key: tuple[str, ...] | None = None
 
@@ -251,6 +256,14 @@ class ImportProfile(BaseModel):
         if "cost_amount" in cols and self.cost_basis is None:
             raise ValueError("el perfil lee una columna de coste: debe indicar si es el de toda la "
                              "línea o el de una unidad (cost_basis «line» o «unit»)")
+        not_fillable = sorted(set(self.fill_down) - FILLABLE_FIELDS)
+        if not_fillable:
+            raise ValueError("fill_down solo admite datos del pedido, nunca importes ni "
+                             f"cantidades; no admite: {', '.join(not_fillable)}")
+        by_order = bool(self.fill_down) or any(field in cols for field, _, _ in ORDER_AMOUNTS)
+        if by_order and "document_id" not in cols:
+            raise ValueError("para completar datos o leer importes del pedido entero, el perfil "
+                             "debe indicar la columna del pedido (document_id)")
         if self.duplicate_key is not None:
             unmapped = [f for f in self.duplicate_key if f not in cols]
             if not self.duplicate_key or unmapped:

@@ -186,7 +186,7 @@ describe('paso 2: perfil', () => {
 
     await chooseFile()
 
-    const offered = await screen.findByRole('region', { name: 'Crear un perfil desde una plantilla' })
+    const offered = await screen.findByRole('region', { name: '¿De qué programa viene?' })
     expect(within(offered).getByRole('button', { name: /TPV de tienda/ })).toBeInTheDocument()
     expect(within(offered).queryByRole('button', { name: /Online Retail/ })).not.toBeInTheDocument()
   })
@@ -287,7 +287,7 @@ describe('quien importa sin gestionar perfiles (D48)', () => {
     expect(screen.getByRole('listitem', { name: 'TPV antiguo' })).toHaveTextContent('Socio')
     expect(screen.queryByRole('button', { name: 'Corregir el perfil' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Crear un perfil nuevo' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Crear un perfil desde una plantilla' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: '¿De qué programa viene?' })).not.toBeInTheDocument()
     expect(callsTo(fetch, 'GET /profile-templates')).toHaveLength(0)
   })
 

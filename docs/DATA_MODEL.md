@@ -209,7 +209,8 @@ Las cargas creadas antes de la migración `ea558ac4ec6e` estaban en `completed`:
 | `id` | `bigint` | No | Entero autoincremental, no UUID: puede haber millones de líneas y nunca se exponen una a una |
 | `company_id` | `uuid` | No | Siempre la misma empresa que su carga (§2) |
 | `import_batch_id` | `uuid` | No | |
-| `source_row_number` | `integer` | No | ≥ 1. Única dentro de la carga |
+| `source_row_number` | `integer` | No | ≥ 1. Única dentro de la carga junto con `row_part` |
+| `row_part` | `smallint` | No | 0: la fila del archivo; 1 a 3: un importe de su pedido (descuento, envío, reembolso; D97) |
 | `transaction_date` | `timestamptz` | No | En UTC |
 | `line_type` | `varchar` | No | Valores de `IMPORT_FORMAT.md` §1.2 |
 | `amount` | `numeric(18,4)` | No | Sin impuestos y después de descuentos (D10, D11) |
@@ -304,7 +305,7 @@ Solo los que ya tienen una consulta que los justifica. Se añadirán más cuando
 | Índice | Para |
 |---|---|
 | `sales_lines (company_id, transaction_date)` | Casi todos los análisis filtran por empresa y periodo |
-| `sales_lines (import_batch_id, source_row_number)` | Único; también sirve para leer o borrar las líneas de una carga |
+| `sales_lines (import_batch_id, source_row_number, row_part)` | Único; también sirve para leer o borrar las líneas de una carga |
 | `import_batches (company_id, created_at, id)` (`ix_import_batches_history`) | Historial de cargas de una empresa, por páginas con cursor (tarea E7) |
 | `import_batches (company_id, source_sha256)` | Saber si la empresa ya importó un archivo (D4) |
 | `import_batches (created_at)` solo en `queued` y `processing` (`ix_import_batches_queue`) | La cola: el trabajador busca la carga más antigua que espera trabajo. Parcial: no crece con el historial |

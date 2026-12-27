@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict
 from app.models import BatchStatus
 from app.services.imports.canonical import LineStatus, LineType
 from app.services.imports.issues import Level
+from app.services.imports.profile import ImportProfile
 
 
 class BatchSummaryOut(BaseModel):
@@ -126,6 +127,28 @@ class ProfileFitOut(BaseModel):
     problem: str | None           # Por qué el perfil no puede ni leer el archivo.
 
 
+class TemplateQuestionsOut(BaseModel):
+    """Lo que el archivo no dice y hay que preguntar antes de crear el perfil (D97)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    currency: bool
+    tax_rate: bool
+    decimal_separator: bool
+    date_formats: list[str]       # Entre cuáles elegir; vacía si ya se sabe. "" = ISO 8601.
+    statuses: list[str]           # Estados del archivo que la plantilla no conoce.
+
+
+class TemplateFitOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    key: str
+    fits: bool
+    missing_columns: list[str]
+    definition: ImportProfile     # La plantilla ajustada a este archivo.
+    questions: TemplateQuestionsOut
+
+
 class InspectionOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -140,6 +163,7 @@ class InspectionOut(BaseModel):
     scan_complete: bool           # false: el archivo sigue después de las filas recorridas.
     profiles: list[ProfileFitOut]
     suggestions: dict[str, str]   # Campo interno -> columna que parece corresponderle (D39).
+    templates: list[TemplateFitOut]
 
 
 # --- Vista previa de un perfil, para el asistente --------------------------------

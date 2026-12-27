@@ -1000,6 +1000,21 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Las respuestas nombran los botones y secciones tal como aparecen en la aplicación («Revertir la carga», «Miembros»). Si cambia una etiqueta, cambia también la respuesta.
 - El correo de contacto se lee del `.env` al construir el frontend: cambiarlo exige volver a construirlo, como en la presentación.
 
+### D97 · 2026-12-27 · Elegida por el usuario: plantillas para Shopify, WooCommerce y PrestaShop
+
+**Decisión:** hay plantillas para las tres. Al importar, «¿De qué programa viene?» dice cómo sacar el archivo, qué no habrá y propone la que encaja por sus columnas. El perfil gana `fill_down` y los importes del pedido entero, cada uno en una línea propia (IMPORT_FORMAT §2.11). Se avisa de que no se han probado con un archivo real.
+
+**Motivo:** son las tiendas más habituales y su exportación no se puede leer asignando columnas sin más: sin completar los datos del pedido fallan las filas, y sin los descuentos, envíos y reembolsos las ventas netas salen mal.
+
+**Detalles del asistente, revisables:**
+- **Anulado y sin pagar:** en estas plantillas van a «Otras» (no cuentan ni restan). La venta solo aparece una vez en el archivo: restarla, como hace el asistente con una anulación, quitaría dinero que nunca se sumó. Sin pagar incluye `authorized` y `partially_paid`.
+- **Reembolsos:** el de Shopify resta entero como devolución en la fecha del pedido, aunque incluya envío o impuestos (el archivo no los separa ni dice cuándo se hizo). En PrestaShop, un pedido «Reembolsado» no cuenta. En WooCommerce, la fila negativa es una devolución.
+- **Cliente:** en Shopify, la columna `Email` si está; sin ella no hay clientes, no se usa el nombre. En WooCommerce y PrestaShop solo hay nombre: dos personas que se llamen igual son una, y se dice.
+- **`Vendor` de Shopify** es la marca: no se usa. `Employee` es el vendedor, `Location` la tienda y `Source` el canal.
+- **Impuestos:** Shopify, sin determinar (se guarda como viene); WooCommerce, `Net Sales` sin impuestos; PrestaShop, total con impuestos, que se quitan con el tipo que indique el usuario (uno para todo, envío incluido).
+- **Países:** la exportación de pedidos de WooCommerce no trae columna de país, así que no hay análisis por país.
+- **Modelo:** `sales_lines.row_part` distingue las líneas de una misma fila del archivo.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

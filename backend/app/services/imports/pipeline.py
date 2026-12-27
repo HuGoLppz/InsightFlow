@@ -28,7 +28,8 @@ from pathlib import Path
 from typing import Protocol
 from zoneinfo import ZoneInfo
 
-from app.services.imports.canonical import CanonicalLine, LineStatus, LineType
+from app.services.imports.canonical import (ORDER_AMOUNTS, CanonicalLine, LineStatus,
+                                            LineType)
 from app.services.imports.classification import find_rule
 from app.services.imports.countries import lookup_country
 from app.services.imports.issues import Issue, Level
@@ -309,6 +310,10 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
     elif not _ISO_4217.fullmatch(currency):
         error("invalid_value", "currency", f"«{currency}» no es un código de moneda ISO 4217")
 
+    # Con fecha de anulación, el pedido está anulado diga lo que diga su estado (D97).
+    if not is_missing(values.get("cancelled_at")):
+        status = LineStatus.CANCELLED
+
     if errors:
         return _RowOutcome(None, errors)
 
@@ -438,6 +443,56 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
         seller=seller,
     )
     return _RowOutcome(line, warnings, uppercased_from, sign_forced)
+
+
+# --------------------------------------------------------------------------
+# Importes del pedido entero (D97)
+# --------------------------------------------------------------------------
+
+_ORDER_AMOUNT_NAMES = {"order_discount": "el descuento", "order_shipping": "el envío",
+                       "order_refund": "el reembolso"}
+_NOT_A_SALE = (LineStatus.PENDING, LineStatus.CANCELLED)
+
+
+@dataclass
+class _Order:
+    """Las filas seguidas de un mismo pedido."""
+
+    document_id: str | None
+    first: dict[str, object]                # La primera fila, para completar las demás.
+    amounts: dict[str, tuple[Decimal, int]] = field(default_factory=dict)   # Campo -> (valor, fila).
+    added: set[str] = field(default_factory=set)
+    not_counted: bool = False               # Anulado o sin pagar: sus importes no se importan.
+
+
+def _order_line(main: CanonicalLine, name: str, value: Decimal, row_values: dict[str, object],
+                ctx: _Context) -> CanonicalLine | str:
+    """La línea de un importe del pedido, con los datos de la línea `main`; si no se puede
+    calcular sin impuestos (D10), el motivo."""
+    profile = ctx.profile
+    part, line_type = next((p, t) for f, p, t in ORDER_AMOUNTS if f == name)
+    amount = value if line_type == LineType.SHIPPING else -value
+    tax_amount = None
+    try:
+        rate = parse_decimal(row_values.get("tax_rate"), profile.decimal_separator,
+                             profile.thousands_separator)
+    except ParseError:
+        rate = None
+    rate = rate if rate is not None else profile.default_tax_rate
+    if profile.tax_mode == "included":
+        if rate is None:
+            return "incluye impuestos y no se sabe qué tipo quitarle"
+        net = (amount / (1 + rate / 100)).quantize(_FOUR_DECIMALS, rounding=ROUND_HALF_UP)
+        tax_amount, amount = amount - net, net
+    elif profile.tax_mode == "excluded" and rate is not None:
+        tax_amount = (amount * rate / 100).quantize(_FOUR_DECIMALS, rounding=ROUND_HALF_UP)
+    return CanonicalLine(
+        source_row_number=main.source_row_number, row_part=part, line_type=line_type,
+        transaction_date=main.transaction_date, amount=amount, currency=main.currency,
+        tax_amount=tax_amount, document_id=main.document_id, customer_ref=main.customer_ref,
+        country_code=main.country_code, country_label=main.country_label, region=main.region,
+        status=main.status, status_label=main.status_label, store=main.store,
+        channel=main.channel, seller=main.seller)
 
 
 # --------------------------------------------------------------------------
@@ -596,6 +651,11 @@ class _Run:
         self.amounts: dict[tuple[str, LineType], Decimal] = {}
         self.currencies: set[str] = set()
         self.rows_with_warnings = 0
+        # D97: el pedido en curso, lo que se le completa y sus importes.
+        self.order: _Order | None = None
+        self.amount_fields = [f for f, _, _ in ORDER_AMOUNTS if f in profile.columns]
+        self.by_order = bool(self.amount_fields or profile.fill_down)
+        self.orders_not_counted = 0
         # D3: primera venta por (cliente, producto) y las cancelaciones con cliente.
         self.first_sale: dict[tuple[str, str | None], datetime] = {}
         self.cancellations: list[tuple[str, str | None, datetime]] = []
@@ -620,6 +680,7 @@ class _Run:
             return
 
         values = {name: raw[pos] for name, pos in zip(self.fields, self.positions)}
+        order = self._order_of(values, row) if self.by_order else None
         outcome = transform_row(values, row, self.ctx)
         for issue in outcome.issues:
             self._issue(issue)
@@ -644,11 +705,83 @@ class _Run:
             self.uppercased.add(outcome.uppercased_from)
         if outcome.sign_forced:
             summary.lines_with_forced_sign += 1
+        summary.rows_imported += 1
         self._line(outcome.line)
+        if order is not None:
+            self._order_lines(order, outcome.line, values)
+
+    def _order_of(self, values: dict[str, object], row: int) -> _Order:
+        """El pedido de la fila, ya completada con los datos de su primera fila, y con los
+        importes del pedido que traiga apuntados."""
+        try:
+            document_id = parse_identifier(values.get("document_id"))
+        except ParseError:
+            document_id = None
+        order = self.order
+        if order is not None and document_id is not None and order.document_id == document_id:
+            for name in self.profile.fill_down:
+                if name in values and is_missing(values[name]):
+                    values[name] = order.first[name]
+        else:
+            self._close_order()
+            order = self.order = _Order(document_id, dict(values))
+        for name in self.amount_fields:
+            self._note_amount(order, name, values[name], row)
+        return order
+
+    def _note_amount(self, order: _Order, name: str, raw: object, row: int) -> None:
+        what = _ORDER_AMOUNT_NAMES[name]
+        try:
+            value = parse_decimal(raw, self.profile.decimal_separator,
+                                  self.profile.thousands_separator)
+            if value is not None and value.copy_abs() > _MAX_MONEY:
+                raise ParseError(f"«{raw}» es demasiado grande")
+        except ParseError as exc:
+            self._issue(Issue(Level.WARNING, "order_amount_lost",
+                              f"{what} del pedido no se importa: {exc}", row, name))
+            return
+        if not value:
+            return
+        value = value.copy_abs()
+        first = order.amounts.setdefault(name, (value, row))
+        # Repetido en cada artículo es el mismo importe: cuenta una vez.
+        if first[0] != value:
+            self._issue(Issue(Level.WARNING, "order_amount_ignored",
+                              f"{what} del pedido ya era {first[0]} en la fila {first[1]}: "
+                              f"los {value} de esta fila no se importan", row, name))
+
+    def _order_lines(self, order: _Order, main: CanonicalLine,
+                     values: dict[str, object]) -> None:
+        for name, (value, row) in order.amounts.items():
+            if name in order.added:
+                continue
+            order.added.add(name)
+            if main.status in _NOT_A_SALE:
+                order.not_counted = True
+                continue
+            line = _order_line(main, name, value, values, self.ctx)
+            if isinstance(line, str):
+                self._lost(name, value, row, line)
+            else:
+                self._line(line)
+
+    def _lost(self, name: str, value: Decimal, row: int, reason: str) -> None:
+        self._issue(Issue(Level.WARNING, "order_amount_lost",
+                          f"{_ORDER_AMOUNT_NAMES[name]} del pedido ({value}) no se importa: "
+                          f"{reason}", row, name))
+
+    def _close_order(self) -> None:
+        order = self.order
+        if order is None:
+            return
+        self.orders_not_counted += order.not_counted
+        for name, (value, row) in order.amounts.items():
+            if name not in order.added:
+                self._lost(name, value, row, "no se ha importado ninguna fila del pedido")
+        self.order = None
 
     def _line(self, line: CanonicalLine) -> None:
         summary = self.summary
-        summary.rows_imported += 1
         if line.customer_ref is None:
             summary.lines_without_customer += 1
         if (summary.lines_without_cost is not None and line.cost_amount is None
@@ -688,6 +821,7 @@ class _Run:
             self.issues = []
 
     def finish(self) -> ImportSummary:
+        self._close_order()
         summary = self.summary
         summary.rows_discarded = summary.rows_empty + summary.rows_duplicate_line_id
         summary.rows_with_warnings = self.rows_with_warnings
@@ -701,6 +835,12 @@ class _Run:
             1 for customer, product, when in self.cancellations
             if (sale := self.first_sale.get((customer, product))) is None or sale > when)
         self.issues.extend(_summary_notes(summary, self.profile))
+        if self.orders_not_counted:
+            self.issues.append(Issue(
+                Level.INFO, "order_amounts_not_counted",
+                _count(self.orders_not_counted, "pedido anulado o sin pagar",
+                       "pedidos anulados o sin pagar")
+                + ": sus descuentos, envíos y reembolsos no se importan."))
         self._flush()
         return summary
 

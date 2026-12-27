@@ -12002,6 +12002,14 @@
             "title": "Classification Rules",
             "default": []
           },
+          "fill_down": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Fill Down",
+            "default": []
+          },
           "duplicate_key": {
             "anyOf": [
               {
@@ -12269,6 +12277,14 @@
             "title": "Classification Rules",
             "default": []
           },
+          "fill_down": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Fill Down",
+            "default": []
+          },
           "duplicate_key": {
             "anyOf": [
               {
@@ -12414,6 +12430,13 @@
             },
             "type": "object",
             "title": "Suggestions"
+          },
+          "templates": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateFitOut"
+            },
+            "type": "array",
+            "title": "Templates"
           }
         },
         "type": "object",
@@ -12427,7 +12450,8 @@
           "rows_scanned",
           "scan_complete",
           "profiles",
-          "suggestions"
+          "suggestions",
+          "templates"
         ],
         "title": "InspectionOut"
       },
@@ -14786,12 +14810,23 @@
           },
           "definition": {
             "$ref": "#/components/schemas/ImportProfile-Output"
+          },
+          "guide": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TemplateGuideOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
         "required": [
           "key",
-          "definition"
+          "definition",
+          "guide"
         ],
         "title": "ProfileTemplateOut"
       },
@@ -16016,6 +16051,109 @@
         ],
         "title": "TargetsIn",
         "description": "Los doce meses de un año, de enero a diciembre; vacío, ese mes no tiene objetivo."
+      },
+      "TemplateFitOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "fits": {
+            "type": "boolean",
+            "title": "Fits"
+          },
+          "missing_columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Columns"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/ImportProfile-Output"
+          },
+          "questions": {
+            "$ref": "#/components/schemas/TemplateQuestionsOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "fits",
+          "missing_columns",
+          "definition",
+          "questions"
+        ],
+        "title": "TemplateFitOut"
+      },
+      "TemplateGuideOut": {
+        "properties": {
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "untested": {
+            "type": "boolean",
+            "title": "Untested"
+          }
+        },
+        "type": "object",
+        "required": [
+          "steps",
+          "missing",
+          "untested"
+        ],
+        "title": "TemplateGuideOut"
+      },
+      "TemplateQuestionsOut": {
+        "properties": {
+          "currency": {
+            "type": "boolean",
+            "title": "Currency"
+          },
+          "tax_rate": {
+            "type": "boolean",
+            "title": "Tax Rate"
+          },
+          "decimal_separator": {
+            "type": "boolean",
+            "title": "Decimal Separator"
+          },
+          "date_formats": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Date Formats"
+          },
+          "statuses": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Statuses"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "tax_rate",
+          "decimal_separator",
+          "date_formats",
+          "statuses"
+        ],
+        "title": "TemplateQuestionsOut",
+        "description": "Lo que el archivo no dice y hay que preguntar antes de crear el perfil (D97)."
       },
       "TenthOut": {
         "properties": {

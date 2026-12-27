@@ -12,9 +12,18 @@ from pydantic import BaseModel, ConfigDict
 from app.services.imports.profile import ImportProfile
 
 
+class TemplateGuideOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    steps: list[str]          # Cómo sacar el archivo del programa.
+    missing: list[str]        # Lo que no habrá con ese archivo.
+    untested: bool            # Sin probar con un archivo real.
+
+
 class ProfileTemplateOut(BaseModel):
     key: str
     definition: ImportProfile
+    guide: TemplateGuideOut | None
 
 
 class ProfileSummaryOut(BaseModel):

@@ -33,6 +33,7 @@ from app.services.imports.profile import UNUSABLE_DELIMITERS, ImportProfile, is_
 from app.services.imports.source import (ReadOptions, SourceFormatError, open_table, open_workbook,
                                          python_encoding, sheet_rows, worksheet, wrong_encoding)
 from app.services.imports.suggestions import suggest_columns
+from app.services.imports.templates import TemplateFit, fit_templates
 
 SAMPLE_ROWS = 20                # Filas de muestra que se devuelven.
 SCAN_ROWS = 10_000              # Filas que se recorren para los valores distintos.
@@ -98,6 +99,7 @@ class Inspection:
     scan_complete: bool             # False: el archivo tiene más filas que las recorridas.
     profiles: list[ProfileFit] = field(default_factory=list)
     suggestions: dict[str, str] = field(default_factory=dict)
+    templates: list[TemplateFit] = field(default_factory=list)      # D97
 
 
 def inspect_file(path: Path | str, choices: ReadingChoices = ReadingChoices(),
@@ -127,7 +129,8 @@ def inspect_file(path: Path | str, choices: ReadingChoices = ReadingChoices(),
         sample_rows=rows[:SAMPLE_ROWS], distinct_values=_distinct_values(columns, rows),
         rows_scanned=len(rows), scan_complete=scan_complete,
         profiles=[_fit(path, candidate) for candidate in profiles],
-        suggestions=suggest_columns(columns))
+        suggestions=suggest_columns(columns),
+        templates=fit_templates(path, columns, rows, options))
 
 
 # --- CSV -----------------------------------------------------------------------

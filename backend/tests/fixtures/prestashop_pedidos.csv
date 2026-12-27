@@ -1,0 +1,6 @@
+ID;Reference;New client;Delivery;Customer;Total;Payment;Status;Date
+10;AAAA;1;Spain;A. Prueba;121,00 €;Card;Payment accepted;02/03/2026 10:00:00
+11;BBBB;0;Spain;A. Prueba;60,50 €;Card;Shipped;13/03/2026 10:00:00
+12;CCCC;1;France;L. Prueba;30,00 €;Card;Canceled;14/03/2026 10:00:00
+13;DDDD;0;France;L. Prueba;12,10 €;Card;Refunded;15/03/2026 10:00:00
+14;EEEE;1;Portugal;E. Prueba;10,00 €;Bank;Awaiting bank wire payment;16/03/2026 10:00:00

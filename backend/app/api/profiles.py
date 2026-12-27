@@ -9,6 +9,7 @@ from app.schemas.profile import (ProfileListItemOut, ProfileOut, ProfileSummaryO
                                  ProfileTemplateOut)
 from app.services import profiles
 from app.services.imports.profile import ImportProfile
+from app.services.imports.templates import GUIDES
 
 router = APIRouter(tags=["perfiles"])
 
@@ -16,7 +17,7 @@ router = APIRouter(tags=["perfiles"])
 @router.get("/profile-templates", response_model=list[ProfileTemplateOut])
 def list_templates(user: CurrentUser):
     """Perfiles incluidos con la aplicación, para crear a partir de ellos los de una empresa."""
-    return [ProfileTemplateOut(key=key, definition=definition)
+    return [ProfileTemplateOut(key=key, definition=definition, guide=GUIDES.get(key))
             for key, definition in profiles.list_templates()]
 
 

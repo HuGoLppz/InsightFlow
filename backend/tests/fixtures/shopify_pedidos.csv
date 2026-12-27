@@ -1,0 +1,7 @@
+Name,Email,Financial Status,Paid at,Currency,Shipping,Discount Amount,Created at,Lineitem quantity,Lineitem name,Lineitem price,Lineitem sku,Lineitem discount,Billing Country,Shipping Country,Cancelled at,Refunded Amount,Vendor,Source
+#1001,ana@example.com,paid,2026-03-02 10:00:05 +0100,EUR,6.00,4.00,2026-03-02 10:00:00 +0100,2,Taza,10.00,A,0.00,ES,ES,,0.00,Marca Uno,web
+#1001,,,,,,,,1,Manta,30.00,B,5.00,,,,,Marca Dos,
+#1002,ana@example.com,partially_refunded,2026-03-03 09:00:05 +0100,EUR,5.00,0.00,2026-03-03 09:00:00 +0100,3,Vela,8.00,C,0.00,ES,ES,,8.00,Marca Uno,web
+#1003,luis@example.com,voided,,EUR,6.00,1.00,2026-03-04 11:00:00 +0100,1,Taza,10.00,A,0.00,FR,FR,2026-03-04 12:00:00 +0100,0.00,Marca Uno,pos
+#1004,eva@example.com,pending,,EUR,3.00,0.00,2026-03-05 11:00:00 +0100,1,Manta,30.00,B,0.00,PT,PT,,0.00,Marca Dos,web
+#1005,luis@example.com,refunded,2026-03-06 11:00:05 +0100,EUR,6.00,0.00,2026-03-06 11:00:00 +0100,1,Taza,10.00,A,0.00,FR,FR,,16.00,Marca Uno,web
