@@ -1,0 +1,52 @@
+"""Formato de los objetivos de ventas en la API (D89). Los importes van como texto."""
+
+from datetime import date
+from decimal import Decimal
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field
+
+Currency = Annotated[str, Field(pattern=r"^[A-Z]{3}$")]
+Amount = Annotated[Decimal, Field(gt=0, max_digits=14, decimal_places=2)]
+
+
+class TargetsIn(BaseModel):
+    """Los doce meses de un año, de enero a diciembre; vacío, ese mes no tiene objetivo."""
+    year: int = Field(ge=2, le=9998)
+    currency: Currency
+    amounts: list[Amount | None] = Field(min_length=12, max_length=12)
+
+
+class MonthTargetOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    month: int
+    currency: str
+    amount: Decimal
+
+
+class YearTargetsOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    year: int
+    currencies: list[str]
+    targets: list[MonthTargetOut]
+
+
+class TargetProgressOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    currency: str
+    target: Decimal
+    net_sales: Decimal
+    percent: Decimal
+    remaining: Decimal
+    excess: Decimal
+
+
+class MonthProgressOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    month: date | None
+    last_day: date | None
+    items: list[TargetProgressOut]

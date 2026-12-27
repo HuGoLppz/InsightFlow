@@ -8651,6 +8651,354 @@
           }
         }
       }
+    },
+    "/companies/{company_id}/targets": {
+      "get": {
+        "tags": [
+          "objetivos"
+        ],
+        "summary": "Get Year",
+        "description": "Los objetivos de un año (sin `year`, el de los últimos datos), por mes y moneda, y las\nmonedas en las que se pueden fijar.",
+        "operationId": "get_year_companies__company_id__targets_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 9998,
+                  "minimum": 2
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YearTargetsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "objetivos"
+        ],
+        "summary": "Put Year",
+        "description": "Guarda los doce meses de un año en una moneda. Propietario y administradores.",
+        "operationId": "put_year_companies__company_id__targets_put",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TargetsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YearTargetsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/targets/progress": {
+      "get": {
+        "tags": [
+          "objetivos"
+        ],
+        "summary": "Get Progress",
+        "description": "Cuánto se lleva del objetivo de un mes (cualquier día suyo). Sin `month`, el del último\ndía con ventas. Solo las monedas con objetivo.",
+        "operationId": "get_progress_companies__company_id__targets_progress_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Month"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonthProgressOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/report-subscription": {
+      "get": {
+        "tags": [
+          "informe por correo"
+        ],
+        "summary": "Get Subscription",
+        "description": "Si quien pregunta recibe el informe de esta empresa, y si puede apuntarse.",
+        "operationId": "get_subscription_companies__company_id__report_subscription_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "informe por correo"
+        ],
+        "summary": "Put Subscription",
+        "description": "Se apunta, cambia la frecuencia o se borra, cada uno lo suyo. La cuenta compartida no.",
+        "operationId": "put_subscription_companies__company_id__report_subscription_put",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscriptionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/report-unsubscribe/info": {
+      "post": {
+        "tags": [
+          "informe por correo"
+        ],
+        "summary": "Unsubscribe Info",
+        "description": "De qué empresa es un enlace de baja. No cambia nada: los antivirus abren los enlaces.",
+        "operationId": "unsubscribe_info_report_unsubscribe_info_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnsubscribeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsubscribeInfoOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/report-unsubscribe": {
+      "post": {
+        "tags": [
+          "informe por correo"
+        ],
+        "summary": "Unsubscribe",
+        "description": "Deja de enviarlo. Lo protege el token del enlace, como una invitación.",
+        "operationId": "unsubscribe_report_unsubscribe_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnsubscribeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -12703,6 +13051,71 @@
         ],
         "title": "MemberUpdate"
       },
+      "MonthProgressOut": {
+        "properties": {
+          "month": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month"
+          },
+          "last_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Day"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TargetProgressOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "last_day",
+          "items"
+        ],
+        "title": "MonthProgressOut"
+      },
+      "MonthTargetOut": {
+        "properties": {
+          "month": {
+            "type": "integer",
+            "title": "Month"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "currency",
+          "amount"
+        ],
+        "title": "MonthTargetOut"
+      },
       "NewReturningEvolutionOut": {
         "properties": {
           "currency": {
@@ -14613,6 +15026,14 @@
         ],
         "title": "RegionsOut"
       },
+      "ReportFrequency": {
+        "type": "string",
+        "enum": [
+          "weekly",
+          "monthly"
+        ],
+        "title": "ReportFrequency"
+      },
       "RetentionOut": {
         "properties": {
           "last_day": {
@@ -15378,6 +15799,54 @@
         ],
         "title": "StoppingProductOut"
       },
+      "SubscriptionIn": {
+        "properties": {
+          "frequency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportFrequency"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "frequency"
+        ],
+        "title": "SubscriptionIn"
+      },
+      "SubscriptionOut": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportFrequency"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "available",
+          "frequency",
+          "email"
+        ],
+        "title": "SubscriptionOut"
+      },
       "SummaryOut": {
         "properties": {
           "timezone": {
@@ -15466,6 +15935,87 @@
           "definitions"
         ],
         "title": "SummaryOut"
+      },
+      "TargetProgressOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "net_sales": {
+            "type": "string",
+            "title": "Net Sales"
+          },
+          "percent": {
+            "type": "string",
+            "title": "Percent"
+          },
+          "remaining": {
+            "type": "string",
+            "title": "Remaining"
+          },
+          "excess": {
+            "type": "string",
+            "title": "Excess"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "target",
+          "net_sales",
+          "percent",
+          "remaining",
+          "excess"
+        ],
+        "title": "TargetProgressOut"
+      },
+      "TargetsIn": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "maximum": 9998.0,
+            "minimum": 2.0,
+            "title": "Year"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency"
+          },
+          "amounts": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0.0
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "maxItems": 12,
+            "minItems": 12,
+            "title": "Amounts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "currency",
+          "amounts"
+        ],
+        "title": "TargetsIn",
+        "description": "Los doce meses de un año, de enero a diciembre; vacío, ese mes no tiene objetivo."
       },
       "TenthOut": {
         "properties": {
@@ -15641,6 +16191,38 @@
         ],
         "title": "TwoFactorSetupOut"
       },
+      "UnsubscribeIn": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "title": "UnsubscribeIn"
+      },
+      "UnsubscribeInfoOut": {
+        "properties": {
+          "company": {
+            "type": "string",
+            "title": "Company"
+          },
+          "frequency": {
+            "$ref": "#/components/schemas/ReportFrequency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company",
+          "frequency"
+        ],
+        "title": "UnsubscribeInfoOut"
+      },
       "UserOut": {
         "properties": {
           "id": {
@@ -15736,6 +16318,35 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "YearTargetsOut": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "currencies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Currencies"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/MonthTargetOut"
+            },
+            "type": "array",
+            "title": "Targets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "currencies",
+          "targets"
+        ],
+        "title": "YearTargetsOut"
       }
     }
   }

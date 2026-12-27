@@ -1,0 +1,25 @@
+"""Formato de la suscripción al informe por correo (D90)."""
+
+from pydantic import BaseModel, Field
+
+from app.models import ReportFrequency
+
+
+class SubscriptionIn(BaseModel):
+    frequency: ReportFrequency | None       # Vacío: no recibirlo.
+
+
+class SubscriptionOut(BaseModel):
+    # False sin correo configurado (D59) y en la cuenta compartida (D66): no se ofrece.
+    available: bool
+    frequency: ReportFrequency | None
+    email: str
+
+
+class UnsubscribeIn(BaseModel):
+    token: str = Field(min_length=1, max_length=200)
+
+
+class UnsubscribeInfoOut(BaseModel):
+    company: str
+    frequency: ReportFrequency

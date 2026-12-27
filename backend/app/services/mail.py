@@ -38,6 +38,7 @@ class Mail:
     to: str
     subject: str
     text: str
+    html: str | None = None     # La misma información, para quien lee en HTML.
 
 
 class Mailer(Protocol):
@@ -92,6 +93,8 @@ def _message(mail: Mail, sender: str) -> EmailMessage:
     message = EmailMessage()
     message["From"], message["To"], message["Subject"] = sender, mail.to, mail.subject
     message.set_content(mail.text)
+    if mail.html:
+        message.add_alternative(mail.html, subtype="html")
     return message
 
 

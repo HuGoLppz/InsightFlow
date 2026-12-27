@@ -14,6 +14,7 @@ import { ForgotPasswordPage, ResetPasswordPage } from './features/auth/RecoverPa
 import { useSignupOpen } from './features/auth/signup'
 import { ConfirmSignupPage, SignupPage } from './features/auth/SignupPages'
 import { InvitationPage } from './features/invitations/InvitationPage'
+import { UnsubscribePage } from './features/report/UnsubscribePage'
 
 const App = lazy(() => import('./App'))
 const LandingPage = lazy(async () => ({ default: (await import('./landing/LandingPage')).LandingPage }))
@@ -26,6 +27,7 @@ export function Root() {
       <Route path="/restablecer" element={<ResetPasswordPage />} />
       <Route path="/crear-cuenta" element={<SignupPage />} />
       <Route path="/confirmar-cuenta" element={<ConfirmSignupPage />} />
+      <Route path="/baja-informe" element={<UnsubscribePage />} />
       <Route path="*" element={
         <AuthGate welcome={<Welcome />}>
           <Suspense fallback={<p className="screen-message muted">Cargando…</p>}><App /></Suspense>

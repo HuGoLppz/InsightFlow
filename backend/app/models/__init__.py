@@ -6,6 +6,7 @@ from .company import (Company, CompanyMembership, Invitation, LoginChallenge, Pa
 from .imports import (ACTIVE_BATCH_STATUSES, BatchStatus, ImportBatch, ImportIssue, ImportProfile,
                       SalesBucket, SalesDocument, SalesLine,
                       SearchEntry)
+from .reporting import ReportFrequency, ReportSubscription, SalesTarget
 from .results import AnalysisResult
 
 __all__ = [
@@ -27,6 +28,9 @@ __all__ = [
     "SalesDocument",
     "SearchEntry",
     "SalesLine",
+    "SalesTarget",
+    "ReportFrequency",
+    "ReportSubscription",
     "Signup",
     "TwoFactor",
     "User",

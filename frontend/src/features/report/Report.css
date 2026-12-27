@@ -1,0 +1,214 @@
+.report-page {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.report-page > * {
+  min-width: 0;
+}
+
+.report-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3) var(--space-4);
+}
+
+.report-controls p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.report {
+  container: report / inline-size;
+  font-size: var(--text-sm);
+}
+
+.report h1,
+.report h2,
+.report h3 {
+  margin: 0;
+}
+
+.report-company {
+  margin: 0;
+  font-weight: 600;
+}
+
+.report-header {
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.report h2 {
+  margin-top: var(--space-4);
+  font-size: var(--text-lg);
+}
+
+.report h3 {
+  margin: var(--space-4) 0 var(--space-1);
+  font-size: var(--text-md);
+}
+
+.report-note {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+}
+
+.report footer {
+  margin-top: var(--space-4);
+}
+
+.report-goal {
+  margin: var(--space-2) 0 0;
+}
+
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.report-table th,
+.report-table td {
+  padding: 3px var(--space-2) 3px 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+
+.report-table thead th {
+  color: var(--ink-3);
+  font-weight: 600;
+  vertical-align: bottom;
+}
+
+.report-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.report-table thead .num {
+  white-space: normal;
+}
+
+/* El nombre no se aplasta hasta partir palabras: en estrecho, la tabla se desplaza. */
+.report-table tbody th {
+  min-width: 9em;
+  overflow-wrap: break-word;
+}
+
+.report-columns {
+  display: grid;
+  gap: 0 var(--space-6);
+}
+
+.report-columns > * {
+  min-width: 0;
+}
+
+@container report (min-width: 600px) {
+  .report-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.report-bars {
+  width: 100%;
+  height: auto;
+  align-self: start;
+}
+
+.report-bars rect {
+  fill: var(--series-1);
+}
+
+.report-bars line {
+  stroke: var(--border-strong);
+}
+
+.report-bars text {
+  fill: var(--ink-3);
+  font-size: 11px;
+}
+
+.report-mail ul {
+  padding-left: var(--space-5);
+}
+
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+@media print {
+  /* En papel, siempre en claro, también con el sistema en oscuro. */
+  :root:root {
+    color-scheme: light;
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-sunken: #eef1f5;
+    --border: #e1e5eb;
+    --border-strong: #c9ced6;
+    --ink: #111827;
+    --ink-2: #3f4753;
+    --ink-3: #566070;
+    --series-1: #1d4ed8;
+  }
+
+  /* Solo el informe: ni menú, ni avisos, ni controles. */
+  .app:has(.report) {
+    display: block;
+  }
+
+  .app:has(.report) > :not(.main),
+  .app:has(.report) .main-inner > :not(.report-page),
+  .no-print {
+    display: none !important;
+  }
+
+  .app:has(.report) .main,
+  .app:has(.report) .main-inner {
+    margin: 0;
+    padding: 0;
+    max-width: none;
+  }
+
+  .report.card {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    font-size: 9.5pt;
+  }
+
+  .report-bars {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  /* Ni un bloque partido en dos hojas, ni un título al final de una. */
+  .report-block,
+  .report-header,
+  .report-goal,
+  .report-table tr {
+    break-inside: avoid;
+  }
+
+  .report h2,
+  .report h3 {
+    break-after: avoid;
+  }
+
+  .report-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.report .table-wrap {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
