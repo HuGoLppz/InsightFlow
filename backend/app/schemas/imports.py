@@ -5,8 +5,10 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_validator
 
+from app import i18n
+from app.i18n import Translated
 from app.models import BatchStatus
 from app.services.imports.canonical import LineStatus, LineType
 from app.services.imports.issues import Level
@@ -67,12 +69,23 @@ class BatchOut(BaseModel):
     purged_at: datetime | None
 
 
+    @model_validator(mode="wrap")
+    @classmethod
+    def _failure_in_this_language(cls, batch, build):
+        """El motivo de una carga fallida se guarda en español y como código y datos (D119)."""
+        out = build(batch)
+        saved = getattr(batch, "failure_i18n", None)
+        if saved is not None:
+            out.failure_reason = i18n.render(i18n.load(saved, out.failure_reason))
+        return out
+
+
 class IssueOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     level: Level
     code: str
-    message: str
+    message: Translated
     row: int | None      # Fila del archivo; vacía si la incidencia es de toda la carga.
     field: str | None
 

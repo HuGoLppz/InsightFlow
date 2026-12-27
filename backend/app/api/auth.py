@@ -12,9 +12,11 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import SESSION_COOKIE, CurrentUser, MailerDep, SessionDep, SessionTokenDep
 from app.api.login_throttle import LoginThrottle, LoginThrottleDep, TooManySignups
+from app import i18n
 from app.core.config import get_settings
+from app.i18n import N_, _
 from app.models import User
-from app.schemas.auth import (AccountDeletionIn, LoginCodeIn, LoginIn, PasswordChangeIn,
+from app.schemas.auth import (AccountDeletionIn, LanguageIn, LoginCodeIn, LoginIn, PasswordChangeIn,
                               PasswordForgotIn, PasswordResetIn, RecoveryCodesOut, SecondStepOut,
                               SignupConfirmIn, SignupIn, SignupStatusOut,
                               TwoFactorDisableIn, TwoFactorEnableIn, TwoFactorSetupIn,
@@ -27,12 +29,12 @@ from app.services.mail import (Mailer, MailError, already_registered_mail, passw
 router = APIRouter(prefix="/auth", tags=["sesión"])
 logger = logging.getLogger(__name__)
 
-NO_MAIL = ("Esta instalación no puede enviar correos. Pide al administrador de InsightFlow que "
-           "te ponga otra contraseña.")
-NO_TWO_FACTOR = ("Esta instalación no ofrece la verificación en dos pasos. Pide al administrador de "
-                 "InsightFlow que la prepare.")
-SIGNUP_CLOSED = ("El registro no está abierto en esta instalación: las cuentas las crea el "
-                 "administrador de InsightFlow.")
+NO_MAIL = N_("Esta instalación no puede enviar correos. Pide al administrador de InsightFlow que "
+             "te ponga otra contraseña.")
+NO_TWO_FACTOR = N_("Esta instalación no ofrece la verificación en dos pasos. Pide al administrador de "
+                   "InsightFlow que la prepare.")
+SIGNUP_CLOSED = N_("El registro no está abierto en esta instalación: las cuentas las crea el "
+                   "administrador de InsightFlow.")
 # Lo que responde un login correcto: la sesión abierta o, con la verificación en dos pasos, el
 # resguardo para el segundo (D95).
 LOGIN_RESPONSES = {200: {"model": UserOut}, 202: {"model": SecondStepOut}}
@@ -89,6 +91,8 @@ def user_out(session: Session, user: User) -> UserOut:
     state = two_factor.status(session, user)
     out.two_factor_available = get_settings().two_factor_key is not None and not out.shared
     out.two_factor_enabled, out.recovery_codes_left = state.enabled, state.recovery_codes_left
+    if out.shared:
+        out.language = None         # Es de muchos: cada uno, el de su navegador (D119).
     return out
 
 
@@ -130,10 +134,17 @@ def me(user: CurrentUser, session: SessionDep):
     return user_out(session, user)
 
 
+@router.put("/language", status_code=status.HTTP_204_NO_CONTENT)
+def set_language(data: LanguageIn, user: CurrentUser, session: SessionDep):
+    """El idioma de la persona (D119): el de sus pantallas, sus descargas y sus correos."""
+    user.language = data.language
+    session.commit()
+
+
 def _cipher() -> Fernet:
     cipher = two_factor.cipher_from_settings(get_settings())
     if cipher is None:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, NO_TWO_FACTOR)
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, _(NO_TWO_FACTOR))
     return cipher
 
 
@@ -193,7 +204,7 @@ def forgot_password(data: PasswordForgotIn, tasks: BackgroundTasks, session: Ses
     tiempo de la respuesta tampoco lo revela. Sin correo configurado, 503.
     """
     if mailer is None:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, NO_MAIL)
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, _(NO_MAIL))
     if not auth.is_shared_account(get_settings(), data.email):       # D66.
         tasks.add_task(_send_reset_link, session, mailer, auth.normalize_email(data.email))
     return Response(status_code=status.HTTP_202_ACCEPTED, background=tasks)
@@ -203,6 +214,8 @@ def _send_reset_link(session: Session, mailer: Mailer, email: str) -> None:
     token = password_reset.request(session, email)
     if token is None:
         return
+    # En el de la cuenta; si aún no tiene, en el del navegador que lo pide (D119).
+    i18n.adopt(auth.language_of(session, email))
     try:
         mailer.send(password_reset_mail(get_settings(), to=email, token=token))
     except MailError as exc:
@@ -235,7 +248,7 @@ def sign_up(data: SignupIn, request: Request, tasks: BackgroundTasks, session: S
     """
     _require_signup_open()
     if mailer is None:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, NO_MAIL)
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, _(NO_MAIL))
     throttle: LoginThrottle = request.app.state.signup_throttle
     address = request.client.host if request.client else ""
     if not throttle.claim(address):
@@ -250,6 +263,7 @@ def _send_signup_link(session: Session, mailer: Mailer, data: SignupIn) -> None:
                            password=data.password)
     if asked is None:
         return
+    i18n.adopt(auth.language_of(session, data.email))       # Solo si ya tenía cuenta.
     try:
         mailer.send(signup_mail(get_settings(), to=data.email, token=asked.token) if asked.token
                     else already_registered_mail(get_settings(), to=data.email))
@@ -273,4 +287,4 @@ def confirm_signup(data: SignupConfirmIn, response: Response, session: SessionDe
 
 def _require_signup_open() -> None:
     if not get_settings().signup_enabled:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, SIGNUP_CLOSED)
+        raise HTTPException(status.HTTP_403_FORBIDDEN, _(SIGNUP_CLOSED))

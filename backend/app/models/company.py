@@ -69,8 +69,11 @@ class User(Base):
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # D94: fin de la prueba de una cuenta creada desde la web. Vacío: no caduca.
     trial_ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # D119: el de sus pantallas y sus correos. Vacío hasta que entra o lo elige.
+    language: Mapped[str | None] = mapped_column(Text)
 
     __table_args__ = (
+        CheckConstraint("language IN ('es', 'en', 'fr')", name="language_known"),
         # Se guarda normalizado: «Ana@x.com» y «ana@x.com» no pueden ser dos usuarios.
         CheckConstraint("email = lower(btrim(email)) AND position('@' in email) > 1",
                         name="email_normalized"),

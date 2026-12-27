@@ -16,11 +16,14 @@ import { ConfirmSignupPage, SignupPage } from './features/auth/SignupPages'
 import { PublicHelpPage } from './features/help/HelpPage'
 import { InvitationPage } from './features/invitations/InvitationPage'
 import { UnsubscribePage } from './features/report/UnsubscribePage'
+import { needWords, t, useLanguage } from './i18n'
 
-const App = lazy(() => import('./App'))
+// Con los textos de la aplicación en el idioma que haga falta (D119).
+const App = lazy(async () => (await Promise.all([import('./App'), needWords('app')]))[0])
 const LandingPage = lazy(async () => ({ default: (await import('./landing/LandingPage')).LandingPage }))
 
 export function Root() {
+  useLanguage()    // Al cambiarlo, se vuelve a dibujar todo, sin perder lo que se estaba escribiendo.
   return (
     <Routes>
       <Route path="/invitacion" element={<InvitationPage />} />
@@ -32,7 +35,7 @@ export function Root() {
       <Route path="/ayuda" element={<PublicHelpPage />} />
       <Route path="*" element={
         <AuthGate welcome={<Welcome />}>
-          <Suspense fallback={<p className="screen-message muted">Cargando…</p>}><App /></Suspense>
+          <Suspense fallback={<p className="screen-message muted">{t('Cargando…')}</p>}><App /></Suspense>
         </AuthGate>
       } />
     </Routes>

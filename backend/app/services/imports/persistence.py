@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import dataclasses
 import hashlib
+import json
 import logging
 import uuid
 from collections.abc import Iterator
@@ -37,6 +38,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import delete, func, select, text, tuple_
 from sqlalchemy.orm import Session
 
+from app import i18n
 from app.models import (ACTIVE_BATCH_STATUSES, BatchStatus, Company, ImportBatch, ImportIssue,
                         ImportedLine)
 from app.services import activity
@@ -359,11 +361,16 @@ def refresh_statistics(session: Session) -> None:
 
 def insert_issues(session: Session, company_id: uuid.UUID, batch_id: uuid.UUID,
                   issues: list[Issue]) -> None:
-    columns = ["company_id", "import_batch_id", "level", "code", "message",
+    columns = ["company_id", "import_batch_id", "level", "code", "message", "message_i18n",
                "source_row_number", "field"]
     _copy_rows(session, ImportIssue.__tablename__, columns, (
-        (company_id, batch_id, issue.level, issue.code, issue.message, issue.row, issue.field)
+        (company_id, batch_id, issue.level, issue.code, issue.message, _json(i18n.dump(issue.message)),
+         issue.row, issue.field)
         for issue in issues))
+
+
+def _json(value: dict | None) -> str | None:
+    return None if value is None else json.dumps(value, ensure_ascii=False)
 
 
 def _copy_rows(session: Session, table: str, columns: list[str], rows) -> None:
@@ -454,8 +461,8 @@ def page_batch_issues(session: Session, *, access: CompanyAccess, batch_id: uuid
     rows = list(session.scalars(query))
     more = limit is not None and len(rows) > limit
     rows = rows[:limit] if limit is not None else rows
-    items = [Issue(level=i.level, code=i.code, message=i.message, row=i.source_row_number,
-                   field=i.field) for i in rows]
+    items = [Issue(level=i.level, code=i.code, message=i18n.load(i.message_i18n, i.message),
+                   row=i.source_row_number, field=i.field) for i in rows]
     return Page(items=items, next_cursor=encode_cursor(
         "issues", [rows[-1].source_row_number or 0, rows[-1].id]) if more else None)
 

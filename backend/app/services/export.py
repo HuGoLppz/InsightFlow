@@ -3,7 +3,8 @@
 Aquí no se calcula nada: cada tabla llega con las filas que ya da su servicio, y se
 escribe con sus números enteros, no redondeados como en pantalla.
 
-- CSV: separado por «;», con coma decimal y BOM, que es lo que abre bien Excel en español.
+- CSV: separado por «;», con coma decimal y BOM, que es lo que abre bien Excel en español. En
+  inglés, con «,» y punto decimal; en francés, como en español (D119).
 - Excel: una hoja con los datos y otra que dice de qué empresa, periodo y lugar son.
 - Un texto que empieza como una fórmula («=1+1») se escribe como texto. Los textos vienen
   de los archivos importados, y Excel ejecutaría la fórmula al abrir el exportado.
@@ -26,6 +27,9 @@ from openpyxl.cell import WriteOnlyCell
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Font
 from openpyxl.utils import get_column_letter
+
+from app import i18n
+from app.i18n import _
 
 # Las filas que caben en una hoja de Excel, sin la cabecera.
 MAX_ROWS = 1_048_575
@@ -78,7 +82,7 @@ def csv_text(rows, columns: Sequence[Column] | None = None) -> str:
     """Las filas como texto CSV. Con `columns`, con su formato y a prueba de fórmulas; sin
     ellas, tal cual: es para las cabeceras, que son nuestras."""
     out = io.StringIO(newline="")
-    writer = csv.writer(out, delimiter=";", lineterminator="\r\n")
+    writer = csv.writer(out, delimiter=i18n.csv_delimiter(), lineterminator="\r\n")
     for row in rows:
         writer.writerow(row if columns is None else
                         [_csv_value(value, column.kind)
@@ -94,16 +98,16 @@ def _csv_value(value, kind: Kind) -> str:
         return "'" + value if value.lstrip().startswith(_FORMULA_STARTS) else value
     if kind is Kind.DATE:
         return value.isoformat()
-    whole, _, decimals = f"{Decimal(value):f}".partition(".")
+    whole, _point, decimals = f"{Decimal(value):f}".partition(".")
     decimals = decimals.rstrip("0")
     if kind is Kind.AMOUNT:
         decimals = decimals.ljust(2, "0")
-    return f"{whole},{decimals}" if decimals else whole
+    return f"{whole}{i18n.decimal_point()}{decimals}" if decimals else whole
 
 
 def to_xlsx(table: Table, information: Sequence[tuple[str, str]]) -> bytes:
     book = Workbook(write_only=True)
-    data = book.create_sheet("Datos")
+    data = book.create_sheet(_("Datos"))
     data.freeze_panes = "A2"
     for number, column in enumerate(table.columns, start=1):
         data.column_dimensions[get_column_letter(number)].width = _WIDTHS[column.kind]
@@ -111,7 +115,7 @@ def to_xlsx(table: Table, information: Sequence[tuple[str, str]]) -> bytes:
     for row in table.rows:
         data.append([_excel_cell(data, value, column.kind)
                      for value, column in zip(row, table.columns, strict=True)])
-    info = book.create_sheet("Información")
+    info = book.create_sheet(_("Información"))
     info.column_dimensions["A"].width, info.column_dimensions["B"].width = 24, 100
     for name, value in information:
         info.append([_text_cell(info, name, bold=True), _text_cell(info, value)])

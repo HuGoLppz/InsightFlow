@@ -33,6 +33,7 @@ NOT_LOGGED = {
     ("POST", "/auth/signup"): _ACCOUNT,
     ("POST", "/auth/signup/confirm"): _ACCOUNT,
     ("POST", "/auth/password"): _ACCOUNT,
+    ("PUT", "/auth/language"): _ACCOUNT,
     ("POST", "/auth/password/forgot"): _ACCOUNT,
     ("POST", "/auth/password/reset"): _ACCOUNT,
     ("POST", "/auth/two-factor/setup"): _ACCOUNT,

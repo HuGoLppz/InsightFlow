@@ -27,6 +27,7 @@ from sqlalchemy import ColumnElement, case, delete, or_, select, update
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from app.core.config import Settings
+from app.i18n import _
 from app.models import (Company, CompanyMembership, LoginChallenge, PasswordReset, Role, TwoFactor,
                         User, UserSession)
 
@@ -47,22 +48,23 @@ class LoginFailed(Exception):
     """Email o contraseña incorrectos, o cuenta en espera: siempre el mismo mensaje."""
 
     def __init__(self) -> None:
-        super().__init__("El email o la contraseña no son correctos.")
+        super().__init__(_("El email o la contraseña no son correctos."))
 
 
 class WrongPassword(Exception):
     """La contraseña actual no es la correcta (al cambiarla o al borrar algo)."""
 
     def __init__(self) -> None:
-        super().__init__("La contraseña actual no es correcta.")
+        super().__init__(_("La contraseña actual no es correcta."))
 
 
 class TooManyAttempts(WrongPassword):
     """La cuenta está en espera: ni se mira la contraseña. A quien ya ha entrado se le dice."""
 
     def __init__(self) -> None:
-        Exception.__init__(self, "Demasiados intentos con una contraseña que no es la tuya: "
-                                 f"espera {LOCKOUT // timedelta(minutes=1)} minutos y vuelve a probar.")
+        Exception.__init__(self, _("Demasiados intentos con una contraseña que no es la tuya: "
+                                   "espera {minutes} minutos y vuelve a probar.",
+                                   minutes=LOCKOUT // timedelta(minutes=1)))
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,12 +80,17 @@ def normalize_email(email: str) -> str:
     return email.strip().lower()
 
 
+def language_of(session: Session, email: str) -> str | None:
+    """El idioma que ha elegido el dueño de ese email (D119); None sin cuenta o sin elegir."""
+    return session.scalar(select(User.language).where(User.email == normalize_email(email)))
+
+
 # --- Cuentas (las crea el script, D33) -----------------------------------------------
 
 def create_user(session: Session, *, email: str, display_name: str, password: str) -> User:
     email = normalize_email(email)
     if session.scalar(select(User.id).where(User.email == email)) is not None:
-        raise ValueError(f"ya existe un usuario con el email «{email}»")
+        raise ValueError(f"ya existe un usuario con el email «{email}»")   # i18n: no (scripts/users.py)
     user = User(email=email, display_name=display_name.strip() or email,
                 password_hash=hash_password(password))
     session.add(user)
@@ -275,9 +282,10 @@ def _cancel_pending(session: Session, user: User) -> None:
 def check_new_password(password: str) -> None:
     """Falla (ValueError) si la contraseña no vale como contraseña nueva (D58)."""
     if not password:
-        raise ValueError("la contraseña no puede estar vacía")
+        raise ValueError(_("la contraseña no puede estar vacía"))
     if len(password) < MIN_PASSWORD_LENGTH:
-        raise ValueError(f"la contraseña tiene que tener al menos {MIN_PASSWORD_LENGTH} caracteres")
+        raise ValueError(_("la contraseña tiene que tener al menos {min} caracteres",
+                           min=MIN_PASSWORD_LENGTH))
 
 
 def hash_password(password: str) -> str:

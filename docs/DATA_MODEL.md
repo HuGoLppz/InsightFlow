@@ -59,6 +59,7 @@ Todas las tablas de negocio llevan `company_id`. Son las seis de `InsightFlow.md
 | `failed_logins` | `integer` | No | Intentos fallidos seguidos; vuelve a 0 al entrar o al empezar la espera. Por defecto 0 |
 | `locked_until` | `timestamptz` | Sí | Tras 5 fallos seguidos, la cuenta no admite intentos hasta esta hora: 15 minutos (D33) |
 | `trial_ends_at` | `timestamptz` | Sí | Fin de la prueba de una cuenta creada desde la web (D94), o con una invitación a una empresa en prueba. Vacío, no caduca |
+| `language` | `text` | Sí | `es`, `en` o `fr` (D119): el de sus pantallas, sus descargas y sus correos. Vacío hasta que entra o lo elige |
 
 Las cuentas se crean con `backend/scripts/users.py`, con una invitación (D44) o, si el registro está abierto, desde la web (D94).
 
@@ -185,6 +186,7 @@ Una fila por archivo importado.
 | `processing_started_at` | `timestamptz` | Sí | Cuándo empezó el último intento. Obligatorio en `processing` |
 | `heartbeat_at` | `timestamptz` | Sí | Último latido del trabajador que la procesa (tarea E5). Obligatorio en `processing` |
 | `failure_reason` | `text` | Sí | Por qué falló. Obligatorio en `failed`; se conserva si después se descarta |
+| `failure_i18n` | `jsonb` | Sí | El mismo motivo como texto español y datos, para decirlo en el idioma de quien lo lee (D119). Vacío en las cargas anteriores: se leen en español |
 | `created_by` | `uuid` | Sí | Usuario que la hizo; queda nulo si se borra el usuario |
 | `created_at` | `timestamptz` | No | |
 | `confirmed_at` | `timestamptz` | Sí | Obligatorio si y solo si está `confirmed` o `reverted` (una revertida estuvo confirmada) |
@@ -319,6 +321,7 @@ Se guardan todas las incidencias de la importación, también las de las filas c
 | `level` | `varchar` | No | `error`, `warning` o `info` (`IMPORT_FORMAT.md` §2.7) |
 | `code` | `text` | No | Identificador estable, por ejemplo `possible_duplicate` |
 | `message` | `text` | No | Texto para el usuario |
+| `message_i18n` | `jsonb` | Sí | El mismo mensaje como texto español y datos: `{"text": "falta «{field}»", "params": {"field": "importe"}}` (D119). Vacío en las anteriores: se leen en español |
 | `source_row_number` | `integer` | Sí | Fila del archivo; nulo en las notas sobre toda la carga |
 | `field` | `text` | Sí | Campo canónico afectado |
 

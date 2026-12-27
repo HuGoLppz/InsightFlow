@@ -5,6 +5,7 @@ import uuid
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 from app.core.config import get_settings
+from app.i18n import Language
 from app.schemas.invitation import Email
 from app.schemas.trial import TrialOut
 from app.services.auth import MIN_PASSWORD_LENGTH, is_shared_account
@@ -57,6 +58,7 @@ class UserOut(BaseModel):
     two_factor_enabled: bool = False
     recovery_codes_left: int = 0
     trial: TrialOut | None = None       # D94. null: la cuenta no está en prueba y no caduca.
+    language: Language | None = None    # D119. null: aún no se sabe, y vale el del navegador.
 
     @computed_field
     @property
@@ -83,6 +85,10 @@ class SignupConfirmIn(BaseModel):
 
 class AccountDeletionIn(BaseModel):
     password: str
+
+
+class LanguageIn(BaseModel):
+    language: Language
 
 
 class PasswordForgotIn(BaseModel):

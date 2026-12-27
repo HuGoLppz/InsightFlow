@@ -22,6 +22,7 @@ import { SavedViews } from '../saved/SavedViews'
 import { NoSales } from '../panel/PanelPage'
 import { periodFromAddress } from '../panel/period'
 import { usePeriod } from '../panel/usePeriod'
+import { perLanguage } from '../../i18n'
 import '../panel/Panel.css'
 import '../geography/Analysis.css'
 import './Schedule.css'
@@ -39,12 +40,12 @@ type Metric = (typeof METRICS)[number]['id']
 const MAX_TINT = 50
 
 // En una celda caben pocas letras: «1,5k». La cifra entera está en la tabla de todas las cifras.
-const short = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 })
+const short = perLanguage((which) => new Intl.NumberFormat(which, { maximumFractionDigits: 1 }))
 function cellText(value: number): string {
   const size = Math.abs(value)
-  if (size >= 1_000_000) return `${short.format(value / 1_000_000)}M`
-  if (size >= 1000) return `${short.format(value / 1000)}k`
-  return short.format(size >= 10 ? Math.round(value) : value)
+  if (size >= 1_000_000) return `${short().format(value / 1_000_000)}M`
+  if (size >= 1000) return `${short().format(value / 1000)}k`
+  return short().format(size >= 10 ? Math.round(value) : value)
 }
 
 const clock = (hour: number) => `${hour}:00`

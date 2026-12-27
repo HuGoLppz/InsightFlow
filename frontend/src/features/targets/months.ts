@@ -1,10 +1,12 @@
 /** Los meses, por su nombre. Un mes es la fecha de su primer día (2026-11-01). */
 
-const named = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+import { perLanguage } from '../../i18n'
+
+const named = perLanguage((which) => new Intl.DateTimeFormat(which, { month: 'long', year: 'numeric', timeZone: 'UTC' }))
 
 /** «noviembre de 2026». */
 export function monthName(isoDate: string): string {
-  return named.format(new Date(`${isoDate.slice(0, 7)}-01T00:00:00Z`))
+  return named().format(new Date(`${isoDate.slice(0, 7)}-01T00:00:00Z`))
 }
 
 export const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto',

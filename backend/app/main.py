@@ -21,12 +21,15 @@ from app.api import (activity, alerts, api_keys, auth, benchmark, companies, com
                      health, imports, indicators, invitations, members, merges, new_customers, notes, origins, product_insights,
                      products, profiles, reconciliation, report_mail, returns, rfm, sales_times, saved_views, search, stock,
                      segments, targets, taxes)
+from app import i18n
+from app.api.language import LanguageMiddleware
 from app.api.limits import BodySizeLimitMiddleware, NoStoreMiddleware
 from app.api.login_throttle import LoginThrottle, TooManyLogins
 from app.api.observability import RequestLogMiddleware
-from app.api.validation import validation_error_in_spanish
+from app.api.validation import validation_error_response
 from app.core.config import get_settings
 from app.core.logging import configure_logging
+from app.i18n import _
 from app.services.access import AccessDenied
 from app.services.errors import Conflict, NotFound
 from app.services.imports.persistence import MAX_FILE_BYTES, FileAlreadyImported, ImportRejected
@@ -124,17 +127,18 @@ def create_app() -> FastAPI:
     app.add_exception_handler(FileAlreadyImported, _file_already_imported)
     app.add_exception_handler(TooManyLogins, _too_many_logins)
     app.add_exception_handler(DataError, _null_character)
-    # Peticiones mal formadas: los mensajes de Pydantic, en español (entrada 47).
-    app.add_exception_handler(RequestValidationError, validation_error_in_spanish)
+    # Peticiones mal formadas: los mensajes de Pydantic, en el idioma de la persona (entrada 47).
+    app.add_exception_handler(RequestValidationError, validation_error_response)
     app.add_middleware(BodySizeLimitMiddleware, max_bytes=MAX_FILE_BYTES + BODY_MARGIN_BYTES)
     app.add_middleware(NoStoreMiddleware)
+    app.add_middleware(LanguageMiddleware)          # Fuera de los que escriben mensajes (D119).
     app.add_middleware(RequestLogMiddleware)        # El último añadido es el más externo.
     return app
 
 
 def _file_already_imported(request: Request, exc: FileAlreadyImported) -> JSONResponse:
     # D4: no es un error del archivo; se puede importar de nuevo confirmándolo.
-    return JSONResponse({"detail": str(exc), "previous_batch_id": str(exc.previous_batch_id)},
+    return JSONResponse({"detail": i18n.render(str(exc)), "previous_batch_id": str(exc.previous_batch_id)},
                         status_code=status.HTTP_409_CONFLICT)
 
 
@@ -151,14 +155,14 @@ def _null_character(request: Request, exc: DataError) -> JSONResponse:
     if not (isinstance(exc.orig, psycopg.errors.UntranslatableCharacter)
             or "NUL (0x00)" in str(exc.orig)):
         raise exc
-    return JSONResponse({"detail": "El texto contiene un carácter nulo, que no se admite: "
-                                   "bórralo y vuelve a escribirlo."},
+    return JSONResponse({"detail": _("El texto contiene un carácter nulo, que no se admite: "
+                                     "bórralo y vuelve a escribirlo.")},
                         status_code=status.HTTP_422_UNPROCESSABLE_CONTENT)
 
 
 def _responds_with(status_code: int):
     def handler(request: Request, exc: Exception) -> JSONResponse:
-        return JSONResponse({"detail": str(exc)}, status_code=status_code)
+        return JSONResponse({"detail": i18n.render(str(exc))}, status_code=status_code)
     return handler
 
 

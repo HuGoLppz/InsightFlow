@@ -39,6 +39,7 @@ from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.exc import InterfaceError, OperationalError
 from sqlalchemy.orm import Session
 
+from app import i18n
 from app.models import BatchStatus, ImportBatch
 from app.services import activity
 from app.services.activity import Action
@@ -557,4 +558,4 @@ def _finish_failed(session: Session, claim: ClaimedBatch, reason: str) -> BatchS
 
 def _fail(batch: ImportBatch, reason: str) -> None:
     batch.status = BatchStatus.FAILED
-    batch.failure_reason = reason
+    batch.failure_reason, batch.failure_i18n = reason, i18n.dump(reason)

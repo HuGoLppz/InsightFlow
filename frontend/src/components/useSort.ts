@@ -4,6 +4,8 @@
  */
 
 import { useSearchParams } from 'react-router'
+import { compareText } from '../format'
+import { t } from '../i18n'
 
 export type Direction = 'asc' | 'desc'
 
@@ -61,9 +63,12 @@ export function useSort<Id extends string>(param: string, options: readonly Sort
 }
 
 function caption<Id extends string>({ type, noun }: SortOption<Id>, direction: Direction): string {
-  if (type === 'number') return direction === 'desc' ? `de más a menos ${noun}` : `de menos a más ${noun}`
-  if (type === 'text') return `por ${noun}, de la ${direction === 'asc' ? 'A a la Z' : 'Z a la A'}`
-  return `por ${noun}, de ${direction === 'desc' ? 'más reciente a más antigua' : 'más antigua a más reciente'}`
+  if (type === 'number') return direction === 'desc' ? t('de más a menos {what}', { what: noun }) : t('de menos a más {what}', { what: noun })
+  if (type === 'text') {
+    return direction === 'asc' ? t('por {what}, de la A a la Z', { what: noun }) : t('por {what}, de la Z a la A', { what: noun })
+  }
+  return direction === 'desc' ? t('por {what}, de más reciente a más antigua', { what: noun })
+    : t('por {what}, de más antigua a más reciente', { what: noun })
 }
 
 /**
@@ -80,6 +85,6 @@ export function sortRows<Row, Id extends string>(
     const left = value(a), right = value(b)
     if (left === null || right === null) return Number(left === null) - Number(right === null)
     return sign * (option.type === 'number' ? Number(left) - Number(right)
-                                            : String(left).localeCompare(String(right), 'es'))
+                                            : compareText(String(left), String(right)))
   })
 }

@@ -28,6 +28,7 @@ from sqlalchemy.dialects.postgresql import aggregate_order_by, insert
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app import i18n
 from app.models import AnalysisResult, BatchStatus, Company, ImportBatch, MergedCode, StockSnapshot
 from app.services.access import CompanyAccess, Permission
 
@@ -44,6 +45,10 @@ def get(session: Session, access: CompanyAccess, request: str,
     `request` tiene que decir todo lo que cambia el resultado: qué análisis, qué periodo,
     qué filtros… Hace commit al guardar: la sesión no debe tener cambios pendientes."""
     access.require(Permission.VIEW)
+    # D119: la respuesta lleva definiciones y motivos ya escritos, así que hay una por idioma.
+    # En español la clave es la de siempre.
+    if i18n.language() != i18n.DEFAULT:
+        request = f"{i18n.language()}|{request}"
     key = hashlib.sha256(request.encode()).hexdigest()
     before = _fingerprint(session, access.company_id)
     found = session.scalar(select(AnalysisResult.payload).where(
@@ -111,6 +116,8 @@ def _code_version() -> str:
     for folder in ("api", "models", "schemas", "services"):
         for path in sorted((root / folder).glob("*.py")):
             digest.update(path.name.encode() + path.read_bytes())
+    for path in sorted((root / "i18n").rglob("*.json")):        # Y con una traducción corregida.
+        digest.update(path.relative_to(root).as_posix().encode() + path.read_bytes())
     return digest.hexdigest()
 
 

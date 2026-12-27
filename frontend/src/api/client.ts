@@ -6,6 +6,7 @@
  * el usuario. Recibe `fetch` como parámetro para que los tests lo sustituyan.
  */
 
+import { language, t, type Language } from '../i18n'
 import type {
   Batch, BatchPage, Overlaps, Company, Inspection, Preview, CompanyCreate, CompanyUpdate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
   Profile, ProfileDefinition, ProfileState, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments, CustomerDistribution,
@@ -84,10 +85,12 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       if (Array.isArray(value)) for (const item of value) url.searchParams.append(key, item)
       else if (value !== undefined) url.searchParams.set(key, String(value))
     }
-    const init: RequestInit = { method }
+    // Los mensajes y las definiciones de la API, en el idioma que se está viendo (D119).
+    const headers: Record<string, string> = { 'Accept-Language': language() }
+    const init: RequestInit = { method, headers }
     if (body && 'json' in body) {
       init.body = JSON.stringify(body.json)
-      init.headers = { 'Content-Type': 'application/json' }
+      headers['Content-Type'] = 'application/json'
     } else if (body) {
       init.body = body.form    // fetch pone la cabecera multipart con su separador.
     }
@@ -96,8 +99,7 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     try {
       response = await fetchFn(url.toString(), init)
     } catch {
-      throw new ApiError(0, 'No se puede conectar con la API. Comprueba que está arrancada '
-        + '(desde backend/: «uvicorn app.main:app --reload»).')
+      throw new ApiError(0, t('No se puede conectar con la API. Comprueba que está arrancada (desde backend/: «uvicorn app.main:app --reload»).'))
     }
     if (!response.ok) throw await toApiError(response)
     return response
@@ -128,6 +130,7 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     disableTwoFactor: (password: string) =>
       request<void>('POST', '/auth/two-factor/disable', { json: { password } }),
     logout: () => request<void>('POST', '/auth/logout'),
+    setLanguage: (language: Language) => request<void>('PUT', '/auth/language', { json: { language } }),
     changePassword: (currentPassword: string, newPassword: string) =>
       request<void>('POST', '/auth/password',
                     { json: { current_password: currentPassword, new_password: newPassword } }),
@@ -562,14 +565,13 @@ async function toApiError(response: Response): Promise<ApiError> {
   const detail = body?.detail
   if (typeof detail === 'string') return new ApiError(response.status, detail, body)
   if (Array.isArray(detail)) {
-    // Errores de validación de FastAPI: la API ya los da en español y como frases
+    // Errores de validación de FastAPI: la API ya los da en su idioma y como frases
     // terminadas en punto (app/api/validation.py, PROGRESS entrada 47).
     const messages = detail.map((d: { msg?: string }) => d.msg ?? '')
     return new ApiError(response.status, messages.join(' '), body)
   }
   if (response.status >= 500) {
-    return new ApiError(response.status, `La API no responde (error ${response.status}). `
-      + 'Comprueba que está arrancada.', body)
+    return new ApiError(response.status, t('La API no responde (error {status}). Comprueba que está arrancada.', { status: response.status }), body)
   }
-  return new ApiError(response.status, `La API respondió con un error ${response.status}.`, body)
+  return new ApiError(response.status, t('La API respondió con un error {status}.', { status: response.status }), body)
 }

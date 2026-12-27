@@ -7,7 +7,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useApi } from '../../api/context'
 import type { Company } from '../../api/types'
-import { countryFromKey, formatCountry } from '../../format'
+import { compareText, countryFromKey, formatCountry } from '../../format'
 import { DIMENSIONS, originName } from '../origins/dimensions'
 import { useOriginValues } from '../origins/useOriginValues'
 import type { Period } from '../panel/period'
@@ -15,7 +15,7 @@ import type { Place } from './usePlace'
 import './Analysis.css'
 
 const countryName = (key: string) => formatCountry(countryFromKey(key))
-const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'es')
+const byName = (a: { name: string }, b: { name: string }) => compareText(a.name, b.name)
 
 /** Los nombres de las regiones de un país en el periodo, por su clave. */
 function useRegionNames(company: Company, period: Period, country: string | undefined): Map<string, string> {

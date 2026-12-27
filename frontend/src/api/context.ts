@@ -10,6 +10,6 @@ export const ApiContext = createContext<Api | null>(null)
 
 export function useApi(): Api {
   const api = useContext(ApiContext)
-  if (!api) throw new Error('useApi necesita un ApiProvider por encima')
+  if (!api) throw new Error('useApi necesita un ApiProvider por encima')    // i18n: no
   return api
 }

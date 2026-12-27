@@ -201,6 +201,41 @@
         }
       }
     },
+    "/auth/language": {
+      "put": {
+        "tags": [
+          "sesión"
+        ],
+        "summary": "Set Language",
+        "description": "El idioma de la persona (D119): el de sus pantallas, sus descargas y sus correos.",
+        "operationId": "set_language_auth_language_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LanguageIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/two-factor/setup": {
       "post": {
         "tags": [
@@ -20446,6 +20481,24 @@
         ],
         "title": "IssuePage"
       },
+      "LanguageIn": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "es",
+              "en",
+              "fr"
+            ],
+            "title": "Language"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language"
+        ],
+        "title": "LanguageIn"
+      },
       "LapsingCustomerOut": {
         "properties": {
           "customer_ref": {
@@ -26383,6 +26436,22 @@
                 "type": "null"
               }
             ]
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "es",
+                  "en",
+                  "fr"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
           },
           "shared": {
             "type": "boolean",

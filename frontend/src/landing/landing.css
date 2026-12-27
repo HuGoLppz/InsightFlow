@@ -224,6 +224,20 @@
   .lp-header .btn-primary {
     display: none;
   }
+
+  /* El logo, el idioma y «Entrar», a 320 px */
+  .lp-header .lp-wrap {
+    gap: var(--space-2);
+  }
+
+  .lp-header .language-field {
+    padding: 0 var(--space-2);
+  }
+
+  /* «Se connecter» no cabe al lado del nombre: queda el logo */
+  .lp-header .brand span:lang(fr) {
+    display: none;
+  }
 }
 
 @media (min-width: 900px) {

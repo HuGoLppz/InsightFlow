@@ -90,6 +90,8 @@ class ImportBatch(Base):
     # durante un rato, la carga se da por abandonada.
     heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     failure_reason: Mapped[str | None] = mapped_column(Text)
+    # El mismo motivo como código y datos, para decirlo en otro idioma (D119, app/i18n).
+    failure_i18n: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = created_at()
@@ -226,6 +228,8 @@ class ImportIssue(Base):
     level: Mapped[Level] = mapped_column(text_enum(Level, "level"))
     code: Mapped[str] = mapped_column(Text)
     message: Mapped[str] = mapped_column(Text)
+    # El mismo mensaje como código y datos, para decirlo en otro idioma (D119, app/i18n).
+    message_i18n: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
     # Nulo en las notas que se refieren a toda la carga.
     source_row_number: Mapped[int | None] = mapped_column(Integer)
     field: Mapped[str | None] = mapped_column(Text)

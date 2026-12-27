@@ -10,9 +10,11 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
+from app import i18n
 from app.core.config import get_settings
 from app.db.engine import get_engine
 from app.db.tenancy import enter_company
+from app.i18n import N_, _
 from app.models import User
 from app.services import auth
 from app.services.access import AccessDenied, CompanyAccess, require_access
@@ -30,8 +32,8 @@ SessionDep = Annotated[Session, Depends(get_session)]
 
 
 SESSION_COOKIE = "insightflow_session"
-NOT_LOGGED_IN = "Inicia sesión para continuar."
-READ_ONLY = "Esta es la cuenta compartida de la demostración: solo puede consultar."
+NOT_LOGGED_IN = N_("Inicia sesión para continuar.")
+READ_ONLY = N_("Esta es la cuenta compartida de la demostración: solo puede consultar.")
 
 
 def get_session_token(request: Request) -> str:
@@ -51,9 +53,13 @@ def get_current_user(request: Request, session: SessionDep, token: SessionTokenD
     """
     user = auth.resolve(session, token)
     if user is None:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, NOT_LOGGED_IN)
-    if request.method not in ("GET", "HEAD") and auth.is_shared_account(get_settings(), user.email):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, READ_ONLY)
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, _(NOT_LOGGED_IN))
+    # La compartida no guarda idioma: es de muchos. Vale el del navegador (D119).
+    shared = auth.is_shared_account(get_settings(), user.email)
+    if not shared:
+        i18n.adopt(user.language)
+    if request.method not in ("GET", "HEAD") and shared:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, _(READ_ONLY))
     return user
 
 
@@ -77,7 +83,7 @@ def get_company_access(company_id: uuid.UUID, user: CurrentUser,
     try:
         access = require_access(session, user_id=user.id, company_id=company_id)
     except AccessDenied:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Empresa no encontrada") from None
+        raise HTTPException(status.HTTP_404_NOT_FOUND, _("Empresa no encontrada")) from None
     enter_company(session, company_id)
     return access
 

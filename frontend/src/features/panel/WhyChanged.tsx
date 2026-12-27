@@ -6,9 +6,10 @@
 
 import type { CurrencyWhy, WhyBreakdown, WhyItem } from '../../api/types'
 import { formatAmount, formatCountry, formatInteger } from '../../format'
+import { perLanguage } from '../../i18n'
 import './Panel.css'
 
-const conjunction = new Intl.ListFormat('es-ES', { type: 'conjunction' })
+const conjunction = perLanguage((which) => new Intl.ListFormat(which, { type: 'conjunction' }))
 
 const isZero = (value: string) => /^-?0(\.0*)?$/.test(value)
 const isDown = (value: string) => value.startsWith('-') && !isZero(value)
@@ -39,7 +40,7 @@ function sentence(why: CurrencyWhy): string {
   const amount = (value: string) =>
     !mixed ? money(value) : isDown(value) ? `${money(value)} menos` : `${money(value)} más`
   const reasons = parts.map((part) => (isDown(part.value) ? part.down : part.up)(amount(part.value)))
-  return `${headline}: ${conjunction.format(reasons)}.`
+  return `${headline}: ${conjunction().format(reasons)}.`
 }
 
 export function WhyChangedCard({ why, definitions }: {

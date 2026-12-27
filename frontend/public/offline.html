@@ -24,5 +24,25 @@
     <h1>Sin conexión</h1>
     <p>InsightFlow necesita conexión para enseñar tus cifras: no las guarda en este aparato.</p>
     <a href="">Volver a intentarlo</a>
+    <script>
+      // Sin conexión no hay diccionarios que descargar: los tres idiomas van aquí (D119). El idioma
+      // se elige como en src/i18n/index.ts.
+      const TEXTS = {
+        en: ['No connection', 'InsightFlow needs a connection to show your figures: it does not store them on this device.', 'Try again'],
+        fr: ['Pas de connexion', 'InsightFlow a besoin d’une connexion pour afficher vos chiffres : il ne les enregistre pas sur cet appareil.', 'Réessayer'],
+      }
+      let chosen = null
+      try { chosen = localStorage.getItem('insightflow.language') } catch { /* No deja leer: el del navegador. */ }
+      const known = (language) => ['es', 'en', 'fr'].includes(language)
+      if (!known(chosen)) chosen = navigator.languages.map((tag) => tag.toLowerCase().split('-')[0]).find(known) ?? 'es'
+      if (TEXTS[chosen]) {
+        const [title, text, again] = TEXTS[chosen]
+        document.documentElement.lang = chosen
+        document.title = title + ' · InsightFlow'
+        document.querySelector('h1').textContent = title
+        document.querySelector('p').textContent = text
+        document.querySelector('a').textContent = again
+      }
+    </script>
   </body>
 </html>

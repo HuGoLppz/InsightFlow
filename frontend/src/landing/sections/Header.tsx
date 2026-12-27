@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { BrandMark } from '../../components/BrandMark'
+import { LanguageSelector } from '../../i18n/LanguageSelector'
 import { nav } from '../content'
 import { MainAction, type Contact } from '../MainAction'
 
@@ -12,6 +13,7 @@ export function Header(contact: Contact) {
           {nav.map(({ href, label }) => <a key={href} href={href}>{label}</a>)}
         </nav>
         <div className="lp-header-actions">
+          <LanguageSelector short />
           <Link to="/entrar" className="btn btn-secondary">Entrar</Link>
           {(contact.signupOpen || contact.contactEmail) && <MainAction {...contact} className="btn-primary" />}
         </div>

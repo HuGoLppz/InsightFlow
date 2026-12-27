@@ -35,6 +35,7 @@ def test_it_reads(visitor, demo):
 
 
 @pytest.mark.parametrize(("method", "path", "body"), [
+    ("PUT", "/auth/language", {"language": "en"}),
     ("POST", "/auth/password", {"current_password": DEMO["password"], "new_password": "otra-clave-larga"}),
     ("POST", "/auth/account/delete", {"password": DEMO["password"]}),
     ("POST", "/companies", {"name": "Mía", "timezone": "Europe/Madrid"}),

@@ -299,6 +299,7 @@ GLOBAL_ROUTES = {
     ("POST", "/invitations/register"),
     ("POST", "/invitations/accept"),
     ("GET", "/auth/me"),
+    ("PUT", "/auth/language"),
     ("POST", "/auth/password"),
     ("POST", "/auth/password/forgot"),
     ("POST", "/auth/password/reset"),

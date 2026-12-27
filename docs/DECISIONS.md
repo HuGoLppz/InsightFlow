@@ -1402,6 +1402,27 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - **Tiempos** (489.973 líneas; 500 clientes y 500 productos unidos; 32 consultas, sin resultados guardados): 21,5 s en total antes del cambio y 18,8 s después; la diferencia a favor es ruido de la máquina. Repetidas alternando el código de antes y el de ahora, casi todas quedan dentro del 20 %. Las que más suben son «se compran juntos» (de 14 a 20 % con el mismo resultado; de 0,7 a 1,1 s cuando, al unir, encuentra compañeros que antes no había) y algunas de menos de 0,3 s, que varían unas decenas de milésimas.
 - **Ese tiempo depende de las estadísticas de la tabla de uniones.** Sin `n_distinct` y el `ANALYZE` al unir y al separar, los análisis de productos tardaban entre 3 y 7 veces más.
 
+### D119 · 2026-12-27 · Elegida por el usuario: español, inglés y francés
+
+**Decisión** (mejora 24):
+- La aplicación, las descargas y los correos están en español, inglés y francés. **Cada persona elige el suyo**, y se guarda en su cuenta. La primera vez, el de su navegador; si no es ninguno de los tres, español.
+- **Ninguna cifra cambia con el idioma**, ni sus decimales: solo cómo se escribe.
+- En español no cambia ningún texto ni ninguna descarga.
+
+**Motivo:** poder ofrecerla fuera de España, y a empresas con personas que no leen español.
+
+**Cómo** (elegido por el asistente, revisable): sin bibliotecas. El texto español es la clave, y las traducciones van en JSON, por carpetas. Un comprobador, dentro de los tests, no deja que falte ninguna. Guía y glosario: `I18N.md`.
+
+**Detalles del asistente, revisables:**
+- **Se elige** en el menú de la persona, al entrar y en la presentación. Con sesión manda el de la cuenta, en cualquier navegador. Si se acaba de elegir antes de entrar, ese pasa a ser el de la cuenta. La cuenta compartida de la demo (D66) no guarda ninguno: cada visitante, el suyo.
+- **Los correos van en el idioma de quien los recibe.** Si aún no ha elegido, en el del navegador que lo pide; una invitación, en el de quien invita; y el informe, en español.
+- **Lo que se guarda:** las incidencias de una carga y el motivo de una fallida se guardan en español y, además, como texto y datos, para decirlos en el idioma de quien las lee. Las anteriores se siguen leyendo en español. Los resultados guardados (D68) lo están una vez por idioma, porque llevan definiciones y motivos ya escritos.
+- **El CSV en inglés** va separado por «,» y con punto decimal; en francés, igual que en español. Las fechas del CSV no cambian.
+- **El inglés es el británico:** escribe el día antes que el mes, como las otras dos, y no hay dos formatos de fecha que confundir. El francés trata de *vous*.
+- Un programa que use la API sin decir idioma (`Accept-Language`) recibe español, como hasta ahora.
+- No se traducen los nombres y datos de cada empresa, los de la empresa de ejemplo, los registros ni los mensajes para quien administra el servidor.
+- La página «Sin conexión» lleva dentro los tres idiomas. Hay un manifiesto por idioma; una aplicación ya instalada conserva la descripción con la que se instaló.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`
