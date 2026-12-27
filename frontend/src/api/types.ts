@@ -25,6 +25,8 @@ export type Member = Schemas['MemberOut']
 export type Invitation = Schemas['InvitationOut']
 export type CreatedInvitation = Schemas['InvitationCreatedOut']
 export type InvitationInfo = Schemas['InvitationInfoOut']
+export type ApiKey = Schemas['ApiKeyOut']
+export type CreatedApiKey = Schemas['ApiKeyCreated']
 export type ProfileSummary = Schemas['ProfileListItemOut']
 export type Profile = Schemas['ProfileOut']
 // Lo que responde archivar o recuperar un perfil: sin la definición, que puede no ser válida ya.

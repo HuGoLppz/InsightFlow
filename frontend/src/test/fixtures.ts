@@ -78,7 +78,7 @@ export function batch(status: BatchStatus, overrides: Partial<Batch> = {}): Batc
   return {
     id: 'b1', status, source_filename: 'ventas.csv', source_size_bytes: 2048,
     profile_id: 'p1', summary: processed && status !== 'failed' ? summary() : null,
-    failure_reason: null, created_by: 'u1', created_at: '2026-12-17T10:00:00+00:00',
+    failure_reason: null, created_by: 'u1', uploaded_with_key: null, created_at: '2026-12-17T10:00:00+00:00',
     confirmed_at: null, discarded_at: null, reverted_at: null, purged_at: null,
     ...overrides,
   }

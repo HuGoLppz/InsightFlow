@@ -957,6 +957,22 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - La pantalla «Tiendas y vendedores» no tiene filtro propio. Su evolución es la del panel limitada al valor elegido, y cada fila enlaza con el panel, «Productos» y «Clientes».
 
 
+### D93 · 2026-12-27 · Elegida por el usuario: importación automática con una clave
+
+**Decisión:** el propietario y los administradores crean en «Ajustes» claves para que otro programa suba archivos. Cada clave es de la empresa y de un perfil, y solo sirve para `POST /companies/{id}/imports`: la carga queda pendiente de revisar y nadie se salta la confirmación.
+
+**Motivo:** que el archivo llegue sin subirlo a mano, sin dar a un programa la contraseña de una persona.
+
+**Detalles del asistente, revisables:**
+- La clave viaja en `Authorization: Bearer …`, se enseña una vez y solo se guarda su SHA-256. No caduca; se revoca.
+- **Vale mientras quien la creó sea propietario o administrador de la empresa.** Si se le quita el acceso, cambia de rol o borra su cuenta, deja de funcionar (401) y en «Ajustes» sale «Sin efecto»: esa persona vio la clave y no debe conservar una puerta abierta. La carga queda a su nombre y con el de la clave.
+- Clave revocada, de otra empresa, inexistente o sin efecto: 401 con el mismo mensaje. Con la prueba terminada (D94): 403, diciendo por qué.
+- Con la clave no se puede usar otro perfil ni volver a importar un archivo repetido (403): eso lo decide una persona.
+- La cuenta compartida (D66) no puede crear claves, ni sirven las suyas.
+- Al borrar un perfil sin cargas se borran sus claves. Con un perfil archivado, la subida se rechaza.
+- La clave no tiene límite propio de peticiones: valen el tamaño, la cola por empresa (D25) y el archivo repetido (D4).
+- El script de ejemplo y cómo programarlo, en [`AUTOMATIC_IMPORT.md`](AUTOMATIC_IMPORT.md).
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

@@ -14,7 +14,7 @@ import type {
   Returns, ReturnsEvolution, ReturnOrder, ProductReturnsPage, CategoryReturnsList,
   ProductPage, ProductSummary, ProductComparison, Categories, CategoryComparison, Regions,
   LoginAnswer, RecoveryCodes, TwoFactorSetup,
-  RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
+  ApiKey, CreatedApiKey, RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
 } from './types'
 
 export class ApiError extends Error {
@@ -162,6 +162,14 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
 
     listProfileTemplates: () => request<ProfileTemplate[]>('GET', '/profile-templates'),
     // Con los archivados (D63), para la pantalla «Ajustes».
+    listApiKeys: (companyId: string) => request<ApiKey[]>('GET', `${company(companyId)}/api-keys`),
+    createApiKey: (companyId: string, key: { name: string, profile_id: string }) =>
+      request<CreatedApiKey>('POST', `${company(companyId)}/api-keys`, { json: key }),
+    revokeApiKey: (companyId: string, keyId: string) =>
+      request<void>('DELETE', `${company(companyId)}/api-keys/${encodeURIComponent(keyId)}`),
+    /** La dirección a la que sube un programa con su clave (D93). */
+    uploadUrl: (companyId: string) =>
+      new URL(`${baseUrl.replace(/\/$/, '')}${company(companyId)}/imports`, window.location.origin).toString(),
     listProfiles: (companyId: string) =>
       request<ProfileSummary[]>('GET', `${company(companyId)}/profiles`, undefined, { include_archived: 'true' }),
     deleteProfile: (companyId: string, profileId: string) =>

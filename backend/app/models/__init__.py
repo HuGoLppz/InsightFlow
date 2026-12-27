@@ -1,5 +1,6 @@
 """Modelos de base de datos. Importarlos aquí registra todas las tablas en Base.metadata."""
 
+from .api_keys import ApiKey
 from .base import Base
 from .company import (Company, CompanyMembership, Invitation, LoginChallenge, PasswordReset,
                       RecoveryCode, Role, Signup, TwoFactor, User, UserSession)
@@ -11,6 +12,7 @@ from .results import AnalysisResult
 __all__ = [
     "ACTIVE_BATCH_STATUSES",
     "AnalysisResult",
+    "ApiKey",
     "Base",
     "BatchStatus",
     "Company",

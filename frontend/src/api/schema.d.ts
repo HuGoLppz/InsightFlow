@@ -722,6 +722,9 @@ export interface paths {
          *     Si la empresa ya tiene ese archivo en una carga activa, responde 409 con la
          *     carga anterior (`previous_batch_id`); para importarlo igualmente, se vuelve a
          *     enviar con `allow_duplicate_file` (D4).
+         *
+         *     También la usa un programa, con una clave en `Authorization: Bearer …` (D93): sube con el
+         *     perfil de la clave (no hace falta `profile_id`) y no puede repetir un archivo.
          */
         post: operations["upload_file_companies__company_id__imports_post"];
         delete?: never;
@@ -900,6 +903,50 @@ export interface paths {
          */
         post: operations["revert_batch_companies__company_id__imports__batch_id__revert_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Api Keys
+         * @description Las claves de la empresa. Nunca enseña la clave en sí: no se guarda.
+         */
+        get: operations["list_api_keys_companies__company_id__api_keys_get"];
+        put?: never;
+        /**
+         * Create Api Key
+         * @description Crea una clave para subir archivos con un perfil. La respuesta es la única vez que se ve.
+         */
+        post: operations["create_api_key_companies__company_id__api_keys_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/api-keys/{key_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke Api Key
+         * @description Revoca una clave: deja de valer al momento.
+         */
+        delete: operations["revoke_api_key_companies__company_id__api_keys__key_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1801,6 +1848,84 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** ApiKeyCreate */
+        ApiKeyCreate: {
+            /** Name */
+            name: string;
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
+        };
+        /** ApiKeyCreated */
+        ApiKeyCreated: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
+            /** Profile Name */
+            profile_name: string;
+            /** Created By Name */
+            created_by_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Revoked At */
+            revoked_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "revoked" | "without_owner";
+            /** Key */
+            key: string;
+        };
+        /** ApiKeyOut */
+        ApiKeyOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
+            /** Profile Name */
+            profile_name: string;
+            /** Created By Name */
+            created_by_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Revoked At */
+            revoked_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "revoked" | "without_owner";
+        };
         /**
          * BandOut
          * @description Los clientes de un tramo de pedidos o de días (D51).
@@ -1838,6 +1963,8 @@ export interface components {
             failure_reason: string | null;
             /** Created By */
             created_by: string | null;
+            /** Uploaded With Key */
+            uploaded_with_key?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -2010,11 +2137,8 @@ export interface components {
              * Format: binary
              */
             file: string;
-            /**
-             * Profile Id
-             * Format: uuid
-             */
-            profile_id: string;
+            /** Profile Id */
+            profile_id?: string | null;
             /**
              * Allow Duplicate File
              * @default false
@@ -5825,6 +5949,102 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BatchOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_api_keys_companies__company_id__api_keys_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeyOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_api_key_companies__company_id__api_keys_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiKeyCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeyCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_api_key_companies__company_id__api_keys__key_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key_id: string;
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -18,6 +18,7 @@ const workspaceRoutes = {
   'GET /companies/c1/indicators/coverage': () => json(200, noSales),
   'GET /companies/c3/indicators/coverage': () => json(200, noSales),
   'GET /companies/c1/profiles': () => json(200, []),
+  'GET /companies/c1/api-keys': () => json(200, []),
   'GET /profile-templates': () => json(200, []),
 }
 

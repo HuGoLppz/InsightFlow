@@ -20,6 +20,7 @@ function routes(current: Company = company, extra: Routes = {}): Routes {
     'GET /auth/me': () => json(200, { id: 'u1', email: 'olga@example.com', display_name: 'Olga' }),
     'GET /company-deletions': () => json(200, []),
     [PROFILES]: () => json(200, []),
+    'GET /companies/c1/api-keys': () => json(200, []),
     ...extra,
   }
 }

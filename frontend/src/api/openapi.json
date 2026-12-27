@@ -1696,7 +1696,7 @@
           "importaciones"
         ],
         "summary": "Upload File",
-        "description": "Sube un archivo y deja la carga en cola, con un perfil de la empresa.\n\nSi la empresa ya tiene ese archivo en una carga activa, responde 409 con la\ncarga anterior (`previous_batch_id`); para importarlo igualmente, se vuelve a\nenviar con `allow_duplicate_file` (D4).",
+        "description": "Sube un archivo y deja la carga en cola, con un perfil de la empresa.\n\nSi la empresa ya tiene ese archivo en una carga activa, responde 409 con la\ncarga anterior (`previous_batch_id`); para importarlo igualmente, se vuelve a\nenviar con `allow_duplicate_file` (D4).\n\nTambién la usa un programa, con una clave en `Authorization: Bearer …` (D93): sube con el\nperfil de la clave (no hace falta `profile_id`) y no puede repetir un archivo.",
         "operationId": "upload_file_companies__company_id__imports_post",
         "parameters": [
           {
@@ -2276,6 +2276,153 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/api-keys": {
+      "get": {
+        "tags": [
+          "claves de subida"
+        ],
+        "summary": "List Api Keys",
+        "description": "Las claves de la empresa. Nunca enseña la clave en sí: no se guarda.",
+        "operationId": "list_api_keys_companies__company_id__api_keys_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ApiKeyOut"
+                  },
+                  "title": "Response List Api Keys Companies  Company Id  Api Keys Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "claves de subida"
+        ],
+        "summary": "Create Api Key",
+        "description": "Crea una clave para subir archivos con un perfil. La respuesta es la única vez que se ve.",
+        "operationId": "create_api_key_companies__company_id__api_keys_post",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiKeyCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyCreated"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/api-keys/{key_id}": {
+      "delete": {
+        "tags": [
+          "claves de subida"
+        ],
+        "summary": "Revoke Api Key",
+        "description": "Revoca una clave: deja de valer al momento.",
+        "operationId": "revoke_api_key_companies__company_id__api_keys__key_id__delete",
+        "parameters": [
+          {
+            "name": "key_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Key Id"
+            }
+          },
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -8677,6 +8824,200 @@
         ],
         "title": "AccountDeletionIn"
       },
+      "ApiKeyCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "profile_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Profile Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "profile_id"
+        ],
+        "title": "ApiKeyCreate"
+      },
+      "ApiKeyCreated": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "profile_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Profile Id"
+          },
+          "profile_name": {
+            "type": "string",
+            "title": "Profile Name"
+          },
+          "created_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "revoked",
+              "without_owner"
+            ],
+            "title": "Status"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "profile_id",
+          "profile_name",
+          "created_by_name",
+          "created_at",
+          "last_used_at",
+          "revoked_at",
+          "status",
+          "key"
+        ],
+        "title": "ApiKeyCreated"
+      },
+      "ApiKeyOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "profile_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Profile Id"
+          },
+          "profile_name": {
+            "type": "string",
+            "title": "Profile Name"
+          },
+          "created_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "revoked",
+              "without_owner"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "profile_id",
+          "profile_name",
+          "created_by_name",
+          "created_at",
+          "last_used_at",
+          "revoked_at",
+          "status"
+        ],
+        "title": "ApiKeyOut"
+      },
       "BandOut": {
         "properties": {
           "min": {
@@ -8785,6 +9126,17 @@
               }
             ],
             "title": "Created By"
+          },
+          "uploaded_with_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uploaded With Key"
           },
           "created_at": {
             "type": "string",
@@ -9159,8 +9511,15 @@
             "title": "File"
           },
           "profile_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Profile Id"
           },
           "allow_duplicate_file": {
@@ -9171,8 +9530,7 @@
         },
         "type": "object",
         "required": [
-          "file",
-          "profile_id"
+          "file"
         ],
         "title": "Body_upload_file_companies__company_id__imports_post"
       },
