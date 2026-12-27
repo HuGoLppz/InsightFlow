@@ -15,7 +15,7 @@ import { sortRows, useSort, type Sort, type SortOption } from '../../components/
 import type { Company, CurrencyReturns, ReturnFigures, ReturnOrder } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SegmentedField } from '../../components/SegmentedField'
-import { formatAmount, formatDateRange, formatInteger, formatPercent } from '../../format'
+import { formatAmount, formatDateRange, formatPercent } from '../../format'
 import { Definitions } from '../geography/CountriesPage'
 import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
 import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
@@ -28,14 +28,15 @@ import '../panel/Panel.css'
 import '../customers/Customers.css'
 import '../geography/Analysis.css'
 import './Returns.css'
+import { t, options, tn } from '../../i18n'
 
 const ReturnsChart = lazy(() => import('./ReturnsChart').then((m) => ({ default: m.ReturnsChart })))
 
 const PAGE_SIZE = 50
 
-const VIEWS = [{ id: 'productos', label: 'Productos' }, { id: 'categorias', label: 'Categorías' }] as const
+const VIEWS = options([{ id: 'productos', label: 'Productos' }, { id: 'categorias', label: 'Categorías' }] as const, 'label')
 
-const ORDERS: SortOption<ReturnOrder>[] = [
+const ORDERS = options<SortOption<ReturnOrder>, 'label' | 'noun'>([
   { id: 'amount', label: 'Devuelto y anulado', noun: 'importe devuelto y anulado', type: 'number' },
   { id: 'rate', label: 'Tasa', noun: 'tasa de devolución', type: 'number' },
   { id: 'price_discounts', label: 'Descuento en el precio', noun: 'descuento en el precio', type: 'number' },
@@ -43,7 +44,7 @@ const ORDERS: SortOption<ReturnOrder>[] = [
   { id: 'sales', label: 'Vendido', noun: 'vendido', type: 'number' },
   { id: 'returned', label: 'Devoluciones', noun: 'devoluciones', type: 'number' },
   { id: 'cancelled', label: 'Anulaciones', noun: 'anulaciones', type: 'number' },
-]
+], 'label', 'noun')
 
 export function ReturnsPage({ company }: { company: Company }) {
   const api = useApi()
@@ -55,12 +56,12 @@ export function ReturnsPage({ company }: { company: Company }) {
   return (
     <>
       <header className="page-header">
-        <h1>Devoluciones</h1>
+        <h1>{t('Devoluciones')}</h1>
         <p className="muted">
-          Cuánto se devuelve, se anula y se descuenta de las ventas confirmadas de {company.name}.
+          {t('Cuánto se devuelve, se anula y se descuenta de las ventas confirmadas de {name}.', { name: company.name })}
         </p>
       </header>
-      {coverage.isPending && <p className="muted">Cargando…</p>}
+      {coverage.isPending && <p className="muted">{t('Cargando…')}</p>}
       {coverage.isError && <ErrorMessage error={coverage.error} />}
       {coverage.data && (coverage.data.first_day && coverage.data.last_day
         ? <ReturnsBody company={company} first={coverage.data.first_day} last={coverage.data.last_day} />
@@ -97,13 +98,13 @@ function ReturnsBody({ company, first, last }: { company: Company, first: string
   return (
     <div className="stack panel">
       <FilterBar state={periodState} saved={<SavedViews company={company} screen="returns" period={periodState} />} view={(
-        <SegmentedField label="Ver por" options={VIEWS} value={byCategory ? 'categorias' : 'productos'}
+        <SegmentedField label={t('Ver por')} options={VIEWS} value={byCategory ? 'categorias' : 'productos'}
                         onChange={(id) => showCategories(id === 'categorias')} />
       )}>
         <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
       </FilterBar>
       <ErrorMessage error={summary.error} />
-      {summary.isPending && <p className="muted">Cargando…</p>}
+      {summary.isPending && <p className="muted">{t('Cargando…')}</p>}
       {summary.data && (
         <div className="stack customers" aria-busy={summary.isFetching}>
           <p className="period-summary">
@@ -113,8 +114,9 @@ function ReturnsBody({ company, first, last }: { company: Company, first: string
           {blocks.length === 0 && <div className="notice">{noSalesMessage(place)}</div>}
           {blocks.length > 1 && (
             <div className="notice">
-              Hay ventas en {blocks.length} monedas. Cada una se muestra aparte: los importes de
-              monedas distintas no se convierten ni se suman.
+              {tn('Hay ventas en {n} monedas. Cada una se muestra aparte: los importes de monedas distintas no se convierten ni se suman.',
+                  'Hay ventas en {n} monedas. Cada una se muestra aparte: los importes de monedas distintas no se convierten ni se suman.',
+                  { n: blocks.length })}
             </div>
           )}
           {blocks.map((block) => (
@@ -139,34 +141,33 @@ function CurrencyBlock({ company, period, block, byCategory, granularity, onGran
   const id = `returns-${currency}`
   return (
     <section aria-labelledby={id} className="currency-block">
-      <h2 id={id}>Devoluciones en {currency}</h2>
+      <h2 id={id}>{t('Devoluciones en {currency}', { currency })}</h2>
       <div className="kpi-grid">
-        <Tile name="Tasa de devolución">
+        <Tile name={t('Tasa de devolución')}>
           {block.rate_pct === null
             ? (
               <>
-                <p className="kpi-value kpi-value-missing">No disponible</p>
-                <p className="kpi-reason">Hacen falta al menos 10 ventas en el periodo.</p>
+                <p className="kpi-value kpi-value-missing">{t('No disponible')}</p>
+                <p className="kpi-reason">{t('Hacen falta al menos 10 ventas en el periodo.')}</p>
               </>
             )
             : (
               <>
                 <p className="kpi-value"><span className="kpi-number">{formatPercent(block.rate_pct)}</span></p>
-                <p className="kpi-reason">Devuelto y anulado, entre lo vendido.</p>
+                <p className="kpi-reason">{t('Devuelto y anulado, entre lo vendido.')}</p>
               </>
             )}
         </Tile>
-        <AmountTile name="Devoluciones" amount={block.returned} currency={currency} />
-        <AmountTile name="Anulaciones" amount={block.cancelled} currency={currency} />
-        <AmountTile name="Descuentos" amount={block.discounts} currency={currency} />
+        <AmountTile name={t('Devoluciones')} amount={block.returned} currency={currency} />
+        <AmountTile name={t('Anulaciones')} amount={block.cancelled} currency={currency} />
+        <AmountTile name={t('Descuentos')} amount={block.discounts} currency={currency} />
       </div>
       <p className="muted small">
-        Se vendió por {formatAmount(block.sales, currency)}. Restando las devoluciones, las anulaciones y
-        los descuentos quedan {formatAmount(block.net_sales, currency)} de ventas netas.
+        {t('Se vendió por {sales}. Restando las devoluciones, las anulaciones y los descuentos quedan {net} de ventas netas.',
+           { sales: formatAmount(block.sales, currency), net: formatAmount(block.net_sales, currency) })}
         {block.price_discounts !== null && (
-          <> Aparte, las ventas ya llevan
-            restados {formatAmount(block.price_discounts, currency)} de descuentos en el precio, tal como vienen en el
-            archivo: con impuestos, si sus precios los incluyen.</>
+          <>{' '}{t('Aparte, las ventas ya llevan restados {amount} de descuentos en el precio, tal como vienen en el archivo: con impuestos, si sus precios los incluyen.',
+                    { amount: formatAmount(block.price_discounts, currency) })}</>
         )}
       </p>
       <Evolution company={company} period={period} block={block} granularity={granularity}
@@ -213,10 +214,10 @@ function Evolution({ company, period, block, granularity, onGranularity }: Block
     <section aria-labelledby={id} className="card chart-card" aria-busy={evolution.isFetching}>
       <div className="chart-head">
         <div>
-          <h3 id={id}>Evolución de lo devuelto y anulado</h3>
-          <p className="muted small">Cada devolución y anulación, en el día en que se hizo.</p>
+          <h3 id={id}>{t('Evolución de lo devuelto y anulado')}</h3>
+          <p className="muted small">{t('Cada devolución y anulación, en el día en que se hizo.')}</p>
         </div>
-        <div className="segmented" role="group" aria-label="Agrupar por">
+        <div className="segmented" role="group" aria-label={t('Agrupar por')}>
           {GRANULARITIES.map(({ id: g, label }) => (
             <button key={g} type="button" className="segmented-item" aria-pressed={granularity === g}
                     onClick={() => onGranularity(g)}>
@@ -227,7 +228,7 @@ function Evolution({ company, period, block, granularity, onGranularity }: Block
       </div>
       <ErrorMessage error={evolution.error} />
       {evolution.data && (
-        <Suspense fallback={<div className="chart-placeholder muted">Cargando el gráfico…</div>}>
+        <Suspense fallback={<div className="chart-placeholder muted">{t('Cargando el gráfico…')}</div>}>
           <ReturnsChart evolution={evolution.data} period={period}
                         granularity={evolution.data.granularity as Granularity} />
         </Suspense>
@@ -256,14 +257,16 @@ function Products({ company, period, block }: BlockProps) {
   return (
     <>
       <ErrorMessage error={products.error} />
-      {products.isPending && <p className="muted">Cargando productos…</p>}
+      {products.isPending && <p className="muted">{t('Cargando productos…')}</p>}
       {products.isSuccess && items.length === 0 && (
-        <div className="notice">Ningún producto tiene devoluciones, anulaciones ni descuentos en el precio.</div>
+        <div className="notice">{t('Ningún producto tiene devoluciones, anulaciones ni descuentos en el precio.')}</div>
       )}
       {items.length > 0 && (
         <FiguresTable
-          caption={`Productos con devoluciones${priced ? ' o descuentos' : ''} en ${currency}, ${sort.caption}`}
-          what="Producto" priced={priced} busy={products.isFetching} sort={sort}
+          caption={priced
+            ? t('Productos con devoluciones o descuentos en {currency}, {order}', { currency, order: sort.caption })
+            : t('Productos con devoluciones en {currency}, {order}', { currency, order: sort.caption })}
+          view="products" priced={priced} busy={products.isFetching} sort={sort}
           rows={items.map((p) => ({ key: p.product_ref, name: p.product_name ?? p.product_ref,
                                     ref: p.product_ref, figures: p }))} />
       )}
@@ -271,14 +274,14 @@ function Products({ company, period, block }: BlockProps) {
         <div>
           <button type="button" className="btn btn-secondary" disabled={products.isFetchingNextPage}
                   onClick={() => void products.fetchNextPage()}>
-            Ver más productos
+            {t('Ver más productos')}
           </button>
         </div>
       )}
       {Number(block.undone_without_product) !== 0 && (
         <p className="muted small">
-          No están en la lista {formatAmount(block.undone_without_product, currency)} devueltos o anulados
-          en líneas sin código de producto.
+          {t('No están en la lista {amount} devueltos o anulados en líneas sin código de producto.',
+             { amount: formatAmount(block.undone_without_product, currency) })}
         </p>
       )}
     </>
@@ -303,18 +306,17 @@ function Categories({ company, period, block }: BlockProps) {
   return (
     <>
       <ErrorMessage error={categories.error} />
-      {categories.isPending && <p className="muted">Cargando categorías…</p>}
+      {categories.isPending && <p className="muted">{t('Cargando categorías…')}</p>}
       {categories.data && !anyCategory && (
         <div className="notice">
-          Las ventas de este periodo no traen categoría. Si el archivo de origen la tiene, indica su columna
-          en el perfil al importar.
+          {t('Las ventas de este periodo no traen categoría. Si el archivo de origen la tiene, indica su columna en el perfil al importar.')}
         </div>
       )}
       {anyCategory && (
         <FiguresTable
-          caption={`Categorías en ${currency}, ${sort.caption}`} what="Categoría" sort={sort}
+          caption={t('Categorías en {currency}, {order}', { currency, order: sort.caption })} view="categories" sort={sort}
           priced={block.price_discounts !== null} busy={categories.isFetching}
-          rows={items.map((c) => ({ key: c.key, name: c.category ?? 'Sin categoría', figures: c }))} />
+          rows={items.map((c) => ({ key: c.key, name: c.category ?? t('Sin categoría'), figures: c }))} />
       )}
     </>
   )
@@ -322,24 +324,24 @@ function Categories({ company, period, block }: BlockProps) {
 
 type Row = { key: string, name: string, ref?: string, figures: ReturnFigures }
 
-function FiguresTable({ caption, what, rows, priced, busy, sort }: {
-  caption: string, what: string, rows: Row[], priced: boolean, busy: boolean, sort: Sort<ReturnOrder>,
+function FiguresTable({ caption, view, rows, priced, busy, sort }: {
+  caption: string, view: 'products' | 'categories', rows: Row[], priced: boolean, busy: boolean, sort: Sort<ReturnOrder>,
 }) {
   return (
     <>
       <div className="table-wrap">
-        <SortSelect sort={sort} what={what === 'Producto' ? 'productos devueltos' : 'categorías devueltas'} />
+        <SortSelect sort={sort} what={view === 'products' ? t('productos devueltos') : t('categorías devueltas')} />
         <table className="table table-records records-wide" aria-busy={busy}>
           <caption>{caption}</caption>
           <thead>
             <tr>
-              <SortHeader sort={sort} id="name">{what}</SortHeader>
-              <SortHeader sort={sort} id="sales" className="num">Vendido</SortHeader>
-              <SortHeader sort={sort} id="returned" className="num">Devoluciones</SortHeader>
-              <SortHeader sort={sort} id="cancelled" className="num">Anulaciones</SortHeader>
-              <SortHeader sort={sort} id="amount" className="num">Devuelto y anulado</SortHeader>
-              <SortHeader sort={sort} id="rate" className="num">Tasa</SortHeader>
-              {priced && <SortHeader sort={sort} id="price_discounts" className="num">Descuento en el precio</SortHeader>}
+              <SortHeader sort={sort} id="name">{view === 'products' ? t('Producto') : t('Categoría')}</SortHeader>
+              <SortHeader sort={sort} id="sales" className="num">{t('Vendido')}</SortHeader>
+              <SortHeader sort={sort} id="returned" className="num">{t('Devoluciones')}</SortHeader>
+              <SortHeader sort={sort} id="cancelled" className="num">{t('Anulaciones')}</SortHeader>
+              <SortHeader sort={sort} id="amount" className="num">{t('Devuelto y anulado')}</SortHeader>
+              <SortHeader sort={sort} id="rate" className="num">{t('Tasa')}</SortHeader>
+              {priced && <SortHeader sort={sort} id="price_discounts" className="num">{t('Descuento en el precio')}</SortHeader>}
             </tr>
           </thead>
           <tbody>
@@ -349,16 +351,16 @@ function FiguresTable({ caption, what, rows, priced, busy, sort }: {
                   {name}
                   <small>
                     {ref !== undefined && `${ref} · `}
-                    {formatInteger(f.sale_lines)} {f.sale_lines === 1 ? 'venta' : 'ventas'}
+                    {tn('{n} venta', '{n} ventas', { n: f.sale_lines })}
                   </small>
                 </td>
-                <td className="num" data-label="Vendido">{formatAmount(f.sales)}</td>
-                <td className="num" data-label="Devoluciones">{formatAmount(f.returned)}</td>
-                <td className="num" data-label="Anulaciones">{formatAmount(f.cancelled)}</td>
-                <td className="num" data-label="Devuelto y anulado">{formatAmount(f.undone)}</td>
-                <td className="num" data-label="Tasa">{f.rate_pct === null ? '—' : formatPercent(f.rate_pct)}</td>
+                <td className="num" data-label={t('Vendido')}>{formatAmount(f.sales)}</td>
+                <td className="num" data-label={t('Devoluciones')}>{formatAmount(f.returned)}</td>
+                <td className="num" data-label={t('Anulaciones')}>{formatAmount(f.cancelled)}</td>
+                <td className="num" data-label={t('Devuelto y anulado')}>{formatAmount(f.undone)}</td>
+                <td className="num" data-label={t('Tasa')}>{f.rate_pct === null ? '—' : formatPercent(f.rate_pct)}</td>
                 {priced && (
-                  <td className="num" data-label="Descuento en el precio">
+                  <td className="num" data-label={t('Descuento en el precio')}>
                     {f.price_discounts === null ? '—' : formatAmount(f.price_discounts)}
                   </td>
                 )}
@@ -368,7 +370,7 @@ function FiguresTable({ caption, what, rows, priced, busy, sort }: {
         </table>
       </div>
       {rows.some(({ figures: f }) => f.rate_pct === null) && (
-        <p className="muted small">— Sin tasa: con menos de 10 ventas no dice nada.</p>
+        <p className="muted small">{t('— Sin tasa: con menos de 10 ventas no dice nada.')}</p>
       )}
     </>
   )

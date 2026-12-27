@@ -22,18 +22,20 @@ import { SavedViews } from '../saved/SavedViews'
 import { NoSales } from '../panel/PanelPage'
 import { periodFromAddress } from '../panel/period'
 import { usePeriod } from '../panel/usePeriod'
-import { perLanguage } from '../../i18n'
+import { perLanguage, t, tn, options } from '../../i18n'
 import '../panel/Panel.css'
 import '../geography/Analysis.css'
 import './Schedule.css'
 
-const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
-const SHORT_DAYS = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do']
+const dayName = (weekday: number) => [
+  t('Lunes'), t('Martes'), t('Miércoles'), t('Jueves'), t('Viernes'), t('Sábado'), t('Domingo'),
+][weekday]
+const shortDay = (weekday: number) => [t('Lu'), t('Ma'), t('Mi'), t('Ju'), t('Vi'), t('Sá'), t('Do')][weekday]
 
 /** Los días (0 = lunes) desde el primero de la semana de la empresa (D114). */
-const daysFrom = (first: number) => DAYS.map((_, index) => (first + index) % 7)
+const daysFrom = (first: number) => [0, 1, 2, 3, 4, 5, 6].map((index) => (first + index) % 7)
 
-const METRICS = [{ id: 'net_sales', label: 'Ventas netas' }, { id: 'orders', label: 'Pedidos' }] as const
+const METRICS = options([{ id: 'net_sales', label: 'Ventas netas' }, { id: 'orders', label: 'Pedidos' }] as const, 'label')
 type Metric = (typeof METRICS)[number]['id']
 
 // Lo más intenso del fondo, como en la tabla de retención: con más acento se perdería contraste.
@@ -60,10 +62,10 @@ export function SchedulePage({ company }: { company: Company }) {
   return (
     <>
       <header className="page-header">
-        <h1>Horarios</h1>
-        <p className="muted">Qué días y a qué horas vende más {company.name}, y cuándo casi nada.</p>
+        <h1>{t('Horarios')}</h1>
+        <p className="muted">{t('Qué días y a qué horas vende más {name}, y cuándo casi nada.', { name: company.name })}</p>
       </header>
-      {coverage.isPending && <p className="muted">Cargando…</p>}
+      {coverage.isPending && <p className="muted">{t('Cargando…')}</p>}
       {coverage.isError && <ErrorMessage error={coverage.error} />}
       {coverage.data && (coverage.data.first_day && coverage.data.last_day
         ? <ScheduleBody company={company} first={coverage.data.first_day} last={coverage.data.last_day} />
@@ -90,24 +92,25 @@ function ScheduleBody({ company, first, last }: { company: Company, first: strin
   return (
     <div className="stack panel">
       <FilterBar state={periodState} saved={<SavedViews company={company} screen="schedule" period={periodState} />} view={(
-        <SegmentedField label="Ver" options={METRICS} value={chosen} onChange={setChosen} />
+        <SegmentedField label={t('Ver')} options={METRICS} value={chosen} onChange={setChosen} />
       )}>
         <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
       </FilterBar>
       <ErrorMessage error={times.error} />
-      {times.isPending && <p className="muted">Cargando…</p>}
+      {times.isPending && <p className="muted">{t('Cargando…')}</p>}
       {data && (
         <div className="stack" aria-busy={times.isFetching}>
           <p className="period-summary">
             <strong>{formatDateRange(data.date_from, data.date_to)}</strong>
             <PlaceSummary company={company} period={period} place={place} />
-            {' '}· Horas de {data.timezone}
+            {' '}· {t('Horas de {timezone}', { timezone: data.timezone })}
           </p>
           {blocks.length === 0 && <div className="notice">{noSalesMessage(place)}</div>}
           {blocks.length > 1 && (
             <div className="notice">
-              Hay ventas en {blocks.length} monedas. Cada una se muestra aparte: los importes de
-              monedas distintas no se convierten ni se suman.
+              {tn('Hay ventas en {n} monedas. Cada una se muestra aparte: los importes de monedas distintas no se convierten ni se suman.',
+                  'Hay ventas en {n} monedas. Cada una se muestra aparte: los importes de monedas distintas no se convierten ni se suman.',
+                  { n: blocks.length })}
             </div>
           )}
           {blocks.map((block) => <CurrencyBlock key={block.currency} block={block} chosen={chosen} weekStart={company.week_start} />)}
@@ -125,30 +128,30 @@ function CurrencyBlock({ block, chosen, weekStart }: { block: CurrencyTimes, cho
   const metric: Metric = block.orders === null ? 'net_sales' : chosen
   const ranking = block.highlights[metric]
   const slotText = (value: string) => metric === 'orders'
-    ? `${formatQuantity(value)} pedidos de media` : `${formatAmount(value, currency)} de media`
+    ? t('{value} pedidos de media', { value: formatQuantity(value) })
+    : t('{value} de media', { value: formatAmount(value, currency) })
 
   return (
     <section aria-labelledby={id} className="currency-block stack-sm">
-      <h2 id={id}>Ventas en {currency}</h2>
+      <h2 id={id}>{t('Ventas en {currency}', { currency })}</h2>
       {!block.has_hours && (
         <div className="notice">
-          Los archivos de estas ventas solo traen la fecha, sin la hora. Por eso se ven los días de
-          la semana, pero no las horas.
+          {t('Los archivos de estas ventas solo traen la fecha, sin la hora. Por eso se ven los días de la semana, pero no las horas.')}
         </div>
       )}
       {block.has_hours && block.timed_share_pct !== null && Number(block.timed_share_pct) < 100 && (
         <div className="notice notice-warn">
-          Las horas salen del {formatPercent(block.timed_share_pct)} de las ventas netas, las que
-          traen la hora. El resto solo cuenta en los días de la semana.
+          {t('Las horas salen del {percent} de las ventas netas, las que traen la hora. El resto solo cuenta en los días de la semana.',
+             { percent: formatPercent(block.timed_share_pct) })}
         </div>
       )}
       {block.orders === null && chosen === 'orders' && (
-        <div className="notice">No se pueden contar los pedidos: hay ventas sin número de documento.</div>
+        <div className="notice">{t('No se pueden contar los pedidos: hay ventas sin número de documento.')}</div>
       )}
       {ranking && ranking.best.length > 0 && (
         <div className="schedule-highlights">
-          <Slots title="Cuándo se vende más" slots={ranking.best} text={slotText} />
-          {ranking.worst.length > 0 && <Slots title="Cuándo se vende menos" slots={ranking.worst} text={slotText} />}
+          <Slots title={t('Cuándo se vende más')} slots={ranking.best} text={slotText} />
+          {ranking.worst.length > 0 && <Slots title={t('Cuándo se vende menos')} slots={ranking.worst} text={slotText} />}
         </div>
       )}
       {block.has_hours && <HeatTable block={block} metric={metric} weekStart={weekStart} />}
@@ -165,7 +168,8 @@ function Slots({ title, slots, text }: { title: string, slots: TimesSlot[], text
       <ol aria-label={title}>
         {slots.map((s) => (
           <li key={`${s.weekday}-${s.hour}`}>
-            <span>{DAYS[s.weekday]}{s.hour !== null && `, de ${clock(s.hour)} a ${clock(s.hour + 1)}`}</span>
+            <span>{s.hour === null ? dayName(s.weekday)
+              : t('{day}, de {from} a {to}', { day: dayName(s.weekday), from: clock(s.hour), to: clock(s.hour + 1) })}</span>
             <strong>{text(s.value)}</strong>
           </li>
         ))}
@@ -182,14 +186,16 @@ function HeatTable({ block, metric, weekStart }: { block: CurrencyTimes, metric:
     <>
       <table className="table schedule-heat">
         <caption>
-          {metric === 'orders' ? 'Pedidos' : 'Ventas netas'} de media por día y hora, en {block.currency}
+          {metric === 'orders'
+            ? t('Pedidos de media por día y hora, en {currency}', { currency: block.currency })
+            : t('Ventas netas de media por día y hora, en {currency}', { currency: block.currency })}
         </caption>
         <thead>
           <tr>
-            <th scope="col">Hora</th>
+            <th scope="col">{t('Hora')}</th>
             {daysFrom(weekStart).map((weekday) => (
               <th key={weekday} scope="col" className="num">
-                <abbr title={DAYS[weekday]} aria-label={DAYS[weekday]}>{SHORT_DAYS[weekday]}</abbr>
+                <abbr title={dayName(weekday)} aria-label={dayName(weekday)}>{shortDay(weekday)}</abbr>
               </th>
             ))}
           </tr>
@@ -213,8 +219,7 @@ function HeatTable({ block, metric, weekStart }: { block: CurrencyTimes, metric:
         </tbody>
       </table>
       <p className="muted small">
-        Cuanto más azul, más se vende. «k» son miles.
-        — Sin cifra: el periodo no tiene ningún día así.
+        {t('Cuanto más azul, más se vende. «k» son miles. — Sin cifra: el periodo no tiene ningún día así.')}
       </p>
     </>
   )
@@ -227,26 +232,26 @@ function WeekdayTable({ block, weekStart }: { block: CurrencyTimes, weekStart: n
   return (
     <div className="table-wrap">
       <table className="table table-records">
-        <caption>Ventas y pedidos por día de la semana, en {block.currency}</caption>
+        <caption>{t('Ventas y pedidos por día de la semana, en {currency}', { currency: block.currency })}</caption>
         <thead>
           <tr>
-            <th scope="col">Día</th>
-            <th scope="col" className="num">Días del periodo</th>
-            <th scope="col" className="num">Ventas netas de media</th>
-            <th scope="col" className="num">Ventas netas en total</th>
-            <th scope="col" className="num">Pedidos de media</th>
-            <th scope="col" className="num">Pedidos en total</th>
+            <th scope="col">{t('Día')}</th>
+            <th scope="col" className="num">{t('Días del periodo')}</th>
+            <th scope="col" className="num">{t('Ventas netas de media')}</th>
+            <th scope="col" className="num">{t('Ventas netas en total')}</th>
+            <th scope="col" className="num">{t('Pedidos de media')}</th>
+            <th scope="col" className="num">{t('Pedidos en total')}</th>
           </tr>
         </thead>
         <tbody>
           {daysFrom(weekStart).flatMap((weekday) => block.days.filter((d) => d.weekday === weekday)).map((d) => (
             <tr key={d.weekday}>
-              <th scope="row" className="cell-title">{DAYS[d.weekday]}</th>
-              <td className="num" data-label="Días:">{formatInteger(d.days)}</td>
-              <td className="num" data-label="Media:">{amount(d.avg_net_sales)}</td>
-              <td className="num" data-label="Total:">{amount(d.net_sales)}</td>
-              <td className="num" data-label="Pedidos de media:">{count(d.avg_orders)}</td>
-              <td className="num" data-label="Pedidos:">{count(d.orders)}</td>
+              <th scope="row" className="cell-title">{dayName(d.weekday)}</th>
+              <td className="num" data-label={t('Días:')}>{formatInteger(d.days)}</td>
+              <td className="num" data-label={t('Media:')}>{amount(d.avg_net_sales)}</td>
+              <td className="num" data-label={t('Total:')}>{amount(d.net_sales)}</td>
+              <td className="num" data-label={t('Pedidos de media:')}>{count(d.avg_orders)}</td>
+              <td className="num" data-label={t('Pedidos:')}>{count(d.orders)}</td>
             </tr>
           ))}
         </tbody>
@@ -260,29 +265,29 @@ function AllSlots({ block, weekStart }: { block: CurrencyTimes, weekStart: numbe
   const [open, setOpen] = useState(false)
   return (
     <details className="kpi-definition" onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>Ver todas las cifras por hora</summary>
+      <summary>{t('Ver todas las cifras por hora')}</summary>
       {open && (
         <div className="table-wrap">
           <table className="table table-records">
-            <caption>Cada franja con alguna venta, en {block.currency}</caption>
+            <caption>{t('Cada franja con alguna venta, en {currency}', { currency: block.currency })}</caption>
             <thead>
               <tr>
-                <th scope="col">Día y hora</th>
-                <th scope="col" className="num">Ventas netas de media</th>
-                <th scope="col" className="num">Ventas netas en total</th>
-                <th scope="col" className="num">Pedidos de media</th>
-                <th scope="col" className="num">Pedidos en total</th>
+                <th scope="col">{t('Día y hora')}</th>
+                <th scope="col" className="num">{t('Ventas netas de media')}</th>
+                <th scope="col" className="num">{t('Ventas netas en total')}</th>
+                <th scope="col" className="num">{t('Pedidos de media')}</th>
+                <th scope="col" className="num">{t('Pedidos en total')}</th>
               </tr>
             </thead>
             <tbody>
               {daysFrom(weekStart).flatMap((weekday) => block.cells.filter((c) => c.weekday === weekday
                 && (c.orders || Number(c.net_sales) !== 0))).map((c) => (
                 <tr key={`${c.weekday}-${c.hour}`}>
-                  <th scope="row" className="cell-title">{DAYS[c.weekday]}, {clock(c.hour)}</th>
-                  <td className="num" data-label="Media:">{amount(c.avg_net_sales)}</td>
-                  <td className="num" data-label="Total:">{amount(c.net_sales)}</td>
-                  <td className="num" data-label="Pedidos de media:">{count(c.avg_orders)}</td>
-                  <td className="num" data-label="Pedidos:">{count(c.orders)}</td>
+                  <th scope="row" className="cell-title">{dayName(c.weekday)}, {clock(c.hour)}</th>
+                  <td className="num" data-label={t('Media:')}>{amount(c.avg_net_sales)}</td>
+                  <td className="num" data-label={t('Total:')}>{amount(c.net_sales)}</td>
+                  <td className="num" data-label={t('Pedidos de media:')}>{count(c.avg_orders)}</td>
+                  <td className="num" data-label={t('Pedidos:')}>{count(c.orders)}</td>
                 </tr>
               ))}
             </tbody>

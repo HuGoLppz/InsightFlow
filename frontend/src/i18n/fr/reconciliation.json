@@ -1,0 +1,41 @@
+{
+  "Escribe el total que da el programa de tu tienda y verás por qué no coincide con las ventas netas de InsightFlow. Lo que escribas no se guarda.": "Saisissez le total donné par le logiciel de votre magasin et vous verrez pourquoi il diffère des ventes nettes d’InsightFlow. Ce que vous saisissez n’est pas enregistré.",
+  "Total que da tu programa": "Total de votre logiciel",
+  "Elige antes las fechas": "Choisissez d’abord les dates",
+  "¿Qué incluye ese total?": "Que comprend ce total ?",
+  "No se entiende el total. Escríbelo así: 12.345,67": "Total illisible. Écrivez-le ainsi : 12.345,67",
+  "No hay ventas confirmadas entre esas fechas. <a>Ver las cargas</a>": "Aucune vente confirmée entre ces dates. <a>Voir les imports</a>",
+  "Comparando…": "Comparaison…",
+  "{n} líneas": {
+    "one": "{n} ligne",
+    "other": "{n} lignes"
+  },
+  "Ver en «Devoluciones»": "Voir dans « Retours »",
+  "Ver los descuentos": "Voir les remises",
+  "Ver en las cargas": "Voir dans les imports",
+  "Del {from} al {to}": "Du {from} au {to}",
+  "Ventas netas en InsightFlow": "Ventes nettes dans InsightFlow",
+  "Hay {n} líneas de las que no se sabe el importe: no van en la cifra.": {
+    "one": "Il y a {n} ligne au montant inconnu : elle n’est pas dans le chiffre.",
+    "other": "Il y a {n} lignes au montant inconnu : elles ne sont pas dans le chiffre."
+  },
+  "No se sabe": "Inconnu",
+  "Lo que debería decir tu programa": "Ce que votre logiciel devrait indiquer",
+  "Lo que dice tu programa": "Ce que votre logiciel indique",
+  "Sin explicar": "Non expliqué",
+  "Cuadra: no queda nada sin explicar.": "Les comptes tombent juste : rien ne reste inexpliqué.",
+  "Tu programa dice menos de lo que se puede explicar.": "Votre logiciel indique moins que ce qui peut être expliqué.",
+  "Tu programa dice más de lo que se puede explicar.": "Votre logiciel indique plus que ce qui peut être expliqué.",
+  "Conviene revisarlo": "À vérifier",
+  "Puede explicar lo que falta": "Cela peut expliquer l’écart",
+  "No es seguro, así que no se ha restado de la diferencia.": "Ce n’est pas sûr, on ne l’a donc pas déduit de l’écart.",
+  "{n} archivos": {
+    "one": "{n} fichier",
+    "other": "{n} fichiers"
+  },
+  "{n} filas": {
+    "one": "{n} ligne",
+    "other": "{n} lignes"
+  },
+  "Qué revisar": "Points à vérifier"
+}

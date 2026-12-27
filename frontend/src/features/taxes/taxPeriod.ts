@@ -3,18 +3,31 @@
 import type { Period } from '../panel/period'
 import { monthDays } from '../report/month'
 import { monthName, MONTHS } from '../targets/months'
+import { options, t } from '../../i18n'
 
 export type TaxGranularity = 'month' | 'quarter'
 
-const QUARTERS = ['Primer trimestre', 'Segundo trimestre', 'Tercer trimestre', 'Cuarto trimestre']
-const QUARTERS_IN_TEXT = ['primer trimestre', 'segundo trimestre', 'tercer trimestre', 'cuarto trimestre']
+const QUARTERS = options([
+  { id: 't1', label: 'Primer trimestre' }, { id: 't2', label: 'Segundo trimestre' },
+  { id: 't3', label: 'Tercer trimestre' }, { id: 't4', label: 'Cuarto trimestre' },
+], 'label')
+const quarterInText = [
+  (year: string) => t('primer trimestre de {year}', { year }),
+  (year: string) => t('segundo trimestre de {year}', { year }),
+  (year: string) => t('tercer trimestre de {year}', { year }),
+  (year: string) => t('cuarto trimestre de {year}', { year }),
+]
 
 export const WHOLE_YEAR = 'todo'
 
 /** Lo que se puede elegir, con su valor en la dirección: «todo», «t1» a «t4» y «01» a «12». */
 export const PARTS = {
-  quarters: QUARTERS.map((label, i) => ({ id: `t${i + 1}`, label })),
-  months: MONTHS.map((label, i) => ({ id: String(i + 1).padStart(2, '0'), label })),
+  quarters: QUARTERS,
+  // El nombre, al leerlo: aquí aún no se sabe el idioma.
+  months: Array.from({ length: 12 }, (_, i) => ({
+    id: String(i + 1).padStart(2, '0'),
+    get label() { return MONTHS[i] },
+  })),
 }
 
 export function isPart(part: string | null): part is string {
@@ -41,7 +54,7 @@ export function partName(year: string, part: string): string {
 /** El nombre del periodo que empieza ese día. */
 export function periodName(start: string, granularity: TaxGranularity): string {
   if (granularity === 'month') return monthName(start)
-  return `${QUARTERS_IN_TEXT[(Number(start.slice(5, 7)) - 1) / 3]} de ${start.slice(0, 4)}`
+  return quarterInText[(Number(start.slice(5, 7)) - 1) / 3](start.slice(0, 4))
 }
 
 /** Del último año con datos al primero. */

@@ -4,10 +4,6 @@ src/features/customers
 src/features/geography
 src/features/origins
 src/features/products
-src/features/reconciliation
 src/features/report
-src/features/returns
-src/features/schedule
 src/features/stock
-src/features/taxes
 src/features/reports
