@@ -34,6 +34,7 @@ class Permission(StrEnum):
     MANAGE_COMPANY = "manage_company"    # Cambiar el nombre o la zona horaria de la empresa.
     MANAGE_MEMBERS = "manage_members"    # Ver, invitar, cambiar de rol y quitar miembros (D45).
     DELETE_COMPANY = "delete_company"    # Borrar la empresa entera (D61).
+    DOWNLOAD_ALL = "download_all"        # Llevarse todos los datos en un ZIP (D96).
 
 
 # D19. El analista puede además importar si su empresa lo permite (D47, D48):
@@ -41,7 +42,8 @@ class Permission(StrEnum):
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
     Role.OWNER: frozenset(Permission),
     # D45: el administrador no gestiona a las personas de la empresa. D61: ni la borra.
-    Role.ADMIN: frozenset(Permission) - {Permission.MANAGE_MEMBERS, Permission.DELETE_COMPANY},
+    Role.ADMIN: frozenset(Permission) - {Permission.MANAGE_MEMBERS, Permission.DELETE_COMPANY,
+                                        Permission.DOWNLOAD_ALL},
     # D72: el lector solo ve los datos en pantalla; un archivo descargado ya no se controla.
     Role.ANALYST: frozenset({Permission.VIEW, Permission.EXPORT}),
     Role.READER: frozenset({Permission.VIEW}),
@@ -51,7 +53,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
 # protege los datos: quitar el acceso a alguien y borrar la empresa. Invitar no: lo frena
 # create_invitation.
 AFTER_TRIAL = frozenset({Permission.VIEW, Permission.EXPORT, Permission.MANAGE_MEMBERS,
-                         Permission.DELETE_COMPANY})
+                         Permission.DELETE_COMPANY, Permission.DOWNLOAD_ALL})
 
 _ACTIONS = {
     Permission.VIEW: "consultar los datos",
@@ -62,6 +64,7 @@ _ACTIONS = {
     Permission.MANAGE_COMPANY: "cambiar los datos de la empresa",
     Permission.MANAGE_MEMBERS: "gestionar los miembros de la empresa",
     Permission.DELETE_COMPANY: "borrar la empresa",
+    Permission.DOWNLOAD_ALL: "descargar todos los datos",
 }
 
 

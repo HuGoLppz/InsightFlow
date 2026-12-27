@@ -7,6 +7,7 @@ import { useApi } from '../../api/context'
 import type { Company } from '../../api/types'
 import { PasswordConfirmDialog } from '../../components/PasswordConfirmDialog'
 import { SplitCard } from '../../components/SplitCard'
+import { canDownloadData } from '../../permissions'
 import { SELECTED_COMPANY_KEY } from '../../selectedCompany'
 
 export function DeleteCompanyCard({ company }: { company: Company }) {
@@ -46,6 +47,12 @@ export function DeleteCompanyCard({ company }: { company: Company }) {
             Nadie podrá entrar desde ahora. Tienes 7 días para recuperarla desde «Elige una empresa»; después
             no se podrá recuperar desde la aplicación.
           </p>
+          {canDownloadData(company) && (
+            <p>
+              Antes, si quieres conservarlos,{' '}
+              <a href={api.dataDownloadUrl(company.id)} download>descarga todos los datos</a>.
+            </p>
+          )}
         </PasswordConfirmDialog>
       )}
     </SplitCard>

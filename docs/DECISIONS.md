@@ -989,6 +989,21 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Se acepta el filtro por lugar en la API; la pantalla no lo ofrece. No se usan los resultados guardados (D68): no se guarda ni lo escrito.
 - Pantalla propia, `/empresas/{id}/cuadrar`, con el enlace en «De dónde salen estos datos» del panel. La ve cualquier miembro.
 
+### D96 · 2026-12-27 · Aprobada: llevarse todos los datos
+
+**Decisión:** el propietario descarga un ZIP con las ventas normalizadas de las cargas confirmadas (CSV), los perfiles (JSON), los archivos originales y un LEEME en español. Los miembros no van.
+
+**Motivo:** que los datos sean de la empresa, también si deja de usar InsightFlow o la va a borrar.
+
+**Detalles del asistente, revisables:**
+- **El ZIP se hace mientras se descarga** y no se guarda en el servidor, así que no hay que decidir cuánto dura una descarga preparada. Con 500.000 líneas: 7 MB, unos 26 s y 4 MB de memoria, medido en el equipo de desarrollo.
+- **Permiso propio** (`download_all`), solo del propietario y también con la prueba acabada (D94). La cuenta compartida (D66), no.
+- **A la vez,** una descarga por empresa y dos en cada proceso de la API; la siguiente recibe 429.
+- **ventas.csv** como los demás CSV (D72): «;», coma decimal y a prueba de fórmulas. Las fechas, en la zona de la empresa.
+- **Originales** de todas las cargas que aún conservan el suyo, también sin confirmar. `cargas.csv` dice cuál es cada uno.
+- No pide la contraseña: es el mismo dato que ya se ve y se exporta en pantalla.
+- Se ofrece en «Ajustes», junto a «Borrar la empresa», y en la ventana que confirma el borrado.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

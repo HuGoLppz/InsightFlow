@@ -8691,6 +8691,51 @@
         }
       }
     },
+    "/companies/{company_id}/data-download": {
+      "get": {
+        "tags": [
+          "exportar"
+        ],
+        "summary": "Download Data",
+        "description": "Todos los datos de la empresa en un ZIP, que se hace mientras se descarga. Solo el\npropietario.",
+        "operationId": "download_data_companies__company_id__data_download_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Un ZIP con las ventas, los perfiles y los archivos originales",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/companies/{company_id}/search": {
       "get": {
         "tags": [
@@ -13957,7 +14002,8 @@
           "manage_profiles",
           "manage_company",
           "manage_members",
-          "delete_company"
+          "delete_company",
+          "download_all"
         ],
         "title": "Permission"
       },

@@ -312,6 +312,7 @@ COMPANY_ROUTES = {
     ("POST", "/companies/{company_id}/invitations"): None,
     ("DELETE", "/companies/{company_id}/invitations/{invitation_id}"): None,
     ("GET", "/companies/{company_id}/api-keys"): None,
+    ("GET", "/companies/{company_id}/data-download"): None,
     ("GET", "/companies/{company_id}/reconciliation"): None,
     ("POST", "/companies/{company_id}/api-keys"): None,
     ("DELETE", "/companies/{company_id}/api-keys/{key_id}"): None,

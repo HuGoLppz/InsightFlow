@@ -13,9 +13,10 @@ import type { Company, CompanyUpdate } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SplitCard } from '../../components/SplitCard'
 import { ROLE_LABELS } from '../../labels'
-import { canDeleteCompany, canManageCompany, canManageProfiles, trialEnded } from '../../permissions'
+import { canDeleteCompany, canDownloadData, canManageCompany, canManageProfiles, trialEnded } from '../../permissions'
 import { ApiKeysCard } from './ApiKeysCard'
 import { DeleteCompanyCard } from './DeleteCompanyCard'
+import { DownloadDataCard } from './DownloadDataCard'
 import { ProfilesCard } from './ProfilesCard'
 import './Settings.css'
 
@@ -41,6 +42,7 @@ export function SettingsPage({ company }: { company: Company }) {
           )}
         {canManageProfiles(company) && <ProfilesCard key={`profiles-${company.id}`} company={company} />}
         {canManageCompany(company) && <ApiKeysCard key={`keys-${company.id}`} company={company} />}
+        {canDownloadData(company) && <DownloadDataCard company={company} />}
         {canDeleteCompany(company) && <DeleteCompanyCard key={`delete-${company.id}`} company={company} />}
       </div>
     </>

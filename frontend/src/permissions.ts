@@ -45,6 +45,11 @@ export function canManageCompany(company: Company): boolean {
   return has(company, 'manage_company')
 }
 
+/** Llevarse todos los datos en un ZIP (D96). */
+export function canDownloadData(company: Company): boolean {
+  return has(company, 'download_all')
+}
+
 /** Borrar la empresa entera (D61). */
 export function canDeleteCompany(company: Company): boolean {
   return has(company, 'delete_company')

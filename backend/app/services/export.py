@@ -69,13 +69,21 @@ class Table:
 
 
 def to_csv(table: Table) -> bytes:
+    text = (csv_text([[column.title for column in table.columns]])
+            + csv_text(table.rows, table.columns))
+    return text.encode("utf-8-sig")
+
+
+def csv_text(rows, columns: Sequence[Column] | None = None) -> str:
+    """Las filas como texto CSV. Con `columns`, con su formato y a prueba de fórmulas; sin
+    ellas, tal cual: es para las cabeceras, que son nuestras."""
     out = io.StringIO(newline="")
     writer = csv.writer(out, delimiter=";", lineterminator="\r\n")
-    writer.writerow([column.title for column in table.columns])
-    for row in table.rows:
-        writer.writerow([_csv_value(value, column.kind)
-                         for value, column in zip(row, table.columns, strict=True)])
-    return out.getvalue().encode("utf-8-sig")
+    for row in rows:
+        writer.writerow(row if columns is None else
+                        [_csv_value(value, column.kind)
+                         for value, column in zip(row, columns, strict=True)])
+    return out.getvalue()
 
 
 def _csv_value(value, kind: Kind) -> str:

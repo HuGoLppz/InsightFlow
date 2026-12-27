@@ -173,6 +173,8 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     /** La dirección a la que sube un programa con su clave (D93). */
     uploadUrl: (companyId: string) =>
       new URL(`${baseUrl.replace(/\/$/, '')}${company(companyId)}/imports`, window.location.origin).toString(),
+    dataDownloadUrl: (companyId: string) =>
+      new URL(`${baseUrl.replace(/\/$/, '')}${company(companyId)}/data-download`, window.location.origin).toString(),
     listProfiles: (companyId: string) =>
       request<ProfileSummary[]>('GET', `${company(companyId)}/profiles`, undefined, { include_archived: 'true' }),
     deleteProfile: (companyId: string, profileId: string) =>
