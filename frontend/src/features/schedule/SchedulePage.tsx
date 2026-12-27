@@ -29,6 +29,9 @@ import './Schedule.css'
 const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 const SHORT_DAYS = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do']
 
+/** Los días (0 = lunes) desde el primero de la semana de la empresa (D114). */
+const daysFrom = (first: number) => DAYS.map((_, index) => (first + index) % 7)
+
 const METRICS = [{ id: 'net_sales', label: 'Ventas netas' }, { id: 'orders', label: 'Pedidos' }] as const
 type Metric = (typeof METRICS)[number]['id']
 
@@ -106,7 +109,7 @@ function ScheduleBody({ company, first, last }: { company: Company, first: strin
               monedas distintas no se convierten ni se suman.
             </div>
           )}
-          {blocks.map((block) => <CurrencyBlock key={block.currency} block={block} chosen={chosen} />)}
+          {blocks.map((block) => <CurrencyBlock key={block.currency} block={block} chosen={chosen} weekStart={company.week_start} />)}
           <Definitions definitions={data.definitions} />
         </div>
       )}
@@ -114,7 +117,7 @@ function ScheduleBody({ company, first, last }: { company: Company, first: strin
   )
 }
 
-function CurrencyBlock({ block, chosen }: { block: CurrencyTimes, chosen: Metric }) {
+function CurrencyBlock({ block, chosen, weekStart }: { block: CurrencyTimes, chosen: Metric, weekStart: number }) {
   const { currency } = block
   const id = `schedule-${currency}`
   // Sin número de pedido en alguna venta no se cuentan pedidos: quedan las ventas.
@@ -147,9 +150,9 @@ function CurrencyBlock({ block, chosen }: { block: CurrencyTimes, chosen: Metric
           {ranking.worst.length > 0 && <Slots title="Cuándo se vende menos" slots={ranking.worst} text={slotText} />}
         </div>
       )}
-      {block.has_hours && <HeatTable block={block} metric={metric} />}
-      <WeekdayTable block={block} />
-      {block.has_hours && <AllSlots block={block} />}
+      {block.has_hours && <HeatTable block={block} metric={metric} weekStart={weekStart} />}
+      <WeekdayTable block={block} weekStart={weekStart} />
+      {block.has_hours && <AllSlots block={block} weekStart={weekStart} />}
     </section>
   )
 }
@@ -170,7 +173,7 @@ function Slots({ title, slots, text }: { title: string, slots: TimesSlot[], text
   )
 }
 
-function HeatTable({ block, metric }: { block: CurrencyTimes, metric: Metric }) {
+function HeatTable({ block, metric, weekStart }: { block: CurrencyTimes, metric: Metric, weekStart: number }) {
   const average = metric === 'orders' ? 'avg_orders' : 'avg_net_sales'
   const values = new Map(block.cells.map((c) => [`${c.weekday}-${c.hour}`, c[average]]))
   const highest = Math.max(0, ...block.cells.map((c) => Number(c[average] ?? 0)))
@@ -183,9 +186,9 @@ function HeatTable({ block, metric }: { block: CurrencyTimes, metric: Metric }) 
         <thead>
           <tr>
             <th scope="col">Hora</th>
-            {DAYS.map((day, i) => (
-              <th key={day} scope="col" className="num">
-                <abbr title={day} aria-label={day}>{SHORT_DAYS[i]}</abbr>
+            {daysFrom(weekStart).map((weekday) => (
+              <th key={weekday} scope="col" className="num">
+                <abbr title={DAYS[weekday]} aria-label={DAYS[weekday]}>{SHORT_DAYS[weekday]}</abbr>
               </th>
             ))}
           </tr>
@@ -194,11 +197,11 @@ function HeatTable({ block, metric }: { block: CurrencyTimes, metric: Metric }) 
           {block.hours.map((hour) => (
             <tr key={hour}>
               <th scope="row" className="nowrap">{hour} h</th>
-              {DAYS.map((day, weekday) => {
+              {daysFrom(weekStart).map((weekday) => {
                 const value = values.get(`${weekday}-${hour}`)
                 const number = Number(value ?? 0)
                 return (
-                  <td key={day} className="num schedule-cell"
+                  <td key={weekday} className="num schedule-cell"
                       style={{ '--tint': `${highest > 0 ? Math.max(number, 0) / highest * MAX_TINT : 0}%` } as CSSProperties}>
                     {value == null ? '—' : cellText(number)}
                   </td>
@@ -219,7 +222,7 @@ function HeatTable({ block, metric }: { block: CurrencyTimes, metric: Metric }) 
 const amount = (value: string | null) => value === null ? '—' : formatAmount(value)
 const count = (value: string | number | null) => value === null ? '—' : formatQuantity(value)
 
-function WeekdayTable({ block }: { block: CurrencyTimes }) {
+function WeekdayTable({ block, weekStart }: { block: CurrencyTimes, weekStart: number }) {
   return (
     <div className="table-wrap">
       <table className="table table-records">
@@ -235,7 +238,7 @@ function WeekdayTable({ block }: { block: CurrencyTimes }) {
           </tr>
         </thead>
         <tbody>
-          {block.days.map((d) => (
+          {daysFrom(weekStart).flatMap((weekday) => block.days.filter((d) => d.weekday === weekday)).map((d) => (
             <tr key={d.weekday}>
               <th scope="row" className="cell-title">{DAYS[d.weekday]}</th>
               <td className="num" data-label="Días:">{formatInteger(d.days)}</td>
@@ -252,7 +255,7 @@ function WeekdayTable({ block }: { block: CurrencyTimes }) {
 }
 
 /** Las cifras enteras de cada franja, para quien no distingue los colores o las quiere exactas. */
-function AllSlots({ block }: { block: CurrencyTimes }) {
+function AllSlots({ block, weekStart }: { block: CurrencyTimes, weekStart: number }) {
   const [open, setOpen] = useState(false)
   return (
     <details className="kpi-definition" onToggle={(e) => setOpen(e.currentTarget.open)}>
@@ -271,7 +274,8 @@ function AllSlots({ block }: { block: CurrencyTimes }) {
               </tr>
             </thead>
             <tbody>
-              {block.cells.filter((c) => c.orders || Number(c.net_sales) !== 0).map((c) => (
+              {daysFrom(weekStart).flatMap((weekday) => block.cells.filter((c) => c.weekday === weekday
+                && (c.orders || Number(c.net_sales) !== 0))).map((c) => (
                 <tr key={`${c.weekday}-${c.hour}`}>
                   <th scope="row" className="cell-title">{DAYS[c.weekday]}, {clock(c.hour)}</th>
                   <td className="num" data-label="Media:">{amount(c.avg_net_sales)}</td>

@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 from app.db.engine import get_engine
-from app.services import activity, auth, password_reset, report_mail, signup, two_factor
+from app.services import activity, alerts, auth, password_reset, report_mail, signup, two_factor
 from app.services.company_deletion import purge_next_company
 from app.services.imports.cleanup import purge_next
 from app.services.mail import Mailer, mailer_from_settings
@@ -40,6 +40,7 @@ logger = logging.getLogger("insightflow.worker")
 MAX_OUTAGE_WAIT_S = 30       # Entre dos intentos sin PostgreSQL (T42) o sin el almacén (T50).
 SESSION_SWEEP_EVERY = timedelta(hours=1)      # Limpieza de sesiones caducadas (entrada 49).
 REPORTS_EVERY = timedelta(minutes=10)         # Informes por correo pendientes (D90).
+ALERTS_EVERY = timedelta(seconds=15)          # Avisos tras una carga, y los del día (D111).
 
 
 def work_once(session: Session, *, storage: Storage | Path,
@@ -106,6 +107,23 @@ class SessionSweeper:
         return purged
 
 
+class AlertChecker:
+    """Mira los avisos (D111) como mucho una vez cada `every` y solo cuando no hay
+    importaciones: tras cambiar las cargas de una empresa y una vez al día."""
+
+    def __init__(self, every: timedelta = ALERTS_EVERY) -> None:
+        self.every = every
+        self.last_run: datetime | None = None
+
+    def run_if_due(self, session: Session, now: datetime | None = None) -> int | None:
+        """Las empresas miradas, o None si aún no tocaba."""
+        now = now or datetime.now(timezone.utc)
+        if self.last_run is not None and now - self.last_run < self.every:
+            return None
+        self.last_run = now
+        return alerts.run_due(session, now=now)
+
+
 class ReportSender:
     """Envía los informes por correo que toquen (D90), como mucho una vez cada `every` y
     solo cuando no hay importaciones. Con varios trabajadores, cada periodo lo reserva uno."""
@@ -136,6 +154,7 @@ def run(engine: Engine, *, storage: Storage | Path, poll: float, max_processing:
     parar las importaciones. Cualquier otro error inesperado sí lo para.
     """
     sweeper = SessionSweeper()
+    checker = AlertChecker()
     failures = 0
     while True:
         wait = 0.0
@@ -144,6 +163,7 @@ def run(engine: Engine, *, storage: Storage | Path, poll: float, max_processing:
                 if work_once(session, storage=storage, heartbeat_engine=engine,
                              max_processing=max_processing) is None:
                     sweeper.run_if_due(session)
+                    checker.run_if_due(session)
                     if reports:
                         reports.run_if_due(session)
                     wait = poll

@@ -1267,6 +1267,47 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - **InsightFlow no guarda quién ha dado su consentimiento** ni quién se ha dado de baja: esa lista la lleva el servicio de correo.
 - La cuenta de correos solo se pide al abrir el apartado.
 
+### D110 · 2026-12-27 · Elegida por el usuario: resumen de varias empresas
+
+**Decisión:** quien pertenece a dos o más empresas ve en «Elige una empresa» las cifras de todas ellas, sin sumar unas con otras.
+
+**Motivo:** gestorías, consultores y dueños de varios negocios.
+
+**Detalles del asistente, revisables:**
+- De cada una: las ventas netas y los pedidos de su último mes completo (como en los avisos, D111), la variación de las ventas frente al mes anterior (D26 y D75), la última venta, la última carga y los avisos sin leer. Cada moneda aparte (D24). Las cifras son las del panel.
+- No depende del rol: la ve cualquier miembro.
+- Cada empresa se consulta con su propio acceso y dentro de su contexto de PostgreSQL (seguridad a nivel de fila).
+
+### D111 · 2026-12-27 · Elegida por el usuario: avisos
+
+**Decisión** (la del 22/12/2026)**:** solo dentro de la aplicación y con umbrales fijos: ventas netas un 20 % o más por debajo del mes anterior, devoluciones al doble o más de lo habitual o 35 días sin datos.
+
+**Motivo:** enterarse de lo que merece atención sin recorrer las pantallas.
+
+**Detalles del asistente, revisables:**
+- «Lo habitual» es la media de las devoluciones de los 6 meses completos anteriores, con 3 como mínimo. Son los importes de las líneas de devolución; las anulaciones no cuentan (D78).
+- Un mes está completo si los datos empiezan el día 1 o antes y hay ventas en su último día o después. Con menos de 3 meses completos no hay avisos.
+- Se avisa del último mes completo, cada moneda aparte. Sin ventas el mes anterior, no hay aviso de caída.
+- Los 35 días se cuentan desde el último día con ventas, no desde la última carga: al importar ventas antiguas sale el aviso. La empresa de ejemplo no lo recibe.
+- El trabajador los mira cuando cambian las cargas confirmadas (cada 15 segundos comprueba si han cambiado) y una vez al día. Sin trabajador no hay avisos nuevos.
+- La misma situación (tipo, moneda y mes, o último día con ventas) no avisa dos veces. Si deja de darse, por ejemplo al revertir la carga, el aviso se retira; si vuelve, es el mismo y sigue leído. Revertir no crea avisos de meses anteriores.
+- Los ve cualquier miembro. Leído es de cada persona y se apunta al abrir «Avisos». No se apunta en el registro de actividad. La cuenta compartida (D66) no marca nada.
+- No llevan datos de clientes. Se borran con la empresa (D61).
+
+### D114 · 2026-12-27 · Elegida por el usuario: semana y año de la empresa
+
+**Decisión:** en «Ajustes», el propietario y los administradores eligen en qué día empieza la semana (lunes si no se cambia) y en qué mes empieza el año (enero si no se cambia).
+
+**Motivo:** hay negocios cuya semana o cuyo año no coinciden con el calendario.
+
+**Detalles del asistente, revisables:**
+- La semana afecta a los gráficos por semana (también «Devoluciones», productos, categorías, países, tiendas, clientes nuevos y márgenes), al orden de los días en «Horarios» y al informe semanal por correo. Los totales precalculados son de tramos de 15 minutos, así que no hace falta rehacer nada.
+- El año afecta al atajo «Este año» (y a lo que se compare con él) y a los objetivos, que van por años de la empresa: se llaman por el año natural en que empiezan y, si no es enero, «2026-27». Los objetivos ya guardados siguen en sus meses.
+- No hay atajos de semana en el panel, así que no cambia ninguno. Los análisis por meses no cambian, ni ningún dato.
+- El rótulo de una semana dice del día que empieza al que acaba.
+- Cambiar la semana borra los resultados guardados (D68). Los dos cambios quedan en el registro de actividad.
+- El día que se cambia la semana, el siguiente informe semanal puede repetir algunos días del anterior.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

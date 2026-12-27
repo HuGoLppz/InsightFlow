@@ -11,12 +11,12 @@ from datetime import date, datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import Date, Select, cast, func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
 from app.models import Company, SalesLine
 from app.services.access import CompanyAccess
-from app.services.indicators import Granularity, check_period, period_starts
+from app.services.indicators import Granularity, bucket_start, check_period, period_starts
 from app.services.places import EVERYWHERE, Place
 from app.services.sales import counted_sales_lines
 
@@ -33,10 +33,9 @@ def lines_in_period(session: Session, access: CompanyAccess, date_from: date,
     return tz, query.where(SalesLine.transaction_date >= start, SalesLine.transaction_date < end)
 
 
-def local_period_start(granularity: Granularity, tz: ZoneInfo):
-    """Inicio del día, la semana (lunes) o el mes de cada línea, en la zona de la empresa."""
-    local = func.timezone(tz.key, SalesLine.transaction_date)
-    return cast(func.date_trunc(granularity.value, local), Date)
+def local_period_start(granularity: Granularity, tz: ZoneInfo, week_start: int = 0):
+    """Inicio del día, la semana o el mes de cada línea, en la zona de la empresa."""
+    return bucket_start(granularity, func.timezone(tz.key, SalesLine.transaction_date), week_start)
 
 
 def more_work_memory(session: Session) -> None:
@@ -46,11 +45,11 @@ def more_work_memory(session: Session) -> None:
 
 
 def filled_series(rows, date_from: date, date_to: date,
-                  granularity: Granularity) -> list[tuple[date, Decimal]]:
+                  granularity: Granularity, week_start: int = 0) -> list[tuple[date, Decimal]]:
     """(inicio, importe) de cada periodo que toca el intervalo; los que no tienen ventas, 0."""
     totals = dict(rows)
     return [(start, totals.get(start, Decimal("0")))
-            for start in period_starts(date_from, date_to, granularity)]
+            for start in period_starts(date_from, date_to, granularity, week_start)]
 
 
 def share(part: Decimal, whole: Decimal) -> Decimal | None:

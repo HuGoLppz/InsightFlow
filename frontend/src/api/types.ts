@@ -28,7 +28,10 @@ export type InvitationInfo = Schemas['InvitationInfoOut']
 export type ApiKey = Schemas['ApiKeyOut']
 // Registro de actividad (D116).
 export type ActivityEntry = Schemas['ActivityOut']
+export type CompanyOverview = Schemas['CompanyOverviewOut']
 export type ActivityPage = Schemas['ActivityPage']
+export type Alert = Schemas['AlertOut']
+export type AlertList = Schemas['AlertList']
 // Notas de los gráficos (D104).
 export type ChartNote = Schemas['NoteOut']
 export type ChartNoteIn = Schemas['NoteIn']

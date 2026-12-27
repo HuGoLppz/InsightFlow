@@ -21,7 +21,7 @@ from app.services import margins
 from app.services.access import CompanyAccess
 from app.services.analysis import lines_in_period, most_frequent_forms, share
 from app.services.imports.canonical import LineType
-from app.services.indicators import Granularity
+from app.services.indicators import Granularity, week_start_of
 from app.services.places import EVERYWHERE, Place, group_key, group_text, text_key
 from app.services.products import PRODUCT_TYPES, compared_series
 
@@ -125,5 +125,6 @@ def comparison(session: Session, *, access: CompanyAccess, currency: str, keys: 
         or_(*(SalesLine.product_category.is_(None) if text is None else category == text
               for text in texts.values())))
     series = compared_series(session, chosen, category, list(texts.values()), tz, date_from,
-                             date_to, granularity)
+                             date_to, granularity,
+                             week_start_of(session, access))
     return {key: series[text][2] for key, text in texts.items()}

@@ -331,6 +331,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Overview
+         * @description Las ventas del último mes completo de cada empresa del usuario actual, sin sumarlas.
+         */
+        get: operations["get_overview_companies_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/example": {
         parameters: {
             query?: never;
@@ -2227,6 +2247,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Alerts
+         * @description Los avisos en pie, lo más reciente primero, y cuántos no has leído. Cualquier miembro.
+         */
+        get: operations["list_alerts_companies__company_id__alerts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/alerts/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Alerts
+         * @description Apunta que has visto esos avisos. Es de cada persona.
+         */
+        post: operations["read_alerts_companies__company_id__alerts_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/report-subscription": {
         parameters: {
             query?: never;
@@ -2373,6 +2433,55 @@ export interface components {
             items: components["schemas"]["ActivityOut"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /** AlertList */
+        AlertList: {
+            /** Items */
+            items: components["schemas"]["AlertOut"][];
+            /** Unread */
+            unread: number;
+        };
+        /** AlertOut */
+        AlertOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "sales_drop" | "returns_up" | "no_data";
+            /** Currency */
+            currency: string;
+            /**
+             * Period
+             * Format: date
+             */
+            period: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Read */
+            read: boolean;
+            /** Value */
+            value?: string | null;
+            /** Reference */
+            reference?: string | null;
+            /** Change Pct */
+            change_pct?: string | null;
+            /** Months */
+            months?: number | null;
+            /** Days */
+            days?: number | null;
+        };
+        /** AlertsRead */
+        AlertsRead: {
+            /** Ids */
+            ids: string[];
         };
         /** ApiKeyCreate */
         ApiKeyCreate: {
@@ -2879,6 +2988,15 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** CompanyMonthOut */
+        CompanyMonthOut: {
+            /** Currency */
+            currency: string;
+            /** Net Sales */
+            net_sales: string;
+            change: components["schemas"]["IndicatorOut"];
+            orders: components["schemas"]["IndicatorOut"];
+        };
         /** CompanyOut */
         CompanyOut: {
             /**
@@ -2890,6 +3008,10 @@ export interface components {
             name: string;
             /** Timezone */
             timezone: string;
+            /** Week Start */
+            week_start: number;
+            /** Year Start Month */
+            year_start_month: number;
             role: components["schemas"]["Role"];
             /** Analysts Can Import */
             analysts_can_import: boolean;
@@ -2899,12 +3021,44 @@ export interface components {
             /** Is Example */
             is_example: boolean;
         };
+        /**
+         * CompanyOverviewOut
+         * @description Una empresa en el resumen de quien tiene varias (D110).
+         */
+        CompanyOverviewOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            role: components["schemas"]["Role"];
+            /** Is Example */
+            is_example: boolean;
+            /** Month */
+            month: string | null;
+            /** Last Day */
+            last_day: string | null;
+            /** Last Load At */
+            last_load_at: string | null;
+            /** Unread Alerts */
+            unread_alerts: number;
+            /** By Currency */
+            by_currency: components["schemas"]["CompanyMonthOut"][];
+            /** Comparison Unavailable Reason */
+            comparison_unavailable_reason: string | null;
+        };
         /** CompanyUpdate */
         CompanyUpdate: {
             /** Name */
             name?: string | null;
             /** Timezone */
             timezone?: string | null;
+            /** Week Start */
+            week_start?: number | null;
+            /** Year Start Month */
+            year_start_month?: number | null;
             /** Analysts Can Import */
             analysts_can_import?: boolean | null;
         };
@@ -5322,7 +5476,8 @@ export interface components {
         };
         /**
          * TargetsIn
-         * @description Los doce meses de un año, de enero a diciembre; vacío, ese mes no tiene objetivo.
+         * @description Los doce meses de un año de la empresa, desde el mes en que empieza (D114; enero por
+         *     defecto); vacío, ese mes no tiene objetivo.
          */
         TargetsIn: {
             /** Year */
@@ -6172,6 +6327,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_overview_companies_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyOverviewOut"][];
                 };
             };
         };
@@ -10011,6 +10186,70 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ActivityPage"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_alerts_companies__company_id__alerts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_alerts_companies__company_id__alerts_read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertsRead"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

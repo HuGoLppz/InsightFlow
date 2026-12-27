@@ -1,7 +1,7 @@
 """El informe por correo (mejora 25, D90): quién lo recibe, cuándo toca y qué dice.
 
 - Solo miembros: la suscripción cuelga de la pertenencia y se borra con ella.
-- El semanal resume la última semana completa, de lunes a domingo, y el mensual el último
+- El semanal resume la última semana completa de la empresa (D114), y el mensual el último
   mes completo, en la zona horaria de la empresa.
 - Los datos llegan por archivos: se envía cuando llegan hasta el final del periodo o, si no,
   pasados unos días (GRACE), con lo que haya. Sin ninguna venta en el periodo, nada. Nunca
@@ -51,10 +51,12 @@ class UnsubscribeLinkInvalid(NotFound):
         super().__init__("este enlace ya no vale: puede que ya no recibas el informe")
 
 
-def last_period(frequency: ReportFrequency, today: date) -> tuple[date, date]:
-    """La última semana (de lunes a domingo) o el último mes que ya han terminado."""
+def last_period(frequency: ReportFrequency, today: date,
+                week_start: int = 0) -> tuple[date, date]:
+    """La última semana de la empresa (D114; por defecto, de lunes a domingo) o el último mes
+    que ya han terminado."""
     if frequency is ReportFrequency.WEEKLY:
-        end = today - timedelta(days=today.weekday() + 1)
+        end = today - timedelta(days=(today.weekday() - week_start) % 7 + 1)
         return end - timedelta(days=6), end
     end = today.replace(day=1) - timedelta(days=1)
     return end.replace(day=1), end
@@ -124,6 +126,7 @@ class _Pending:
     email: str
     company: str
     timezone: str
+    week_start: int
 
 
 def send_due(session: Session, *, mailer: Mailer, settings: Settings, now: datetime) -> int:
@@ -131,7 +134,8 @@ def send_due(session: Session, *, mailer: Mailer, settings: Settings, now: datet
     rows = session.execute(
         select(ReportSubscription.company_id, ReportSubscription.user_id,
                ReportSubscription.frequency, ReportSubscription.token,
-               ReportSubscription.sent_through, User.email, Company.name, Company.timezone)
+               ReportSubscription.sent_through, User.email, Company.name, Company.timezone,
+               Company.week_start)
         .join(User, User.id == ReportSubscription.user_id)
         .join(Company, Company.id == ReportSubscription.company_id)
         .where(Company.delete_after.is_(None))).all()
@@ -141,7 +145,7 @@ def send_due(session: Session, *, mailer: Mailer, settings: Settings, now: datet
 def _send_one(session: Session, pending: _Pending, mailer: Mailer, settings: Settings,
               now: datetime) -> bool:
     local = now.astimezone(ZoneInfo(pending.timezone))
-    start, end = last_period(pending.frequency, local.date())
+    start, end = last_period(pending.frequency, local.date(), pending.week_start)
     if (pending.sent_through is not None and pending.sent_through >= end
             or local.hour < SEND_HOUR or auth.is_shared_account(settings, pending.email)):
         return False

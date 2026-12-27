@@ -95,3 +95,19 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
+
+/* Las cifras de cada empresa, debajo de su enlace (D110). */
+.company-figures {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.company-figures p {
+  margin: 0;
+}
+
+.picker-note {
+  margin: 0 0 var(--space-3);
+}

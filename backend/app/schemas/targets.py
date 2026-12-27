@@ -11,7 +11,8 @@ Amount = Annotated[Decimal, Field(gt=0, max_digits=14, decimal_places=2)]
 
 
 class TargetsIn(BaseModel):
-    """Los doce meses de un año, de enero a diciembre; vacío, ese mes no tiene objetivo."""
+    """Los doce meses de un año de la empresa, desde el mes en que empieza (D114; enero por
+    defecto); vacío, ese mes no tiene objetivo."""
     year: int = Field(ge=2, le=9998)
     currency: Currency
     amounts: list[Amount | None] = Field(min_length=12, max_length=12)

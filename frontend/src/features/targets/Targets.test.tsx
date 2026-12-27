@@ -70,6 +70,22 @@ describe('los objetivos en «Ajustes»', () => {
     expect(callsTo(fetch, 'PUT /companies/c1/targets')[0].json).toEqual({ year: 2026, currency: 'EUR', amounts })
   })
 
+  it('con un año que empieza en abril, los meses van desde abril y dicen su año (D114)', async () => {
+    const fetch = fakeFetch(routes)
+    renderWithApi(<TargetsCard company={{ ...company, year_start_month: 4 }} />, fetch)
+
+    expect(await screen.findByLabelText('Octubre 2026')).toHaveValue('500')
+    expect(screen.getByRole('option', { name: '2026-27' })).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Marzo 2027'), '10')
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar los objetivos' }))
+
+    await screen.findByRole('status')
+    const amounts = Array(12).fill(null)
+    amounts[6] = '500'
+    amounts[11] = '10'
+    expect(callsTo(fetch, 'PUT /companies/c1/targets')[0].json).toEqual({ year: 2026, currency: 'EUR', amounts })
+  })
+
   it('cambia de moneda', async () => {
     renderWithApi(<TargetsCard company={company} />, fakeFetch(routes))
     await screen.findByLabelText('Noviembre')

@@ -29,7 +29,7 @@ from app.services.access import CompanyAccess
 from app.services.analysis import (filled_series, lines_in_period, local_period_start,
                                    most_frequent_forms, share)
 from app.services.imports.canonical import LineType
-from app.services.indicators import UNIT_TYPES, Granularity
+from app.services.indicators import UNIT_TYPES, Granularity, week_start_of
 from app.services.pagination import Direction, Page, sorted_page
 from app.services.places import EVERYWHERE, Place
 
@@ -221,13 +221,14 @@ def product_evolution(session: Session, *, access: CompanyAccess, currency: str,
                       place: Place = EVERYWHERE) -> list[tuple[date, Decimal]]:
     """Ventas netas de un producto por día, semana o mes; los periodos sin ventas, con 0."""
     tz, lines = lines_in_period(session, access, date_from, date_to, place)
-    start = local_period_start(granularity, tz)
+    start = local_period_start(granularity, tz, week_start_of(session, access))
     rows = session.execute(
         lines.where(SalesLine.currency == currency, SalesLine.product_ref == product_ref,
                     SalesLine.line_type.in_(PRODUCT_TYPES))
         .with_only_columns(start, func.sum(SalesLine.amount))
         .group_by(start)).all()
-    return filled_series(rows, date_from, date_to, granularity)
+    return filled_series(rows, date_from, date_to, granularity,
+                         week_start_of(session, access))
 
 
 def comparison(session: Session, *, access: CompanyAccess, currency: str,
@@ -249,15 +250,15 @@ def comparison(session: Session, *, access: CompanyAccess, currency: str,
                            func.max(SalesLine.transaction_date))
         .group_by(SalesLine.product_ref, SalesLine.product_name)).all())
     series = compared_series(session, chosen, SalesLine.product_ref, refs, tz, date_from, date_to,
-                             granularity)
+                             granularity, week_start_of(session, access))
     return [ComparedProduct(ref, names.get(ref), net, units, share(net, total), points)
             for ref, (net, units, points) in series.items()]
 
 
 def compared_series(session: Session, lines, group, keys: list, tz, date_from: date,
-                    date_to: date, granularity: Granularity) -> dict:
+                    date_to: date, granularity: Granularity, week_start: int) -> dict:
     """De cada grupo de `keys`: ventas netas, unidades (D24) y ventas netas por periodo."""
-    start = local_period_start(granularity, tz)
+    start = local_period_start(granularity, tz, week_start)
     amounts: dict = {key: {} for key in keys}
     units: dict = {key: Decimal("0") for key in keys}
     for key, day, net, quantity, without_quantity in session.execute(
@@ -271,5 +272,6 @@ def compared_series(session: Session, lines, group, keys: list, tz, date_from: d
         else:
             units[key] += quantity
     return {key: (sum(amounts[key].values(), Decimal("0")), units[key],
-                  filled_series(amounts[key].items(), date_from, date_to, granularity))
+                  filled_series(amounts[key].items(), date_from, date_to, granularity,
+                                week_start))
             for key in keys}

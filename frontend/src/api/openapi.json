@@ -588,6 +588,32 @@
         }
       }
     },
+    "/companies/overview": {
+      "get": {
+        "tags": [
+          "empresas"
+        ],
+        "summary": "Get Overview",
+        "description": "Las ventas del último mes completo de cada empresa del usuario actual, sin sumarlas.",
+        "operationId": "get_overview_companies_overview_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CompanyOverviewOut"
+                  },
+                  "type": "array",
+                  "title": "Response Get Overview Companies Overview Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/companies/example": {
       "post": {
         "tags": [
@@ -13058,6 +13084,97 @@
         }
       }
     },
+    "/companies/{company_id}/alerts": {
+      "get": {
+        "tags": [
+          "avisos"
+        ],
+        "summary": "List Alerts",
+        "description": "Los avisos en pie, lo más reciente primero, y cuántos no has leído. Cualquier miembro.",
+        "operationId": "list_alerts_companies__company_id__alerts_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/alerts/read": {
+      "post": {
+        "tags": [
+          "avisos"
+        ],
+        "summary": "Read Alerts",
+        "description": "Apunta que has visto esos avisos. Es de cada persona.",
+        "operationId": "read_alerts_companies__company_id__alerts_read_post",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertsRead"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/companies/{company_id}/report-subscription": {
       "get": {
         "tags": [
@@ -13790,6 +13907,146 @@
           "next_cursor"
         ],
         "title": "ActivityPage"
+      },
+      "AlertList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AlertOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "unread": {
+            "type": "integer",
+            "title": "Unread"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "unread"
+        ],
+        "title": "AlertList"
+      },
+      "AlertOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "sales_drop",
+              "returns_up",
+              "no_data"
+            ],
+            "title": "Kind"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "period": {
+            "type": "string",
+            "format": "date",
+            "title": "Period"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "read": {
+            "type": "boolean",
+            "title": "Read"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "change_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Pct"
+          },
+          "months": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Months"
+          },
+          "days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "currency",
+          "period",
+          "created_at",
+          "read"
+        ],
+        "title": "AlertOut"
+      },
+      "AlertsRead": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "title": "AlertsRead"
       },
       "ApiKeyCreate": {
         "properties": {
@@ -15195,6 +15452,32 @@
         ],
         "title": "CompanyDeletionIn"
       },
+      "CompanyMonthOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "net_sales": {
+            "type": "string",
+            "title": "Net Sales"
+          },
+          "change": {
+            "$ref": "#/components/schemas/IndicatorOut"
+          },
+          "orders": {
+            "$ref": "#/components/schemas/IndicatorOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "net_sales",
+          "change",
+          "orders"
+        ],
+        "title": "CompanyMonthOut"
+      },
       "CompanyOut": {
         "properties": {
           "id": {
@@ -15209,6 +15492,14 @@
           "timezone": {
             "type": "string",
             "title": "Timezone"
+          },
+          "week_start": {
+            "type": "integer",
+            "title": "Week Start"
+          },
+          "year_start_month": {
+            "type": "integer",
+            "title": "Year Start Month"
           },
           "role": {
             "$ref": "#/components/schemas/Role"
@@ -15244,6 +15535,8 @@
           "id",
           "name",
           "timezone",
+          "week_start",
+          "year_start_month",
           "role",
           "analysts_can_import",
           "permissions",
@@ -15251,6 +15544,99 @@
           "is_example"
         ],
         "title": "CompanyOut"
+      },
+      "CompanyOverviewOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "is_example": {
+            "type": "boolean",
+            "title": "Is Example"
+          },
+          "month": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month"
+          },
+          "last_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Day"
+          },
+          "last_load_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Load At"
+          },
+          "unread_alerts": {
+            "type": "integer",
+            "title": "Unread Alerts"
+          },
+          "by_currency": {
+            "items": {
+              "$ref": "#/components/schemas/CompanyMonthOut"
+            },
+            "type": "array",
+            "title": "By Currency"
+          },
+          "comparison_unavailable_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparison Unavailable Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "role",
+          "is_example",
+          "month",
+          "last_day",
+          "last_load_at",
+          "unread_alerts",
+          "by_currency",
+          "comparison_unavailable_reason"
+        ],
+        "title": "CompanyOverviewOut",
+        "description": "Una empresa en el resumen de quien tiene varias (D110)."
       },
       "CompanyUpdate": {
         "properties": {
@@ -15277,6 +15663,32 @@
               }
             ],
             "title": "Timezone"
+          },
+          "week_start": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 6.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Week Start"
+          },
+          "year_start_month": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 12.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year Start Month"
           },
           "analysts_can_import": {
             "anyOf": [
@@ -22419,7 +22831,7 @@
           "amounts"
         ],
         "title": "TargetsIn",
-        "description": "Los doce meses de un año, de enero a diciembre; vacío, ese mes no tiene objetivo."
+        "description": "Los doce meses de un año de la empresa, desde el mes en que empieza (D114; enero por\ndefecto); vacío, ese mes no tiene objetivo."
       },
       "TaxGranularity": {
         "type": "string",

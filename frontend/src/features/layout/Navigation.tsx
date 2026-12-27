@@ -17,6 +17,7 @@ import { SessionMenu } from '../auth/SessionMenu'
 import { SearchBox } from '../search/SearchBox'
 import { SearchButton } from '../search/SearchButton'
 import { useSearchShortcut } from '../search/useSearchShortcut'
+import { AlertCount } from '../alerts/AlertCount'
 import { useOriginValues } from '../origins/useOriginValues'
 import { phoneSections, sectionGroups, type Section } from './sections'
 import { ExampleTag } from '../example/ExampleTag'
@@ -39,7 +40,7 @@ export function Sidebar({ company, base, onChangeCompany }: Props) {
       <SearchBox key={company.id} company={company} inputRef={search} />
       <nav aria-label="Secciones" className="sidebar-nav">
         {sectionGroups(company, hasOrigins).map((group) => (
-          <SectionGroupList key={group.title} title={group.title} sections={group.sections} base={base} />
+          <SectionGroupList key={group.title} title={group.title} sections={group.sections} base={base} company={company} />
         ))}
       </nav>
       <SessionMenu collapsible />
@@ -47,12 +48,12 @@ export function Sidebar({ company, base, onChangeCompany }: Props) {
   )
 }
 
-function SectionGroupList({ title, sections, base }: { title: string, sections: Section[], base: string }) {
+function SectionGroupList({ title, sections, base, company }: { title: string, sections: Section[], base: string, company: Company }) {
   const id = useId()
   return (
     <div role="group" aria-labelledby={id} className="nav-group">
       <span id={id} className="nav-group-title">{title}</span>
-      {sections.map((section) => <SectionLink key={section.path} section={section} base={base} />)}
+      {sections.map((section) => <SectionLink key={section.path} section={section} base={base} company={company} />)}
     </div>
   )
 }
@@ -69,7 +70,7 @@ export function Rail({ company, base, onChangeCompany }: Props) {
         </SearchButton>
         <nav aria-label="Secciones" className="rail-nav">
           {sectionGroups(company, hasOrigins).flatMap((group) => group.sections).map((section) => (
-            <SectionLink key={section.path} section={section} base={base} short />
+            <SectionLink key={section.path} section={section} base={base} company={company} short />
           ))}
         </nav>
         <button type="button" className="tab" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
@@ -107,16 +108,16 @@ export function PhoneBar({ company, base, onChangeCompany }: Props) {
         </button>
       </header>
       <nav aria-label="Secciones" className="tabbar">
-        {bar.map((section) => <SectionLink key={section.path} section={section} base={base} short />)}
+        {bar.map((section) => <SectionLink key={section.path} section={section} base={base} company={company} short />)}
         <button type="button" className="tab" aria-haspopup="dialog" aria-expanded={open}
                 aria-current={inMore || undefined} onClick={() => setOpen(true)}>
-          <MoreIcon /><span>Más</span>
+          <MoreIcon /><span>Más</span><AlertCount company={company} />
         </button>
       </nav>
       {open && (
         <Sheet title="Más" onClose={() => setOpen(false)}>
           <nav aria-label="Más secciones" className="sheet-nav">
-            {more.map((section) => <SectionLink key={section.path} section={section} base={base} />)}
+            {more.map((section) => <SectionLink key={section.path} section={section} base={base} company={company} />)}
           </nav>
           <CompanyBox company={company} onChangeCompany={onChangeCompany} />
           <SessionMenu />
@@ -139,12 +140,13 @@ function useSheet() {
   return state
 }
 
-function SectionLink({ section, base, short = false }: { section: Section, base: string, short?: boolean }) {
+function SectionLink({ section, base, company, short = false }: { section: Section, base: string, company: Company, short?: boolean }) {
   const text = (short && section.short) || section.label
   return (
     <NavLink to={base + section.path} end={section.path === ''} className={short ? 'tab' : 'nav-link'}
              aria-label={text === section.label ? undefined : section.label}>
       {section.icon}<span>{text}</span>
+      {section.path === '/avisos' && <AlertCount company={company} />}
     </NavLink>
   )
 }

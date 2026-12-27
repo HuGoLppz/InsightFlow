@@ -27,6 +27,7 @@ from app.services.analysis import filled_series, lines_in_period, local_period_s
 from app.services.errors import NotFound
 from app.services.imports.canonical import LineType
 from app.services.indicators import (NET_SALES_TYPES, UNIT_TYPES, CurrencyIndicators, Granularity)
+from app.services.indicators import week_start_of
 from app.services.pagination import Direction, Page, sorted_page
 from app.services.places import EVERYWHERE, Place
 from app.services.sales import counted_sales_lines
@@ -79,7 +80,7 @@ def detail(session: Session, *, access: CompanyAccess, customer: str, currency: 
     first, last = session.execute(
         lines.where(SalesLine.line_type == LineType.SALE)
         .with_only_columns(func.min(day), func.max(day))).one()
-    start = local_period_start(granularity, tz)
+    start = local_period_start(granularity, tz, week_start_of(session, access))
     points = session.execute(lines.with_only_columns(start, func.sum(SalesLine.amount))
                              .group_by(start)).all()
     return CustomerDetail(
@@ -88,7 +89,8 @@ def detail(session: Session, *, access: CompanyAccess, customer: str, currency: 
                         indicators.without_sales(currency)),
         first_purchase=first, last_purchase=last,
         recency_days=(date_to - last).days if last else None,
-        points=filled_series(points, date_from, date_to, granularity))
+        points=filled_series(points, date_from, date_to, granularity,
+                         week_start_of(session, access)))
 
 
 class DocumentOrder(StrEnum):

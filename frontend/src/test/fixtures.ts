@@ -11,7 +11,7 @@ export const OWNER_PERMISSIONS: Company['permissions'] =
   ['delete_company', 'download_all', 'export', 'export_contacts', 'import', 'manage_company', 'manage_members', 'manage_profiles', 'revert', 'view', 'view_activity', 'write_notes']
 
 export const company: Company = {
-  id: 'c1', name: 'Empresa de demostración', timezone: 'Europe/Madrid', role: 'owner',
+  id: 'c1', name: 'Empresa de demostración', timezone: 'Europe/Madrid', week_start: 0, year_start_month: 1, role: 'owner',
   analysts_can_import: false, permissions: OWNER_PERMISSIONS, trial: null, is_example: false,
 }
 
@@ -21,7 +21,7 @@ export const importingAnalyst: Company = {
 }
 
 export const otherCompany: Company = {
-  id: 'c2', name: 'Tienda del barrio', timezone: 'Europe/Madrid', role: 'reader',
+  id: 'c2', name: 'Tienda del barrio', timezone: 'Europe/Madrid', week_start: 0, year_start_month: 1, role: 'reader',
   analysts_can_import: false, permissions: ['view'], trial: null, is_example: false,
 }
 

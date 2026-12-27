@@ -26,7 +26,7 @@ from app.models import SalesLine
 from app.services.access import CompanyAccess
 from app.services.analysis import lines_in_period, local_period_start, most_frequent_forms
 from app.services.imports.canonical import LineType
-from app.services.indicators import NET_SALES_TYPES, Granularity, period_starts
+from app.services.indicators import NET_SALES_TYPES, Granularity, period_starts, week_start_of
 from app.services.pagination import Direction, Page, sorted_page
 from app.services.places import EVERYWHERE, Place, group_key, text_key
 from app.services.products import PRODUCT_TYPES, ranked_names
@@ -144,7 +144,7 @@ def evolution(session: Session, *, access: CompanyAccess, currency: str, date_fr
               place: Place = EVERYWHERE) -> list[ReturnsPoint]:
     """Lo mismo por día, semana o mes; los periodos sin nada, con 0."""
     tz, lines = lines_in_period(session, access, date_from, date_to, place)
-    start = local_period_start(granularity, tz)
+    start = local_period_start(granularity, tz, week_start_of(session, access))
     rows = session.execute(
         lines.where(SalesLine.currency == currency, SalesLine.line_type.in_(NET_SALES_TYPES))
         .with_only_columns(start.label("period_start"), *_FIGURES, _DISCOUNTS.label("discounts"))
@@ -154,7 +154,8 @@ def evolution(session: Session, *, access: CompanyAccess, currency: str, date_fr
     return [points.get(day) or ReturnsPoint(
         period_start=day, sales=zero, returned=zero, cancelled=zero, discounts=zero, sale_lines=0,
         rate_pct=None, price_discounts=None)
-        for day in period_starts(date_from, date_to, granularity)]
+        for day in period_starts(date_from, date_to, granularity,
+                         week_start_of(session, access))]
 
 
 def products(session: Session, *, access: CompanyAccess, currency: str, date_from: date,

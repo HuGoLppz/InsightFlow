@@ -4,8 +4,8 @@ from fastapi import APIRouter, HTTPException, Request, status
 
 from app.api.deps import CompanyAccessDep, CurrentUser, SessionDep, StorageDep
 from app.api.login_throttle import LoginThrottle
-from app.schemas.company import CompanyCreate, CompanyOut, CompanyUpdate
-from app.services import companies, example_company
+from app.schemas.company import CompanyCreate, CompanyOut, CompanyOverviewOut, CompanyUpdate
+from app.services import companies, company_overview, example_company
 
 router = APIRouter(prefix="/companies", tags=["empresas"])
 
@@ -14,6 +14,12 @@ router = APIRouter(prefix="/companies", tags=["empresas"])
 def list_companies(user: CurrentUser, session: SessionDep):
     """Las empresas del usuario actual, con su rol en cada una."""
     return companies.list_user_companies(session, user_id=user.id)
+
+
+@router.get("/overview", response_model=list[CompanyOverviewOut])
+def get_overview(user: CurrentUser, session: SessionDep):
+    """Las ventas del último mes completo de cada empresa del usuario actual, sin sumarlas."""
+    return company_overview.of_user(session, user_id=user.id)
 
 
 @router.post("", response_model=CompanyOut, status_code=status.HTTP_201_CREATED)
@@ -55,5 +61,6 @@ def patch_company(data: CompanyUpdate, access: CompanyAccessDep, session: Sessio
     """Cambia el nombre o la zona horaria (propietario y administrador) y si los
     analistas pueden importar (solo el propietario, D49)."""
     return companies.update_company(session, access=access, name=data.name,
-                                    timezone=data.timezone,
+                                    timezone=data.timezone, week_start=data.week_start,
+                                    year_start_month=data.year_start_month,
                                     analysts_can_import=data.analysts_can_import)

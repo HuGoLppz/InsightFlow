@@ -1,7 +1,7 @@
 /** Etiquetas de los periodos de los gráficos de evolución: «dic 2010», «Semana del 06/12/2010». */
 
 import { formatDate } from '../../format'
-import type { Granularity } from './period'
+import { bucketEnd, type Granularity } from './period'
 
 // Las fechas de los periodos son días sin hora: se formatean en UTC para no
 // depender de la zona horaria del navegador.
@@ -19,7 +19,7 @@ export function shortLabel(start: string, granularity: Granularity): string {
 
 export function longLabel(start: string, granularity: Granularity): string {
   if (granularity === 'month') return monthLong.format(utc(start))
-  if (granularity === 'week') return `Semana del ${formatDate(start)}`
+  if (granularity === 'week') return `Semana del ${formatDate(start)} al ${formatDate(bucketEnd(start, 'week'))}`
   return formatDate(start)
 }
 

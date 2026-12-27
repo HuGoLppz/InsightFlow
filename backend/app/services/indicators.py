@@ -57,8 +57,8 @@ DEFINITIONS = {
     "units": "Unidades vendidas menos las anuladas y las devueltas. No disponible si alguna de "
              "esas líneas no tiene cantidad.",
     "average_order_value": "Ventas netas entre pedidos.",
-    "evolution": "Ventas netas por día, semana (de lunes a domingo) o mes, en la zona horaria "
-                 "de la empresa.",
+    "evolution": "Ventas netas por día, semana o mes, en la zona horaria de la empresa. La "
+                 "semana empieza el día elegido en «Ajustes»: el lunes, si no se cambia (D114).",
     "comparison": "El periodo inmediatamente anterior, de la misma duración. Solo si los datos "
                   "de la empresa lo cubren entero.",
     "comparison_year": "Las mismas fechas un año antes; el 29 de febrero pasa al 28. Solo si "
@@ -268,24 +268,40 @@ def evolution(session: Session, *, access: CompanyAccess, date_from: date, date_
         query = (_in_period(_counted(SalesBucket, access), SalesBucket, tz, date_from, date_to)
                  .where(SalesBucket.net_line_count > 0))
     local = func.timezone(tz.key, moment)                         # Hora local, sin zona.
-    bucket = cast(func.date_trunc(granularity.value, local), Date)
+    week_start = week_start_of(session, access)
+    bucket = bucket_start(granularity, local, week_start)
     rows = session.execute(query.with_only_columns(source.currency, bucket, func.sum(amount))
                            .group_by(source.currency, bucket)).all()
 
     totals: dict[str, dict[date, Decimal]] = {}
     for currency, start, amount in rows:
         totals.setdefault(currency, {})[start] = amount
-    buckets = period_starts(date_from, date_to, granularity)
+    buckets = period_starts(date_from, date_to, granularity, week_start)
     return [EvolutionSeries(currency, [(b, totals[currency].get(b, Decimal("0"))) for b in buckets])
             for currency in sorted(totals)]
 
 
-def period_starts(date_from: date, date_to: date, granularity: Granularity) -> list[date]:
-    """Inicio de cada día, semana (lunes) o mes que toca el periodo."""
+def week_start_of(session: Session, access: CompanyAccess) -> int:
+    """El día en que empieza la semana de la empresa (D114); 0 = lunes."""
+    return session.get(Company, access.company_id).week_start
+
+
+def bucket_start(granularity: Granularity, local, week_start: int = 0):
+    """En SQL, el primer día del día, la semana o el mes de una hora local."""
+    if granularity is Granularity.WEEK and week_start:
+        # date_trunc empieza la semana en lunes: se atrasa, se trunca y se devuelve.
+        shift = timedelta(days=week_start)
+        return cast(func.date_trunc("week", local - shift) + shift, Date)
+    return cast(func.date_trunc(granularity.value, local), Date)
+
+
+def period_starts(date_from: date, date_to: date, granularity: Granularity,
+                  week_start: int = 0) -> list[date]:
+    """Inicio de cada día, semana o mes que toca el periodo."""
     if granularity is Granularity.DAY:
         current, step = date_from, None
     elif granularity is Granularity.WEEK:
-        current, step = date_from - timedelta(days=date_from.weekday()), None
+        current, step = date_from - timedelta(days=(date_from.weekday() - week_start) % 7), None
     else:
         current, step = date_from.replace(day=1), "month"
     starts = []

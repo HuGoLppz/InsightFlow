@@ -53,6 +53,8 @@ const LABELS: Record<string, string> = {
 const SETTINGS: Record<string, string> = {
   name: 'El nombre',
   timezone: 'La zona horaria',
+  week_start: 'El día en que empieza la semana',
+  year_start_month: 'El mes en que empieza el año',
   analysts_can_import: 'Si los analistas pueden importar',
 }
 
