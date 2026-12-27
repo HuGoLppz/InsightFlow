@@ -9,6 +9,8 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict
 
+from app.schemas.margins import MarginOut
+
 
 class IndicatorOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -36,6 +38,12 @@ class PeriodIndicatorsOut(BaseModel):
     by_currency: list[CurrencyIndicatorsOut]
 
 
+class CurrencyMarginOut(BaseModel):
+    currency: str
+    current: MarginOut
+    previous: MarginOut | None
+
+
 class SummaryOut(BaseModel):
     timezone: str
     current: PeriodIndicatorsOut
@@ -45,6 +53,8 @@ class SummaryOut(BaseModel):
     changes: list[CurrencyIndicatorsOut] | None
     # Aviso si los dos periodos comparados no duran lo mismo (D86).
     length_warning: str | None
+    # Coste y margen por moneda (D79); null si la empresa no tiene ningún coste.
+    margins: list[CurrencyMarginOut] | None = None
     definitions: dict[str, str]
 
 
@@ -60,6 +70,7 @@ class CoverageOut(BaseModel):
 class EvolutionPoint(BaseModel):
     period_start: date
     net_sales: Decimal
+    margin: MarginOut | None = None
 
 
 class EvolutionSeriesOut(BaseModel):

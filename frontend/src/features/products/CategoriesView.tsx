@@ -16,6 +16,8 @@ import { Definitions } from '../geography/CountriesPage'
 import { PlaceSummary } from '../geography/PlaceFilter'
 import { ShareCell } from '../geography/ShareCell'
 import { noSalesMessage, type Scope } from '../geography/usePlace'
+import { MarginCells, MarginHeaders, MarginLine } from '../margins/Margin'
+import { MARGIN_SORT } from '../margins/sort'
 import type { Granularity } from '../panel/period'
 import { CompareCell, CompareStatus } from './CompareControls'
 import { useCompared } from './useCompared'
@@ -77,7 +79,9 @@ export function CategoriesView({ company, period, granularity, onGranularity }: 
   )
 }
 
-const CATEGORY_ORDERS: SortOption<'name' | 'products' | 'units' | 'net_sales' | 'share'>[] = [
+type CategoryOrder = 'name' | 'products' | 'units' | 'net_sales' | 'share' | 'margin'
+
+const CATEGORY_ORDERS: SortOption<CategoryOrder>[] = [
   { id: 'net_sales', label: 'Ventas netas', noun: 'ventas netas', type: 'number' },
   { id: 'name', label: 'Categoría', noun: 'categoría', type: 'text' },
   { id: 'products', label: 'Productos', noun: 'productos', type: 'number' },
@@ -91,10 +95,12 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
   const api = useApi()
   const [chosen, setChosen] = useState<string | null>(null)
   const [shown, setShown] = useState(SHOWN)
-  const sort = useSort('orden_categorias', CATEGORY_ORDERS, 'net_sales')
+  const withMargin = Boolean(block.margin)
+  const sort = useSort<CategoryOrder>('orden_categorias',
+                                      withMargin ? [...CATEGORY_ORDERS, MARGIN_SORT] : CATEGORY_ORDERS, 'net_sales')
   const sorted = sortRows(block.categories, sort, {
     name: (c) => c.category, products: (c) => c.products, units: (c) => c.units,
-    net_sales: (c) => c.net_sales, share: (c) => c.share_pct,
+    net_sales: (c) => c.net_sales, share: (c) => c.share_pct, margin: (c) => c.margin?.margin ?? null,
   })
   const compared = useCompared()
   const comparing = compared.items.length >= 2
@@ -120,6 +126,7 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
         {formatAmount(block.net_sales, block.currency)} de ventas netas. No incluyen los descuentos
         ({formatAmount(block.discounts, block.currency)}), que no son de ningún producto.
       </p>
+      <MarginLine margin={block.margin} currency={block.currency} />
       <Suspense fallback={<div className="card chart-placeholder muted">Cargando el gráfico…</div>}>
         {comparing && (
           <ComparisonChart
@@ -144,7 +151,7 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
                      scope={period} currency={block.currency} />
       <div className="table-wrap">
         <SortSelect sort={sort} what={`categorías en ${block.currency}`} />
-        <table className="table table-records">
+        <table className={withMargin ? 'table table-records records-wide' : 'table table-records'}>
           <caption>Categorías en {block.currency}, {sort.caption}</caption>
           <thead>
             <tr>
@@ -154,6 +161,7 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
               <SortHeader sort={sort} id="units" className="num">Unidades</SortHeader>
               <SortHeader sort={sort} id="net_sales" className="num">Ventas netas</SortHeader>
               <SortHeader sort={sort} id="share">Peso</SortHeader>
+              {withMargin && <MarginHeaders sort={sort} />}
             </tr>
           </thead>
           <tbody>
@@ -173,6 +181,7 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
                   <td className="num" data-label="Unidades">{c.units === null ? '—' : formatQuantity(c.units)}</td>
                   <td className="num cell-main" data-unit={block.currency}>{formatAmount(c.net_sales)}</td>
                   <td data-label="Peso"><ShareCell share={c.share_pct} /></td>
+                  {withMargin && <MarginCells margin={c.margin} currency={block.currency} />}
                 </tr>
               )
             })}

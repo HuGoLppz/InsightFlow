@@ -6,6 +6,7 @@ from decimal import Decimal
 from pydantic import BaseModel, ConfigDict
 
 from app.schemas.geography import SeriesPoint
+from app.schemas.margins import MarginOut
 
 
 class CurrencyProductsOut(BaseModel):
@@ -17,6 +18,7 @@ class CurrencyProductsOut(BaseModel):
     discounts: Decimal
     lines_without_product: int
     net_sales_without_product: Decimal
+    margin: MarginOut | None = None      # Null si la empresa no tiene ningún coste (D79).
 
 
 class ProductSummaryOut(BaseModel):
@@ -39,6 +41,7 @@ class ProductSalesOut(BaseModel):
     names: int                      # Descripciones distintas en lo consultado.
     net_sales: Decimal
     units: Decimal | None           # Sin dato si alguna línea no tiene cantidad.
+    margin: MarginOut | None = None
 
 
 class ProductPage(BaseModel):
@@ -82,6 +85,7 @@ class CategorySalesOut(BaseModel):
     net_sales: Decimal
     units: Decimal | None
     share_pct: Decimal | None
+    margin: MarginOut | None = None
 
 
 class CurrencyCategoriesOut(BaseModel):
@@ -91,6 +95,7 @@ class CurrencyCategoriesOut(BaseModel):
     net_sales: Decimal              # Suma de las categorías: sin descuentos (D34).
     discounts: Decimal
     categories: list[CategorySalesOut]
+    margin: MarginOut | None = None
 
 
 class CategoriesOut(BaseModel):

@@ -139,6 +139,8 @@ def call(client, method, path, *, company, profile, batch, member, invitation):
     if "/customers/" in path and "/rfm" not in path and "/segments" not in path:
         # Un cliente de B: su ficha no debe existir para A.
         return client.get(url, params=PERIOD | {"currency": "GBP", "customer": MARKER_CUSTOMER})
+    if path.endswith("/origins/export"):
+        return client.get(url, params=PERIOD | {"currency": "GBP", "dimension": "store"})
     if path.endswith("/export"):
         return client.get(url, params=PERIOD | {"currency": "GBP"})     # La moneda de B.
     if path.endswith("/products"):
@@ -248,6 +250,7 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/origins"): None,
     ("GET", "/companies/{company_id}/origins/values"): None,
     ("GET", "/companies/{company_id}/regions/evolution"): None,
+    ("GET", "/companies/{company_id}/origins/export"): None,
     ("GET", "/companies/{company_id}/products/export"): None,
     ("GET", "/companies/{company_id}/categories/export"): None,
     ("GET", "/companies/{company_id}/countries/export"): None,
@@ -310,6 +313,7 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/origins"),
     ("GET", "/companies/{company_id}/origins/values"),
     ("GET", "/companies/{company_id}/regions/evolution"),
+    ("GET", "/companies/{company_id}/origins/export"),
     ("GET", "/companies/{company_id}/products/export"),
     ("GET", "/companies/{company_id}/categories/export"),
     ("GET", "/companies/{company_id}/countries/export"),

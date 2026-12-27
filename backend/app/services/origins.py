@@ -19,6 +19,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import BatchStatus, ImportBatch, SalesLine
+from app.services import margins
 from app.services.access import CompanyAccess, Permission
 from app.services.analysis import lines_in_period, most_frequent_forms, share
 from app.services.imports.canonical import LineType
@@ -62,6 +63,7 @@ class OriginSales:
     units: Decimal | None
     average_order_value: Decimal | None
     customers: int
+    margin: margins.Margin | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,6 +71,7 @@ class CurrencyOrigins:
     currency: str
     net_sales: Decimal
     origins: list[OriginSales]
+    margin: margins.Margin | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,8 +110,10 @@ def summary(session: Session, *, access: CompanyAccess, dimension: Dimension, da
         func.count().filter(is_sale, SalesLine.document_id.is_(None)).label("without_doc"),
         func.coalesce(func.sum(SalesLine.quantity).filter(is_unit), 0).label("units"),
         func.count().filter(is_unit, SalesLine.quantity.is_(None)).label("without_quantity"),
-        func.count(SalesLine.customer_ref.distinct()).filter(is_sale).label("customers"))
+        func.count(SalesLine.customer_ref.distinct()).filter(is_sale).label("customers"),
+        *margins.line_columns())
         .group_by(SalesLine.currency, group)).all()
+    with_margin = margins.has_costs(session, access)
     names = _names(session, lines, dimension)
 
     by_currency: dict[str, list] = {}
@@ -127,9 +132,12 @@ def summary(session: Session, *, access: CompanyAccess, dimension: Dimension, da
                 units=None if r.without_quantity else r.units,
                 # Como el importe medio del panel (indicators._block).
                 average_order_value=(r.net / orders).quantize(Decimal("0.01")) if orders else None,
-                customers=r.customers))
+                customers=r.customers,
+                margin=margins.margin_of(r.net, r.costed_net, r.cost, r.costed_lines)
+                if with_margin else None))
         items.sort(key=lambda i: (-i.net_sales, i.name is None, i.key))
-        result.append(CurrencyOrigins(currency, total, items))
+        result.append(CurrencyOrigins(currency, total, items,
+                                      margins.total(total, found) if with_margin else None))
     return OriginSummary(tz.key, date_from, date_to, dimension, result)
 
 

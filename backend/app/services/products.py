@@ -24,6 +24,7 @@ from sqlalchemy import Select, case, func, literal, select
 from sqlalchemy.orm import Session
 
 from app.models import SalesLine
+from app.services import margins
 from app.services.access import CompanyAccess
 from app.services.analysis import (filled_series, lines_in_period, local_period_start,
                                    most_frequent_forms, share)
@@ -64,6 +65,7 @@ class ProductOrder(StrEnum):
     NET_SALES = "net_sales"
     UNITS = "units"
     NAME = "name"
+    MARGIN = "margin"
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,6 +75,7 @@ class ProductSales:
     names: int                      # Descripciones distintas en lo consultado.
     net_sales: Decimal
     units: Decimal | None
+    margin: margins.Margin | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,6 +86,7 @@ class CurrencyProducts:
     discounts: Decimal
     lines_without_product: int
     net_sales_without_product: Decimal
+    margin: margins.Margin | None = None        # La de todos los productos (D79).
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,8 +127,18 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date, date_to
             func.count().filter(is_product_line, ~has_ref),
             func.coalesce(func.sum(SalesLine.amount).filter(is_product_line, ~has_ref), zero))
         .group_by(SalesLine.currency).order_by(SalesLine.currency)).all()
+    costs = {}
+    if margins.has_costs(session, access):
+        for currency, net, *figures in session.execute(
+                lines.where(is_product_line, has_ref)
+                .with_only_columns(SalesLine.currency, func.sum(SalesLine.amount),
+                                   *margins.line_columns())
+                .group_by(SalesLine.currency)):
+            costs[currency] = margins.margin_of(net, *figures)
+        for row in rows:
+            costs.setdefault(row[0], margins.margin_of(zero.value, zero.value, zero.value, 0))
     return ProductSummary(tz.key, date_from, date_to, place.country, place.region,
-                          [CurrencyProducts(*row) for row in rows])
+                          [CurrencyProducts(*row, costs.get(row[0])) for row in rows])
 
 
 def ranking(session: Session, *, access: CompanyAccess, currency: str, date_from: date,
@@ -148,22 +162,31 @@ def ranking(session: Session, *, access: CompanyAccess, currency: str, date_from
     totals = (lines.with_only_columns(
         SalesLine.product_ref.label("ref"),
         func.sum(SalesLine.amount).label("net"),
-        case((without_quantity > 0, None), else_=func.sum(SalesLine.quantity)).label("units"))
+        case((without_quantity > 0, None), else_=func.sum(SalesLine.quantity)).label("units"),
+        *margins.line_columns())
         .group_by(SalesLine.product_ref).subquery("totals"))
     ranked = ranked_names(lines)
 
     value, type_ = {ProductOrder.NET_SALES: (totals.c.net, "number"),
                     ProductOrder.UNITS: (totals.c.units, "number"),
-                    ProductOrder.NAME: (func.lower(ranked.c.name), "text")}[order]
+                    ProductOrder.NAME: (func.lower(ranked.c.name), "text"),
+                    ProductOrder.MARGIN: (margins.sortable(
+                        totals.c.net, totals.c.costed_net, totals.c.cost,
+                        totals.c.costed_lines), "number")}[order]
     if direction is None:
         direction = Direction.ASC if order is ProductOrder.NAME else Direction.DESC
     query = (select(totals.c.ref, totals.c.net, totals.c.units, ranked.c.name,
+                    totals.c.costed_net, totals.c.cost, totals.c.costed_lines,
                     func.coalesce(ranked.c.names, 0).label("names"))
              .outerjoin(ranked, (ranked.c.ref == totals.c.ref) & (ranked.c.position == 1)))
     kind = repr(("products", currency, order.value, place, customer))
     rows, next_cursor = sorted_page(session, query, value=value, key=totals.c.ref, type_=type_,
                                     direction=direction, limit=limit, after=after, kind=kind)
-    items = [ProductSales(row.ref, row.name, row.names, row.net, row.units) for row in rows]
+    # En la ficha de un cliente no se habla de márgenes.
+    with_margin = customer is None and margins.has_costs(session, access)
+    items = [ProductSales(row.ref, row.name, row.names, row.net, row.units,
+                          margins.margin_of(row.net, row.costed_net, row.cost, row.costed_lines)
+                          if with_margin else None) for row in rows]
     return Page(items=items, next_cursor=next_cursor)
 
 

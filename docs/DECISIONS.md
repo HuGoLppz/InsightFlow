@@ -852,6 +852,11 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Un 0 en el archivo es un coste de 0. Si un programa escribe 0 cuando no sabe el coste, el margen de esos productos sale del 100 %.
 - Cobertura = ventas netas de las líneas con coste / ventas netas. Si las ventas netas son 0 o negativas no hay margen. Puede pasar del 100 % cuando lo que no trae coste son devoluciones: no se recorta, porque avisa de que el margen sale más alto de lo que es.
 - Los totales precalculados (`sales_buckets`) guardan las ventas netas con coste, su coste y cuántas líneas son, para que el panel no recorra las líneas.
+- Cobertura = ventas netas con coste / ventas netas × 100, recortada entre 0 y 100 (una devolución sin coste puede pasarse) y redondeada hacia abajo a un decimal. Con ventas netas 0 o negativas no hay margen.
+- El margen en % es sobre las ventas netas **con coste**, no sobre todas.
+- Sale en el panel (tarjeta y tabla de la evolución, no como línea del gráfico), productos, categorías, tiendas, canales, vendedores y en sus exportaciones. No en países ni en la ficha de cliente.
+- En el panel no hay variación en % del margen: se enseñan las cifras del otro periodo con su cobertura, que puede ser distinta.
+
 
 ### D80 · 2026-12-27 · Aprobada por el usuario: tienda, canal y vendedor
 
@@ -870,6 +875,8 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - El asistente sugiere las columnas por sus nombres habituales. «Origen» y «Almacén» no se sugieren: pueden ser otra cosa.
 - El filtro ofrece los valores de toda la historia de la empresa, no solo los del periodo. Qué cargas traen cada dato se sabe por la copia de su perfil: sin ninguna, no se recorre ni una línea.
 - El vendedor suele ser una persona: su nombre es un dato personal, como el identificador de un cliente. Se borra al revertir la carga.
+- La pantalla «Tiendas y vendedores» no tiene filtro propio. Su evolución es la del panel limitada al valor elegido, y cada fila enlaza con el panel, «Productos» y «Clientes».
+
 
 ## Decisiones técnicas
 

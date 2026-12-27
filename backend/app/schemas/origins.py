@@ -6,6 +6,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict
 
+from app.schemas.margins import MarginOut
 from app.services.places import Dimension
 
 
@@ -22,6 +23,7 @@ class OriginSalesOut(BaseModel):
     units: Decimal | None           # Sin dato si alguna línea no tiene cantidad.
     average_order_value: Decimal | None
     customers: int
+    margin: MarginOut | None = None      # Null si la empresa no tiene ningún coste (D79).
 
 
 class CurrencyOriginsOut(BaseModel):
@@ -30,6 +32,7 @@ class CurrencyOriginsOut(BaseModel):
     currency: str
     net_sales: Decimal
     origins: list[OriginSalesOut]
+    margin: MarginOut | None = None
 
 
 class OriginsOut(BaseModel):

@@ -11,9 +11,9 @@ import { useId } from 'react'
 import {
   Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
-import type { EvolutionSeries } from '../../api/types'
+import type { EvolutionSeries, MarginFigures } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
-import { formatAmount } from '../../format'
+import { formatAmount, formatPercent } from '../../format'
 import { BAR, useChartFrame } from './chartFrame'
 import { compactAmount, longLabel, shortLabel } from './chartLabels'
 import { GRANULARITIES, isPartial, type Granularity, type Period } from './period'
@@ -34,7 +34,8 @@ type Props = {
   error: Error | null
 }
 
-type Datum = { start: string, value: number, amount: string, partial: boolean }
+/** `margin`: null si la empresa no tiene costes (D79). */
+type Datum = { start: string, value: number, amount: string, partial: boolean, margin: MarginFigures | null }
 
 export function EvolutionChart({
   currency, title = 'Evolución de las ventas netas', series, period, granularity,
@@ -47,7 +48,9 @@ export function EvolutionChart({
     value: Number(point.net_sales),
     amount: point.net_sales,
     partial: isPartial(point.period_start, granularity, period),
+    margin: ('margin' in point ? point.margin as MarginFigures | null : null) ?? null,
   }))
+  const anyMargin = data.some((d) => d.margin)
   const anyPartial = data.some((d) => d.partial)
 
   return (
@@ -109,6 +112,8 @@ export function EvolutionChart({
                   <tr>
                     <th scope="col">Periodo</th>
                     <th scope="col" className="num">Ventas netas</th>
+                    {anyMargin && <th scope="col" className="num">Margen</th>}
+                    {anyMargin && <th scope="col" className="num">Ventas con coste</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -116,6 +121,16 @@ export function EvolutionChart({
                     <tr key={d.start}>
                       <td>{longLabel(d.start, granularity)}{d.partial && ' (incompleto)'}</td>
                       <td className="num">{formatAmount(d.amount, currency)}</td>
+                      {anyMargin && (
+                        <td className="num">
+                          {d.margin?.margin ? formatAmount(d.margin.margin, currency) : '—'}
+                        </td>
+                      )}
+                      {anyMargin && (
+                        <td className="num">
+                          {d.margin?.coverage_pct ? formatPercent(d.margin.coverage_pct) : '—'}
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
@@ -136,6 +151,9 @@ function ChartTooltip({ active, datum, granularity, currency }: {
     <div className="chart-tooltip">
       <p className="chart-tooltip-label">{longLabel(datum.start, granularity)}</p>
       <p className="chart-tooltip-value">{formatAmount(datum.amount, currency)}</p>
+      {datum.margin?.margin && (
+        <p className="chart-tooltip-note">Margen: {formatAmount(datum.margin.margin, currency)}</p>
+      )}
       {datum.partial && <p className="chart-tooltip-note">Incompleto: solo cuenta la parte del periodo elegido.</p>}
     </div>
   )

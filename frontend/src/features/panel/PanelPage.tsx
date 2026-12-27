@@ -13,6 +13,7 @@ import { Link } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, Comparison, Evolution, IndicatorSummary } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
+import { MarginCard } from '../margins/Margin'
 import { SegmentedField } from '../../components/SegmentedField'
 import { formatDateRange } from '../../format'
 import { canImport } from '../../permissions'
@@ -162,6 +163,7 @@ function Summary({ company, data, busy, chart }: {
       {currencies.map((current) => {
         const previous = data.previous?.by_currency.find((c) => c.currency === current.currency)
         const changes = data.changes?.find((c) => c.currency === current.currency)
+        const margin = data.margins?.find((m) => m.currency === current.currency)
         const headingId = `currency-${current.currency}`
         return (
           <section key={current.currency} aria-labelledby={headingId} className="currency-block">
@@ -173,6 +175,10 @@ function Summary({ company, data, busy, chart }: {
                          change={changes?.[kind]} definition={data.definitions[kind]} />
               ))}
             </div>
+            {margin && (
+              <MarginCard currency={current.currency} current={margin.current} previous={margin.previous}
+                          definition={data.definitions.margin} />
+            )}
             <Suspense fallback={<div className="card chart-placeholder muted">Cargando el gráfico…</div>}>
               <EvolutionChart
                 currency={current.currency}

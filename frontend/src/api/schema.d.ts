@@ -1512,6 +1512,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/origins/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Origins
+         * @description Las tiendas, los canales o los vendedores de una moneda, de más a menos ventas netas.
+         */
+        get: operations["export_origins_companies__company_id__origins_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/segments/customers/export": {
         parameters: {
             query?: never;
@@ -1884,6 +1904,7 @@ export interface components {
             units: string | null;
             /** Share Pct */
             share_pct: string | null;
+            margin?: components["schemas"]["MarginOut"] | null;
         };
         /**
          * ClassificationRule
@@ -2121,6 +2142,7 @@ export interface components {
             discounts: string;
             /** Categories */
             categories: components["schemas"]["CategorySalesOut"][];
+            margin?: components["schemas"]["MarginOut"] | null;
         };
         /** CurrencyCountriesOut */
         CurrencyCountriesOut: {
@@ -2139,6 +2161,13 @@ export interface components {
             orders: components["schemas"]["IndicatorOut"];
             units: components["schemas"]["IndicatorOut"];
             average_order_value: components["schemas"]["IndicatorOut"];
+        };
+        /** CurrencyMarginOut */
+        CurrencyMarginOut: {
+            /** Currency */
+            currency: string;
+            current: components["schemas"]["MarginOut"];
+            previous: components["schemas"]["MarginOut"] | null;
         };
         /** CurrencyNewReturningOut */
         CurrencyNewReturningOut: {
@@ -2164,6 +2193,7 @@ export interface components {
             net_sales: string;
             /** Origins */
             origins: components["schemas"]["OriginSalesOut"][];
+            margin?: components["schemas"]["MarginOut"] | null;
         };
         /** CurrencyProductsOut */
         CurrencyProductsOut: {
@@ -2179,6 +2209,7 @@ export interface components {
             lines_without_product: number;
             /** Net Sales Without Product */
             net_sales_without_product: string;
+            margin?: components["schemas"]["MarginOut"] | null;
         };
         /** CurrencyRegionsOut */
         CurrencyRegionsOut: {
@@ -2430,6 +2461,7 @@ export interface components {
             period_start: string;
             /** Net Sales */
             net_sales: string;
+            margin?: components["schemas"]["MarginOut"] | null;
         };
         /** EvolutionSeriesOut */
         EvolutionSeriesOut: {
@@ -2909,6 +2941,21 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** MarginOut */
+        MarginOut: {
+            /** Available */
+            available: boolean;
+            /** Cost */
+            cost: string | null;
+            /** Margin */
+            margin: string | null;
+            /** Margin Pct */
+            margin_pct: string | null;
+            /** Coverage Pct */
+            coverage_pct: string | null;
+            /** Reason */
+            reason: string | null;
+        };
         /** MemberOut */
         MemberOut: {
             /**
@@ -3063,6 +3110,7 @@ export interface components {
             average_order_value: string | null;
             /** Customers */
             customers: number;
+            margin?: components["schemas"]["MarginOut"] | null;
         };
         /** OriginValueOut */
         OriginValueOut: {
@@ -3331,7 +3379,7 @@ export interface components {
          * ProductOrder
          * @enum {string}
          */
-        ProductOrder: "net_sales" | "units" | "name";
+        ProductOrder: "net_sales" | "units" | "name" | "margin";
         /** ProductPage */
         ProductPage: {
             /** Items */
@@ -3382,6 +3430,7 @@ export interface components {
             net_sales: string;
             /** Units */
             units: string | null;
+            margin?: components["schemas"]["MarginOut"] | null;
         };
         /** ProductSummaryOut */
         ProductSummaryOut: {
@@ -3771,6 +3820,8 @@ export interface components {
             changes: components["schemas"]["CurrencyIndicatorsOut"][] | null;
             /** Length Warning */
             length_warning: string | null;
+            /** Margins */
+            margins?: components["schemas"]["CurrencyMarginOut"][] | null;
             /** Definitions */
             definitions: {
                 [key: string]: string;
@@ -6440,7 +6491,7 @@ export interface operations {
     export_products_companies__company_id__products_export_get: {
         parameters: {
             query: {
-                order?: "net_sales" | "units";
+                order?: "net_sales" | "units" | "margin";
                 currency: string;
                 date_from: string;
                 date_to: string;
@@ -6566,6 +6617,49 @@ export interface operations {
                 date_from: string;
                 date_to: string;
                 format?: components["schemas"]["ExportFormat"];
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_origins_companies__company_id__origins_export_get: {
+        parameters: {
+            query: {
+                dimension: components["schemas"]["Dimension"];
+                currency: string;
+                date_from: string;
+                date_to: string;
+                format?: components["schemas"]["ExportFormat"];
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
             };
             header?: never;
             path: {
