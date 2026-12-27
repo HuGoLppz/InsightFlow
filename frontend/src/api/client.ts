@@ -14,7 +14,7 @@ import type {
   Returns, ReturnsEvolution, ReturnOrder, ProductReturnsPage, CategoryReturnsList,
   ProductPage, ProductSummary, SalesTimes, CustomerSpend, ProductComparison, Categories, CategoryComparison, Regions,
   LoginAnswer, RecoveryCodes, TwoFactorSetup,
-  ApiKey, CreatedApiKey, Reconciliation, ReconciliationQuery, RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
+  SavedView, SavedViewIn, ApiKey, CreatedApiKey, Reconciliation, ReconciliationQuery, RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
   MonthProgress, YearTargets, ReportFrequency, ReportSubscription, UnsubscribeInfo,
 } from './types'
 
@@ -253,6 +253,15 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     getUnsubscribeInfo: (token: string) =>
       request<UnsubscribeInfo>('POST', '/report-unsubscribe/info', { json: { token } }),
     unsubscribeReport: (token: string) => request<void>('POST', '/report-unsubscribe', { json: { token } }),
+
+    // Vistas guardadas (D103).
+    listSavedViews: (companyId: string) => request<SavedView[]>('GET', `${company(companyId)}/saved-views`),
+    createSavedView: (companyId: string, data: SavedViewIn) =>
+      request<SavedView>('POST', `${company(companyId)}/saved-views`, { json: data }),
+    updateSavedView: (companyId: string, viewId: string, data: { name?: string, shared?: boolean }) =>
+      request<SavedView>('PATCH', `${company(companyId)}/saved-views/${encodeURIComponent(viewId)}`, { json: data }),
+    deleteSavedView: (companyId: string, viewId: string) =>
+      request<void>('DELETE', `${company(companyId)}/saved-views/${encodeURIComponent(viewId)}`),
 
     getCoverage: (companyId: string) =>
       request<Coverage>('GET', `${company(companyId)}/indicators/coverage`),

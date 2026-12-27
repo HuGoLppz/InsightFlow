@@ -1,0 +1,167 @@
+"""Vistas guardadas (D103): guardar con un nombre una pantalla con sus filtros.
+
+No se guarda nunca una dirección: solo una pantalla de la lista (ViewScreen) y los filtros
+que esa pantalla conoce, con valores de la forma esperada. Así nadie puede compartir un
+enlace hacia fuera. Cada persona ve las suyas y las compartidas de la empresa.
+"""
+
+from __future__ import annotations
+
+import re
+import uuid
+from dataclasses import dataclass
+from datetime import date
+
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session
+
+from app.models import CompanyMembership, SavedView, User, ViewScreen
+from app.services.access import AccessDenied, CompanyAccess, Permission
+from app.services.errors import Conflict, NotFound
+
+MAX_PER_PERSON = 50
+MAX_NAME = 60
+MAX_VALUE = 200
+NOT_FOUND = "no existe esa vista en esta empresa"
+
+_DAY = r"\d{4}-\d{2}-\d{2}"
+_ORDER = r"[a-z_]+(\.(asc|desc))?"
+# La forma de cada filtro, como va en la dirección de la página.
+_FORMS = {
+    # D27 y D86: un periodo relativo se guarda por su nombre y sigue siéndolo al abrirlo.
+    "periodo": r"last30|last3m|last12m|all|thisMonth|lastMonth|thisYear",
+    "desde": _DAY, "hasta": _DAY,
+    "comparar": r"anual|fechas", "comparar_desde": _DAY, "comparar_hasta": _DAY,
+    "pais": None, "region": None, "tienda": None, "canal": None, "vendedor": None,
+    "producto": None, "nombre": None,
+    "moneda": r"[A-Z]{3}",
+    "ver": r"[a-z_]+",
+    "orden": _ORDER, "orden_categorias": _ORDER,
+}
+_COMMON = {"periodo", "desde", "hasta", "pais", "region", "tienda", "canal", "vendedor"}
+SCREEN_PARAMS: dict[ViewScreen, frozenset[str]] = {
+    screen: frozenset(_COMMON | extra) for screen, extra in {
+        ViewScreen.PANEL: {"comparar", "comparar_desde", "comparar_hasta"},
+        ViewScreen.PRODUCTS: {"ver", "orden", "producto", "nombre", "moneda"},
+        ViewScreen.COUNTRIES: {"ver", "orden"},
+        ViewScreen.ORIGINS: {"ver", "orden"},
+        ViewScreen.RETURNS: {"ver", "orden", "orden_categorias"},
+        ViewScreen.CUSTOMERS: {"orden"},
+        ViewScreen.SCHEDULE: set(),
+    }.items()}
+
+
+@dataclass(frozen=True, slots=True)
+class View:
+    id: uuid.UUID
+    name: str
+    screen: ViewScreen
+    params: dict[str, str]
+    shared: bool
+    mine: bool
+    owner_name: str
+    can_delete: bool
+
+
+def check_params(screen: ViewScreen, params: dict[str, str]) -> dict[str, str]:
+    for key, value in params.items():
+        if key not in SCREEN_PARAMS[screen]:
+            raise ValueError("esta pantalla no admite uno de los filtros que se quieren guardar")
+        form = _FORMS[key]
+        if not value or len(value) > MAX_VALUE or (form and not re.fullmatch(form, value)):
+            raise ValueError("uno de los filtros que se quieren guardar no es válido")
+        if form == _DAY:
+            date.fromisoformat(value)
+    return dict(params)
+
+
+def list_views(session: Session, *, access: CompanyAccess) -> list[View]:
+    """Las propias y las compartidas, por nombre."""
+    access.require(Permission.VIEW)
+    rows = session.execute(
+        _query(access).where(or_(SavedView.user_id == access.user_id, SavedView.shared))
+        .order_by(func.lower(SavedView.name), SavedView.id))
+    return [_view(access, *row) for row in rows]
+
+
+def create(session: Session, *, access: CompanyAccess, name: str, screen: ViewScreen,
+           params: dict[str, str], shared: bool) -> View:
+    _require_write(access)
+    params = check_params(screen, params)
+    # Con la pertenencia bloqueada, dos peticiones a la vez no pasan del límite.
+    session.execute(select(CompanyMembership.user_id).where(
+        CompanyMembership.company_id == access.company_id,
+        CompanyMembership.user_id == access.user_id).with_for_update())
+    saved = session.scalar(select(func.count()).select_from(SavedView).where(
+        SavedView.company_id == access.company_id, SavedView.user_id == access.user_id))
+    if saved >= MAX_PER_PERSON:
+        raise Conflict(f"Ya tienes {MAX_PER_PERSON} vistas guardadas: borra alguna para guardar otra.")
+    view = SavedView(company_id=access.company_id, user_id=access.user_id, name=name,
+                     screen=screen, params=params, shared=shared)
+    session.add(view)
+    session.flush()
+    created = _get(session, access, view.id)
+    session.commit()
+    return created
+
+
+def update(session: Session, *, access: CompanyAccess, view_id: uuid.UUID,
+           name: str | None = None, shared: bool | None = None) -> View:
+    """Cambia el nombre o si se comparte. Solo quien la guardó."""
+    _require_write(access)
+    view = _row(session, access, view_id)
+    if view.user_id != access.user_id:
+        raise AccessDenied("solo quien guardó la vista puede cambiarla")
+    if name is not None:
+        view.name = name
+    if shared is not None:
+        view.shared = shared
+    session.flush()
+    changed = _get(session, access, view_id)
+    session.commit()
+    return changed
+
+
+def delete(session: Session, *, access: CompanyAccess, view_id: uuid.UUID) -> None:
+    """La borra quien la guardó; si está compartida, también el propietario y los
+    administradores."""
+    _require_write(access)
+    view = _row(session, access, view_id)
+    if view.user_id != access.user_id and not _moderates(access):
+        raise AccessDenied("solo quien guardó la vista, el propietario o un administrador pueden borrarla")
+    session.delete(view)
+    session.commit()
+
+
+def _require_write(access: CompanyAccess) -> None:
+    access.require(Permission.VIEW)
+    access.require_trial("guardar ni cambiar vistas")
+
+
+def _moderates(access: CompanyAccess) -> bool:
+    return Permission.MANAGE_COMPANY in access.permissions
+
+
+def _row(session: Session, access: CompanyAccess, view_id: uuid.UUID) -> SavedView:
+    """Una vista propia o compartida; la privada de otra persona, para los demás no existe."""
+    view = session.scalar(select(SavedView).where(
+        SavedView.company_id == access.company_id, SavedView.id == view_id,
+        or_(SavedView.user_id == access.user_id, SavedView.shared)))
+    if view is None:
+        raise NotFound(NOT_FOUND)
+    return view
+
+
+def _query(access: CompanyAccess):
+    return (select(SavedView, User.display_name).join(User, User.id == SavedView.user_id)
+            .where(SavedView.company_id == access.company_id))
+
+
+def _get(session: Session, access: CompanyAccess, view_id: uuid.UUID) -> View:
+    return _view(access, *session.execute(_query(access).where(SavedView.id == view_id)).one())
+
+
+def _view(access: CompanyAccess, view: SavedView, owner_name: str) -> View:
+    mine = view.user_id == access.user_id
+    return View(view.id, view.name, view.screen, view.params, view.shared, mine, owner_name,
+                mine or (view.shared and _moderates(access)))

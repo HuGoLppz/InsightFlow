@@ -9,7 +9,7 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, Comparison, Evolution, IndicatorSummary } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
@@ -24,8 +24,9 @@ import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
 import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
 import { CompareDates } from './CompareDates'
 import { FilterBar } from './FilterBar'
+import { SavedViews } from '../saved/SavedViews'
 import { KpiTile, type KpiKind } from './KpiTile'
-import { autoGranularity, type Granularity } from './period'
+import { autoGranularity, periodFromAddress, type Granularity } from './period'
 import { useComparison } from './useComparison'
 import { usePeriod } from './usePeriod'
 import { Provenance } from './Provenance'
@@ -83,7 +84,9 @@ function PanelBody({ company, first, last }: { company: Company, first: string, 
   const api = useApi()
   // T30: sin elección del usuario, la agrupación depende de la duración del periodo.
   const [chosenGranularity, setChosenGranularity] = useState<Granularity | null>(null)
-  const periodState = usePeriod({ first, last }, 'last30', () => setChosenGranularity(null))
+  const [params] = useSearchParams()
+  const periodState = usePeriod({ first, last }, periodFromAddress(params) ?? 'last30',
+                                () => setChosenGranularity(null))
   const [place, setPlace] = usePlace()
   const { comparison, other, choose } = useComparison()
   const period: Scope = { ...periodState.period, ...place }
@@ -115,7 +118,7 @@ function PanelBody({ company, first, last }: { company: Company, first: string, 
 
   return (
     <div className="stack panel">
-      <FilterBar state={periodState}>
+      <FilterBar state={periodState} saved={<SavedViews company={company} screen="panel" period={periodState} />}>
         <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
         <SegmentedField label="Comparar con" options={COMPARISONS} value={comparison}
                         onChange={(next) => choose(next, other ?? comparedNow())} />

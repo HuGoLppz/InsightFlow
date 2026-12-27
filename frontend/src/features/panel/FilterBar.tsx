@@ -21,9 +21,11 @@ type Props = {
   view?: ReactNode
   /** Los demás filtros: el lugar, con qué se compara, el orden… */
   children?: ReactNode
+  /** Guardar lo elegido y abrir lo guardado (D103); a la vista también en un móvil. */
+  saved?: ReactNode
 }
 
-export function FilterBar({ state, view, children }: Props) {
+export function FilterBar({ state, view, children, saved }: Props) {
   const screen = useScreen()
   const phone = screen === 'phone'
   // En un ordenador, las fechas caben al lado de los atajos; donde no, va «Ver por».
@@ -54,6 +56,7 @@ export function FilterBar({ state, view, children }: Props) {
             <Hint coverage={state.coverage} />
           </>
         )}
+      {saved}
     </section>
   )
 }

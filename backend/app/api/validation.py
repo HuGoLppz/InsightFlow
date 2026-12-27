@@ -41,6 +41,7 @@ FIELD_LABELS = {
     "challenge": "Inicio de sesión",
     "role": "Rol",
     "company_id": "Empresa",
+    "screen": "Pantalla", "params": "Filtros", "shared": "Compartida", "view_id": "Vista",
     "batch_id": "Carga",
     "profile_id": "Perfil",
     "file": "Archivo",

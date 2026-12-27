@@ -20,8 +20,9 @@ import { ShareCell } from '../geography/ShareCell'
 import { MarginCells, MarginHeaders, MarginLine } from '../margins/Margin'
 import { MARGIN_SORT } from '../margins/sort'
 import { FilterBar } from '../panel/FilterBar'
+import { SavedViews } from '../saved/SavedViews'
 import { NoSales } from '../panel/PanelPage'
-import { autoGranularity, type Granularity, type Period } from '../panel/period'
+import { autoGranularity, type Granularity, type Period, periodFromAddress } from '../panel/period'
 import { usePeriod } from '../panel/usePeriod'
 import { DIMENSIONS, originName, type DimensionInfo } from './dimensions'
 import { useOriginValues } from './useOriginValues'
@@ -79,7 +80,8 @@ function OriginsBody({ company, first, last, available }: {
   const [params, setParams] = useSearchParams()
   const info = available.find((d) => d.param === params.get('ver')) ?? available[0]
   const [chosenGranularity, setChosenGranularity] = useState<Granularity | null>(null)
-  const periodState = usePeriod({ first, last }, 'last12m', () => setChosenGranularity(null))
+  const periodState = usePeriod({ first, last }, periodFromAddress(params) ?? 'last12m',
+                                () => setChosenGranularity(null))
   const { period } = periodState
   const granularity = chosenGranularity ?? autoGranularity(period)
   const origins = useQuery({
@@ -93,7 +95,7 @@ function OriginsBody({ company, first, last, available }: {
 
   return (
     <div className="stack panel">
-      <FilterBar state={periodState} view={available.length > 1 && (
+      <FilterBar state={periodState} saved={<SavedViews company={company} screen="origins" period={periodState} />} view={available.length > 1 && (
         <SegmentedField label="Ver por" options={available.map((d) => ({ id: d.param, label: d.plural }))}
                         value={info.param} onChange={(id) => setParams({ ver: id })} />
       )} />

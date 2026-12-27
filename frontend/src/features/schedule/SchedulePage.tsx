@@ -8,6 +8,7 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState, type CSSProperties } from 'react'
+import { useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, CurrencyTimes, TimesSlot } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
@@ -17,7 +18,9 @@ import { Definitions } from '../geography/CountriesPage'
 import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
 import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
 import { FilterBar } from '../panel/FilterBar'
+import { SavedViews } from '../saved/SavedViews'
 import { NoSales } from '../panel/PanelPage'
+import { periodFromAddress } from '../panel/period'
 import { usePeriod } from '../panel/usePeriod'
 import '../panel/Panel.css'
 import '../geography/Analysis.css'
@@ -69,7 +72,8 @@ function ScheduleBody({ company, first, last }: { company: Company, first: strin
   const api = useApi()
   const [place, setPlace] = usePlace()
   const [chosen, setChosen] = useState<Metric>('net_sales')
-  const periodState = usePeriod({ first, last }, 'last12m')
+  const [params] = useSearchParams()
+  const periodState = usePeriod({ first, last }, periodFromAddress(params) ?? 'last12m')
   const period: Scope = { ...periodState.period, ...place }
   const times = useQuery({
     queryKey: ['sales-times', company.id, period],
@@ -81,7 +85,7 @@ function ScheduleBody({ company, first, last }: { company: Company, first: strin
 
   return (
     <div className="stack panel">
-      <FilterBar state={periodState} view={(
+      <FilterBar state={periodState} saved={<SavedViews company={company} screen="schedule" period={periodState} />} view={(
         <SegmentedField label="Ver" options={METRICS} value={chosen} onChange={setChosen} />
       )}>
         <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />

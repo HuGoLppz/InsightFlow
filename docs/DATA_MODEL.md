@@ -263,6 +263,10 @@ Una fila por empresa, mes y moneda: `month` (el primer día del mes), `currency`
 
 Una fila por miembro y empresa: `company_id` y `user_id` (clave primaria y ajena a `company_memberships`, así que se borra al salir de la empresa), `frequency` (`weekly` o `monthly`), `token` (único; solo sirve para dejar de recibirlo, y va entero porque hace falta en cada correo) y `sent_through` (último día del último periodo enviado, para no repetirlo).
 
+### `saved_views`: vistas guardadas (D103)
+
+`id`, empresa, persona, `name` (1 a 60 caracteres, `CHECK`), `screen` (una de la lista, `CHECK`), `params` (JSON con los filtros que admite la pantalla, comprobados al guardar) y `shared`. Depende de la pertenencia (`company_id`, `user_id`) con `ON DELETE CASCADE`: al salir de la empresa se borran.
+
 ### `import_issues`: errores, advertencias y notas de cada carga
 
 Se guardan todas las incidencias de la importación, también las de las filas con error que no llegaron a ser líneas (D17): la carga explica por qué falta cada fila.

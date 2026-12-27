@@ -9,6 +9,7 @@ from .imports import (ACTIVE_BATCH_STATUSES, BatchStatus, ImportBatch, ImportIss
                       SearchEntry)
 from .reporting import ReportFrequency, ReportSubscription, SalesTarget
 from .results import AnalysisResult
+from .saved_views import SavedView, ViewScreen
 
 __all__ = [
     "ACTIVE_BATCH_STATUSES",
@@ -33,8 +34,10 @@ __all__ = [
     "SalesTarget",
     "ReportFrequency",
     "ReportSubscription",
+    "SavedView",
     "Signup",
     "TwoFactor",
     "User",
     "UserSession",
+    "ViewScreen",
 ]

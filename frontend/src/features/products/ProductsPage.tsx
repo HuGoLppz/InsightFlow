@@ -25,10 +25,11 @@ import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
 import { ShareCell } from '../geography/ShareCell'
 import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
 import { FilterBar } from '../panel/FilterBar'
+import { SavedViews } from '../saved/SavedViews'
 import { MarginCells, MarginHeaders, MarginLine } from '../margins/Margin'
 import { MARGIN_SORT } from '../margins/sort'
 import { NoSales } from '../panel/PanelPage'
-import { autoGranularity, type Granularity } from '../panel/period'
+import { autoGranularity, type Granularity, periodFromAddress } from '../panel/period'
 import { usePeriod } from '../panel/usePeriod'
 import { CategoriesView } from './CategoriesView'
 import { CompareCell, CompareStatus } from './CompareControls'
@@ -88,7 +89,8 @@ function ProductsBody({ company, first, last }: { company: Company, first: strin
   const [chosenGranularity, setChosenGranularity] = useState<Granularity | null>(null)
   // Un producto que llega del buscador se abre con toda su historia: puede llevar meses sin venderse.
   const found = params.get('producto')
-  const periodState = usePeriod({ first, last }, found ? 'all' : 'last12m', () => setChosenGranularity(null))
+  const periodState = usePeriod({ first, last }, periodFromAddress(params) ?? (found ? 'all' : 'last12m'),
+                                () => setChosenGranularity(null))
   const period: Scope = { ...periodState.period, ...place }
   const granularity = chosenGranularity ?? autoGranularity(period)
 
@@ -103,7 +105,7 @@ function ProductsBody({ company, first, last }: { company: Company, first: strin
 
   return (
     <div className="stack panel">
-      <FilterBar state={periodState} view={(
+      <FilterBar state={periodState} saved={<SavedViews company={company} screen="products" period={periodState} />} view={(
         <SegmentedField label="Ver por" options={VIEWS} value={byCategory ? 'categorias' : 'productos'}
                         onChange={(id) => setParam('ver', id === 'categorias' ? id : undefined)} />
       )}>

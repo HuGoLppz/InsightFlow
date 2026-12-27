@@ -25,10 +25,11 @@ import {
 import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
 import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
 import { FilterBar } from '../panel/FilterBar'
+import { SavedViews } from '../saved/SavedViews'
 import { NoSales } from '../panel/PanelPage'
-import { autoGranularity, type Granularity } from '../panel/period'
+import { autoGranularity, type Granularity, periodFromAddress } from '../panel/period'
 import { usePeriod } from '../panel/usePeriod'
-import { customerPath, periodInAddress } from './customerLink'
+import { customerPath } from './customerLink'
 import { CustomerSpendSection } from './CustomerSpendSection'
 import { DistributionSection } from './DistributionSection'
 import { LapsingSection } from './LapsingSection'
@@ -91,7 +92,7 @@ function CustomersBody({ company, first, last }: { company: Company, first: stri
   const [params] = useSearchParams()
   // D28: el RFM abre con los 12 meses que terminan en la última venta; al volver de una
   // ficha, con el periodo que había.
-  const periodState = usePeriod({ first, last }, periodInAddress(params) ?? 'last12m')
+  const periodState = usePeriod({ first, last }, periodFromAddress(params) ?? 'last12m')
   const [place, setPlace] = usePlace()
   const period: Scope = { ...periodState.period, ...place }
   const rfm = useQuery({
@@ -109,7 +110,7 @@ function CustomersBody({ company, first, last }: { company: Company, first: stri
 
   return (
     <div className="stack panel">
-      <FilterBar state={periodState}>
+      <FilterBar state={periodState} saved={<SavedViews company={company} screen="customers" period={periodState} />}>
         <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
       </FilterBar>
       <ErrorMessage error={rfm.error} />

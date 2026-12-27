@@ -3,7 +3,7 @@
  * tamaño de la pantalla, y la sección activa.
  */
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, Fragment, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate, useNavigationType, useParams } from 'react-router'
 import type { Company } from '../../api/types'
 import { ErrorBoundary } from '../../components/ErrorBoundary'
@@ -21,6 +21,11 @@ export function CompanyLayout({ companies }: { companies: Company[] }) {
   const screen = useScreen()
   const company = companies.find((c) => c.id === companyId)
   useScrollToTop()
+  // Abrir una vista guardada (D103) empieza la pantalla de nuevo, aunque ya se esté en ella. Se
+  // recuerda la última: un filtro que se toca después no vuelve a montarla.
+  const asked = (useLocation().state as { view?: number } | null)?.view
+  const [openedView, setOpenedView] = useState(asked)
+  if (asked !== undefined && asked !== openedView) setOpenedView(asked)
 
   // Se recuerda la empresa abierta; una que no es suya se olvida.
   useEffect(() => {
@@ -56,7 +61,9 @@ export function CompanyLayout({ companies }: { companies: Company[] }) {
         <div className="main-inner">
           <TrialNotice company={company} />
           <ErrorBoundary resetKey={locationKey}>
-            <Outlet context={company} />
+            <Fragment key={openedView}>
+              <Outlet context={company} />
+            </Fragment>
           </ErrorBoundary>
         </div>
       </main>

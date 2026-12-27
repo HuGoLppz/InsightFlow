@@ -20,8 +20,9 @@ import { Definitions } from '../geography/CountriesPage'
 import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
 import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
 import { FilterBar } from '../panel/FilterBar'
+import { SavedViews } from '../saved/SavedViews'
 import { NoSales } from '../panel/PanelPage'
-import { autoGranularity, GRANULARITIES, type Granularity } from '../panel/period'
+import { autoGranularity, GRANULARITIES, type Granularity, periodFromAddress } from '../panel/period'
 import { usePeriod } from '../panel/usePeriod'
 import '../panel/Panel.css'
 import '../customers/Customers.css'
@@ -74,7 +75,8 @@ function ReturnsBody({ company, first, last }: { company: Company, first: string
   const [place, setPlace] = usePlace()
   const byCategory = params.get('ver') === 'categorias'
   const [chosenGranularity, setChosenGranularity] = useState<Granularity | null>(null)
-  const periodState = usePeriod({ first, last }, 'last12m', () => setChosenGranularity(null))
+  const periodState = usePeriod({ first, last }, periodFromAddress(params) ?? 'last12m',
+                                () => setChosenGranularity(null))
   const period: Scope = { ...periodState.period, ...place }
   const summary = useQuery({
     queryKey: ['returns', company.id, period],
@@ -94,7 +96,7 @@ function ReturnsBody({ company, first, last }: { company: Company, first: string
 
   return (
     <div className="stack panel">
-      <FilterBar state={periodState} view={(
+      <FilterBar state={periodState} saved={<SavedViews company={company} screen="returns" period={periodState} />} view={(
         <SegmentedField label="Ver por" options={VIEWS} value={byCategory ? 'categorias' : 'productos'}
                         onChange={(id) => showCategories(id === 'categorias')} />
       )}>

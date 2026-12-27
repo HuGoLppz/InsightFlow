@@ -1,0 +1,78 @@
+/** Vistas guardadas (D103). */
+
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useLocation } from 'react-router'
+import { describe, expect, it } from 'vitest'
+import { callsTo, fakeFetch, json } from '../../test/fakeApi'
+import { company } from '../../test/fixtures'
+import { renderWithApi } from '../../test/render'
+import { usePeriod } from '../panel/usePeriod'
+import { periodFromAddress } from '../panel/period'
+import { SavedViews } from './SavedViews'
+
+const URL_ = '/companies/c1/saved-views'
+const view = {
+  id: 'v1', name: 'Francia', screen: 'products', params: { periodo: 'last3m', pais: 'FR' },
+  shared: true, mine: false, owner_name: 'Ana', can_delete: false,
+}
+
+function Screen({ route = '' }: { route?: string }) {
+  const { search, pathname } = useLocation()
+  const period = usePeriod({ first: '2026-01-01', last: '2026-03-31' },
+                           periodFromAddress(new URLSearchParams(route || search)) ?? 'last30')
+  return (
+    <>
+      <SavedViews company={company} screen="panel" period={period} />
+      <p data-testid="address">{pathname + search}</p>
+    </>
+  )
+}
+
+describe('vistas guardadas', () => {
+  it('guarda los filtros de la pantalla, sin lo que no conoce, con el periodo relativo', async () => {
+    const fetch = fakeFetch({ [`POST ${URL_}`]: () => json(201, { ...view, name: 'Mía' }) })
+    renderWithApi(<Screen />, fetch, { route: '/?pais=FR&comparar=anual&otra=https://example.com' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar vista' }))
+    await userEvent.type(screen.getByLabelText('Nombre'), 'Mía')
+    expect(screen.queryByText(/Si sales de la empresa/)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByLabelText('Compartir con la empresa'))
+    expect(screen.getByText(/Si sales de la empresa/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Vista «Mía» guardada')
+    expect(callsTo(fetch, `POST ${URL_}`)[0].json).toEqual({
+      name: 'Mía', shared: true, screen: 'panel',
+      params: { pais: 'FR', comparar: 'anual', periodo: 'last30' },
+    })
+  })
+
+  it('abre la pantalla de la vista con sus filtros, y la de otra persona no se cambia', async () => {
+    const fetch = fakeFetch({ [`GET ${URL_}`]: () => json(200, [view]) })
+    renderWithApi(<Screen />, fetch)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Vistas guardadas' }))
+    const item = await screen.findByRole('listitem', { name: 'Francia' })
+    expect(item).toHaveTextContent('Productos · Compartida por Ana')
+    expect(within(item).queryByRole('button', { name: /Borrar|Cambiar/ })).not.toBeInTheDocument()
+    await userEvent.click(within(item).getByRole('button', { name: /Francia/ }))
+
+    await waitFor(() => expect(screen.getByTestId('address'))
+      .toHaveTextContent('/empresas/c1/productos?periodo=last3m&pais=FR'))
+  })
+
+  it('borra una vista propia después de confirmarlo', async () => {
+    const fetch = fakeFetch({
+      [`GET ${URL_}`]: () => json(200, [{ ...view, mine: true, can_delete: true }]),
+      [`DELETE ${URL_}/v1`]: () => new Response(null, { status: 204 }),
+    })
+    renderWithApi(<Screen />, fetch)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Vistas guardadas' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Borrar «Francia»' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Borrar la vista' }))
+
+    await waitFor(() => expect(callsTo(fetch, `DELETE ${URL_}/v1`)).toHaveLength(1))
+  })
+})

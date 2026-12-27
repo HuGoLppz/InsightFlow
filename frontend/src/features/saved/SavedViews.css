@@ -1,0 +1,60 @@
+/* Vistas guardadas (D103). */
+
+.saved-views-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+@media (pointer: coarse) {
+  .saved-views-buttons .btn,
+  .saved-views-list .btn,
+  .saved-views-check {
+    min-height: 44px;
+  }
+}
+
+.saved-views-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.saved-views-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.saved-views-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border);
+}
+
+.saved-views-open {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 160px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.saved-views-edit {
+  flex-basis: 100%;
+}

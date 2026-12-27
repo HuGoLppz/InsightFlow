@@ -1116,6 +1116,21 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - La zona horaria es Europe/Madrid.
 - Una empresa de ejemplo cuenta, como las demás, para no dejar borrar la cuenta de su único propietario: hay que borrarla antes.
 
+### D103 · 2026-12-27 · Elegida por el usuario: vistas guardadas
+
+**Decisión:** se guarda con un nombre una pantalla con sus filtros. Cada vista es de quien la crea, que puede compartirla con la empresa; las demás personas ven las compartidas. Cada uno cambia y borra las suyas, y el propietario y los administradores pueden quitar una compartida.
+
+**Motivo:** no tener que poner los mismos filtros cada vez.
+
+**Detalles del asistente, revisables:**
+- Se guarda la pantalla (Panel, Productos, Países, Tiendas y vendedores, Devoluciones, Clientes u Horarios) y sus filtros, nunca una dirección: la API solo admite los filtros que conoce cada pantalla y con la forma esperada, así que una vista compartida no puede llevar a otro sitio.
+- Un atajo de periodo («Últimos 30 días») se guarda por su nombre y sigue contando desde el último día con ventas. Unas fechas elegidas se guardan como fechas.
+- La agrupación del gráfico, el segmento o el grupo A, B o C elegidos en la pantalla no se guardan: no van en los filtros.
+- «Informe» y las páginas de un cliente o de un pedido no se guardan: la primera es un solo mes y las otras no son un filtro (además, la del cliente llevaría su código).
+- Nombre de hasta 60 caracteres y 50 vistas por persona y empresa.
+- Los lectores también guardan las suyas. La cuenta compartida (D66) y una empresa con la prueba terminada (D94) solo las abren.
+- Al salir de la empresa se borran las vistas de esa persona, también las compartidas; se avisa al marcar «Compartir».
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

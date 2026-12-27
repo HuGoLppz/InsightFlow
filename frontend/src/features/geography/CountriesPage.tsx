@@ -19,8 +19,9 @@ import { ExportButtons } from '../../components/ExportButtons'
 import { SegmentedField } from '../../components/SegmentedField'
 import { formatAmount, formatCountry, formatDateRange, formatInteger } from '../../format'
 import { FilterBar } from '../panel/FilterBar'
+import { SavedViews } from '../saved/SavedViews'
 import { NoSales } from '../panel/PanelPage'
-import { autoGranularity, type Granularity, type Period } from '../panel/period'
+import { autoGranularity, type Granularity, type Period, periodFromAddress } from '../panel/period'
 import { usePeriod } from '../panel/usePeriod'
 import { RegionsView } from './RegionsView'
 import { ShareCell } from './ShareCell'
@@ -58,13 +59,14 @@ function CountriesBody({ company, first, last }: { company: Company, first: stri
   const [params, setParams] = useSearchParams()
   const byRegion = params.get('ver') === 'regiones'
   const [chosenGranularity, setChosenGranularity] = useState<Granularity | null>(null)
-  const periodState = usePeriod({ first, last }, 'last12m', () => setChosenGranularity(null))
+  const periodState = usePeriod({ first, last }, periodFromAddress(params) ?? 'last12m',
+                                () => setChosenGranularity(null))
   const { period } = periodState
   const granularity = chosenGranularity ?? autoGranularity(period)
 
   return (
     <div className="stack panel">
-      <FilterBar state={periodState} view={(
+      <FilterBar state={periodState} saved={<SavedViews company={company} screen="countries" period={periodState} />} view={(
         <SegmentedField label="Ver por" options={VIEWS} value={byRegion ? 'regiones' : 'paises'}
                         onChange={(id) => setParams(id === 'regiones' ? { ver: id } : {})} />
       )} />

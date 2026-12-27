@@ -20,6 +20,19 @@ export const PRESETS: { id: Preset, last: boolean, label: string }[] = [
   { id: 'thisYear', last: false, label: 'Este año' },
 ]
 
+/**
+ * El periodo con el que se abre una pantalla si la dirección lo lleva (una vista guardada,
+ * D103): `periodo=last30` sigue siendo relativo; `desde` y `hasta` son fechas fijas.
+ */
+export function periodFromAddress(params: URLSearchParams): Preset | Period | null {
+  const preset = PRESETS.find(({ id }) => id === params.get('periodo'))
+  if (preset) return preset.id
+  const from = params.get('desde') ?? ''
+  const to = params.get('hasta') ?? ''
+  const day = /^\d{4}-\d{2}-\d{2}$/
+  return day.test(from) && day.test(to) && from <= to ? { from, to } : null
+}
+
 export type Granularity = 'day' | 'week' | 'month'
 
 export const GRANULARITIES: { id: Granularity, label: string }[] = [

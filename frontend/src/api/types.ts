@@ -26,6 +26,10 @@ export type Invitation = Schemas['InvitationOut']
 export type CreatedInvitation = Schemas['InvitationCreatedOut']
 export type InvitationInfo = Schemas['InvitationInfoOut']
 export type ApiKey = Schemas['ApiKeyOut']
+// Vistas guardadas (D103).
+export type SavedView = Schemas['SavedViewOut']
+export type SavedViewIn = Schemas['SavedViewIn']
+export type ViewScreen = Schemas['ViewScreen']
 export type CreatedApiKey = Schemas['ApiKeyCreated']
 export type Reconciliation = Schemas['ReconciliationOut']
 export type ReconciliationQuery = {

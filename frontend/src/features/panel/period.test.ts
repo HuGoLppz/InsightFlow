@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { autoGranularity, isPartial, presetPeriod } from './period'
+import { periodFromAddress, autoGranularity, isPartial, presetPeriod } from './period'
 
 // Online Retail: la primera venta es del 1/12/2010 y la última del 9/12/2011.
 const coverage = { first: '2010-12-01', last: '2011-12-09' }
@@ -65,5 +65,14 @@ describe('periodos incompletos', () => {
       .toEqual({ from: '2011-12-01', to: '2011-12-31' })
     expect(presetPeriod('lastMonth', { first: '2010-01-01', last: '2012-03-31' }))
       .toEqual({ from: '2012-02-01', to: '2012-02-29' })
+  })
+})
+
+describe('el periodo que llega en la dirección (D103)', () => {
+  it('un atajo sigue siendo relativo y unas fechas, fijas', () => {
+    expect(periodFromAddress(new URLSearchParams('periodo=last30&desde=2026-01-01&hasta=2026-01-31'))).toBe('last30')
+    expect(periodFromAddress(new URLSearchParams('desde=2026-01-01&hasta=2026-01-31')))
+      .toEqual({ from: '2026-01-01', to: '2026-01-31' })
+    expect(periodFromAddress(new URLSearchParams('periodo=ayer&desde=2026-02-01&hasta=2026-01-31'))).toBeNull()
   })
 })
