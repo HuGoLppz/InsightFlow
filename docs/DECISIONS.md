@@ -1095,6 +1095,27 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - **Países:** la exportación de pedidos de WooCommerce no trae columna de país, así que no hay análisis por país.
 - **Modelo:** `sales_lines.row_part` distingue las líneas de una misma fila del archivo.
 
+### D92 · 2026-12-27 · Aprobada: empresa de ejemplo y primeros pasos
+
+**Decisión:**
+1. **Empresa marcada como ejemplo** (`companies.is_example`), creada con `POST /companies/example` por cualquiera que pueda crear empresas (D94), que queda como propietario. Se llama «Tienda de ejemplo» y hay como mucho una por propietario: si ya tiene una, se devuelve esa.
+2. **Ventas inventadas y siempre iguales.** Un generador con semilla fija escribe un CSV que pasa por la importación de siempre (perfil, carga y confirmación): 14 meses hasta ayer, unas 6.000 líneas en EUR, dos tiendas y la venta online, 4 países, 32 productos y unos 430 clientes con código, sin nombres ni correos.
+3. **No se mezcla con datos reales.** En ella nadie puede importar, gestionar perfiles ni crear claves de subida: «Es una empresa de ejemplo: crea la tuya para importar tus ventas».
+4. **Se borra al momento**, con una confirmación sencilla, sin contraseña ni margen (`DELETE /companies/{id}/example`). Solo su propietario, y ese camino rechaza cualquier empresa que no sea de ejemplo. No se borra sola.
+5. **Se ve que es de ejemplo:** etiqueta «Ejemplo» junto a su nombre y un aviso en el panel.
+6. **Se ofrece** en «Elige una empresa» y en el panel vacío de una empresa real.
+7. **Primeros pasos** en el panel vacío: crear la empresa, importar y confirmar. El estado sale de sus cargas; no se guarda nada.
+
+**Motivo:** quien acaba de entrar sin su archivo a mano puede ver la aplicación llena, y quien va a importar ve lo que le falta.
+
+**Detalles del asistente, revisables:**
+- En la de ejemplo tampoco se revierten cargas: revertir la suya la dejaría vacía sin forma de volver a llenarla.
+- Se crea dentro de la petición, sin el trabajador: tarda algo más de un segundo. La carga nace «procesando», para que ningún trabajador la tome.
+- Si la importación falla, se borra la empresa a medias. Una sin carga confirmada después de 5 minutos se da por abandonada y se vuelve a crear.
+- Límite: 10 peticiones de creación por persona y hora.
+- La zona horaria es Europe/Madrid.
+- Una empresa de ejemplo cuenta, como las demás, para no dejar borrar la cuenta de su único propietario: hay que borrarla antes.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

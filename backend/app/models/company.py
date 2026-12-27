@@ -38,6 +38,8 @@ class Company(Base):
     delete_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # D94: cuándo pasa a solo consulta. La hereda de quien la crea; vacío, no caduca.
     trial_ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # D92: con ventas inventadas. No se importa en ella y se borra al momento.
+    is_example: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = created_at()
 
     __table_args__ = (

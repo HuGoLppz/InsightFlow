@@ -48,3 +48,4 @@ class CompanyOut(BaseModel):
     # Lo que el usuario actual puede hacer en ella: el frontend no repite la tabla (T29).
     permissions: list[Permission]
     trial: TrialOut | None      # D94. null: la empresa no está en prueba y no caduca.
+    is_example: bool            # D92: ventas inventadas; no se importa en ella.

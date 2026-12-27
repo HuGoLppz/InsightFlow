@@ -16,6 +16,7 @@ import { ROLE_LABELS } from '../../labels'
 import { canDeleteCompany, canDownloadData, canManageCompany, canManageProfiles, trialEnded } from '../../permissions'
 import { TargetsCard } from '../targets/TargetsCard'
 import { ApiKeysCard } from './ApiKeysCard'
+import { DeleteExample } from '../example/DeleteExample'
 import { DeleteCompanyCard } from './DeleteCompanyCard'
 import { DownloadDataCard } from './DownloadDataCard'
 import { ProfilesCard } from './ProfilesCard'
@@ -43,9 +44,16 @@ export function SettingsPage({ company }: { company: Company }) {
           )}
         {canManageCompany(company) && <TargetsCard key={`targets-${company.id}`} company={company} />}
         {canManageProfiles(company) && <ProfilesCard key={`profiles-${company.id}`} company={company} />}
-        {canManageCompany(company) && <ApiKeysCard key={`keys-${company.id}`} company={company} />}
+        {canManageCompany(company) && !company.is_example && <ApiKeysCard key={`keys-${company.id}`} company={company} />}
         {canDownloadData(company) && <DownloadDataCard company={company} />}
-        {canDeleteCompany(company) && <DeleteCompanyCard key={`delete-${company.id}`} company={company} />}
+        {canDeleteCompany(company) && (company.is_example
+          ? (
+            <SplitCard titleId="delete-company" title="Borrar la empresa de ejemplo"
+                       description="Sus ventas son inventadas: se borra al momento.">
+              <div><DeleteExample company={company} className="btn btn-danger" /></div>
+            </SplitCard>
+          )
+          : <DeleteCompanyCard key={`delete-${company.id}`} company={company} />)}
       </div>
     </>
   )

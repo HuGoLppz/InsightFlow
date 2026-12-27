@@ -11,6 +11,8 @@ import { daysLeft, formatDateTime } from '../../format'
 import { ROLE_LABELS } from '../../labels'
 import { useIsShared, useSession } from '../auth/session'
 import { SessionLine } from '../auth/SessionMenu'
+import { ExampleTag } from '../example/ExampleTag'
+import { TryExample } from '../example/TryExample'
 import { PendingDeletions } from './PendingDeletions'
 import './CompanyPicker.css'
 
@@ -45,6 +47,7 @@ export function CompanyPicker({ companies, onCreated }: Props) {
                     </span>
                     <span className="company-text">
                       <span className="company-name">{company.name}</span>
+                      <ExampleTag company={company} />
                       <span className="muted small">{company.timezone}</span>
                     </span>
                     <span className="badge">{ROLE_LABELS[company.role]}</span>
@@ -57,6 +60,12 @@ export function CompanyPicker({ companies, onCreated }: Props) {
 
       <div className="picker-side">
         {!shared && !ended && <CreateCompanyForm onCreated={onCreated} />}
+        {!shared && !ended && !companies.some((c) => c.is_example) && (
+          <section className="card picker-card" aria-labelledby="try-example">
+            <h2 id="try-example" className="card-title">¿Solo quieres probar?</h2>
+            <TryExample onCreated={onCreated} />
+          </section>
+        )}
         {trial && (ended
           ? <p className="notice">Tu prueba terminó el {trialEnd}. Ya no puedes crear empresas, pero sí consultar las que tienes.</p>
           : <p className="muted small">Tu prueba: {daysLeft(trial.days_left)}, hasta el {trialEnd}.</p>)}

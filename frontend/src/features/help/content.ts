@@ -15,6 +15,11 @@ export const helpGroups: HelpGroup[] = [
   {
     title: 'Importar ventas',
     items: [
+      // D92
+      {
+        question: '¿Puedo probar la aplicación sin subir mis ventas?',
+        answer: 'Sí: en «Elige una empresa» o en el panel vacío, pulsa «Ver una empresa de ejemplo». Sus ventas son inventadas, no se puede importar en ella y la borras al momento cuando quieras.',
+      },
       // D16 (límites) y IMPORT_FORMAT.md §2.1
       {
         question: '¿Qué archivos puedo subir y cuánto pueden pesar?',

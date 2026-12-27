@@ -165,7 +165,9 @@ function ImportRoute() {
           Los datos no cuentan en el panel hasta que revisas la carga y la confirmas.
         </p>
       </header>
-      {canImport(company)
+      {company.is_example
+        ? <p className="notice">Es una empresa de ejemplo: crea la tuya para importar tus ventas.</p>
+        : canImport(company)
         ? <ImportWizard key={key} company={company} />
         // Al acabar la prueba no es por el rol: lo explica el aviso de arriba (D94).
         : !trialEnded(company) && (

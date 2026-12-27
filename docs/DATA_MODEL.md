@@ -41,6 +41,7 @@ Todas las tablas de negocio llevan `company_id`. Son las seis de `InsightFlow.md
 | `analysts_can_import` | `boolean` | No | Si los analistas pueden importar con los perfiles que ya hay (D47, D48). Por defecto `false`. Solo lo cambia el propietario (D49) |
 | `delete_after` | `timestamptz` | Sí | Con valor, la empresa está cerrada y se borrará a partir de esa fecha (D61). Al recuperarla, vuelve a quedar vacío |
 | `trial_ends_at` | `timestamptz` | Sí | Cuándo pasa a solo consulta (D94). La hereda de la cuenta que la crea. Vacío, no caduca |
+| `is_example` | `boolean` | No | Empresa de ejemplo, con ventas inventadas (D92): no se importa en ella y su propietario la borra al momento. `false` por defecto |
 | `created_at` | `timestamptz` | No | |
 
 ### `users`: usuarios de la aplicación

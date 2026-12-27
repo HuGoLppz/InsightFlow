@@ -53,6 +53,7 @@ def create(session: Session, *, access: CompanyAccess, name: str,
            profile_id: uuid.UUID) -> tuple[KeyInfo, str]:
     """La clave nueva y, por única vez, su texto. Hace commit."""
     access.require(Permission.MANAGE_COMPANY)
+    access.require(Permission.IMPORT)       # D92: una clave sirve para importar.
     profiles.get_usable_profile(session, access=access, profile_id=profile_id)
     token = PREFIX + secrets.token_urlsafe(32)
     key = ApiKey(company_id=access.company_id, name=name, profile_id=profile_id,

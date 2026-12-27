@@ -331,6 +331,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/example": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Example Company
+         * @description Crea la empresa de ejemplo, con sus ventas inventadas ya importadas (D92). Si el usuario
+         *     ya tiene la suya, devuelve esa. Tarda unos segundos.
+         */
+        post: operations["post_example_company_companies_example_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/example": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Example Company
+         * @description Borra al momento una empresa de ejemplo, sin contraseña ni margen (D92). Solo su
+         *     propietario. Cualquier otra empresa responde 409 y no se toca.
+         */
+        delete: operations["delete_example_company_companies__company_id__example_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}": {
         parameters: {
             query?: never;
@@ -2562,6 +2604,8 @@ export interface components {
             /** Permissions */
             permissions: components["schemas"]["Permission"][];
             trial: components["schemas"]["TrialOut"] | null;
+            /** Is Example */
+            is_example: boolean;
         };
         /** CompanyUpdate */
         CompanyUpdate: {
@@ -5435,6 +5479,55 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CompanyOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_example_company_companies_example_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyOut"];
+                };
+            };
+        };
+    };
+    delete_example_company_companies__company_id__example_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
