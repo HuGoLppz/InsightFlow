@@ -70,7 +70,9 @@ def test_a_place_that_does_not_exist_is_rejected(country, region, message):
 
 
 @pytest.mark.parametrize("name, message", [
-    ("store", "tienda"), ("channel", "canal"), ("seller", "vendedor")])
+    ("store", "tienda"), ("channel", "canal"), ("seller", "vendedor"),
+    ("supplier", "proveedor"), ("brand", "marca"),
+    ("payment_method", "forma de pago")])
 @pytest.mark.parametrize("key", ["", "label:", "centro"])
 def test_a_store_channel_or_seller_that_does_not_exist_is_rejected(name, message, key):
     with pytest.raises(ValueError, match=message):
@@ -79,7 +81,8 @@ def test_a_store_channel_or_seller_that_does_not_exist_is_rejected(name, message
 
 def test_any_part_of_the_place_makes_it_a_filter():
     assert not Place()
-    for part in ("country", "store", "channel", "seller"):
+    for part in ("country", "store", "channel", "seller", "supplier", "brand",
+                 "payment_method"):
         assert Place(**{part: "none"}), part
 
 
@@ -104,6 +107,22 @@ def test_the_panel_of_a_store_a_channel_or_a_seller(db, owner, line):
     assert net(country="FR", seller="label:ana") == [Decimal("20.00")]
     assert net(store="label:centro", seller="none") == [Decimal("50.00")]
     assert net(country="FR", store="label:centro") == []
+
+
+def test_the_panel_of_a_supplier_and_of_a_brand(db, owner, line):
+    line("100.00", supplier="Loza SL", brand="Arena")
+    line("20.00", supplier="LOZA  SL")
+    line("5.00", brand="Arena", store="Centro")
+
+    def net(**place):
+        blocks = indicators.summary(db, access=owner, place=Place(**place), **MARCH).current
+        return [b.net_sales.value for b in blocks.by_currency]
+
+    assert net(supplier="label:loza sl") == [Decimal("120.00")]
+    assert net(brand="label:arena") == [Decimal("105.00")]
+    assert net(supplier="none") == [Decimal("5.00")]
+    assert net(supplier="label:loza sl", brand="none") == [Decimal("20.00")]
+    assert net(brand="label:arena", store="label:centro") == [Decimal("5.00")]
 
 
 def test_the_evolution_of_a_store(db, owner, line):

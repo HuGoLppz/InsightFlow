@@ -1,0 +1,30 @@
+{
+  "name": "Tienda con impuestos",
+  "notes": "Perfil de backend/sample-data/examples/tienda_impuestos_cases.csv, un archivo inventado.",
+  "columns": {
+    "document_id": "Factura",
+    "transaction_date": "Fecha",
+    "product_ref": "Código",
+    "product_name": "Producto",
+    "quantity": "Unidades",
+    "amount": "Importe",
+    "tax_rate": "IVA %",
+    "supplier": "Proveedor",
+    "brand": "Marca",
+    "payment_method": "Forma de pago",
+    "customer_ref": "Cliente",
+    "customer_email": "Correo",
+    "country": "País"
+  },
+  "csv_delimiter": ";",
+  "timezone": "Europe/Madrid",
+  "date_format": "%d/%m/%Y",
+  "decimal_separator": ",",
+  "currency": "EUR",
+  "tax_mode": "excluded",
+  "fill_down": ["payment_method", "customer_email"],
+  "classification_rules": [
+    {"line_type": "return", "description": "Devolución: línea en negativo", "amount_sign": "negative"},
+    {"line_type": "sale", "description": "Venta"}
+  ]
+}

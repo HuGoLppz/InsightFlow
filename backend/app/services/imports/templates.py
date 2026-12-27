@@ -49,7 +49,7 @@ _SHOPS = {
     "prestashop": _Shop(
         required=("document_id", "transaction_date", "status", "amount"),
         alternatives={"transaction_date": ("Fecha",), "status": ("Estado",),
-                      "customer_ref": ("Cliente",), "country": ("Entrega",)},
+                      "customer_ref": ("Cliente",), "country": ("Entrega",), "payment_method": ("Pago",)},
         signature=("Reference", "Referencia")),
 }
 

@@ -138,6 +138,13 @@ export function ColumnsSection({ state, excel, sheets, profileColumns = {} }: {
         <ColumnTable key={group.title} title={group.title} fields={group.fields} inspection={read.data}
                      mapping={mapping} profileColumns={profileColumns} onChoose={state.choose} />
       ))}
+      {mapping?.customer_email?.column && (
+        <p className="notice">
+          El correo de tus clientes es un dato personal. Solo se guarda para que el propietario y los
+          administradores descarguen listas para su programa de correo, y se borra al revertir la carga.
+          Si no lo vas a usar, déjalo sin asignar.
+        </p>
+      )}
       {state.absent && <p className="notice">{ABSENT_COLUMNS}</p>}
     </>
   )

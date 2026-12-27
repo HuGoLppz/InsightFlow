@@ -8,7 +8,8 @@
     "status": "Status",
     "customer_ref": "Customer",
     "quantity": "Items sold",
-    "amount": "Net Sales"
+    "amount": "Net Sales",
+    "payment_method": "Payment method"
   },
   "timezone": "Europe/Madrid",
   "currency": "EUR",

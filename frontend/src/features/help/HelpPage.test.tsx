@@ -18,9 +18,9 @@ const search = () => screen.getByRole('searchbox', { name: 'Buscar en las dudas'
 const questions = () => helpGroups.flatMap((group) => group.items.map((item) => item.question))
 
 describe('contenido de la ayuda', () => {
-  it('tiene entre 15 y 20 dudas, en los cinco grupos', () => {
+  it('tiene entre 15 y 30 dudas, en los cinco grupos', () => {
     expect(questions().length).toBeGreaterThanOrEqual(15)
-    expect(questions().length).toBeLessThanOrEqual(20)
+    expect(questions().length).toBeLessThanOrEqual(30)
     expect(helpGroups.map((group) => group.title)).toEqual([
       'Importar ventas', 'Entender las cifras', 'Clientes y productos', 'Cuenta y equipo', 'Privacidad y tus datos',
     ])

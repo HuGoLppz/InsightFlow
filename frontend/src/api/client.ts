@@ -12,7 +12,7 @@ import type {
   AbcGroup, ProductGroups, StoppingOrder, StoppingProducts, ProductsTogether, Comparison, CustomerOrder, Order, SearchResults, Direction, DocumentOrder, LapsingOrder, LapsingCustomers, CustomerDetail, CustomerDocumentPage, CustomerSegment,
   Countries, CountryEvolution, Dimension, Origins, OriginValues, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder, Retention,
   Returns, SecondPurchase, WhyChanged, ReturnsEvolution, ReturnOrder, ProductReturnsPage, CategoryReturnsList,
-  ProductPage, ProductSummary, SalesTimes, CustomerSpend, ProductComparison, Categories, CategoryComparison, Regions,
+  ProductPage, ProductSummary, SalesTimes, Taxes, Contacts, CustomerSpend, ProductComparison, Categories, CategoryComparison, Regions,
   LoginAnswer, RecoveryCodes, TwoFactorSetup,
   ActivityPage, ChartNote, ChartNoteIn, SavedView, SavedViewIn, ApiKey, CreatedApiKey, Reconciliation, ReconciliationQuery, RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
   MonthProgress, YearTargets, ReportFrequency, ReportSubscription, UnsubscribeInfo,
@@ -34,19 +34,24 @@ export class ApiError extends Error {
 
 type Period = { from: string, to: string }
 /** Lo que abarca un análisis: un periodo y, si se filtra, un lugar (D67), con las `key` de la API. */
-/** A qué se limita un análisis: país y región (D67), tienda, canal y vendedor (D80). */
-export type PlaceQuery = { country?: string, region?: string, store?: string, channel?: string, seller?: string }
+/** A qué se limita un análisis: país y región (D67), y tienda, vendedor, marca… (D80, D105 y D106). */
+export type PlaceQuery = { country?: string, region?: string } & { [dimension in Dimension]?: string }
 export type Scope = Period & PlaceQuery
 
 const inPeriod = (period: Period) => ({ date_from: period.from, date_to: period.to })
-const inPlace = ({ country, region, store, channel, seller }: PlaceQuery) =>
-  ({ country, region, store, channel, seller })
+const inPlace = ({ country, region, store, channel, seller, supplier, brand, payment_method }: PlaceQuery) =>
+  ({ country, region, store, channel, seller, supplier, brand, payment_method })
 const inScope = (scope: Scope) => ({ ...inPeriod(scope), ...inPlace(scope) })
 
 /** Las tablas que se exportan y sus parámetros propios (D72). */
-export type ExportTable = 'products' | 'categories' | 'countries' | 'regions' | 'origins' | 'segments/customers'
+export type ExportTable = 'products' | 'categories' | 'countries' | 'regions' | 'origins' | 'segments/customers' | 'taxes'
 export type ExportFormat = 'csv' | 'xlsx'
-export type ExportQuery = { order?: Exclude<ProductOrder, 'name'> | 'net_sales' | 'orders' | 'last_purchase' | 'customer', segment?: number, dimension?: Dimension }
+export type ContactFormat = 'mailchimp' | 'klaviyo'
+/** De qué clientes se quieren los correos (D107): un segmento, o los que se están perdiendo. */
+export type ContactList =
+  | { kind: 'segment', scope: Scope, currency: string, segment?: number }
+  | { kind: 'lapsing', place: PlaceQuery, currency: string }
+export type ExportQuery = { order?: Exclude<ProductOrder, 'name'> | 'net_sales' | 'orders' | 'last_purchase' | 'customer', segment?: number, dimension?: Dimension, granularity?: 'month' | 'quarter' }
 
 type Options = {
   baseUrl: string
@@ -351,11 +356,14 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
                           country: string, granularity: string) =>
       request<CountryEvolution>('GET', `${company(companyId)}/countries/evolution`, undefined,
                                 { ...inPeriod(period), currency, country, granularity }),
-    // Ventas por tienda, canal y vendedor (D80).
+    // Ventas por tienda, canal, vendedor (D80), proveedor, marca (D105) y pago (D106).
     listOrigins: (companyId: string, period: Period, dimension: Dimension) =>
       request<Origins>('GET', `${company(companyId)}/origins`, undefined, { ...inPeriod(period), dimension }),
     getOriginValues: (companyId: string) =>
       request<OriginValues>('GET', `${company(companyId)}/origins/values`),
+    // Base, impuesto y total por periodo, país y tipo (D101).
+    getTaxes: (companyId: string, scope: Scope, granularity: 'month' | 'quarter') =>
+      request<Taxes>('GET', `${company(companyId)}/taxes`, undefined, { ...inScope(scope), granularity }),
     // Devoluciones, anulaciones y descuentos (D78).
     getSalesTimes: (companyId: string, scope: Scope) =>
       request<SalesTimes>('GET', `${company(companyId)}/sales-times`, undefined, inScope(scope)),
@@ -432,11 +440,31 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
                         format: ExportFormat, query: ExportQuery = {}) => {
       const response = await send('GET', `${company(companyId)}/${table}/export`, undefined,
                                   { ...inScope(scope), currency, format, ...query })
-      const filename = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1]
-      return { blob: await response.blob(), filename: filename ?? `datos.${format}` }
+      return asFile(response, `datos.${format}`)
+    },
+
+    // Los correos de una lista de clientes (D107): cuántos hay, y el archivo para Mailchimp o Klaviyo.
+    countContacts: (companyId: string, list: ContactList) =>
+      request<Contacts>('GET', `${company(companyId)}/${contactPath(list)}`, undefined, contactQuery(list)),
+    downloadContacts: async (companyId: string, list: ContactList, format: ContactFormat) => {
+      const response = await send('GET', `${company(companyId)}/${contactPath(list)}/export`, undefined,
+                                  { ...contactQuery(list), format })
+      return asFile(response, 'correos.csv')
     },
   }
 }
+
+async function asFile(response: Response, unnamed: string): Promise<{ blob: Blob, filename: string }> {
+  const filename = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1]
+  return { blob: await response.blob(), filename: filename ?? unnamed }
+}
+
+const contactPath = (list: ContactList) =>
+  list.kind === 'segment' ? 'segments/contacts' : 'customers/lapsing/contacts'
+
+const contactQuery = (list: ContactList) => list.kind === 'segment'
+  ? { ...inScope(list.scope), currency: list.currency, segment: list.segment }
+  : { ...inPlace(list.place), currency: list.currency }
 
 export type Api = ReturnType<typeof createApi>
 

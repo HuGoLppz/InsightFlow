@@ -256,6 +256,9 @@ class ImportProfile(BaseModel):
         if "cost_amount" in cols and self.cost_basis is None:
             raise ValueError("el perfil lee una columna de coste: debe indicar si es el de toda la "
                              "línea o el de una unidad (cost_basis «line» o «unit»)")
+        if "customer_email" in cols and "customer_ref" not in cols:
+            raise ValueError("el perfil lee el correo del cliente: debe indicar también la columna "
+                             "del cliente (customer_ref), que puede ser la misma")
         not_fillable = sorted(set(self.fill_down) - FILLABLE_FIELDS)
         if not_fillable:
             raise ValueError("fill_down solo admite datos del pedido, nunca importes ni "

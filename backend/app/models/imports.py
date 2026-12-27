@@ -173,10 +173,17 @@ class SalesLine(Base):
     store: Mapped[str | None] = mapped_column(Text)
     channel: Mapped[str | None] = mapped_column(Text)
     seller: Mapped[str | None] = mapped_column(Text)
+    supplier: Mapped[str | None] = mapped_column(Text)
+    brand: Mapped[str | None] = mapped_column(Text)
+    payment_method: Mapped[str | None] = mapped_column(Text)
+    # Dato personal (D107): solo sale en las listas de correo y en la descarga de todos los datos.
+    customer_email: Mapped[str | None] = mapped_column(Text)
     status: Mapped[LineStatus | None] = mapped_column(text_enum(LineStatus, "status"))
     status_label: Mapped[str | None] = mapped_column(Text)
     discount_amount: Mapped[Decimal | None] = mapped_column(Money)
     tax_amount: Mapped[Decimal | None] = mapped_column(Money)
+    # Porcentaje: 21 es un 21 %. Nulo si no lo dicen ni el archivo ni el perfil (D101).
+    tax_rate: Mapped[Decimal | None] = mapped_column(Numeric(7, 4))
     # Con el signo de la línea: una devolución devuelve también su coste (D79).
     cost_amount: Mapped[Decimal | None] = mapped_column(Money)
 
@@ -197,6 +204,7 @@ class SalesLine(Base):
         CheckConstraint("currency ~ '^[A-Z]{3}$'", name="currency_iso"),
         CheckConstraint("country_code ~ '^[A-Z]{2}$'", name="country_code_iso"),
         CheckConstraint("discount_amount >= 0", name="discount_amount_not_negative"),
+        CheckConstraint("tax_rate >= 0 AND tax_rate <= 100", name="tax_rate_percentage"),
     )
 
 

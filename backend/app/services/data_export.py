@@ -38,14 +38,18 @@ _SALES = (
     ("Pedido", Kind.TEXT, SalesLine.document_id),
     ("Identificador de línea", Kind.TEXT, SalesLine.external_line_id),
     ("Cliente", Kind.TEXT, SalesLine.customer_ref),
+    ("Correo del cliente", Kind.TEXT, SalesLine.customer_email),
     ("Código de producto", Kind.TEXT, SalesLine.product_ref),
     ("Producto", Kind.TEXT, SalesLine.product_name),
     ("Categoría", Kind.TEXT, SalesLine.product_category),
+    ("Proveedor", Kind.TEXT, SalesLine.supplier),
+    ("Marca", Kind.TEXT, SalesLine.brand),
     ("Cantidad", Kind.NUMBER, SalesLine.quantity),
     ("Precio unitario", Kind.NUMBER, SalesLine.unit_price),
     ("Importe", Kind.AMOUNT, SalesLine.amount),
     ("Descuento", Kind.AMOUNT, SalesLine.discount_amount),
     ("Impuesto", Kind.AMOUNT, SalesLine.tax_amount),
+    ("Tipo de impuesto (%)", Kind.NUMBER, SalesLine.tax_rate),
     ("Coste", Kind.AMOUNT, SalesLine.cost_amount),
     ("Moneda", Kind.TEXT, SalesLine.currency),
     ("Código de país", Kind.TEXT, SalesLine.country_code),
@@ -54,6 +58,7 @@ _SALES = (
     ("Tienda", Kind.TEXT, SalesLine.store),
     ("Canal", Kind.TEXT, SalesLine.channel),
     ("Vendedor", Kind.TEXT, SalesLine.seller),
+    ("Forma de pago", Kind.TEXT, SalesLine.payment_method),
     ("Estado", Kind.TEXT, SalesLine.status_label),
     ("Fila del archivo", Kind.NUMBER, SalesLine.source_row_number),
     ("Archivo", Kind.TEXT, ImportBatch.source_filename),
@@ -69,6 +74,7 @@ ventas.csv
   negativo cuando resta. Una hoja de Excel admite 1.048.575 filas: con más, ábrelo con otro
   programa. A un texto que empieza por =, +, - o @ se le pone un apóstrofo delante para que
   Excel no lo tome por una fórmula.
+  Si tus archivos traían el correo de los clientes, está aquí: guarda este ZIP con cuidado.
 
 cargas.csv
   Cada archivo que se subió, en qué estado está y cómo se llama aquí dentro. Si la última

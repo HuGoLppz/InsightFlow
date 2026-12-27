@@ -1277,8 +1277,8 @@ export interface paths {
         };
         /**
          * List Origins
-         * @description Ventas netas, peso, pedidos, unidades, importe medio y clientes de cada tienda, canal o
-         *     vendedor del periodo, por moneda, de más a menos ventas.
+         * @description Ventas netas, peso, pedidos, unidades, importe medio y clientes de cada tienda, canal,
+         *     vendedor, proveedor, marca o forma de pago del periodo, por moneda, de más a menos ventas.
          */
         get: operations["list_origins_companies__company_id__origins_get"];
         put?: never;
@@ -1299,7 +1299,7 @@ export interface paths {
         /**
          * List Values
          * @description Qué dimensiones tienen datos en la empresa, en cualquier fecha, y sus valores, para
-         *     elegir el filtro. Vacía si ningún archivo trae tienda, canal ni vendedor.
+         *     elegir el filtro. Vacía si ningún archivo trae ninguna.
          */
         get: operations["list_values_companies__company_id__origins_values_get"];
         put?: never;
@@ -1567,6 +1567,107 @@ export interface paths {
          * @description Las mismas cifras de cada categoría, de más a menos devuelto y anulado.
          */
         get: operations["list_categories_companies__company_id__returns_categories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/taxes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Taxes
+         * @description Por moneda y por mes o trimestre: base, impuesto y total de cada país y tipo, y aparte las
+         *     ventas sin impuesto indicado.
+         */
+        get: operations["get_taxes_companies__company_id__taxes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/segments/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count Segment Contacts
+         * @description Cuántos clientes de un segmento tienen correo; sin `segment`, de todos los del RFM.
+         */
+        get: operations["count_segment_contacts_companies__company_id__segments_contacts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/segments/contacts/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Segment Contacts
+         * @description Sus correos, uno por cliente, en el CSV que importa Mailchimp o Klaviyo.
+         */
+        get: operations["export_segment_contacts_companies__company_id__segments_contacts_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/customers/lapsing/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count Lapsing Contacts
+         * @description Cuántos de los clientes que se están perdiendo tienen correo.
+         */
+        get: operations["count_lapsing_contacts_companies__company_id__customers_lapsing_contacts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/customers/lapsing/contacts/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Lapsing Contacts
+         * @description Sus correos, uno por cliente, en el CSV que importa Mailchimp o Klaviyo.
+         */
+        get: operations["export_lapsing_contacts_companies__company_id__customers_lapsing_contacts_export_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1858,6 +1959,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/taxes/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Taxes
+         * @description El resumen de impuestos de una moneda por mes o trimestre, país y tipo (D101). Las ventas sin
+         *     impuesto indicado van en su propia columna, para que nadie las sume a la base.
+         */
+        get: operations["export_taxes_companies__company_id__taxes_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/origins/export": {
         parameters: {
             query?: never;
@@ -1867,7 +1989,8 @@ export interface paths {
         };
         /**
          * Export Origins
-         * @description Las tiendas, los canales o los vendedores de una moneda, de más a menos ventas netas.
+         * @description Los valores de una dimensión (tiendas, vendedores, marcas…) en una moneda, de más a menos
+         *     ventas netas.
          */
         get: operations["export_origins_companies__company_id__origins_export_get"];
         put?: never;
@@ -2814,6 +2937,22 @@ export interface components {
          * @enum {string}
          */
         Comparison: "previous" | "year" | "custom";
+        /**
+         * ContactFormat
+         * @enum {string}
+         */
+        ContactFormat: "mailchimp" | "klaviyo";
+        /** ContactsOut */
+        ContactsOut: {
+            /** Customers */
+            customers: number;
+            /** With Email */
+            with_email: number;
+            /** Without Email */
+            without_email: number;
+            /** Addresses */
+            addresses: number;
+        };
         /** CountriesOut */
         CountriesOut: {
             /** Timezone */
@@ -2862,6 +3001,23 @@ export interface components {
             orders: number | null;
             /** Customers */
             customers: number;
+        };
+        /** CountryTaxesOut */
+        CountryTaxesOut: {
+            /** Base */
+            base: string;
+            /** Tax */
+            tax: string;
+            /** Total */
+            total: string;
+            /** Rate */
+            rate: string | null;
+            /** Country Key */
+            country_key: string;
+            /** Country Code */
+            country_code: string | null;
+            /** Country Label */
+            country_label: string | null;
         };
         /**
          * CoverageOut
@@ -3023,6 +3179,29 @@ export interface components {
             frequency: components["schemas"]["ScoreGroupOut"][];
             /** Monetary */
             monetary: components["schemas"]["ScoreGroupOut"][];
+        };
+        /** CurrencyTaxesOut */
+        CurrencyTaxesOut: {
+            /** Base */
+            base: string;
+            /** Tax */
+            tax: string;
+            /** Total */
+            total: string;
+            /** Currency */
+            currency: string;
+            /** Net Sales */
+            net_sales: string;
+            /** Untaxed */
+            untaxed: string;
+            /** Shipping */
+            shipping: string;
+            /** Shipping Tax */
+            shipping_tax: string | null;
+            /** Rates */
+            rates: components["schemas"]["RateTaxesOut"][];
+            /** Periods */
+            periods: components["schemas"]["PeriodTaxesOut"][];
         };
         /** CurrencyTimesOut */
         CurrencyTimesOut: {
@@ -3215,11 +3394,11 @@ export interface components {
         };
         /**
          * Dimension
-         * @description Lo que dice de dónde sale una venta, además del país. El valor es el nombre de su columna,
+         * @description Un dato de cada venta por el que se compara y se filtra, además del país. El valor es el nombre de su columna,
          *     de su campo canónico y de su filtro.
          * @enum {string}
          */
-        Dimension: "store" | "channel" | "seller";
+        Dimension: "store" | "channel" | "seller" | "supplier" | "brand" | "payment_method";
         /** DimensionValuesOut */
         DimensionValuesOut: {
             dimension: components["schemas"]["Dimension"];
@@ -4148,11 +4327,31 @@ export interface components {
             /** By Currency */
             by_currency: components["schemas"]["CurrencyIndicatorsOut"][];
         };
+        /** PeriodTaxesOut */
+        PeriodTaxesOut: {
+            /** Base */
+            base: string;
+            /** Tax */
+            tax: string;
+            /** Total */
+            total: string;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Untaxed */
+            untaxed: string;
+            /** Rows */
+            rows: components["schemas"]["CountryTaxesOut"][];
+            /** Untaxed Rows */
+            untaxed_rows: components["schemas"]["UntaxedSalesOut"][];
+        };
         /**
          * Permission
          * @enum {string}
          */
-        Permission: "view" | "export" | "import" | "revert" | "manage_profiles" | "manage_company" | "manage_members" | "delete_company" | "download_all" | "write_notes" | "view_activity";
+        Permission: "view" | "export" | "export_contacts" | "import" | "revert" | "manage_profiles" | "manage_company" | "manage_members" | "delete_company" | "download_all" | "write_notes" | "view_activity";
         /**
          * PreviewLineOut
          * @description Una línea como quedaría al importarla (IMPORT_FORMAT.md §1). Importes como texto.
@@ -4207,6 +4406,16 @@ export interface components {
             channel: string | null;
             /** Seller */
             seller: string | null;
+            /** Supplier */
+            supplier: string | null;
+            /** Brand */
+            brand: string | null;
+            /** Payment Method */
+            payment_method: string | null;
+            /** Tax Rate */
+            tax_rate: string | null;
+            /** Customer Email */
+            customer_email: string | null;
         };
         /** PreviewOut */
         PreviewOut: {
@@ -4463,6 +4672,17 @@ export interface components {
             key: string;
             definition: components["schemas"]["ImportProfile-Output"];
             guide: components["schemas"]["TemplateGuideOut"] | null;
+        };
+        /** RateTaxesOut */
+        RateTaxesOut: {
+            /** Base */
+            base: string;
+            /** Tax */
+            tax: string;
+            /** Total */
+            total: string;
+            /** Rate */
+            rate: string | null;
         };
         /**
          * ReadingOut
@@ -5112,6 +5332,34 @@ export interface components {
             /** Amounts */
             amounts: (number | string | null)[];
         };
+        /**
+         * TaxGranularity
+         * @enum {string}
+         */
+        TaxGranularity: "month" | "quarter";
+        /** TaxesOut */
+        TaxesOut: {
+            /** Timezone */
+            timezone: string;
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Granularity */
+            granularity: string;
+            /** By Currency */
+            by_currency: components["schemas"]["CurrencyTaxesOut"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+        };
         /** TemplateFitOut */
         TemplateFitOut: {
             /** Key */
@@ -5282,6 +5530,20 @@ export interface components {
             /** Company */
             company: string;
             frequency: components["schemas"]["ReportFrequency"];
+        };
+        /**
+         * UntaxedSalesOut
+         * @description Ventas de las que no se sabe el impuesto: no son una base al 0 %.
+         */
+        UntaxedSalesOut: {
+            /** Country Key */
+            country_key: string;
+            /** Country Code */
+            country_code: string | null;
+            /** Country Label */
+            country_label: string | null;
+            /** Net Sales */
+            net_sales: string;
         };
         /** UserOut */
         UserOut: {
@@ -7137,6 +7399,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7179,6 +7444,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7250,6 +7518,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7289,6 +7560,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7331,6 +7605,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7371,6 +7648,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7411,6 +7691,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7456,6 +7739,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7639,6 +7925,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7715,6 +8004,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7754,6 +8046,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7796,6 +8091,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7838,6 +8136,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7877,6 +8178,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7919,6 +8223,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7959,6 +8266,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8001,6 +8311,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8042,6 +8355,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8081,6 +8397,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8122,6 +8441,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8166,6 +8488,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8206,6 +8531,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8235,6 +8563,221 @@ export interface operations {
             };
         };
     };
+    get_taxes_companies__company_id__taxes_get: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+                granularity?: components["schemas"]["TaxGranularity"];
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    count_segment_contacts_companies__company_id__segments_contacts_get: {
+        parameters: {
+            query: {
+                currency: string;
+                date_from: string;
+                date_to: string;
+                segment?: number | null;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_segment_contacts_companies__company_id__segments_contacts_export_get: {
+        parameters: {
+            query: {
+                format?: components["schemas"]["ContactFormat"];
+                currency: string;
+                date_from: string;
+                date_to: string;
+                segment?: number | null;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    count_lapsing_contacts_companies__company_id__customers_lapsing_contacts_get: {
+        parameters: {
+            query: {
+                currency: string;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_lapsing_contacts_companies__company_id__customers_lapsing_contacts_export_get: {
+        parameters: {
+            query: {
+                currency: string;
+                format?: components["schemas"]["ContactFormat"];
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_summary_companies__company_id__new_customers_get: {
         parameters: {
             query: {
@@ -8245,6 +8788,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8286,6 +8832,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8324,6 +8873,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8362,6 +8914,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8402,6 +8957,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8444,6 +9002,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8486,6 +9047,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8531,6 +9095,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8576,6 +9143,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8617,6 +9187,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8659,6 +9232,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8701,6 +9277,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8805,6 +9384,52 @@ export interface operations {
             };
         };
     };
+    export_taxes_companies__company_id__taxes_export_get: {
+        parameters: {
+            query: {
+                granularity?: components["schemas"]["TaxGranularity"];
+                currency: string;
+                date_from: string;
+                date_to: string;
+                format?: components["schemas"]["ExportFormat"];
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     export_origins_companies__company_id__origins_export_get: {
         parameters: {
             query: {
@@ -8818,6 +9443,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8862,6 +9490,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -9532,6 +10163,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -9578,6 +10212,9 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {

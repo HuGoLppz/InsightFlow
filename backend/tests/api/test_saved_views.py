@@ -46,6 +46,15 @@ def test_a_view_keeps_the_screen_and_its_filters(client, company):
     assert client.get(url(company)).json() == [created.json()]
 
 
+@pytest.mark.parametrize("name", ["tienda", "canal", "vendedor", "proveedor", "marca", "pago"])
+@pytest.mark.parametrize("screen", ["panel", "products", "origins", "returns", "customers", "schedule"])
+def test_every_filter_is_kept_on_every_screen(client, company, screen, name):
+    created = save(client, company, screen=screen, params={name: "label:uno"})
+
+    assert created.status_code == 201, created.text
+    assert created.json()["params"] == {name: "label:uno"}
+
+
 @pytest.mark.parametrize("data", [
     {"screen": "https://example.com"}, {"screen": "ajustes"},
     {"params": {"url": "https://example.com"}},

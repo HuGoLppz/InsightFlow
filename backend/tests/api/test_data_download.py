@@ -43,7 +43,8 @@ def data(db, company, make_batch, make_line, storage):
         original.write_bytes(f"original {status.value}".encode())
         batches[status] = batch
     make_line(batches[BatchStatus.CONFIRMED], 2, amount=Decimal("12.5"), product_name="=1+1",
-              customer_ref="+34600", quantity=Decimal("-2"),
+              customer_ref="+34600", quantity=Decimal("-2"), supplier="Loza SL", brand="Arena",
+              payment_method="Tarjeta", tax_rate=Decimal("5.2"), customer_email="ana@example.com",
               transaction_date=datetime(2026, 3, 31, 22, 30, tzinfo=timezone.utc))
     make_line(batches[BatchStatus.PENDING_REVIEW], 2, amount=Decimal("999"))
     company.timezone = "Europe/Madrid"
@@ -76,6 +77,9 @@ def test_the_zip_has_the_sales_the_profiles_the_originals_and_a_readme(client, c
     [line] = read_csv(archive, "ventas.csv")           # Solo las confirmadas.
     assert line["Importe"] == "12,50" and line["Cantidad"] == "-2"
     assert line["Fecha y hora"] == "2026-04-01 00:30:00"
+    assert [line[c] for c in ("Proveedor", "Marca", "Forma de pago", "Tipo de impuesto (%)",
+                              "Correo del cliente")] == [
+        "Loza SL", "Arena", "Tarjeta", "5,2", "ana@example.com"]
     # A prueba de fórmulas.
     assert line["Producto"] == "'=1+1" and line["Cliente"] == "'+34600"
     names = archive.namelist()

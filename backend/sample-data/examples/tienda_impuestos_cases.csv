@@ -1,0 +1,6 @@
+Factura;Fecha;Código;Producto;Unidades;Importe;IVA %;Proveedor;Marca;Forma de pago;Cliente;Correo;País
+F-1;15/01/2026;A1;Taza;10;100,00;21;Loza SL;Arena;Tarjeta;C1;Ana@Example.com;España
+F-1;15/01/2026;B2;Té;2;20,00;10;Infusiones SA;;;C1;;España
+F-2;20/01/2026;A1;Taza;-1;-10,00;21;LOZA  SL;Arena;Efectivo;C1;ana.nueva@example.com;España
+F-3;03/02/2026;C3;Libro;1;50,00;;;;Bizum;C2;sin correo;Francia
+F-4;10/04/2026;D4;Sello;1;5,00;0;;;;;;

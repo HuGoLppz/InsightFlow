@@ -208,7 +208,7 @@ def call(client, method, path, *, company, profile, batch, member, invitation, k
         return client.get(url, params=PERIOD | {"currency": "GBP", "granularity": "day"})
     if "/returns" in path:
         return client.get(url, params=PERIOD | {"currency": "GBP"})
-    if path.endswith("/sales-times"):
+    if path.endswith("/sales-times") or path.endswith("/taxes"):
         return client.get(url, params=PERIOD)
     if path.endswith("/cohorts") or path.endswith("/cohorts/spend"):
         return client.get(url, params={"currency": "GBP"})
@@ -339,6 +339,12 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/customers/products"): None,
     ("GET", "/companies/{company_id}/customers/segment"): None,
     ("GET", "/companies/{company_id}/customers/lapsing"): None,
+    ("GET", "/companies/{company_id}/taxes"): None,
+    ("GET", "/companies/{company_id}/taxes/export"): None,
+    ("GET", "/companies/{company_id}/segments/contacts"): None,
+    ("GET", "/companies/{company_id}/segments/contacts/export"): None,
+    ("GET", "/companies/{company_id}/customers/lapsing/contacts"): None,
+    ("GET", "/companies/{company_id}/customers/lapsing/contacts/export"): None,
     ("GET", "/companies/{company_id}/returns"): None,
     ("GET", "/companies/{company_id}/returns/evolution"): None,
     ("GET", "/companies/{company_id}/returns/products"): None,
@@ -430,6 +436,12 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/customers/products"),
     ("GET", "/companies/{company_id}/customers/segment"),
     ("GET", "/companies/{company_id}/customers/lapsing"),
+    ("GET", "/companies/{company_id}/taxes"),
+    ("GET", "/companies/{company_id}/taxes/export"),
+    ("GET", "/companies/{company_id}/segments/contacts"),
+    ("GET", "/companies/{company_id}/segments/contacts/export"),
+    ("GET", "/companies/{company_id}/customers/lapsing/contacts"),
+    ("GET", "/companies/{company_id}/customers/lapsing/contacts/export"),
     ("GET", "/companies/{company_id}/returns"),
     ("GET", "/companies/{company_id}/returns/evolution"),
     ("GET", "/companies/{company_id}/returns/products"),

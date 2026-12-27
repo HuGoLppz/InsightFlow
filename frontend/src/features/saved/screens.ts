@@ -4,14 +4,15 @@
  */
 
 import type { ViewScreen } from '../../api/types'
+import { DIMENSIONS } from '../origins/dimensions'
 
-const COMMON = ['pais', 'region', 'tienda', 'canal', 'vendedor']
+const COMMON = ['pais', 'region', ...DIMENSIONS.map(({ param }) => param)]
 
 export const SCREENS: Record<ViewScreen, { path: string, label: string, params: string[] }> = {
   panel: { path: '', label: 'Panel general', params: [...COMMON, 'comparar', 'comparar_desde', 'comparar_hasta'] },
   products: { path: '/productos', label: 'Productos', params: [...COMMON, 'ver', 'orden', 'producto', 'nombre', 'moneda'] },
   countries: { path: '/paises', label: 'Países', params: [...COMMON, 'ver', 'orden'] },
-  origins: { path: '/tiendas', label: 'Tiendas y vendedores', params: [...COMMON, 'ver', 'orden'] },
+  origins: { path: '/tiendas', label: 'Tiendas, marcas y pagos', params: [...COMMON, 'ver', 'orden'] },
   returns: { path: '/devoluciones', label: 'Devoluciones', params: [...COMMON, 'ver', 'orden', 'orden_categorias'] },
   customers: { path: '/clientes', label: 'Clientes', params: [...COMMON, 'orden'] },
   schedule: { path: '/horarios', label: 'Horarios', params: [...COMMON] },

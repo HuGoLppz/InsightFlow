@@ -177,7 +177,7 @@ async function captureExample(page: Page) {
   await page.getByRole('button', { name: /empresa de ejemplo/i }).click()
   await expect(page.getByRole('group', { name: 'Margen en EUR' })).toBeVisible()
   await capture(page, 'ejemplo', 1350)
-  await goTo(page, 'Tiendas y vendedores')
+  await goTo(page, 'Tiendas, marcas y pagos')
   await expect(page.getByRole('table', { name: /Ventas por tienda en EUR/ })).toBeVisible()
   await capture(page, 'tiendas')
   await goTo(page, 'Horarios')

@@ -223,11 +223,13 @@ Nombre, SHA-256 de la clave (`token_hash`, único), perfil, quién la creó, úl
 | `amount` | `numeric(18,4)` | No | Sin impuestos y después de descuentos (D10, D11) |
 | `unit_price`, `discount_amount`, `tax_amount` | `numeric(18,4)` | Sí | `discount_amount` ≥ 0 |
 | `cost_amount` | `numeric(18,4)` | Sí | Coste de toda la línea, sin impuestos y con su signo (D79). Nulo en las líneas importadas antes de que existiera |
+| `tax_rate` | `numeric(7,4)` | Sí | Tipo de impuesto en porcentaje, de 0 a 100, según el archivo o el perfil; nunca deducido (D101). Nulo en las líneas importadas antes de que existiera |
 | `quantity` | `numeric(14,3)` | Sí | |
 | `currency` | `text` | No | Tres letras mayúsculas (ISO 4217) |
 | `country_code` | `text` | Sí | Dos letras mayúsculas (ISO 3166-1) |
 | `status` | `varchar` | Sí | Valores de `IMPORT_FORMAT.md` §1.1 |
-| `external_line_id`, `document_id`, `customer_ref`, `product_ref`, `product_name`, `product_category`, `country_label`, `region`, `store`, `channel`, `seller`, `status_label` | `text` | Sí | Tal como se describen en `IMPORT_FORMAT.md` §1.1 |
+| `external_line_id`, `document_id`, `customer_ref`, `product_ref`, `product_name`, `product_category`, `country_label`, `region`, `store`, `channel`, `seller`, `supplier`, `brand`, `payment_method`, `status_label` | `text` | Sí | Tal como se describen en `IMPORT_FORMAT.md` §1.1 |
+| `customer_email` | `text` | Sí | Correo del cliente, en minúsculas (D107). Dato personal: no está en `search_entries` ni en las incidencias, y se borra con su carga |
 
 ### `sales_buckets` y `sales_documents`: totales precalculados (tarea E2)
 

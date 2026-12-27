@@ -28,6 +28,7 @@ from app.services.trial import Trial
 class Permission(StrEnum):
     VIEW = "view"                       # Consultar datos, cargas e incidencias.
     EXPORT = "export"                   # Descargar las tablas en CSV o Excel (D72).
+    EXPORT_CONTACTS = "export_contacts"  # Descargar los correos de los clientes (D107).
     IMPORT = "import"                   # Importar archivos, confirmar y descartar cargas.
     REVERT = "revert"                   # Revertir cargas confirmadas (D48).
     MANAGE_PROFILES = "manage_profiles"  # Crear y modificar perfiles de importación.
@@ -46,6 +47,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
     # D45: el administrador no gestiona a las personas de la empresa. D61: ni la borra.
     Role.ADMIN: frozenset(Permission) - {Permission.MANAGE_MEMBERS, Permission.DELETE_COMPANY,
                                         Permission.DOWNLOAD_ALL},
+    # D107: tampoco descarga los correos de los clientes, que son datos personales.
     # D72: el lector solo ve los datos en pantalla; un archivo descargado ya no se controla.
     Role.ANALYST: frozenset({Permission.VIEW, Permission.EXPORT, Permission.WRITE_NOTES}),
     Role.READER: frozenset({Permission.VIEW}),
@@ -54,7 +56,8 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
 # D94: lo que queda al acabar la prueba, si el rol ya lo tenía. Ver y descargar, y lo que
 # protege los datos: quitar el acceso a alguien y borrar la empresa. Invitar no: lo frena
 # create_invitation.
-AFTER_TRIAL = frozenset({Permission.VIEW, Permission.EXPORT, Permission.MANAGE_MEMBERS,
+AFTER_TRIAL = frozenset({Permission.VIEW, Permission.EXPORT, Permission.EXPORT_CONTACTS,
+                         Permission.MANAGE_MEMBERS,
                          Permission.DELETE_COMPANY, Permission.DOWNLOAD_ALL,
                          Permission.VIEW_ACTIVITY})
 
@@ -66,6 +69,7 @@ EXAMPLE_MESSAGE = "Es una empresa de ejemplo: crea la tuya para importar tus ven
 _ACTIONS = {
     Permission.VIEW: "consultar los datos",
     Permission.EXPORT: "exportar los datos",
+    Permission.EXPORT_CONTACTS: "descargar los correos de los clientes",
     Permission.IMPORT: "importar archivos",
     Permission.REVERT: "revertir cargas",
     Permission.MANAGE_PROFILES: "gestionar los perfiles de importación",

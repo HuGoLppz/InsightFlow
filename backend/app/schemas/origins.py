@@ -1,5 +1,5 @@
-"""Formato de las ventas por tienda, canal y vendedor en la API (D80). Los importes van como
-texto."""
+"""Formato de las ventas por tienda, canal, vendedor, proveedor y marca en la API (D80 y D105).
+Los importes van como texto."""
 
 from datetime import date
 from decimal import Decimal
@@ -13,8 +13,8 @@ from app.services.places import Dimension
 class OriginSalesOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    # Clave para filtrar cualquier análisis con `store`, `channel` o `seller`: «label:<texto>»,
-    # o «none» para las ventas sin ese dato.
+    # Clave para filtrar cualquier análisis con el parámetro de su dimensión: «label:<texto>», o
+    # «none» para las ventas sin ese dato.
     key: str
     name: str | None                # La forma más frecuente del texto; null, sin ese dato.
     net_sales: Decimal

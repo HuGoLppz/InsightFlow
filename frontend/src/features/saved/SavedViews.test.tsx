@@ -9,7 +9,9 @@ import { company } from '../../test/fixtures'
 import { renderWithApi } from '../../test/render'
 import { usePeriod } from '../panel/usePeriod'
 import { periodFromAddress } from '../panel/period'
+import { DIMENSIONS } from '../origins/dimensions'
 import { SavedViews } from './SavedViews'
+import { SCREENS } from './screens'
 
 const URL_ = '/companies/c1/saved-views'
 const view = {
@@ -75,4 +77,8 @@ describe('vistas guardadas', () => {
 
     await waitFor(() => expect(callsTo(fetch, `DELETE ${URL_}/v1`)).toHaveLength(1))
   })
+})
+
+it.each(DIMENSIONS.map(({ param }) => param))('ninguna pantalla pierde el filtro «%s» al guardarse', (param) => {
+  for (const { params } of Object.values(SCREENS)) expect(params).toContain(param)
 })

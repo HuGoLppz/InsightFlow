@@ -1194,6 +1194,78 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - En productos, los descuentos y las líneas sin código van en «El resto» (D34). En categorías, tiendas y países, «sin ese dato» es un grupo más. Una lista sin ningún dato no sale.
 - Avisa de que los periodos no duran lo mismo con el aviso que ya tiene el panel (D86).
 - Con 540.000 líneas sintéticas, un año contra otro tarda 0,9 s; con un millón, 1,9 s. Los últimos 30 días, 0,2 s. La respuesta se guarda (D68).
+### D105 · 2026-12-27 · Aprobada por el usuario: ventas por proveedor y por marca
+
+**Decisión:**
+- El modelo canónico gana `supplier` y `brand`, opcionales. Se comparan y filtran igual que la tienda, el canal y el vendedor (D80), en la misma pantalla y con el mismo filtro.
+- Las ventas sin ese dato van aparte, en «Sin proveedor» o «Sin marca». **Nunca se reparten.**
+
+**Motivo:** saber qué se vende de cada proveedor ayuda a negociar y a decidir qué reponer. Repartir lo que no se sabe cambiaría las cifras de cada uno.
+
+**Detalles del asistente, revisables:**
+- La sección pasa de «Tiendas y vendedores» a «Tiendas, marcas y pagos». Sale si alguna venta trae cualquiera de esos datos.
+- No se precalculan: la comparación lee las líneas, como ya hacía con la tienda. Así los totales precalculados no crecen con cada dato nuevo. Los tiempos están en D106.
+- Los descuentos y reembolsos del pedido entero (D97) no son de ningún producto: van en «Sin proveedor» y «Sin marca».
+- Una sola migración (`c1f5a7d29e60`) añade también las columnas de D101, D106 y D107.
+- La columna `Vendor` de Shopify se lee como marca. Con nombres genéricos, «Vendor» no se sugiere: puede ser el proveedor, la marca o el vendedor.
+- Si una consulta a la base de datos falla, el registro ya no incluye los valores (`hide_parameters`): entre ellos podría ir un nombre o un correo.
+- La empresa de ejemplo trae proveedor, marca, forma de pago e IVA. Sus ventas y clientes no cambian.
+
+### D106 · 2026-12-27 · Aprobada por el usuario: ventas por forma de pago
+
+**Decisión:**
+- El modelo canónico gana `payment_method`, opcional. Se compara y filtra igual que la tienda, el proveedor o la marca (D80 y D105). Lo que no lo trae va en «Sin forma de pago».
+- Un pedido pagado de varias formas **no se divide**: cada línea lleva la que diga el archivo.
+
+**Motivo:** dividir un pedido entre dos formas de pago exigiría saber cuánto se pagó con cada una, y casi ningún archivo lo dice.
+
+**Detalles del asistente, revisables:**
+- Describe el pedido, así que se puede completar hacia abajo (D97): si solo la trae la primera fila, las siguientes la toman de ella.
+- Son ventas netas (D1), no el dinero cobrado: van sin impuestos y sin envíos. No sirve para cuadrar la caja o el banco.
+- «Pago» y «Vendor» no se sugieren al crear un perfil: «Pago» puede ser un importe o un estado.
+- **Tiempos, con un millón de líneas inventadas en dos años** (40 proveedores, 300 marcas, 4 formas de pago): comparar un mes tarda 0,2 s; los dos años, entre 1,8 y 2,4 s; los valores de los seis filtros, 2,7 s; el panel de una marca, 0,3 s. Es la primera vez: después se usa la respuesta guardada. No compensa precalcularlo, y los totales del panel siguen con el mismo número de filas.
+
+### D101 · 2026-12-27 · Elegida por el usuario: resumen de impuestos para la gestoría
+
+**Decisión:**
+- La sección «Impuestos» suma, por mes o trimestre, país y tipo: la base (ventas netas sin impuestos, D1), el impuesto y el total. Las devoluciones, anulaciones y descuentos restan.
+- **El tipo se guarda desde ahora** (`tax_rate`), si lo trae el archivo o lo dice el perfil. **Nunca se deduce** de los importes. Si no se sabe, «Sin tipo»: también en todo lo importado antes.
+- Las ventas de las que no se sabe el impuesto van aparte y a la vista, en «Sin impuesto indicado». No son un 0 %.
+- La base más lo que no trae impuesto suman las ventas netas del panel, y la pantalla lo enseña.
+- Se descarga en Excel o CSV y se imprime.
+- Es una ayuda para la gestoría, no una declaración, y lo dice en la pantalla, en papel y en el Excel.
+
+**Motivo:** dividir el impuesto entre la base da un tipo que parece bueno y puede no serlo: con redondeos, o con dos tipos en la misma línea, saldría uno que no existe. Un hueco a la vista se puede corregir; un tipo inventado, no se ve.
+
+**Detalles del asistente, revisables:**
+- El tipo del perfil solo se guarda si ha servido para calcular el impuesto. Si el impuesto viene en su propia columna, no se sabe a qué tipo corresponde.
+- Una línea que dice su tipo pero de la que no se sabe el impuesto va en «Sin impuesto indicado»: su importe puede llevar el impuesto dentro.
+- **Los envíos van aparte,** en una frase con su importe y su impuesto, porque no son ventas netas (D1). La gestoría los necesita, así que no se esconden. Las comisiones y los ajustes tampoco entran, y el texto lo dice.
+- Son años y trimestres naturales, aunque la empresa tenga un año fiscal propio.
+- Se abre con el año entero de la última venta, por meses. Admite los mismos filtros que los demás análisis.
+- En la descarga, las ventas sin impuesto indicado tienen su propia columna, para que nadie las sume a la base.
+- Se guardan hasta 4 decimales del tipo: existen tipos como 5,5 % o 8,875 %.
+- La ven todos los papeles; la descargan los que pueden exportar (D72).
+
+### D107 · 2026-12-27 · Elegida por el usuario: listas de correos para Mailchimp y Klaviyo
+
+**Decisión:**
+- La importación puede leer una columna con el correo del cliente (`customer_email`). Es un **dato personal nuevo** y opcional.
+- De cada segmento, y de los clientes que se están perdiendo (D76), se descarga un CSV que Mailchimp o Klaviyo saben importar. Lo sube la persona: no hay conexión con esos servicios.
+- Solo lo descargan el propietario y los administradores.
+- La pantalla dice cuántos clientes no tienen correo y recuerda que hace falta su consentimiento para enviarles publicidad.
+
+**Motivo:** una lista de clientes que se pierden sirve de poco si no se les puede escribir. El correo se trata con más cuidado que los demás datos porque identifica a una persona fuera de la aplicación.
+
+**Detalles del asistente, revisables:**
+- **Dónde está el correo:** en las líneas de venta, en la prueba de un perfil (quien la hace ya tiene el archivo) y en la descarga de todos los datos del propietario (D96). **Dónde no:** en listas, fichas, buscador, incidencias, registros ni respuestas guardadas. Se borra con la carga y con la empresa.
+- **Si el archivo usa el correo como identificador del cliente,** como la plantilla de Shopify, se ve como cualquier identificador. Eso no cambia.
+- **Permiso propio,** `export_contacts`. Como las demás descargas, sigue al acabar la prueba (D94).
+- **Un correo por cliente:** el de su venta más reciente que lo traiga, en cualquier fecha, moneda o lugar. Si dos clientes comparten uno, sale una vez.
+- **El archivo lleva solo el correo:** `Email Address` para Mailchimp y `Email` para Klaviyo, con comas y en UTF-8. Ni nombres, ni gasto, ni identificadores: a otro servicio va lo mínimo. Las columnas salen de la ayuda oficial de cada uno; **no se ha probado con cuentas reales**.
+- **Un correo mal escrito** da una advertencia que no lo repite, y no se guarda. No se admiten acentos ni los que empiezan por un signo: casi no existen, y una hoja de cálculo podría leerlos como una fórmula.
+- **InsightFlow no guarda quién ha dado su consentimiento** ni quién se ha dado de baja: esa lista la lleva el servicio de correo.
+- La cuenta de correos solo se pide al abrir el apartado.
 
 ## Decisiones técnicas
 

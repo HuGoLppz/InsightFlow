@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import type { Company } from '../../api/types'
 import {
   BatchesIcon, CountriesIcon, CustomersIcon, HelpIcon, ImportIcon, MembersIcon, PanelIcon, ProductsIcon, ReportIcon,
-  ReturnsIcon, ScheduleIcon, SettingsIcon, StoresIcon,
+  ReturnsIcon, ScheduleIcon, SettingsIcon, StoresIcon, TaxIcon,
 } from '../../components/icons'
 import { canDeleteCompany, canImport, canManageCompany, canViewActivity } from '../../permissions'
 
@@ -22,7 +22,7 @@ export type SectionGroup = { title: string, sections: Section[] }
 /** Las que en el móvil están siempre a mano; el resto se abre en «Más». */
 const IN_BAR = ['', '/productos', '/clientes', '/devoluciones']
 
-/** `hasOrigins`: si alguna venta trae tienda, canal o vendedor; sin ello no hay su sección (D80). */
+/** `hasOrigins`: si alguna venta trae tienda, vendedor, marca…; sin ello no hay su sección (D80, D105). */
 export function sectionGroups(company: Company, hasOrigins = false): SectionGroup[] {
   return [
     {
@@ -32,11 +32,12 @@ export function sectionGroups(company: Company, hasOrigins = false): SectionGrou
         { path: '/productos', label: 'Productos', icon: <ProductsIcon /> },
         { path: '/paises', label: 'Países', icon: <CountriesIcon /> },
         ...(hasOrigins
-          ? [{ path: '/tiendas', label: 'Tiendas y vendedores', short: 'Tiendas', icon: <StoresIcon /> }] : []),
+          ? [{ path: '/tiendas', label: 'Tiendas, marcas y pagos', short: 'Tiendas', icon: <StoresIcon /> }] : []),
         { path: '/devoluciones', label: 'Devoluciones', icon: <ReturnsIcon /> },
         { path: '/clientes', label: 'Clientes', icon: <CustomersIcon /> },
         { path: '/horarios', label: 'Horarios', icon: <ScheduleIcon /> },
         { path: '/informe', label: 'Informe', icon: <ReportIcon /> },
+        { path: '/impuestos', label: 'Impuestos', icon: <TaxIcon /> },
       ],
     },
     {

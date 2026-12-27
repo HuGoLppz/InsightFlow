@@ -146,9 +146,9 @@ ENDED = {
     # Ver y descargar, según su papel. El propietario conserva lo que protege los datos:
     # quitar a alguien y borrar la empresa.
     Role.OWNER: {Permission.VIEW, Permission.EXPORT, Permission.MANAGE_MEMBERS, Permission.DELETE_COMPANY,
-                 Permission.DOWNLOAD_ALL,
+                 Permission.DOWNLOAD_ALL, Permission.EXPORT_CONTACTS,
                  Permission.VIEW_ACTIVITY},
-    Role.ADMIN: {Permission.VIEW, Permission.EXPORT, Permission.VIEW_ACTIVITY},
+    Role.ADMIN: {Permission.VIEW, Permission.EXPORT, Permission.EXPORT_CONTACTS, Permission.VIEW_ACTIVITY},
     Role.ANALYST: {Permission.VIEW, Permission.EXPORT},
     Role.READER: {Permission.VIEW},
 }

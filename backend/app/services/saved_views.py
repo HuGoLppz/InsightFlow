@@ -35,12 +35,14 @@ _FORMS = {
     "desde": _DAY, "hasta": _DAY,
     "comparar": r"anual|fechas", "comparar_desde": _DAY, "comparar_hasta": _DAY,
     "pais": None, "region": None, "tienda": None, "canal": None, "vendedor": None,
+    "proveedor": None, "marca": None, "pago": None,
     "producto": None, "nombre": None,
     "moneda": r"[A-Z]{3}",
     "ver": r"[a-z_]+",
     "orden": _ORDER, "orden_categorias": _ORDER,
 }
-_COMMON = {"periodo", "desde", "hasta", "pais", "region", "tienda", "canal", "vendedor"}
+_COMMON = {"periodo", "desde", "hasta", "pais", "region", "tienda", "canal", "vendedor",
+           "proveedor", "marca", "pago"}
 SCREEN_PARAMS: dict[ViewScreen, frozenset[str]] = {
     screen: frozenset(_COMMON | extra) for screen, extra in {
         ViewScreen.PANEL: {"comparar", "comparar_desde", "comparar_hasta"},

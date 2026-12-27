@@ -57,6 +57,14 @@ def test_the_cost_is_suggested_by_its_usual_names():
     assert suggest_columns(["Coste unitario", "Coste total"]) == {}
 
 
+def test_the_supplier_the_brand_the_payment_and_the_email_are_suggested_by_their_usual_names():
+    assert suggest_columns(["Proveedor", "Marca", "Forma de pago", "Correo electrónico"]) == {
+        "supplier": "Proveedor", "brand": "Marca", "payment_method": "Forma de pago",
+        "customer_email": "Correo electrónico"}
+    # Según el programa, «Vendor» es el proveedor o la marca, y «Pago» puede ser un importe.
+    assert suggest_columns(["Vendor", "Pago"]) == {}
+
+
 def test_the_store_the_channel_and_the_seller_are_suggested_by_their_usual_names():
     # D80.
     assert suggest_columns(["Tienda", "Canal de venta", "Vendedor"]) == {

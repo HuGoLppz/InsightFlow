@@ -37,8 +37,7 @@ class LineStatus(StrEnum):
 
 # Campos canónicos que un perfil puede leer de una columna del archivo.
 # `country` se divide después en country_code y country_label; `status` en
-# status y status_label. `transaction_time` y `tax_rate` solo se usan para
-# calcular transaction_date y amount.
+# status y status_label. `transaction_time` solo se usa para calcular transaction_date.
 MAPPABLE_FIELDS = frozenset({
     "transaction_date",
     "transaction_time",
@@ -62,6 +61,10 @@ MAPPABLE_FIELDS = frozenset({
     "store",
     "channel",
     "seller",
+    "supplier",
+    "brand",
+    "payment_method",
+    "customer_email",
     "cancelled_at",
     "order_discount",
     "order_shipping",
@@ -79,7 +82,7 @@ ORDER_AMOUNTS: tuple[tuple[str, int, LineType], ...] = (
 # Lo que se puede completar hacia abajo dentro de un pedido (D97): nunca importes ni cantidades.
 FILLABLE_FIELDS = frozenset({
     "transaction_date", "transaction_time", "currency", "status", "cancelled_at", "customer_ref",
-    "country", "region", "store", "channel", "seller",
+    "country", "region", "store", "channel", "seller", "payment_method", "customer_email",
 })
 
 
@@ -118,3 +121,11 @@ class CanonicalLine:
     store: str | None = None
     channel: str | None = None
     seller: str | None = None
+    # De quién se compra el producto y de qué marca es (D105), y cómo se pagó (D106).
+    supplier: str | None = None
+    brand: str | None = None
+    payment_method: str | None = None
+    # El porcentaje que dice el archivo o el perfil (21 = 21 %); nunca se deduce (D101).
+    tax_rate: Decimal | None = None
+    # Dato personal (D107): no sale en listas, búsquedas, incidencias ni registros.
+    customer_email: str | None = None

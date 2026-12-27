@@ -1,0 +1,76 @@
+/* Pantalla «Impuestos» (D101). Lo demás, también la impresión, es del informe (Report.css). */
+
+.report .tax-title {
+  margin-top: 0;
+}
+
+.tax-table .tax-period {
+  background: var(--surface-sunken);
+}
+
+.tax-table .tax-period th {
+  background: none;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.tax-table .tax-period th::first-letter {
+  text-transform: uppercase;
+}
+
+.tax-table tbody th {
+  text-align: left;
+  font-weight: 400;
+}
+
+.tax-table .tax-sum :is(th, td),
+.tax-check .tax-sum {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.tax-check {
+  max-width: 34rem;
+  margin: var(--space-4) 0;
+}
+
+.tax-check > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-4);
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.tax-check dd {
+  margin: 0;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.tax-filters {
+  flex: 1 1 100%;
+}
+
+.report footer p {
+  margin: 0 0 var(--space-1);
+}
+
+@media print {
+  .tax-table tr,
+  .tax-check {
+    break-inside: avoid;
+  }
+
+  .tax-table .tax-period {
+    break-after: avoid;
+  }
+
+  .report .tax-table tr > :is(th, td) {
+    height: auto;
+    padding-block: 3px;
+    font-size: 9pt;
+    vertical-align: baseline;
+  }
+}

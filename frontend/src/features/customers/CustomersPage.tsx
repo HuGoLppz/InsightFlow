@@ -29,6 +29,7 @@ import { SavedViews } from '../saved/SavedViews'
 import { NoSales } from '../panel/PanelPage'
 import { autoGranularity, type Granularity, periodFromAddress } from '../panel/period'
 import { usePeriod } from '../panel/usePeriod'
+import { ContactDownload } from './ContactDownload'
 import { customerPath } from './customerLink'
 import { CustomerSpendSection } from './CustomerSpendSection'
 import { DistributionSection } from './DistributionSection'
@@ -484,6 +485,11 @@ function CustomerList({ company, period, currency, segments }: {
       {items.length > 0 && (
         <ExportButtons company={company} table="segments/customers" what={`clientes en ${currency}`}
                        scope={period} currency={currency} query={{ order: EXPORT_ORDERS.find((id) => id === order), segment: segment ?? undefined }} />
+      )}
+      {items.length > 0 && (
+        <ContactDownload company={company} list={{ kind: 'segment', scope: period, currency, segment: segment ?? undefined }}
+                         title={segment === null ? 'Correos de los clientes de la lista, para Mailchimp o Klaviyo'
+                           : `Correos del segmento ${segment}, para Mailchimp o Klaviyo`} />
       )}
       <ErrorMessage error={customers.error} />
       <div className="table-wrap">

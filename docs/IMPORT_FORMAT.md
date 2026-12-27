@@ -12,7 +12,7 @@ Este documento fija el contrato de la Etapa 0 (ver `docs/InsightFlow.md`, seccio
 4. El **perfil de ejemplo de un TPV** ficticio: un segundo origen muy distinto que demuestra que el motor es común.
 5. Los **ejemplos de entrada y salida** que sirven como pruebas.
 
-La versión 1.1 añade lo necesario para orígenes distintos de Online Retail: estados, devoluciones con importe positivo, impuestos y descuentos (D10–D13), formatos regionales, catálogo de países y perfiles guardados como JSON. La 1.2 añade dos campos opcionales: la categoría del producto y la región (D55 y D56). La 1.3 añade el coste de cada línea (D79) y su tienda, canal y vendedor (D80).
+La versión 1.1 añade lo necesario para orígenes distintos de Online Retail: estados, devoluciones con importe positivo, impuestos y descuentos (D10–D13), formatos regionales, catálogo de países y perfiles guardados como JSON. La 1.2 añade dos campos opcionales: la categoría del producto y la región (D55 y D56). La 1.3 añade el coste de cada línea (D79) y su tienda, canal y vendedor (D80). La 1.4 añade cinco campos opcionales: proveedor y marca (D105), forma de pago (D106), tipo de impuesto (D101) y correo del cliente (D107).
 
 Los datos que justifican cada regla están en `docs/inspection/online_retail.md`, un informe generado por el script de inspección de la Etapa 0, ya retirado del repositorio (se puede recuperar del commit `9ae2ef3`).
 
@@ -43,13 +43,17 @@ Cada registro representa **una línea** de un documento de venta (pedido, ticket
 | `country_label` | texto | Sí | País tal como venía en el origen, por ejemplo `EIRE`. |
 | `region` | texto | Sí | Región, provincia o estado dentro del país, tal como venía, sin espacios sobrantes (D56). |
 | `store`, `channel`, `seller` | texto | Sí | Tienda, canal de venta y vendedor, tal como venían, sin espacios sobrantes (D80). Un dato que falta no es una incidencia. |
+| `supplier`, `brand` | texto | Sí | Proveedor y marca del producto, tal como venían, sin espacios sobrantes (D105). Un dato que falta no es una incidencia. |
+| `payment_method` | texto | Sí | Forma de pago, tal como venía (D106). Un pedido pagado de varias formas no se divide: cada línea lleva la que diga el archivo. |
+| `customer_email` | texto | Sí | Correo del cliente, en minúsculas (D107). Es un **dato personal**: reglas en §2.4. |
 | `status` | `completed`, `pending`, `cancelled`, `returned`, `refunded` | Sí | Estado normalizado. Cada perfil traduce a estos valores los de su origen. |
 | `status_label` | texto | Sí | Estado tal como venía en el origen, por ejemplo `Devuelto`. |
 | `discount_amount` | `NUMERIC(18,4)` | Sí | Descuento total de la línea, siempre positivo (D11). |
 | `tax_amount` | `NUMERIC(18,4)` | Sí | Impuesto de la línea, con el mismo signo que `amount`: `amount + tax_amount` es el importe con impuestos. Nulo si no se conoce. |
+| `tax_rate` | `NUMERIC(7,4)` | Sí | Tipo de impuesto, en porcentaje (`21`), tal como lo trae el archivo o lo dice el perfil (D101). **Nunca se deduce** de los importes. Nulo si no se sabe. Reglas en §1.4. |
 | `cost_amount` | `NUMERIC(18,4)` | Sí | Coste total de la línea, **sin impuestos y con el signo de la línea** (D79). Nulo si no se conoce. Cálculo en §1.5. |
 
-Respecto a `docs/InsightFlow.md` §6.4, este modelo añade `source_row_number`, `external_line_id`, `line_type`, `status_label`, `product_category`, `region`, `store`, `channel`, `seller` y `cost_amount`, y divide `country` en `country_code` y `country_label`. Los campos `company_id` e `import_batch_id` se añadirán en la Etapa 2, al guardar en base de datos.
+Respecto a `docs/InsightFlow.md` §6.4, este modelo añade `source_row_number`, `external_line_id`, `line_type`, `status_label`, `product_category`, `region`, `store`, `channel`, `seller`, `supplier`, `brand`, `payment_method`, `customer_email`, `tax_rate` y `cost_amount`, y divide `country` en `country_code` y `country_label`. Los campos `company_id` e `import_batch_id` se añadirán en la Etapa 2, al guardar en base de datos.
 
 **Decisión D7. Precisión numérica.**
 - Online Retail tiene 4 precios con 3 decimales (`0.001`), así que dos decimales no bastan.
@@ -103,6 +107,7 @@ El importe canónico se obtiene en este orden:
    - `included`: se resta el impuesto de su columna o, si no hay, `amount = importe / (1 + tipo / 100)`, con el tipo de la línea o el predeterminado del perfil. Si no hay forma de calcularlo, la fila da **error**.
    - `unknown`: el importe se guarda tal como viene y el resumen lo advierte. Es el caso de Online Retail.
 5. **Redondeo:** solo al calcular impuestos a partir de un tipo, a 4 decimales y redondeando la mitad hacia arriba (D7). Con impuestos incluidos, `amount + tax_amount` reproduce exactamente el importe de origen después del descuento: el impuesto se obtiene por diferencia.
+6. **Tipo que se guarda (D101):** el de la columna `tax_rate` de esa línea. Si no lo trae, el predeterminado del perfil, pero solo cuando ha servido para calcular el impuesto: si el impuesto viene en su propia columna, no se sabe a qué tipo corresponde y `tax_rate` queda nulo. Con `tax_mode: "unknown"` tampoco se usa el predeterminado.
 
 ### 1.5. Cálculo del coste
 
@@ -159,6 +164,7 @@ Ejemplo (`backend/sample-data/examples/tienda_costes_cases.csv`, coste por unida
 
 - No se inventan identificadores de cliente ni de documento (`docs/InsightFlow.md` §6.4).
 - Una línea sin `customer_ref` se importa, pero no participa en los análisis por cliente, incluido el RFM.
+- **Correo del cliente (D107):** un perfil solo puede leerlo si también lee el cliente. Se guarda en minúsculas si tiene la forma `nombre@dominio.ext`, sin espacios ni acentos y con 254 caracteres como mucho. Uno mal escrito da una **advertencia que no repite lo escrito**, y la línea se importa sin correo. No sale en las listas, en el buscador ni en los registros, y se borra al revertir la carga.
 
 ### 2.5. Moneda
 
@@ -185,7 +191,7 @@ Ejemplo (`backend/sample-data/examples/tienda_costes_cases.csv`, coste por unida
 | Nivel | Cuándo | Efecto |
 |---|---|---|
 | Error | La fila no se puede importar con seguridad: sin fecha, sin importe calculable, número o separador de miles no válido, punto que el perfil no espera (T47), zonas horarias distintas en la fecha y la hora, número demasiado grande, carácter nulo, fecha del año 1 o 9999, identificador con decimales reales, hora ambigua, estado desconocido, identificador de línea en conflicto, descuento o impuesto mayor que el importe. | La fila no se importa. Se informa de la fila y el campo afectados. |
-| Advertencia | La fila se importa, pero tiene una limitación: posible duplicado, `line_type = other`, país no reconocido, venta con importe 0, falta la hora, coste que no se puede leer (D79). | Se importa y se cuenta en el resumen. |
+| Advertencia | La fila se importa, pero tiene una limitación: posible duplicado, `line_type = other`, país no reconocido, venta con importe 0, falta la hora, coste que no se puede leer (D79), correo mal escrito (D107). | Se importa y se cuenta en el resumen. |
 | Información | Datos agregados de la carga y filas descartadas por ser copias exactas con el mismo identificador. | Aparece en el resumen. |
 
 El resumen de cada carga muestra filas leídas, importadas, con advertencia, con error y descartadas (vacías o copias), el recuento por `line_type` y el importe por `line_type` en cada moneda, sin sumar monedas distintas (D24, T37).
@@ -232,7 +238,7 @@ Una línea que no cumple ninguna queda como `other`, con aviso. El ejemplo es `b
 
 ### 2.11. Exportaciones de tiendas online (D97)
 
-**Completar los datos del pedido (`fill_down`).** Algunas exportaciones traen una fila por artículo y los datos del pedido solo en la primera. El perfil lista los campos que las filas siguientes toman de ella: `transaction_date`, `transaction_time`, `currency`, `status`, `cancelled_at`, `customer_ref`, `country`, `region`, `store`, `channel` y `seller`. Nunca importes ni cantidades. Solo se rellenan celdas vacías, en filas **seguidas** con el mismo `document_id`. Sin `fill_down` (lo habitual) nada cambia.
+**Completar los datos del pedido (`fill_down`).** Algunas exportaciones traen una fila por artículo y los datos del pedido solo en la primera. El perfil lista los campos que las filas siguientes toman de ella: `transaction_date`, `transaction_time`, `currency`, `status`, `cancelled_at`, `customer_ref`, `country`, `region`, `store`, `channel`, `seller`, `payment_method` y `customer_email`. Nunca importes ni cantidades. Solo se rellenan celdas vacías, en filas **seguidas** con el mismo `document_id`. Sin `fill_down` (lo habitual) nada cambia.
 
 **Anulado por su fecha (`cancelled_at`).** Una columna que, si tiene algo, marca la línea como anulada, diga lo que diga su estado.
 
@@ -244,7 +250,7 @@ Una línea que no cumple ninguna queda como `other`, con aviso. El ejemplo es `b
 | `order_shipping` | `shipping` | positivo | 2 |
 | `order_refund` | `return` | negativo | 3 |
 
-- La línea toma la fecha, la moneda, el pedido, el cliente, el país, la región, la tienda, el canal, el vendedor y el estado de la primera línea importada del pedido. No tiene producto ni cantidad.
+- La línea toma la fecha, la moneda, el pedido, el cliente, el país, la región, la tienda, el canal, el vendedor, la forma de pago, el correo del cliente y el estado de la primera línea importada del pedido. No tiene producto, cantidad, proveedor ni marca. Su tipo de impuesto es el que se ha usado para calcular el suyo.
 - El mismo importe repetido en cada artículo cuenta una vez. Uno **distinto** en una fila posterior no se importa y da una advertencia con la cifra.
 - En un pedido devuelto entero (estado `refunded`), el envío se quita del reembolso y no da línea propia: ni se cobró al final ni cuenta en las ventas netas.
 - Un importe de un pedido anulado o sin pagar no se importa; la carga dice cuántos pedidos son.
@@ -255,6 +261,16 @@ Una línea que no cumple ninguna queda como `other`, con aviso. El ejemplo es `b
 Las dos opciones exigen la columna del pedido (`document_id`).
 
 **Plantillas.** `shopify.json`, `woocommerce.json` y `prestashop.json`, en `profiles/`. Al inspeccionar un archivo, `services/imports/templates.py` las ajusta a él (columnas opcionales, codificación, separador, decimales y formato de fecha) y pregunta lo que no se puede saber: moneda, IVA, una fecha ambigua y estados desconocidos. Se han hecho con la documentación oficial y el código abierto: **no se han probado con un archivo real**.
+
+De los campos de la versión 1.4, cada plantilla lee los que su exportación trae según esa documentación:
+
+| Plantilla | Marca | Forma de pago | Correo |
+|---|---|---|---|
+| Shopify | `Vendor` | `Payment Method` | `Email` |
+| WooCommerce | — | `Payment method` | — |
+| PrestaShop | — | `Payment` (o `Pago`) | — |
+
+`Vendor` va a la marca y no al proveedor: es como Shopify llama a quien fabrica o vende el producto, y suele ser la marca. Se puede cambiar en el asistente.
 
 ---
 

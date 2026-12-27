@@ -21,7 +21,10 @@
     "region": "Shipping Province Name",
     "store": "Location",
     "channel": "Source",
-    "seller": "Employee"
+    "seller": "Employee",
+    "brand": "Vendor",
+    "payment_method": "Payment Method",
+    "customer_email": "Email"
   },
   "timezone": "Europe/Madrid",
   "discount_applied": false,
@@ -35,7 +38,9 @@
     "region",
     "store",
     "channel",
-    "seller"
+    "seller",
+    "payment_method",
+    "customer_email"
   ],
   "status_values": {
     "paid": "completed",

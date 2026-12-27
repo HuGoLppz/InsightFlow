@@ -1,6 +1,6 @@
 /**
- * Pantalla «Tiendas y vendedores»: ventas por tienda, canal o vendedor (`?ver=`, D80) y la
- * evolución de uno. Tiene la estructura de «Países»: cada moneda en su bloque (D24) y todas
+ * Pantalla «Tiendas, marcas y pagos»: ventas por tienda, canal, vendedor, proveedor o marca
+ * (`?ver=`, D80 y D105) y la evolución de uno. Tiene la estructura de «Países»: cada moneda en su bloque (D24) y todas
  * las cifras de la API. Solo salen las pestañas de los datos que tiene la empresa.
  */
 
@@ -46,8 +46,11 @@ export function OriginsPage({ company }: { company: Company }) {
   return (
     <>
       <header className="page-header">
-        <h1>Tiendas y vendedores</h1>
-        <p className="muted">Ventas confirmadas de {company.name} por tienda, canal o vendedor, y la evolución de cada uno.</p>
+        <h1>Tiendas, marcas y pagos</h1>
+        <p className="muted">
+          Ventas confirmadas de {company.name} por tienda, vendedor, marca y otros datos de tu archivo, y la
+          evolución de cada uno.
+        </p>
       </header>
       {(coverage.isPending || values.isPending) && <p className="muted">Cargando…</p>}
       <ErrorMessage error={error} />
@@ -64,7 +67,7 @@ export function OriginsPage({ company }: { company: Company }) {
 function NoOrigins() {
   return (
     <div className="card empty-state">
-      <h2>Tus ventas no traen tienda, canal ni vendedor</h2>
+      <h2>Tus ventas no traen tienda, vendedor, marca ni otros datos para compararlas</h2>
       <p className="muted">
         Si tu archivo los tiene, indica sus columnas al importarlo, en el perfil. Para las cargas ya
         hechas, revierte la carga y vuelve a importar el archivo.
