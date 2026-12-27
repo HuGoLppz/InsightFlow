@@ -98,6 +98,12 @@ export function BatchSummary({ summary, timeZone }: Props) {
       <dl className="facts">
         <dt>Líneas sin cliente</dt>
         <dd>{formatInteger(summary.lines_without_customer)}</dd>
+        {summary.lines_without_cost !== null && (
+          <>
+            <dt>Ventas, anulaciones y devoluciones sin coste</dt>
+            <dd>{formatInteger(summary.lines_without_cost)}</dd>
+          </>
+        )}
         <dt>Posibles duplicados</dt>
         <dd>{formatInteger(summary.possible_duplicates)}</dd>
         <dt>Anulaciones sin venta previa en el archivo</dt>

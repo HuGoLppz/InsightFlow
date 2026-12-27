@@ -802,6 +802,24 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Si ninguna venta trae el descuento en el precio, se dice que no hay dato, no que sea 0.
 - El descuento en el precio se enseña tal como se guardó (D11): si los precios del archivo incluyen impuestos, los lleva, aunque las ventas se cuenten sin ellos (D10). Se dice en pantalla. Por eso no se da como porcentaje de lo vendido.
 
+### D79 · 2026-12-27 · Aprobada por el usuario: el coste de cada línea y cuándo se enseña el margen
+
+**Decisión:**
+- El modelo canónico gana `cost_amount`, opcional: el coste **total de la línea, sin impuestos**. El perfil dice si la columna trae el de una unidad o el de toda la línea; no se adivina por su nombre.
+- Se guarda **con el signo de la línea**: una devolución o una anulación devuelve también su coste. Así, **margen = ventas netas − coste** sale bien sumando.
+- El margen solo se enseña si **al menos el 50 % de las ventas netas** del periodo y moneda trae coste, y siempre con ese porcentaje al lado (su cobertura). Se calcula solo con las líneas que lo traen: ni se reparte ni se estima el de las demás.
+- Las líneas ya importadas quedan sin coste. Para tenerlo hay que revertir la carga y volver a importar el archivo con un perfil que lo lea.
+
+**Motivo:** muchos archivos traen el coste solo en una parte de los productos. Un margen calculado con pocas ventas engaña, y uno calculado contando como 0 el coste que falta sale siempre demasiado alto.
+
+**Detalles del asistente, revisables:**
+- Manda el signo de la línea, no el del archivo: si el coste de una devolución ya viene en negativo no se le da la vuelta, y si un programa exporta todos los costes en negativo se leen igual. Es lo mismo que se hace con el descuento y el impuesto (D10, D11).
+- Un coste que no es un número, que no cabe o que es por unidad en una línea sin cantidad se avisa, y la línea se importa sin coste: la venta es válida. Los vacíos se cuentan para toda la carga, no fila a fila.
+- Los descuentos de línea propia (`discount`) de un archivo que trae costes cuestan 0, porque no llevan mercancía. Si quedaran sin coste, un vale no bajaría nunca el margen.
+- Un 0 en el archivo es un coste de 0. Si un programa escribe 0 cuando no sabe el coste, el margen de esos productos sale del 100 %.
+- Cobertura = ventas netas de las líneas con coste / ventas netas. Si las ventas netas son 0 o negativas no hay margen. Puede pasar del 100 % cuando lo que no trae coste son devoluciones: no se recorta, porque avisa de que el margen sale más alto de lo que es.
+- Los totales precalculados (`sales_buckets`) guardan las ventas netas con coste, su coste y cuántas líneas son, para que el panel no recorra las líneas.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

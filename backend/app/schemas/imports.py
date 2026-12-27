@@ -33,6 +33,8 @@ class BatchSummaryOut(BaseModel):
     # Moneda -> tipo de línea -> importe, como texto. Vacío en cargas antiguas (T37).
     amount_by_currency: dict[str, dict[LineType, Decimal]] = {}
     lines_without_customer: int = 0
+    # Ventas, anulaciones y devoluciones sin coste; null si el perfil no lo lee (D79).
+    lines_without_cost: int | None = None
     lines_with_forced_sign: int = 0
     product_refs_uppercased: int = 0
     cancellations_without_prior_sale: int = 0
@@ -166,6 +168,7 @@ class PreviewLineOut(BaseModel):
     status_label: str | None
     discount_amount: Decimal | None
     tax_amount: Decimal | None
+    cost_amount: Decimal | None   # De toda la línea y con su signo (D79).
 
 
 class PreviewSummaryOut(BaseModel):

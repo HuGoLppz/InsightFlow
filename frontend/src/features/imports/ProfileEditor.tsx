@@ -16,8 +16,9 @@ import type { Company, Inspection, Profile, ProfileDefinition } from '../../api/
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { AdvancedSection } from './AdvancedSection'
 import { advancedChanges, editProblems, readAdvanced, unusedPrefixes, type EditableDefinition } from './editAdvanced'
-import { ColumnsSection, ReviewSuggestions, type Mapping } from './editorParts'
+import { ColumnsSection, CostBasisGroup, ReviewSuggestions, type Mapping } from './editorParts'
 import { FIELDS } from './fields'
+import { MISSING_COST_BASIS, type CostBasis } from './newProfile'
 import { PreviewPanel } from './PreviewPanel'
 import { readingOf, useFileColumns } from './useFileColumns'
 
@@ -67,7 +68,7 @@ export function ProfileEditor({ company, file, inspection, profileId, onSaved, o
 
 type Definition = ProfileDefinition & {
   encoding?: string, csv_delimiter?: string, skip_rows?: number, sheet_name?: string | null,
-  currency?: string | null, timezone?: string,
+  currency?: string | null, timezone?: string, cost_basis?: CostBasis | null,
 }
 function EditorForm({ company, file, detected, profile, onSaved }: {
   company: Company, file: File, detected: Inspection, profile: Profile,
@@ -84,8 +85,11 @@ function EditorForm({ company, file, detected, profile, onSaved }: {
   const stored = definition as unknown as EditableDefinition
   const [start] = useState(() => readAdvanced(stored))
   const [advanced, setAdvanced] = useState(start.options)
+  const [costBasis, setCostBasis] = useState(definition.cost_basis ?? null)
+  const readsCost = 'cost_amount' in state.chosen
   const updated = {
     ...definition, ...readingOf(excel, state.choices), columns: state.chosen,
+    ...(readsCost ? { cost_basis: costBasis } : {}),
     ...(state.mapping ? advancedChanges(stored, start, advanced, state.chosen) : {}),
   } as ProfileDefinition
   const unused = unusedPrefixes(stored, start, advanced)
@@ -108,6 +112,7 @@ function EditorForm({ company, file, detected, profile, onSaved }: {
   if (state.mapping && !state.chosen.currency && !definition.currency) {
     missing.push('Falta la columna de la moneda: el perfil no tiene una moneda fija.')
   }
+  if (readsCost && costBasis === null) missing.push(MISSING_COST_BASIS)
   missing.push(...editProblems(start, advanced, state.chosen))
   const valid = state.loaded && missing.length === 0 && !state.absent
   const ready = valid && (!state.pendingSuggestions || reviewed)
@@ -115,6 +120,7 @@ function EditorForm({ company, file, detected, profile, onSaved }: {
   return (
     <form className="stack" onSubmit={(e) => { e.preventDefault(); if (ready) save.mutate() }}>
       <ColumnsSection state={state} excel={excel} sheets={detected.sheets} profileColumns={definition.columns} />
+      {readsCost && <CostBasisGroup value={costBasis} onChange={setCostBasis} />}
       <AdvancedSection columns={state.chosen} value={advanced} onChange={setAdvanced}
                        references={start.wizard ? undefined : start.references} />
       {unused.length > 0 && (

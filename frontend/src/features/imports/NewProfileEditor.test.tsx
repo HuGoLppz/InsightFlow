@@ -27,6 +27,7 @@ const preview: Preview = {
     product_name: 'Taza', product_category: null, quantity: '1', unit_price: '10', country_code: null,
     country_label: null, region: null,
     status: 'completed', status_label: 'Pagado', discount_amount: null, tax_amount: null,
+    cost_amount: null,
   }],
   issues: [{ level: 'error', code: 'invalid_value', message: 'fecha no válida: «32/01/2025»', row: 3,
              field: 'transaction_date' },
@@ -138,6 +139,28 @@ describe('crear un perfil nuevo', () => {
     })
     expect(sent.classification_rules).toEqual(classificationRules(true, 'status'))
     expect((callsTo(fetch, PREVIEW)[0].form!.get('file') as File).name).toBe('ventas.csv')
+  })
+
+  it('pregunta cómo viene el coste solo si se asigna su columna, y lo enseña en la prueba (D79)', async () => {
+    const withCost = { ...preview, lines: [{ ...preview.lines[0], cost_amount: '4.00' }] }
+    const fetch = fakeFetch(routes({ [PREVIEW]: () => json(200, withCost) }))
+    renderWizard(fetch)
+    await openEditor()
+    await fillIn()
+    expect(screen.queryByRole('group', { name: /El coste es/ })).not.toBeInTheDocument()
+
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Coste' }), 'Total')
+
+    const question = screen.getByRole('group', { name: '¿El coste es de una unidad o de toda la línea?' })
+    for (const radio of within(question).getAllByRole('radio')) expect(radio).not.toBeChecked()
+    expect(tryIt()).toBeDisabled()
+    await userEvent.click(within(question).getByRole('radio', { name: /De una unidad/ }))
+    await userEvent.click(tryIt())
+
+    const result = await screen.findByRole('region', { name: 'Prueba con el archivo' })
+    expect(within(result).getByRole('columnheader', { name: 'Coste' })).toBeInTheDocument()
+    expect(within(result).getByRole('row', { name: /Taza/ })).toHaveTextContent('4,00')
+    expect(sentProfile(fetch, PREVIEW)).toMatchObject({ cost_basis: 'unit', columns: { cost_amount: 'Total' } })
   })
 
   it('solo se guarda lo que se ha probado tal cual', async () => {

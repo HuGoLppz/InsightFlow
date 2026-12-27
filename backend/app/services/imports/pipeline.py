@@ -53,6 +53,8 @@ _FOUR_DECIMALS = Decimal("0.0001")   # D7
 # Lo máximo que cabe en las columnas de sales_lines: Numeric(18, 4) y Numeric(14, 3).
 _MAX_MONEY = Decimal("99999999999999.9999")
 _MAX_QUANTITY = Decimal("99999999999.999")
+# Las que llevan mercancía: sin su coste, quedan fuera del margen (D79).
+_TYPES_WITH_COST = (LineType.SALE, LineType.CANCELLATION, LineType.RETURN)
 MAX_LISTED_ROWS = 5     # Filas que nombra el mensaje de un identificador repetido.
 
 
@@ -92,6 +94,8 @@ class ImportSummary:
     # Importe por moneda y tipo de línea: nunca se suman monedas distintas (D24).
     amount_by_currency: dict[str, dict[LineType, Decimal]] = field(default_factory=dict)
     lines_without_customer: int = 0
+    # Ventas, anulaciones y devoluciones sin coste (D79); None si el perfil no lee el coste.
+    lines_without_cost: int | None = None
     lines_with_forced_sign: int = 0
     product_refs_uppercased: int = 0    # Códigos distintos modificados (D5).
     cancellations_without_prior_sale: int = 0
@@ -170,6 +174,35 @@ def _check_columns(columns: list, profile: ImportProfile) -> None:
 def _signed_like(value: Decimal, reference: Decimal) -> Decimal:
     """`value` en valor absoluto, con el signo de `reference`."""
     return -abs(value) if reference < 0 else abs(value)
+
+
+def _line_cost(value: object, *, profile: ImportProfile, line_type: LineType, amount: Decimal,
+               quantity: Decimal | None, warn: Callable[[str, str], None]) -> Decimal | None:
+    """El coste total de una línea, con su signo (D79); None si no se sabe.
+
+    Un coste que no se puede leer no impide importar la venta: se avisa con `warn`."""
+    try:
+        cost = parse_decimal(value, profile.decimal_separator, profile.thousands_separator)
+    except ParseError as exc:
+        warn("invalid_cost", f"{exc}: la línea se importa sin coste")
+        return None
+    if cost is None:
+        # Un descuento no lleva mercancía. Sin coste, quedaría fuera del margen y no lo bajaría.
+        return Decimal(0) if line_type == LineType.DISCOUNT else None
+    if profile.cost_basis == "unit" and cost.copy_abs() <= _MAX_MONEY:
+        if quantity is None:
+            warn("cost_without_quantity", "el coste es por unidad y la línea no tiene cantidad: se "
+                                          "importa sin coste")
+            return None
+        cost *= quantity
+    if cost.copy_abs() > _MAX_MONEY:
+        warn("invalid_cost", "el coste es demasiado grande: la línea se importa sin él. ¿Es la "
+                             "columna correcta?")
+        return None
+    # Como en el archivo puede venir en positivo o en negativo, manda la línea. Una sin importe
+    # (un regalo) tiene el signo de su cantidad y, sin ella, el de su tipo.
+    gives_back = line_type in (LineType.CANCELLATION, LineType.RETURN)
+    return _signed_like(cost, amount or quantity or Decimal(-1 if gives_back else 1))
 
 
 def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOutcome:
@@ -353,7 +386,14 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
     if amount == 0:
         amount = abs(amount)   # Evita el «-0» de multiplicar una cantidad negativa por 0.
 
-    # 9. País (carencia 6) ----------------------------------------------------
+    # 9. Coste (D79) ----------------------------------------------------------
+    cost_amount = None
+    if "cost_amount" in values:
+        cost_amount = _line_cost(values["cost_amount"], profile=profile, line_type=line_type,
+                                 amount=amount, quantity=quantity,
+                                 warn=lambda code, message: warn(code, "cost_amount", message))
+
+    # 10. País (carencia 6) ---------------------------------------------------
     country_code = None
     if country_label is not None:
         if country_label in profile.country_codes:
@@ -389,6 +429,7 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
         status_label=status_label,
         discount_amount=discount_amount,
         tax_amount=tax_amount,
+        cost_amount=cost_amount,
     )
     return _RowOutcome(line, warnings, uppercased_from, sign_forced)
 
@@ -539,6 +580,8 @@ class _Run:
         self.copies = copies
         self.conflicts = conflicts
         self.summary = summary
+        if "cost_amount" in profile.columns:
+            summary.lines_without_cost = 0
         self.lines: list[CanonicalLine] = []
         self.issues: list[Issue] = []
         self.first_seen: dict[bytes, int] = {}
@@ -602,6 +645,9 @@ class _Run:
         summary.rows_imported += 1
         if line.customer_ref is None:
             summary.lines_without_customer += 1
+        if (summary.lines_without_cost is not None and line.cost_amount is None
+                and line.line_type in _TYPES_WITH_COST):
+            summary.lines_without_cost += 1
         self.line_types[line.line_type] += 1
         key = (line.currency, line.line_type)
         self.amounts[key] = self.amounts.get(key, Decimal(0)) + line.amount
@@ -684,6 +730,11 @@ def _summary_notes(summary: ImportSummary, profile: ImportProfile) -> list[Issue
             summary.lines_without_customer,
             "línea sin cliente: se importa, pero no participa en los análisis por cliente ni en RFM",
             "líneas sin cliente: se importan, pero no participan en los análisis por cliente ni en RFM"))
+    if summary.lines_without_cost:
+        note("lines_without_cost", _count(
+            summary.lines_without_cost,
+            "venta, anulación o devolución sin coste: se importa, pero no cuenta en el margen",
+            "ventas, anulaciones o devoluciones sin coste: se importan, pero no cuentan en el margen"))
     if summary.lines_with_forced_sign:
         note("forced_sign", _count(
             summary.lines_with_forced_sign,

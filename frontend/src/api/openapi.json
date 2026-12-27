@@ -6160,6 +6160,17 @@
             "title": "Lines Without Customer",
             "default": 0
           },
+          "lines_without_cost": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lines Without Cost"
+          },
           "lines_with_forced_sign": {
             "type": "integer",
             "title": "Lines With Forced Sign",
@@ -6225,6 +6236,7 @@
           "line_type_counts",
           "amount_by_currency",
           "lines_without_customer",
+          "lines_without_cost",
           "lines_with_forced_sign",
           "product_refs_uppercased",
           "cancellations_without_prior_sale",
@@ -8485,6 +8497,21 @@
             ],
             "title": "Discount Applied"
           },
+          "cost_basis": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "line",
+                  "unit"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Basis"
+          },
           "uppercase_product_ref": {
             "type": "boolean",
             "title": "Uppercase Product Ref",
@@ -8736,6 +8763,21 @@
               }
             ],
             "title": "Discount Applied"
+          },
+          "cost_basis": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "line",
+                  "unit"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Basis"
           },
           "uppercase_product_ref": {
             "type": "boolean",
@@ -9953,6 +9995,17 @@
               }
             ],
             "title": "Tax Amount"
+          },
+          "cost_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Amount"
           }
         },
         "type": "object",
@@ -9976,7 +10029,8 @@
           "status",
           "status_label",
           "discount_amount",
-          "tax_amount"
+          "tax_amount",
+          "cost_amount"
         ],
         "title": "PreviewLineOut",
         "description": "Una línea como quedaría al importarla (IMPORT_FORMAT.md §1). Importes como texto."

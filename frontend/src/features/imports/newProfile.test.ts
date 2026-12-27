@@ -19,6 +19,7 @@ const options = (overrides: Partial<RuleOptions> = {}): RuleOptions => ({
   default_tax_rate: '',
   discount_applied: null,
   discount_basis: 'line',
+  cost_basis: null,
   uppercase_product_ref: false,
   status_values: {},
   returns: 'negative',
@@ -136,6 +137,9 @@ describe('lo que falta para probar el perfil', () => {
   })
 
   it('el descuento: si el importe ya lo tiene restado', () => {
+    expect(problems({ ...columns, cost_amount: 'Coste' }, options(), []))
+      .toEqual(['Indica si el coste es de una unidad o de toda la línea.'])
+    expect(problems({ ...columns, cost_amount: 'Coste' }, options({ cost_basis: 'unit' }), [])).toEqual([])
     expect(problems({ ...columns, discount_amount: 'Dto' }, options(), []))
       .toEqual(['Indica si el importe ya tiene el descuento restado.'])
   })

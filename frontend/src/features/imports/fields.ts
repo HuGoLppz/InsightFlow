@@ -18,6 +18,7 @@ export const FIELD_GROUPS: FieldGroup[] = [
       ['tax_amount', 'Importe del impuesto'],
       ['tax_rate', 'Tipo de impuesto (%)'],
       ['currency', 'Moneda'],
+      ['cost_amount', 'Coste'],
     ],
   },
   {

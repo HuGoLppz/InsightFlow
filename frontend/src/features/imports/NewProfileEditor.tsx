@@ -9,13 +9,13 @@
  */
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { useApi } from '../../api/context'
 import type { Company, Inspection, ProfileDefinition } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { NO_ADVANCED } from './advanced'
 import { AdvancedSection } from './AdvancedSection'
-import { ColumnsSection, ReviewSuggestions, type Mapping } from './editorParts'
+import { ColumnsSection, CostBasisGroup, Group, Radio, ReviewSuggestions, type Mapping } from './editorParts'
 import { FIELDS } from './fields'
 import { buildDefinition, problems, STATUS_LABELS, type LineStatus, type RuleOptions } from './newProfile'
 import { PreviewPanel } from './PreviewPanel'
@@ -48,6 +48,7 @@ export function NewProfileEditor({ company, file, inspection, onSaved, onCancel 
   const [options, setOptions] = useState<RuleOptions>({
     name: '', timezone: company.timezone, date_format: null, decimal_separator: '.', thousands_separator: null,
     currency: '', tax_mode: 'unknown', default_tax_rate: '', discount_applied: null, discount_basis: 'line',
+    cost_basis: null,
     uppercase_product_ref: false, status_values: {}, returns: null, advanced: NO_ADVANCED,
   })
   const set = (change: Partial<RuleOptions>) => setOptions((o) => ({ ...o, ...change }))
@@ -253,6 +254,10 @@ export function NewProfileEditor({ company, file, inspection, onSaved, onCancel 
           </Group>
         )}
 
+        {state.chosen.cost_amount && (
+          <CostBasisGroup value={options.cost_basis} onChange={(cost_basis) => set({ cost_basis })} />
+        )}
+
         <AdvancedSection columns={state.chosen} value={options.advanced}
                          onChange={(advanced) => set({ advanced })} />
 
@@ -288,26 +293,6 @@ export function NewProfileEditor({ company, file, inspection, onSaved, onCancel 
         )}
       </form>
     </div>
-  )
-}
-
-function Group({ legend, children }: { legend: string, children: ReactNode }) {
-  return (
-    <fieldset className="option-group stack">
-      <legend className="field-label">{legend}</legend>
-      {children}
-    </fieldset>
-  )
-}
-
-function Radio({ name, checked, onChange, children }: {
-  name: string, checked: boolean, onChange: () => void, children: ReactNode,
-}) {
-  return (
-    <label className="check">
-      <input type="radio" name={name} checked={checked} onChange={onChange} />
-      <span>{children}</span>
-    </label>
   )
 }
 

@@ -1642,6 +1642,8 @@ export interface components {
              * @default 0
              */
             lines_without_customer: number;
+            /** Lines Without Cost */
+            lines_without_cost: number | null;
             /**
              * Lines With Forced Sign
              * @default 0
@@ -2399,6 +2401,8 @@ export interface components {
             discount_basis: "line" | "unit";
             /** Discount Applied */
             discount_applied?: boolean | null;
+            /** Cost Basis */
+            cost_basis?: ("line" | "unit") | null;
             /**
              * Uppercase Product Ref
              * @default false
@@ -2501,6 +2505,8 @@ export interface components {
             discount_basis: "line" | "unit";
             /** Discount Applied */
             discount_applied?: boolean | null;
+            /** Cost Basis */
+            cost_basis?: ("line" | "unit") | null;
             /**
              * Uppercase Product Ref
              * @default false
@@ -2976,6 +2982,8 @@ export interface components {
             discount_amount: string | null;
             /** Tax Amount */
             tax_amount: string | null;
+            /** Cost Amount */
+            cost_amount: string | null;
         };
         /** PreviewOut */
         PreviewOut: {

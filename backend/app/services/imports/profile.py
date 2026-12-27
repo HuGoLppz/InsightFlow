@@ -141,6 +141,7 @@ class ImportProfile(BaseModel):
     default_tax_rate: Decimal | None = None   # Porcentaje: 21 = 21 %.
     discount_basis: Literal["line", "unit"] = "line"
     discount_applied: bool | None = None   # ¿El importe del origen ya tiene restado el descuento?
+    cost_basis: Literal["line", "unit"] | None = None      # Coste de toda la línea o por unidad (D79).
 
     # Interpretación.
     uppercase_product_ref: bool = False                     # D5
@@ -247,6 +248,9 @@ class ImportProfile(BaseModel):
         if "discount_amount" in cols and self.discount_applied is None:
             raise ValueError("el perfil lee una columna de descuento: debe indicar si el importe "
                              "ya lo tiene restado (discount_applied)")
+        if "cost_amount" in cols and self.cost_basis is None:
+            raise ValueError("el perfil lee una columna de coste: debe indicar si es el de toda la "
+                             "línea o el de una unidad (cost_basis «line» o «unit»)")
         if self.duplicate_key is not None:
             unmapped = [f for f in self.duplicate_key if f not in cols]
             if not self.duplicate_key or unmapped:

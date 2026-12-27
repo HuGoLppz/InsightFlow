@@ -57,6 +57,13 @@ NAMES: dict[str, frozenset[str]] = {field: frozenset(names) for field, names in 
     "tax_rate": {
         "ivapct", "tipoiva", "taxrate", "porcentajeiva", "pctiva", "ivaporcentaje", "tipoimpositivo",
         "vatrate", "taxpct"},
+    # El de la línea o el de una unidad: el asistente lo pregunta siempre (D79).
+    "cost_amount": {
+        "coste", "costo", "cost", "costetotal", "costototal", "totalcost", "costelinea",
+        "costolinea", "linecost", "importecoste", "importecosto", "costamount", "costeunitario",
+        "costounitario", "costeunidad", "costounidad", "costeporunidad", "costoporunidad",
+        "unitcost", "costperunit", "costperitem", "costprice", "preciocoste", "preciocosto",
+        "preciodecoste", "preciodecosto", "cogs"},
 }.items()}
 
 _FIELD_OF_NAME = {name: field for field, names in NAMES.items() for name in names}

@@ -58,6 +58,7 @@ MAPPABLE_FIELDS = frozenset({
     "status",
     "discount_amount",
     "tax_amount",
+    "cost_amount",
 })
 
 
@@ -89,3 +90,5 @@ class CanonicalLine:
     status_label: str | None = None
     discount_amount: Decimal | None = None   # Descuento total de la línea, siempre positivo (D11).
     tax_amount: Decimal | None = None        # Mismo signo que amount: amount + tax_amount = importe con impuestos.
+    # Coste total de la línea, sin impuestos y con su signo: margen = amount - cost_amount (D79).
+    cost_amount: Decimal | None = None

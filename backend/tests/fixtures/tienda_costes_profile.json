@@ -1,0 +1,25 @@
+{
+  "name": "Tienda con costes",
+  "notes": "Perfil de backend/sample-data/examples/tienda_costes_cases.csv, un archivo inventado.",
+  "columns": {
+    "document_id": "Factura",
+    "transaction_date": "Fecha",
+    "product_ref": "Código",
+    "product_name": "Producto",
+    "quantity": "Unidades",
+    "amount": "Importe",
+    "cost_amount": "Coste unitario"
+  },
+  "csv_delimiter": ";",
+  "timezone": "Europe/Madrid",
+  "date_format": "%d/%m/%Y",
+  "decimal_separator": ",",
+  "currency": "EUR",
+  "tax_mode": "excluded",
+  "cost_basis": "unit",
+  "classification_rules": [
+    {"line_type": "discount", "description": "Vale de descuento", "product_refs": ["VALE"]},
+    {"line_type": "return", "description": "Devolución: línea en negativo", "amount_sign": "negative"},
+    {"line_type": "sale", "description": "Venta"}
+  ]
+}

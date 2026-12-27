@@ -17,6 +17,8 @@ export type LineStatus = 'completed' | 'pending' | 'cancelled' | 'returned' | 'r
 /** D38: sin opción marcada de entrada (null hasta que el usuario elige). */
 export type ReturnsMode = 'negative' | 'status' | 'none'
 
+export type CostBasis = 'line' | 'unit'
+
 export type RuleOptions = {
   name: string
   timezone: string
@@ -31,6 +33,8 @@ export type RuleOptions = {
   default_tax_rate: string
   discount_applied: boolean | null
   discount_basis: 'line' | 'unit'
+  /** El coste es de toda la línea o de una unidad (D79); null hasta que el usuario elige. */
+  cost_basis: CostBasis | null
   uppercase_product_ref: boolean
   /** Valor de la columna de estado → estado normalizado; '' = aún sin elegir. */
   status_values: Record<string, LineStatus | ''>
@@ -115,6 +119,7 @@ export function buildDefinition(columns: Record<string, string>, reading: Readin
       : null,
     discount_basis: options.discount_basis,
     discount_applied: options.discount_applied,
+    ...('cost_amount' in columns ? { cost_basis: options.cost_basis } : {}),
     uppercase_product_ref: options.uppercase_product_ref,
     status_values: statusValues,
     document_status_prefixes: documentPrefixes(options.advanced),
@@ -124,6 +129,8 @@ export function buildDefinition(columns: Record<string, string>, reading: Readin
     duplicate_key: duplicateKey.length ? duplicateKey : null,
   }
 }
+
+export const MISSING_COST_BASIS = 'Indica si el coste es de una unidad o de toda la línea.'
 
 /**
  * Lo que falta para poder probar el perfil, en frases para el usuario. La API
@@ -152,6 +159,7 @@ export function problems(columns: Record<string, string>, options: RuleOptions, 
   if ('discount_amount' in columns && options.discount_applied === null) {
     found.push('Indica si el importe ya tiene el descuento restado.')
   }
+  if ('cost_amount' in columns && options.cost_basis === null) found.push(MISSING_COST_BASIS)
 
   if ('status' in columns) {
     for (const value of statusValues) {

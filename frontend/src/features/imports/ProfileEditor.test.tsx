@@ -131,6 +131,24 @@ describe('corregir un perfil que no encaja (D40)', () => {
     })
   })
 
+  it('al añadir el coste a un perfil, pregunta si es por unidad o por línea (D79)', async () => {
+    const fetch = fakeFetch(routes())
+    renderWizard(fetch)
+    await openEditor()
+    await userEvent.click(screen.getByRole('checkbox', { name: /He revisado las columnas sugeridas/ }))
+
+    await userEvent.selectOptions(field('Coste'), 'Importe')
+
+    expect(screen.getByText('Indica si el coste es de una unidad o de toda la línea.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Guardar el perfil' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('radio', { name: 'De toda la línea' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar el perfil' }))
+
+    await waitFor(() => expect(callsTo(fetch, `PUT ${PROFILE}`)).toHaveLength(1))
+    expect(callsTo(fetch, `PUT ${PROFILE}`)[0].json).toMatchObject({
+      cost_basis: 'line', columns: { cost_amount: 'Importe' } })
+  })
+
   it('una columna sin asignar deja de estar en el perfil', async () => {
     const fetch = fakeFetch(routes())
     renderWizard(fetch)

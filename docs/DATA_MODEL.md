@@ -168,6 +168,7 @@ Las cargas creadas antes de la migración `ea558ac4ec6e` estaban en `completed`:
 | `line_type` | `varchar` | No | Valores de `IMPORT_FORMAT.md` §1.2 |
 | `amount` | `numeric(18,4)` | No | Sin impuestos y después de descuentos (D10, D11) |
 | `unit_price`, `discount_amount`, `tax_amount` | `numeric(18,4)` | Sí | `discount_amount` ≥ 0 |
+| `cost_amount` | `numeric(18,4)` | Sí | Coste de toda la línea, sin impuestos y con su signo (D79). Nulo en las líneas importadas antes de que existiera |
 | `quantity` | `numeric(14,3)` | Sí | |
 | `currency` | `text` | No | Tres letras mayúsculas (ISO 4217) |
 | `country_code` | `text` | Sí | Dos letras mayúsculas (ISO 3166-1) |
@@ -177,7 +178,7 @@ Las cargas creadas antes de la migración `ea558ac4ec6e` estaban en `completed`:
 ### `sales_buckets` y `sales_documents`: totales precalculados (tarea E2)
 
 Los indicadores no recorren las líneas, que pueden ser millones: leen estas dos tablas.
-- **`sales_buckets`:** por carga, moneda y tramo de 15 minutos UTC (`bucket_start`), el número de líneas, las ventas netas (D1) y cuántas líneas las forman, las unidades netas (D24), las ventas sin documento, las líneas sin cantidad y la primera fecha. Clave: `(import_batch_id, currency, bucket_start)`.
+- **`sales_buckets`:** por carga, moneda y tramo de 15 minutos UTC (`bucket_start`), el número de líneas, las ventas netas (D1) y cuántas líneas las forman, las unidades netas (D24), las ventas sin documento, las líneas sin cantidad y la primera fecha. De las líneas de las ventas netas que traen su coste (D79), cuánto suman (`costed_net_amount`), cuánto cuestan (`cost_amount`) y cuántas son (`costed_line_count`). Clave: `(import_batch_id, currency, bucket_start)`.
 - **`sales_documents`:** documentos distintos con alguna venta, por carga, moneda y tramo. Sirve para contar pedidos sin contar dos veces un documento.
 
 **Por qué tramos de 15 minutos en UTC.** Todas las zonas horarias actuales tienen un desfase múltiplo de 15 minutos, así que un día local de cualquier empresa es una suma exacta de tramos. Cambiar la zona horaria de la empresa no obliga a recalcular nada. Las fechas en que una zona tenía otro desfase (antes de 1901 en Madrid, por ejemplo) se rechazan con un mensaje.
