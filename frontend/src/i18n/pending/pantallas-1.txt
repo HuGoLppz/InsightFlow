@@ -1,17 +1,2 @@
 # Lo que aún no pasa por los idiomas (D119): lote 1 de pantallas. Al convertir una carpeta, se
 # quita su línea. Una carpeta nueva no se apunta aquí: nace convertida. Guía: docs/I18N.md.
-src/landing
-src/features/batches
-src/features/companies
-src/features/example
-src/features/help
-src/features/imports
-src/features/invitations
-src/features/layout
-src/features/members
-src/features/merges
-src/features/notes
-src/features/saved
-src/features/search
-src/features/settings
-src/features/trial

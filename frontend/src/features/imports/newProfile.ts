@@ -12,6 +12,7 @@ import {
   advancedProblems, documentPrefixes, NO_ADVANCED, parseCountries, referenceRules, splitList,
   type AdvancedOptions,
 } from './advanced'
+import { labels, t } from '../../i18n'
 
 export type LineStatus = 'completed' | 'pending' | 'cancelled' | 'returned' | 'refunded'
 /** D38: sin opción marcada de entrada (null hasta que el usuario elige). */
@@ -56,15 +57,17 @@ export type Reading =
   | { encoding: string, csv_delimiter: string, skip_rows: number }
   | { sheet_name: string | null, skip_rows: number }
 
-export const STATUS_LABELS: Record<LineStatus, string> = {
+export const STATUS_LABELS: Record<LineStatus, string> = labels({
   completed: 'Completado: es una venta',
   pending: 'Pendiente: aún no es una venta',
   cancelled: 'Anulado',
   returned: 'Devuelto',
   refunded: 'Reembolsado',
-}
+})
 
 /** `hasStatus`: hay columna de estado. El estado también puede salir del prefijo del pedido (D64). */
+// Las descripciones de las reglas se guardan en el perfil y se comparan al editarlo (D70): son
+// datos, y no cambian con el idioma.
 export function classificationRules(hasStatus: boolean, returns: ReturnsMode,
                                     advanced: AdvancedOptions = NO_ADVANCED): Rule[] {
   const byPrefix = (status: keyof AdvancedOptions['prefixes']) => splitList(advanced.prefixes[status]).length > 0
@@ -72,29 +75,29 @@ export function classificationRules(hasStatus: boolean, returns: ReturnsMode,
   const rules: Rule[] = []
   // D64: primero lo anulado y lo pendiente; después las referencias que no son productos.
   if (hasStatus || byPrefix('cancelled')) {
-    rules.push({ line_type: 'cancellation', description: 'Pedido anulado', statuses: ['cancelled'],
+    rules.push({ line_type: 'cancellation', description: 'Pedido anulado', statuses: ['cancelled'], // i18n: no
                  force_sign: 'negative' })
   }
   if (hasStatus || byPrefix('pending')) {
     // D41: un pedido pendiente aún no es una venta.
-    rules.push({ line_type: 'other', description: 'Pedido pendiente: todavía no es una venta', statuses: ['pending'] })
+    rules.push({ line_type: 'other', description: 'Pedido pendiente: todavía no es una venta', statuses: ['pending'] }) // i18n: no
   }
   rules.push(...referenceRules(advanced, returnsByStatus))
   if (returnsByStatus) {
-    rules.push({ line_type: 'return', description: 'Devolución, según su estado',
+    rules.push({ line_type: 'return', description: 'Devolución, según su estado', // i18n: no
                  statuses: ['refunded', 'returned'], force_sign: 'negative' })
   }
   if (returns === 'negative') {
-    rules.push({ line_type: 'return', description: 'Devolución: línea en negativo', amount_sign: 'negative' })
+    rules.push({ line_type: 'return', description: 'Devolución: línea en negativo', amount_sign: 'negative' }) // i18n: no
   } else if (returns === 'none') {
     // D42: el usuario dijo que no hay devoluciones; una línea negativa no es una
     // venta ni se adivina qué es. Queda como «otra», con su advertencia.
     rules.push({ line_type: 'other', amount_sign: 'negative',
-                 description: 'Línea en negativo, aunque el perfil dice que el archivo no tiene devoluciones' })
+                 description: 'Línea en negativo, aunque el perfil dice que el archivo no tiene devoluciones' }) // i18n: no
   }
   rules.push(hasStatus
-    ? { line_type: 'sale', description: 'Venta completada', statuses: ['completed'], amount_sign: 'positive' }
-    : { line_type: 'sale', description: 'Venta', amount_sign: 'positive' })
+    ? { line_type: 'sale', description: 'Venta completada', statuses: ['completed'], amount_sign: 'positive' } // i18n: no
+    : { line_type: 'sale', description: 'Venta', amount_sign: 'positive' }) // i18n: no
   return rules
 }
 
@@ -130,7 +133,7 @@ export function buildDefinition(columns: Record<string, string>, reading: Readin
   }
 }
 
-export const MISSING_COST_BASIS = 'Indica si el coste es de una unidad o de toda la línea.'
+export const missingCostBasis = () => t('Indica si el coste es de una unidad o de toda la línea.')
 
 /**
  * Lo que falta para poder probar el perfil, en frases para el usuario. La API
@@ -139,39 +142,39 @@ export const MISSING_COST_BASIS = 'Indica si el coste es de una unidad o de toda
  */
 export function problems(columns: Record<string, string>, options: RuleOptions, statusValues: string[]): string[] {
   const found: string[] = []
-  if (!options.name.trim()) found.push('Ponle un nombre al perfil.')
-  if (options.returns === null) found.push('Elige cómo indica el archivo las devoluciones.')
+  if (!options.name.trim()) found.push(t('Ponle un nombre al perfil.'))
+  if (options.returns === null) found.push(t('Elige cómo indica el archivo las devoluciones.'))
 
   const currency = options.currency.trim()
   if (!currency && !('currency' in columns)) {
-    found.push('Indica la moneda: el archivo no tiene columna de moneda.')
+    found.push(t('Indica la moneda: el archivo no tiene columna de moneda.'))
   } else if (currency && !/^[A-Za-z]{3}$/.test(currency)) {
-    found.push('La moneda es un código de tres letras, como EUR.')
+    found.push(t('La moneda es un código de tres letras, como EUR.'))
   }
 
   const taxColumn = 'tax_rate' in columns || 'tax_amount' in columns
   if (options.tax_mode === 'included' && !taxColumn && !options.default_tax_rate.trim()) {
-    found.push('Indica el tipo de impuesto: el archivo no tiene columna de impuesto.')
+    found.push(t('Indica el tipo de impuesto: el archivo no tiene columna de impuesto.'))
   }
   if (options.tax_mode === 'unknown' && taxColumn) {
-    found.push('Indica si los importes incluyen el impuesto: el archivo tiene una columna de impuesto.')
+    found.push(t('Indica si los importes incluyen el impuesto: el archivo tiene una columna de impuesto.'))
   }
   if ('discount_amount' in columns && options.discount_applied === null) {
-    found.push('Indica si el importe ya tiene el descuento restado.')
+    found.push(t('Indica si el importe ya tiene el descuento restado.'))
   }
-  if ('cost_amount' in columns && options.cost_basis === null) found.push(MISSING_COST_BASIS)
+  if ('cost_amount' in columns && options.cost_basis === null) found.push(missingCostBasis())
 
   if ('status' in columns) {
     for (const value of statusValues) {
-      if (!options.status_values[value]) found.push(`Indica qué significa el estado «${value}».`)
+      if (!options.status_values[value]) found.push(t('Indica qué significa el estado «{value}».', { value }))
     }
     const chosen = statusValues.map((value) => options.status_values[value])
     if (options.returns === 'status' && !splitList(options.advanced.prefixes.returned).length
         && !chosen.some((s) => s === 'returned' || s === 'refunded')) {
-      found.push('Ningún estado significa «Devuelto» ni «Reembolsado».')
+      found.push(t('Ningún estado significa «Devuelto» ni «Reembolsado».'))
     }
   } else if (options.returns === 'status' && !splitList(options.advanced.prefixes.returned).length) {
-    found.push('Para indicar las devoluciones con un estado, asigna la columna de estado.')
+    found.push(t('Para indicar las devoluciones con un estado, asigna la columna de estado.'))
   }
   return [...found, ...advancedProblems(columns, options.advanced)]
 }

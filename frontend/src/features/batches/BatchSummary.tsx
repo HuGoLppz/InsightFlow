@@ -6,15 +6,16 @@
 import type { ImportSummary } from '../../api/types'
 import { formatAmount, formatDateTime, formatInteger } from '../../format'
 import { lineTypeLabel } from '../../labels'
+import { labels, t } from '../../i18n'
 
-const ROW_COUNTS: [string, keyof ImportSummary & `rows_${string}`][] = [
-  ['Leídas', 'rows_read'],
-  ['Importadas', 'rows_imported'],
-  ['Con advertencias (importadas)', 'rows_with_warnings'],
-  ['Con errores (no importadas)', 'rows_with_errors'],
-  ['Descartadas: vacías', 'rows_empty'],
-  ['Descartadas: copias con el mismo identificador de línea', 'rows_duplicate_line_id'],
-]
+const ROW_COUNTS = labels({
+  rows_read: 'Leídas',
+  rows_imported: 'Importadas',
+  rows_with_warnings: 'Con advertencias (importadas)',
+  rows_with_errors: 'Con errores (no importadas)',
+  rows_empty: 'Descartadas: vacías',
+  rows_duplicate_line_id: 'Descartadas: copias con el mismo identificador de línea',
+})
 
 type Props = {
   summary: ImportSummary
@@ -26,19 +27,20 @@ export function BatchSummary({ summary, timeZone }: Props) {
   // D24: un importe por moneda, nunca sumados. Una carga antigua con varias monedas
   // no los tiene: su resumen los sumaba y la migración no los pudo separar (T37).
   const currencies = summary.currencies.filter((currency) => currency in summary.amount_by_currency)
-  const amountHeader = (currency: string) => (currencies.length === 1 ? 'Importe' : `Importe en ${currency}`)
+  const amountHeader = (currency: string) => (currencies.length === 1 ? t('Importe') : t('Importe en {currency}', { currency }))
   const lineTypes = Object.entries(summary.line_type_counts)
 
   return (
     <section aria-labelledby="batch-summary" className="card stack batch-summary">
-      <h2 id="batch-summary">Resumen</h2>
+      <h2 id="batch-summary">{t('Resumen')}</h2>
       <p className="muted">
-        Periodo:{' '}
-        {summary.first_transaction && summary.last_transaction
-          ? `${formatDateTime(summary.first_transaction, timeZone)} – ${formatDateTime(summary.last_transaction, timeZone)}`
-          : 'sin líneas importadas'}
-        {' '}({timeZone}).
-        {' '}Monedas: {summary.currencies.join(', ') || '—'}.
+        {t('Periodo: {period} ({timeZone}).', {
+          period: summary.first_transaction && summary.last_transaction
+            ? `${formatDateTime(summary.first_transaction, timeZone)} – ${formatDateTime(summary.last_transaction, timeZone)}`
+            : t('sin líneas importadas'),
+          timeZone,
+        })}
+        {' '}{t('Monedas: {currencies}.', { currencies: summary.currencies.join(', ') || '—' })}
       </p>
 
       <div className="summary-columns">
@@ -46,11 +48,11 @@ export function BatchSummary({ summary, timeZone }: Props) {
           {/* Una fila por concepto: con seis columnas, la tabla no cabía (entrada 47). */}
           <div className="table-wrap">
             <table className="table">
-              <caption>Filas del archivo</caption>
+              <caption>{t('Filas del archivo')}</caption>
               <tbody>
-                {ROW_COUNTS.map(([label, key]) => (
+                {(Object.keys(ROW_COUNTS) as (keyof typeof ROW_COUNTS)[]).map((key) => (
                   <tr key={key}>
-                    <th scope="row">{label}</th>
+                    <th scope="row">{ROW_COUNTS[key]}</th>
                     <td className="num">{formatInteger(summary[key])}</td>
                   </tr>
                 ))}
@@ -59,11 +61,11 @@ export function BatchSummary({ summary, timeZone }: Props) {
           </div>
           <div className="table-wrap">
             <table className="table table-records records-narrow">
-              <caption>Líneas por tipo</caption>
+              <caption>{t('Líneas por tipo')}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Tipo</th>
-                  <th scope="col" className="num">Líneas</th>
+                  <th scope="col">{t('Tipo')}</th>
+                  <th scope="col" className="num">{t('Líneas')}</th>
                   {currencies.map((currency) => (
                     <th key={currency} scope="col" className="num">{amountHeader(currency)}</th>
                   ))}
@@ -73,7 +75,7 @@ export function BatchSummary({ summary, timeZone }: Props) {
                 {lineTypes.map(([lineType, count]) => (
                   <tr key={lineType}>
                     <td className="cell-title">{lineTypeLabel(lineType)}</td>
-                    <td className="num" data-label="Líneas">{formatInteger(count)}</td>
+                    <td className="num" data-label={t('Líneas')}>{formatInteger(count)}</td>
                     {currencies.map((currency) => {
                       const amount = summary.amount_by_currency[currency][lineType]
                       return (
@@ -89,28 +91,27 @@ export function BatchSummary({ summary, timeZone }: Props) {
           </div>
           {currencies.length < summary.currencies.length && (
             <p className="notice">
-              Esta carga es anterior a separar los importes por moneda: como tiene varias monedas, sus
-              importes por tipo no se pueden mostrar.
+              {t('Esta carga es anterior a separar los importes por moneda: como tiene varias monedas, sus importes por tipo no se pueden mostrar.')}
             </p>
           )}
         </div>
 
       <dl className="facts">
-        <dt>Líneas sin cliente</dt>
+        <dt>{t('Líneas sin cliente')}</dt>
         <dd>{formatInteger(summary.lines_without_customer)}</dd>
         {summary.lines_without_cost !== null && (
           <>
-            <dt>Ventas, anulaciones y devoluciones sin coste</dt>
+            <dt>{t('Ventas, anulaciones y devoluciones sin coste')}</dt>
             <dd>{formatInteger(summary.lines_without_cost)}</dd>
           </>
         )}
-        <dt>Posibles duplicados</dt>
+        <dt>{t('Posibles duplicados')}</dt>
         <dd>{formatInteger(summary.possible_duplicates)}</dd>
-        <dt>Anulaciones sin venta previa en el archivo</dt>
+        <dt>{t('Anulaciones sin venta previa en el archivo')}</dt>
         <dd>{formatInteger(summary.cancellations_without_prior_sale)}</dd>
-        <dt>Códigos de producto pasados a mayúsculas</dt>
+        <dt>{t('Códigos de producto pasados a mayúsculas')}</dt>
         <dd>{formatInteger(summary.product_refs_uppercased)}</dd>
-        <dt>Líneas con el signo corregido por el perfil</dt>
+        <dt>{t('Líneas con el signo corregido por el perfil')}</dt>
         <dd>{formatInteger(summary.lines_with_forced_sign)}</dd>
       </dl>
       </div>

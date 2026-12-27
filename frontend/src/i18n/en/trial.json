@@ -1,0 +1,5 @@
+{
+  "Prueba: {left}, hasta el {date}.": "Trial: {left}, until {date}.",
+  "La prueba de esta empresa terminó el {date}. Puedes consultar los análisis y descargarlos, pero no importar, confirmar cargas ni cambiar los ajustes.": "This company’s trial ended on {date}. You can view the analysis and download it, but not import, confirm imports or change settings.",
+  "La prueba de esta empresa terminó el {date}. Puedes consultar los análisis, pero no importar, confirmar cargas ni cambiar los ajustes.": "This company’s trial ended on {date}. You can view the analysis, but not import, confirm imports or change settings."
+}

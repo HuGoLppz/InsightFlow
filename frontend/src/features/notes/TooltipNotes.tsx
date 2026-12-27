@@ -3,6 +3,7 @@
 import type { Granularity } from '../panel/period'
 import { touches, type NoteGroup } from './groups'
 import './Notes.css'
+import { t } from '../../i18n'
 
 const SHOWN = 3
 
@@ -13,7 +14,7 @@ export function TooltipNotes({ groups, start, granularity }: {
   return (
     <>
       {notes.slice(0, SHOWN).map((note) => <p key={note.id} className="chart-tooltip-note note-tooltip">{note.text}</p>)}
-      {notes.length > SHOWN && <p className="chart-tooltip-note">Y {notes.length - SHOWN} más, en la lista de abajo.</p>}
+      {notes.length > SHOWN && <p className="chart-tooltip-note">{t('Y {count} más, en la lista de abajo.', { count: notes.length - SHOWN })}</p>}
     </>
   )
 }

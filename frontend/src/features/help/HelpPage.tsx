@@ -9,11 +9,12 @@ import { ChevronDownIcon } from '../../components/icons'
 import { helpGroups } from './content'
 import { filterHelp } from './helpSearch'
 import './Help.css'
+import { t, tx, useLanguage } from '../../i18n'
 
 /** A quién escribir (VITE_CONTACT_EMAIL, como en la presentación, T53). Sin ella, no hay enlace. */
 const CONTACT_EMAIL: string | null = import.meta.env.VITE_CONTACT_EMAIL?.trim() || null
 
-const SUBJECT = 'Ayuda con InsightFlow'
+const subject = () => t('Ayuda con InsightFlow')
 
 type Props = {
   /** La dirección de contacto; por defecto, la de `.env`. Se cambia en las pruebas. */
@@ -22,25 +23,27 @@ type Props = {
 
 export function HelpPage({ contactEmail = CONTACT_EMAIL }: Props) {
   const [query, setQuery] = useState('')
-  const groups = useMemo(() => filterHelp(helpGroups, query), [query])
+  const language = useLanguage()
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- los textos cambian con el idioma.
+  const groups = useMemo(() => filterHelp(helpGroups, query), [query, language])
   const id = useId()
-  const mailto = contactEmail ? `mailto:${contactEmail}?subject=${encodeURIComponent(SUBJECT)}` : null
+  const mailto = contactEmail ? `mailto:${contactEmail}?subject=${encodeURIComponent(subject())}` : null
 
   return (
     <div className="help">
       <header className="page-header">
-        <h1>Ayuda</h1>
-        <p className="muted">Las dudas más frecuentes, por temas.</p>
+        <h1>{t('Ayuda')}</h1>
+        <p className="muted">{t('Las dudas más frecuentes, por temas.')}</p>
       </header>
 
       <div className="field help-search">
-        <label htmlFor={`${id}-search`}>Buscar en las dudas</label>
+        <label htmlFor={`${id}-search`}>{t('Buscar en las dudas')}</label>
         <input id={`${id}-search`} type="search" className="input" value={query}
                onChange={(event) => setQuery(event.target.value)} autoComplete="off" />
       </div>
 
       {groups.length === 0 && (
-        <p role="status" className="notice">No hay dudas que coincidan con «{query.trim()}».</p>
+        <p role="status" className="notice">{t('No hay dudas que coincidan con «{query}».', { query: query.trim() })}</p>
       )}
 
       {groups.map((group, index) => (
@@ -58,14 +61,17 @@ export function HelpPage({ contactEmail = CONTACT_EMAIL }: Props) {
       ))}
 
       <section className="card help-contact" aria-labelledby={`${id}-contact`}>
-        <h2 id={`${id}-contact`}>¿No encuentras tu duda?</h2>
+        <h2 id={`${id}-contact`}>{t('¿No encuentras tu duda?')}</h2>
         {contactEmail && mailto ? (
           <>
-            <p>Escribe a <strong>{contactEmail}</strong> y cuéntanos qué estabas haciendo y qué ves en pantalla.</p>
-            <a className="btn btn-primary" href={mailto}>Escribir por correo</a>
+            <p>
+              {tx('Escribe a <b>{email}</b> y cuéntanos qué estabas haciendo y qué ves en pantalla.',
+                  { email: contactEmail, b: (text) => <strong>{text}</strong> })}
+            </p>
+            <a className="btn btn-primary" href={mailto}>{t('Escribir por correo')}</a>
           </>
         ) : (
-          <p>Escribe a quien te dio acceso a InsightFlow.</p>
+          <p>{t('Escribe a quien te dio acceso a InsightFlow.')}</p>
         )}
       </section>
     </div>

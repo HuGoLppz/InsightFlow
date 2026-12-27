@@ -20,6 +20,7 @@ import { NewProfileEditor } from './NewProfileEditor'
 import { ProfileEditor } from './ProfileEditor'
 import { ProfileStep } from './ProfileStep'
 import './Import.css'
+import { labels, t } from '../../i18n'
 
 type Step =
   | { kind: 'file' }
@@ -79,12 +80,12 @@ export function ImportWizard({ company }: { company: Company }) {
   )
 }
 
-const STEPS = ['Archivo', 'Perfil', 'Revisión']
+const STEPS = labels({ file: 'Archivo', profile: 'Perfil', review: 'Revisión' })
 
 function Steps({ current }: { current: number }) {
   return (
-    <ol className="steps" aria-label="Pasos">
-      {STEPS.map((label, index) => (
+    <ol className="steps" aria-label={t('Pasos')}>
+      {Object.values(STEPS).map((label, index) => (
         <li key={label} aria-current={index === current ? 'step' : undefined}
             className={index < current ? 'step step-done' : 'step'}>
           <span className="step-number" aria-hidden="true">{index + 1}</span>

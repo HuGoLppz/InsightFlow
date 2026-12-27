@@ -15,19 +15,19 @@ import { formatAmount, formatDateRange, formatDateTime, formatInteger } from '..
 import { codeLabel, KINDS, REASONS, TEXTS } from './texts'
 import '../settings/Settings.css'
 import './Merges.css'
+import { t } from '../../i18n'
 
 export function MergesCard({ company }: { company: Company }) {
   const [shown, setShown] = useState(false)
   return (
-    <SplitCard titleId="merges-title" title="Clientes y productos repetidos"
-               description={'Si un cliente o un producto tiene varios códigos, únelos y contará como uno solo en '
-                 + 'todas las pantallas y descargas. Tus ventas no cambian, y se puede deshacer.'}>
+    <SplitCard titleId="merges-title" title={t('Clientes y productos repetidos')}
+               description={t('Si un cliente o un producto tiene varios códigos, únelos y contará como uno solo en todas las pantallas y descargas. Tus ventas no cambian, y se puede deshacer.')}>
       {shown
         ? <Merges company={company} />
         : (
           <div>
             <button type="button" className="btn btn-secondary" onClick={() => setShown(true)}>
-              Buscar repetidos
+              {t('Buscar repetidos')}
             </button>
           </div>
         )}
@@ -39,7 +39,7 @@ function Merges({ company }: { company: Company }) {
   const [kind, setKind] = useState<CodeKind>('customer')
   return (
     <div className="stack">
-      <SegmentedField label="Qué quieres revisar" options={KINDS} value={kind} onChange={setKind} />
+      <SegmentedField label={t('Qué quieres revisar')} options={KINDS} value={kind} onChange={setKind} />
       <MergesOf key={kind} company={company} kind={kind} />
     </div>
   )
@@ -56,7 +56,7 @@ function MergesOf({ company, kind }: { company: Company, kind: CodeKind }) {
     mutationFn: (data: { code: string, main_code: string }) => api.mergeCodes(company.id, { kind, ...data }),
     onMutate: () => setDone(''),
     onSuccess: (merged) => {
-      setDone(`Hecho: «${merged.code}» cuenta ahora como «${merged.main_code}».`)
+      setDone(t('Hecho: «{code}» cuenta ahora como «{main}».', { code: merged.code, main: merged.main_code }))
       return refresh()
     },
   })
@@ -64,7 +64,7 @@ function MergesOf({ company, kind }: { company: Company, kind: CodeKind }) {
     mutationFn: (row: Merge) => api.undoMerge(company.id, row.id),
     onMutate: () => setDone(''),
     onSuccess: (_, row) => {
-      setDone(`Hecho: «${row.code}» vuelve a contar por separado.`)
+      setDone(t('Hecho: «{code}» vuelve a contar por separado.', { code: row.code }))
       return refresh()
     },
   })
@@ -99,21 +99,21 @@ function Suggestions({ company, kind, merge }: { company: Company, kind: CodeKin
 
   return (
     <section className="stack-sm" aria-labelledby="merge-suggestions">
-      <h3 id="merge-suggestions">Se parecen</h3>
-      <p className="muted small">{TEXTS[kind].howAlike} Nada se une solo: decides tú.</p>
-      {suggestions.isPending && <p className="muted">Buscando parecidos…</p>}
+      <h3 id="merge-suggestions">{t('Se parecen')}</h3>
+      <p className="muted small">{TEXTS[kind].howAlike} {t('Nada se une solo: decides tú.')}</p>
+      {suggestions.isPending && <p className="muted">{t('Buscando parecidos…')}</p>}
       <ErrorMessage error={suggestions.error ?? dismiss.error} />
       {data && !data.complete && <p className="notice">{TEXTS[kind].incomplete}</p>}
       {data?.items.length === 0 && <p className="muted small">{TEXTS[kind].noneAlike}</p>}
       {data && data.items.length > 0 && (
-        <ul className="settings-list merge-list" aria-label="Parecidos">
+        <ul className="settings-list merge-list" aria-label={t('Parecidos')}>
           {data.items.map((item) => (
             <Suggestion key={JSON.stringify([item.main.code, item.other.code])} item={item} busy={busy} merge={merge}
                         onDismiss={() => dismiss.mutate(item)} />
           ))}
         </ul>
       )}
-      {data?.more && <p className="muted small">Hay más: salen al resolver estos.</p>}
+      {data?.more && <p className="muted small">{t('Hay más: salen al resolver estos.')}</p>}
     </section>
   )
 }
@@ -130,7 +130,7 @@ function Suggestion({ item, busy, merge, onDismiss }: {
   return (
     <li>
       <fieldset className="merge-pair stack-sm">
-        <legend>{REASONS[item.reason]}. ¿Con cuál te quedas?</legend>
+        <legend>{REASONS[item.reason]}. {t('¿Con cuál te quedas?')}</legend>
         {sides.map((side) => (
           <label key={side.code} className="merge-side">
             <input type="radio" name={name} value={side.code} checked={main === side.code}
@@ -141,13 +141,13 @@ function Suggestion({ item, busy, merge, onDismiss }: {
         {mine && <ErrorMessage error={merge.error} />}
         <div className="merge-actions">
           <button type="button" className="btn btn-primary btn-sm" disabled={busy}
-                  aria-label={`Unir «${code}» a «${main}»`}
+                  aria-label={t('Unir «{code}» a «{main}»', { code, main })}
                   onClick={() => merge.mutate({ code, main_code: main })}>
-            Unir
+            {t('Unir')}
           </button>
           <button type="button" className="btn btn-secondary btn-sm" disabled={busy}
-                  aria-label={`«${item.main.code}» y «${item.other.code}» no son el mismo`} onClick={onDismiss}>
-            No son el mismo
+                  aria-label={t('«{first}» y «{second}» no son el mismo', { first: item.main.code, second: item.other.code })} onClick={onDismiss}>
+            {t('No son el mismo')}
           </button>
         </div>
       </fieldset>
@@ -160,12 +160,12 @@ function Figures({ side }: { side: MergeCandidate }) {
     <>
       {side.sales.map((s) => (
         <span key={s.currency} className="muted small settings-list-detail">
-          Ventas netas: {formatAmount(s.net_sales, s.currency)} · Pedidos: {formatInteger(s.orders)}
+          {t('Ventas netas: {sales} · Pedidos: {orders}', { sales: formatAmount(s.net_sales, s.currency), orders: formatInteger(s.orders) })}
         </span>
       ))}
       {side.first_sale && side.last_sale && (
         <span className="muted small settings-list-detail">
-          Primera y última venta: {formatDateRange(side.first_sale, side.last_sale)}
+          {t('Primera y última venta: {range}', { range: formatDateRange(side.first_sale, side.last_sale) })}
         </span>
       )}
     </>
@@ -185,12 +185,12 @@ function ByHand({ company, kind, merge }: { company: Company, kind: CodeKind, me
   return (
     <section aria-labelledby="merge-by-hand">
       <form className="stack-sm" onSubmit={submit}>
-        <h3 id="merge-by-hand">Unir a mano</h3>
+        <h3 id="merge-by-hand">{t('Unir a mano')}</h3>
         <CodeField company={company} kind={kind} label={TEXTS[kind].repeated} value={code} onChange={setCode} />
         <CodeField company={company} kind={kind} label={TEXTS[kind].main} value={main} onChange={setMain} />
         {mine && <ErrorMessage error={merge.error} />}
         <div>
-          <button type="submit" className="btn btn-primary" disabled={!code || !main || merge.isPending}>Unir</button>
+          <button type="submit" className="btn btn-primary" disabled={!code || !main || merge.isPending}>{t('Unir')}</button>
         </div>
       </form>
     </section>
@@ -245,26 +245,26 @@ function Merged({ company, kind, undo }: {
 
   return (
     <section className="stack-sm" aria-labelledby="merged-codes">
-      <h3 id="merged-codes">Ya unidos</h3>
-      {merges.isPending && <p className="muted">Cargando lo unido…</p>}
+      <h3 id="merged-codes">{t('Ya unidos')}</h3>
+      {merges.isPending && <p className="muted">{t('Cargando lo unido…')}</p>}
       <ErrorMessage error={merges.error ?? undo.error} />
-      {rows?.length === 0 && <p className="muted small">Todavía no has unido ninguno.</p>}
+      {rows?.length === 0 && <p className="muted small">{t('Todavía no has unido ninguno.')}</p>}
       {rows && rows.length > 0 && (
         <>
-          <p className="muted small">Al separar un código, los que ya se le habían unido se van con él.</p>
-          <ul className="settings-list" aria-label="Ya unidos">
+          <p className="muted small">{t('Al separar un código, los que ya se le habían unido se van con él.')}</p>
+          <ul className="settings-list" aria-label={t('Ya unidos')}>
             {rows.map((row) => (
               <li key={row.id}>
                 <span className="settings-list-name">
                   <strong>{codeLabel(row.code, row.name)}</strong>
-                  <span className="settings-list-detail">Cuenta como {codeLabel(row.main_code, row.main_name)}</span>
+                  <span className="settings-list-detail">{t('Cuenta como {code}', { code: codeLabel(row.main_code, row.main_name) })}</span>
                   <span className="muted small settings-list-detail">
-                    {row.user_name ?? 'Usuario eliminado'} · {formatDateTime(row.created_at, company.timezone)}
+                    {row.user_name ?? t('Usuario eliminado')} · {formatDateTime(row.created_at, company.timezone)}
                   </span>
                 </span>
                 <button type="button" className="btn btn-secondary btn-sm" disabled={undo.isPending}
-                        aria-label={`Separar «${row.code}»`} onClick={() => undo.mutate(row)}>
-                  Separar
+                        aria-label={t('Separar «{code}»', { code: row.code })} onClick={() => undo.mutate(row)}>
+                  {t('Separar')}
                 </button>
               </li>
             ))}
@@ -275,7 +275,7 @@ function Merged({ company, kind, undo }: {
         <div>
           <button type="button" className="btn btn-secondary" disabled={merges.isFetchingNextPage}
                   onClick={() => void merges.fetchNextPage()}>
-            Ver más
+            {t('Ver más')}
           </button>
         </div>
       )}

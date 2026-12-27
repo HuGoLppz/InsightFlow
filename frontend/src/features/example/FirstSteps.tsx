@@ -13,6 +13,7 @@ import { canImport, trialEnded } from '../../permissions'
 import { useIsShared, useSession } from '../auth/session'
 import { TryExample } from './TryExample'
 import './Example.css'
+import { t } from '../../i18n'
 
 export function FirstSteps({ company }: { company: Company }) {
   const api = useApi()
@@ -32,19 +33,19 @@ export function FirstSteps({ company }: { company: Company }) {
 
   return (
     <div className="card first-steps">
-      <h2>Aún no hay ventas confirmadas</h2>
-      <p className="muted">Las cifras aparecen al terminar estos pasos.</p>
+      <h2>{t('Aún no hay ventas confirmadas')}</h2>
+      <p className="muted">{t('Las cifras aparecen al terminar estos pasos.')}</p>
       <ErrorMessage error={batches.error} />
-      {batches.isPending ? <p className="muted">Cargando…</p> : (
-        <ol aria-label="Primeros pasos">
-          <Step number={1} title="Crea tu empresa" done />
-          <Step number={2} title="Importa tu archivo de ventas" done={waiting !== undefined}>
-            {allowed && !waiting && <Link to={`${base}/importar`} className="btn btn-primary">Importar un archivo</Link>}
+      {batches.isPending ? <p className="muted">{t('Cargando…')}</p> : (
+        <ol aria-label={t('Primeros pasos')}>
+          <Step number={1} title={t('Crea tu empresa')} done />
+          <Step number={2} title={t('Importa tu archivo de ventas')} done={waiting !== undefined}>
+            {allowed && !waiting && <Link to={`${base}/importar`} className="btn btn-primary">{t('Importar un archivo')}</Link>}
           </Step>
-          <Step number={3} title="Revisa la carga y confírmala">
+          <Step number={3} title={t('Revisa la carga y confírmala')}>
             {allowed && waiting && (
               <Link to={`${base}/cargas/${waiting.id}`} className="btn btn-primary">
-                {waiting.status === 'pending_review' ? 'Revisar la carga' : 'Ver cómo va la carga'}
+                {waiting.status === 'pending_review' ? t('Revisar la carga') : t('Ver cómo va la carga')}
               </Link>
             )}
           </Step>
@@ -52,7 +53,7 @@ export function FirstSteps({ company }: { company: Company }) {
       )}
       {!allowed && !trialEnded(company) && (
         <p className="muted">
-          Tu rol no permite importar: pide al propietario o a un administrador de la empresa que lo haga.
+          {t('Tu rol no permite importar: pide al propietario o a un administrador de la empresa que lo haga.')}
         </p>
       )}
       {!shared && !accountEnded && <TryExample onCreated={(created) => navigate(`/empresas/${created.id}`)} />}
@@ -68,7 +69,7 @@ function Step({ number, title, done = false, children }: {
       <span className="first-step-number" aria-hidden="true">{done ? '✓' : number}</span>
       <div className="first-step-text">
         <strong>{title}</strong>
-        {done && <span className="muted small">Hecho</span>}
+        {done && <span className="muted small">{t('Hecho')}</span>}
         {children}
       </div>
     </li>

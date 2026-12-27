@@ -11,8 +11,9 @@ import type { Company, Inspection } from '../../api/types'
 import { fileKey } from './describe'
 import type { Mapping } from './editorParts'
 import { FIELDS } from './fields'
+import { t } from '../../i18n'
 
-export const ABSENT_COLUMNS = 'Hay columnas que no están en este archivo: elige otra o déjalas sin asignar.'
+export const absentColumns = () => t('Hay columnas que no están en este archivo: elige otra o déjalas sin asignar.')
 
 export function useFileColumns(company: Company, file: File, startChoices: () => InspectChoices,
                                startMapping: (inspection: Inspection) => Mapping) {
@@ -39,9 +40,9 @@ export function useFileColumns(company: Company, file: File, startChoices: () =>
   }
   const missing: string[] = []
   if (mapping) {
-    if (!chosen.transaction_date) missing.push('Falta la columna de la fecha.')
+    if (!chosen.transaction_date) missing.push(t('Falta la columna de la fecha.'))
     if (!chosen.amount && !(chosen.quantity && chosen.unit_price)) {
-      missing.push('Falta la columna del importe, o las de cantidad y precio unitario.')
+      missing.push(t('Falta la columna del importe, o las de cantidad y precio unitario.'))
     }
   }
 

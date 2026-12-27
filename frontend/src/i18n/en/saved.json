@@ -1,0 +1,22 @@
+{
+  "Guardar como nuevo": "Save as new",
+  "Guardar vista": "Save view",
+  "Vistas guardadas": "Saved views",
+  "La verán todas las personas de la empresa. Si sales de la empresa, se borra, también si está compartida.": "Everyone in the company will see it. If you leave the company it is deleted, even if it is shared.",
+  "Francia, últimos 3 meses": "France, last 3 months",
+  "Compartir con la empresa": "Share with the company",
+  "Vista «{name}» guardada. La encontrarás en «Vistas guardadas».": "View “{name}” saved. You will find it in “Saved views”.",
+  "Se guarda «{screen}» con los filtros que tienes puestos. Un periodo como «Últimos 30 días» seguirá contando desde el último día con ventas.": "“{screen}” is saved with the filters you have set. A period such as “Last 30 days” will keep counting from the last day with sales.",
+  "Guardar": "Save",
+  "Todavía no hay ninguna. Pon los filtros que quieras y pulsa «Guardar vista».": "There are none yet. Set the filters you want and press “Save view”.",
+  "Compartida": "Shared",
+  "Compartida por {name}": "Shared by {name}",
+  "Cambiar «{name}»": "Change “{name}”",
+  "Borrar «{name}»": "Delete “{name}”",
+  "Guardar cambios": "Save changes",
+  "¿Borrar la vista «{name}»?": "Delete the view “{name}”?",
+  "Borrar la vista": "Delete view",
+  "No se puede deshacer. Las ventas no cambian.": "This cannot be undone. Sales do not change.",
+  "Está compartida: dejará de verla el resto de la empresa.": "It is shared: the rest of the company will no longer see it.",
+  "Informe a medida": "Custom report"
+}

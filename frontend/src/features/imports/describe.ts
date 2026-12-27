@@ -2,33 +2,31 @@
 
 import type { Inspection, ProfileFit } from '../../api/types'
 import { formatInteger } from '../../format'
+import { t, tn } from '../../i18n'
 
 /** «CSV · 2 columnas · 1 fila» o «Excel, hoja «Ventas» · 12 columnas · más de 10.000 filas». */
 export function describeFile(inspection: Inspection): string {
   const format = inspection.format === 'xlsx'
-    ? `Excel${inspection.reading.sheet_name ? `, hoja «${inspection.reading.sheet_name}»` : ''}`
+    ? inspection.reading.sheet_name ? t('Excel, hoja «{sheet}»', { sheet: inspection.reading.sheet_name }) : 'Excel' // i18n: no
     : 'CSV'
-  const columns = plural(inspection.columns.length, 'columna', 'columnas')
+  const columns = tn('{n} columna', '{n} columnas', { n: inspection.columns.length })
   const rows = inspection.scan_complete
-    ? plural(inspection.rows_scanned, 'fila', 'filas')
-    : `más de ${formatInteger(inspection.rows_scanned)} filas`
+    ? tn('{n} fila', '{n} filas', { n: inspection.rows_scanned })
+    : t('más de {count} filas', { count: formatInteger(inspection.rows_scanned) })
   return `${format} · ${columns} · ${rows}`
-}
-
-function plural(count: number, one: string, many: string): string {
-  return `${formatInteger(count)} ${count === 1 ? one : many}`
 }
 
 /** Por qué un perfil no sirve para este archivo, en una frase. */
 export function misfitReason(profile: ProfileFit): string {
   if (profile.problem) {
     const problem = profile.problem.replace(/\.$/, '')
-    return `No puede leer el archivo: ${problem}.`
+    return t('No puede leer el archivo: {problem}.', { problem })
   }
-  const names = profile.missing_columns.map((c) => `«${c}»`)
-  if (names.length === 1) return `Le falta la columna ${names[0]}.`
-  const list = `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`
-  return `Le faltan las columnas ${list}.`
+  const names = profile.missing_columns.map((column) => t('«{column}»', { column }))
+  if (names.length === 1) return t('Le falta la columna {column}.', { column: names[0] })
+  return t('Le faltan las columnas {columns} y {last}.', {
+    columns: names.slice(0, -1).join(', '), last: names[names.length - 1],
+  })
 }
 
 /** Identifica el archivo elegido en las claves de caché de sus lecturas. */

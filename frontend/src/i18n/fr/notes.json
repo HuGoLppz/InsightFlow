@@ -1,0 +1,20 @@
+{
+  "Marca {number}": "Repère {number}",
+  "Cambiar la nota «{text}»": "Modifier la note « {text} »",
+  "Cambiar": "Modifier",
+  "Borrar la nota «{text}»": "Supprimer la note « {text} »",
+  "No se han podido cargar las notas.": "Impossible de charger les notes.",
+  "Ver las {count} notas de este periodo": "Voir les {count} notes de cette période",
+  "Añadir nota": "Ajouter une note",
+  "Cambiar la nota": "Modifier la note",
+  "La verán todas las personas de la empresa. No cambia ninguna cifra.": "Toutes les personnes de l’entreprise la verront. Elle ne change aucun chiffre.",
+  "Desde el día": "Du jour",
+  "Hasta el día": "Au jour",
+  "Nota (hasta 150 caracteres)": "Note (150 caractères au plus)",
+  "Obras en la calle": "Travaux dans la rue",
+  "Guardar la nota": "Enregistrer la note",
+  "¿Borrar la nota?": "Supprimer la note ?",
+  "Borrar la nota": "Supprimer la note",
+  "«{text}», del {dates}. No se puede deshacer.": "« {text} », du {dates}. Cette action est irréversible.",
+  "Y {count} más, en la lista de abajo.": "Et {count} de plus, dans la liste ci-dessous."
+}

@@ -1,0 +1,37 @@
+{
+  "Pedido {number}": "Commande {number}",
+  "Pedido": "Commande",
+  "De las ventas confirmadas de {company}.": "D’après les ventes confirmées de {company}.",
+  "Falta el número de pedido. Búscalo en el buscador (Ctrl+K).": "Il manque le numéro de commande. Cherchez-le avec la recherche (Ctrl+K).",
+  "Hay {n} cargas con el número {number}. Se muestran por separado y no se suman: pueden ser pedidos distintos o el mismo importado dos veces.": {
+    "one": "{n} import contient le numéro {number}. Ils sont affichés séparément et non additionnés : il peut s’agir de commandes différentes ou de la même importée deux fois.",
+    "other": "{n} imports contiennent le numéro {number}. Ils sont affichés séparément et non additionnés : il peut s’agir de commandes différentes ou de la même importée deux fois."
+  },
+  "En {file}": "Dans {file}",
+  "Sin cliente": "Sans client",
+  "Cliente <a>{customer}</a>": "Client <a>{customer}</a>",
+  "Carga <a>{file}</a>": "Import <a>{file}</a>",
+  "Líneas del pedido": "Lignes de la commande",
+  "Producto": "Produit",
+  "Fecha": "Date",
+  "Cantidad": "Quantité",
+  "Precio": "Prix",
+  "Sin producto": "Sans produit",
+  "Ventas netas": "Ventes nettes",
+  "Envíos y otros conceptos": "Livraison et autres éléments",
+  "Las ventas netas suman ventas, anulaciones, devoluciones y descuentos, como en el panel.": "Les ventes nettes additionnent ventes, annulations, retours et remises, comme dans le tableau de bord.",
+  "Buscando…": "Recherche…",
+  "Nada coincide con «{term}».": "Rien ne correspond à « {term} ».",
+  "{n} resultados": {
+    "one": "{n} résultat",
+    "other": "{n} résultats"
+  },
+  "Buscar clientes, productos y pedidos": "Rechercher des clients, des produits et des commandes",
+  "Buscar (Ctrl+K)": "Rechercher (Ctrl+K)",
+  "Resultados": "Résultats",
+  "Pedidos": "Commandes",
+  "En {n} cargas": {
+    "one": "Dans {n} import",
+    "other": "Dans {n} imports"
+  }
+}

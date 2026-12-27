@@ -4,9 +4,10 @@ import type { ReactNode } from 'react'
 import type { InspectChoices } from '../../api/client'
 import type { Inspection } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
-import { DELIMITERS, ENCODINGS, FIELD_GROUPS } from './fields'
+import { DELIMITERS, ENCODINGS, FIELD_GROUPS, fieldLabel } from './fields'
 import type { CostBasis } from './newProfile'
-import { ABSENT_COLUMNS, type useFileColumns } from './useFileColumns'
+import { absentColumns, type useFileColumns } from './useFileColumns'
+import { t } from '../../i18n'
 
 /** Por campo, la columna elegida (puede no estar en el archivo) y si es una sugerencia sin revisar. */
 export type Mapping = Record<string, { column: string | null, suggested: boolean }>
@@ -22,7 +23,7 @@ export function ReadingControls({ excel, sheets, choices, onChange }: {
       {excel
         ? (
           <div className="field">
-            <label htmlFor="reading-sheet">Hoja</label>
+            <label htmlFor="reading-sheet">{t('Hoja')}</label>
             <select id="reading-sheet" className="select" value={choices.sheet_name ?? ''}
                     onChange={(e) => onChange({ sheet_name: e.target.value })}>
               {sheets.map((sheet) => <option key={sheet} value={sheet}>{sheet}</option>)}
@@ -32,23 +33,23 @@ export function ReadingControls({ excel, sheets, choices, onChange }: {
         : (
           <>
             <div className="field">
-              <label htmlFor="reading-encoding">Codificación</label>
+              <label htmlFor="reading-encoding">{t('Codificación')}</label>
               <select id="reading-encoding" className="select" value={choices.encoding ?? ''}
                       onChange={(e) => onChange({ encoding: e.target.value })}>
                 {encodings.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
             </div>
             <div className="field">
-              <label htmlFor="reading-delimiter">Separador</label>
+              <label htmlFor="reading-delimiter">{t('Separador')}</label>
               <select id="reading-delimiter" className="select" value={choices.csv_delimiter ?? ''}
                       onChange={(e) => onChange({ csv_delimiter: e.target.value })}>
-                {DELIMITERS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                {Object.entries(DELIMITERS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
             </div>
           </>
         )}
       <div className="field">
-        <label htmlFor="reading-skip">Filas antes de la cabecera</label>
+        <label htmlFor="reading-skip">{t('Filas antes de la cabecera')}</label>
         <input id="reading-skip" type="number" min={0} max={1000} className="input"
                value={choices.skip_rows ?? 0}
                onChange={(e) => {
@@ -71,9 +72,9 @@ export function ColumnTable({ title, fields, inspection, mapping, profileColumns
         <caption>{title}</caption>
         <thead>
           <tr>
-            <th scope="col">Dato</th>
-            <th scope="col">Columna del archivo</th>
-            <th scope="col">En el archivo</th>
+            <th scope="col">{t('Dato')}</th>
+            <th scope="col">{t('Columna del archivo')}</th>
+            <th scope="col">{t('En el archivo')}</th>
           </tr>
         </thead>
         <tbody>
@@ -83,9 +84,9 @@ export function ColumnTable({ title, fields, inspection, mapping, profileColumns
             const previous = profileColumns[field]
             const notes: string[] = []
             if (previous && !columns.includes(previous)) {
-              notes.push(`El perfil usaba «${previous}», que no está en este archivo.`)
+              notes.push(t('El perfil usaba «{column}», que no está en este archivo.', { column: previous }))
             }
-            if (column && column !== previous && !inFile) notes.push(`La columna «${column}» no está en este archivo.`)
+            if (column && column !== previous && !inFile) notes.push(t('La columna «{column}» no está en este archivo.', { column }))
             return (
               <tr key={field}>
                 <th scope="row" className="cell-title"><label htmlFor={`column-${field}`}>{label}</label></th>
@@ -93,10 +94,10 @@ export function ColumnTable({ title, fields, inspection, mapping, profileColumns
                   <span className="column-choice">
                     <select id={`column-${field}`} className="select" value={inFile ? column : ''}
                             onChange={(e) => onChoose(field, e.target.value)}>
-                      <option value="">Sin asignar</option>
+                      <option value="">{t('Sin asignar')}</option>
                       {columns.map((c) => <option key={c} value={c}>{c}</option>)}
                     </select>
-                    {suggested && inFile && <span className="tag tag-suggested">Sugerida</span>}
+                    {suggested && inFile && <span className="tag tag-suggested">{t('Sugerida')}</span>}
                   </span>
                 </td>
                 <td className="small cell-wide">
@@ -116,7 +117,7 @@ export function ColumnTable({ title, fields, inspection, mapping, profileColumns
 function examples(inspection: Inspection, column: string): string {
   const index = inspection.columns.indexOf(column)
   const values = [...new Set(inspection.sample_rows.map((row) => row[index]).filter((v) => v))].slice(0, 3)
-  return values.length ? `Ejemplos: ${values.join(', ')}` : 'Vacía en las primeras filas'
+  return values.length ? t('Ejemplos: {values}', { values: values.join(', ') }) : t('Vacía en las primeras filas')
 }
 
 /** Lectura del archivo y tablas de columnas, con los avisos de columnas que ya no están. */
@@ -129,23 +130,21 @@ export function ColumnsSection({ state, excel, sheets, profileColumns = {} }: {
   return (
     <>
       <fieldset className="reading">
-        <legend className="field-label">Cómo leer el archivo</legend>
+        <legend className="field-label">{t('Cómo leer el archivo')}</legend>
         <ReadingControls excel={excel} sheets={sheets} choices={state.choices} onChange={state.changeChoices} />
       </fieldset>
-      {read.isFetching && <p className="muted">Leyendo el archivo…</p>}
+      {read.isFetching && <p className="muted">{t('Leyendo el archivo…')}</p>}
       <ErrorMessage error={read.error} />
       {read.data && mapping && FIELD_GROUPS.map((group) => (
-        <ColumnTable key={group.title} title={group.title} fields={group.fields} inspection={read.data}
+        <ColumnTable key={group.title} title={group.title} fields={group.fields.map((field) => [field, fieldLabel(field)])} inspection={read.data}
                      mapping={mapping} profileColumns={profileColumns} onChoose={state.choose} />
       ))}
       {mapping?.customer_email?.column && (
         <p className="notice">
-          El correo de tus clientes es un dato personal. Solo se guarda para que el propietario y los
-          administradores descarguen listas para su programa de correo, y se borra al revertir la carga.
-          Si no lo vas a usar, déjalo sin asignar.
+          {t('El correo de tus clientes es un dato personal. Solo se guarda para que el propietario y los administradores descarguen listas para su programa de correo, y se borra al revertir la carga. Si no lo vas a usar, déjalo sin asignar.')}
         </p>
       )}
-      {state.absent && <p className="notice">{ABSENT_COLUMNS}</p>}
+      {state.absent && <p className="notice">{absentColumns()}</p>}
     </>
   )
 }
@@ -176,17 +175,16 @@ export function CostBasisGroup({ value, onChange }: {
   value: CostBasis | null, onChange: (value: CostBasis) => void,
 }) {
   return (
-    <Group legend="¿El coste es de una unidad o de toda la línea?">
+    <Group legend={t('¿El coste es de una unidad o de toda la línea?')}>
       <Radio name="cost" checked={value === 'unit'} onChange={() => onChange('unit')}>
-        De una unidad
-        <span className="muted small"> (se multiplica por la cantidad)</span>
+        {t('De una unidad')}
+        <span className="muted small">{' '}{t('(se multiplica por la cantidad)')}</span>
       </Radio>
       <Radio name="cost" checked={value === 'line'} onChange={() => onChange('line')}>
-        De toda la línea
+        {t('De toda la línea')}
       </Radio>
       <p className="muted small">
-        Tiene que ser lo que te costó a ti, sin impuestos. Si una línea no lo trae, se importa igual, pero no
-        cuenta en el margen.
+        {t('Tiene que ser lo que te costó a ti, sin impuestos. Si una línea no lo trae, se importa igual, pero no cuenta en el margen.')}
       </p>
     </Group>
   )
@@ -197,7 +195,7 @@ export function ReviewSuggestions({ checked, onChange }: { checked: boolean, onC
   return (
     <label className="check">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <span>He revisado las columnas sugeridas por su nombre (marcadas como «Sugerida»).</span>
+      <span>{t('He revisado las columnas sugeridas por su nombre (marcadas como «Sugerida»).')}</span>
     </label>
   )
 }

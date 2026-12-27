@@ -7,6 +7,7 @@ import { useState } from 'react'
 import { SegmentedField } from '../../components/SegmentedField'
 import { fields, importing, sampleFiles, type FieldId } from '../content'
 import './Importing.css'
+import { t } from '../../i18n'
 
 /** El centro de una fila, en % del alto: las dos listas reparten sus filas por igual. */
 const middle = (index: number, total: number) => ((index + 0.5) / total) * 100
@@ -35,7 +36,9 @@ export function Importing() {
               <li key={name}>
                 {name}
                 <span className="visually-hidden">
-                  {' '}pasa a {to.map((id) => fields[fieldAt(id)].label).join(' y ')}
+                  {' '}{to.length === 1
+                    ? t('pasa a {field}', { field: fields[fieldAt(to[0])].label })
+                    : t('pasa a {first} y {second}', { first: fields[fieldAt(to[0])].label, second: fields[fieldAt(to[1])].label })}
                 </span>
               </li>
             ))}

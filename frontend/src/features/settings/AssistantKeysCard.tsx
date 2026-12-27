@@ -15,6 +15,7 @@ import { formatDateTime } from '../../format'
 import { trialEnded } from '../../permissions'
 import { ConnectAssistant } from './ConnectAssistant'
 import './Settings.css'
+import { t } from '../../i18n'
 
 export function AssistantKeysCard({ company }: { company: Company }) {
   const api = useApi()
@@ -47,25 +48,22 @@ export function AssistantKeysCard({ company }: { company: Company }) {
   }
 
   return (
-    <SplitCard titleId="assistant-keys-title" title="Preguntar desde un asistente de IA"
-               description={'Con una clave, un asistente como Claude o ChatGPT puede consultar las cifras de esta '
-                 + 'empresa y responder a tus preguntas. Solo puede leer. Las cifras las calcula InsightFlow.'}>
+    <SplitCard titleId="assistant-keys-title" title={t('Preguntar desde un asistente de IA')}
+               description={t('Con una clave, un asistente como Claude o ChatGPT puede consultar las cifras de esta empresa y responder a tus preguntas. Solo puede leer. Las cifras las calcula InsightFlow.')}>
       <div className="stack">
         <div className="notice stack">
           <p>
-            Lo que el asistente consulta sale de InsightFlow y llega a la empresa que lo ofrece, por
-            ejemplo Anthropic u OpenAI. Allí se aplican sus condiciones.
+            {t('Lo que el asistente consulta sale de InsightFlow y llega a la empresa que lo ofrece, por ejemplo Anthropic u OpenAI. Allí se aplican sus condiciones.')}
           </p>
           <p>
-            Salen cifras agrupadas y los nombres de productos, categorías, tiendas, vendedores,
-            proveedores y marcas. Nunca salen el correo de un cliente ni el nombre de un archivo.
+            {t('Salen cifras agrupadas y los nombres de productos, categorías, tiendas, vendedores, proveedores y marcas. Nunca salen el correo de un cliente ni el nombre de un archivo.')}
           </p>
         </div>
 
-        {keys.isPending && <p className="muted">Cargando las claves…</p>}
+        {keys.isPending && <p className="muted">{t('Cargando las claves…')}</p>}
         <ErrorMessage error={keys.error} />
         {keys.data?.length === 0 && (
-          <p className="muted small">No hay ninguna clave: ningún asistente puede consultar esta empresa.</p>
+          <p className="muted small">{t('No hay ninguna clave: ningún asistente puede consultar esta empresa.')}</p>
         )}
         {keys.data && keys.data.length > 0 && (
           <ul className="settings-list">
@@ -74,23 +72,23 @@ export function AssistantKeysCard({ company }: { company: Company }) {
                 <span className="settings-list-name">
                   {key.name}
                   <span className="muted small settings-list-detail">
-                    {key.include_customers ? 'Con clientes' : 'Solo cifras agrupadas'} ·{' '}
+                    {key.include_customers ? t('Con clientes') : t('Solo cifras agrupadas')} ·{' '}
                     {key.last_used_at
-                      ? `último uso: ${formatDateTime(key.last_used_at, company.timezone)}`
-                      : 'sin usar'}
+                      ? t('último uso: {date}', { date: formatDateTime(key.last_used_at, company.timezone) })
+                      : t('sin usar')}
                   </span>
                   {key.status === 'without_owner' && (
                     <span className="muted small settings-list-detail">
-                      Ya no funciona: quien la creó no es propietario de la empresa. Crea otra.
+                      {t('Ya no funciona: quien la creó no es propietario de la empresa. Crea otra.')}
                     </span>
                   )}
                 </span>
-                {key.status === 'revoked' && <span className="badge">Revocada</span>}
-                {key.status === 'without_owner' && <span className="badge badge-warn">Sin efecto</span>}
+                {key.status === 'revoked' && <span className="badge">{t('Revocada')}</span>}
+                {key.status === 'without_owner' && <span className="badge badge-warn">{t('Sin efecto')}</span>}
                 {key.status !== 'revoked' && (
-                  <button type="button" className="btn btn-secondary btn-sm" aria-label={`Revocar «${key.name}»`}
+                  <button type="button" className="btn btn-secondary btn-sm" aria-label={t('Revocar «{name}»', { name: key.name })}
                           onClick={() => { revoke.reset(); setRevoking(key) }}>
-                    Revocar
+                    {t('Revocar')}
                   </button>
                 )}
               </li>
@@ -100,33 +98,30 @@ export function AssistantKeysCard({ company }: { company: Company }) {
 
         {create.data && (
           <div role="status" className="notice stack">
-            <p>Copia la clave ahora: no se volverá a enseñar. Quien la tenga puede leer estas cifras.</p>
-            <CopyField label="Clave de asistente nueva" value={create.data.key} />
+            <p>{t('Copia la clave ahora: no se volverá a enseñar. Quien la tenga puede leer estas cifras.')}</p>
+            <CopyField label={t('Clave de asistente nueva')} value={create.data.key} />
           </div>
         )}
 
         {!trialEnded(company) && (
           <form onSubmit={submit} className="stack">
             <div className="field">
-              <label htmlFor="assistant-key-name">Nombre de la clave de asistente</label>
+              <label htmlFor="assistant-key-name">{t('Nombre de la clave de asistente')}</label>
               <input id="assistant-key-name" className="input" value={name} required maxLength={100}
-                     placeholder="Claude de mi portátil" onChange={(e) => setName(e.target.value)} />
+                     placeholder={t('Claude de mi portátil')} onChange={(e) => setName(e.target.value)} />
             </div>
             <label className="check">
               <input type="checkbox" checked={customers} aria-describedby="assistant-customers-hint"
                      onChange={(e) => setCustomers(e.target.checked)} />
-              <span>Incluir a los clientes, uno a uno</span>
+              <span>{t('Incluir a los clientes, uno a uno')}</span>
             </label>
             <p id="assistant-customers-hint" className={customers ? 'notice' : 'muted small'}>
-              El asistente podrá ver la ficha de cada cliente: su código, lo que compra y sus números de
-              pedido. Son datos personales, y en algunos archivos el código es el nombre del cliente.
-              Actívalo solo si puedes enviarlos a la empresa del asistente. Para cambiarlo después, revoca
-              la clave y crea otra.
+              {t('El asistente podrá ver la ficha de cada cliente: su código, lo que compra y sus números de pedido. Son datos personales, y en algunos archivos el código es el nombre del cliente. Actívalo solo si puedes enviarlos a la empresa del asistente. Para cambiarlo después, revoca la clave y crea otra.')}
             </p>
             <ErrorMessage error={create.error} />
             <div>
               <button type="submit" className="btn btn-primary" disabled={!name.trim() || create.isPending}>
-                Crear la clave de asistente
+                {t('Crear la clave de asistente')}
               </button>
             </div>
           </form>
@@ -135,12 +130,11 @@ export function AssistantKeysCard({ company }: { company: Company }) {
         <ConnectAssistant url={api.assistantUrl()} />
       </div>
       {revoking && (
-        <ConfirmDialog title={`¿Revocar la clave «${revoking.name}»?`} confirmLabel="Revocar la clave"
+        <ConfirmDialog title={t('¿Revocar la clave «{name}»?', { name: revoking.name })} confirmLabel={t('Revocar la clave')}
                        busy={revoke.isPending} error={revoke.error} onCancel={() => setRevoking(null)}
                        onConfirm={() => revoke.mutate(revoking)}>
           <p>
-            El asistente que la usa dejará de poder consultar esta empresa. Lo que ya haya leído no se
-            puede retirar. No se puede deshacer.
+            {t('El asistente que la usa dejará de poder consultar esta empresa. Lo que ya haya leído no se puede retirar. No se puede deshacer.')}
           </p>
         </ConfirmDialog>
       )}

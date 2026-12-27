@@ -6,7 +6,8 @@ export type { HelpGroup, HelpItem } from './content'
 
 /** «Cómo» y «como» son lo mismo para quien busca: se quitan las tildes y se pasa a minúsculas. */
 export function normalizeForSearch(text: string): string {
-  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('es')
+  // En francés hay espacios que no se parten y apóstrofos curvos: al buscar, los corrientes.
+  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/\s+/g, ' ').replace(/’/g, "'").toLocaleLowerCase('es')
 }
 
 /** Los grupos con sus dudas que coinciden; sin grupos vacíos. Sin texto, todo. */

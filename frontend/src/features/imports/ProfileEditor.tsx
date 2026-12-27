@@ -18,9 +18,10 @@ import { AdvancedSection } from './AdvancedSection'
 import { advancedChanges, editProblems, readAdvanced, unusedPrefixes, type EditableDefinition } from './editAdvanced'
 import { ColumnsSection, CostBasisGroup, ReviewSuggestions, type Mapping } from './editorParts'
 import { FIELDS } from './fields'
-import { MISSING_COST_BASIS, type CostBasis } from './newProfile'
+import { missingCostBasis, type CostBasis } from './newProfile'
 import { PreviewPanel } from './PreviewPanel'
 import { readingOf, useFileColumns } from './useFileColumns'
+import { t } from '../../i18n'
 
 type Props = {
   company: Company
@@ -45,18 +46,16 @@ export function ProfileEditor({ company, file, inspection, profileId, onSaved, o
     <div className="card stack">
       <div className="row step-head">
         <div>
-          <h2>Corregir el perfil «{name}»</h2>
+          <h2>{t('Corregir el perfil «{name}»', { name })}</h2>
           <p className="muted">
-            Indica cómo leer el archivo, qué columna es cada dato y, si hace falta, las opciones avanzadas. El
-            resto del perfil no cambia, y
-            las cargas ya hechas conservan su propia copia.
+            {t('Indica cómo leer el archivo, qué columna es cada dato y, si hace falta, las opciones avanzadas. El resto del perfil no cambia, y las cargas ya hechas conservan su propia copia.')}
           </p>
         </div>
         <button type="button" className="btn btn-ghost btn-sm" onClick={onCancel}>
-          Volver a los perfiles
+          {t('Volver a los perfiles')}
         </button>
       </div>
-      {profile.isPending && <p className="muted">Cargando el perfil…</p>}
+      {profile.isPending && <p className="muted">{t('Cargando el perfil…')}</p>}
       <ErrorMessage error={profile.error} />
       {profile.data && (
         <EditorForm company={company} file={file} detected={inspection} profile={profile.data}
@@ -110,9 +109,9 @@ function EditorForm({ company, file, detected, profile, onSaved }: {
 
   const missing = [...state.missing]
   if (state.mapping && !state.chosen.currency && !definition.currency) {
-    missing.push('Falta la columna de la moneda: el perfil no tiene una moneda fija.')
+    missing.push(t('Falta la columna de la moneda: el perfil no tiene una moneda fija.'))
   }
-  if (readsCost && costBasis === null) missing.push(MISSING_COST_BASIS)
+  if (readsCost && costBasis === null) missing.push(missingCostBasis())
   missing.push(...editProblems(start, advanced, state.chosen))
   const valid = state.loaded && missing.length === 0 && !state.absent
   const ready = valid && (!state.pendingSuggestions || reviewed)
@@ -125,8 +124,8 @@ function EditorForm({ company, file, detected, profile, onSaved }: {
                        references={start.wizard ? undefined : start.references} />
       {unused.length > 0 && (
         <p className="notice">
-          Las reglas de este perfil no miran el estado de los pedidos que empiezan por {unused.join(', ')}: se
-          clasificarán igual que ahora. Pruébalo con el archivo antes de guardar.
+          {t('Las reglas de este perfil no miran el estado de los pedidos que empiezan por {prefixes}: se clasificarán igual que ahora. Pruébalo con el archivo antes de guardar.',
+            { prefixes: unused.join(', ') })}
         </p>
       )}
       {missing.map((message) => <p key={message} className="notice">{message}</p>)}
@@ -134,13 +133,13 @@ function EditorForm({ company, file, detected, profile, onSaved }: {
       <div className="row">
         <button type="button" className="btn btn-secondary" disabled={!valid || preview.isPending}
                 onClick={() => preview.mutate()}>
-          Probar con el archivo
+          {t('Probar con el archivo')}
         </button>
         <button type="submit" className="btn btn-primary" disabled={!ready || save.isPending}>
-          Guardar el perfil
+          {t('Guardar el perfil')}
         </button>
         {(save.isPending || preview.isPending) && (
-          <span className="muted">{save.isPending ? 'Guardando…' : 'Probando…'}</span>
+          <span className="muted">{save.isPending ? t('Guardando…') : t('Probando…')}</span>
         )}
       </div>
       <ErrorMessage error={preview.error} />

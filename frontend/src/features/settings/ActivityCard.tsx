@@ -11,16 +11,16 @@ import { ErrorMessage } from '../../components/ErrorMessage'
 import { SplitCard } from '../../components/SplitCard'
 import { formatDateTime } from '../../format'
 import { about, actionLabel, KINDS } from './activity'
+import { t } from '../../i18n'
 
 export function ActivityCard({ company }: { company: Company }) {
   const [shown, setShown] = useState(false)
   return (
-    <SplitCard titleId="activity-title" title="Registro de actividad"
-               description={'Quién importó, confirmó o revirtió una carga y quién cambió perfiles, personas, '
-                 + 'ajustes, vistas compartidas, notas o códigos unidos. Se guarda 12 meses.'}>
+    <SplitCard titleId="activity-title" title={t('Registro de actividad')}
+               description={t('Quién importó, confirmó o revirtió una carga y quién cambió perfiles, personas, ajustes, vistas compartidas, notas o códigos unidos. Se guarda 12 meses.')}>
       {shown
         ? <ActivityList company={company} />
-        : <div><button type="button" className="btn btn-secondary" onClick={() => setShown(true)}>Ver la actividad</button></div>}
+        : <div><button type="button" className="btn btn-secondary" onClick={() => setShown(true)}>{t('Ver la actividad')}</button></div>}
     </SplitCard>
   )
 }
@@ -40,21 +40,21 @@ function ActivityList({ company }: { company: Company }) {
   return (
     <div className="stack">
       <div className="field">
-        <label htmlFor="activity-kind">Tipo de actividad</label>
+        <label htmlFor="activity-kind">{t('Tipo de actividad')}</label>
         <select id="activity-kind" className="select" value={kind} onChange={(e) => setKind(e.target.value)}>
-          <option value="">Todas</option>
+          <option value="">{t('Todas')}</option>
           {KINDS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
         </select>
       </div>
-      {activity.isPending && <p className="muted">Cargando la actividad…</p>}
+      {activity.isPending && <p className="muted">{t('Cargando la actividad…')}</p>}
       <ErrorMessage error={activity.error} />
-      {entries?.length === 0 && <p className="muted small">No hay actividad de este tipo.</p>}
+      {entries?.length === 0 && <p className="muted small">{t('No hay actividad de este tipo.')}</p>}
       {entries && entries.length > 0 && (
-        <ul className="settings-list" aria-label="Actividad">
+        <ul className="settings-list" aria-label={t('Actividad')}>
           {entries.map((entry) => (
             <li key={entry.id}>
               <span className="settings-list-name">
-                <strong>{entry.user_name ?? 'Usuario eliminado'}</strong> · {actionLabel(entry)}
+                <strong>{entry.user_name ?? t('Usuario eliminado')}</strong> · {actionLabel(entry)}
                 {about(entry) && <span className="muted small settings-list-detail">{about(entry)}</span>}
                 <span className="muted small settings-list-detail">
                   {formatDateTime(entry.created_at, company.timezone)}
@@ -68,7 +68,7 @@ function ActivityList({ company }: { company: Company }) {
         <div>
           <button type="button" className="btn btn-secondary" disabled={activity.isFetchingNextPage}
                   onClick={() => void activity.fetchNextPage()}>
-            Ver más actividad
+            {t('Ver más actividad')}
           </button>
         </div>
       )}

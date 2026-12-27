@@ -1,0 +1,20 @@
+{
+  "Marca {number}": "Mark {number}",
+  "Cambiar la nota «{text}»": "Change the note “{text}”",
+  "Cambiar": "Change",
+  "Borrar la nota «{text}»": "Delete the note “{text}”",
+  "No se han podido cargar las notas.": "The notes could not be loaded.",
+  "Ver las {count} notas de este periodo": "See the {count} notes for this period",
+  "Añadir nota": "Add note",
+  "Cambiar la nota": "Change the note",
+  "La verán todas las personas de la empresa. No cambia ninguna cifra.": "Everyone in the company will see it. It does not change any figure.",
+  "Desde el día": "From the day",
+  "Hasta el día": "To the day",
+  "Nota (hasta 150 caracteres)": "Note (up to 150 characters)",
+  "Obras en la calle": "Roadworks in the street",
+  "Guardar la nota": "Save note",
+  "¿Borrar la nota?": "Delete the note?",
+  "Borrar la nota": "Delete note",
+  "«{text}», del {dates}. No se puede deshacer.": "“{text}”, from {dates}. This cannot be undone.",
+  "Y {count} más, en la lista de abajo.": "And {count} more, in the list below."
+}

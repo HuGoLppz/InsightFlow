@@ -5,16 +5,28 @@
 
 import type { ViewScreen } from '../../api/types'
 import { DIMENSIONS } from '../origins/dimensions'
+import { labels } from '../../i18n'
 
 const COMMON = ['pais', 'region', ...DIMENSIONS.map(({ param }) => param)]
 
+const TITLES = labels({
+  panel: 'Panel general',
+  products: 'Productos',
+  countries: 'Países',
+  origins: 'Tiendas, marcas y pagos',
+  returns: 'Devoluciones',
+  customers: 'Clientes',
+  schedule: 'Horarios',
+  report: 'Informe a medida',
+})
+
 export const SCREENS: Record<ViewScreen, { path: string, label: string, params: string[] }> = {
-  panel: { path: '', label: 'Panel general', params: [...COMMON, 'comparar', 'comparar_desde', 'comparar_hasta'] },
-  products: { path: '/productos', label: 'Productos', params: [...COMMON, 'ver', 'orden', 'producto', 'nombre', 'moneda'] },
-  countries: { path: '/paises', label: 'Países', params: [...COMMON, 'ver', 'orden'] },
-  origins: { path: '/tiendas', label: 'Tiendas, marcas y pagos', params: [...COMMON, 'ver', 'orden'] },
-  returns: { path: '/devoluciones', label: 'Devoluciones', params: [...COMMON, 'ver', 'orden', 'orden_categorias'] },
-  customers: { path: '/clientes', label: 'Clientes', params: [...COMMON, 'orden'] },
-  schedule: { path: '/horarios', label: 'Horarios', params: [...COMMON] },
-  report: { path: '/informes', label: 'Informe a medida', params: [...COMMON, 'agrupar', 'columnas', 'orden', 'filas'] },
+  panel: { path: '', get label() { return TITLES.panel }, params: [...COMMON, 'comparar', 'comparar_desde', 'comparar_hasta'] },
+  products: { path: '/productos', get label() { return TITLES.products }, params: [...COMMON, 'ver', 'orden', 'producto', 'nombre', 'moneda'] },
+  countries: { path: '/paises', get label() { return TITLES.countries }, params: [...COMMON, 'ver', 'orden'] },
+  origins: { path: '/tiendas', get label() { return TITLES.origins }, params: [...COMMON, 'ver', 'orden'] },
+  returns: { path: '/devoluciones', get label() { return TITLES.returns }, params: [...COMMON, 'ver', 'orden', 'orden_categorias'] },
+  customers: { path: '/clientes', get label() { return TITLES.customers }, params: [...COMMON, 'orden'] },
+  schedule: { path: '/horarios', get label() { return TITLES.schedule }, params: [...COMMON] },
+  report: { path: '/informes', get label() { return TITLES.report }, params: [...COMMON, 'agrupar', 'columnas', 'orden', 'filas'] },
 }

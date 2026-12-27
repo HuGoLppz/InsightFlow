@@ -5,16 +5,19 @@
  * código, nunca de memoria. El número de la decisión va en un comentario encima de cada duda,
  * y nunca en el texto que lee el usuario. Si una duda deja de ser cierta, se quita.
  *
- * Respuestas de 1 a 4 frases, en español de España, tuteando y sin jerga.
+ * Respuestas de 1 a 4 frases, en español de España, tuteando y sin jerga. Al cambiar un texto,
+ * cambia también su traducción en `src/i18n/en/help.json` y `fr/help.json` (D119).
  */
+
+import { options } from '../../i18n'
 
 export type HelpItem = { question: string, answer: string }
 export type HelpGroup = { title: string, items: HelpItem[] }
 
-export const helpGroups: HelpGroup[] = [
+export const helpGroups: HelpGroup[] = options([
   {
     title: 'Importar ventas',
-    items: [
+    items: options([
       // D92
       {
         question: '¿Puedo probar la aplicación sin subir mis ventas?',
@@ -40,11 +43,11 @@ export const helpGroups: HelpGroup[] = [
         question: '¿Cómo deshago una importación?',
         answer: 'En «Cargas», abre la carga y pulsa «Revertir la carga»: se borran sus ventas y su archivo original, y la carga queda marcada como revertida. Si todavía no la has confirmado, puedes descartarla. Solo el propietario y los administradores pueden revertir una carga.',
       },
-    ],
+    ], 'question', 'answer'),
   },
   {
     title: 'Entender las cifras',
-    items: [
+    items: options([
       // D1 (ventas netas) y D10 (impuestos)
       {
         question: '¿Qué son las ventas netas? ¿Llevan impuestos?',
@@ -80,11 +83,11 @@ export const helpGroups: HelpGroup[] = [
         question: '¿Por qué no salen las tiendas, las marcas o las formas de pago?',
         answer: 'La sección «Tiendas, marcas y pagos» aparece solo cuando tus ventas traen alguno de esos datos, y enseña los que haya. Las ventas sin el dato van aparte, como «Sin tienda» o «Sin marca», y nunca se reparten entre las demás.',
       },
-    ],
+    ], 'question', 'answer'),
   },
   {
     title: 'Clientes y productos',
-    items: [
+    items: options([
       // D31 y D32 (segmentos), D28 (RFM) y D30
       {
         question: '¿Qué son los segmentos de clientes?',
@@ -100,11 +103,11 @@ export const helpGroups: HelpGroup[] = [
         question: '¿Por qué algunas compras no aparecen en los análisis de clientes?',
         answer: 'Un cliente se reconoce por el identificador que trae tu archivo, e InsightFlow no inventa ninguno. Las ventas sin ese identificador cuentan en el panel y en los productos, pero no entran en los análisis por cliente, como los segmentos.',
       },
-    ],
+    ], 'question', 'answer'),
   },
   {
     title: 'Cuenta y equipo',
-    items: [
+    items: options([
       // D117
       {
         question: '¿Cómo la instalo en el móvil?',
@@ -130,11 +133,11 @@ export const helpGroups: HelpGroup[] = [
         question: '¿Qué pasa cuando acaba el periodo de prueba?',
         answer: 'La empresa pasa a solo consulta: puedes ver los datos y descargarlos, según tu papel, pero no importar, confirmar, crear perfiles ni crear empresas. La prueba dura 30 días desde que confirmas tu cuenta.',
       },
-    ],
+    ], 'question', 'answer'),
   },
   {
     title: 'Privacidad y tus datos',
-    items: [
+    items: options([
       // D115
       {
         question: '¿Qué se comparte al compararme con otras tiendas?',
@@ -155,6 +158,6 @@ export const helpGroups: HelpGroup[] = [
         question: '¿Qué datos personales guarda InsightFlow de mis clientes y vendedores?',
         answer: 'Guarda los identificadores de cliente y los nombres de vendedor tal como vienen en tu archivo, sin inventar ninguno. Si al importar eliges la columna del correo, guarda también el correo de cada cliente: no sale en las listas ni en el buscador, y solo lo pueden descargar el propietario y los administradores. Todo se borra al revertir la carga que lo trae.',
       },
-    ],
+    ], 'question', 'answer'),
   },
-]
+], 'title')

@@ -16,6 +16,7 @@ import { ErrorMessage } from '../../components/ErrorMessage'
 import { canManageProfiles } from '../../permissions'
 import { describeFile, misfitReason } from './describe'
 import { ProgramList } from './ProgramList'
+import { t } from '../../i18n'
 
 type Props = {
   company: Company
@@ -77,35 +78,35 @@ export function ProfileStep({ company, file, inspection: initial, preselectedId 
     <div className="card stack">
       <div className="row step-head">
         <div>
-          <h2>Perfil de importación</h2>
+          <h2>{t('Perfil de importación')}</h2>
           <p className="muted">
-            El perfil dice cómo leer el archivo: columnas, formatos, moneda y qué es una devolución.
+            {t('El perfil dice cómo leer el archivo: columnas, formatos, moneda y qué es una devolución.')}
           </p>
         </div>
         <span className="profile-chip">
           <span className="file-chip-text">
-            <span>Archivo: {file.name}</span>
+            <span>{t('Archivo: {name}', { name: file.name })}</span>
             <span className="muted small">{describeFile(inspection)}</span>
           </span>
           <button type="button" className="btn btn-ghost btn-sm" onClick={onChangeFile}>
-            Cambiar de archivo
+            {t('Cambiar de archivo')}
           </button>
         </span>
       </div>
       {inspection.profiles.length === 0 && (
         <p className="notice">
-          La empresa aún no tiene perfiles.{' '}
+          {t('La empresa aún no tiene perfiles.')}{' '}
           {manages
-            ? 'Crea uno nuevo o desde una plantilla.'
-            : 'Pide al propietario o a un administrador que cree uno.'}
+            ? t('Crea uno nuevo o desde una plantilla.')
+            : t('Pide al propietario o a un administrador que cree uno.')}
         </p>
       )}
       {inspection.profiles.length > 0 && fits.length === 0 && (
         <p className="notice">
-          Ningún perfil de la empresa encaja con este archivo.{' '}
+          {t('Ningún perfil de la empresa encaja con este archivo.')}{' '}
           {manages
-            ? 'Corrige uno o crea uno nuevo.'
-            : 'Pide al propietario o a un administrador que corrija uno o cree uno nuevo.'}
+            ? t('Corrige uno o crea uno nuevo.')
+            : t('Pide al propietario o a un administrador que corrija uno o cree uno nuevo.')}
         </p>
       )}
       {fits.length > 0 && (
@@ -120,24 +121,24 @@ export function ProfileStep({ company, file, inspection: initial, preselectedId 
       {manages && (
         <>
           <section aria-labelledby="profile-new" className="stack templates">
-            <h3 id="profile-new">Crear un perfil para este archivo</h3>
+            <h3 id="profile-new">{t('Crear un perfil para este archivo')}</h3>
             <div className="row">
               <button type="button" className="btn btn-secondary" onClick={() => onCreateNew(inspection)}>
-                Crear un perfil nuevo
+                {t('Crear un perfil nuevo')}
               </button>
               <span className="muted small">
-                Eliges qué columna es cada dato y lo pruebas antes de guardarlo.
+                {t('Eliges qué columna es cada dato y lo pruebas antes de guardarlo.')}
               </span>
             </div>
           </section>
           <ProgramList company={company} fits={inspection.templates}
-                       available={(t) => !usedNames.has(t.definition.name)}
+                       available={(template) => !usedNames.has(template.definition.name)}
                        pending={createFromTemplate.isPending}
                        onCreate={(template) => createFromTemplate.mutate(template)} />
           <ErrorMessage error={createFromTemplate.error} />
           {createFromTemplate.isError && created[createFromTemplate.variables.key] && (
             <p className="notice">
-              El perfil ya está creado, pero falta volver a leer el archivo con él: pulsa el botón otra vez.
+              {t('El perfil ya está creado, pero falta volver a leer el archivo con él: pulsa el botón otra vez.')}
             </p>
           )}
         </>
@@ -174,7 +175,7 @@ function UploadForm({ company, file, fits, initialId, onUploaded, onCorrect }: {
   return (
     <form onSubmit={submit} className="stack">
       <fieldset className="choice-list">
-        <legend className="field-label">Perfiles que encajan con este archivo</legend>
+        <legend className="field-label">{t('Perfiles que encajan con este archivo')}</legend>
         {fits.map((profile) => (
           <label key={profile.id} className="choice">
             <input type="radio" name="profile" value={profile.id}
@@ -186,24 +187,24 @@ function UploadForm({ company, file, fits, initialId, onUploaded, onCorrect }: {
       </fieldset>
       <div className="row">
         <button type="submit" className="btn btn-primary" disabled={!chosenId || upload.isPending}>
-          Importar con este perfil
+          {t('Importar con este perfil')}
         </button>
         {onCorrect && (
           <button type="button" className="btn btn-ghost" disabled={!chosenId || upload.isPending}
                   onClick={() => onCorrect(chosenId!)}>
-            Cambiar sus columnas
+            {t('Cambiar sus columnas')}
           </button>
         )}
-        {upload.isPending && <span className="muted">Subiendo el archivo…</span>}
+        {upload.isPending && <span className="muted">{t('Subiendo el archivo…')}</span>}
       </div>
       <ErrorMessage error={upload.error} />
       {previousBatchId && (
         <div className="row">
           <button type="button" className="btn btn-secondary" disabled={upload.isPending}
                   onClick={() => upload.mutate(true)}>
-            Importarlo de todas formas
+            {t('Importarlo de todas formas')}
           </button>
-          <Link to={`/empresas/${company.id}/cargas/${previousBatchId}`}>Ver la carga anterior</Link>
+          <Link to={`/empresas/${company.id}/cargas/${previousBatchId}`}>{t('Ver la carga anterior')}</Link>
         </div>
       )}
     </form>
@@ -217,7 +218,7 @@ function Misfits({ profiles, onCorrect }: {
 }) {
   return (
     <section aria-labelledby="profile-misfits" className="stack templates">
-      <h3 id="profile-misfits">Perfiles que no encajan con este archivo</h3>
+      <h3 id="profile-misfits">{t('Perfiles que no encajan con este archivo')}</h3>
       <ul className="template-list">
         {profiles.map((profile) => (
           <li key={profile.id} aria-label={profile.name} className="template-item misfit">
@@ -227,7 +228,7 @@ function Misfits({ profiles, onCorrect }: {
             </span>
             {onCorrect && (
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => onCorrect(profile.id)}>
-                Corregir el perfil
+                {t('Corregir el perfil')}
               </button>
             )}
           </li>
