@@ -147,7 +147,8 @@ ENDED = {
     # quitar a alguien y borrar la empresa.
     Role.OWNER: {Permission.VIEW, Permission.EXPORT, Permission.MANAGE_MEMBERS, Permission.DELETE_COMPANY,
                  Permission.DOWNLOAD_ALL, Permission.EXPORT_CONTACTS,
-                 Permission.VIEW_ACTIVITY},
+                 Permission.VIEW_ACTIVITY,
+                 Permission.MANAGE_ASSISTANTS},     # D109: para anular claves; crear, no.
     Role.ADMIN: {Permission.VIEW, Permission.EXPORT, Permission.EXPORT_CONTACTS, Permission.VIEW_ACTIVITY},
     Role.ANALYST: {Permission.VIEW, Permission.EXPORT},
     Role.READER: {Permission.VIEW},

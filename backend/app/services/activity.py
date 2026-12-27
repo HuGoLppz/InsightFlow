@@ -52,6 +52,8 @@ class Action(StrEnum):
     IMPORT_REVERTED = "import.reverted"
     KEY_CREATED = "api_key.created"
     KEY_REVOKED = "api_key.revoked"
+    ASSISTANT_KEY_CREATED = "assistant_key.created"
+    ASSISTANT_KEY_REVOKED = "assistant_key.revoked"
     REPORT_SUBSCRIBED = "report.subscribed"
     REPORT_UNSUBSCRIBED = "report.unsubscribed"
     VIEW_SHARED = "view.shared"

@@ -41,6 +41,7 @@ FIELD_LABELS = {
     "coverage_days": "Días de cobertura",
     "snapshot_id": "Foto de existencias",
     "key_id": "Clave",
+    "include_customers": "Incluir clientes",
     "timezone": "Zona horaria",
     "email": "Email",
     "password": "Contraseña",

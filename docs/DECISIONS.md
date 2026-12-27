@@ -1402,6 +1402,29 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - **Tiempos** (489.973 líneas; 500 clientes y 500 productos unidos; 32 consultas, sin resultados guardados): 21,5 s en total antes del cambio y 18,8 s después; la diferencia a favor es ruido de la máquina. Repetidas alternando el código de antes y el de ahora, casi todas quedan dentro del 20 %. Las que más suben son «se compran juntos» (de 14 a 20 % con el mismo resultado; de 0,7 a 1,1 s cuando, al unir, encuentra compañeros que antes no había) y algunas de menos de 0,3 s, que varían unas decenas de milésimas.
 - **Ese tiempo depende de las estadísticas de la tabla de uniones.** Sin `n_distinct` y el `ANALYZE` al unir y al separar, los análisis de productos tardaban entre 3 y 7 veces más.
 
+### D109 · 2026-12-27 · Elegida por el usuario: preguntar desde un asistente de IA
+
+**Decisión:**
+- Un asistente como Claude o ChatGPT puede consultar las cifras de una empresa por MCP. **Solo lectura, apagado de serie,** con una clave que crea el propietario en «Ajustes».
+- **Cifras agrupadas.** Los clientes, solo si se activa un segundo interruptor al crear la clave. Nunca el correo de un cliente ni el nombre de un archivo.
+- **Las cifras las calcula InsightFlow:** cada herramienta pide lo mismo que una pantalla, y añade el periodo, la moneda, la definición de cada cifra y los avisos (hasta qué día hay datos, meses sin terminar).
+
+**Motivo:** hacer preguntas con palabras, sin que el asistente invente las cifras y sin que InsightFlow envíe nada por su cuenta.
+
+**Detalles del asistente, revisables:**
+- **La clave** se parece a las de subida (D93): se enseña una vez, se guarda solo su SHA-256, se ve su último uso y se revoca. Está en otra tabla y ninguna vale en el sitio de la otra. Va en `Authorization`, nunca en la dirección.
+- **Vale mientras quien la creó sea propietario.** Si deja de serlo, si se borra su cuenta o si la empresa se cierra, deja de valer. La cuenta compartida de desarrollo (D66) no puede usarlas.
+- El interruptor de los clientes no se cambia después: se revoca la clave y se crea otra. Así una clave que ya está en un asistente no gana permisos sin que se vea.
+- Con la prueba terminada (D94), las claves siguen leyendo, como las pantallas, y se pueden revocar; no se crean más.
+- **Un código de cliente que es un correo,** como en Shopify, sale cambiado por `cliente-…`: es siempre el mismo con esa clave, sirve para pedir su ficha y no permite sacar el correo. Los correos escritos en cualquier otro campo salen como «[correo oculto]». Filtrar por un vendedor cuyo nombre es un correo no es posible desde un asistente.
+- Los números de pedido van con los clientes: con el interruptor apagado no salen.
+- Los nombres de los vendedores sí salen con una clave normal, y la pantalla lo dice.
+- **Límites:** 60 peticiones por minuto y clave (en la memoria de cada proceso), 100 filas por lista diciendo cuántas faltan, y 400 puntos por evolución.
+- Los nombres vienen de archivos y podrían llevar instrucciones escondidas. Las descripciones avisan de que son datos. No es una garantía, pero la clave no puede cambiar nada.
+- Crear y revocar una clave queda en el registro de actividad (D116), y si incluye a los clientes. Las preguntas no se apuntan una a una.
+- **No están** los pronósticos, los impuestos, la conciliación ni la comparación con otras tiendas.
+- **ChatGPT en la web no se puede conectar todavía:** su documentación (27/12/2026) solo admite OAuth o ninguna clave. Su aplicación de ordenador y Codex, sí. Los pasos, en `AI_ASSISTANT.md`.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`
@@ -1993,3 +2016,17 @@ El usuario pidió una web para enseñar el producto a futuros clientes, con los 
 **Por qué dos dependencias:** la biblioteca estándar no cifra ni dibuja códigos QR. `cryptography` es la habitual en Python. `segno` no depende de ninguna otra; `qrcode` necesita Pillow para dibujar imágenes.
 
 **Alternativas descartadas:** guardar el secreto sin cifrar, que haría de una copia robada un segundo factor robado; y un token firmado entre los dos pasos, que no se puede anular al cambiar la contraseña.
+
+### T56 · 2026-12-27 · El protocolo MCP, a mano y sin biblioteca
+
+**Decisión:** `POST /mcp` (`app/api/mcp.py`) implementa lo mínimo del transporte «Streamable HTTP»: `initialize`, `server/discover`, `ping`, `tools/list` y `tools/call`, con respuestas JSON, sin sesiones ni conexiones abiertas. Las herramientas están en `app/api/assistant_tools.py`.
+
+- **Habla las dos épocas del protocolo:** la revisión vigente, `2026-07-28`, en la que cada petición dice su versión, y las de antes (`2025-11-25` y `2025-06-18`), que empiezan con `initialize`. Hay clientes de las dos.
+- **`Origin`:** si viene, tiene que ser el de la propia web; si no, 403. Lo pide la especificación, contra páginas que usen el navegador de alguien para llegar a un servidor local.
+- **Primero la clave, después el cuerpo,** con un límite de 64 KB.
+- **Las herramientas llaman a los endpoints de las pantallas** como funciones de Python, y comparten sus resultados guardados (D68). Ninguna calcula.
+- `tests/api/test_assistant.py` recorre todas las herramientas y comprueba lo que no puede salir. Falla si una nueva no está en su lista.
+
+**Por qué sin la biblioteca `mcp`:** es bastante más grande que lo que hace falta aquí, trae su propio servidor y sesiones, y la autenticación, el aislamiento por empresa y el límite de peticiones habría que escribirlos igual. El protocolo son unas 200 líneas. A cambio, una revisión nueva de MCP se añade a mano.
+
+**Para revisar:** si se quiere ChatGPT en la web, hace falta OAuth, y entonces la biblioteca puede compensar.

@@ -15,7 +15,7 @@ import type {
   ProductPage, ProductSummary, SalesTimes, Taxes, Contacts, CustomerSpend, ProductComparison, Categories, CategoryComparison, Regions,
   LoginAnswer, RecoveryCodes, TwoFactorSetup,
   CodeKind, DismissalIn, Merge, MergeGroup, MergeIn, MergePage, MergeSuggestions,
-  ActivityPage, AlertList, CompanyOverview, ChartNote, ChartNoteIn, SavedView, SavedViewIn, ApiKey, CreatedApiKey, Reconciliation, ReconciliationQuery, RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
+  ActivityPage, AlertList, CompanyOverview, ChartNote, ChartNoteIn, SavedView, SavedViewIn, ApiKey, CreatedApiKey, AssistantKey, CreatedAssistantKey, Reconciliation, ReconciliationQuery, RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
   MonthProgress, YearTargets, ReportFrequency, ReportSubscription, UnsubscribeInfo, Forecast, Benchmark,
   ProductStock, Stock, StockInspection, StockPreview, StockSnapshot,
 } from './types'
@@ -198,6 +198,14 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       request<CreatedApiKey>('POST', `${company(companyId)}/api-keys`, { json: key }),
     revokeApiKey: (companyId: string, keyId: string) =>
       request<void>('DELETE', `${company(companyId)}/api-keys/${encodeURIComponent(keyId)}`),
+    listAssistantKeys: (companyId: string) =>
+      request<AssistantKey[]>('GET', `${company(companyId)}/assistant-keys`),
+    createAssistantKey: (companyId: string, key: { name: string, include_customers: boolean }) =>
+      request<CreatedAssistantKey>('POST', `${company(companyId)}/assistant-keys`, { json: key }),
+    revokeAssistantKey: (companyId: string, keyId: string) =>
+      request<void>('DELETE', `${company(companyId)}/assistant-keys/${encodeURIComponent(keyId)}`),
+    /** La dirección a la que pregunta un asistente de IA con su clave (D109). */
+    assistantUrl: () => new URL(`${baseUrl.replace(/\/$/, '')}/mcp`, window.location.origin).toString(),
     /** La dirección a la que sube un programa con su clave (D93). */
     uploadUrl: (companyId: string) =>
       new URL(`${baseUrl.replace(/\/$/, '')}${company(companyId)}/imports`, window.location.origin).toString(),

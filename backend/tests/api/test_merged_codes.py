@@ -113,6 +113,7 @@ NOT_ANALYSES = {
     "/members": "Personas.",
     "/invitations": "Personas.",
     "/api-keys": "Claves de subida.",
+    "/assistant-keys": "Claves de asistente. Lo que responde /mcp: test_assistant.py.",
     "/report-subscription": "Si se recibe el informe por correo.",
     "/saved-views": "Pantallas guardadas: no llevan códigos.",
     "/notes": "Textos.",

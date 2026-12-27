@@ -4,6 +4,7 @@ from .activity import ActivityLog
 from .benchmark import BenchmarkResult, BenchmarkRun
 from .alerts import Alert, AlertCheck, AlertRead
 from .api_keys import ApiKey
+from .assistant_keys import AssistantKey
 from .base import Base
 from .company import (Company, CompanyMembership, Invitation, LoginChallenge, PasswordReset,
                       RecoveryCode, Role, Signup, TwoFactor, User, UserSession)
@@ -24,6 +25,7 @@ __all__ = [
     "AlertRead",
     "AnalysisResult",
     "ApiKey",
+    "AssistantKey",
     "Base",
     "BenchmarkResult",
     "BenchmarkRun",

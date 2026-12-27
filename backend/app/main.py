@@ -17,8 +17,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import DataError
 
-from app.api import (activity, alerts, api_keys, auth, benchmark, companies, company_deletions, contacts, customers, data_download, exports, geography,
-                     health, imports, indicators, invitations, members, merges, new_customers, notes, origins, product_insights,
+from app.api import (activity, alerts, api_keys, assistant_keys, auth, benchmark, companies, company_deletions, contacts, customers, data_download, exports, geography,
+                     health, imports, indicators, invitations, mcp, members, merges, new_customers, notes, origins, product_insights,
                      products, profiles, reconciliation, report_mail, returns, rfm, sales_times, saved_views, search, stock,
                      segments, targets, taxes)
 from app.api.limits import BodySizeLimitMiddleware, NoStoreMiddleware
@@ -81,6 +81,7 @@ def create_app() -> FastAPI:
     app.state.example_companies = LoginThrottle(10, window_s=60 * 60)     # D92.
     app.state.trial_invitations = LoginThrottle(invitations.TRIAL_INVITATIONS_PER_DAY,
                                                 window_s=24 * 60 * 60)
+    app.state.assistant_throttle = LoginThrottle(mcp.REQUESTS_PER_MINUTE, window_s=60)     # D109.
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(companies.router)
@@ -90,6 +91,8 @@ def create_app() -> FastAPI:
     app.include_router(profiles.router)
     app.include_router(imports.router)
     app.include_router(api_keys.router)
+    app.include_router(assistant_keys.router)
+    app.include_router(mcp.router)
     app.include_router(indicators.router)
     app.include_router(rfm.router)
     app.include_router(segments.router)

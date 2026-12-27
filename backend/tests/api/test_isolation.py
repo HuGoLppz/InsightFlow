@@ -24,6 +24,7 @@ from sqlalchemy import func, select
 
 from app.models import (BatchStatus, Company, CompanyMembership, ImportBatch, ImportProfile,
                         Invitation, Role, SalesLine, User, StockItem, StockSnapshot)
+from app.models import AssistantKey
 from app.models.api_keys import ApiKey
 from app.models.saved_views import SavedView, ViewScreen
 from app.models.notes import ChartNote
@@ -84,6 +85,7 @@ def world(db, dev_user, make_company, make_user, join, make_batch, make_line, st
     b_key = ApiKey(company_id=b.id, name=MARKER_KEY, profile_id=profile.id, token_hash="c" * 64,
                    created_by=b_member.id)
     db.add(b_key)
+    db.add(AssistantKey(company_id=b.id, name=MARKER_KEY, token_hash="d" * 64, created_by=b_member.id))
     b_view = SavedView(company_id=b.id, user_id=b_member.id, name=MARKER_VIEW, screen=ViewScreen.PANEL,
                        params={}, shared=True)
     db.add(b_view)
@@ -141,6 +143,8 @@ def state_of(db, world: World, company: Company) -> dict:
             select(Invitation).where(Invitation.company_id == company.id))),
         "api_keys": sorted((k.id, k.name, str(k.revoked_at)) for k in db.scalars(
             select(ApiKey).where(ApiKey.company_id == company.id))),
+        "assistant_keys": sorted((k.id, k.name, str(k.revoked_at)) for k in db.scalars(
+            select(AssistantKey).where(AssistantKey.company_id == company.id))),
         "saved_views": sorted((v.id, v.name, v.shared) for v in db.scalars(
             select(SavedView).where(SavedView.company_id == company.id))),
         "notes": sorted((n.id, n.text) for n in db.scalars(
@@ -191,6 +195,8 @@ def call(client, method, path, *, company, profile, batch, member, invitation, k
         return client.patch(url, json={"name": "Cambiada"})
     if (method, path) == ("POST", "/companies/{company_id}/api-keys"):
         return client.post(url, json={"name": "Nueva", "profile_id": str(profile.id)})
+    if (method, path) == ("POST", "/companies/{company_id}/assistant-keys"):
+        return client.post(url, json={"name": "Nueva"})
     if (method, path) == ("POST", "/companies/{company_id}/invitations"):
         return client.post(url, json={"email": "nueva@example.com", "role": "owner"})
     if (method, path) == ("PATCH", "/companies/{company_id}/members/{user_id}"):
@@ -279,6 +285,7 @@ def call(client, method, path, *, company, profile, batch, member, invitation, k
 # Rutas que no dependen de una empresa. /companies (GET) se prueba aparte.
 GLOBAL_ROUTES = {
     ("GET", "/health"),
+    ("POST", "/mcp"),        # D109: la empresa la dice la clave (test_assistant.py).
     ("GET", "/companies"),
     ("GET", "/companies/overview"),     # D110: se prueba en test_company_overview.py.
     ("POST", "/companies"),
@@ -310,7 +317,8 @@ GLOBAL_ROUTES = {
 
 # Las únicas que responden sin sesión (D33); /auth/logout, sin sesión, no hace nada.
 # Aceptar una invitación es antes de tener sesión: la protege el enlace (D44).
-PUBLIC_ROUTES = {("GET", "/health"), ("POST", "/auth/login"), ("POST", "/auth/logout"),
+PUBLIC_ROUTES = {("POST", "/mcp"),       # La protege su propia clave (D109).
+                 ("GET", "/health"), ("POST", "/auth/login"), ("POST", "/auth/logout"),
                  # Crear una cuenta es antes de tener sesión (D94).
                  ("GET", "/auth/signup"), ("POST", "/auth/signup"), ("POST", "/auth/signup/confirm"),
                  # El segundo paso del login: lo protege el resguardo del primero (D95).
@@ -421,6 +429,9 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/reconciliation"): None,
     ("POST", "/companies/{company_id}/api-keys"): None,
     ("DELETE", "/companies/{company_id}/api-keys/{key_id}"): None,
+    ("GET", "/companies/{company_id}/assistant-keys"): None,
+    ("POST", "/companies/{company_id}/assistant-keys"): None,
+    ("DELETE", "/companies/{company_id}/assistant-keys/{key_id}"): None,
     ("GET", "/companies/{company_id}/saved-views"): None,
     ("POST", "/companies/{company_id}/saved-views"): None,
     ("PATCH", "/companies/{company_id}/saved-views/{view_id}"): None,
@@ -520,6 +531,7 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/members"),
     ("GET", "/companies/{company_id}/invitations"),
     ("GET", "/companies/{company_id}/api-keys"),
+    ("GET", "/companies/{company_id}/assistant-keys"),
     ("GET", "/companies/{company_id}/reconciliation"),
     ("GET", "/companies/{company_id}/saved-views"),
     ("GET", "/companies/{company_id}/notes"),

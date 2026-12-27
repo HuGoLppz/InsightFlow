@@ -144,6 +144,7 @@ describe('la prueba, dentro de la aplicación', () => {
       'GET /companies/c1/invitations': () => json(200, []),
       'GET /companies/c1/profiles': () => json(200, []),
       'GET /companies/c1/api-keys': () => json(200, []),
+      'GET /companies/c1/assistant-keys': () => json(200, []),
       'GET /companies/c1/benchmark': () => json(200, { sector: null, sectors: [], month: null, by_currency: [] }),
     }), { route })
   }
