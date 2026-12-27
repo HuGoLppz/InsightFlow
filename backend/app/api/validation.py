@@ -24,6 +24,7 @@ from fastapi.responses import JSONResponse
 FIELD_LABELS = {
     "ids": "los avisos",
     "week_start": "el día en que empieza la semana",
+    "sector": "el sector",
     "year_start_month": "el mes en que empieza el año",
     "name": "Nombre",
     "total": "Total de tu programa",

@@ -18,6 +18,7 @@ import { MONTHS } from '../targets/months'
 import { TargetsCard } from '../targets/TargetsCard'
 import { ActivityCard } from './ActivityCard'
 import { ApiKeysCard } from './ApiKeysCard'
+import { BenchmarkCard } from '../benchmark/BenchmarkCard'
 import { DeleteExample } from '../example/DeleteExample'
 import { DeleteCompanyCard } from './DeleteCompanyCard'
 import { DownloadDataCard } from './DownloadDataCard'
@@ -49,6 +50,7 @@ export function SettingsPage({ company }: { company: Company }) {
         {canManageCompany(company) && <TargetsCard key={`targets-${company.id}`} company={company} />}
         {canManageProfiles(company) && <ProfilesCard key={`profiles-${company.id}`} company={company} />}
         {canManageCompany(company) && !company.is_example && <ApiKeysCard key={`keys-${company.id}`} company={company} />}
+        {!company.is_example && <BenchmarkCard key={`benchmark-${company.id}`} company={company} />}
         {canDownloadData(company) && <DownloadDataCard company={company} />}
         {canViewActivity(company) && <ActivityCard key={`activity-${company.id}`} company={company} />}
         {canDeleteCompany(company) && (company.is_example

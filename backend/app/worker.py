@@ -27,7 +27,8 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 from app.db.engine import get_engine
-from app.services import activity, alerts, auth, password_reset, report_mail, signup, two_factor
+from app.services import (activity, alerts, auth, benchmark, password_reset, report_mail, signup,
+                          two_factor)
 from app.services.company_deletion import purge_next_company
 from app.services.imports.cleanup import purge_next
 from app.services.mail import Mailer, mailer_from_settings
@@ -41,6 +42,7 @@ MAX_OUTAGE_WAIT_S = 30       # Entre dos intentos sin PostgreSQL (T42) o sin el 
 SESSION_SWEEP_EVERY = timedelta(hours=1)      # Limpieza de sesiones caducadas (entrada 49).
 REPORTS_EVERY = timedelta(minutes=10)         # Informes por correo pendientes (D90).
 ALERTS_EVERY = timedelta(seconds=15)          # Avisos tras una carga, y los del día (D111).
+BENCHMARK_EVERY = timedelta(hours=1)          # ¿Toca ya la comparación del mes? (D115).
 
 
 def work_once(session: Session, *, storage: Storage | Path,
@@ -124,6 +126,23 @@ class AlertChecker:
         return alerts.run_due(session, now=now)
 
 
+class BenchmarkRunner:
+    """La comparación con otras tiendas (D115): mira como mucho una vez cada `every` si toca
+    calcular el mes, y solo cuando no hay importaciones."""
+
+    def __init__(self, every: timedelta = BENCHMARK_EVERY) -> None:
+        self.every = every
+        self.last_run: datetime | None = None
+
+    def run_if_due(self, session: Session, now: datetime | None = None) -> int | None:
+        """Los grupos guardados, o None si no tocaba."""
+        now = now or datetime.now(timezone.utc)
+        if self.last_run is not None and now - self.last_run < self.every:
+            return None
+        self.last_run = now
+        return benchmark.run_due(session, now=now)
+
+
 class ReportSender:
     """Envía los informes por correo que toquen (D90), como mucho una vez cada `every` y
     solo cuando no hay importaciones. Con varios trabajadores, cada periodo lo reserva uno."""
@@ -155,6 +174,7 @@ def run(engine: Engine, *, storage: Storage | Path, poll: float, max_processing:
     """
     sweeper = SessionSweeper()
     checker = AlertChecker()
+    comparer = BenchmarkRunner()
     failures = 0
     while True:
         wait = 0.0
@@ -164,6 +184,7 @@ def run(engine: Engine, *, storage: Storage | Path, poll: float, max_processing:
                              max_processing=max_processing) is None:
                     sweeper.run_if_due(session)
                     checker.run_if_due(session)
+                    comparer.run_if_due(session)
                     if reports:
                         reports.run_if_due(session)
                     wait = poll

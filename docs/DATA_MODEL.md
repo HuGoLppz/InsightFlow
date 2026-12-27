@@ -282,6 +282,9 @@ Una fila por miembro y empresa: `company_id` y `user_id` (clave primaria y ajena
 ### `stock_snapshots` y `stock_items`: existencias (D102)
 
 `stock_snapshots` es una foto confirmada: fecha (`snapshot_date`), nombre del archivo, moneda de su coste, cómo se leyó (`reading`, para proponerlo la próxima vez) y quién la subió (`created_by`, que queda vacío si borra su cuenta). `stock_items` tiene un producto por foto y tienda (clave `snapshot_id`, `store_key`, `product_ref`), con la cantidad (puede ser negativa) y el coste por unidad. Se borran con su foto (`company_id`, `snapshot_id`) y con la empresa. Solo se conservan 12 por empresa. No tienen relación con `sales_lines`: se unen por el código al consultar. Las dos con seguridad a nivel de fila.
+### `benchmark_runs` y `benchmark_results`: comparación con otras tiendas (D115)
+
+`companies.benchmark_sector` es el sector con el que la empresa participa; vacío, no participa. `benchmark_runs` tiene un mes calculado por fila, y `benchmark_results` los tres cuartiles redondeados de cada cifra por mes, sector y moneda, solo de grupos de 10 empresas o más. Ninguna de las dos tiene identificadores de empresa, así que no llevan seguridad a nivel de fila. A la aplicación se le quita todo menos leer: las escribe el trabajador.
 
 ### `import_issues`: errores, advertencias y notas de cada carga
 

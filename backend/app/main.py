@@ -17,11 +17,11 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import DataError
 
-from app.api import (activity, alerts, api_keys, auth, companies, company_deletions, contacts, customers, data_download, exports, geography,
+from app.api import (activity, alerts, api_keys, auth, benchmark, companies, company_deletions, contacts, customers, data_download, exports, geography,
                      health, imports, indicators, invitations, members, new_customers, notes, origins, product_insights,
                      products, profiles, reconciliation, report_mail, returns, rfm, sales_times, saved_views, search, stock,
                      segments, targets, taxes)
-from app.api.limits import BodySizeLimitMiddleware
+from app.api.limits import BodySizeLimitMiddleware, NoStoreMiddleware
 from app.api.login_throttle import LoginThrottle, TooManyLogins
 from app.api.observability import RequestLogMiddleware
 from app.api.validation import validation_error_in_spanish
@@ -113,6 +113,7 @@ def create_app() -> FastAPI:
     app.include_router(stock.router)
     app.include_router(notes.router)
     app.include_router(activity.router)
+    app.include_router(benchmark.router)
     app.include_router(alerts.router)
     app.include_router(report_mail.router)
     app.include_router(sales_times.router)
@@ -125,6 +126,7 @@ def create_app() -> FastAPI:
     # Peticiones mal formadas: los mensajes de Pydantic, en español (entrada 47).
     app.add_exception_handler(RequestValidationError, validation_error_in_spanish)
     app.add_middleware(BodySizeLimitMiddleware, max_bytes=MAX_FILE_BYTES + BODY_MARGIN_BYTES)
+    app.add_middleware(NoStoreMiddleware)
     app.add_middleware(RequestLogMiddleware)        # El último añadido es el más externo.
     return app
 

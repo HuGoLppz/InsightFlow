@@ -20,6 +20,7 @@ function routes(keys: ApiKey[] = [key]) {
     'GET /auth/me': () => json(200, { id: 'u1', email: 'olga@example.com', display_name: 'Olga' }),
     'GET /companies/c1/profiles': () => json(200, [profileSummary('p1', 'TPV')]),
     'GET /companies/c1/api-keys': () => json(200, keys),
+    'GET /companies/c1/benchmark': () => json(200, { sector: null, sectors: [], month: null, by_currency: [] }),
     'POST /companies/c1/api-keys': () => json(201, { ...key, id: 'k2', name: 'Nueva', key: 'ifk_secreta' }),
     'DELETE /companies/c1/api-keys/k1': () => new Response(null, { status: 204 }),
   }

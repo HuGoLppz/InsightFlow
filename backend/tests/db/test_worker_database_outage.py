@@ -8,13 +8,13 @@ import logging
 from pathlib import Path
 
 import pytest
-from sqlalchemy import text
+from sqlalchemy import delete, text
 from sqlalchemy.orm import Session
 
 from app import worker
 from app.core.config import get_settings
 from app.db.engine import create_db_engine
-from app.models import BatchStatus, Company, CompanyMembership, ImportBatch, Role, User
+from app.models import BatchStatus, BenchmarkRun, Company, CompanyMembership, ImportBatch, Role, User
 from app.services.access import require_access
 from app.services.imports import queue
 from app.services.imports.profiles import load_builtin_profile
@@ -68,6 +68,8 @@ def queued(engine, tmp_path):
     with Session(engine) as session:
         session.delete(session.get(Company, company_id))
         session.delete(session.get(User, user_id))
+        # El trabajador, sin nada en la cola, calcula también la comparación del mes (D115).
+        session.execute(delete(BenchmarkRun))
         session.commit()
 
 

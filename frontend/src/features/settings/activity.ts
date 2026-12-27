@@ -22,6 +22,8 @@ const LABELS: Record<string, string> = {
   'company.deletion_requested': 'Pidió borrar la empresa',
   'company.deletion_cancelled': 'Canceló el borrado de la empresa',
   'company.targets_updated': 'Cambió los objetivos de ventas',
+  'company.benchmark_joined': 'Activó la comparación con otras tiendas',
+  'company.benchmark_left': 'Dejó la comparación con otras tiendas',
   'member.invited': 'Invitó a una persona',
   'member.invitation_revoked': 'Anuló una invitación',
   'member.joined': 'Entró en la empresa',

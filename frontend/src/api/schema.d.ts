@@ -1057,6 +1057,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/indicators/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Forecast
+         * @description Estimación de las ventas netas de los 3 meses que siguen al último completo (D112), por
+         *     moneda, con su margen. No depende del periodo elegido.
+         */
+        get: operations["get_forecast_companies__company_id__indicators_forecast_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/indicators/coverage": {
         parameters: {
             query?: never;
@@ -2388,6 +2409,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/benchmark": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Benchmark
+         * @description Las cifras propias del último mes calculado frente a las del sector. Sin participar, o
+         *     sin 10 empresas en el grupo, no hay cifras del grupo.
+         */
+        get: operations["get_benchmark_companies__company_id__benchmark_get"];
+        /**
+         * Put Benchmark
+         * @description Entra en la comparación con un sector o sale (`sector` vacío). Solo el propietario.
+         */
+        put: operations["put_benchmark_companies__company_id__benchmark_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/alerts": {
         parameters: {
             query?: never;
@@ -2879,6 +2925,22 @@ export interface components {
             first_transaction: string | null;
             /** Last Transaction */
             last_transaction: string | null;
+        };
+        /** BenchmarkIn */
+        BenchmarkIn: {
+            /** Sector */
+            sector: string | null;
+        };
+        /** BenchmarkOut */
+        BenchmarkOut: {
+            /** Sector */
+            sector: string | null;
+            /** Sectors */
+            sectors: components["schemas"]["SectorOut"][];
+            /** Month */
+            month: string | null;
+            /** By Currency */
+            by_currency: components["schemas"]["CurrencyComparisonOut"][];
         };
         /** Body_confirm_snapshot_companies__company_id__stock_snapshots_post */
         Body_confirm_snapshot_companies__company_id__stock_snapshots_post: {
@@ -3379,6 +3441,13 @@ export interface components {
             categories: components["schemas"]["CategorySalesOut"][];
             margin?: components["schemas"]["MarginOut"] | null;
         };
+        /** CurrencyComparisonOut */
+        CurrencyComparisonOut: {
+            /** Currency */
+            currency: string;
+            /** Metrics */
+            metrics: components["schemas"]["MetricComparisonOut"][];
+        };
         /** CurrencyCountriesOut */
         CurrencyCountriesOut: {
             /** Currency */
@@ -3387,6 +3456,31 @@ export interface components {
             net_sales: string;
             /** Countries */
             countries: components["schemas"]["CountrySalesOut"][];
+        };
+        /** CurrencyForecastOut */
+        CurrencyForecastOut: {
+            /** Currency */
+            currency: string;
+            /** Complete Months */
+            complete_months: number;
+            /** Missing Months */
+            missing_months: number;
+            /** Last Month */
+            last_month: string | null;
+            /** History */
+            history: components["schemas"]["HistoryPointOut"][];
+            /** Months */
+            months: components["schemas"]["MonthEstimateOut"][];
+            /** Growth Pct */
+            growth_pct: string | null;
+            /** Margin Pct */
+            margin_pct: string | null;
+            /** Typical Error Pct */
+            typical_error_pct: string | null;
+            /** Past Estimates */
+            past_estimates: number;
+            /** Notes */
+            notes: string[];
         };
         /** CurrencyIndicatorsOut */
         CurrencyIndicatorsOut: {
@@ -3797,6 +3891,15 @@ export interface components {
             /** Share Pct */
             share_pct: string | null;
         };
+        /** ForecastOut */
+        ForecastOut: {
+            /** By Currency */
+            by_currency: components["schemas"]["CurrencyForecastOut"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+        };
         /**
          * Granularity
          * @enum {string}
@@ -3836,6 +3939,16 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HistoryPointOut */
+        HistoryPointOut: {
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /** Net Sales */
+            net_sales: string;
         };
         /** HorizonOut */
         HorizonOut: {
@@ -4341,6 +4454,41 @@ export interface components {
         /** MemberUpdate */
         MemberUpdate: {
             role: components["schemas"]["Role"];
+        };
+        /** MetricComparisonOut */
+        MetricComparisonOut: {
+            /** Metric */
+            metric: string;
+            /** Label */
+            label: string;
+            /** Definition */
+            definition: string;
+            /** Money */
+            money: boolean;
+            /** Own */
+            own: string | null;
+            /** P25 */
+            p25: string | null;
+            /** Median */
+            median: string | null;
+            /** P75 */
+            p75: string | null;
+            /** Quarter */
+            quarter: number | null;
+        };
+        /** MonthEstimateOut */
+        MonthEstimateOut: {
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /** Estimate */
+            estimate: string;
+            /** Low */
+            low: string;
+            /** High */
+            high: string;
         };
         /** MonthProgressOut */
         MonthProgressOut: {
@@ -5436,6 +5584,13 @@ export interface components {
         SecondStepOut: {
             /** Challenge */
             challenge: string;
+        };
+        /** SectorOut */
+        SectorOut: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
         };
         /** SegmentedCustomerOut */
         SegmentedCustomerOut: {
@@ -8035,6 +8190,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WhyChangedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_forecast_companies__company_id__indicators_forecast_get: {
+        parameters: {
+            query?: {
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastOut"];
                 };
             };
             /** @description Validation Error */
@@ -10867,6 +11062,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ActivityPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_benchmark_companies__company_id__benchmark_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BenchmarkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_benchmark_companies__company_id__benchmark_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BenchmarkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BenchmarkOut"];
                 };
             };
             /** @description Validation Error */

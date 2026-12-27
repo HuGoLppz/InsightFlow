@@ -55,6 +55,11 @@ export const helpGroups: HelpGroup[] = [
         question: '¿Sirve la pantalla «Impuestos» para hacer la declaración?',
         answer: 'Es una ayuda para tu gestoría, no una declaración. Suma tus ventas por mes o trimestre, país y tipo de impuesto, y se puede descargar o imprimir. El tipo es el que trae tu archivo o el que indicas en el perfil: si no se sabe, sale como «Sin tipo», y las ventas sin impuesto van aparte.',
       },
+      // D112
+      {
+        question: '¿Cómo se calcula la estimación de los próximos meses?',
+        answer: 'Parte de las ventas del mismo mes del año anterior y las corrige con el crecimiento reciente. Hacen falta 24 meses completos. Siempre va con un margen, sacado de cuánto se habría equivocado en el pasado, y no se suma a tus ventas ni a tus objetivos.',
+      },
       // D24, regla 7
       {
         question: '¿Por qué no se suman monedas distintas?',
@@ -100,6 +105,11 @@ export const helpGroups: HelpGroup[] = [
   {
     title: 'Cuenta y equipo',
     items: [
+      // D117
+      {
+        question: '¿Cómo la instalo en el móvil?',
+        answer: 'En Android, abre InsightFlow en Chrome, toca el menú de los tres puntos y elige «Instalar aplicación» o «Añadir a pantalla de inicio». En iPhone, ábrela en Safari, toca el botón de compartir y elige «Añadir a pantalla de inicio». Sin conexión no enseña cifras, porque no las guarda en el teléfono.',
+      },
       // D19 (permisos por rol), D45, D48, D49 y D72 (exportar)
       {
         question: '¿Quién puede ver e importar mis datos?',
@@ -125,6 +135,11 @@ export const helpGroups: HelpGroup[] = [
   {
     title: 'Privacidad y tus datos',
     items: [
+      // D115
+      {
+        question: '¿Qué se comparte al compararme con otras tiendas?',
+        answer: 'Nada si no lo activas. Si el propietario lo activa en «Ajustes», cuatro cifras de tu tienda (importe medio, repetición, devoluciones y crecimiento) ayudan a calcular las de tu sector, sin nombres ni ventas totales. Un grupo solo se enseña si hay 10 tiendas o más.',
+      },
       // D61 (borrar una empresa) y D65 (copias de seguridad)
       {
         question: '¿Cómo borro una empresa y cuándo desaparecen sus datos?',

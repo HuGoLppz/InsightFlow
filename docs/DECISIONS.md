@@ -1330,6 +1330,48 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - La categoría y, si el archivo no lo trae, el nombre salen de las ventas: los más frecuentes.
 - No se guarda el archivo subido: solo su nombre y lo leído.
 - En la empresa de ejemplo no se puede subir ninguna foto, como tampoco ventas.
+### D112 · 2026-12-27 · Elegida por el usuario: previsión de ventas
+
+**Decisión:** se estiman las ventas netas de los 3 meses siguientes, solo con 24 meses completos o más, a partir del mismo mes del año anterior y siempre con su margen de error.
+
+**Motivo:** anticipar los próximos meses sin presentar una estimación como si fuera un dato.
+
+**Detalles del asistente, revisables:**
+- Estimación = mismo mes del año anterior × (últimos 12 meses completos ÷ los 12 anteriores). La corrección se limita a entre −50 % y +50 %. Si los 12 anteriores suman cero o menos, no se corrige. Un mes que el año anterior fue negativo se estima en 0.
+- Los 3 meses son los que siguen al último completo, aunque los datos sean antiguos. Un mes está completo como en los avisos (D111); el último día se mira en toda la empresa, así que una moneda que se deja de usar cuenta meses a cero. Cada moneda aparte (D24).
+- Margen: la cuenta se repite parándose en cada mes desde el 12 (con menos de 15 meses, sin corregir), a 1, 2 y 3 meses. El margen es el error, en porcentaje de lo estimado, que no superan 8 de cada 10 de esas pruebas; los tres horizontes juntos. Si casi todo lo estimado es 0, va en importe. Por abajo no pasa de 0.
+- «Error habitual» es la mediana de esos errores.
+- Va en el panel, al final, con borde discontinuo y rótulo «Estimación». Respeta el filtro de lugar, no el periodo elegido. No se suma a ventas ni a objetivos, no se exporta y no sale en «Informe».
+- No se añade un modelo más complejo. Holt-Winters acertó más con datos sintéticos, pero no parte del mismo mes del año anterior y no hay datos reales con los que confirmarlo (`FORECASTING.md`).
+
+### D115 · 2026-12-27 · Elegida por el usuario: comparación con otras tiendas
+
+**Decisión:** apagada de serie; la activa el propietario en «Ajustes» eligiendo sector. Compara el importe medio, la repetición a 90 días, la tasa de devolución y el crecimiento frente al año anterior, nunca las ventas totales. Solo entre empresas que participan, anónima y con 10 o más en el sector y la moneda, sin contar las de ejemplo ni las de demostración.
+
+**Motivo:** saber si una cifra propia es alta o baja sin que nadie vea datos de nadie.
+
+**Detalles del asistente, revisables:**
+- Sectores: alimentación y bebidas; moda y calzado; hogar y decoración; salud y belleza; electrónica e informática; deporte y ocio; libros, juguetes y regalos; bares y restaurantes.
+- El trabajador calcula a partir del día 8 el mes anterior. Cada mes se calcula una vez y no se rehace: entrar o salir cuenta desde el siguiente. Si el trabajador no estuvo en marcha, solo se calcula el último mes.
+- Cuentan las empresas con los datos de ese mes completos (empiezan el día 1 o antes y llegan al último). No cuentan las de ejemplo, «Empresa de demostración», las que tienen la cuenta compartida (D66) ni las pendientes de borrar.
+- **Una sola empresa por propietario y sector** (la más antigua): así nadie junta un grupo con sus propias empresas para deducir las de otros. No impide que alguien cree varias cuentas.
+- Cada cifra necesita sus 10 empresas. Se guardan los cuartiles redondeados a enteros (unidades de la moneda o puntos de porcentaje), sin el número de empresas.
+- Cifras: las del panel y «Devoluciones» (D78, con 10 ventas). Repetición: la de D100 para los clientes cuya primera compra cae en los 90 días que acaban 90 días antes del fin del mes (10 clientes como mínimo), y solo si hay datos desde al menos 90 días antes de ese grupo.
+- «Demostración» se reconoce por el nombre de la empresa o por la cuenta compartida: no hay una marca en la base de datos.
+- La ve cualquier miembro si la empresa participa, en «Ajustes». Activarla y dejarla quedan en el registro de actividad.
+
+### D117 · 2026-12-27 · Elegida por el usuario: instalable en el móvil
+
+**Decisión:** se instala como icono en el móvil. Sin conexión no enseña cifras, para no dejarlas guardadas en el teléfono.
+
+**Motivo:** abrirla como una aplicación más sin arriesgar los datos si se pierde el aparato.
+
+**Detalles del asistente, revisables:**
+- Manifiesto con el logo «Confluencia» en blanco sobre azul (192, 512 y uno adaptable). El color de la barra sigue al modo claro u oscuro; la pantalla de arranque usa el fondo claro, porque el manifiesto solo admite uno.
+- Service worker escrito a mano (`public/sw.js`), sin dependencias. Guarda «Sin conexión», su icono y los archivos compilados de `/assets/`. Nunca `/api` ni páginas: las páginas van siempre a la red.
+- El build escribe en `sw.js` una versión calculada de lo publicado: cada publicación instala el nuevo, que borra todo lo anterior. Solo se registra en la versión compilada.
+- La API responde con `Cache-Control: no-store`, así que el navegador tampoco guarda sus respuestas. Al cerrar sesión se vacían los datos en memoria, como antes.
+- Al publicar, el servidor debe entregar `sw.js` sin caché larga y con la raíz como ámbito.
 
 ## Decisiones técnicas
 

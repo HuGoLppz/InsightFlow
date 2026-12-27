@@ -1,0 +1,30 @@
+/* La estimación (D112): borde discontinuo y rótulo, para no confundirla con lo real. */
+
+.forecast-card {
+  border-style: dashed;
+}
+
+.forecast-label {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border: 1px dashed var(--ink-3);
+  border-radius: 999px;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.chart .forecast-real .recharts-curve,
+.chart .forecast-estimate .recharts-curve {
+  stroke: var(--series-1);
+  stroke-width: 2;
+}
+
+.chart .forecast-range .recharts-area-area {
+  fill: var(--series-1);
+  fill-opacity: 0.16;
+}
+
+.chart .forecast-range .recharts-area-curve {
+  stroke: none;
+}

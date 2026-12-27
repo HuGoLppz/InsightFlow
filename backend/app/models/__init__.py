@@ -1,6 +1,7 @@
 """Modelos de base de datos. Importarlos aquí registra todas las tablas en Base.metadata."""
 
 from .activity import ActivityLog
+from .benchmark import BenchmarkResult, BenchmarkRun
 from .alerts import Alert, AlertCheck, AlertRead
 from .api_keys import ApiKey
 from .base import Base
@@ -24,6 +25,8 @@ __all__ = [
     "AnalysisResult",
     "ApiKey",
     "Base",
+    "BenchmarkResult",
+    "BenchmarkRun",
     "BatchStatus",
     "ChartNote",
     "Company",

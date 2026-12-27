@@ -163,6 +163,8 @@ LOGGED = {
     ("PATCH", C): ("company.updated", lambda w: w.client.patch(w.url, json={"name": "Cambiada"})),
     ("POST", C + "/deletion"): ("company.deletion_requested", lambda w: w.post("/deletion", json=DELETION)),
     ("DELETE", "/company-deletions/{company_id}"): ("company.deletion_cancelled", _cancel_deletion),
+    ("PUT", C + "/benchmark"): ("company.benchmark_joined", lambda w: w.client.put(
+        w.url + "/benchmark", json={"sector": "moda"})),
     ("PUT", C + "/targets"): ("company.targets_updated", lambda w: w.client.put(
         w.url + "/targets", json={"year": 2026, "currency": "EUR", "amounts": ["5"] * 12})),
     ("POST", C + "/invitations"): ("member.invited", lambda w: w.post(
@@ -237,7 +239,7 @@ def test_every_route_that_writes_is_listed_here(client):
 
 def test_every_action_has_a_route_that_writes_it():
     assert {action for action, _ in LOGGED.values()} == {action.value for action in activity.Action} - {
-        "view.changed"}
+        "view.changed", "company.benchmark_left"}       # La de salir la mira test_benchmark.
 
 
 @pytest.mark.parametrize("route", sorted(LOGGED), ids=lambda r: f"{r[0]} {r[1]}")
