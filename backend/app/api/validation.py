@@ -58,6 +58,8 @@ FIELD_LABELS = {
     "store": "Tienda",
     "channel": "Canal",
     "seller": "Vendedor",
+    "supplier": "Proveedor",
+    "brand": "Marca",
     "dimension": "Dimensión",
     "month": "Mes", "year": "Año", "amounts": "Objetivos", "frequency": "Frecuencia",
     "category": "Categoría",

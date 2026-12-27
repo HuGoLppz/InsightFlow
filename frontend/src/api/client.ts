@@ -34,13 +34,13 @@ export class ApiError extends Error {
 
 type Period = { from: string, to: string }
 /** Lo que abarca un análisis: un periodo y, si se filtra, un lugar (D67), con las `key` de la API. */
-/** A qué se limita un análisis: país y región (D67), tienda, canal y vendedor (D80). */
-export type PlaceQuery = { country?: string, region?: string, store?: string, channel?: string, seller?: string }
+/** A qué se limita un análisis: país y región (D67), y tienda, vendedor, marca… (D80 y D105). */
+export type PlaceQuery = { country?: string, region?: string } & { [dimension in Dimension]?: string }
 export type Scope = Period & PlaceQuery
 
 const inPeriod = (period: Period) => ({ date_from: period.from, date_to: period.to })
-const inPlace = ({ country, region, store, channel, seller }: PlaceQuery) =>
-  ({ country, region, store, channel, seller })
+const inPlace = ({ country, region, store, channel, seller, supplier, brand }: PlaceQuery) =>
+  ({ country, region, store, channel, seller, supplier, brand })
 const inScope = (scope: Scope) => ({ ...inPeriod(scope), ...inPlace(scope) })
 
 /** Las tablas que se exportan y sus parámetros propios (D72). */
@@ -325,7 +325,7 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
                           country: string, granularity: string) =>
       request<CountryEvolution>('GET', `${company(companyId)}/countries/evolution`, undefined,
                                 { ...inPeriod(period), currency, country, granularity }),
-    // Ventas por tienda, canal y vendedor (D80).
+    // Ventas por tienda, canal, vendedor (D80), proveedor y marca (D105).
     listOrigins: (companyId: string, period: Period, dimension: Dimension) =>
       request<Origins>('GET', `${company(companyId)}/origins`, undefined, { ...inPeriod(period), dimension }),
     getOriginValues: (companyId: string) =>

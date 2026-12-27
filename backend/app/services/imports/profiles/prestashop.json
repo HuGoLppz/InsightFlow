@@ -8,7 +8,8 @@
     "status": "Status",
     "customer_ref": "Customer",
     "amount": "Total",
-    "country": "Delivery"
+    "country": "Delivery",
+    "payment_method": "Payment"
   },
   "timezone": "Europe/Madrid",
   "currency": "EUR",

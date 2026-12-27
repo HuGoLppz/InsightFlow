@@ -226,7 +226,7 @@ async function captureExample(page: Page) {
   await expect(margin).toBeVisible()
   await part(page, margin, 'margen')
 
-  await goTo(page, 'Tiendas y vendedores')
+  await goTo(page, 'Tiendas, marcas y pagos')
   await expect(page.getByRole('table', { name: /Ventas por tienda en EUR/ })).toBeVisible()
   await part(page, page.getByRole('main'), 'tiendas', 640, page.getByRole('heading', { name: /^Ventas por tienda/ }))
   await goTo(page, 'Horarios')

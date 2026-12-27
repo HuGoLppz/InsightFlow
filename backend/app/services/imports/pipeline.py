@@ -38,6 +38,7 @@ from app.services.imports.parsing import (
     combine_date_and_time,
     is_missing,
     parse_decimal,
+    parse_email,
     parse_identifier,
     parse_local_datetime,
     parse_text,
@@ -177,6 +178,11 @@ def _signed_like(value: Decimal, reference: Decimal) -> Decimal:
     return -abs(value) if reference < 0 else abs(value)
 
 
+def _kept_rate(rate: Decimal | None) -> Decimal | None:
+    """El tipo de impuesto como se guarda: con cuatro decimales, como mucho."""
+    return None if rate is None else rate.quantize(_FOUR_DECIMALS, rounding=ROUND_HALF_UP)
+
+
 def _line_cost(value: object, *, profile: ImportProfile, line_type: LineType, amount: Decimal,
                quantity: Decimal | None, warn: Callable[[str, str], None]) -> Decimal | None:
     """El coste total de una línea, con su signo (D79); None si no se sabe.
@@ -255,6 +261,9 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
     store = read("store", parse_text)
     channel = read("channel", parse_text)
     seller = read("seller", parse_text)
+    supplier = read("supplier", parse_text)
+    brand = read("brand", parse_text)
+    payment_method = read("payment_method", parse_text)
     status_label = read("status", parse_text)
     quantity = read("quantity", parse_decimal, dec, thousands)
     unit_price = read("unit_price", parse_decimal, dec, thousands)
@@ -363,6 +372,7 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
 
     # 8. Impuestos: amount queda sin impuestos (D10) ------------------------
     tax_amount = None
+    known_rate = None       # El que se guarda: del archivo o, si se ha usado, del perfil (D101).
     if not errors:
         rate = tax_rate if tax_rate is not None else profile.default_tax_rate
         if rate is not None and not (0 <= rate < 100):
@@ -386,6 +396,8 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
                 tax_amount = _signed_like(tax_value, amount)
             elif rate is not None:
                 tax_amount = (amount * rate / 100).quantize(_FOUR_DECIMALS, rounding=ROUND_HALF_UP)
+        if profile.tax_mode != "unknown":
+            known_rate = _kept_rate(tax_rate if tax_value is not None else rate)
 
     if not errors:
         check_fits("discount_amount", discount_amount)      # Por unidad, se multiplica por la cantidad.
@@ -401,7 +413,15 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
                                  amount=amount, quantity=quantity,
                                  warn=lambda code, message: warn(code, "cost_amount", message))
 
-    # 10. País (carencia 6) ---------------------------------------------------
+    # 10. Correo del cliente (D107) ---------------------------------------------
+    customer_email = None
+    if "customer_email" in values:
+        try:
+            customer_email = parse_email(values["customer_email"])
+        except ParseError as exc:
+            warn("invalid_email", "customer_email", f"{exc}: la línea se importa sin correo")
+
+    # 11. País (carencia 6) ---------------------------------------------------
     country_code = None
     if country_label is not None:
         if country_label in profile.country_codes:
@@ -441,6 +461,11 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
         store=store,
         channel=channel,
         seller=seller,
+        supplier=supplier,
+        brand=brand,
+        payment_method=payment_method,
+        tax_rate=known_rate,
+        customer_email=customer_email,
     )
     return _RowOutcome(line, warnings, uppercased_from, sign_forced)
 
@@ -495,7 +520,9 @@ def _order_line(main: CanonicalLine, name: str, value: Decimal, row_values: dict
             return "incluye impuestos y no se sabe qué tipo quitarle"
         net = (amount / (1 + rate / 100)).quantize(_FOUR_DECIMALS, rounding=ROUND_HALF_UP)
         tax_amount, amount = amount - net, net
-    elif profile.tax_mode == "excluded" and rate is not None:
+    elif profile.tax_mode == "unknown":
+        rate = None
+    elif rate is not None:
         tax_amount = (amount * rate / 100).quantize(_FOUR_DECIMALS, rounding=ROUND_HALF_UP)
     return CanonicalLine(
         source_row_number=main.source_row_number, row_part=part, line_type=line_type,
@@ -503,7 +530,8 @@ def _order_line(main: CanonicalLine, name: str, value: Decimal, row_values: dict
         tax_amount=tax_amount, document_id=main.document_id, customer_ref=main.customer_ref,
         country_code=main.country_code, country_label=main.country_label, region=main.region,
         status=main.status, status_label=main.status_label, store=main.store,
-        channel=main.channel, seller=main.seller)
+        channel=main.channel, seller=main.seller, payment_method=main.payment_method,
+        tax_rate=_kept_rate(rate), customer_email=main.customer_email)
 
 
 # --------------------------------------------------------------------------

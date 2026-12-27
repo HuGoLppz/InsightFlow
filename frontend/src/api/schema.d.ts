@@ -1256,8 +1256,8 @@ export interface paths {
         };
         /**
          * List Origins
-         * @description Ventas netas, peso, pedidos, unidades, importe medio y clientes de cada tienda, canal o
-         *     vendedor del periodo, por moneda, de más a menos ventas.
+         * @description Ventas netas, peso, pedidos, unidades, importe medio y clientes de cada tienda, canal,
+         *     vendedor, proveedor o marca del periodo, por moneda, de más a menos ventas.
          */
         get: operations["list_origins_companies__company_id__origins_get"];
         put?: never;
@@ -1278,7 +1278,7 @@ export interface paths {
         /**
          * List Values
          * @description Qué dimensiones tienen datos en la empresa, en cualquier fecha, y sus valores, para
-         *     elegir el filtro. Vacía si ningún archivo trae tienda, canal ni vendedor.
+         *     elegir el filtro. Vacía si ningún archivo trae ninguna.
          */
         get: operations["list_values_companies__company_id__origins_values_get"];
         put?: never;
@@ -1825,7 +1825,8 @@ export interface paths {
         };
         /**
          * Export Origins
-         * @description Las tiendas, los canales o los vendedores de una moneda, de más a menos ventas netas.
+         * @description Los valores de una dimensión (tiendas, vendedores, marcas…) en una moneda, de más a menos
+         *     ventas netas.
          */
         get: operations["export_origins_companies__company_id__origins_export_get"];
         put?: never;
@@ -3030,11 +3031,11 @@ export interface components {
         };
         /**
          * Dimension
-         * @description Lo que dice de dónde sale una venta, además del país. El valor es el nombre de su columna,
+         * @description Un dato de cada venta por el que se compara y se filtra, además del país. El valor es el nombre de su columna,
          *     de su campo canónico y de su filtro.
          * @enum {string}
          */
-        Dimension: "store" | "channel" | "seller";
+        Dimension: "store" | "channel" | "seller" | "supplier" | "brand";
         /** DimensionValuesOut */
         DimensionValuesOut: {
             dimension: components["schemas"]["Dimension"];
@@ -3959,6 +3960,16 @@ export interface components {
             channel: string | null;
             /** Seller */
             seller: string | null;
+            /** Supplier */
+            supplier: string | null;
+            /** Brand */
+            brand: string | null;
+            /** Payment Method */
+            payment_method: string | null;
+            /** Tax Rate */
+            tax_rate: string | null;
+            /** Customer Email */
+            customer_email: string | null;
         };
         /** PreviewOut */
         PreviewOut: {
@@ -6714,6 +6725,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -6785,6 +6798,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -6824,6 +6839,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -6866,6 +6883,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -6906,6 +6925,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -6946,6 +6967,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -6991,6 +7014,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -7174,6 +7199,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -7250,6 +7277,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -7289,6 +7318,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -7331,6 +7362,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -7373,6 +7406,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -7412,6 +7447,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -7454,6 +7491,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -7494,6 +7533,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -7536,6 +7577,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -7577,6 +7620,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -7616,6 +7661,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -7657,6 +7704,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -7701,6 +7750,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -7741,6 +7792,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -7780,6 +7833,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -7821,6 +7876,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -7859,6 +7916,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -7897,6 +7956,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -7939,6 +8000,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -7981,6 +8044,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -8026,6 +8091,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -8071,6 +8138,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -8112,6 +8181,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -8154,6 +8225,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -8196,6 +8269,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -8313,6 +8388,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -8357,6 +8434,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -8725,6 +8804,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {
@@ -8771,6 +8852,8 @@ export interface operations {
                 store?: string | null;
                 channel?: string | null;
                 seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
             };
             header?: never;
             path: {

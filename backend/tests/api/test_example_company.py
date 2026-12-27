@@ -84,7 +84,7 @@ def test_every_analysis_has_something_to_show(client, dev_user):
     assert margin["current"]["available"] and margin["current"]["margin"]
     stores = get("/origins", dimension="store", **period)["by_currency"][0]["origins"]
     assert len(stores) == 3
-    assert len(get("/origins/values")["dimensions"]) == 3
+    assert len(get("/origins/values")["dimensions"]) == 5
     times = get("/sales-times", **period)["by_currency"][0]
     assert times["has_hours"]
     groups = get("/products/groups", **money)["groups"]

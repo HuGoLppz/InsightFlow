@@ -37,6 +37,8 @@ def engine_options(settings: Settings) -> dict[str, Any]:
     return {
         "connect_args": connect_args,
         "pool_pre_ping": True,
+        # Un error de SQL se apunta en los registros: sin los valores, que pueden ser de clientes.
+        "hide_parameters": True,
         "pool_size": settings.db_pool_size,
         "max_overflow": settings.db_max_overflow,
         "pool_timeout": settings.db_pool_timeout,

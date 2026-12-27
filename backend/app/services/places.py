@@ -1,9 +1,9 @@
-"""Países, regiones, tiendas, canales y vendedores: sus claves y el filtro de los análisis
-(D36, D56, D67 y D80).
+"""Países, regiones, tiendas, canales, vendedores, proveedores y marcas: sus claves y el filtro
+de los análisis (D36, D56, D67, D80 y D105).
 
 Un país se identifica por su código ISO 3166-1 o, sin él, por el texto del archivo;
-una región, por su texto dentro de su país; una tienda, un canal o un vendedor, solo por su
-texto. Las claves que da la API sirven también
+una región, por su texto dentro de su país; una tienda, un canal, un vendedor, un proveedor o
+una marca, solo por su texto. Las claves que da la API sirven también
 para filtrar cualquier análisis:
 
     «IE»                     código ISO
@@ -11,7 +11,8 @@ para filtrar cualquier análisis:
     «none»                   sin país (o sin región, sin tienda…)
 
 Con filtro, cada análisis se calcula solo con las líneas de ese lugar (D67). La tienda, el
-canal y el vendedor no dependen entre sí ni del país: se pueden combinar todos (D80).
+canal, el vendedor, el proveedor y la marca no dependen entre sí ni del país: se pueden
+combinar todos (D80 y D105).
 """
 
 from __future__ import annotations
@@ -81,14 +82,16 @@ def region_filter(key: str):
     return SalesLine.region.is_(None) if text is None else text_key(SalesLine.region) == text
 
 
-# --- Tienda, canal y vendedor (D80) -------------------------------------------------
+# --- Tienda, canal, vendedor (D80), proveedor y marca (D105) -------------------------
 
 class Dimension(StrEnum):
-    """Lo que dice de dónde sale una venta, además del país. El valor es el nombre de su columna,
+    """Un dato de cada venta por el que se compara y se filtra, además del país. El valor es el nombre de su columna,
     de su campo canónico y de su filtro."""
     STORE = "store"
     CHANNEL = "channel"
     SELLER = "seller"
+    SUPPLIER = "supplier"
+    BRAND = "brand"
 
     @property
     def column(self):
@@ -114,18 +117,23 @@ _DIMENSION_TEXTS = {
     Dimension.CHANNEL: ("Canal", "el canal no es válido: usa una clave de la lista de canales"),
     Dimension.SELLER: ("Vendedor",
                        "el vendedor no es válido: usa una clave de la lista de vendedores"),
+    Dimension.SUPPLIER: ("Proveedor",
+                         "el proveedor no es válido: usa una clave de la lista de proveedores"),
+    Dimension.BRAND: ("Marca", "la marca no es válida: usa una clave de la lista de marcas"),
 }
 
 
 @dataclass(frozen=True, slots=True)
 class Place:
-    """El lugar al que se limita un análisis, con su tienda, canal y vendedor; vacío, todos.
-    ValueError si no es válido."""
+    """El lugar al que se limita un análisis, y su tienda, vendedor, marca… (`Dimension`); vacío,
+    todos. ValueError si no es válido."""
     country: str | None = None
     region: str | None = None
     store: str | None = None
     channel: str | None = None
     seller: str | None = None
+    supplier: str | None = None
+    brand: str | None = None
 
     def __post_init__(self) -> None:
         if self.region is not None and self.country is None:
@@ -136,7 +144,7 @@ class Place:
         return bool(self._conditions())
 
     def origins(self) -> list[tuple[Dimension, str]]:
-        """La tienda, el canal y el vendedor elegidos, con sus claves."""
+        """Las dimensiones elegidas (tienda, canal, marca…), con sus claves."""
         keys = [(dimension, getattr(self, dimension.value)) for dimension in Dimension]
         return [(dimension, key) for dimension, key in keys if key is not None]
 

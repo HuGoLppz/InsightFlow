@@ -1116,6 +1116,23 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - La zona horaria es Europe/Madrid.
 - Una empresa de ejemplo cuenta, como las demás, para no dejar borrar la cuenta de su único propietario: hay que borrarla antes.
 
+### D105 · 2026-12-27 · Aprobada por el usuario: ventas por proveedor y por marca
+
+**Decisión:**
+- El modelo canónico gana `supplier` y `brand`, opcionales. Se comparan y filtran igual que la tienda, el canal y el vendedor (D80), en la misma pantalla y con el mismo filtro.
+- Las ventas sin ese dato van aparte, en «Sin proveedor» o «Sin marca». **Nunca se reparten.**
+
+**Motivo:** saber qué se vende de cada proveedor ayuda a negociar y a decidir qué reponer. Repartir lo que no se sabe cambiaría las cifras de cada uno.
+
+**Detalles del asistente, revisables:**
+- La sección pasa de «Tiendas y vendedores» a «Tiendas, marcas y pagos». Sale si alguna venta trae cualquiera de esos datos.
+- No se precalculan: la comparación lee las líneas, como ya hacía con la tienda. Así los totales precalculados no crecen con cada dato nuevo. Los tiempos están en D106.
+- Los descuentos y reembolsos del pedido entero (D97) no son de ningún producto: van en «Sin proveedor» y «Sin marca».
+- Una sola migración (`c1f5a7d29e60`) añade también las columnas de D101, D106 y D107.
+- La columna `Vendor` de Shopify se lee como marca. Con nombres genéricos, «Vendor» no se sugiere: puede ser el proveedor, la marca o el vendedor.
+- Si una consulta a la base de datos falla, el registro ya no incluye los valores (`hide_parameters`): entre ellos podría ir un nombre o un correo.
+- La empresa de ejemplo trae proveedor, marca, forma de pago e IVA. Sus ventas y clientes no cambian.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

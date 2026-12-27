@@ -1,6 +1,6 @@
-"""Ventas por tienda, por canal y por vendedor (D80).
+"""Ventas por tienda, canal, vendedor (D80), proveedor y marca (D105).
 
-Las tres son lo mismo: un texto opcional de cada línea, que se guarda como venía y se
+Todas son lo mismo: un texto opcional de cada línea, que se guarda como venía y se
 agrupa sin distinguir mayúsculas ni espacios sobrantes (D55). Las ventas sin ese dato van
 aparte («Sin tienda»…) y nunca se reparten.
 
@@ -29,7 +29,9 @@ from app.services.sales import counted_sales_lines
 
 _IN_WORDS = {Dimension.STORE: ("la tienda", "cada tienda"),
              Dimension.CHANNEL: ("el canal", "cada canal"),
-             Dimension.SELLER: ("el vendedor", "cada vendedor")}
+             Dimension.SELLER: ("el vendedor", "cada vendedor"),
+             Dimension.SUPPLIER: ("el proveedor", "cada proveedor"),
+             Dimension.BRAND: ("la marca", "cada marca")}
 
 
 def definitions(dimension: Dimension) -> dict[str, str]:
@@ -38,7 +40,7 @@ def definitions(dimension: Dimension) -> dict[str, str]:
     return {
         "origin": f"Lo que dice el archivo en cada línea sobre {the}, sin distinguir mayúsculas ni "
                   "espacios sobrantes; se muestra la forma más frecuente. Las ventas sin ese dato "
-                  f"van aparte, en «{dimension.missing}»: no se reparten (D80).",
+                  f"van aparte, en «{dimension.missing}»: no se reparten.",
         "net_sales": "Ventas + anulaciones + devoluciones + descuentos (D1), como en el panel: la "
                      "suma de todos es el total de la moneda.",
         "share": f"Ventas netas de {each} / ventas netas de la moneda × 100. Sin porcentaje si el "
@@ -97,7 +99,7 @@ class DimensionValues:
 
 def summary(session: Session, *, access: CompanyAccess, dimension: Dimension, date_from: date,
             date_to: date, place: Place = EVERYWHERE) -> OriginSummary:
-    """Las ventas de cada tienda, canal o vendedor del periodo, por moneda, de más a menos."""
+    """Las ventas de cada valor de una dimensión en el periodo, por moneda, de más a menos."""
     tz, lines = lines_in_period(session, access, date_from, date_to, place)
     lines = lines.where(SalesLine.line_type.in_(NET_SALES_TYPES))
     is_sale = SalesLine.line_type == LineType.SALE

@@ -70,6 +70,24 @@ def parse_text(value: object) -> str | None:
     return str(value).strip()
 
 
+# Lo que admiten los programas de correo. No empieza por un signo: al abrir en Excel un archivo
+# con la dirección, «=…» o «+…» sería una fórmula.
+_EMAIL = re.compile(r"[a-z0-9_][a-z0-9_%&'*/=?^`{|}~!#$+-]*(?:\.[a-z0-9_%&'*/=?^`{|}~!#$+-]+)*"
+                    r"@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:[a-z]{2,}|xn--[a-z0-9-]+)")
+MAX_EMAIL_LENGTH, MAX_EMAIL_NAME_LENGTH = 254, 64
+
+
+def parse_email(value: object) -> str | None:
+    """Un correo en minúsculas. El error no lo repite: es un dato personal (D107)."""
+    if is_missing(value):
+        return None
+    text = str(value).strip().lower()
+    if (len(text) > MAX_EMAIL_LENGTH or text.find("@") > MAX_EMAIL_NAME_LENGTH
+            or not _EMAIL.fullmatch(text)):
+        raise ParseError("el correo no está bien escrito")
+    return text
+
+
 def parse_identifier(value: object) -> str | None:
     """Identificador como texto. Excel puede guardar `17850` como `17850.0`.
 

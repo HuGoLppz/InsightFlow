@@ -75,6 +75,19 @@ NAMES: dict[str, frozenset[str]] = {field: frozenset(names) for field, names in 
         "vendedor", "vendedora", "seller", "salesperson", "salesrep", "salesman", "comercial",
         "dependiente", "empleado", "cajero", "nombrevendedor", "codvendedor", "codigovendedor",
         "idvendedor", "sellername", "sellerid", "cashier"},
+    # «Vendor» no está: unos programas llaman así al proveedor y otros a la marca.
+    "supplier": {
+        "proveedor", "supplier", "nombreproveedor", "codproveedor", "codigoproveedor",
+        "idproveedor", "suppliername", "suppliercode", "supplierid"},
+    "brand": {
+        "marca", "brand", "nombremarca", "codmarca", "codigomarca", "idmarca", "marcaproducto",
+        "brandname", "productbrand"},
+    "payment_method": {
+        "formadepago", "formapago", "metododepago", "metodopago", "mediodepago", "mediopago",
+        "tipodepago", "tipopago", "paymentmethod", "paymenttype"},
+    "customer_email": {
+        "email", "correo", "correoelectronico", "emailcliente", "correocliente",
+        "correodelcliente", "customeremail", "clientemail", "emailaddress"},
 }.items()}
 
 _FIELD_OF_NAME = {name: field for field, names in NAMES.items() for name in names}

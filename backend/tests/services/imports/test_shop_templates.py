@@ -77,6 +77,9 @@ def test_shopify_completes_the_order_data_downwards_only_inside_the_order():
     assert second.transaction_date == first.transaction_date
     assert (second.customer_ref, second.country_code, second.channel, second.currency) == (
         "ana@example.com", "ES", "web", "EUR")
+    # La marca es de cada artículo; el correo, del pedido (D105 y D107).
+    assert (first.brand, second.brand) == ("Marca Uno", "Marca Dos")
+    assert second.customer_email == "ana@example.com"
     assert second.amount == Decimal("25.00")        # 30 − 5 de descuento de la línea.
 
 
@@ -194,6 +197,16 @@ def test_woocommerce_figures():
     assert all(l.product_ref is None and l.product_name is None for l in result.lines)
 
 
+def test_the_payment_method_comes_from_the_column_of_each_shop():
+    woo = run_import(WOO, adapted(WOO, "woocommerce", currency="EUR"))
+    presta = run_import(PRESTA, adapted(PRESTA, "prestashop", currency="EUR"))
+
+    assert "Card" in {l.payment_method for l in woo.lines}
+    assert "Card" in {l.payment_method for l in presta.lines}
+    # El tipo que quita el total de PrestaShop es el del perfil (D101).
+    assert {l.tax_rate for l in presta.lines} == {Decimal(21)}
+
+
 def test_prestashop_figures_without_the_tax():
     result = run_import(PRESTA, adapted(PRESTA, "prestashop", currency="EUR"))
 
@@ -217,7 +230,8 @@ def test_optional_columns_that_are_missing_are_left_out():
 
     assert columns["channel"] == "Source"
     assert "store" not in columns and "seller" not in columns
-    assert "Vendor" not in columns.values()         # Es la marca, no quien vende.
+    assert columns["brand"] == "Vendor"             # Es la marca, no quien vende.
+    assert "payment_method" not in columns          # Este archivo no la trae.
 
 
 def test_what_cannot_be_read_from_the_file_is_asked():

@@ -3,7 +3,7 @@
  *
  *   /                           elegir o crear una empresa (tarea 4.1)
  *   /empresas/:id               panel general (tarea 4.4)
- *   /empresas/:id/tiendas      ventas por tienda, canal y vendedor (D80)
+ *   /empresas/:id/tiendas      ventas por tienda, vendedor, marca… (D80 y D105)
  *   /empresas/:id/informe       el informe mensual, para imprimir, con ?mes= (D90)
  *   /empresas/:id/devoluciones  devoluciones, anulaciones y descuentos (D78)
  *   /empresas/:id/clientes      RFM y segmentos de clientes (tarea 5.5)

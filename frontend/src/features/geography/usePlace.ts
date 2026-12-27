@@ -1,6 +1,6 @@
 /**
- * A qué se limita un análisis: país y región (D67), tienda, canal y vendedor (D80). Van en la
- * dirección, para poder enlazarlos.
+ * A qué se limita un análisis: país y región (D67), tienda, canal, vendedor, proveedor y
+ * marca (D80 y D105). Van en la dirección, para poder enlazarlos.
  */
 
 import { useSearchParams } from 'react-router'
@@ -39,8 +39,8 @@ export function placeParams(place: Place): [string, string][] {
 }
 
 /** Lo que filtra de un alcance, sin sus fechas. */
-export function placeOf({ country, region, store, channel, seller }: Place): Place {
-  return { country, region, store, channel, seller }
+export function placeOf({ country, region, store, channel, seller, supplier, brand }: Place): Place {
+  return { country, region, store, channel, seller, supplier, brand }
 }
 
 export function noSalesMessage(place: Place): string {

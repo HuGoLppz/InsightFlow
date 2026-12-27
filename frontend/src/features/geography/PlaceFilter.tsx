@@ -1,6 +1,7 @@
 /**
- * El filtro de los análisis: país y región (InsightFlow.md §7.3, D67), y tienda, canal y vendedor
- * (D80). La región solo aparece al elegir un país que las tenga; los otros tres, si hay datos.
+ * El filtro de los análisis: país y región (InsightFlow.md §7.3, D67), y tienda, canal,
+ * vendedor, proveedor y marca (D80 y D105). La región solo aparece al elegir un país que las
+ * tenga; los demás, si hay datos.
  */
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'

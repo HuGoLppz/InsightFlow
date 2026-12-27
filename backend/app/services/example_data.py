@@ -27,7 +27,7 @@ CURRENCY = "EUR"
 
 _COLUMNS = ("Pedido", "Fecha", "Código", "Producto", "Categoría", "Cantidad", "Precio",
             "Descuento", "Coste", "Moneda", "Cliente", "País", "Región", "Tienda", "Canal",
-            "Vendedor")
+            "Vendedor", "Proveedor", "Marca", "Forma de pago", "IVA %")
 
 
 def profile(timezone: str) -> ImportProfile:
@@ -40,7 +40,8 @@ def profile(timezone: str) -> ImportProfile:
                  "quantity": "Cantidad", "unit_price": "Precio", "discount_amount": "Descuento",
                  "cost_amount": "Coste", "currency": "Moneda", "customer_ref": "Cliente",
                  "country": "País", "region": "Región", "store": "Tienda", "channel": "Canal",
-                 "seller": "Vendedor"},
+                 "seller": "Vendedor", "supplier": "Proveedor", "brand": "Marca",
+                 "payment_method": "Forma de pago", "tax_rate": "IVA %"},
         timezone=timezone, date_format="%Y-%m-%d %H:%M", tax_mode="excluded",
         discount_applied=False, cost_basis="line",
         classification_rules=(
@@ -95,6 +96,17 @@ _PRODUCTS = (
     _Product("TEM-02", "Taza edición de invierno", "Menaje", "11.90", 16, "0.55", 100),
     _Product("TEM-03", "Turrón de café artesano", "Dulces", "8.20", 14, "0.60", 135),
 )
+# De quién se compra cada familia, su marca y si lleva el impuesto reducido (D101 y D105).
+_FAMILIES = {"Café": ("Tostadores del Sur", "Colina", True),
+             "Té e infusiones": ("Hojas del Mundo", "Lago", True),
+             "Dulces": ("Obrador Azahar", "Azahar", True),
+             "Cafeteras": ("Suministros Faro", "Faro", False),
+             "Accesorios": ("Suministros Faro", "", False),       # Sin marca.
+             "Menaje": ("Cerámicas Arena", "Arena", False),
+             "Regalos": ("", "", False)}                          # Sin proveedor.
+# Impuesto general y reducido de cada país: porcentajes de ejemplo, no una guía fiscal.
+_TAX_RATES = {"España": ("21", "10"), "Francia": ("20", "5.5"), "Portugal": ("23", "13"),
+              "Alemania": ("19", "7")}
 _BY_REF = {p.ref: p for p in _PRODUCTS}
 # Parejas que se compran juntas (D84): quien lleva el primero, a menudo lleva el segundo.
 _PAIRS = {"CAF-01": ("ACC-01", 0.35), "TE-01": ("MEN-01", 0.30)}
@@ -186,6 +198,8 @@ def _basket(rng: Random, size: int, days_left: int) -> list[_Product]:
 def build_csv(end: date) -> str:
     """El archivo con las ventas de los 14 meses que acaban en `end`."""
     rng = Random(SEED)
+    # Aparte: así lo demás sale igual que antes de tener forma de pago.
+    payments = Random(SEED + 1)
     start = first_day(end)
     days = (end - start).days + 1
     # Cada pedido: (día, cliente o None, tienda o None, lugar, productos distintos como mucho).
@@ -216,6 +230,10 @@ def build_csv(end: date) -> str:
             origin = [_ONLINE, "Online", ""]
         else:
             origin = [_STORES[store][0], "Tienda física", rng.choice(_STORES[store][3])]
+            payment = payments.choices(("Tarjeta", "Efectivo", "Bizum"), weights=(62, 28, 10))[0]
+        if store is None:
+            payment = payments.choices(("Tarjeta", "PayPal", "Transferencia", ""),
+                                       weights=(66, 24, 7, 3))[0]
         basket = _basket(rng, size, (end - when).days)
         cancelled = rng.random() < 0.01
         for product in basket:
@@ -229,12 +247,15 @@ def build_csv(end: date) -> str:
             if product.cost_ratio and rng.random() > 0.04:
                 cost = (price * quantity * Decimal(product.cost_ratio)).quantize(Decimal("0.01"))
 
+            supplier, brand, reduced = _FAMILIES[product.category]
+            product_data = [supplier, brand, payment, _TAX_RATES[place[0]][reduced]]
+
             def line(document: str, at: datetime, sign: int) -> tuple:
                 return (at, len(lines), [
                     document, at.strftime("%Y-%m-%d %H:%M"), product.ref, product.name,
                     product.category, sign * quantity, price,
                     "" if discount is None else discount, "" if cost is None else cost,
-                    CURRENCY, customer, *place, *origin])
+                    CURRENCY, customer, *place, *origin, *product_data])
 
             lines.append(line(f"P-{number:05d}", moment, 1))
             if cancelled:

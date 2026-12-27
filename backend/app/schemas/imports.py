@@ -198,6 +198,11 @@ class PreviewLineOut(BaseModel):
     store: str | None             # Tal como venían (D80).
     channel: str | None
     seller: str | None
+    supplier: str | None          # D105.
+    brand: str | None
+    payment_method: str | None    # D106.
+    tax_rate: Decimal | None      # Porcentaje (D101).
+    customer_email: str | None    # Quien prueba el perfil ya tiene el archivo delante (D107).
 
 
 class PreviewSummaryOut(BaseModel):

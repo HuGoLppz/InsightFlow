@@ -145,12 +145,14 @@ def export_regions(ask: ExportDep):
 
 
 _PLURALS = {Dimension.STORE: "tiendas", Dimension.CHANNEL: "canales",
-            Dimension.SELLER: "vendedores"}
+            Dimension.SELLER: "vendedores", Dimension.SUPPLIER: "proveedores",
+            Dimension.BRAND: "marcas"}
 
 
 @router.get("/origins/export", response_class=Response, responses=_FILES)
 def export_origins(ask: ExportDep, place: PlaceDep, dimension: Dimension):
-    """Las tiendas, los canales o los vendedores de una moneda, de más a menos ventas netas."""
+    """Los valores de una dimensión (tiendas, vendedores, marcas…) en una moneda, de más a menos
+    ventas netas."""
     costs = _Costs(ask)
 
     def build() -> Table:
@@ -218,7 +220,7 @@ def _country(row) -> str:
 
 
 def _origin_names(place: Place) -> list[tuple[str, str]]:
-    """La tienda, el canal y el vendedor a los que se limita: («Tienda», «Sin tienda»)."""
+    """La tienda, el canal, la marca… a los que se limita: («Tienda», «Sin tienda»)."""
     return [(dimension.label, dimension.missing if key == NO_TEXT else key.removeprefix("label:"))
             for dimension, key in place.origins()]
 

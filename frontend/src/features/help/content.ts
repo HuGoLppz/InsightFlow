@@ -65,10 +65,10 @@ export const helpGroups: HelpGroup[] = [
         question: '¿Por qué no veo el margen?',
         answer: 'El margen solo sale si al menos la mitad de tus ventas netas del periodo trae su coste. Las cargas ya importadas no tienen coste: para tenerlo, revierte la carga y vuelve a importar el archivo con un perfil que lo lea. Junto al margen siempre aparece qué parte de las ventas tiene coste.',
       },
-      // D80 (tienda, canal y vendedor)
+      // D80 (tienda, canal y vendedor) y D105 (proveedor y marca)
       {
-        question: '¿Por qué no salen las tiendas?',
-        answer: 'La sección «Tiendas y vendedores» aparece solo cuando tus ventas traen tienda, canal o vendedor. Las ventas sin ese dato van aparte, como «Sin tienda», y nunca se reparten entre las demás.',
+        question: '¿Por qué no salen las tiendas, las marcas o los proveedores?',
+        answer: 'La sección «Tiendas, marcas y pagos» aparece solo cuando tus ventas traen alguno de esos datos, y enseña los que traigan. Las ventas sin el dato van aparte, como «Sin tienda» o «Sin marca», y nunca se reparten entre las demás.',
       },
     ],
   },
@@ -130,10 +130,10 @@ export const helpGroups: HelpGroup[] = [
         question: '¿Puedo borrar mi cuenta?',
         answer: 'Sí, con tu contraseña, y se borra al momento. Si eres la única propietaria de una empresa, antes tienes que nombrar a otra persona propietaria o borrar la empresa. Las cargas que hiciste se quedan en la empresa, sin tu nombre.',
       },
-      // D80 (el nombre de un vendedor es un dato personal) y IMPORT_FORMAT.md §2.4
+      // D80 (el nombre de un vendedor es un dato personal), D107 (el correo) y IMPORT_FORMAT.md §2.4
       {
         question: '¿Qué datos personales guarda InsightFlow de mis clientes y vendedores?',
-        answer: 'Guarda los identificadores de cliente y los nombres de vendedor tal como vienen en tu archivo, sin inventar ninguno. El nombre de un vendedor es un dato personal, y se borra al revertir la carga que lo trae.',
+        answer: 'Guarda los identificadores de cliente y los nombres de vendedor tal como vienen en tu archivo, sin inventar ninguno. Si al importar eliges la columna del correo, guarda también el correo de cada cliente: no sale en las listas ni en el buscador, y solo lo pueden descargar el propietario y los administradores. Todo se borra al revertir la carga que lo trae.',
       },
     ],
   },

@@ -46,6 +46,10 @@ def test_by_default_the_session_is_set_to_utc_when_connecting():
     assert connect_args == {"options": "-c TimeZone=UTC"}
 
 
+def test_a_database_error_does_not_say_the_values_it_was_working_with():
+    assert engine_options(settings())["hide_parameters"] is True
+
+
 def test_behind_pgbouncer_nothing_depends_on_the_connection():
     connect_args = engine_options(settings(db_pgbouncer=True))["connect_args"]
 

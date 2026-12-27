@@ -22,7 +22,8 @@ pytestmark = pytest.mark.db
 
 BACKEND = Path(__file__).resolve().parents[2]
 MARCH = {"date_from": date(2026, 3, 1), "date_to": date(2026, 3, 31)}
-READS_ALL = {"columns": {"store": "Tienda", "channel": "Canal", "seller": "Vendedor"}}
+READS_ALL = {"columns": {"store": "Tienda", "channel": "Canal", "seller": "Vendedor",
+                         "supplier": "Proveedor", "brand": "Marca"}}
 _rows = itertools.count(2)
 
 
@@ -236,3 +237,20 @@ def test_from_the_example_file_to_each_store(db, owner, tmp_path):
             for d in origins.values(db, access=owner)] == [
         ("store", ["Centro", "Norte", None]), ("channel", ["Mostrador", "Web"]),
         ("seller", ["Ana", "Luis", None])]
+
+
+def test_from_the_example_file_to_each_supplier_and_brand(db, owner, tmp_path):
+    save_import(db, access=owner, storage=tmp_path,
+                path=BACKEND / "sample-data" / "examples" / "tienda_impuestos_cases.csv",
+                profile=load_profile(BACKEND / "tests" / "fixtures"
+                                     / "tienda_impuestos_profile.json"))
+    months = {"date_from": date(2026, 1, 1), "date_to": date(2026, 4, 30)}
+
+    def net(dimension):
+        found = by_key(origins.summary(db, access=owner, dimension=dimension, **months))
+        return {key: o.net_sales for key, o in found.items()}
+
+    # Loza SL: 100 − 10 = 90, escrita de dos formas. Sin proveedor: el libro (50) y el sello (5).
+    assert net(Dimension.SUPPLIER) == {
+        "label:loza sl": Decimal("90"), "label:infusiones sa": Decimal("20"), "none": Decimal("55")}
+    assert net(Dimension.BRAND) == {"label:arena": Decimal("90"), "none": Decimal("75")}

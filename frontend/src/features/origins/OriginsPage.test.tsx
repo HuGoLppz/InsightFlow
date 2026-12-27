@@ -16,12 +16,14 @@ function api(dimensions: unknown[]) {
     [`GET ${BASE}/indicators/coverage`]: () =>
       json(200, { timezone: 'Europe/Madrid', first_day: '2026-03-01', last_day: '2026-03-31' }),
     [`GET ${BASE}/origins/values`]: () => json(200, { dimensions }),
-    [`GET ${BASE}/origins`]: () => json(200, {
-      timezone: 'Europe/Madrid', date_from: '2026-03-01', date_to: '2026-03-31', dimension: 'store',
+    [`GET ${BASE}/origins`]: ({ url }) => json(200, {
+      timezone: 'Europe/Madrid', date_from: '2026-03-01', date_to: '2026-03-31',
+      dimension: url.searchParams.get('dimension'),
       by_currency: [{
         currency: 'EUR', net_sales: '100.00', margin: MARGIN,
         origins: [
-          { key: 'label:centro', name: 'Centro', net_sales: '75.00', share_pct: '75.0', orders: 1, units: '2',
+          { ...(url.searchParams.get('dimension') === 'brand' ? { key: 'label:arena', name: 'Arena' }
+            : { key: 'label:centro', name: 'Centro' }), net_sales: '75.00', share_pct: '75.0', orders: 1, units: '2',
             average_order_value: '75.00', customers: 1, margin: MARGIN },
           { key: 'none', name: null, net_sales: '25.00', share_pct: '25.0', orders: 1, units: '2',
             average_order_value: '25.00', customers: 1, margin: MARGIN },
@@ -33,9 +35,10 @@ function api(dimensions: unknown[]) {
   })
 }
 
+const BRANDS = { dimension: 'brand', values: [{ key: 'label:arena', name: 'Arena' }] }
 const STORES = [{ dimension: 'store', values: [{ key: 'label:centro', name: 'Centro' }, { key: 'none', name: null }] }]
 
-describe('Tiendas y vendedores (D80)', () => {
+describe('Tiendas, marcas y pagos (D80 y D105)', () => {
   it('lista cada tienda, también las ventas sin ella, y enlaza con el filtro puesto', async () => {
     const fetch = api(STORES)
     renderWithApi(<OriginsPage company={COMPANY} />, fetch)
@@ -51,10 +54,21 @@ describe('Tiendas y vendedores (D80)', () => {
       .toBe('none')
   })
 
-  it('sin ninguno de los tres datos explica cómo añadirlos', async () => {
+  it('sin ninguno de los datos explica cómo añadirlos', async () => {
     renderWithApi(<OriginsPage company={COMPANY} />, api([]))
 
-    expect(await screen.findByRole('heading', { name: /no traen tienda, canal ni vendedor/ })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /no traen tienda, vendedor, marca/ })).toBeInTheDocument()
+  })
+
+  it('compara las marcas, con las ventas sin marca aparte y el filtro en los enlaces (D105)', async () => {
+    const fetch = api([...STORES, BRANDS])
+    renderWithApi(<OriginsPage company={COMPANY} />, fetch, { route: '/empresas/c1/tiendas?ver=marca' })
+
+    const table = await screen.findByRole('table', { name: /Ventas por marca en EUR/ })
+    expect(callsTo(fetch, `GET ${BASE}/origins`).at(-1)!.url.searchParams.get('dimension')).toBe('brand')
+    expect(within(table).getByRole('button', { name: 'Ver la evolución de Sin marca' })).toBeInTheDocument()
+    expect(within(table).getByRole('link', { name: 'Productos de Arena' }))
+      .toHaveAttribute('href', `/empresas/${COMPANY.id}/productos?marca=label%3Aarena`)
   })
 })
 
