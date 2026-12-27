@@ -6,7 +6,7 @@ envío y el reembolso de su pedido. La fila deja de ser única por carga: lo es 
 Volver atrás borra esas líneas de más: sin `row_part` no caben. Hay que repetir esas cargas.
 
 Revision ID: e8a4f1c3b9d7
-Revises: c6d2e0f4a8b3
+Revises: b5c81f2a9d63
 Create Date: 2026-12-27 16:00:00+00:00
 
 """
@@ -17,7 +17,7 @@ import sqlalchemy as sa
 
 
 revision: str = 'e8a4f1c3b9d7'
-down_revision: Union[str, Sequence[str], None] = 'c6d2e0f4a8b3'
+down_revision: Union[str, Sequence[str], None] = 'b5c81f2a9d63'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

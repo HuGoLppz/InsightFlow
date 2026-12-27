@@ -465,6 +465,17 @@ class _Order:
     not_counted: bool = False               # Anulado o sin pagar: sus importes no se importan.
 
 
+def _shipping_given_back(order: _Order, main: CanonicalLine) -> Decimal:
+    """El envío que va dentro del reembolso de un pedido devuelto entero.
+
+    El envío no cuenta en las ventas netas: si su devolución restara de ellas, quedarían en
+    negativo. En un reembolso parcial no se sabe qué parte es envío, y no se separa."""
+    shipping, refund = (order.amounts.get(name, (Decimal(0), 0))[0]
+                        for name in ("order_shipping", "order_refund"))
+    whole = main.status == LineStatus.REFUNDED and not order.added and refund >= shipping
+    return shipping if whole else Decimal(0)
+
+
 def _order_line(main: CanonicalLine, name: str, value: Decimal, row_values: dict[str, object],
                 ctx: _Context) -> CanonicalLine | str:
     """La línea de un importe del pedido, con los datos de la línea `main`; si no se puede
@@ -752,10 +763,15 @@ class _Run:
 
     def _order_lines(self, order: _Order, main: CanonicalLine,
                      values: dict[str, object]) -> None:
+        shipping_back = _shipping_given_back(order, main)
         for name, (value, row) in order.amounts.items():
             if name in order.added:
                 continue
             order.added.add(name)
+            if shipping_back and name in ("order_shipping", "order_refund"):
+                value -= shipping_back
+                if not value:
+                    continue
             if main.status in _NOT_A_SALE:
                 order.not_counted = True
                 continue

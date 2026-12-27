@@ -3,8 +3,9 @@
 Los archivos de tests/fixtures son inventados, con las cabeceras de la documentación
 de cada programa. Los importes esperados están calculados a mano:
 
-Shopify (ventas 2×10 + (30−5) + 3×8 + 10 = 79): descuento del pedido −4, reembolsos
-8 + 16 = 24, netas 79 − 4 − 24 = 51; envíos 6 + 5 + 6 = 17; anulado 10 y pendiente 30
+Shopify (ventas 2×10 + (30−5) + 3×8 + 10 = 79): descuento del pedido −4; reembolsos 8 + 10
+= 18, porque los 16 del #1005, devuelto entero, incluyen 6 de envío; netas 79 − 4 − 18 = 57;
+envíos 6 + 5 = 11, sin los 6 devueltos; anulado 10 y pendiente 30
 en «Otras»; 3 pedidos y 2 + 1 + 3 + 1 = 7 unidades.
 
 WooCommerce: 100 + 40 + 60 − 60 = 140; pedidos 3; unidades 3 + 1 + 2 = 6.
@@ -60,9 +61,9 @@ def test_shopify_figures_match_the_hand_calculation():
     assert result.issues_with_level("error") == []
     assert amounts(result) == {
         LineType.SALE: Decimal("79.00"), LineType.DISCOUNT: Decimal("-4.00"),
-        LineType.RETURN: Decimal("-24.00"), LineType.SHIPPING: Decimal("17.00"),
+        LineType.RETURN: Decimal("-18.00"), LineType.SHIPPING: Decimal("11.00"),
         LineType.OTHER: Decimal("40.00")}
-    assert net(result) == Decimal("51.00")
+    assert net(result) == Decimal("57.00")
     assert orders(result) == {"#1001", "#1002", "#1005"}
     assert units(result) == 7
     assert (result.summary.rows_read, result.summary.rows_imported) == (6, 6)
@@ -88,8 +89,8 @@ def test_shopify_order_amounts_are_one_line_each_with_the_order_date():
         ("#1001", LineType.SHIPPING, Decimal("6.00"), 2),
         ("#1002", LineType.SHIPPING, Decimal("5.00"), 2),
         ("#1002", LineType.RETURN, Decimal("-8.00"), 3),
-        ("#1005", LineType.SHIPPING, Decimal("6.00"), 2),
-        ("#1005", LineType.RETURN, Decimal("-16.00"), 3)]
+        # Devuelto entero: 16 menos los 6 del envío, que tampoco cuenta ya como cobrado.
+        ("#1005", LineType.RETURN, Decimal("-10.00"), 3)]
     assert all(l.quantity is None and l.product_ref is None for l in result.lines if l.row_part)
 
 

@@ -34,11 +34,11 @@ def test_the_order_amounts_are_saved_and_counted(db, company, access_to, tmp_pat
     saved = save_import(db, access=owner, storage=tmp_path, path=SHOPIFY, profile=profile)
 
     assert db.scalar(select(func.count()).select_from(SalesLine)
-                     .where(SalesLine.import_batch_id == saved.batch.id)) == 12
+                     .where(SalesLine.import_batch_id == saved.batch.id)) == 11
     panel = indicators.summary(db, access=owner, date_from=date(2026, 3, 1),
                                date_to=date(2026, 3, 31))
     euros, = panel.current.by_currency
-    assert euros.net_sales.value == Decimal("51")
+    assert euros.net_sales.value == Decimal("57")
     assert euros.orders.value == 3
 
 

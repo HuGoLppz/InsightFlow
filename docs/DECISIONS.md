@@ -1088,7 +1088,7 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 
 **Detalles del asistente, revisables:**
 - **Anulado y sin pagar:** en estas plantillas van a «Otras» (no cuentan ni restan). La venta solo aparece una vez en el archivo: restarla, como hace el asistente con una anulación, quitaría dinero que nunca se sumó. Sin pagar incluye `authorized` y `partially_paid`.
-- **Reembolsos:** el de Shopify resta entero como devolución en la fecha del pedido, aunque incluya envío o impuestos (el archivo no los separa ni dice cuándo se hizo). En PrestaShop, un pedido «Reembolsado» no cuenta. En WooCommerce, la fila negativa es una devolución.
+- **Reembolsos:** el de Shopify es una devolución en la fecha del pedido, porque el archivo no dice cuándo se hizo. En un pedido devuelto entero (`refunded`) se le quita antes el envío, que no cuenta en las ventas netas. En uno parcial resta entero, aunque incluya envío o impuestos: el archivo no los separa. En PrestaShop, un pedido «Reembolsado» no cuenta. En WooCommerce, la fila negativa es una devolución.
 - **Cliente:** en Shopify, la columna `Email` si está; sin ella no hay clientes, no se usa el nombre. En WooCommerce y PrestaShop solo hay nombre: dos personas que se llamen igual son una, y se dice.
 - **`Vendor` de Shopify** es la marca: no se usa. `Employee` es el vendedor, `Location` la tienda y `Source` el canal.
 - **Impuestos:** Shopify, sin determinar (se guarda como viene); WooCommerce, `Net Sales` sin impuestos; PrestaShop, total con impuestos, que se quitan con el tipo que indique el usuario (uno para todo, envío incluido).

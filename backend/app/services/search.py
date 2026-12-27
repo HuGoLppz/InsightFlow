@@ -131,7 +131,8 @@ def order(session: Session, *, access: CompanyAccess, number: str) -> Order:
     rows = session.execute(
         lines.where(SalesLine.document_id == number)
         .add_columns(ImportBatch.source_filename, ImportBatch.confirmed_at)
-        .order_by(ImportBatch.confirmed_at, ImportBatch.id, SalesLine.source_row_number)).all()
+        .order_by(ImportBatch.confirmed_at, ImportBatch.id, SalesLine.source_row_number,
+                  SalesLine.row_part)).all()
     tz = ZoneInfo(session.get(Company, access.company_id).timezone)
     by_batch: dict = {}
     for line, file_name, confirmed_at in rows:

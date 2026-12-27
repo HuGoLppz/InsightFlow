@@ -246,6 +246,7 @@ Una línea que no cumple ninguna queda como `other`, con aviso. El ejemplo es `b
 
 - La línea toma la fecha, la moneda, el pedido, el cliente, el país, la región, la tienda, el canal, el vendedor y el estado de la primera línea importada del pedido. No tiene producto ni cantidad.
 - El mismo importe repetido en cada artículo cuenta una vez. Uno **distinto** en una fila posterior no se importa y da una advertencia con la cifra.
+- En un pedido devuelto entero (estado `refunded`), el envío se quita del reembolso y no da línea propia: ni se cobró al final ni cuenta en las ventas netas.
 - Un importe de un pedido anulado o sin pagar no se importa; la carga dice cuántos pedidos son.
 - Si no se puede leer, no se le puede quitar el impuesto o no se importa ninguna fila del pedido, se avisa con la cifra.
 - Impuestos: según `tax_mode`, con el tipo de la fila o el predeterminado del perfil.
