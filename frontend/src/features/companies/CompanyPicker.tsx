@@ -1,10 +1,10 @@
 /** Elegir una de las empresas del usuario o crear una nueva (D22). */
 
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { useApi } from '../../api/context'
-import type { Company } from '../../api/types'
+import type { Company, CompanyOverview } from '../../api/types'
 import { BrandMark } from '../../components/BrandMark'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { daysLeft, formatDateTime } from '../../format'
@@ -14,6 +14,7 @@ import { SessionLine } from '../auth/SessionMenu'
 import { ExampleTag } from '../example/ExampleTag'
 import { TryExample } from '../example/TryExample'
 import { PendingDeletions } from './PendingDeletions'
+import { CompanyFigures } from './CompanyFigures'
 import './CompanyPicker.css'
 
 // La misma zona por defecto que la API (D24).
@@ -29,12 +30,23 @@ export function CompanyPicker({ companies, onCreated }: Props) {
   const trial = useSession()?.user.trial ?? null       // El de la cuenta (D94), no el de una empresa.
   const trialEnd = trial && formatDateTime(trial.ends_at, Intl.DateTimeFormat().resolvedOptions().timeZone)
   const ended = trial?.days_left === 0
+  const api = useApi()
+  const several = companies.length > 1
+  const overview = useQuery({
+    queryKey: ['companies-overview'], queryFn: api.getCompaniesOverview, enabled: several,
+  })
   return (
     <main className={shared ? 'picker picker-single' : 'picker'}>
       <div className="brand picker-brand"><BrandMark /><span>InsightFlow</span></div>
 
       <section className="card picker-card" aria-labelledby="picker-title">
         <h1 id="picker-title">Elige una empresa</h1>
+        {several && (
+          <>
+            <ErrorMessage error={overview.error} />
+            <p className="muted small picker-note">Cada empresa, por separado: sus cifras no se suman.</p>
+          </>
+        )}
         {companies.length === 0
           ? <p className="muted">Todavía no tienes ninguna empresa.{!shared && !ended && ' Crea la primera.'}</p>
           : (
@@ -52,6 +64,7 @@ export function CompanyPicker({ companies, onCreated }: Props) {
                     </span>
                     <span className="badge">{ROLE_LABELS[company.role]}</span>
                   </Link>
+                  <Figures overview={overview.data?.find((o) => o.id === company.id)} company={company} />
                 </li>
               ))}
             </ul>
@@ -74,6 +87,10 @@ export function CompanyPicker({ companies, onCreated }: Props) {
       <div className="picker-session"><SessionLine /></div>
     </main>
   )
+}
+
+function Figures({ overview, company }: { overview: CompanyOverview | undefined, company: Company }) {
+  return overview ? <CompanyFigures overview={overview} timezone={company.timezone} /> : null
 }
 
 function CreateCompanyForm({ onCreated }: { onCreated: (company: Company) => void }) {

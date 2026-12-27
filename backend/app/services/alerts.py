@@ -143,7 +143,7 @@ def sync(session: Session, company_id: uuid.UUID, tz: ZoneInfo, *, today: date, 
     latest = None
     holding: dict[_Key, dict] = {}
     if first is not None:
-        latest = _last_complete_month(first, last)
+        latest = last_complete_month(first, last)
         months = {period for kind, _, period in existing if kind != "no_data"} | {latest}
         for month in months:
             holding.update(_of_month(session, company_id, tz, month, first, last))
@@ -237,7 +237,8 @@ def _confirmed(table, company_id: uuid.UUID):
             .where(table.company_id == company_id, ImportBatch.status == BatchStatus.CONFIRMED))
 
 
-def _last_complete_month(first: date, last: date) -> date | None:
+def last_complete_month(first: date, last: date) -> date | None:
+    """El primer día del último mes empezado con datos y con ventas hasta su último día."""
     month = last.replace(day=1)
     if _month_end(month) > last:
         month = (month - timedelta(days=1)).replace(day=1)

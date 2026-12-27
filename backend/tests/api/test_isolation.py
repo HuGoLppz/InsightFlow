@@ -242,6 +242,7 @@ def call(client, method, path, *, company, profile, batch, member, invitation, k
 GLOBAL_ROUTES = {
     ("GET", "/health"),
     ("GET", "/companies"),
+    ("GET", "/companies/overview"),     # D110: se prueba en test_company_overview.py.
     ("POST", "/companies"),
     ("POST", "/companies/example"),
     ("GET", "/profile-templates"),

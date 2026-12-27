@@ -588,6 +588,32 @@
         }
       }
     },
+    "/companies/overview": {
+      "get": {
+        "tags": [
+          "empresas"
+        ],
+        "summary": "Get Overview",
+        "description": "Las ventas del último mes completo de cada empresa del usuario actual, sin sumarlas.",
+        "operationId": "get_overview_companies_overview_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CompanyOverviewOut"
+                  },
+                  "type": "array",
+                  "title": "Response Get Overview Companies Overview Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/companies/example": {
       "post": {
         "tags": [
@@ -12017,6 +12043,32 @@
         ],
         "title": "CompanyDeletionIn"
       },
+      "CompanyMonthOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "net_sales": {
+            "type": "string",
+            "title": "Net Sales"
+          },
+          "change": {
+            "$ref": "#/components/schemas/IndicatorOut"
+          },
+          "orders": {
+            "$ref": "#/components/schemas/IndicatorOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "net_sales",
+          "change",
+          "orders"
+        ],
+        "title": "CompanyMonthOut"
+      },
       "CompanyOut": {
         "properties": {
           "id": {
@@ -12083,6 +12135,99 @@
           "is_example"
         ],
         "title": "CompanyOut"
+      },
+      "CompanyOverviewOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "is_example": {
+            "type": "boolean",
+            "title": "Is Example"
+          },
+          "month": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month"
+          },
+          "last_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Day"
+          },
+          "last_load_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Load At"
+          },
+          "unread_alerts": {
+            "type": "integer",
+            "title": "Unread Alerts"
+          },
+          "by_currency": {
+            "items": {
+              "$ref": "#/components/schemas/CompanyMonthOut"
+            },
+            "type": "array",
+            "title": "By Currency"
+          },
+          "comparison_unavailable_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparison Unavailable Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "role",
+          "is_example",
+          "month",
+          "last_day",
+          "last_load_at",
+          "unread_alerts",
+          "by_currency",
+          "comparison_unavailable_reason"
+        ],
+        "title": "CompanyOverviewOut",
+        "description": "Una empresa en el resumen de quien tiene varias (D110)."
       },
       "CompanyUpdate": {
         "properties": {

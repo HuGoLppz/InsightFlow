@@ -331,6 +331,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Overview
+         * @description Las ventas del último mes completo de cada empresa del usuario actual, sin sumarlas.
+         */
+        get: operations["get_overview_companies_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/example": {
         parameters: {
             query?: never;
@@ -2803,6 +2823,15 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** CompanyMonthOut */
+        CompanyMonthOut: {
+            /** Currency */
+            currency: string;
+            /** Net Sales */
+            net_sales: string;
+            change: components["schemas"]["IndicatorOut"];
+            orders: components["schemas"]["IndicatorOut"];
+        };
         /** CompanyOut */
         CompanyOut: {
             /**
@@ -2826,6 +2855,34 @@ export interface components {
             trial: components["schemas"]["TrialOut"] | null;
             /** Is Example */
             is_example: boolean;
+        };
+        /**
+         * CompanyOverviewOut
+         * @description Una empresa en el resumen de quien tiene varias (D110).
+         */
+        CompanyOverviewOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            role: components["schemas"]["Role"];
+            /** Is Example */
+            is_example: boolean;
+            /** Month */
+            month: string | null;
+            /** Last Day */
+            last_day: string | null;
+            /** Last Load At */
+            last_load_at: string | null;
+            /** Unread Alerts */
+            unread_alerts: number;
+            /** By Currency */
+            by_currency: components["schemas"]["CompanyMonthOut"][];
+            /** Comparison Unavailable Reason */
+            comparison_unavailable_reason: string | null;
         };
         /** CompanyUpdate */
         CompanyUpdate: {
@@ -5802,6 +5859,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_overview_companies_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyOverviewOut"][];
                 };
             };
         };

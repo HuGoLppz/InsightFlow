@@ -1,13 +1,16 @@
 """Formato de las empresas en la API."""
 
 import uuid
+from datetime import date, datetime
+from decimal import Decimal
 from typing import Annotated
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import AfterValidator, BaseModel, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
 from app.models import Role
 from app.models.company import DEFAULT_TIMEZONE
+from app.schemas.indicators import IndicatorOut
 from app.schemas.trial import TrialOut
 from app.services.access import Permission
 
@@ -40,6 +43,31 @@ class CompanyUpdate(BaseModel):
     year_start_month: int | None = Field(default=None, ge=1, le=12)
     # D47 a D49: solo el propietario.
     analysts_can_import: bool | None = None
+
+
+class CompanyMonthOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    currency: str
+    net_sales: Decimal
+    change: IndicatorOut        # Variación de las ventas netas frente al mes anterior, en %.
+    orders: IndicatorOut
+
+
+class CompanyOverviewOut(BaseModel):
+    """Una empresa en el resumen de quien tiene varias (D110)."""
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str
+    role: Role
+    is_example: bool
+    month: date | None          # El primer día del último mes completo.
+    last_day: date | None       # El último día con ventas.
+    last_load_at: datetime | None
+    unread_alerts: int
+    by_currency: list[CompanyMonthOut]
+    comparison_unavailable_reason: str | None
 
 
 class CompanyOut(BaseModel):

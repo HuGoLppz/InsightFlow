@@ -1158,6 +1158,17 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Con la prueba terminada (D94) se sigue pudiendo leer.
 - `tests/api/test_activity_routes.py` falla si una ruta que escribe no deja apunte ni dice por qué.
 
+### D110 · 2026-12-27 · Elegida por el usuario: resumen de varias empresas
+
+**Decisión:** quien pertenece a dos o más empresas ve en «Elige una empresa» las cifras de todas ellas, sin sumar unas con otras.
+
+**Motivo:** gestorías, consultores y dueños de varios negocios.
+
+**Detalles del asistente, revisables:**
+- De cada una: las ventas netas y los pedidos de su último mes completo (como en los avisos, D111), la variación de las ventas frente al mes anterior (D26 y D75), la última venta, la última carga y los avisos sin leer. Cada moneda aparte (D24). Las cifras son las del panel.
+- No depende del rol: la ve cualquier miembro.
+- Cada empresa se consulta con su propio acceso y dentro de su contexto de PostgreSQL (seguridad a nivel de fila).
+
 ### D111 · 2026-12-27 · Elegida por el usuario: avisos
 
 **Decisión** (la del 22/12/2026)**:** solo dentro de la aplicación y con umbrales fijos: ventas netas un 20 % o más por debajo del mes anterior, devoluciones al doble o más de lo habitual o 35 días sin datos.
