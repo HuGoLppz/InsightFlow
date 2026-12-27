@@ -123,7 +123,9 @@ def spanish_message(error: Mapping[str, Any]) -> str:
     elif kind.startswith(("date_", "datetime_")):
         problem = "no es una fecha válida; usa el formato AAAA-MM-DD"
     elif kind in ("literal_error", "enum"):
-        problem = f"tiene que ser uno de estos valores: {ctx.get('expected')}"
+        # Pydantic une los valores en inglés: 'a', 'b' or 'c'.
+        expected = str(ctx.get('expected')).replace(" or ", " o ")
+        problem = f"tiene que ser uno de estos valores: {expected}"
     elif kind in ("string_type", "string_unicode"):
         problem = "tiene que ser un texto"
     elif kind in ("bool_parsing", "bool_type"):

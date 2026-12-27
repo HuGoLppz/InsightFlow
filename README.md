@@ -26,6 +26,14 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 | Clientes que se están perdiendo | Terminado: quién compraba con regularidad y ha dejado de hacerlo, y por qué está en la lista (D76) |
 | Comparar con el año anterior | Terminado: selector en el panel (D74) |
 | Ficha de cliente | Terminado: sus cifras, segmento, evolución, productos y pedidos, con toda su historia (D73) |
+| Márgenes, tiendas, canales y vendedores | Terminado: si el archivo los trae. El margen, con la parte de las ventas que cubre (D79, D80) |
+| Más sobre los productos | Terminado: cuáles sostienen el negocio, cuáles se están parando y cuáles se compran juntos (D82 a D84) |
+| Horarios, y gasto de un cliente a 3, 6 y 12 meses | Terminado (D81, D85) |
+| Objetivos, informe mensual y por correo, y cuadrar con otro programa | Terminado (D89 a D91) |
+| Uso diario | Terminado: buscador, tablas que se ordenan por cualquier columna, más periodos y comparar con otras fechas, y ayuda (D86, D87, D98 y T55) |
+| Entrada y salida de datos | Terminado: plantillas para Shopify, WooCommerce y PrestaShop, subir archivos con una clave y descargar todos los datos (D93, D96, D97). Las plantillas no se han probado con archivos reales |
+| Para quien empieza | Terminado: empresa de ejemplo con ventas inventadas y lista de primeros pasos (D92) |
+| Acceso | Terminado: verificación en dos pasos y registro abierto con 30 días de prueba, los dos apagados hasta configurarlos en `.env` (D94, D95) |
 | Página de presentación (añadido) | Terminado: en la dirección principal, para quien no ha entrado, con las pantallas de la aplicación y un botón para pedir una demo (T53) |
 | Últimas mejoras | Terminado: resultados de los análisis guardados, aviso de líneas ya importadas en otra carga, opciones avanzadas en perfiles ya creados y copia diaria programada (D68 a D71) |
 | Clientes nuevos y recurrentes (añadido) | Terminado: en «Clientes», cuántos son, sus ventas netas y su evolución, con aviso si hay poca historia (D37) |
@@ -166,6 +174,9 @@ Vite reenvía las peticiones a `/api` hacia la API en el puerto 8000, así que l
 - `/empresas/<id>/importar`: importar un archivo. Primero se elige el archivo, y después uno de los perfiles que encajan con él o uno nuevo, desde una plantilla o asignando las columnas a mano y probándolo con el archivo antes de guardarlo. Un perfil ya creado se puede corregir: cómo leer el archivo, qué columna es cada dato y las opciones avanzadas (D70);
 - `/empresas/<id>/cargas`: el historial de cargas. Cada carga tiene su página, con su resumen y sus incidencias, para confirmarla, descartarla o revertirla. Antes de confirmarla, avisa de las líneas que ya están en otra (D69);
 - `/empresas/<id>/ajustes`: el nombre y la zona horaria de la empresa, y borrar o archivar sus perfiles, para el propietario y los administradores. El propietario también puede borrar la empresa;
+- `/empresas/<id>/horarios`, `/informe`, `/tiendas`, `/cuadrar` y `/pedido`: días y horas de venta, el mes en una o dos hojas para imprimir, tiendas, canales y vendedores comparados, la diferencia con otro programa y las líneas de un pedido;
+- `/ayuda`: dudas frecuentes y contacto, con sesión o sin ella;
+- `/crear-cuenta` y `/confirmar-cuenta#…`: solo con el registro abierto (D94);
 - `/olvide` y `/restablecer#…`: pedir el enlace y elegir otra contraseña, sin haber entrado.
 
 Un lector o un analista no ve lo que su rol no permite: importar, confirmar, descartar ni revertir.
@@ -176,7 +187,7 @@ Para trabajar con el dataset real, descárgalo siguiendo [`backend/sample-data/R
 
 ## Correo
 
-Es opcional. Sin configurarlo, el propietario entrega a mano el enlace de cada invitación y «He olvidado mi contraseña» no está disponible. Para enviarlos, pon en `.env` las variables `SMTP_*`, `MAIL_FROM` y `APP_URL` (ver `.env.example`). Para probarlo sin servidor, `MAIL_DIR` escribe cada correo en un archivo. Los pasos, y un comando para enviar un correo de prueba: [`docs/MAIL_AND_BACKUPS.md`](docs/MAIL_AND_BACKUPS.md).
+Es opcional. Lo necesitan también el informe por correo (D90) y el registro abierto (D94). Sin configurarlo, el propietario entrega a mano el enlace de cada invitación y «He olvidado mi contraseña» no está disponible. Para enviarlos, pon en `.env` las variables `SMTP_*`, `MAIL_FROM` y `APP_URL` (ver `.env.example`). Para probarlo sin servidor, `MAIL_DIR` escribe cada correo en un archivo. Los pasos, y un comando para enviar un correo de prueba: [`docs/MAIL_AND_BACKUPS.md`](docs/MAIL_AND_BACKUPS.md).
 
 ## Copias de seguridad
 
@@ -190,6 +201,14 @@ python scripts/backup.py restaurar 20261222T031500Z --base insightflow_restaurad
 ```
 
 Se guardan en `backups/`, fuera de Git, o en `BACKUP_DIR`: mejor en otro disco. Se conservan 7 diarias y 4 semanales (D65). No se hacen solas: en Windows, `scripts/schedule_backup.ps1` las programa cada día ([guía](docs/MAIL_AND_BACKUPS.md)); en Linux, cron. `restaurar` solo escribe en una base de datos vacía. Las copias contienen datos de clientes.
+
+## Subir archivos sin entrar en la aplicación
+
+En «Ajustes», el propietario o un administrador crea una clave de importación. Con ella, `backend/scripts/upload_folder.py` sube los archivos de una carpeta, y se puede programar cada día. Las cargas quedan pendientes de revisar. Cómo se usa: `python scripts/upload_folder.py --help` y D93.
+
+## Verificación en dos pasos y registro abierto
+
+Los dos vienen apagados. Se activan en `.env`, con `TWO_FACTOR_KEY` y `SIGNUP_ENABLED=true`; `.env.example` explica cómo se hace la clave y qué hace falta antes de abrir el registro. Desde `backend/`, `python scripts/users.py ampliar <correo> <días>` alarga una prueba, y `quitar-dos-pasos` ayuda a quien haya perdido el móvil.
 
 ## Pruebas
 
@@ -273,6 +292,10 @@ backend/
 ├── app/services/rfm.py      # RFM: recencia, frecuencia y valor de cada cliente (D28)
 ├── app/services/segmentation.py # K-Means sobre el RFM: variables, evaluación, grupos y su descripción (D30 a D32)
 ├── app/services/auth.py     # login, sesiones y contraseñas (D33, T33)
+├── app/services/…          # y uno por análisis: márgenes, horarios, objetivos, informe… (ARCHITECTURE.md §3)
+├── app/services/two_factor.py, totp.py # verificación en dos pasos (D95)
+├── app/services/signup.py, trial.py # registro abierto y prueba (D94)
+├── app/services/api_keys.py # claves para subir archivos desde otro programa (D93)
 ├── app/services/user_admin.py # órdenes de scripts/users.py: crear cuentas, contraseñas y accesos
 ├── app/services/dev_seed.py # usuario de desarrollo y empresa de demostración (D33)
 ├── migrations/             # migraciones de Alembic (configuración en alembic.ini)
@@ -287,7 +310,8 @@ backend/
 │   ├── persistence.py      #   guardar, consultar y revertir cargas
 │   ├── queue.py            #   cola: encolar, tomar, procesar, confirmar, descartar
 │   ├── report.py           #   informe legible
-│   └── profiles/           #   perfiles incluidos en JSON (Online Retail, TPV de ejemplo)
+│   ├── templates.py        #   reconocer una exportación de Shopify, WooCommerce o PrestaShop (D97)
+│   └── profiles/           #   perfiles incluidos en JSON
 ├── scripts/                # importación desde la terminal, cuentas, copias de seguridad y datos de desarrollo
 ├── sample-data/            # ejemplos versionados; datos reales fuera de Git
 └── tests/

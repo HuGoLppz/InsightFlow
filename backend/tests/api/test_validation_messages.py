@@ -31,7 +31,7 @@ def error(type_: str, loc=("body", "name"), msg="message in English", **ctx):
     (error("date_from_datetime_parsing", loc=("query", "date_from")),
      "Desde: no es una fecha válida; usa el formato AAAA-MM-DD."),
     (error("literal_error", loc=("query", "granularity"), expected="'day', 'week' or 'month'"),
-     "Agrupación: tiene que ser uno de estos valores: 'day', 'week' or 'month'."),
+     "Agrupación: tiene que ser uno de estos valores: 'day', 'week' o 'month'."),
     (error("json_invalid", loc=("body", 12)), "La petición no es un JSON válido."),
     (error("some_new_pydantic_type", loc=("body", "columns", "transaction_date")),
      "columns.transaction_date: el valor no es válido."),

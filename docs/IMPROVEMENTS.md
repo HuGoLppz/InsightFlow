@@ -1,14 +1,14 @@
 # Mejoras propuestas
 
 **Fecha:** 22 de diciembre de 2026. El apartado E, del 27 de diciembre
-**Estado:** decidida. Hechas: la 1, la 2, la 3, la 8, la 9, la 11 y la 16. Las demás, sin implementar. El usuario respondió a la decisión principal de cada mejora el 22/12/2026: 15 se harán y la 12 queda aplazada. **Las del apartado E (17 a 36) son propuestas del asistente: el usuario aún no las ha decidido.** Los números y detalles que solo aparecen en «Instrucciones» los propone el asistente y se pueden revisar.
+**Estado:** hechas 28 de las 36. El 27/12/2026 el usuario pidió las veinte del orden propuesto y se hicieron todas (entrada 107 de `PROGRESS.md`). Quedan la 6 y la 15, que respondió el 22/12/2026 que se harán, y la 12, que aplazó. **La 19, la 23, la 24, la 31 y la 33 son propuestas del asistente: el usuario aún no las ha decidido.** Los números y detalles que solo aparecen en «Instrucciones» los propone el asistente y se pueden revisar.
 
 Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La especificación (`InsightFlow.md`) ya está cumplida, salvo publicar la demo; esto va más allá.
 
 ## Cómo usar este documento
 
 1. Se elige la siguiente mejora, según el orden de abajo.
-2. Al empezarla, su decisión pasa a `DECISIONS.md` con su número D (el siguiente libre es D79), y aquí se anota.
+2. Al empezarla, su decisión pasa a `DECISIONS.md` con su número D (el siguiente libre es D99), y aquí se anota.
 3. Se implementa según sus instrucciones y las convenciones de `AGENTS.md`: los tests primero y los documentos en el mismo commit.
 
 **Vale para todas:**
@@ -25,39 +25,39 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 | 1 | Exportar a Excel y CSV (**hecha**, D72) | Llevarse los datos a otra herramienta | M | — |
 | 2 | Ficha de cliente (**hecha**, D73) | Ver qué compra un cliente y cuándo | M | — |
 | 3 | Comparar con el mismo periodo del año anterior (**hecha**, D74) | Quitar el efecto de la temporada | S | — |
-| 4 | Márgenes | Saber qué deja dinero, no solo qué se vende | L | Que haya datos de coste |
-| 5 | Objetivos de ventas | Saber si se va bien | M | — |
+| 4 | Márgenes (**hecha**, D79) | Saber qué deja dinero, no solo qué se vende | L | Que haya datos de coste |
+| 5 | Objetivos de ventas (**hecha**, D89) | Saber si se va bien | M | — |
 | 6 | Avisos | Enterarse sin entrar a mirar | M | Correo, si se envían |
-| 7 | Informe mensual | Compartir los resultados | M | — |
+| 7 | Informe mensual (**hecha**, D90) | Compartir los resultados | M | — |
 | 8 | Retención por cohortes (**hecha**, D77) | Ver si los clientes vuelven | M | — |
 | 9 | Clientes que se están perdiendo (**hecha**, D76) | Saber a quién recuperar | M | Mejor tras la 2 |
-| 10 | Productos que se compran juntos | Ideas de packs y de colocación | M | — |
+| 10 | Productos que se compran juntos (**hecha**, D84) | Ideas de packs y de colocación | M | — |
 | 11 | Devoluciones y descuentos (**hecha**, D78) | Ver dónde se pierde venta | M | — |
 | 12 | Previsión de ventas | Anticipar los próximos meses | L | 24 meses de historia |
-| 13 | Importación automática | No subir el archivo a mano | L | — |
-| 14 | Verificación en dos pasos | Proteger las cuentas | M | — |
+| 13 | Importación automática (**hecha**, D93) | No subir el archivo a mano | L | — |
+| 14 | Verificación en dos pasos (**hecha**, D95) | Proteger las cuentas | M | — |
 | 15 | Registro de actividad | Saber quién hizo qué | M | — |
 | 16 | Tema oscuro (**hecha**, T51; sin el botón para fijarlo) | Comodidad | S | — |
-| 17 | Tienda, canal y vendedor (*propuesta*) | Comparar tiendas, y la web con el mostrador | L | Que el archivo lo traiga |
-| 18 | Días y horas de venta (*propuesta*) | Decidir horarios y turnos | M | Que el archivo traiga la hora |
+| 17 | Tienda, canal y vendedor (**hecha**, D80) | Comparar tiendas, y la web con el mostrador | L | Que el archivo lo traiga |
+| 18 | Días y horas de venta (**hecha**, D81) | Decidir horarios y turnos | M | Que el archivo traiga la hora |
 | 19 | Resumen de varias empresas (*propuesta*) | Que una gestoría vea todos sus clientes juntos | M | — |
-| 20 | Plantillas para programas conocidos (*propuesta*) | Importar a la primera | M | Archivos de muestra |
-| 21 | Empresa de ejemplo y primeros pasos (*propuesta*) | Entender la aplicación sin tener un archivo a mano | S | — |
-| 22 | Registro abierto con periodo de prueba (*propuesta*) | Que alguien empiece sin pedir la cuenta | L | Publicar la aplicación; revisar D33 |
+| 20 | Plantillas para programas conocidos (**hecha**, D97) | Importar a la primera | M | Archivos de muestra |
+| 21 | Empresa de ejemplo y primeros pasos (**hecha**, D92) | Entender la aplicación sin tener un archivo a mano | S | — |
+| 22 | Registro abierto con periodo de prueba (**hecha**, D94) | Que alguien empiece sin pedir la cuenta | L | Publicar la aplicación; revisar D33 |
 | 23 | Notas en los gráficos (*propuesta*) | Recordar por qué subió o bajó un día | S | — |
 | 24 | Otros idiomas (*propuesta*) | Usarla fuera de España | L | — |
-| 25 | Informe por correo (*propuesta*) | Recibirlo sin entrar | M | La 7 y el correo |
-| 26 | Buscador (*propuesta*) | Encontrar un cliente, un producto o un pedido | S | — |
-| 27 | Cuadrar con tu programa (*propuesta*) | Fiarse de las cifras | M | — |
-| 28 | Productos que se están parando (*propuesta*) | Ver qué ha dejado de venderse | M | — |
-| 29 | Productos A, B y C (*propuesta*) | Saber qué productos sostienen el negocio | S | — |
-| 30 | Valor de un cliente con el tiempo (*propuesta*) | Saber cuánto vale conseguir uno | M | — |
+| 25 | Informe por correo (**hecha**, D90) | Recibirlo sin entrar | M | La 7 y el correo |
+| 26 | Buscador (**hecha**, D87) | Encontrar un cliente, un producto o un pedido | S | — |
+| 27 | Cuadrar con tu programa (**hecha**, D91) | Fiarse de las cifras | M | — |
+| 28 | Productos que se están parando (**hecha**, D83) | Ver qué ha dejado de venderse | M | — |
+| 29 | Productos A, B y C (**hecha**, D82) | Saber qué productos sostienen el negocio | S | — |
+| 30 | Valor de un cliente con el tiempo (**hecha**, D85) | Saber cuánto vale conseguir uno | M | — |
 | 31 | Vistas guardadas (*propuesta*) | No repetir los mismos filtros | S | — |
-| 32 | Más periodos y comparación libre (*propuesta*) | Este mes, el pasado, o una campaña con otra | S | — |
+| 32 | Más periodos y comparación libre (**hecha**, D86) | Este mes, el pasado, o una campaña con otra | S | — |
 | 33 | Unir clientes o productos repetidos (*propuesta*) | Que el mismo no salga dos veces | L | — |
-| 34 | Llevarse todos los datos (*propuesta*) | Poder irse sin perder nada | M | — |
-| 35 | Ordenar las tablas por cualquier columna (*propuesta*) | Mirarlas como cada uno quiera | S | — |
-| 36 | Ayuda y contacto (*propuesta*) | Resolver dudas sin salir | S | — |
+| 34 | Llevarse todos los datos (**hecha**, D96) | Poder irse sin perder nada | M | — |
+| 35 | Ordenar las tablas por cualquier columna (**hecha**, T55) | Mirarlas como cada uno quiera | S | — |
+| 36 | Ayuda y contacto (**hecha**, D98) | Resolver dudas sin salir | S | — |
 
 **Orden:** primero 1, 2, 3 y 9 (elegido por el usuario). Después, como propuesta, 8, 11, 5 y 15, y luego el resto, sin la 12.
 
@@ -115,6 +115,8 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 
 ### 4. Márgenes
 
+**Hecha** el 27/12/2026 (D79, entrada 107 de `PROGRESS.md`).
+
 **Qué:** coste, margen y margen en % por producto, categoría y en el panel.
 
 **Decisión (elegida por el usuario):** el coste llega como una columna más del archivo de ventas, opcional. Así cada venta guarda el coste que tenía ese día.
@@ -128,6 +130,8 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 **Hecho cuando:** sin costes la aplicación se ve igual que ahora, y con costes parciales se dice qué falta. Pasar `pytest -m dataset`.
 
 ### 5. Objetivos de ventas
+
+**Hecha** el 27/12/2026 (D89, entrada 107 de `PROGRESS.md`).
 
 **Qué:** un objetivo de ventas netas por mes, y en el panel cuánto se lleva.
 
@@ -156,6 +160,8 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 **Hecho cuando:** la misma situación no avisa dos veces, y revertir la carga retira sus avisos.
 
 ### 7. Informe mensual
+
+**Hecha** el 27/12/2026 (D90, entrada 107 de `PROGRESS.md`).
 
 **Qué:** un resumen de una o dos páginas para guardar o compartir: indicadores, evolución, mejores productos, países y clientes.
 
@@ -206,6 +212,8 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 
 ### 10. Productos que se compran juntos
 
+**Hecha** el 27/12/2026 (D84, entrada 107 de `PROGRESS.md`).
+
 **Qué:** para un producto, con cuáles se vende más a menudo en el mismo pedido.
 
 **Decisión (elegida por el usuario):** solo parejas que coinciden en 20 pedidos o más, ordenadas por cuánto más se dan juntas de lo esperable (*lift*).
@@ -252,6 +260,8 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 
 ### 13. Importación automática
 
+**Hecha** el 27/12/2026 (D93, entrada 107 de `PROGRESS.md`).
+
 **Qué:** que el archivo llegue sin subirlo a mano.
 
 **Decisión (elegida por el usuario):** una clave de acceso por empresa para enviar archivos a la API desde otro programa o un script. La carga queda pendiente de revisar: nadie se salta la confirmación.
@@ -270,6 +280,8 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 ## D. Seguridad y comodidad
 
 ### 14. Verificación en dos pasos
+
+**Hecha** el 27/12/2026 (D95, entrada 107 de `PROGRESS.md`).
 
 **Qué:** además de la contraseña, un código de una aplicación como Google Authenticator.
 
@@ -322,21 +334,25 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 
 ### 17. Tienda, canal y vendedor
 
+**Hecha** el 27/12/2026 (D80, entrada 107 de `PROGRESS.md`).
+
 **Para quién:** cadenas con varias tiendas, negocios que venden en la web y en el mostrador, y equipos comerciales.
 
 **Qué:** tres datos opcionales más en cada venta. Con ellos se filtra cualquier análisis, como ya se hace con el país, y se comparan entre sí.
 
-**Decisión pendiente:** qué pasa si una empresa sube un archivo con tienda y otro sin ella.
+**Decisión que estaba pendiente (resuelta en D80):** qué pasa si una empresa sube un archivo con tienda y otro sin ella.
 
 **Dónde toca:** el modelo canónico y los perfiles, los totales precalculados, el filtro de lugar (D67) y una pantalla para compararlos.
 
 ### 18. Días y horas de venta
 
+**Hecha** el 27/12/2026 (D81, entrada 107 de `PROGRESS.md`).
+
 **Para quién:** tiendas físicas y hostelería.
 
 **Qué:** una tabla de color con las ventas por día de la semana y hora, en la zona horaria de la empresa.
 
-**Decisión pendiente:** qué se muestra si el archivo solo trae la fecha. Propongo dejar solo los días de la semana y decir por qué.
+**Decisión que estaba pendiente (resuelta en D81):** qué se muestra si el archivo solo trae la fecha. Propongo dejar solo los días de la semana y decir por qué.
 
 ### 19. Resumen de varias empresas
 
@@ -348,27 +364,33 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 
 ### 20. Plantillas para programas conocidos
 
+**Hecha** el 27/12/2026 (D97, entrada 107 de `PROGRESS.md`).
+
 **Para quién:** quien no quiere asignar columnas la primera vez.
 
 **Qué:** perfiles ya hechos para lo que exportan los programas más usados, como Shopify, WooCommerce o PrestaShop. No son conectores: se sigue subiendo el archivo.
 
-**Decisión pendiente:** con cuáles se empieza. Hace falta un archivo de muestra de cada uno, sin datos reales de clientes.
+**Decisión que estaba pendiente (resuelta en D97):** con cuáles se empieza. Hace falta un archivo de muestra de cada uno, sin datos reales de clientes.
 
 ### 21. Empresa de ejemplo y primeros pasos
+
+**Hecha** el 27/12/2026 (D92, entrada 107 de `PROGRESS.md`).
 
 **Para quién:** quien acaba de entrar y todavía no tiene su archivo.
 
 **Qué:** un botón que crea una empresa con ventas inventadas, marcada como ejemplo y fácil de borrar, y una lista de tres pasos hasta el primer panel propio.
 
-**Decisión pendiente:** si se borra sola al confirmar el primer archivo propio o la borra quien la creó.
+**Decisión que estaba pendiente (resuelta en D92):** si se borra sola al confirmar el primer archivo propio o la borra quien la creó.
 
 ### 22. Registro abierto con periodo de prueba
+
+**Hecha** el 27/12/2026 (D94, entrada 107 de `PROGRESS.md`).
 
 **Para quién:** quien llega a la página de presentación y quiere probarla sin escribir a nadie.
 
 **Qué:** crear la cuenta con el correo verificado y probarla durante un tiempo.
 
-**Decisión pendiente:** cambia D33, que lo descartó para que nadie se abra una cuenta y suba archivos en una demo pública. Necesita la aplicación publicada, límites por cuenta, y condiciones y privacidad revisadas por alguien que sepa.
+**Decisión que estaba pendiente (resuelta en D94):** cambia D33, que lo descartó para que nadie se abra una cuenta y suba archivos en una demo pública. Necesita la aplicación publicada, límites por cuenta, y condiciones y privacidad revisadas por alguien que sepa.
 
 ### 23. Notas en los gráficos
 
@@ -388,27 +410,39 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 
 ### 25. Informe por correo
 
-**Qué:** el informe mensual (7), enviado cada semana o cada mes a quien se elija. **Decisión pendiente:** si puede recibirlo alguien que no es miembro de la empresa.
+**Hecha** el 27/12/2026 (D90, entrada 107 de `PROGRESS.md`).
+
+**Qué:** el informe mensual (7), enviado cada semana o cada mes a quien se elija. **Decisión que estaba pendiente (resuelta en D90):** si puede recibirlo alguien que no es miembro de la empresa.
 
 ### 26. Buscador
 
-**Qué:** un campo, siempre a mano, que encuentra un cliente, un producto o un número de pedido y abre su página. Hoy hay que recorrer las listas. **Decisión pendiente:** si el pedido tiene página propia; no la tiene.
+**Hecha** el 27/12/2026 (D87, entrada 107 de `PROGRESS.md`).
+
+**Qué:** un campo, siempre a mano, que encuentra un cliente, un producto o un número de pedido y abre su página. Hoy hay que recorrer las listas. **Decisión que estaba pendiente (resuelta en D87):** si el pedido tiene página propia; no la tiene.
 
 ### 27. Cuadrar con tu programa
 
-**Qué:** se escribe el total que da el programa de la tienda para un periodo, y se ve la diferencia con las ventas netas repartida por motivos: devoluciones, impuestos, envíos, filas con error y cargas sin confirmar. **Decisión pendiente:** qué partidas se enseñan y qué se dice cuando queda algo sin explicar.
+**Hecha** el 27/12/2026 (D91, entrada 107 de `PROGRESS.md`).
+
+**Qué:** se escribe el total que da el programa de la tienda para un periodo, y se ve la diferencia con las ventas netas repartida por motivos: devoluciones, impuestos, envíos, filas con error y cargas sin confirmar. **Decisión que estaba pendiente (resuelta en D91):** qué partidas se enseñan y qué se dice cuando queda algo sin explicar.
 
 ### 28. Productos que se están parando
 
-**Qué:** lo mismo que los clientes que se pierden (D76), con productos: los que se vendían con regularidad y llevan mucho sin venderse. No dice cuánto género queda, porque el archivo no lo trae. **Decisión pendiente:** la regla y sus mínimos.
+**Hecha** el 27/12/2026 (D83, entrada 107 de `PROGRESS.md`).
+
+**Qué:** lo mismo que los clientes que se pierden (D76), con productos: los que se vendían con regularidad y llevan mucho sin venderse. No dice cuánto género queda, porque el archivo no lo trae. **Decisión que estaba pendiente (resuelta en D83):** la regla y sus mínimos.
 
 ### 29. Productos A, B y C
 
-**Qué:** qué productos reúnen el 80 % de las ventas netas, cuáles el 15 % siguiente y cuáles el resto. **Decisión pendiente:** los cortes. Propongo los habituales, 80 y 95 %.
+**Hecha** el 27/12/2026 (D82, entrada 107 de `PROGRESS.md`).
+
+**Qué:** qué productos reúnen el 80 % de las ventas netas, cuáles el 15 % siguiente y cuáles el resto. **Decisión que estaba pendiente (resuelta en D82):** los cortes. Propongo los habituales, 80 y 95 %.
 
 ### 30. Valor de un cliente con el tiempo
 
-**Qué:** cuánto ha gastado de media un cliente 3, 6 y 12 meses después de su primera compra, por mes de llegada. Amplía la retención (D77). **Decisión pendiente:** si cuentan solo los grupos con los meses completos, como en D77.
+**Hecha** el 27/12/2026 (D85, entrada 107 de `PROGRESS.md`).
+
+**Qué:** cuánto ha gastado de media un cliente 3, 6 y 12 meses después de su primera compra, por mes de llegada. Amplía la retención (D77). **Decisión que estaba pendiente (resuelta en D85):** si cuentan solo los grupos con los meses completos, como en D77.
 
 ### 31. Vistas guardadas
 
@@ -416,7 +450,9 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 
 ### 32. Más periodos y comparación libre
 
-**Qué:** atajos para este mes, el mes pasado y este año, y comparar con dos fechas cualesquiera. **Decisión pendiente:** cómo se avisa si los dos periodos no duran lo mismo.
+**Hecha** el 27/12/2026 (D86, entrada 107 de `PROGRESS.md`).
+
+**Qué:** atajos para este mes, el mes pasado y este año, y comparar con dos fechas cualesquiera. **Decisión que estaba pendiente (resuelta en D86):** cómo se avisa si los dos periodos no duran lo mismo.
 
 ### 33. Unir clientes o productos repetidos
 
@@ -424,27 +460,25 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 
 ### 34. Llevarse todos los datos
 
-**Qué:** el propietario descarga las ventas normalizadas, los perfiles y los archivos originales de su empresa. **Decisión pendiente:** cuánto tiempo se guarda la descarga preparada.
+**Hecha** el 27/12/2026 (D96, entrada 107 de `PROGRESS.md`).
+
+**Qué:** el propietario descarga las ventas normalizadas, los perfiles y los archivos originales de su empresa. **Decisión que estaba pendiente (resuelta en D96):** cuánto tiempo se guarda la descarga preparada.
 
 ### 35. Ordenar las tablas por cualquier columna
 
-**Qué:** pulsar la cabecera de una columna para ordenar. Hoy, «Productos» ordena por ventas o unidades, y «Clientes», por cuatro criterios. **Decisión pendiente:** ninguna. El orden lo da la API, porque las listas van por páginas.
+**Hecha** el 27/12/2026 (T55, entrada 107 de `PROGRESS.md`).
+
+**Qué:** pulsar la cabecera de una columna para ordenar. Hoy, «Productos» ordena por ventas o unidades, y «Clientes», por cuatro criterios. **Decisión que estaba pendiente (resuelta en T55):** ninguna. El orden lo da la API, porque las listas van por páginas.
 
 ### 36. Ayuda y contacto
 
-**Qué:** una página con las dudas frecuentes y cómo escribir a quien lleva la aplicación. **Decisión pendiente:** a qué dirección; puede ser la de la presentación (T53).
+**Hecha** el 27/12/2026 (D98, entrada 107 de `PROGRESS.md`).
+
+**Qué:** una página con las dudas frecuentes y cómo escribir a quien lleva la aplicación. **Decisión que estaba pendiente (resuelta en D98):** a qué dirección; puede ser la de la presentación (T53).
 
 ---
 
-**Orden propuesto, junto con las ya decididas:**
-
-1. **Rápidas y que se notan:** 26, 35, 32 y 21.
-2. **Lo que más piden los usuarios de otras:** 18, 7 con la 25, y 27.
-3. **Análisis que dan un motivo para volver:** 5, 29, 28, 10 y 30.
-4. **Las grandes:** 4, 17 y 13.
-5. **Al publicarla:** 20, 22, 14, 34 y 36.
-
-El resto (6, 15, 19, 23, 24, 31 y 33), cuando alguien lo pida. La 12 sigue aplazada.
+**Orden:** las veinte que se propusieron primero están hechas. El resto (6, 15, 19, 23, 24, 31 y 33), cuando alguien lo pida. La 12 sigue aplazada.
 
 ---
 

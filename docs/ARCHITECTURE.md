@@ -26,9 +26,9 @@ flowchart LR
 
 | Pieza | Qué hace | Dónde |
 |---|---|---|
-| **Frontend** | La página de presentación (T53), que no usa la API, y las pantallas: login, empresas, importación, cargas, panel, productos, países y clientes. No calcula indicadores: pide, muestra y da formato. | `frontend/src/` |
+| **Frontend** | La página de presentación (T53), que no usa la API, y las pantallas de la aplicación. No calcula indicadores: pide, muestra y da formato. | `frontend/src/` |
 | **API** | Recibe las peticiones, comprueba la sesión y el acceso a la empresa, y llama a los servicios. Guarda el archivo subido y deja la carga en cola: no la procesa. | `backend/app/api/` |
-| **Trabajador** | Toma las cargas en cola, las importa y las deja pendientes de revisar. También borra en segundo plano lo revertido o descartado y, cada hora, las sesiones caducadas. Se pueden arrancar varios. | `backend/app/worker.py` |
+| **Trabajador** | Toma las cargas en cola, las importa y las deja pendientes de revisar. También borra en segundo plano lo revertido o descartado y, cada hora, las sesiones caducadas y las cuentas sin confirmar, y envía los informes por correo. Se pueden arrancar varios. | `backend/app/worker.py` |
 | **PostgreSQL** | Los datos, los totales precalculados (con disparadores), la cola de cargas y la seguridad a nivel de fila. | Migraciones en `backend/migrations/` |
 | **Almacenamiento** | Los archivos originales tal como se subieron, en `{empresa}/{carga}/`. En disco o en un servicio compatible con S3, con la misma interfaz (`Storage`). | `backend/app/services/storage.py` |
 
@@ -126,9 +126,45 @@ Todos aceptan `country` y `region` (D67, `app/services/places.py`). Con filtro, 
 
 `…/returns`, con `evolution`, `products` y `categories` (D78, `app/services/returns.py`). Las cuatro cuentan igual, con las mismas expresiones de SQL, sobre las líneas confirmadas. La tasa se calcula en la consulta, porque la lista se ordena por ella. El nombre de cada producto sale de la misma función que en «Productos» (`products.ranked_names`, D35).
 
+### Coste, tienda, canal y vendedor
+
+Son cuatro columnas opcionales de `sales_lines` (D79, D80) que el perfil asigna como las demás. El coste se guarda con el signo de la línea, así que el margen es una suma. `app/services/margins.py` decide si se enseña, según la parte de las ventas que lo trae. La tienda, el canal y el vendedor son parte del filtro de lugar (`places.py`), así que cualquier análisis los acepta sin código propio; `origins.py` los compara entre sí.
+
+### Más análisis
+
+Todos salen de las líneas confirmadas, aceptan el filtro de lugar y guardan su resultado (D68):
+
+| Qué | Dónde | Decisión |
+|---|---|---|
+| Días y horas de venta | `sales_times.py` | D81 |
+| Productos A, B y C | `product_abc.py` | D82 |
+| Productos que se están parando | `product_stopping.py`, con la regla de `lapsing.py` | D83 |
+| Productos que se compran juntos | `baskets.py` | D84 |
+| Gasto de un cliente a 3, 6 y 12 meses | `customer_spend.py`, con los grupos de `cohorts.py` | D85 |
+
+El objetivo del mes (`targets.py`, D89) sale de los totales precalculados. Cuadrar con otro programa (`reconciliation.py`, D91) recorre las líneas del periodo.
+
+### Buscador
+
+`…/search` (D87, `app/services/search.py`). Buscar en las líneas sería lento, así que hay una tabla aparte, `search_entries`, con cada cliente, producto y pedido una sola vez. La mantienen al día los disparadores, como los totales precalculados.
+
+### Plantillas de tiendas online
+
+`app/services/imports/templates.py` (D97) reconoce por sus columnas una exportación de Shopify, WooCommerce o PrestaShop y prepara su perfil. En esas exportaciones los datos del pedido van solo en su primera fila, y el descuento, el envío y el reembolso son del pedido entero: el motor completa las filas y da a cada importe una línea propia (`row_part`), así que **una fila del archivo puede dar varias líneas de venta**.
+
+### Informe por correo
+
+El trabajador lo envía a quien se apunta (D90, `app/services/report_mail.py`), con las mismas funciones que las pantallas. El enlace para dejar de recibirlo no pide entrar.
+
+### Importar con una clave
+
+Otro programa sube archivos con `Authorization: Bearer …` (D93, `app/services/api_keys.py`). La clave es de una empresa y un perfil, y solo sirve para esa ruta. La carga queda pendiente de revisar, como cualquier otra. `backend/scripts/upload_folder.py` sube los de una carpeta.
+
 ### Exportar
 
 Cada tabla tiene su `…/export` (D72, `app/api/exports.py`): pide las filas al mismo servicio que la pantalla, sin paginar, y `app/services/export.py` las escribe en CSV o Excel. Exige el permiso `export`. El archivo no se guarda.
+
+**Todos los datos** (D96, `app/services/data_export.py`): el propietario descarga un ZIP con las ventas, los perfiles y los archivos originales. Se escribe mientras se descarga, sin guardarlo ni tenerlo entero en memoria.
 
 ### Productos y países
 
@@ -160,6 +196,8 @@ flowchart LR
   - la sesión es un token aleatorio en una cookie `HttpOnly`, y en la base de datos solo se guarda su SHA-256;
   - se puede cerrar de verdad: al salir, al cambiar la contraseña o al caducar;
   - los intentos fallidos se limitan por cuenta (D33) y por dirección IP (T40, `app/api/login_throttle.py`).
+- **Verificación en dos pasos (D95, T54):** opcional. Con ella, la contraseña correcta no abre la sesión: deja un reto de unos minutos que se cambia por la sesión con un código (`app/services/two_factor.py`, `totp.py`). El secreto se guarda cifrado con `TWO_FACTOR_KEY`; los códigos de recuperación, solo su hash.
+- **Registro abierto (D94):** `app/services/signup.py`, apagado salvo con `SIGNUP_ENABLED=true`. La cuenta se crea al confirmar el correo, con 30 días de prueba. La fecha la heredan las empresas que cree, y al pasar se quedan en solo consulta: es `permissions_for` quien quita los permisos, así que vale para toda la API.
 - **Acceso a una empresa (D14, D19):** cada operación recibe un `CompanyAccess` con el rol del usuario y el ajuste de la empresa que lo amplía (los analistas que importan, D47), nunca un identificador de empresa suelto. La API devuelve con cada empresa lo que el usuario puede hacer en ella (`permissions`). Una empresa ajena responde 404, igual que una que no existe, para no revelar cuáles hay.
 - **Invitaciones (D44):** `app/services/invitations.py`. El enlace lleva un token aleatorio del que solo se guarda el SHA-256, como el de las sesiones. Aceptarlo es público: crea la cuenta o pide la contraseña de la existente, y en los dos casos deja la sesión iniciada. El token viaja en el cuerpo de la petición, no en la ruta, para que no quede en los registros.
 - **Correo (D59):** `app/services/mail.py`. Por SMTP, a archivos (`MAIL_DIR`) o ninguno. Si falla, la operación sigue adelante y la pantalla lo dice.
@@ -182,7 +220,7 @@ flowchart LR
 
 - **Datos:** toda llamada pasa por `src/api/client.ts` y se usa con TanStack Query, que guarda en caché, reintenta los fallos pasajeros (`src/api/queryClient.ts`, T49) y vuelve a pedir. Los tipos salen del esquema OpenAPI de la API (`src/api/schema.d.ts`), y un test del backend falla si el esquema publicado no está al día.
 - **Sin reglas de negocio:** la variación, los indicadores y los segmentos llegan calculados. El frontend formatea los importes desde texto, sin pasar por `Number`, en la zona horaria de la empresa.
-- **Direcciones** (`src/App.tsx`): `/` para elegir empresa; `/empresas/:id` para el panel, `…/productos` (con `?pais=` para filtrar), `…/paises`, `…/clientes`, `…/importar`, `…/cargas` y `…/cargas/:carga`.
+- **Direcciones** (`src/App.tsx`): `/` para elegir empresa; `/empresas/:id` para el panel, una por sección (`…/productos`, `…/clientes`, `…/horarios`, `…/informe`…). Los filtros, el periodo y el orden de las tablas van en la dirección (`?pais=`, `?tienda=`…).
 - **Desarrollo:** Vite reenvía `/api` a la API, así que el navegador habla con un solo origen y no hace falta CORS (T26).
 
 ---
@@ -218,6 +256,8 @@ Lo que hace falta, y lo que falta por decidir:
 - **Conexiones:** cada proceso abre como mucho `DB_POOL_SIZE + DB_MAX_OVERFLOW` (5 + 10). Con muchos procesos: PgBouncer en modo transacción (`DB_PGBOUNCER=true`, E9).
 - **Demo pública (D66):** `SHARED_ACCOUNT_EMAIL` con el email de la cuenta compartida, que tiene que ser lectora de su empresa.
 - **HTTPS y la cookie:** `COOKIE_SECURE=true`.
+- **Verificación en dos pasos:** `TWO_FACTOR_KEY`. Sin ella no se ofrece. Hay que guardar una copia aparte: si se pierde, quien la usa solo entra con un código de recuperación.
+- **Registro abierto:** `SIGNUP_ENABLED=true`, con el correo configurado y, antes, unas condiciones de uso y una política de privacidad revisadas por alguien que sepa.
 - **Correo:** `SMTP_*`, `MAIL_FROM` y `APP_URL`, la dirección pública de la web. Sin él, no hay «He olvidado mi contraseña». Cómo configurarlo y probarlo: [guía](MAIL_AND_BACKUPS.md).
 - **Copias de seguridad (D65):** `python scripts/backup.py crear`, programado una vez al día ([guía](MAIL_AND_BACKUPS.md)), con `BACKUP_DIR` en otro disco o máquina y `PG_TOOLS=local` si `pg_dump` está instalado. Contienen datos de clientes: hay que restringir quién las lee, y probar de vez en cuando a restaurar una.
 - **Reinicios de PostgreSQL o del almacén de archivos:** el trabajador espera y sigue solo (T42, T50).

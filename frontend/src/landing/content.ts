@@ -188,14 +188,15 @@ export const faq = {
   items: [
     {
       question: '¿Se conecta con mi TPV o con mi tienda online?',
-      answer: 'No directamente. Exportas las ventas desde tu programa y subes el archivo. A partir de la '
-        + 'segunda vez, InsightFlow ya sabe qué es cada columna.',
+      answer: 'No directamente. Exportas las ventas desde tu programa y subes el archivo. Para Shopify, '
+        + 'WooCommerce y PrestaShop hay una plantilla que propone qué es cada columna. Y si tu programa '
+        + 'puede dejar el archivo en una carpeta, se puede subir solo.',
     },
     {
       question: '¿Qué tiene que traer el archivo?',
       answer: 'Una fecha y un importe, o la cantidad y el precio para calcularlo. Con el pedido, el cliente, el '
-        + 'producto y el país se abren los demás análisis. Si falta alguno, la aplicación dice cuál no '
-        + 'puede hacer y por qué.',
+        + 'producto, el país, la hora, la tienda o el coste se abren los demás análisis. Si falta '
+        + 'alguno, la aplicación dice cuál no puede hacer y por qué.',
     },
     {
       question: '¿Y si subo las mismas ventas dos veces?',
@@ -208,7 +209,7 @@ export const faq = {
     },
     {
       question: '¿Puedo borrar mis datos?',
-      answer: 'Sí. El propietario puede borrar la empresa cuando quiera. Hay siete días para recuperarla; '
+      answer: 'Sí, y descargarlos antes. El propietario puede borrar la empresa cuando quiera. Hay siete días para recuperarla; '
         + 'después se eliminan sus ventas y sus archivos.',
     },
   ],
