@@ -1016,6 +1016,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/indicators/why": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Why
+         * @description Por qué han cambiado las ventas frente al otro periodo (D108): el reparto entre pedidos e
+         *     importe medio, y qué productos, categorías, tiendas y países suman y restan más.
+         */
+        get: operations["get_why_companies__company_id__indicators_why_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/indicators/coverage": {
         parameters: {
             query?: never;
@@ -2895,6 +2916,22 @@ export interface components {
             /** Cells */
             cells: components["schemas"]["TimesCellOut"][];
             highlights: components["schemas"]["TimesHighlightsOut"];
+        };
+        /** CurrencyWhyOut */
+        CurrencyWhyOut: {
+            /** Currency */
+            currency: string;
+            current: components["schemas"]["WhyFiguresOut"];
+            previous: components["schemas"]["WhyFiguresOut"];
+            /** Change */
+            change: string;
+            split: components["schemas"]["WhySplitOut"] | null;
+            /** Split Reason */
+            split_reason: string | null;
+            products: components["schemas"]["WhyBreakdownOut"];
+            categories: components["schemas"]["WhyBreakdownOut"] | null;
+            stores: components["schemas"]["WhyBreakdownOut"] | null;
+            countries: components["schemas"]["WhyBreakdownOut"] | null;
         };
         /** CustomerDetailOut */
         CustomerDetailOut: {
@@ -5081,6 +5118,76 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** WhyBreakdownOut */
+        WhyBreakdownOut: {
+            /** Up */
+            up: components["schemas"]["WhyItemOut"][];
+            /** Down */
+            down: components["schemas"]["WhyItemOut"][];
+            /** Rest */
+            rest: string;
+        };
+        /** WhyChangedOut */
+        WhyChangedOut: {
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Previous From */
+            previous_from: string | null;
+            /** Previous To */
+            previous_to: string | null;
+            /** Reason */
+            reason: string | null;
+            /** Length Warning */
+            length_warning: string | null;
+            /** By Currency */
+            by_currency: components["schemas"]["CurrencyWhyOut"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+        };
+        /** WhyFiguresOut */
+        WhyFiguresOut: {
+            /** Net Sales */
+            net_sales: string;
+            /** Orders */
+            orders: number | null;
+            /** Average Order */
+            average_order: string | null;
+            /** Outside Orders */
+            outside_orders: string | null;
+        };
+        /** WhyItemOut */
+        WhyItemOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string | null;
+            /** Country Code */
+            country_code: string | null;
+            /** Change */
+            change: string;
+        };
+        /**
+         * WhySplitOut
+         * @description Las tres partes suman exactamente el cambio.
+         */
+        WhySplitOut: {
+            /** Orders */
+            orders: string;
+            /** Average Order */
+            average_order: string;
+            /** Outside Orders */
+            outside_orders: string;
+        };
         /** YearTargetsOut */
         YearTargetsOut: {
             /** Year */
@@ -6829,6 +6936,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SummaryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_why_companies__company_id__indicators_why_get: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+                compare?: components["schemas"]["Comparison"];
+                compare_from?: string | null;
+                compare_to?: string | null;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhyChangedOut"];
                 };
             };
             /** @description Validation Error */

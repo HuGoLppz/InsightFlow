@@ -11,7 +11,8 @@ from app.api.deps import CompanyAccessDep, SessionDep
 from app.schemas.margins import MarginOut
 from app.schemas.indicators import (CoverageOut, CurrencyMarginOut, EvolutionOut, EvolutionPoint,
                                     EvolutionSeriesOut, SummaryOut)
-from app.services import indicators, margins
+from app.schemas.why_changed import WhyChangedOut
+from app.services import indicators, margins, why_changed
 from app.services.indicators import DEFINITIONS, Comparison, Granularity
 
 router = APIRouter(prefix="/companies/{company_id}/indicators", tags=["indicadores"])
@@ -36,6 +37,20 @@ def get_summary(date_from: date, date_to: date, access: CompanyAccessDep, sessio
                           margins=_margins(session, access, result, place) if present else None,
                           definitions=DEFINITIONS | margins.definitions(present))
     return saved.respond(build) if place else or_422(build)
+
+
+@router.get("/why", response_model=WhyChangedOut)
+def get_why(date_from: date, date_to: date, access: CompanyAccessDep, session: SessionDep,
+            place: PlaceDep, saved: SavedDep, compare: Comparison = Comparison.PREVIOUS,
+            compare_from: date | None = None, compare_to: date | None = None):
+    """Por qué han cambiado las ventas frente al otro periodo (D108): el reparto entre pedidos e
+    importe medio, y qué productos, categorías, tiendas y países suman y restan más."""
+    def build() -> WhyChangedOut:
+        result = why_changed.why_changed(
+            session, access=access, date_from=date_from, date_to=date_to, place=place,
+            compare=compare, compare_from=compare_from, compare_to=compare_to)
+        return WhyChangedOut(**asdict(result), definitions=why_changed.DEFINITIONS)
+    return saved.respond(build)
 
 
 @router.get("/coverage", response_model=CoverageOut)

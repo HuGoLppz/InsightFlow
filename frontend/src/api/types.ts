@@ -129,6 +129,11 @@ export type UnsubscribeInfo = Schemas['UnsubscribeInfoOut']
 export type CustomerSpend = Schemas['CustomerSpendOut']
 // De la primera a la segunda compra (D100).
 export type SecondPurchase = Schemas['SecondPurchaseOut']
+// Por qué han cambiado las ventas (D108).
+export type WhyChanged = Schemas['WhyChangedOut']
+export type CurrencyWhy = Schemas['CurrencyWhyOut']
+export type WhyBreakdown = Schemas['WhyBreakdownOut']
+export type WhyItem = Schemas['WhyItemOut']
 export type SalesTimes = Schemas['SalesTimesOut']
 export type CurrencyTimes = Schemas['CurrencyTimesOut']
 export type TimesSlot = Schemas['TimesSlotOut']

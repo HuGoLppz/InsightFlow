@@ -11,7 +11,7 @@ import type {
   Profile, ProfileDefinition, ProfileState, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments, CustomerDistribution,
   AbcGroup, ProductGroups, StoppingOrder, StoppingProducts, ProductsTogether, Comparison, CustomerOrder, Order, SearchResults, Direction, DocumentOrder, LapsingOrder, LapsingCustomers, CustomerDetail, CustomerDocumentPage, CustomerSegment,
   Countries, CountryEvolution, Dimension, Origins, OriginValues, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder, Retention,
-  Returns, SecondPurchase, ReturnsEvolution, ReturnOrder, ProductReturnsPage, CategoryReturnsList,
+  Returns, SecondPurchase, WhyChanged, ReturnsEvolution, ReturnOrder, ProductReturnsPage, CategoryReturnsList,
   ProductPage, ProductSummary, SalesTimes, CustomerSpend, ProductComparison, Categories, CategoryComparison, Regions,
   LoginAnswer, RecoveryCodes, TwoFactorSetup,
   ApiKey, CreatedApiKey, Reconciliation, ReconciliationQuery, RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
@@ -261,6 +261,9 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     getIndicators: (companyId: string, scope: Scope, compare?: Comparison, other?: { from: string, to: string }) =>
       request<IndicatorSummary>('GET', `${company(companyId)}/indicators`, undefined,
                                 { ...inScope(scope), compare, compare_from: other?.from, compare_to: other?.to }),
+    getWhyChanged: (companyId: string, scope: Scope, compare?: Comparison, other?: { from: string, to: string }) =>
+      request<WhyChanged>('GET', `${company(companyId)}/indicators/why`, undefined,
+                          { ...inScope(scope), compare, compare_from: other?.from, compare_to: other?.to }),
     getEvolution: (companyId: string, scope: Scope, granularity: string) =>
       request<Evolution>('GET', `${company(companyId)}/indicators/evolution`, undefined,
                          { ...inScope(scope), granularity }),
