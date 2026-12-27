@@ -71,6 +71,8 @@
 /* Los enlaces de una fila a otros análisis (D80), bajo su nombre. */
 .origin-links {
   display: flex;
+  flex-wrap: wrap;
+  white-space: nowrap;
   gap: var(--space-1) var(--space-3);
   margin-top: var(--space-1);
   font-size: var(--text-xs);
@@ -101,6 +103,8 @@
   .origin-links a {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    min-width: 44px;
     min-height: 44px;
   }
 }

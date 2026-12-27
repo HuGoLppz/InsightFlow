@@ -35,7 +35,7 @@ export function ProductStockCard({ company, product, name }: { company: Company,
             {item.stopped && <li>Parado: no se ha vendido en los 90 días anteriores.</li>}
           </ul>
         )}
-      <p className="small"><Link to={`/empresas/${company.id}/existencias`}>Ver todas las existencias</Link></p>
+      <p className="small"><Link className="touch-link" to={`/empresas/${company.id}/existencias`}>Ver todas las existencias</Link></p>
     </section>
   )
 }

@@ -32,7 +32,7 @@ export function ReportPage({ company }: { company: Company }) {
         ? <Report company={company} first={first} last={last} />
         : (
           <div className="card empty-state">
-            <h1>Informe mensual</h1>
+            <h1>Informe del mes</h1>
             <p className="muted">Aún no hay ventas confirmadas: no hay nada que resumir.</p>
             {canImport(company) && (
               <Link to={`/empresas/${company.id}/importar`} className="btn btn-primary">Importar un archivo</Link>

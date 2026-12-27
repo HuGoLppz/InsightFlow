@@ -1,5 +1,21 @@
 /* «Existencias» (D102). */
 
+/* Tres cifras: en fila donde caben y, en estrecho, una debajo de otra. */
+.stock-figures {
+  container: figures / inline-size;
+}
+
+.stock-figures .kpi-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@container figures (max-width: 599px) {
+  .stock-figures .kpi-grid {
+    --kpi-number: 1.5rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .stock-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));

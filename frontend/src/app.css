@@ -481,6 +481,41 @@ a {
   align-items: flex-start;
 }
 
+/* El índice de la página (T51); en el móvil, una sola fila que se desplaza con el dedo. */
+.section-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.app-phone .section-index {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.section-index a {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  font-weight: 550;
+}
+
+@media (hover: hover) {
+  .section-index a:hover {
+    border-color: var(--border-control);
+    background: var(--surface);
+    color: var(--ink);
+  }
+}
+
 /* --- Tarjetas ----------------------------------------------------------------- */
 
 .card {
@@ -596,7 +631,7 @@ a {
   or ((max-width: 839px) and style(--records: wide)) {
   .table-records,
   .table-records caption,
-  .table-records tbody {
+  .table-records :is(tbody, tfoot) {
     display: block;
   }
 
@@ -608,7 +643,7 @@ a {
     clip-path: inset(50%);
   }
 
-  .table-records tbody tr {
+  .table-records :is(tbody, tfoot) tr {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -622,14 +657,14 @@ a {
   }
 
   /* El salto entre la primera línea de la ficha y las demás */
-  .table-records tbody tr::after {
+  .table-records :is(tbody, tfoot) tr::after {
     content: '';
     order: 1;
     flex: 0 0 100%;
   }
 
-  .table-records tbody td,
-  .table-records tbody th {
+  .table-records :is(tbody, tfoot) td,
+  .table-records :is(tbody, tfoot) th {
     order: 2;
     display: block;
     min-width: 0;
@@ -642,11 +677,11 @@ a {
     white-space: normal;
   }
 
-  .table-records tbody tr:hover > * {
+  .table-records :is(tbody, tfoot) tr:hover > * {
     background: none;
   }
 
-  .table-records tbody [data-label]::before {
+  .table-records :is(tbody, tfoot) [data-label]::before {
     /* También para un lector de pantalla: algunos dejan de anunciar la cabecera de la
        columna cuando la fila no se pinta como fila. */
     content: attr(data-label) ' ';
@@ -656,8 +691,8 @@ a {
     font-weight: 400;
   }
 
-  .table-records tbody .cell-title,
-  .table-records tbody .cell-main {
+  .table-records :is(tbody, tfoot) .cell-title,
+  .table-records :is(tbody, tfoot) .cell-main {
     order: 0;
     align-self: flex-start; /* un nombre de dos líneas no baja la cifra a la segunda */
     color: var(--ink);
@@ -665,19 +700,19 @@ a {
     font-weight: 600;
   }
 
-  .table-records tbody .cell-title {
+  .table-records :is(tbody, tfoot) .cell-title {
     flex: 1 1 0;
     min-width: 40%;
     overflow-wrap: anywhere;
   }
 
-  .table-records tbody .cell-main {
+  .table-records :is(tbody, tfoot) .cell-main {
     text-align: right;
     white-space: nowrap;
   }
 
   /* La cifra principal lleva aquí su moneda: el título de la tabla puede quedar lejos. */
-  .table-records tbody [data-unit]::after {
+  .table-records :is(tbody, tfoot) [data-unit]::after {
     content: ' ' attr(data-unit);
     color: var(--ink-3);
     font-size: var(--text-xs);
@@ -685,7 +720,7 @@ a {
   }
 
   /* Delante del nombre: la casilla para comparar */
-  .table-records tbody .cell-lead {
+  .table-records :is(tbody, tfoot) .cell-lead {
     order: 0;
     align-self: flex-start;
     margin-right: calc(-1 * var(--space-1));
@@ -695,17 +730,26 @@ a {
     width: 48px;
   }
 
-  .table-records tbody .cell-action {
+  .table-records :is(tbody, tfoot) .cell-action {
     margin-left: auto;
   }
 
   /* Lo que ocupa una línea entera de la ficha: un aviso, unos botones */
-  .table-records tbody .cell-wide {
+  .table-records :is(tbody, tfoot) .cell-wide {
     order: 3;
     flex: 1 1 100%;
   }
 
-  .table-records tbody td:empty {
+  /* La fila de totales, con una sola línea encima y no una por cifra. */
+  .table-records tfoot tr {
+    border-top: 2px solid var(--border-strong);
+  }
+
+  .table-records tfoot tr > :is(th, td) {
+    border: 0;
+  }
+
+  .table-records :is(tbody, tfoot) td:empty {
     display: none;
   }
 }
@@ -818,6 +862,7 @@ a {
   }
 
   .segmented-item {
+    min-width: 44px;
     min-height: 44px;
   }
 

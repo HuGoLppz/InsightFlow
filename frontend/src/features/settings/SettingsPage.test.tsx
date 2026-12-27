@@ -45,6 +45,17 @@ describe('pantalla «Ajustes»', () => {
     expect(within(sidebar()).getByRole('link', { name: 'Ajustes' })).toHaveAttribute('aria-current', 'page')
   })
 
+  it('tiene un índice que lleva a cada apartado', async () => {
+    renderWithApi(<App />, fakeFetch(routes()), { route })
+
+    await nameField()
+    const index = screen.getByRole('navigation', { name: 'Apartados de ajustes' })
+    const links = within(index).getAllByRole('link')
+    expect(links.map((link) => link.textContent)).toContain('Objetivos')
+    // Cada enlace apunta a un título que está en la página.
+    for (const link of links) expect(document.getElementById(link.getAttribute('href')!.slice(1))).not.toBeNull()
+  })
+
   it('cambia el nombre, enviando solo eso, y se ve al momento en la barra lateral', async () => {
     const fetch = fakeFetch(routes())
     renderWithApi(<App />, fetch, { route })

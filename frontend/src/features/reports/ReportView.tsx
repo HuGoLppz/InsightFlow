@@ -81,7 +81,7 @@ export function ReportView({ company, catalog, definition, first, last }: {
 
   return (
     <div className="stack panel custom-report">
-      <p className="no-print"><Link to={`/empresas/${company.id}/informes`}>← Todos los informes</Link></p>
+      <p className="no-print"><Link className="touch-link" to={`/empresas/${company.id}/informes`}>← Todos los informes</Link></p>
       <h2 className="reports-title">{title}</h2>
       <div className="no-print stack">
         <FilterBar state={periodState} saved={<SavedViews company={company} screen="report" period={periodState} />}>
@@ -98,6 +98,7 @@ export function ReportView({ company, catalog, definition, first, last }: {
       {report.data && !report.error && (
         <div className="stack" aria-busy={report.isFetching}>
           <p className="period-summary">
+            <span className="print-only">{company.name} · </span>
             <strong>{formatDateRange(report.data.date_from, report.data.date_to)}</strong>
             <PlaceSummary company={company} period={period} place={place} />
           </p>
