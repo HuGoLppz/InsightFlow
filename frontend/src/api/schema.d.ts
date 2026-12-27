@@ -1324,6 +1324,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/products/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Groups
+         * @description Cuántos productos y qué parte de las ventas tiene cada grupo (A, B y C).
+         */
+        get: operations["get_groups_companies__company_id__products_groups_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/products/stopping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Stopping
+         * @description Los productos que se están parando, por páginas. Mira toda la historia.
+         */
+        get: operations["list_stopping_companies__company_id__products_stopping_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/products/together": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Together
+         * @description Los productos que van en los mismos pedidos que `product` (20 o más), por *lift*.
+         */
+        get: operations["get_together_companies__company_id__products_together_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/returns": {
         parameters: {
             query?: never;
@@ -1711,6 +1771,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AbcGroup
+         * @enum {string}
+         */
+        AbcGroup: "a" | "b" | "c";
         /** AccountDeletionIn */
         AccountDeletionIn: {
             /** Password */
@@ -2112,6 +2177,19 @@ export interface components {
             short_history: boolean;
             /** Months */
             months: components["schemas"]["CohortMonthOut"][];
+        };
+        /** CompanionOut */
+        CompanionOut: {
+            /** Product Ref */
+            product_ref: string;
+            /** Product Name */
+            product_name: string | null;
+            /** Orders Together */
+            orders_together: number;
+            /** Confidence Pct */
+            confidence_pct: string;
+            /** Lift */
+            lift: string;
         };
         /** CompanyCreate */
         CompanyCreate: {
@@ -2601,6 +2679,18 @@ export interface components {
             net_sales_share: string;
             /** Silhouette */
             silhouette: number | null;
+        };
+        /** GroupShareOut */
+        GroupShareOut: {
+            group: components["schemas"]["AbcGroup"];
+            /** Products */
+            products: number;
+            /** Products Pct */
+            products_pct: string;
+            /** Net Sales */
+            net_sales: string;
+            /** Share Pct */
+            share_pct: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -3461,6 +3551,23 @@ export interface components {
             /** Points */
             points: components["schemas"]["SeriesPoint"][];
         };
+        /** ProductGroupsOut */
+        ProductGroupsOut: {
+            /** Currency */
+            currency: string;
+            /** Products */
+            products: number;
+            /** Groups */
+            groups: components["schemas"]["GroupShareOut"][];
+            /** Excluded Products */
+            excluded_products: number;
+            /** Excluded Net Sales */
+            excluded_net_sales: string;
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+        };
         /** ProductHitOut */
         ProductHitOut: {
             /** Product Ref */
@@ -3525,6 +3632,8 @@ export interface components {
             net_sales: string;
             /** Units */
             units: string | null;
+            /** Abc Group */
+            abc_group?: string | null;
         };
         /** ProductSummaryOut */
         ProductSummaryOut: {
@@ -3936,6 +4045,46 @@ export interface components {
             /** Max */
             max: string;
         };
+        /**
+         * StoppingOrder
+         * @enum {string}
+         */
+        StoppingOrder: "net_sales" | "name" | "usual_interval" | "sale_days" | "last_sale" | "days_without";
+        /** StoppingPageOut */
+        StoppingPageOut: {
+            /** Last Day */
+            last_day: string | null;
+            /** Total */
+            total: number;
+            /** Items */
+            items: components["schemas"]["StoppingProductOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+        };
+        /** StoppingProductOut */
+        StoppingProductOut: {
+            /** Product Ref */
+            product_ref: string;
+            /** Product Name */
+            product_name: string | null;
+            /** Sale Days */
+            sale_days: number;
+            /** Usual Interval Days */
+            usual_interval_days: string;
+            /**
+             * Last Sale
+             * Format: date
+             */
+            last_sale: string;
+            /** Days Without */
+            days_without: number;
+            /** Net Sales */
+            net_sales: string;
+        };
         /** SummaryOut */
         SummaryOut: {
             /** Timezone */
@@ -3972,6 +4121,27 @@ export interface components {
             net_sales_share_pct: string;
             /** Cumulative Share Pct */
             cumulative_share_pct: string;
+        };
+        /** TogetherOut */
+        TogetherOut: {
+            /** Currency */
+            currency: string;
+            /** Product Ref */
+            product_ref: string;
+            /** Orders */
+            orders: number;
+            /** Product Orders */
+            product_orders: number;
+            /** Lines Without Order */
+            lines_without_order: number;
+            /** Min Orders */
+            min_orders: number;
+            /** Items */
+            items: components["schemas"]["CompanionOut"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
         };
         /** TrialOut */
         TrialOut: {
@@ -6159,6 +6329,7 @@ export interface operations {
                 limit?: number;
                 cursor?: string | null;
                 direction?: components["schemas"]["Direction"] | null;
+                group?: components["schemas"]["AbcGroup"] | null;
                 country?: string | null;
                 region?: string | null;
                 store?: string | null;
@@ -6384,6 +6555,129 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CategoryComparisonOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_groups_companies__company_id__products_groups_get: {
+        parameters: {
+            query: {
+                currency: string;
+                date_from: string;
+                date_to: string;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductGroupsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_stopping_companies__company_id__products_stopping_get: {
+        parameters: {
+            query: {
+                currency: string;
+                limit?: number;
+                cursor?: string | null;
+                order?: components["schemas"]["StoppingOrder"];
+                direction?: components["schemas"]["Direction"] | null;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoppingPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_together_companies__company_id__products_together_get: {
+        parameters: {
+            query: {
+                currency: string;
+                product: string;
+                date_from: string;
+                date_to: string;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TogetherOut"];
                 };
             };
             /** @description Validation Error */

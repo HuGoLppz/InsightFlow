@@ -24,6 +24,7 @@ from sqlalchemy import Select, case, func, literal, select
 from sqlalchemy.orm import Session
 
 from app.models import SalesLine
+from app.services import product_abc
 from app.services.access import CompanyAccess
 from app.services.analysis import (filled_series, lines_in_period, local_period_start,
                                    most_frequent_forms, share)
@@ -73,6 +74,7 @@ class ProductSales:
     names: int                      # Descripciones distintas en lo consultado.
     net_sales: Decimal
     units: Decimal | None
+    abc_group: str | None = None    # D82; en la ficha de un cliente, nunca.
 
 
 @dataclass(frozen=True, slots=True)
@@ -131,13 +133,15 @@ def ranking(session: Session, *, access: CompanyAccess, currency: str, date_from
             date_to: date, order: ProductOrder = ProductOrder.NET_SALES,
             place: Place = EVERYWHERE, limit: int = 50, after: str | None = None,
             customer: str | None = None,
-            direction: Direction | None = None) -> Page[ProductSales]:
+            direction: Direction | None = None,
+            group: product_abc.AbcGroup | None = None) -> Page[ProductSales]:
     """Los productos de una moneda, ordenados por ventas netas, unidades o nombre, por páginas.
 
     Sin `direction`, las cifras van de más a menos y el nombre, de la A a la Z. Los empates se
     ordenan por código, y lo que no tiene dato va al final (T55). `after` es el `next_cursor`
     de la página anterior.
-    Con `customer`, solo lo que ha comprado ese cliente (D73).
+    Con `customer`, solo lo que ha comprado ese cliente (D73). Sin él, cada producto lleva su
+    grupo A, B o C (D82) y `group` deja solo los de uno.
     """
     _, lines = lines_in_period(session, access, date_from, date_to, place)
     lines = lines.where(SalesLine.currency == currency, SalesLine.line_type.in_(PRODUCT_TYPES),
@@ -160,10 +164,17 @@ def ranking(session: Session, *, access: CompanyAccess, currency: str, date_from
     query = (select(totals.c.ref, totals.c.net, totals.c.units, ranked.c.name,
                     func.coalesce(ranked.c.names, 0).label("names"))
              .outerjoin(ranked, (ranked.c.ref == totals.c.ref) & (ranked.c.position == 1)))
-    kind = repr(("products", currency, order.value, place, customer))
+    if customer is None:
+        groups = product_abc.grouped(lines)
+        query = (query.add_columns(groups.c.abc)
+                 .outerjoin(groups, groups.c.ref == totals.c.ref))
+        if group is not None:
+            query = query.where(groups.c.abc == group.value)
+    kind = repr(("products", currency, order.value, group and group.value, place, customer))
     rows, next_cursor = sorted_page(session, query, value=value, key=totals.c.ref, type_=type_,
                                     direction=direction, limit=limit, after=after, kind=kind)
-    items = [ProductSales(row.ref, row.name, row.names, row.net, row.units) for row in rows]
+    items = [ProductSales(row.ref, row.name, row.names, row.net, row.units,
+                          row._mapping.get("abc")) for row in rows]
     return Page(items=items, next_cursor=next_cursor)
 
 

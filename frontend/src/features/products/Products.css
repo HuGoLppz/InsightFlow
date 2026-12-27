@@ -74,3 +74,42 @@
     padding: 12px;
   }
 }
+
+/* Los apartados de la pantalla (D82): al saltar a uno, no queda pegado arriba. */
+.product-section {
+  scroll-margin-top: var(--space-5);
+}
+
+.products-block h3 {
+  scroll-margin-top: var(--space-5);
+}
+
+/* La lista de parados empieza con su título, sin tarjeta: necesita aire encima. */
+.products-block > section:not(.card) {
+  margin-top: var(--space-5);
+}
+
+.group-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.group-list li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+/* El nombre encima y la frase debajo. */
+.group-list.together-list li {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.group-name {
+  flex: none;
+  min-width: 8ch;
+}

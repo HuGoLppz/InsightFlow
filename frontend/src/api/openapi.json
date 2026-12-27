@@ -4145,6 +4145,22 @@
             }
           },
           {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AbcGroup"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Group"
+            }
+          },
+          {
             "name": "country",
             "in": "query",
             "required": false,
@@ -5043,6 +5059,507 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CategoryComparisonOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/products/groups": {
+      "get": {
+        "tags": [
+          "productos"
+        ],
+        "summary": "Get Groups",
+        "description": "Cuántos productos y qué parte de las ventas tiene cada grupo (A, B y C).",
+        "operationId": "get_groups_companies__company_id__products_groups_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          },
+          {
+            "name": "store",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Store"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Channel"
+            }
+          },
+          {
+            "name": "seller",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seller"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductGroupsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/products/stopping": {
+      "get": {
+        "tags": [
+          "productos"
+        ],
+        "summary": "List Stopping",
+        "description": "Los productos que se están parando, por páginas. Mira toda la historia.",
+        "operationId": "list_stopping_companies__company_id__products_stopping_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/StoppingOrder",
+              "default": "net_sales"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Direction"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Direction"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          },
+          {
+            "name": "store",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Store"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Channel"
+            }
+          },
+          {
+            "name": "seller",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seller"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoppingPageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/products/together": {
+      "get": {
+        "tags": [
+          "productos"
+        ],
+        "summary": "Get Together",
+        "description": "Los productos que van en los mismos pedidos que `product` (20 o más), por *lift*.",
+        "operationId": "get_together_companies__company_id__products_together_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "product",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Product"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          },
+          {
+            "name": "store",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Store"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Channel"
+            }
+          },
+          {
+            "name": "seller",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seller"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TogetherOut"
                 }
               }
             }
@@ -7960,6 +8477,15 @@
   },
   "components": {
     "schemas": {
+      "AbcGroup": {
+        "type": "string",
+        "enum": [
+          "a",
+          "b",
+          "c"
+        ],
+        "title": "AbcGroup"
+      },
       "AccountDeletionIn": {
         "properties": {
           "password": {
@@ -9077,6 +9603,46 @@
           "months"
         ],
         "title": "CohortOut"
+      },
+      "CompanionOut": {
+        "properties": {
+          "product_ref": {
+            "type": "string",
+            "title": "Product Ref"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "orders_together": {
+            "type": "integer",
+            "title": "Orders Together"
+          },
+          "confidence_pct": {
+            "type": "string",
+            "title": "Confidence Pct"
+          },
+          "lift": {
+            "type": "string",
+            "title": "Lift"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_ref",
+          "product_name",
+          "orders_together",
+          "confidence_pct",
+          "lift"
+        ],
+        "title": "CompanionOut"
       },
       "CompanyCreate": {
         "properties": {
@@ -10539,6 +11105,38 @@
           "silhouette"
         ],
         "title": "GroupOut"
+      },
+      "GroupShareOut": {
+        "properties": {
+          "group": {
+            "$ref": "#/components/schemas/AbcGroup"
+          },
+          "products": {
+            "type": "integer",
+            "title": "Products"
+          },
+          "products_pct": {
+            "type": "string",
+            "title": "Products Pct"
+          },
+          "net_sales": {
+            "type": "string",
+            "title": "Net Sales"
+          },
+          "share_pct": {
+            "type": "string",
+            "title": "Share Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "group",
+          "products",
+          "products_pct",
+          "net_sales",
+          "share_pct"
+        ],
+        "title": "GroupShareOut"
       },
       "HTTPValidationError": {
         "properties": {
@@ -12906,6 +13504,50 @@
         ],
         "title": "ProductEvolutionOut"
       },
+      "ProductGroupsOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "products": {
+            "type": "integer",
+            "title": "Products"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/GroupShareOut"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "excluded_products": {
+            "type": "integer",
+            "title": "Excluded Products"
+          },
+          "excluded_net_sales": {
+            "type": "string",
+            "title": "Excluded Net Sales"
+          },
+          "definitions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Definitions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "products",
+          "groups",
+          "excluded_products",
+          "excluded_net_sales",
+          "definitions"
+        ],
+        "title": "ProductGroupsOut"
+      },
       "ProductHitOut": {
         "properties": {
           "product_ref": {
@@ -13112,6 +13754,17 @@
               }
             ],
             "title": "Units"
+          },
+          "abc_group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abc Group"
           }
         },
         "type": "object",
@@ -14258,6 +14911,123 @@
         ],
         "title": "SpreadOut"
       },
+      "StoppingOrder": {
+        "type": "string",
+        "enum": [
+          "net_sales",
+          "name",
+          "usual_interval",
+          "sale_days",
+          "last_sale",
+          "days_without"
+        ],
+        "title": "StoppingOrder"
+      },
+      "StoppingPageOut": {
+        "properties": {
+          "last_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Day"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StoppingProductOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "definitions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Definitions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "last_day",
+          "total",
+          "items",
+          "next_cursor",
+          "definitions"
+        ],
+        "title": "StoppingPageOut"
+      },
+      "StoppingProductOut": {
+        "properties": {
+          "product_ref": {
+            "type": "string",
+            "title": "Product Ref"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "sale_days": {
+            "type": "integer",
+            "title": "Sale Days"
+          },
+          "usual_interval_days": {
+            "type": "string",
+            "title": "Usual Interval Days"
+          },
+          "last_sale": {
+            "type": "string",
+            "format": "date",
+            "title": "Last Sale"
+          },
+          "days_without": {
+            "type": "integer",
+            "title": "Days Without"
+          },
+          "net_sales": {
+            "type": "string",
+            "title": "Net Sales"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_ref",
+          "product_name",
+          "sale_days",
+          "usual_interval_days",
+          "last_sale",
+          "days_without",
+          "net_sales"
+        ],
+        "title": "StoppingProductOut"
+      },
       "SummaryOut": {
         "properties": {
           "timezone": {
@@ -14376,6 +15146,60 @@
         ],
         "title": "TenthOut",
         "description": "Una décima parte de los clientes, por sus ventas netas (D50)."
+      },
+      "TogetherOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "product_ref": {
+            "type": "string",
+            "title": "Product Ref"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
+          "product_orders": {
+            "type": "integer",
+            "title": "Product Orders"
+          },
+          "lines_without_order": {
+            "type": "integer",
+            "title": "Lines Without Order"
+          },
+          "min_orders": {
+            "type": "integer",
+            "title": "Min Orders"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CompanionOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "definitions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Definitions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "product_ref",
+          "orders",
+          "product_orders",
+          "lines_without_order",
+          "min_orders",
+          "items",
+          "definitions"
+        ],
+        "title": "TogetherOut"
       },
       "TrialOut": {
         "properties": {

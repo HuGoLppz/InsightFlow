@@ -914,6 +914,42 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 
 **Límite:** protege de quien tiene la contraseña, no de quien engaña a la persona para que escriba el código en una web falsa.
 
+### D82 · 2026-12-27 · Aprobada: productos que sostienen el negocio
+
+**Decisión:** por moneda y periodo, los productos van de más a menos ventas netas (D34) y se suman. Grupo A, hasta el 80 % de las ventas; B, hasta el 95 %; C, el resto. El producto que cruza un corte entra en el grupo de arriba. Los de ventas netas 0 o negativas no entran en el reparto y se dicen aparte.
+
+**Motivo:** saber de qué pocos productos depende la mayor parte de las ventas.
+
+**Detalles del asistente, revisables:**
+- Con ventas iguales decide el código del producto, así que dos iguales pueden quedar a cada lado de un corte.
+- La parte del catálogo se calcula sobre todos los productos del periodo, también los que no entran en el reparto. La parte de las ventas, sobre las de los que entran.
+- El filtro por lugar cuenta: cada lugar tiene sus propios grupos.
+- El archivo que se descarga de la lista sigue llevando todos los productos, sin su grupo.
+
+### D83 · 2026-12-27 · Aprobada: productos que se están parando
+
+**Decisión:** la misma regla que los clientes que se pierden (D76), por moneda: vendido en 3 días distintos o más, lleva sin venderse más del doble de su intervalo habitual (mediana de los días entre ventas), al menos 30 días y menos de 12 meses, contando hasta el último día con ventas de la empresa. Van de más a menos ventas netas (D34) en los 12 meses anteriores a su última venta.
+
+**Motivo:** ver a tiempo lo que se deja de vender, con una regla que ya se conoce.
+
+**Detalles del asistente, revisables:**
+- Mira toda la historia, no el periodo elegido. El filtro por lugar cuenta.
+- El archivo no trae existencias: la pantalla avisa de que puede que se agotara o se dejara de vender a propósito.
+- Las anulaciones y devoluciones no son ventas para contar días, pero restan de las ventas netas.
+- Entran todos los códigos de producto, también los que no son artículos (portes, ajustes manuales), como en la lista.
+
+### D84 · 2026-12-27 · Elegida por el usuario: productos que se compran juntos
+
+**Decisión:** para un producto, los que coinciden con él en 20 pedidos o más, ordenados por *lift* (cuántas veces más van juntos de lo esperable). No se dice que uno cause el otro.
+
+**Motivo:** con pocas coincidencias, las parejas salen por casualidad; el *lift* evita que salgan solo los más vendidos.
+
+**Detalles del asistente, revisables:**
+- Cuentan las ventas con número de pedido, de la moneda, el periodo y el lugar elegidos; no las anulaciones ni las devoluciones. Si faltan números de pedido, se dice cuántas líneas quedan fuera.
+- El total de pedidos del *lift* son los que llevan algún producto. Cada producto cuenta una vez por pedido.
+- Salen como mucho 10, y solo las que van juntas más de lo esperable (*lift* mayor que 1): un producto que está en casi todos los pedidos coincide con todos, y no dice nada.
+- Se calcula al pedirlo, sin tablas nuevas: con Online Retail (541.909 líneas) tarda entre 0,8 y 1,0 s con todo el periodo.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`
