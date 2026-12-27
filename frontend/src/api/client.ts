@@ -9,7 +9,7 @@
 import type {
   Batch, BatchPage, Overlaps, Company, Inspection, Preview, CompanyCreate, CompanyUpdate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
   Profile, ProfileDefinition, ProfileState, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments, CustomerDistribution,
-  Comparison, CustomerOrder, Order, SearchResults, Direction, DocumentOrder, LapsingOrder, LapsingCustomers, CustomerDetail, CustomerDocumentPage, CustomerSegment,
+  AbcGroup, ProductGroups, Comparison, CustomerOrder, Order, SearchResults, Direction, DocumentOrder, LapsingOrder, LapsingCustomers, CustomerDetail, CustomerDocumentPage, CustomerSegment,
   Countries, CountryEvolution, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder, Retention,
   Returns, ReturnsEvolution, ReturnOrder, ProductReturnsPage, CategoryReturnsList,
   ProductPage, ProductSummary, ProductComparison, Categories, CategoryComparison, Regions,
@@ -290,9 +290,14 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       request<ProductSummary>('GET', `${company(companyId)}/products/summary`, undefined,
                               inScope(scope)),
     listProducts: (companyId: string, scope: Scope, currency: string,
-                   page: { order?: ProductOrder, direction?: Direction, cursor?: string, limit?: number } = {}) =>
+                   page: { order?: ProductOrder, direction?: Direction, cursor?: string, limit?: number,
+                           group?: AbcGroup } = {}) =>
       request<ProductPage>('GET', `${company(companyId)}/products`, undefined,
                            { ...inScope(scope), currency, ...page }),
+    // Los grupos A, B y C (D82).
+    getProductGroups: (companyId: string, scope: Scope, currency: string) =>
+      request<ProductGroups>('GET', `${company(companyId)}/products/groups`, undefined,
+                             { ...inScope(scope), currency }),
     getProductEvolution: (companyId: string, scope: Scope, currency: string,
                           productRef: string, granularity: string) =>
       request<ProductEvolution>('GET', `${company(companyId)}/products/evolution`, undefined,

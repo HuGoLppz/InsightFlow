@@ -3317,6 +3317,22 @@
             }
           },
           {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AbcGroup"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Group"
+            }
+          },
+          {
             "name": "country",
             "in": "query",
             "required": false,
@@ -3927,6 +3943,111 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CategoryComparisonOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/products/groups": {
+      "get": {
+        "tags": [
+          "productos"
+        ],
+        "summary": "Get Groups",
+        "description": "Cuántos productos y qué parte de las ventas tiene cada grupo (A, B y C).",
+        "operationId": "get_groups_companies__company_id__products_groups_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductGroupsOut"
                 }
               }
             }
@@ -6124,6 +6245,15 @@
   },
   "components": {
     "schemas": {
+      "AbcGroup": {
+        "type": "string",
+        "enum": [
+          "a",
+          "b",
+          "c"
+        ],
+        "title": "AbcGroup"
+      },
       "AccountDeletionIn": {
         "properties": {
           "password": {
@@ -8625,6 +8755,38 @@
         ],
         "title": "GroupOut"
       },
+      "GroupShareOut": {
+        "properties": {
+          "group": {
+            "$ref": "#/components/schemas/AbcGroup"
+          },
+          "products": {
+            "type": "integer",
+            "title": "Products"
+          },
+          "products_pct": {
+            "type": "string",
+            "title": "Products Pct"
+          },
+          "net_sales": {
+            "type": "string",
+            "title": "Net Sales"
+          },
+          "share_pct": {
+            "type": "string",
+            "title": "Share Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "group",
+          "products",
+          "products_pct",
+          "net_sales",
+          "share_pct"
+        ],
+        "title": "GroupShareOut"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -10726,6 +10888,50 @@
         ],
         "title": "ProductEvolutionOut"
       },
+      "ProductGroupsOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "products": {
+            "type": "integer",
+            "title": "Products"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/GroupShareOut"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "excluded_products": {
+            "type": "integer",
+            "title": "Excluded Products"
+          },
+          "excluded_net_sales": {
+            "type": "string",
+            "title": "Excluded Net Sales"
+          },
+          "definitions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Definitions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "products",
+          "groups",
+          "excluded_products",
+          "excluded_net_sales",
+          "definitions"
+        ],
+        "title": "ProductGroupsOut"
+      },
       "ProductHitOut": {
         "properties": {
           "product_ref": {
@@ -10932,6 +11138,17 @@
               }
             ],
             "title": "Units"
+          },
+          "abc_group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abc Group"
           }
         },
         "type": "object",

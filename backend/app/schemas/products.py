@@ -39,6 +39,7 @@ class ProductSalesOut(BaseModel):
     names: int                      # Descripciones distintas en lo consultado.
     net_sales: Decimal
     units: Decimal | None           # Sin dato si alguna línea no tiene cantidad.
+    abc_group: str | None = None    # «a», «b» o «c» (D82); None si no entra en el reparto.
 
 
 class ProductPage(BaseModel):

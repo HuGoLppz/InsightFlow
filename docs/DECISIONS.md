@@ -836,6 +836,18 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Un producto abre «Productos» con todo el periodo, para que salga aunque lleve meses sin venderse.
 - Para no recorrer las líneas, una tabla nueva (`search_entries`) que mantiene la base de datos; ninguna extensión de PostgreSQL.
 
+### D82 · 2026-12-27 · Aprobada: productos que sostienen el negocio
+
+**Decisión:** por moneda y periodo, los productos van de más a menos ventas netas (D34) y se suman. Grupo A, hasta el 80 % de las ventas; B, hasta el 95 %; C, el resto. El producto que cruza un corte entra en el grupo de arriba. Los de ventas netas 0 o negativas no entran en el reparto y se dicen aparte.
+
+**Motivo:** saber de qué pocos productos depende la mayor parte de las ventas.
+
+**Detalles del asistente, revisables:**
+- Con ventas iguales decide el código del producto, así que dos iguales pueden quedar a cada lado de un corte.
+- La parte del catálogo se calcula sobre todos los productos del periodo, también los que no entran en el reparto. La parte de las ventas, sobre las de los que entran.
+- El filtro por lugar cuenta: cada lugar tiene sus propios grupos.
+- El archivo que se descarga de la lista sigue llevando todos los productos, sin su grupo.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

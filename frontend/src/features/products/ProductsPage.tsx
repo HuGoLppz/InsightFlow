@@ -15,7 +15,7 @@ import { useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
 import { SortHeader, SortSelect } from '../../components/sortable'
 import { useSort, type SortOption } from '../../components/useSort'
-import type { Company, CurrencyProducts, ProductOrder, ProductSales } from '../../api/types'
+import type { AbcGroup, Company, CurrencyProducts, ProductOrder, ProductSales } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { ExportButtons } from '../../components/ExportButtons'
 import { SegmentedField } from '../../components/SegmentedField'
@@ -30,6 +30,8 @@ import { autoGranularity, type Granularity } from '../panel/period'
 import { usePeriod } from '../panel/usePeriod'
 import { CategoriesView } from './CategoriesView'
 import { CompareCell, CompareStatus } from './CompareControls'
+import { ProductGroups } from './ProductGroups'
+import { ProductsIndex } from './ProductsIndex'
 import { useCompared, type Compared } from './useCompared'
 import '../panel/Panel.css'
 import '../customers/Customers.css'
@@ -43,6 +45,9 @@ const ComparisonChart = lazy(() => import('./ComparisonChart').then((m) => ({ de
 const PAGE_SIZE = 50
 
 const VIEWS = [{ id: 'productos', label: 'Productos' }, { id: 'categorias', label: 'Categorías' }] as const
+
+const GROUPS = [{ id: 'all', label: 'Todos' }, { id: 'a', label: 'A' }, { id: 'b', label: 'B' },
+                { id: 'c', label: 'C' }] as const
 
 const ORDERS: SortOption<ProductOrder>[] = [
   { id: 'net_sales', label: 'Ventas netas', noun: 'ventas netas', type: 'number' },
@@ -161,11 +166,12 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
   const found = params.get('moneda') === block.currency ? params.get('producto') : null
   const [chosen, setChosen] = useState<string | null>(found)
   const compared = useCompared()
+  const [group, setGroup] = useState<AbcGroup | 'all'>('all')
   const comparing = compared.items.length >= 2
   const products = useInfiniteQuery({
-    queryKey: ['products', company.id, block.currency, period, order, direction],
+    queryKey: ['products', company.id, block.currency, period, order, direction, group],
     queryFn: ({ pageParam }) => api.listProducts(company.id, period, block.currency, {
-      order, direction, cursor: pageParam, limit: PAGE_SIZE,
+      order, direction, cursor: pageParam, limit: PAGE_SIZE, group: group === 'all' ? undefined : group,
     }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.next_cursor ?? undefined,
@@ -187,7 +193,7 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
   const headingId = `products-${block.currency}`
 
   return (
-    <section aria-labelledby={headingId} className="currency-block">
+    <section aria-labelledby={headingId} className="currency-block products-block">
       <h2 id={headingId}>Productos en {block.currency}</h2>
       <p className="muted small">
         {formatInteger(block.products)} {block.products === 1 ? 'producto' : 'productos'} con
@@ -199,19 +205,27 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
             ({formatAmount(block.net_sales_without_product, block.currency)})</>
         )}.
       </p>
-      {comparing && (
-        <ProductComparison company={company} period={period} currency={block.currency}
-                           compared={compared} granularity={granularity} onGranularity={onGranularity} />
-      )}
-      {selected && !comparing && (
-        <Suspense fallback={<div className="card chart-placeholder muted">Cargando el gráfico…</div>}>
-          <EvolutionChart
-            currency={block.currency} title={`Evolución de las ventas netas: ${label(selected)}`}
-            series={shown} period={period} granularity={shown?.granularity as Granularity ?? granularity}
-            chosenGranularity={granularity} onGranularity={onGranularity}
-            definition={undefined} loading={evolution.isFetching} error={evolution.error} />
-        </Suspense>
-      )}
+      <ProductsIndex currency={block.currency} />
+      <ProductGroups company={company} period={period} currency={block.currency} />
+      <div id={`evolution-${block.currency}`} className="stack-sm product-section">
+        {comparing && (
+          <ProductComparison company={company} period={period} currency={block.currency}
+                             compared={compared} granularity={granularity} onGranularity={onGranularity} />
+        )}
+        {selected && !comparing && (
+          <Suspense fallback={<div className="card chart-placeholder muted">Cargando el gráfico…</div>}>
+            <EvolutionChart
+              currency={block.currency} title={`Evolución de las ventas netas: ${label(selected)}`}
+              series={shown} period={period} granularity={shown?.granularity as Granularity ?? granularity}
+              chosenGranularity={granularity} onGranularity={onGranularity}
+              definition={undefined} loading={evolution.isFetching} error={evolution.error} />
+          </Suspense>
+        )}
+      </div>
+      <div id={`product-list-${block.currency}`} className="product-section">
+        <SegmentedField label="Grupo" options={GROUPS} value={group} onChange={setGroup} />
+        {group !== 'all' && <p className="muted small">El archivo que se descarga lleva todos los productos.</p>}
+      </div>
       <ErrorMessage error={products.error} />
       <CompareStatus compared={compared} one="producto" />
       {items.length > 0 && (
@@ -340,6 +354,7 @@ function ProductRow({ position, product, currency, compared, selected, onSelect 
         </button>
         <small>
           {product.product_ref}
+          {product.abc_group && ` · Grupo ${product.abc_group.toUpperCase()}`}
           {product.names > 1 && ` · ${formatInteger(product.names)} descripciones`}
         </small>
       </td>
