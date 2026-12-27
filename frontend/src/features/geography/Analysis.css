@@ -92,11 +92,6 @@
     padding-right: var(--space-4);
   }
 
-  .origins-table th {
-    white-space: normal;
-    vertical-align: bottom;
-  }
-
   .origins-table .share-track {
     display: none;
   }

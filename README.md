@@ -80,6 +80,16 @@ Con Online Retail, un conjunto de datos público, importado en una empresa de de
 |---|---|
 | ![Qué parte de los clientes vuelve a comprar en los meses siguientes, por mes de su primera compra](docs/screenshots/retencion.png) | ![Tasa de devolución, importes devueltos, anulados y descontados, su evolución por meses y los productos con más importe](docs/screenshots/devoluciones.png) |
 
+Las cuatro siguientes son de la empresa de ejemplo, con ventas inventadas (D92):
+
+| Empresa de ejemplo, con su margen | Tiendas y vendedores |
+|---|---|
+| ![Panel general de la empresa de ejemplo: aviso de que sus datos son inventados, ventas y margen](docs/screenshots/ejemplo.png) | ![Ventas por tienda, con pedidos, importe medio, coste y margen, y la evolución de una de ellas](docs/screenshots/tiendas.png) |
+
+| Horarios | Informe mensual, para imprimir o por correo |
+|---|---|
+| ![Ventas netas de media por día de la semana y hora, con las horas en que se vende más y menos](docs/screenshots/horarios.png) | ![Informe de un mes: cifras frente al mes anterior, evolución, mejores productos, países y clientes](docs/screenshots/informe.png) |
+
 Datos: Chen, D. (2015). *Online Retail* [Conjunto de datos]. UCI Machine Learning Repository. <https://doi.org/10.24432/C5BW33>. Licencia CC BY 4.0.
 
 ## Documentación
@@ -226,7 +236,7 @@ Y el frontend, desde `frontend/`:
 npm test           # tests de las pantallas, con la API simulada
 npm run build      # comprueba los tipos y compila
 npm run lint
-npm run e2e        # de punta a punta, en Chrome, con la API y el trabajador de verdad (unos 35 s)
+npm run e2e        # de punta a punta, en Chrome, con la API y el trabajador de verdad (unos 2 min)
 npm run demo:capturas  # importa Online Retail en una empresa de demostración y rehace docs/screenshots/ y las imágenes de la presentación (entre 2 y 5 min)
 ```
 

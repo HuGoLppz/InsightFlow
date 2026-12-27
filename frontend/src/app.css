@@ -581,6 +581,12 @@ a {
   --records: wide;
 }
 
+/* Con tantas columnas, un título largo va en dos líneas antes que sacar la última de la vista. */
+.records-wide thead th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+
 .table-wrap:has(> .records-narrow) {
   --records: narrow;
 }
@@ -822,6 +828,7 @@ a {
   }
 
   .touch-link,
+  .link-button.touch-link,
   .back-link,
   .table :is(a, .link-button) {
     display: inline-block;

@@ -144,7 +144,7 @@
 
 @media (max-height: 819px) and (pointer: fine) {
   .sidebar .nav-link {
-    min-height: 33px;
+    min-height: 31px;
   }
 }
 

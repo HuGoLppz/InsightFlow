@@ -38,6 +38,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Diseño en móvil, tablet y ordenador, y modo oscuro (añadido) | Terminado: toda la aplicación (entrada 101); T51 |
 | Logo nuevo, «Confluencia» (añadido) | Terminado: en toda la aplicación y en los iconos del navegador y del móvil (entradas 103 y 104); T52 |
 | Página de presentación (añadido) | Terminado: en la dirección principal, para quien no ha entrado; el formulario pasa a `/entrar` (entrada 105). Falta poner el correo de contacto; T53 |
+| Veinte mejoras del documento de mejoras (añadido) | Terminado: márgenes, tiendas y vendedores, horarios, informe mensual, objetivos, buscador, importación automática, plantillas, empresa de ejemplo, registro con prueba, verificación en dos pasos y las demás (entrada 107); D79 a D98, T54 y T55. Falta probarlas con un correo de verdad y con archivos reales de Shopify, WooCommerce y PrestaShop |
 | Manual de uso y documentación del código, en PDF (añadido) | Terminado: los dos PDFs de `docs/manuals/`, que solo se actualizan si el usuario lo pide (entrada 100) |
 | Exportar a Excel y CSV (mejora 1) | Terminado: las cinco tablas, para todos menos los lectores (entrada 91); D72 |
 | Retención por cohortes (mejora 8) | Terminado: sección «Cuántos clientes vuelven» en «Clientes» (entrada 96); D77 |
@@ -54,16 +55,16 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 1749, entre 5 y 10 min, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 2279, entre 5 y 10 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 375, en unos 20 s |
-| Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 47, unos 2 min, con Chrome |
+| Tests del frontend (`npm test`, desde `frontend/`) | 516, en unos 25 s |
+| Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 58, unos 2 min, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D78 de negocio y T1–T53 técnicas |
-| Tablas en la base de datos | 13, con 20 migraciones (la última, `9c2e7b41d8a5`: resultados guardados) |
-| Endpoints de la API | 78, todos comprobados en `tests/api/test_isolation.py` |
+| Decisiones registradas | D1–D98 de negocio (el D88 no se usó) y T1–T55 técnicas |
+| Tablas en la base de datos | 21, con 30 migraciones (la última, `f2a9c6d4e1b7`: empresa de ejemplo) |
+| Endpoints de la API | 109, todos comprobados en `tests/api/test_isolation.py` |
 
 **Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir para cerrar la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45; el análisis de productos y países, en las entradas 51 a 55.
 
@@ -98,6 +99,59 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 107 · 27/12/2026 · Veinte mejoras, hechas con varios agentes
+
+**Commits:** de `9d71af7` a `acf5530`, y este. Uno por mejora, más los de juntarlas.
+
+**Pedido por el usuario:** hacer todas las mejoras de la lista propuesta (`IMPROVEMENTS.md`), con un agente principal que reparte el trabajo, el modelo más económico para cada parte y un registro escrito del consumo. Aprobó antes las reglas que cambian cifras, la prueba de 30 días, que el informe solo llegue a miembros y los commits en `master`, sin push.
+
+**Qué se hizo**
+
+| Mejora | Qué hace | Decisión |
+|---|---|---|
+| 4 · Márgenes | Coste al importar; margen en el panel, productos, categorías y tiendas, si al menos el 50 % de las ventas trae coste | D79 |
+| 17 · Tiendas, canales y vendedores | Pantalla propia y filtro en los análisis | D80 |
+| 18 · Horarios | Días y horas de venta | D81 |
+| 29, 28 y 10 · Productos | Los que sostienen el negocio, los que se están parando y los que se compran juntos | D82 a D84 |
+| 30 · Gasto de un cliente | A 3, 6 y 12 meses de su primera compra | D85 |
+| 32, 26 y 35 · Uso diario | Más periodos y otras fechas para comparar, buscador con página de cada pedido, y ordenar tablas | D86, D87, T55 |
+| 5 · Objetivos | Por mes y moneda, con lo que se lleva | D89 |
+| 7 y 25 · Informe | Mensual para imprimir, y por correo cada semana o mes, solo a miembros | D90 |
+| 27 · Cuadrar | Por qué no coincide el total con el del programa de la tienda | D91 |
+| 21 · Empresa de ejemplo | Con ventas inventadas, y los primeros pasos | D92 |
+| 13 · Importación automática | Subir archivos desde otro programa con una clave (`AUTOMATIC_IMPORT.md`) | D93 |
+| 22 · Registro abierto | Cuenta de prueba de 30 días y después solo consulta. Apagado | D94 |
+| 14 · Dos pasos | Código del móvil al entrar, opcional para cada usuario | D95 |
+| 34 · Descargar todo | Un ZIP con las ventas, los archivos y los perfiles | D96 |
+| 20 · Plantillas | Shopify, WooCommerce y PrestaShop | D97 |
+| 36 · Ayuda | Dudas frecuentes y correo de contacto | D98 |
+
+- **Dependencias nuevas** (T54): `cryptography`, para cifrar el secreto de los dos pasos, y `segno`, para su código QR.
+- **Base de datos de trabajo:** migrada a `f2a9c6d4e1b7`, con copia de seguridad comprobada antes (`20261227T050558Z`) y un ensayo previo sobre otra copia. Las 541.909 líneas y su total no cambian.
+- **Capturas** del README y de la presentación, rehechas, con cuatro nuevas.
+- **Cómo se repartió, tokens y tiempo:** [`AGENT_RUN_2026-12-27.md`](AGENT_RUN_2026-12-27.md).
+
+**Cómo se ha comprobado**
+- Backend, 2279 tests; aceptación con Online Retail, 15, con las cifras de referencia sin cambios; frontend, 516; punta a punta, 58.
+- Los análisis nuevos, con 541.909 líneas: menos de 1,4 s la primera vez y unos 0,02 s después.
+- Las pantallas nuevas, en Chrome a 320, 390, 768, 1024 y 1280 px, en claro y en oscuro: ninguna se sale. Con pantalla táctil, todo lo que se pulsa mide 44 px, salvo los enlaces dentro de un texto. El informe, también en papel (A4, dos páginas).
+
+**Problemas encontrados al juntar y revisar**
+- «Productos que se están parando» y el gasto por cliente no hacían caso del filtro de tienda: cada parte estaba bien por separado. Corregido, con test.
+- Un pedido de Shopify devuelto entero restaba también el envío y dejaba ventas negativas. Corregido, con test.
+- El margen quedaba fuera de la vista en la tabla de tiendas, y la última columna de otras tablas, cortada. Ahora los títulos largos van en dos líneas.
+- Cinco pruebas de punta a punta fallaban por esperar las pantallas de antes. Actualizadas.
+
+**Sin comprobar**
+- El envío con un servidor de correo de verdad (informes, confirmar una cuenta).
+- Las plantillas con archivos reales de Shopify, WooCommerce y PrestaShop: se hicieron con su documentación.
+- Un móvil de verdad y Safari. El ZIP de todos los datos con el almacén S3.
+
+**Pendiente**
+- Para activar los dos pasos, el registro o el correo de contacto hay que añadir sus líneas a `.env` (`NEXT_STEPS.md`, apartado 2).
+- Antes de abrir el registro: condiciones de uso, política de privacidad, HTTPS y correo. La prueba se puede repetir con otro email (D94).
+- Los dos PDFs de `docs/manuals/` no recogen nada de esto.
 
 ### 106 · 27/12/2026 · Qué ofrecen las aplicaciones parecidas, y doce mejoras más
 

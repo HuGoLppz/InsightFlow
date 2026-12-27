@@ -165,4 +165,25 @@ test('capturas de la demostración', async ({ page, browser }) => {
   await capture(page, 'oscuro')
 
   await captureLanding(browser, page)
+  await captureExample(page)
 })
+
+/** La empresa de ejemplo (D92): Online Retail no trae coste, tienda ni vendedor. */
+async function captureExample(page: Page) {
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Cambiar de empresa' }).or(page.getByRole('link', { name: 'Cambiar de empresa' })).click()
+  await page.getByRole('button', { name: /empresa de ejemplo/i }).click()
+  await expect(page.getByRole('group', { name: 'Margen en EUR' })).toBeVisible()
+  await capture(page, 'ejemplo', 1350)
+  await goTo(page, 'Tiendas y vendedores')
+  await expect(page.getByRole('table', { name: /Ventas por tienda en EUR/ })).toBeVisible()
+  await capture(page, 'tiendas')
+  await goTo(page, 'Horarios')
+  await expect(page.getByRole('table', { name: /por día y hora/ })).toBeVisible()
+  await capture(page, 'horarios', 1900)
+  await goTo(page, 'Informe')
+  await expect(page.getByRole('table', { name: /Mejores productos en EUR/ })).toBeVisible()
+  await capture(page, 'informe')
+}
