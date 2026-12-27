@@ -6,6 +6,11 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { ReturnsEvolution, ReturnsPoint } from '../../api/types'
 import { formatAmount, formatPercent } from '../../format'
+import { ChartNotes } from '../notes/ChartNotes'
+import type { NoteGroup } from '../notes/groups'
+import { noteMarks } from '../notes/marks'
+import { TooltipNotes } from '../notes/TooltipNotes'
+import { useChartNotes } from '../notes/useChartNotes'
 import { BAR, useChartFrame } from '../panel/chartFrame'
 import { compactAmount, longLabel, shortLabel } from '../panel/chartLabels'
 import { isPartial, type Granularity, type Period } from '../panel/period'
@@ -23,6 +28,7 @@ export function ReturnsChart({ evolution, period, granularity }: {
     partial: isPartial(point.period_start, granularity, period), point,
   }))
   const nothing = data.every((d) => d.returned === 0 && d.cancelled === 0)
+  const notes = useChartNotes(data.map((d) => d.start), granularity, period)
 
   return (
     <>
@@ -36,10 +42,11 @@ export function ReturnsChart({ evolution, period, granularity }: {
                 <XAxis dataKey="start" tickFormatter={(start: string) => shortLabel(start, granularity)}
                        {...frame.x} />
                 <YAxis tickFormatter={compactAmount} {...frame.y} />
+                {noteMarks(notes.groups)}
                 <Tooltip isAnimationActive={false}
                          content={({ active, payload }) => (
                            <ChartTooltip active={active} datum={payload?.[0]?.payload as Datum | undefined}
-                                         granularity={granularity} currency={currency} />
+                                         granularity={granularity} currency={currency} notes={notes.groups} />
                          )} />
                 <Bar dataKey="returned" stackId="undone" className="bar-returned" maxBarSize={BAR.maxBarSize}
                      isAnimationActive={false} />
@@ -60,6 +67,7 @@ export function ReturnsChart({ evolution, period, granularity }: {
           )}
         </>
       )}
+      <ChartNotes data={notes} />
       <details className="chart-table">
         <summary>Ver los datos en una tabla</summary>
         <div className="table-wrap">
@@ -94,8 +102,8 @@ export function ReturnsChart({ evolution, period, granularity }: {
   )
 }
 
-function ChartTooltip({ active, datum, granularity, currency }: {
-  active?: boolean, datum?: Datum, granularity: Granularity, currency: string,
+function ChartTooltip({ active, datum, granularity, currency, notes }: {
+  active?: boolean, datum?: Datum, granularity: Granularity, currency: string, notes: NoteGroup[],
 }) {
   if (!active || !datum) return null
   const { point } = datum
@@ -106,6 +114,7 @@ function ChartTooltip({ active, datum, granularity, currency }: {
       <p className="chart-tooltip-value">{formatAmount(point.cancelled, currency)} anulados</p>
       {point.rate_pct !== null && <p className="chart-tooltip-note">Tasa: {formatPercent(point.rate_pct)}</p>}
       {datum.partial && <p className="chart-tooltip-note">Incompleto: solo cuenta la parte del periodo elegido.</p>}
+      <TooltipNotes groups={notes} start={datum.start} granularity={granularity} />
     </div>
   )
 }

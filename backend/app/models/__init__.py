@@ -7,6 +7,7 @@ from .company import (Company, CompanyMembership, Invitation, LoginChallenge, Pa
 from .imports import (ACTIVE_BATCH_STATUSES, BatchStatus, ImportBatch, ImportIssue, ImportProfile,
                       SalesBucket, SalesDocument, SalesLine,
                       SearchEntry)
+from .notes import ChartNote
 from .reporting import ReportFrequency, ReportSubscription, SalesTarget
 from .results import AnalysisResult
 from .saved_views import SavedView, ViewScreen
@@ -17,6 +18,7 @@ __all__ = [
     "ApiKey",
     "Base",
     "BatchStatus",
+    "ChartNote",
     "Company",
     "CompanyMembership",
     "ImportBatch",

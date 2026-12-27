@@ -15,6 +15,7 @@ import { monthName } from '../targets/months'
 import { addMonths, defaultMonth, monthDays, monthsBetween } from './month'
 import { ReportMailCard } from './ReportMailCard'
 import { Countries, Customers, Evolution, Figures, Products } from './ReportSections'
+import { noteDates } from '../notes/noteDates'
 import './Report.css'
 
 export function ReportPage({ company }: { company: Company }) {
@@ -113,6 +114,7 @@ function Report({ company, first, last }: { company: Company, first: string, las
             </section>
           )
         })}
+        <MonthNotes company={company} period={period} />
         <footer className="report-note">
           Ventas netas: ventas menos anulaciones, devoluciones y descuentos; sin envíos ni comisiones.
           Cada moneda va aparte. La variación compara con el mes anterior entero.
@@ -121,5 +123,23 @@ function Report({ company, first, last }: { company: Company, first: string, las
 
       <ReportMailCard company={company} />
     </>
+  )
+}
+
+/** Las notas de los gráficos que tocan el mes (D104), en pantalla y en papel. */
+function MonthNotes({ company, period }: { company: Company, period: { from: string, to: string } }) {
+  const api = useApi()
+  const notes = useQuery({
+    queryKey: ['notes', company.id, period.from, period.to],
+    queryFn: () => api.listNotes(company.id, period.from, period.to),
+  })
+  if (!notes.data?.length) return null
+  return (
+    <section className="report-block report-notes" aria-labelledby="report-notes">
+      <h2 id="report-notes">Notas del mes</h2>
+      <ul>
+        {notes.data.map((note) => <li key={note.id}><strong>{noteDates(note)}:</strong> {note.text}</li>)}
+      </ul>
+    </section>
   )
 }

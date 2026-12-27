@@ -9,6 +9,7 @@ import type { Company } from '../../api/types'
 import { ErrorBoundary } from '../../components/ErrorBoundary'
 import { useScreen } from '../../components/useScreen'
 import { SELECTED_COMPANY_KEY } from '../../selectedCompany'
+import { NotesCompany } from '../notes/context'
 import { TrialNotice } from '../trial/TrialNotice'
 import { PhoneBar, Rail, Sidebar } from './Navigation'
 
@@ -61,9 +62,11 @@ export function CompanyLayout({ companies }: { companies: Company[] }) {
         <div className="main-inner">
           <TrialNotice company={company} />
           <ErrorBoundary resetKey={locationKey}>
-            <Fragment key={openedView}>
-              <Outlet context={company} />
-            </Fragment>
+            <NotesCompany.Provider value={company}>
+              <Fragment key={openedView}>
+                <Outlet context={company} />
+              </Fragment>
+            </NotesCompany.Provider>
           </ErrorBoundary>
         </div>
       </main>

@@ -9,6 +9,11 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { NewReturningEvolution } from '../../api/types'
 import { formatInteger } from '../../format'
+import { ChartNotes } from '../notes/ChartNotes'
+import type { NoteGroup } from '../notes/groups'
+import { noteMarks } from '../notes/marks'
+import { TooltipNotes } from '../notes/TooltipNotes'
+import { useChartNotes } from '../notes/useChartNotes'
 import { BAR, useChartFrame } from '../panel/chartFrame'
 import { longLabel, shortLabel } from '../panel/chartLabels'
 import { isPartial, type Granularity, type Period } from '../panel/period'
@@ -25,6 +30,7 @@ export function NewReturningChart({ evolution, period }: {
     start: p.period_start, new: p.new_customers, returning: p.returning_customers,
     partial: isPartial(p.period_start, granularity, period),
   }))
+  const notes = useChartNotes(data.map((d) => d.start), granularity, period)
 
   return (
     <>
@@ -35,10 +41,11 @@ export function NewReturningChart({ evolution, period }: {
             <XAxis dataKey="start" tickFormatter={(start: string) => shortLabel(start, granularity)}
                    {...frame.x} />
             <YAxis allowDecimals={false} {...frame.y} width={44} />
+            {noteMarks(notes.groups)}
             <Tooltip isAnimationActive={false}
                      content={({ active, payload }) => (
                        <ChartTooltip active={active} datum={payload?.[0]?.payload as Datum | undefined}
-                                     granularity={granularity} />
+                                     granularity={granularity} notes={notes.groups} />
                      )} />
             <Bar dataKey="returning" stackId="customers" className="bar-returning" maxBarSize={BAR.maxBarSize}
                  isAnimationActive={false} />
@@ -51,6 +58,7 @@ export function NewReturningChart({ evolution, period }: {
         <span><span className="swatch swatch-new" aria-hidden="true" /> Nuevos</span>
         <span><span className="swatch swatch-returning" aria-hidden="true" /> Recurrentes</span>
       </p>
+      <ChartNotes data={notes} />
       <details className="chart-table">
         <summary>Ver los datos en una tabla</summary>
         <div className="table-wrap">
@@ -79,8 +87,8 @@ export function NewReturningChart({ evolution, period }: {
   )
 }
 
-function ChartTooltip({ active, datum, granularity }: {
-  active?: boolean, datum?: Datum, granularity: Granularity,
+function ChartTooltip({ active, datum, granularity, notes }: {
+  active?: boolean, datum?: Datum, granularity: Granularity, notes: NoteGroup[],
 }) {
   if (!active || !datum) return null
   return (
@@ -89,6 +97,7 @@ function ChartTooltip({ active, datum, granularity }: {
       <p className="chart-tooltip-value">{formatInteger(datum.new)} nuevos</p>
       <p className="chart-tooltip-value">{formatInteger(datum.returning)} recurrentes</p>
       {datum.partial && <p className="chart-tooltip-note">Incompleto: solo cuenta la parte del periodo elegido.</p>}
+      <TooltipNotes groups={notes} start={datum.start} granularity={granularity} />
     </div>
   )
 }

@@ -1,0 +1,73 @@
+/* Notas en los gráficos (D104). */
+
+.note-mark .recharts-reference-area-rect {
+  fill: var(--accent);
+  fill-opacity: 0.1;
+}
+
+.note-mark-line line {
+  stroke: var(--accent);
+  stroke-dasharray: 4 4;
+}
+
+.note-mark text,
+.note-mark-line text {
+  fill: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.note-tooltip {
+  max-width: 240px;
+  overflow-wrap: anywhere;
+}
+
+.chart-notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.note-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.note-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.note-text {
+  flex: 1;
+  min-width: 180px;
+  overflow-wrap: anywhere;
+}
+
+.note-meta {
+  display: block;
+}
+
+.note-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.note-input {
+  height: auto;
+  padding-block: var(--space-2);
+}
+
+@media (pointer: coarse) {
+  .chart-notes .btn,
+  .chart-notes summary {
+    min-height: 44px;
+  }
+}

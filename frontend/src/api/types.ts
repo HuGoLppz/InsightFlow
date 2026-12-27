@@ -26,6 +26,9 @@ export type Invitation = Schemas['InvitationOut']
 export type CreatedInvitation = Schemas['InvitationCreatedOut']
 export type InvitationInfo = Schemas['InvitationInfoOut']
 export type ApiKey = Schemas['ApiKeyOut']
+// Notas de los gráficos (D104).
+export type ChartNote = Schemas['NoteOut']
+export type ChartNoteIn = Schemas['NoteIn']
 // Vistas guardadas (D103).
 export type SavedView = Schemas['SavedViewOut']
 export type SavedViewIn = Schemas['SavedViewIn']

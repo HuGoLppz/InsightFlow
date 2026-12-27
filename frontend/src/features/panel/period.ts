@@ -55,8 +55,13 @@ export function autoGranularity(period: Period): Granularity {
  */
 export function isPartial(start: string, granularity: Granularity, period: Period): boolean {
   if (granularity === 'day') return false
-  const end = granularity === 'week' ? addDays(start, 6) : addDays(addMonths(start, 1), -1)
-  return start < period.from || end > period.to
+  return start < period.from || bucketEnd(start, granularity) > period.to
+}
+
+/** El último día de la columna que empieza en `start`. */
+export function bucketEnd(start: string, granularity: Granularity): string {
+  if (granularity === 'day') return start
+  return granularity === 'week' ? addDays(start, 6) : addDays(addMonths(start, 1), -1)
 }
 
 function daysBetween(from: string, to: string): number {

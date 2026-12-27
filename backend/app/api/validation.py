@@ -42,6 +42,7 @@ FIELD_LABELS = {
     "role": "Rol",
     "company_id": "Empresa",
     "screen": "Pantalla", "params": "Filtros", "shared": "Compartida", "view_id": "Vista",
+    "text": "Texto", "note_id": "Nota",
     "batch_id": "Carga",
     "profile_id": "Perfil",
     "file": "Archivo",

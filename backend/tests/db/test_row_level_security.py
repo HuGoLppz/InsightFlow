@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 
 from app.db.tenancy import APP_ROLE, enter_company, leave_company
 from app.models.api_keys import ApiKey
-from app.models import (AnalysisResult, ReportFrequency, ReportSubscription, SalesTarget, Company, ImportBatch, ImportIssue, Invitation, Role, SavedView, ViewScreen,
+from app.models import (AnalysisResult, ReportFrequency, ReportSubscription, SalesTarget, Company, ImportBatch, ImportIssue, Invitation, Role, SavedView, ViewScreen, ChartNote,
                         SalesLine)
 
 pytestmark = pytest.mark.db
@@ -43,6 +43,7 @@ TENANT_TABLES = {
     "report_subscriptions": "company_id",
     "api_keys": "company_id",
     "saved_views": "company_id",
+    "chart_notes": "company_id",
 }
 
 
@@ -68,6 +69,8 @@ def two_companies(db, make_company, make_profile, make_batch, make_line, access_
                       token_hash=name[-1].lower() * 64))
         db.add(SavedView(company_id=company.id, user_id=member.user_id, name="x",
                          screen=ViewScreen.PANEL, params={}))
+        db.add(ChartNote(company_id=company.id, author_id=member.user_id, date_from=date(2030, 1, 1),
+                         date_to=date(2030, 1, 1), text="x"))
         db.flush()
         companies.append(company)
     return companies

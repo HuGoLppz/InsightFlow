@@ -12,6 +12,11 @@ import {
 } from 'recharts'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatAmount } from '../../format'
+import { ChartNotes } from '../notes/ChartNotes'
+import type { NoteGroup } from '../notes/groups'
+import { noteMarks } from '../notes/marks'
+import { TooltipNotes } from '../notes/TooltipNotes'
+import { useChartNotes } from '../notes/useChartNotes'
 import { useChartFrame } from '../panel/chartFrame'
 import { compactAmount, longLabel, shortLabel } from '../panel/chartLabels'
 import { GRANULARITIES, isPartial, type Granularity, type Period } from '../panel/period'
@@ -53,6 +58,7 @@ export function ComparisonChart({
     amounts: series.map((s) => s.points[i].net_sales),
     values: series.map((s) => Number(s.points[i].net_sales)),
   }))
+  const notes = useChartNotes(data.map((d) => d.start), granularity, period)
 
   return (
     <section className="card chart-card" aria-labelledby={titleId} aria-busy={loading}>
@@ -88,10 +94,12 @@ export function ComparisonChart({
                        padding={{ left: 12, right: 12 }} />
                 <YAxis tickFormatter={compactAmount} {...frame.y} />
                 <ReferenceLine y={0} className="chart-zero" />
+                {noteMarks(notes.groups, false)}
                 <Tooltip isAnimationActive={false}
                          content={({ active, payload }) => (
                            <ChartTooltip active={active} datum={payload?.[0]?.payload as Datum | undefined}
-                                         series={series} granularity={granularity} currency={currency} />
+                                         series={series} granularity={granularity} currency={currency}
+                                         notes={notes.groups} />
                          )} />
                 {series.map((s, i) => (
                   <Line key={s.key} dataKey={(d: Datum) => d.values[i]} name={s.label} type="linear"
@@ -108,6 +116,7 @@ export function ComparisonChart({
               mes. Están señalados en la tabla.
             </p>
           )}
+          <ChartNotes data={notes} />
           <details className="chart-table">
             <summary>Ver los datos en una tabla</summary>
             <div className="table-wrap">
@@ -136,8 +145,9 @@ export function ComparisonChart({
   )
 }
 
-function ChartTooltip({ active, datum, series, granularity, currency }: {
+function ChartTooltip({ active, datum, series, granularity, currency, notes }: {
   active?: boolean, datum?: Datum, series: ComparedSeries[], granularity: Granularity, currency: string,
+  notes: NoteGroup[],
 }) {
   if (!active || !datum) return null
   return (
@@ -151,6 +161,7 @@ function ChartTooltip({ active, datum, series, granularity, currency }: {
         </p>
       ))}
       {datum.partial && <p className="chart-tooltip-note">Incompleto: solo cuenta la parte del periodo elegido.</p>}
+      <TooltipNotes groups={notes} start={datum.start} granularity={granularity} />
     </div>
   )
 }

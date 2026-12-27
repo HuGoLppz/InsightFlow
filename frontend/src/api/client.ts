@@ -14,7 +14,7 @@ import type {
   Returns, ReturnsEvolution, ReturnOrder, ProductReturnsPage, CategoryReturnsList,
   ProductPage, ProductSummary, SalesTimes, CustomerSpend, ProductComparison, Categories, CategoryComparison, Regions,
   LoginAnswer, RecoveryCodes, TwoFactorSetup,
-  SavedView, SavedViewIn, ApiKey, CreatedApiKey, Reconciliation, ReconciliationQuery, RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
+  ChartNote, ChartNoteIn, SavedView, SavedViewIn, ApiKey, CreatedApiKey, Reconciliation, ReconciliationQuery, RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
   MonthProgress, YearTargets, ReportFrequency, ReportSubscription, UnsubscribeInfo,
 } from './types'
 
@@ -253,6 +253,16 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     getUnsubscribeInfo: (token: string) =>
       request<UnsubscribeInfo>('POST', '/report-unsubscribe/info', { json: { token } }),
     unsubscribeReport: (token: string) => request<void>('POST', '/report-unsubscribe', { json: { token } }),
+
+    // Notas de los gráficos (D104).
+    listNotes: (companyId: string, from: string, to: string) =>
+      request<ChartNote[]>('GET', `${company(companyId)}/notes`, undefined, { date_from: from, date_to: to }),
+    createNote: (companyId: string, data: ChartNoteIn) =>
+      request<ChartNote>('POST', `${company(companyId)}/notes`, { json: data }),
+    updateNote: (companyId: string, noteId: string, data: ChartNoteIn) =>
+      request<ChartNote>('PUT', `${company(companyId)}/notes/${encodeURIComponent(noteId)}`, { json: data }),
+    deleteNote: (companyId: string, noteId: string) =>
+      request<void>('DELETE', `${company(companyId)}/notes/${encodeURIComponent(noteId)}`),
 
     // Vistas guardadas (D103).
     listSavedViews: (companyId: string) => request<SavedView[]>('GET', `${company(companyId)}/saved-views`),

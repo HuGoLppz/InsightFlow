@@ -267,6 +267,10 @@ Una fila por miembro y empresa: `company_id` y `user_id` (clave primaria y ajena
 
 `id`, empresa, persona, `name` (1 a 60 caracteres, `CHECK`), `screen` (una de la lista, `CHECK`), `params` (JSON con los filtros que admite la pantalla, comprobados al guardar) y `shared`. Depende de la pertenencia (`company_id`, `user_id`) con `ON DELETE CASCADE`: al salir de la empresa se borran.
 
+### `chart_notes`: notas en los gráficos (D104)
+
+`id`, empresa, `author_id` (`ON DELETE SET NULL`), `date_from` y `date_to` (días en la zona de la empresa; `CHECK` de orden), `text` (1 a 150 caracteres) y fecha de creación. No intervienen en ningún cálculo.
+
 ### `import_issues`: errores, advertencias y notas de cada carga
 
 Se guardan todas las incidencias de la importación, también las de las filas con error que no llegaron a ser líneas (D17): la carga explica por qué falta cada fila.

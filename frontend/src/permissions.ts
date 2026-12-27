@@ -25,6 +25,11 @@ export function canExport(company: Company): boolean {
   return has(company, 'export')
 }
 
+/** Escribir notas en los gráficos: propietario, administradores y analistas (D104). */
+export function canWriteNotes(company: Company): boolean {
+  return has(company, 'write_notes')
+}
+
 /** Importar archivos, y confirmar o descartar cargas. */
 export function canImport(company: Company): boolean {
   return has(company, 'import')

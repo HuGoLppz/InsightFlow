@@ -1131,6 +1131,19 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Los lectores también guardan las suyas. La cuenta compartida (D66) y una empresa con la prueba terminada (D94) solo las abren.
 - Al salir de la empresa se borran las vistas de esa persona, también las compartidas; se avisa al marcar «Compartir».
 
+### D104 · 2026-12-27 · Elegida por el usuario: notas en los gráficos
+
+**Decisión:** un texto de hasta 150 caracteres en un día o un periodo. Las ven todos los miembros; las escriben el propietario, los administradores y los analistas. Cada uno cambia las suyas, y el propietario y los administradores, todas. Se marcan en los gráficos de evolución y debajo hay una lista con su fecha. Salen en el informe mensual, en pantalla e impreso. No cambian ninguna cifra.
+
+**Motivo:** meses después nadie recuerda por qué bajaron las ventas una semana.
+
+**Detalles del asistente, revisables:**
+- Las notas son de la empresa: se ven en todos sus gráficos de evolución (panel, producto, cliente, país, región, tienda, categorías, comparación, devoluciones y clientes nuevos), no en uno solo, y con cualquier filtro y moneda.
+- En el gráfico, cada nota marca sus columnas con una franja y un número, que es el de la lista. Las que caen en las mismas columnas comparten número. Al pasar el ratón o tocar una columna se leen hasta tres; con teclado o lector de pantalla se leen en la lista, que se pliega si son más de cinco.
+- El informe mensual las enseña en «Notas del mes», no sobre sus barras.
+- Si quien la escribió borra su cuenta, la nota se queda sin nombre; si solo sale de la empresa, lo conserva.
+- Hasta 1000 por empresa. No se pueden escribir con la prueba terminada (D94) ni con la cuenta compartida (D66).
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

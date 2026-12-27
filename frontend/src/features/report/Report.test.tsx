@@ -80,6 +80,17 @@ describe('el informe mensual', () => {
       .toEqual(['2026-11-01', '2026-11-30', 'custom', '2026-10-01', '2026-10-31'])
   })
 
+  it('lleva las notas del mes (D104)', async () => {
+    const fetch = fakeFetch({ ...reportRoutes, 'GET /companies/c1/notes': () => json(200, [
+      { id: 'n1', date_from: '2026-11-03', date_to: '2026-11-03', text: 'Obras en la calle', author_name: 'Ana', can_edit: true }]) })
+    renderWithApi(<ReportPage company={company} />, fetch)
+
+    const notes = await screen.findByRole('region', { name: 'Notas del mes' })
+    expect(notes).toHaveTextContent('03/11/2026: Obras en la calle')
+    const asked = callsTo(fetch, 'GET /companies/c1/notes')[0].url.search
+    expect(asked).toBe('?date_from=2026-11-01&date_to=2026-11-30')
+  })
+
   it('el mes se elige, y el que va en la dirección manda', async () => {
     const fetch = fakeFetch(reportRoutes)
     renderWithApi(<ReportPage company={company} />, fetch, { route: '/?mes=2026-10' })
