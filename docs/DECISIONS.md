@@ -967,6 +967,23 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - «Cuándo se vende más y menos»: hasta 3 franjas por lado, por su media, entre las que tienen algún pedido o ventas positivas (las que no tienen nada se ven en la tabla). Una franja con más devoluciones que ventas puede salir en negativo.
 - La tabla pone las horas en filas y los días en columnas, para que quepan en un móvil, y recorta las horas sin actividad de los extremos. Va en una sección nueva, «Horarios», dentro de «Análisis»; en el móvil, en «Más».
 
+### D85 · 2026-12-27 · Aprobada: cuánto gasta un cliente con el tiempo
+
+**Decisión:**
+- En «Clientes», por mes de primera compra y por moneda, el **gasto medio acumulado** de un cliente a los 3, 6 y 12 meses, contando a todos los del grupo, también a los que no volvieron.
+- **«A los N meses»** es el mes natural de la primera compra y los N − 1 siguientes: los mismos meses que cuenta la retención (D77).
+- Solo grupos de **10 clientes o más** y con los **meses completos**. Lo que aún no se puede saber se dice, no se estima.
+- Arriba, una cifra con todos los grupos que se pueden medir, ponderada por clientes.
+- El aviso del principio de la historia de D77 vale también aquí.
+
+**Motivo:** dice cuánto se puede esperar de un cliente nuevo.
+
+**Tomadas por el asistente, revisables:**
+- El gasto son ventas netas (D1): las devoluciones restan.
+- El mes N está completo si los datos llegan, como poco, a su último día.
+- La cifra de arriba usa todos los grupos medibles, aunque la tabla enseñe solo los 24 últimos, e incluye los del principio de la historia, con su aviso. Se destaca la de 6 meses y, si aún no existe, la de 3.
+- El filtro por lugar cuenta, como en D77: el grupo es el mes de la primera compra en ese lugar y solo suma lo comprado allí. El periodo no cuenta.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

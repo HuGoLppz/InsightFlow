@@ -12,7 +12,7 @@ import type {
   AbcGroup, ProductGroups, StoppingOrder, StoppingProducts, ProductsTogether, Comparison, CustomerOrder, Order, SearchResults, Direction, DocumentOrder, LapsingOrder, LapsingCustomers, CustomerDetail, CustomerDocumentPage, CustomerSegment,
   Countries, CountryEvolution, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder, Retention,
   Returns, ReturnsEvolution, ReturnOrder, ProductReturnsPage, CategoryReturnsList,
-  ProductPage, ProductSummary, SalesTimes, ProductComparison, Categories, CategoryComparison, Regions,
+  ProductPage, ProductSummary, SalesTimes, CustomerSpend, ProductComparison, Categories, CategoryComparison, Regions,
   LoginAnswer, RecoveryCodes, TwoFactorSetup,
   RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
 } from './types'
@@ -291,6 +291,9 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     // Devoluciones, anulaciones y descuentos (D78).
     getSalesTimes: (companyId: string, scope: Scope) =>
       request<SalesTimes>('GET', `${company(companyId)}/sales-times`, undefined, inScope(scope)),
+    getCustomerSpend: (companyId: string, place: Pick<Scope, 'country' | 'region'>, currency: string) =>
+      request<CustomerSpend>('GET', `${company(companyId)}/cohorts/spend`, undefined,
+                             { country: place.country, region: place.region, currency }),
     getReturns: (companyId: string, scope: Scope) =>
       request<Returns>('GET', `${company(companyId)}/returns`, undefined, inScope(scope)),
     getReturnsEvolution: (companyId: string, scope: Scope, currency: string, granularity: string) =>

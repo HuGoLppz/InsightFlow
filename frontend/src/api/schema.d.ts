@@ -1526,6 +1526,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/cohorts/spend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Spend
+         * @description Cuánto gasta de media un cliente en sus primeros 3, 6 y 12 meses (D85). Toda la historia.
+         */
+        get: operations["get_spend_companies__company_id__cohorts_spend_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/customers/lapsing": {
         parameters: {
             query?: never;
@@ -2641,6 +2661,21 @@ export interface components {
             customer: components["schemas"]["SegmentedCustomerOut"] | null;
             /** Reason */
             reason: string | null;
+        };
+        /** CustomerSpendOut */
+        CustomerSpendOut: {
+            /** Last Day */
+            last_day: string | null;
+            /** History From */
+            history_from: string | null;
+            /** Summary */
+            summary: components["schemas"]["SpendTotalOut"][];
+            /** Cohorts */
+            cohorts: components["schemas"]["SpendCohortOut"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
         };
         /**
          * Dimension
@@ -4096,6 +4131,42 @@ export interface components {
         SignupStatusOut: {
             /** Open */
             open: boolean;
+        };
+        /** SpendCohortOut */
+        SpendCohortOut: {
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /** Customers */
+            customers: number;
+            /** Short History */
+            short_history: boolean;
+            /** Spend */
+            spend: components["schemas"]["SpendOut"][];
+        };
+        /** SpendOut */
+        SpendOut: {
+            /** Months */
+            months: number;
+            /** Average */
+            average: string | null;
+            /** Reason */
+            reason: string | null;
+        };
+        /** SpendTotalOut */
+        SpendTotalOut: {
+            /** Months */
+            months: number;
+            /** Average */
+            average: string | null;
+            /** Customers */
+            customers: number;
+            /** Cohorts */
+            cohorts: number;
+            /** Short History */
+            short_history: boolean;
         };
         /** SpreadOut */
         SpreadOut: {
@@ -7072,6 +7143,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RetentionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_spend_companies__company_id__cohorts_spend_get: {
+        parameters: {
+            query: {
+                currency: string;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerSpendOut"];
                 };
             };
             /** @description Validation Error */

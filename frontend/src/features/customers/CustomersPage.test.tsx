@@ -150,6 +150,25 @@ function retentionData(overrides: Record<string, unknown> = {}) {
   }
 }
 
+function spendData() {
+  const spend = (average: string | null, reason: string | null = null) =>
+    [3, 6, 12].map((months) => ({ months, average: months === 12 ? null : average,
+                                   reason: months === 12 ? 'incomplete' : reason }))
+  return {
+    last_day: '2011-12-09', history_from: '2010-12-01',
+    summary: [
+      { months: 3, average: '150.00', customers: 1417, cohorts: 1, short_history: false },
+      { months: 6, average: '412.00', customers: 1417, cohorts: 1, short_history: false },
+      { months: 12, average: null, customers: 0, cohorts: 0, short_history: false },
+    ],
+    cohorts: [
+      { month: '2011-01-01', customers: 1417, short_history: false, spend: spend('412.00') },
+      { month: '2011-02-01', customers: 9, short_history: false, spend: spend(null, 'small') },
+    ],
+    definitions: { window: 'En 3 meses es el mes de la primera compra y los 2 siguientes.' },
+  }
+}
+
 function routes(extra: Record<string, (call: Call) => Response | Promise<Response>> = {}) {
   return {
     'GET /companies/c1/indicators/coverage': () => json(200, coverage),
@@ -160,6 +179,7 @@ function routes(extra: Record<string, (call: Call) => Response | Promise<Respons
     'GET /companies/c1/segments': (call: Call) => segmentsFor(call),
     'GET /companies/c1/customers/lapsing': () => json(200, lapsingPage()),
     'GET /companies/c1/cohorts': () => json(200, retentionData()),
+    'GET /companies/c1/cohorts/spend': () => json(200, spendData()),
     'GET /companies/c1/segments/customers': () => json(200, {
       items: [customer('12347', 4), customer('12348', 3)], next_cursor: null }),
     'GET /companies/c1/countries': countriesFor,
@@ -411,6 +431,16 @@ describe('pantalla de clientes', () => {
     await waitFor(() => expect(asked()).toBe('orders'))
   })
 
+  it('enseña cuánto gasta un cliente nuevo y qué grupos aún no se pueden medir (D85)', async () => {
+    renderWithApi(<CustomersPage company={company} />, fakeFetch(routes()))
+
+    const section = (await screen.findAllByRole('region', { name: 'Cuánto gasta un cliente con el tiempo' }))[0]
+    expect(await within(section).findByText(/en sus primeros 6 meses/)).toHaveTextContent(/412,00/)
+    const table = within(section).getByRole('table')
+    expect(within(table).getByRole('row', { name: /feb.* 2011|feb.* 11/i })).toHaveTextContent('Menos de 10 clientes')
+    expect(within(table).getByRole('row', { name: /ene.* 2011|ene.* 11/i })).toHaveTextContent('Aún no se sabe')
+  })
+
   describe('distribución de valor y actividad (D50 y D51)', () => {
     const cells = (table: HTMLElement, header: string) =>
       within(within(table).getByRole('rowheader', { name: header }).closest('tr')!)
@@ -528,7 +558,7 @@ describe('pantalla de clientes', () => {
     const index = await screen.findByRole('navigation', { name: 'Apartados de clientes en GBP' })
     const links = within(index).getAllByRole('link')
     expect(links.map((a) => a.textContent)).toEqual([
-      'Nuevos y recurrentes', 'Cuántos vuelven', 'Segmentos', 'Distribución', 'Se están perdiendo', 'Lista'])
+      'Nuevos y recurrentes', 'Cuántos vuelven', 'Cuánto gastan', 'Segmentos', 'Distribución', 'Se están perdiendo', 'Lista'])
     // Con los segmentos ya cargados, cada enlace lleva a un título que existe.
     await screen.findByRole('group', { name: 'Segmento 1' })
     for (const link of links) {
@@ -543,7 +573,7 @@ describe('pantalla de clientes', () => {
 
     const index = await screen.findByRole('navigation', { name: 'Apartados de clientes en GBP' })
     expect(within(index).getAllByRole('link').map((a) => a.textContent))
-      .toEqual(['Nuevos y recurrentes', 'Cuántos vuelven', 'Se están perdiendo'])
+      .toEqual(['Nuevos y recurrentes', 'Cuántos vuelven', 'Cuánto gastan', 'Se están perdiendo'])
   })
 
   it('al cambiar de periodo vuelve a pedirlo todo con las fechas nuevas', async () => {

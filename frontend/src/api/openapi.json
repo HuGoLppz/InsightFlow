@@ -6681,6 +6681,139 @@
         }
       }
     },
+    "/companies/{company_id}/cohorts/spend": {
+      "get": {
+        "tags": [
+          "clientes"
+        ],
+        "summary": "Get Spend",
+        "description": "Cuánto gasta de media un cliente en sus primeros 3, 6 y 12 meses (D85). Toda la historia.",
+        "operationId": "get_spend_companies__company_id__cohorts_spend_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          },
+          {
+            "name": "store",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Store"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Channel"
+            }
+          },
+          {
+            "name": "seller",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seller"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerSpendOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/companies/{company_id}/customers/lapsing": {
       "get": {
         "tags": [
@@ -11134,6 +11267,64 @@
         ],
         "title": "CustomerSegmentOut"
       },
+      "CustomerSpendOut": {
+        "properties": {
+          "last_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Day"
+          },
+          "history_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History From"
+          },
+          "summary": {
+            "items": {
+              "$ref": "#/components/schemas/SpendTotalOut"
+            },
+            "type": "array",
+            "title": "Summary"
+          },
+          "cohorts": {
+            "items": {
+              "$ref": "#/components/schemas/SpendCohortOut"
+            },
+            "type": "array",
+            "title": "Cohorts"
+          },
+          "definitions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Definitions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "last_day",
+          "history_from",
+          "summary",
+          "cohorts",
+          "definitions"
+        ],
+        "title": "CustomerSpendOut"
+      },
       "Dimension": {
         "type": "string",
         "enum": [
@@ -15147,6 +15338,115 @@
           "open"
         ],
         "title": "SignupStatusOut"
+      },
+      "SpendCohortOut": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date",
+            "title": "Month"
+          },
+          "customers": {
+            "type": "integer",
+            "title": "Customers"
+          },
+          "short_history": {
+            "type": "boolean",
+            "title": "Short History"
+          },
+          "spend": {
+            "items": {
+              "$ref": "#/components/schemas/SpendOut"
+            },
+            "type": "array",
+            "title": "Spend"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "customers",
+          "short_history",
+          "spend"
+        ],
+        "title": "SpendCohortOut"
+      },
+      "SpendOut": {
+        "properties": {
+          "months": {
+            "type": "integer",
+            "title": "Months"
+          },
+          "average": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "months",
+          "average",
+          "reason"
+        ],
+        "title": "SpendOut"
+      },
+      "SpendTotalOut": {
+        "properties": {
+          "months": {
+            "type": "integer",
+            "title": "Months"
+          },
+          "average": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average"
+          },
+          "customers": {
+            "type": "integer",
+            "title": "Customers"
+          },
+          "cohorts": {
+            "type": "integer",
+            "title": "Cohorts"
+          },
+          "short_history": {
+            "type": "boolean",
+            "title": "Short History"
+          }
+        },
+        "type": "object",
+        "required": [
+          "months",
+          "average",
+          "customers",
+          "cohorts",
+          "short_history"
+        ],
+        "title": "SpendTotalOut"
       },
       "SpreadOut": {
         "properties": {

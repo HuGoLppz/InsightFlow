@@ -29,6 +29,7 @@ import { NoSales } from '../panel/PanelPage'
 import { autoGranularity, type Granularity } from '../panel/period'
 import { usePeriod } from '../panel/usePeriod'
 import { customerPath, periodInAddress } from './customerLink'
+import { CustomerSpendSection } from './CustomerSpendSection'
 import { DistributionSection } from './DistributionSection'
 import { LapsingSection } from './LapsingSection'
 import { RetentionSection } from './RetentionSection'
@@ -162,6 +163,7 @@ function CurrencyBlock({ company, period, block, tenure }: {
       <Coverage block={block} />
       {tenure && <NewReturningSection company={company} period={period} data={tenure} />}
       <RetentionSection company={company} period={period} currency={block.currency} />
+      <CustomerSpendSection company={company} period={period} currency={block.currency} />
       {block.available && (
         <>
           <ErrorMessage error={segments.error} />
@@ -186,6 +188,7 @@ function SectionIndex({ currency, tenure, rfm }: { currency: string, tenure: boo
   const sections = [
     { id: 'new-returning', label: 'Nuevos y recurrentes', shown: tenure },
     { id: 'retention', label: 'Cuántos vuelven', shown: true },
+    { id: 'spend', label: 'Cuánto gastan', shown: true },
     { id: 'segments', label: 'Segmentos', shown: rfm },
     { id: 'distribution', label: 'Distribución', shown: rfm },
     { id: 'lapsing', label: 'Se están perdiendo', shown: true },
