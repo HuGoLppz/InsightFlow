@@ -43,6 +43,8 @@ class SummaryOut(BaseModel):
     comparison_unavailable_reason: str | None
     # Variación en % de cada indicador, por moneda (D26). Vacía sin comparación.
     changes: list[CurrencyIndicatorsOut] | None
+    # Aviso si los dos periodos comparados no duran lo mismo (D86).
+    length_warning: str | None
     definitions: dict[str, str]
 
 

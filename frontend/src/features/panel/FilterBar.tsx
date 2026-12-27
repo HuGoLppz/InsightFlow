@@ -61,7 +61,7 @@ export function FilterBar({ state, view, children }: Props) {
 function Presets({ state }: { state: PeriodState }) {
   const { selection } = state
   return (
-    <div className="segmented" role="group" aria-label="Atajos de periodo">
+    <div className="segmented period-presets" role="group" aria-label="Atajos de periodo">
       {PRESETS.map((preset) => (
         <button key={preset.id} type="button" className="segmented-item"
                 aria-pressed={'preset' in selection && selection.preset === preset.id}

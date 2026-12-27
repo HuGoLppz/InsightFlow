@@ -53,4 +53,17 @@ describe('periodos incompletos', () => {
   it('un día nunca está incompleto', () => {
     expect(isPartial('2011-11-10', 'day', period)).toBe(false)
   })
+
+  it('este mes, el mes pasado y este año, contados desde la última venta (D86)', () => {
+    expect(presetPeriod('thisMonth', coverage)).toEqual({ from: '2011-12-01', to: '2011-12-09' })
+    expect(presetPeriod('lastMonth', coverage)).toEqual({ from: '2011-11-01', to: '2011-11-30' })
+    expect(presetPeriod('thisYear', coverage)).toEqual({ from: '2011-01-01', to: '2011-12-09' })
+  })
+
+  it('el mes pasado de una última venta en enero es diciembre del año anterior, y febrero bisiesto entero', () => {
+    expect(presetPeriod('lastMonth', { first: '2010-01-01', last: '2012-01-31' }))
+      .toEqual({ from: '2011-12-01', to: '2011-12-31' })
+    expect(presetPeriod('lastMonth', { first: '2010-01-01', last: '2012-03-31' }))
+      .toEqual({ from: '2012-02-01', to: '2012-02-29' })
+  })
 })

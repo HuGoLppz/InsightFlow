@@ -20,12 +20,15 @@ router = APIRouter(prefix="/companies/{company_id}/indicators", tags=["indicador
 
 @router.get("", response_model=SummaryOut)
 def get_summary(date_from: date, date_to: date, access: CompanyAccessDep, session: SessionDep,
-                place: PlaceDep, saved: SavedDep, compare: Comparison = Comparison.PREVIOUS):
-    """Indicadores de un periodo (ambas fechas incluidas) y comparación con el anterior o, con
-    `compare=year`, con las mismas fechas del año anterior (D74)."""
+                place: PlaceDep, saved: SavedDep, compare: Comparison = Comparison.PREVIOUS,
+                compare_from: date | None = None, compare_to: date | None = None):
+    """Indicadores de un periodo (ambas fechas incluidas) y comparación con el anterior; con
+    `compare=year`, con las mismas fechas del año anterior (D74), y con `compare=custom`, con
+    las de `compare_from` a `compare_to` (D86)."""
     def build() -> SummaryOut:
         result = indicators.summary(session, access=access, date_from=date_from, date_to=date_to,
-                                    place=place, compare=compare)
+                                    place=place, compare=compare, compare_from=compare_from,
+                                    compare_to=compare_to)
         return SummaryOut(**asdict(result), definitions=DEFINITIONS)
     return saved.respond(build) if place else or_422(build)
 

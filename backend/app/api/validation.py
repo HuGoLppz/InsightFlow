@@ -49,6 +49,7 @@ FIELD_LABELS = {
     "category": "Categoría",
     "product_ref": "Producto",
     "customer": "Cliente", "compare": "Comparación",
+    "compare_from": "Comparar desde", "compare_to": "Comparar hasta",
     "order": "Orden",
     "format": "Formato",
     "sheet_name": "Hoja",

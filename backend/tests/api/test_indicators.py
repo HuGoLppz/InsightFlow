@@ -137,3 +137,54 @@ def test_without_comparison_there_are_no_changes(client, company):
                           params={"date_from": "2026-03-01", "date_to": "2026-03-31"})
 
     assert response.json()["changes"] is None
+
+
+# --- Otras fechas (D86) -----------------------------------------------------------------
+
+def _custom(client, company, date_from, date_to, compare_from, compare_to):
+    return client.get(f"/companies/{company.id}/indicators", params={
+        "date_from": date_from, "date_to": date_to, "compare": "custom",
+        "compare_from": compare_from, "compare_to": compare_to})
+
+
+def test_the_summary_can_be_compared_with_any_dates(client, company):
+    # Del 10 al 16 (-30) frente al 2 y el 3 (100 + 50 = 150): (-30 - 150) / 150 = -120 %.
+    body = _custom(client, company, "2026-03-10", "2026-03-16", "2026-03-02", "2026-03-03").json()
+
+    assert (body["previous"]["date_from"], body["previous"]["date_to"]) == ("2026-03-02",
+                                                                           "2026-03-03")
+    (eur,) = body["changes"]
+    assert Decimal(eur["net_sales"]["value"]) == Decimal("-120")
+    assert body["length_warning"] == (
+        "Los dos periodos no duran lo mismo: 7 días frente a 2. La variación compara los "
+        "totales tal cual.")
+
+
+def test_periods_of_the_same_length_have_no_warning(client, company):
+    body = _custom(client, company, "2026-03-10", "2026-03-11", "2026-03-02", "2026-03-03").json()
+    assert body["changes"] is not None
+    assert body["length_warning"] is None
+
+
+@pytest.mark.parametrize("compare_from, compare_to, fragment", [
+    ("2026-03-01", "2026-03-03", "los datos empiezan el 02/03/2026"),
+    ("2026-03-10", "2026-03-17", "los datos llegan hasta el 16/03/2026"),
+])
+def test_other_dates_that_the_data_do_not_cover_are_not_compared(client, company, compare_from,
+                                                                 compare_to, fragment):
+    body = _custom(client, company, "2026-03-10", "2026-03-16", compare_from, compare_to).json()
+    assert body["previous"] is None and body["changes"] is None
+    assert body["length_warning"] is None
+    assert fragment in body["comparison_unavailable_reason"]
+    assert "el periodo elegido" in body["comparison_unavailable_reason"]
+
+
+def test_a_custom_comparison_needs_both_dates_in_order(client, company):
+    url = f"/companies/{company.id}/indicators"
+    params = {"date_from": "2026-03-10", "date_to": "2026-03-16", "compare": "custom"}
+
+    missing = client.get(url, params=params | {"compare_from": "2026-03-02"})
+    backwards = _custom(client, company, "2026-03-10", "2026-03-16", "2026-03-05", "2026-03-02")
+
+    assert missing.status_code == 422 and "las dos fechas" in missing.text
+    assert backwards.status_code == 422 and "anterior a su inicio" in backwards.text

@@ -2000,7 +2000,7 @@
           "indicadores"
         ],
         "summary": "Get Summary",
-        "description": "Indicadores de un periodo (ambas fechas incluidas) y comparación con el anterior o, con\n`compare=year`, con las mismas fechas del año anterior (D74).",
+        "description": "Indicadores de un periodo (ambas fechas incluidas) y comparación con el anterior; con\n`compare=year`, con las mismas fechas del año anterior (D74), y con `compare=custom`, con\nlas de `compare_from` a `compare_to` (D86).",
         "operationId": "get_summary_companies__company_id__indicators_get",
         "parameters": [
           {
@@ -2040,6 +2040,40 @@
             "schema": {
               "$ref": "#/components/schemas/Comparison",
               "default": "previous"
+            }
+          },
+          {
+            "name": "compare_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Compare From"
+            }
+          },
+          {
+            "name": "compare_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Compare To"
             }
           },
           {
@@ -7153,10 +7187,11 @@
         "type": "string",
         "enum": [
           "previous",
-          "year"
+          "year",
+          "custom"
         ],
         "title": "Comparison",
-        "description": "Con qué se compara un periodo: el inmediatamente anterior (D24) o el mismo del año\nanterior (D74)."
+        "description": "Con qué se compara un periodo: el inmediatamente anterior (D24) o el mismo del año\nanterior (D74), o las fechas que se elijan (D86)."
       },
       "CountriesOut": {
         "properties": {
@@ -11408,6 +11443,17 @@
             ],
             "title": "Changes"
           },
+          "length_warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length Warning"
+          },
           "definitions": {
             "additionalProperties": {
               "type": "string"
@@ -11423,6 +11469,7 @@
           "previous",
           "comparison_unavailable_reason",
           "changes",
+          "length_warning",
           "definitions"
         ],
         "title": "SummaryOut"

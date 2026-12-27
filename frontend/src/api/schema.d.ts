@@ -779,8 +779,9 @@ export interface paths {
         };
         /**
          * Get Summary
-         * @description Indicadores de un periodo (ambas fechas incluidas) y comparación con el anterior o, con
-         *     `compare=year`, con las mismas fechas del año anterior (D74).
+         * @description Indicadores de un periodo (ambas fechas incluidas) y comparación con el anterior; con
+         *     `compare=year`, con las mismas fechas del año anterior (D74), y con `compare=custom`, con
+         *     las de `compare_from` a `compare_to` (D86).
          */
         get: operations["get_summary_companies__company_id__indicators_get"];
         put?: never;
@@ -1956,10 +1957,10 @@ export interface components {
         /**
          * Comparison
          * @description Con qué se compara un periodo: el inmediatamente anterior (D24) o el mismo del año
-         *     anterior (D74).
+         *     anterior (D74), o las fechas que se elijan (D86).
          * @enum {string}
          */
-        Comparison: "previous" | "year";
+        Comparison: "previous" | "year" | "custom";
         /** CountriesOut */
         CountriesOut: {
             /** Timezone */
@@ -3464,6 +3465,8 @@ export interface components {
             comparison_unavailable_reason: string | null;
             /** Changes */
             changes: components["schemas"]["CurrencyIndicatorsOut"][] | null;
+            /** Length Warning */
+            length_warning: string | null;
             /** Definitions */
             definitions: {
                 [key: string]: string;
@@ -4858,6 +4861,8 @@ export interface operations {
                 date_from: string;
                 date_to: string;
                 compare?: components["schemas"]["Comparison"];
+                compare_from?: string | null;
+                compare_to?: string | null;
                 country?: string | null;
                 region?: string | null;
             };

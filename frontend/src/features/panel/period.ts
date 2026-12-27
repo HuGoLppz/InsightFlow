@@ -7,7 +7,7 @@
  */
 
 export type Period = { from: string, to: string }
-export type Preset = 'last30' | 'last3m' | 'last12m' | 'all'
+export type Preset = 'last30' | 'last3m' | 'last12m' | 'all' | 'thisMonth' | 'lastMonth' | 'thisYear'
 
 /** Donde hay poco sitio, «Últimos» se oculta a la vista, pero no a un lector de pantalla. */
 export const PRESETS: { id: Preset, last: boolean, label: string }[] = [
@@ -15,6 +15,9 @@ export const PRESETS: { id: Preset, last: boolean, label: string }[] = [
   { id: 'last3m', last: true, label: '3 meses' },
   { id: 'last12m', last: true, label: '12 meses' },
   { id: 'all', last: false, label: 'Todo' },
+  { id: 'thisMonth', last: false, label: 'Este mes' },
+  { id: 'lastMonth', last: false, label: 'Mes pasado' },
+  { id: 'thisYear', last: false, label: 'Este año' },
 ]
 
 export type Granularity = 'day' | 'week' | 'month'
@@ -54,6 +57,13 @@ export function presetPeriod(preset: Preset, coverage: { first: string, last: st
     case 'last3m': return { from: addDays(addMonths(last, -3), 1), to: last }
     case 'last12m': return { from: addDays(addMonths(last, -12), 1), to: last }
     case 'all': return { from: coverage.first, to: last }
+    // D86: el mes y el año del último día con ventas, no los de hoy.
+    case 'thisMonth': return { from: `${last.slice(0, 7)}-01`, to: last }
+    case 'lastMonth': {
+      const end = addDays(`${last.slice(0, 7)}-01`, -1)
+      return { from: `${end.slice(0, 7)}-01`, to: end }
+    }
+    case 'thisYear': return { from: `${last.slice(0, 4)}-01-01`, to: last }
   }
 }
 

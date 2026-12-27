@@ -1,6 +1,6 @@
 /** Tarea 4.4: panel general (InsightFlow.md §7.1, D24, D26 y D27). */
 
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useLocation } from 'react-router'
 import { describe, expect, it } from 'vitest'
@@ -135,6 +135,40 @@ describe('panel general', () => {
     renderWithApi(<PanelPage company={company} />, again, { route: '/?comparar=anual' })
     expect(await screen.findByRole('button', { name: 'Mismo periodo del año anterior', pressed: true })).toBeInTheDocument()
     await waitFor(() => expect(callsTo(again, 'GET /companies/c1/indicators')[0].url.searchParams.get('compare')).toBe('year'))
+  })
+
+  it('se puede comparar con otras fechas, y van en la dirección (D86)', async () => {
+    const fetch = fakeFetch(panelRoutes())
+    const last = () => callsTo(fetch, 'GET /companies/c1/indicators').at(-1)!.url.searchParams
+    renderWithApi(<><PanelPage company={company} /><Address /></>, fetch)
+    await screen.findByRole('group', { name: 'Ventas netas' })
+
+    // Empieza por las fechas con las que ya se comparaba.
+    await userEvent.click(screen.getByRole('button', { name: 'Otras fechas' }))
+    expect(screen.getByRole('status', { name: 'dirección' }))
+      .toHaveTextContent('?comparar=fechas&comparar_desde=2011-10-11&comparar_hasta=2011-11-09')
+    await waitFor(() => expect(last().get('compare')).toBe('custom'))
+    expect([last().get('compare_from'), last().get('compare_to')]).toEqual(['2011-10-11', '2011-11-09'])
+
+    fireEvent.change(screen.getByLabelText('Comparar desde'), { target: { value: '2011-02-01' } })
+    fireEvent.change(screen.getByLabelText('Comparar hasta'), { target: { value: '2011-02-28' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Comparar' }))
+
+    await waitFor(() => expect(last().get('compare_from')).toBe('2011-02-01'))
+    expect(screen.getByRole('status', { name: 'dirección' })).toHaveTextContent('comparar_hasta=2011-02-28')
+    await userEvent.click(screen.getByRole('button', { name: 'Periodo anterior' }))
+    expect(screen.getByRole('status', { name: 'dirección' })).toBeEmptyDOMElement()
+  })
+
+  it('avisa si los dos periodos no duran lo mismo (D86)', async () => {
+    const warning = 'Los dos periodos no duran lo mismo: 30 días frente a 28.'
+    const fetch = fakeFetch(panelRoutes({ length_warning: warning }))
+    renderWithApi(<PanelPage company={company} />, fetch,
+                  { route: '/?comparar=fechas&comparar_desde=2011-02-01&comparar_hasta=2011-02-28' })
+
+    expect(await screen.findByText(warning)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Otras fechas', pressed: true })).toBeInTheDocument()
+    expect(screen.getByLabelText('Comparar desde')).toHaveValue('2011-02-01')
   })
 
   it('un indicador no disponible da el motivo en vez de un número', async () => {

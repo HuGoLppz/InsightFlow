@@ -3,8 +3,8 @@
  *
  * Todas las cifras salen de la API: aquí solo se eligen las fechas y se da
  * formato. Cada moneda va en su bloque, sin convertir ni sumar (D24); la
- * variación llega calculada (D26), frente al periodo anterior o al mismo del año
- * anterior (D74), y el periodo inicial es el de D27.
+ * variación llega calculada (D26), frente al periodo anterior, al mismo del año
+ * anterior (D74) o a otras fechas (D86), y el periodo inicial es el de D27.
  */
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
@@ -18,6 +18,7 @@ import { formatDateRange } from '../../format'
 import { canImport } from '../../permissions'
 import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
 import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
+import { CompareDates } from './CompareDates'
 import { FilterBar } from './FilterBar'
 import { KpiTile, type KpiKind } from './KpiTile'
 import { autoGranularity, type Granularity } from './period'
@@ -68,6 +69,7 @@ export function NoSales({ company }: { company: Company }) {
 const COMPARISONS: { id: Comparison, label: string }[] = [
   { id: 'previous', label: 'Periodo anterior' },
   { id: 'year', label: 'Mismo periodo del año anterior' },
+  { id: 'custom', label: 'Otras fechas' },
 ]
 
 function PanelBody({ company, first, last }: { company: Company, first: string, last: string }) {
@@ -76,13 +78,14 @@ function PanelBody({ company, first, last }: { company: Company, first: string, 
   const [chosenGranularity, setChosenGranularity] = useState<Granularity | null>(null)
   const periodState = usePeriod({ first, last }, 'last30', () => setChosenGranularity(null))
   const [place, setPlace] = usePlace()
-  const [comparison, setComparison] = useComparison()
+  const { comparison, other, choose } = useComparison()
   const period: Scope = { ...periodState.period, ...place }
   const granularity = chosenGranularity ?? autoGranularity(period)
 
   const summary = useQuery({
-    queryKey: ['indicators', company.id, period, comparison],
-    queryFn: () => api.getIndicators(company.id, period, comparison === 'year' ? 'year' : undefined),
+    queryKey: ['indicators', company.id, period, comparison, other],
+    queryFn: () => api.getIndicators(company.id, period,
+                                     comparison === 'previous' ? undefined : comparison, other),
     // Al cambiar de periodo, las cifras anteriores siguen a la vista hasta que llegan las nuevas.
     placeholderData: keepPreviousData,
   })
@@ -91,6 +94,12 @@ function PanelBody({ company, first, last }: { company: Company, first: string, 
     queryFn: () => api.getEvolution(company.id, period, granularity),
     placeholderData: keepPreviousData,
   })
+
+  // «Otras fechas» empieza por las que ya se comparaban, para cambiarlas desde ahí.
+  function comparedNow() {
+    const previous = summary.data?.previous
+    return previous ? { from: previous.date_from, to: previous.date_to } : periodState.period
+  }
 
   const chart = {
     evolution: evolution.data, loading: evolution.isFetching, error: evolution.error,
@@ -101,7 +110,10 @@ function PanelBody({ company, first, last }: { company: Company, first: string, 
     <div className="stack panel">
       <FilterBar state={periodState}>
         <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
-        <SegmentedField label="Comparar con" options={COMPARISONS} value={comparison} onChange={setComparison} />
+        <SegmentedField label="Comparar con" options={COMPARISONS} value={comparison}
+                        onChange={(next) => choose(next, other ?? comparedNow())} />
+        {other && <CompareDates key={`${other.from}|${other.to}`} value={other}
+                                onApply={(dates) => choose('custom', dates)} />}
       </FilterBar>
       <ErrorMessage error={summary.error} />
       {summary.data && <Summary company={company} data={summary.data} busy={summary.isFetching} chart={chart} />}
@@ -135,6 +147,7 @@ function Summary({ company, data, busy, chart }: {
           : data.comparison_unavailable_reason
             && <span className="muted"> · Sin comparación: {data.comparison_unavailable_reason}</span>}
       </p>
+      {data.length_warning && <div className="notice">{data.length_warning}</div>}
 
       {currencies.length === 0 && (
         <div className="notice">{noSalesMessage(chart.period)}</div>

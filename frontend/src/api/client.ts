@@ -204,10 +204,11 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
 
     getCoverage: (companyId: string) =>
       request<Coverage>('GET', `${company(companyId)}/indicators/coverage`),
-    // Sin `compare`, la API compara con el periodo anterior; con 'year', con el mismo del año anterior (D74).
-    getIndicators: (companyId: string, scope: Scope, compare?: Comparison) =>
+    // Sin `compare`, la API compara con el periodo anterior; con 'year', con el mismo del año anterior (D74),
+    // y con 'custom', con las fechas de `other` (D86).
+    getIndicators: (companyId: string, scope: Scope, compare?: Comparison, other?: { from: string, to: string }) =>
       request<IndicatorSummary>('GET', `${company(companyId)}/indicators`, undefined,
-                                { ...inScope(scope), compare }),
+                                { ...inScope(scope), compare, compare_from: other?.from, compare_to: other?.to }),
     getEvolution: (companyId: string, scope: Scope, granularity: string) =>
       request<Evolution>('GET', `${company(companyId)}/indicators/evolution`, undefined,
                          { ...inScope(scope), granularity }),

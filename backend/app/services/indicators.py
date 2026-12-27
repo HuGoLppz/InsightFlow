@@ -63,6 +63,8 @@ DEFINITIONS = {
                   "de la empresa lo cubren entero.",
     "comparison_year": "Las mismas fechas un año antes; el 29 de febrero pasa al 28. Solo si "
                        "los datos de la empresa las cubren enteras (D74).",
+    "comparison_custom": "Las fechas que se eligen. Solo si los datos de la empresa las cubren "
+                         "enteras. Si no duran lo mismo, se comparan los totales tal cual (D86).",
     "change": "(actual − anterior) / anterior × 100. No disponible si el valor anterior es 0 o "
               "negativo (D26).",
 }
@@ -70,14 +72,16 @@ DEFINITIONS = {
 
 class Comparison(StrEnum):
     """Con qué se compara un periodo: el inmediatamente anterior (D24) o el mismo del año
-    anterior (D74)."""
+    anterior (D74), o las fechas que se elijan (D86)."""
     PREVIOUS = "previous"
     YEAR = "year"
+    CUSTOM = "custom"
 
 
 # Cómo se nombra en los motivos el periodo con el que se compara.
 _COMPARED_WITH = {Comparison.PREVIOUS: "el periodo anterior",
-                  Comparison.YEAR: "el mismo periodo del año anterior"}
+                  Comparison.YEAR: "el mismo periodo del año anterior",
+                  Comparison.CUSTOM: "el periodo elegido"}
 
 
 class Granularity(StrEnum):
@@ -131,6 +135,8 @@ class IndicatorSummary:
     comparison_unavailable_reason: str | None
     # Una por moneda del periodo actual, en su orden. Vacía si no hay comparación.
     changes: list[CurrencyChanges] | None = None
+    # Aviso cuando los dos periodos comparados no duran lo mismo (D86).
+    length_warning: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -148,11 +154,16 @@ class EvolutionSeries:
 
 
 def summary(session: Session, *, access: CompanyAccess, date_from: date, date_to: date,
-            place: Place = EVERYWHERE,
-            compare: Comparison = Comparison.PREVIOUS) -> IndicatorSummary:
+            place: Place = EVERYWHERE, compare: Comparison = Comparison.PREVIOUS,
+            compare_from: date | None = None,
+            compare_to: date | None = None) -> IndicatorSummary:
     """Indicadores de un periodo, de `date_from` a `date_to` incluidos, y de aquel con el que
-    se compara."""
+    se compara. `compare_from` y `compare_to` solo valen con `Comparison.CUSTOM`."""
     check_period(date_from, date_to)
+    if compare is Comparison.CUSTOM:
+        if compare_from is None or compare_to is None:
+            raise ValueError("para comparar con otras fechas hacen falta las dos fechas")
+        check_period(compare_from, compare_to)
     tz = _company_timezone(session, access)
     current = _period(session, access, tz, date_from, date_to, place)
 
@@ -160,7 +171,8 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date, date_to
         func.min(SalesBucket.first_transaction_at)))
     if first is None:
         return IndicatorSummary(tz.key, current, None, "no hay datos confirmados")
-    other = _compared_period(date_from, date_to, compare)
+    other = ((compare_from, compare_to) if compare is Comparison.CUSTOM
+             else _compared_period(date_from, date_to, compare))
     if other is None:
         return IndicatorSummary(tz.key, current, None,
                                 "el periodo es demasiado largo o antiguo para compararlo")
@@ -172,9 +184,29 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date, date_to
             tz.key, current, None,
             f"los datos empiezan el {first_day:%d/%m/%Y} y no cubren entero {_COMPARED_WITH[compare]} "
             f"({prev_from:%d/%m/%Y} – {prev_to:%d/%m/%Y})")
+    # El periodo anterior y el del año anterior quedan antes del elegido; unas fechas libres
+    # pueden pasar del último día con datos, y entonces tampoco los cubren enteros (D86).
+    if compare is Comparison.CUSTOM:
+        last_day = session.scalar(_counted(SalesBucket, access).with_only_columns(
+            func.max(SalesBucket.bucket_start))).astimezone(tz).date()
+        if last_day < prev_to:
+            return IndicatorSummary(
+                tz.key, current, None,
+                f"los datos llegan hasta el {last_day:%d/%m/%Y} y no cubren entero "
+                f"{_COMPARED_WITH[compare]} ({prev_from:%d/%m/%Y} – {prev_to:%d/%m/%Y})")
     previous = _period(session, access, tz, prev_from, prev_to, place)
     return IndicatorSummary(tz.key, current, previous, None,
-                            _changes(current, previous, _COMPARED_WITH[compare]))
+                            _changes(current, previous, _COMPARED_WITH[compare]),
+                            _length_warning(date_from, date_to, prev_from, prev_to))
+
+
+def _length_warning(date_from: date, date_to: date, prev_from: date,
+                    prev_to: date) -> str | None:
+    days, before = (date_to - date_from).days + 1, (prev_to - prev_from).days + 1
+    if days == before:
+        return None
+    return (f"Los dos periodos no duran lo mismo: {days} días frente a {before}. La variación "
+            "compara los totales tal cual.")
 
 
 def _compared_period(date_from: date, date_to: date,

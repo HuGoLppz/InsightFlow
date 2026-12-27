@@ -802,6 +802,23 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Si ninguna venta trae el descuento en el precio, se dice que no hay dato, no que sea 0.
 - El descuento en el precio se enseña tal como se guardó (D11): si los precios del archivo incluyen impuestos, los lleva, aunque las ventas se cuenten sin ellos (D10). Se dice en pantalla. Por eso no se da como porcentaje de lo vendido.
 
+### D86 · 2026-12-27 · Aprobada: más periodos y comparación con otras fechas
+
+**Decisión:**
+- **Atajos nuevos:** «Este mes», «Mes pasado» y «Este año». Como los demás (D27), se cuentan respecto al último día con ventas de la empresa, no respecto a hoy.
+- **«Comparar con» gana «Otras fechas»** en el panel. La elección y las fechas van en la dirección de la página.
+- **Si los dos periodos no duran lo mismo,** la variación se calcula con los totales tal cual y se avisa: «31 días frente a 28».
+- **Sin comparación** (D26): si los datos no cubren entero el otro periodo, no hay comparación y se dice por qué.
+
+**Motivo:** pedida por el usuario entre las mejoras de uso diario: comparar dos meses o dos campañas concretas.
+
+**Detalles del asistente, revisables:**
+- La API usa `compare=custom&compare_from=…&compare_to=…`; la página, `comparar=fechas&comparar_desde=…&comparar_hasta=…`, como `comparar=anual` (D74).
+- Unas fechas libres pueden ser posteriores a las del periodo: entonces los datos también tienen que llegar hasta su último día. Los periodos pueden solaparse.
+- El aviso de distinta duración sale siempre que no coincidan los días, también con el año anterior (un febrero bisiesto).
+- «Otras fechas» empieza con las que ya se estaban comparando.
+- En el móvil, los siete atajos van en dos filas.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

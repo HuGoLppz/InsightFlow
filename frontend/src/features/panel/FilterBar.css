@@ -98,6 +98,12 @@
   padding: 0 var(--space-1);
 }
 
+/* Siete atajos no caben en una fila a 320 px: cuatro arriba y tres abajo (D86). */
+.app-phone .filter-bar .period-presets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 /* Lo de «Ver por» ya lo dicen sus opciones; el nombre queda para los lectores de pantalla. */
 .app-phone .filter-row .segmented-field .field-label {
   position: absolute;
