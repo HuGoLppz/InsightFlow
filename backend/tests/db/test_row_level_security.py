@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 from app.db.tenancy import APP_ROLE, enter_company, leave_company
 from app.models.api_keys import ApiKey
 from app.models import (AnalysisResult, ReportFrequency, ReportSubscription, SalesTarget, Company, ImportBatch, ImportIssue, Invitation, Role, SavedView, ViewScreen, ChartNote, ActivityLog, StockItem, StockSnapshot, Alert, AlertCheck, AlertRead,
-                        SalesLine)
+                        CodeKind, DismissedMatch, MergedCode, SalesLine)
 
 pytestmark = pytest.mark.db
 
@@ -45,6 +45,8 @@ TENANT_TABLES = {
     "api_keys": "company_id",
     "saved_views": "company_id",
     "chart_notes": "company_id",
+    "merged_codes": "company_id",
+    "dismissed_matches": "company_id",
     "activity_log": "company_id",
     "alerts": "company_id",
     "alert_reads": "company_id",
@@ -90,6 +92,8 @@ def two_companies(db, make_company, make_profile, make_batch, make_line, access_
         db.flush()
         db.add(StockItem(snapshot_id=snapshot.id, company_id=company.id, store_key="none",
                          product_ref="A", quantity=Decimal("1")))
+        db.add(MergedCode(company_id=company.id, kind=CodeKind.CUSTOMER, code="A", main_code="B", joined_to="B"))
+        db.add(DismissedMatch(company_id=company.id, kind=CodeKind.CUSTOMER, code_a="A", code_b="B"))
         db.flush()
         companies.append(company)
     return companies

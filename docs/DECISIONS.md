@@ -1372,6 +1372,35 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - El build escribe en `sw.js` una versión calculada de lo publicado: cada publicación instala el nuevo, que borra todo lo anterior. Solo se registra en la versión compilada.
 - La API responde con `Cache-Control: no-store`, así que el navegador tampoco guarda sus respuestas. Al cerrar sesión se vacían los datos en memoria, como antes.
 - Al publicar, el servidor debe entregar `sw.js` sin caché larga y con la raíz como ámbito.
+### D118 · 2026-12-27 · Elegida por el usuario: unir clientes o productos repetidos
+
+**Decisión:**
+- Se dice que un código de cliente, o de producto, es el mismo que otro, el principal. Desde ese momento cuentan como uno en todos los análisis, fichas, búsquedas, filtros, listas y descargas.
+- **Las líneas importadas no se tocan nunca,** y separar los códigos deja todo exactamente como estaba.
+- La aplicación sugiere parecidos y decide una persona; también se puede unir a mano. **Nada se une solo.** Lo descartado no vuelve a salir.
+- Lo hacen el propietario y los administradores, en «Ajustes». Queda en el registro de actividad (D116), sin códigos de cliente.
+
+**Motivo:** el mismo cliente con dos códigos parece dos clientes que compran poco, y un producto con dos códigos, dos que venden la mitad.
+
+**Cómo** (elegido por el asistente, revisable): la equivalencia se guarda en `merged_codes` y se aplica al leer las ventas, en un único punto (`DATA_MODEL.md` §4). **No hace falta recalcular nada en segundo plano:** los totales precalculados (T14) no llevan clientes ni productos, y los resultados guardados (D68) se descartan al unir o separar. Se descartó recalcular solo lo afectado: habría un rato con cifras a medias.
+
+**Detalles del asistente, revisables:**
+- **Sin cadenas ni ciclos:** si A está unido a B y B se une a C, los dos cuentan como C. Si después se separa B, A se va con él: es lo que había antes de unir B con C. Para unir a otro un código que ya está unido, primero se separa.
+- **El nombre de un producto unido** es el más frecuente entre todos sus códigos, como en D35, y no por fuerza el del principal. Su categoría, igual.
+- **El correo de un cliente unido** (D107) es uno: el de su venta más reciente que lo traiga.
+- La unión no depende de las cargas: vale para lo que se importe después con el código original, y sigue ahí si se revierten sus ventas. Por eso el código de un cliente unido se conserva hasta que se separa o se borra la empresa.
+- Solo se unen códigos con alguna venta confirmada. Hasta 10.000 de cada tipo por empresa.
+- El aviso de líneas repetidas (D69) sigue mirando los códigos originales: compara archivos, no clientes.
+- En la descarga de todos los datos (D96), «Cliente» y «Código de producto» son los originales, y otras dos columnas llevan los principales.
+- La ficha de un cliente y la evolución de un producto dicen qué códigos reúnen. Lo ven todos los papeles. Un enlace con el código de uno unido abre el principal.
+- En la empresa de ejemplo se puede probar. Con la prueba terminada (D94), no se une ni se separa; lo unido sigue unido.
+- El registro sí dice los códigos de producto.
+- **Qué se sugiere, en productos:** el mismo nombre salvo mayúsculas, tildes, espacios y signos; las mismas palabras en otro orden; o una sola palabra, de cuatro letras o más, con una letra distinta, de más, de menos o cambiada de sitio. Un número distinto no es una errata: «Vela 10» y «Vela 12» no se sugieren.
+- **En clientes:** el mismo código salvo mayúsculas, espacios y ceros a la izquierda; o el mismo correo, sin enseñarlo. Si lo comparten más de 5 clientes, no se sugiere: será el de la tienda.
+- **Límites:** 30 sugerencias a la vez, los 20.000 productos con más líneas de venta y 3 segundos por búsqueda. Si algo queda sin mirar, la pantalla lo dice. No se comparan todos con todos: se agrupan por una clave que comparten los parecidos.
+- Se propone de principal el que tiene más líneas de venta, y se puede elegir el otro.
+- **Tiempos** (489.973 líneas; 500 clientes y 500 productos unidos; 32 consultas, sin resultados guardados): 21,5 s en total antes del cambio y 18,8 s después; la diferencia a favor es ruido de la máquina. Repetidas alternando el código de antes y el de ahora, casi todas quedan dentro del 20 %. Las que más suben son «se compran juntos» (de 14 a 20 % con el mismo resultado; de 0,7 a 1,1 s cuando, al unir, encuentra compañeros que antes no había) y algunas de menos de 0,3 s, que varían unas decenas de milésimas.
+- **Ese tiempo depende de las estadísticas de la tabla de uniones.** Sin `n_distinct` y el `ANALYZE` al unir y al separar, los análisis de productos tardaban entre 3 y 7 veces más.
 
 ## Decisiones técnicas
 

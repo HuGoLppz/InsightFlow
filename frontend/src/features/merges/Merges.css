@@ -1,0 +1,38 @@
+/* Clientes y productos repetidos (D118), en «Ajustes». */
+
+.merge-list li {
+  padding: var(--space-4) 0;
+}
+
+.merge-pair {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.merge-pair legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+.merge-side {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+
+.merge-side > span {
+  min-width: 0;
+}
+
+.merge-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

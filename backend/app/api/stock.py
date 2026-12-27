@@ -16,10 +16,10 @@ from pydantic import ValidationError
 from app.api.analysis import PlaceDep, SavedDep, or_422
 from app.api.deps import CompanyAccessDep, SessionDep
 from app.api.imports import _copy_limited, _supported_name
-from app.models import Company
+from app.models import CodeKind, Company
 from app.schemas.stock import (StockInspectionOut, StockOptions, StockOut, StockPreviewOut,
                                StockProductOut, StockSnapshotOut)
-from app.services import export, stock, stock_file
+from app.services import export, merges, stock, stock_file
 from app.services.access import Permission
 from app.services.export import Column, ExportFormat, Kind, Table
 from app.services.imports.persistence import MAX_FILE_BYTES
@@ -139,7 +139,8 @@ def get_product_stock(product_ref: str, access: CompanyAccessDep, session: Sessi
     """Las existencias de un producto, para su ficha."""
     def build() -> StockProductOut:
         result = stock.view(session, access=access)
-        item = next((i for i in result.items if i.product_ref == product_ref), None)
+        main = merges.main_code(session, access, CodeKind.PRODUCT, product_ref)     # D118.
+        item = next((i for i in result.items if i.product_ref == main), None)
         return StockProductOut(
             snapshot_date=result.snapshot.snapshot_date if result.snapshot else None,
             item=None if item is None else asdict(item), days_used=result.days_used)

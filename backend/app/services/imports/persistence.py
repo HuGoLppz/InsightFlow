@@ -38,7 +38,7 @@ from sqlalchemy import delete, func, select, text, tuple_
 from sqlalchemy.orm import Session
 
 from app.models import (ACTIVE_BATCH_STATUSES, BatchStatus, Company, ImportBatch, ImportIssue,
-                        SalesLine)
+                        ImportedLine)
 from app.services import activity
 from app.services.activity import Action
 from app.services import saved_results
@@ -286,8 +286,8 @@ def locked_batch(session: Session, access: CompanyAccess, batch_id: uuid.UUID) -
 
 def delete_lines(session: Session, batch: ImportBatch) -> int:
     return session.execute(
-        delete(SalesLine)
-        .where(SalesLine.import_batch_id == batch.id, SalesLine.company_id == batch.company_id)
+        delete(ImportedLine)
+        .where(ImportedLine.import_batch_id == batch.id, ImportedLine.company_id == batch.company_id)
     ).rowcount
 
 
@@ -343,7 +343,7 @@ def _active_batch_with_file(session: Session, company_id: uuid.UUID,
 def insert_lines(session: Session, company_id: uuid.UUID, batch_id: uuid.UUID,
                  lines: list[CanonicalLine]) -> None:
     columns = ["company_id", "import_batch_id", *_CANONICAL_FIELDS]
-    _copy_rows(session, SalesLine.__tablename__, columns, (
+    _copy_rows(session, ImportedLine.__tablename__, columns, (
         (company_id, batch_id, *(getattr(line, name) for name in _CANONICAL_FIELDS))
         for line in lines))
 
@@ -354,7 +354,7 @@ def refresh_statistics(session: Session) -> None:
     Él también lo hace, pero hasta un minuto después. Mientras, con una carga grande recién
     guardada elige planes pésimos: la evolución de clientes nuevos y recurrentes con Online
     Retail pasaba de 0,3 s a minutos. Mira una muestra: tarda lo mismo con más líneas."""
-    session.execute(text(f"ANALYZE {SalesLine.__tablename__}"))
+    session.execute(text(f"ANALYZE {ImportedLine.__tablename__}"))
 
 
 def insert_issues(session: Session, company_id: uuid.UUID, batch_id: uuid.UUID,

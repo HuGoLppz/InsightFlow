@@ -3,6 +3,8 @@
 Se usa mientras se teclea, así que no recorre las líneas: lee `search_entries`, que la base de
 datos mantiene al insertar o borrar líneas (como los totales de la tarea E2). Solo cuentan las
 cargas confirmadas (D23).
+
+Un código unido a otro (D118) se encuentra por el suyo y por su nombre, y sale el principal.
 """
 
 from __future__ import annotations
@@ -15,7 +17,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import Select, func, not_, or_, select
 from sqlalchemy.orm import Session
 
-from app.models import BatchStatus, Company, ImportBatch, SalesLine, SearchEntry
+from app.models import BatchStatus, Company, ImportBatch, MergedCode, SalesLine, SearchEntry
 from app.services.access import CompanyAccess, Permission
 from app.services.errors import NotFound
 from app.services.imports.canonical import LineType
@@ -24,6 +26,11 @@ from app.services.sales import counted_sales_lines
 
 MIN_CHARS = 2
 RESULTS = 5
+
+# Columnas de `entries`: el código que traía el archivo y con el que cuenta (D118).
+ORIGINAL = SearchEntry.code
+MAIN = func.coalesce(MergedCode.main_code, SearchEntry.code)
+NAME, LINES, LAST_AT = SearchEntry.name, SearchEntry.lines, SearchEntry.last_at
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,11 +111,11 @@ def search(session: Session, *, access: CompanyAccess, q: str) -> SearchResults:
 
     def matches(kind: str, *columns, extra) -> Select:
         starts = func.bool_or(or_(*(like(c, f"{escaped}%") for c in columns)))
-        return (_entries(access, kind)
-                .with_only_columns(SearchEntry.code, *extra)
+        return (entries(access, kind)
+                .with_only_columns(MAIN.label("code"), *extra)
                 .where(or_(*(like(c, f"%{escaped}%") for c in columns)))
-                .group_by(SearchEntry.code)
-                .order_by(not_(starts), func.lower(SearchEntry.code), SearchEntry.code)
+                .group_by(MAIN)
+                .order_by(not_(starts), func.lower(MAIN), MAIN)
                 .limit(RESULTS))
 
     currency = func.min(SearchEntry.currency).label("currency")
@@ -118,7 +125,7 @@ def search(session: Session, *, access: CompanyAccess, q: str) -> SearchResults:
     orders = session.execute(matches(
         "order", SearchEntry.code,
         extra=[func.count(SearchEntry.import_batch_id.distinct()).label("loads")])).all()
-    names = _names(session, access, [p.code for p in products])
+    names = product_names(session, access, [p.code for p in products])
     return SearchResults(
         [CustomerHit(c.code, c.currency) for c in customers],
         [ProductHit(p.code, names.get(p.code), p.currency) for p in products],
@@ -164,21 +171,29 @@ def _load(tz: ZoneInfo, batch_id, file_name: str, confirmed_at: datetime,
         totals)
 
 
-def _entries(access: CompanyAccess, kind: str) -> Select:
+def entries(access: CompanyAccess, kind: str) -> Select:
+    """Los clientes, productos o pedidos de las cargas confirmadas, con sus uniones (D118)."""
+    access.require(Permission.VIEW)
     return (select(SearchEntry)
+            .outerjoin(MergedCode, (MergedCode.company_id == SearchEntry.company_id)
+                       & (MergedCode.kind == SearchEntry.kind)
+                       & (MergedCode.code == SearchEntry.code))
             .join(ImportBatch, (ImportBatch.id == SearchEntry.import_batch_id)
                   & (ImportBatch.company_id == SearchEntry.company_id))
             .where(SearchEntry.company_id == access.company_id, SearchEntry.kind == kind,
                    ImportBatch.status == BatchStatus.CONFIRMED))
 
 
-def _names(session: Session, access: CompanyAccess, codes: list[str]) -> dict[str, str]:
+def product_names(session: Session, access: CompanyAccess, codes: list[str],
+                  by=MAIN) -> dict[str, str]:
+    """El nombre de cada producto (D35), con todos los códigos que reúne; con `by=ORIGINAL`, el
+    que tenía cada código por su cuenta."""
     rows = session.execute(
-        _entries(access, "product")
-        .with_only_columns(SearchEntry.code, SearchEntry.name)
-        .where(SearchEntry.code.in_(codes), SearchEntry.name != "")
-        .group_by(SearchEntry.code, SearchEntry.name)
-        .order_by(SearchEntry.code, func.sum(SearchEntry.lines).desc(),
+        entries(access, "product")
+        .with_only_columns(by, SearchEntry.name)
+        .where(by.in_(codes), SearchEntry.name != "")
+        .group_by(by, SearchEntry.name)
+        .order_by(by, func.sum(SearchEntry.lines).desc(),
                   func.max(SearchEntry.last_at).desc(), SearchEntry.name)).all()
     names: dict[str, str] = {}
     for code, name in rows:

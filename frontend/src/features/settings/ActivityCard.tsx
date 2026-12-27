@@ -17,7 +17,7 @@ export function ActivityCard({ company }: { company: Company }) {
   return (
     <SplitCard titleId="activity-title" title="Registro de actividad"
                description={'Quién importó, confirmó o revirtió una carga y quién cambió perfiles, personas, '
-                 + 'ajustes, vistas compartidas o notas. Se guarda 12 meses.'}>
+                 + 'ajustes, vistas compartidas, notas o códigos unidos. Se guarda 12 meses.'}>
       {shown
         ? <ActivityList company={company} />
         : <div><button type="button" className="btn btn-secondary" onClick={() => setShown(true)}>Ver la actividad</button></div>}

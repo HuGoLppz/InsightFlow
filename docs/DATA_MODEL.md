@@ -1,6 +1,6 @@
 # Modelo de datos
 
-**Versión:** 1.20 (migraciones `56d59407db06`, `66bb2b4083cc`, `18145a0c3b9f`, `ea558ac4ec6e`, `9b85c6e0aafc`, `c62714b8d6fa`, `3bfd708e7bd1`, `e2b898c81976`, `0af1b685c72e`, `615319379bb8`, `4de2bbca2c71`, `174259237041`, `c526ddfa23c4`, `31c5d39ad299`, `8b90f164643d`, `4f7a1c2e9d53`, `6a1f0c3b7d24`, `b2d94e7a5f18`, `e83c51d0f6ba` y `9c2e7b41d8a5`, tareas 2.2 a 2.7, 3.4, 3.6, E2, E4, E5, E7, E9, E11, el login de la Etapa 6 los importes del resumen por moneda, T37, las invitaciones, D44, el ajuste de los analistas, D47, la categoría y la región, D55 y D56, y restablecer la contraseña, borrar empresas y archivar perfiles, D60, D61 y D63, y los resultados guardados, D68). Desde `615319379bb8`, la propia base de datos trabaja en UTC (`ALTER DATABASE … SET TimeZone`), además de pedirlo cada conexión
+**Versión:** 1.20 (migraciones `56d59407db06`, `66bb2b4083cc`, `18145a0c3b9f`, `ea558ac4ec6e`, `9b85c6e0aafc`, `c62714b8d6fa`, `3bfd708e7bd1`, `e2b898c81976`, `0af1b685c72e`, `615319379bb8`, `4de2bbca2c71`, `174259237041`, `c526ddfa23c4`, `31c5d39ad299`, `8b90f164643d`, `4f7a1c2e9d53`, `6a1f0c3b7d24`, `b2d94e7a5f18`, `e83c51d0f6ba`, `9c2e7b41d8a5` y `d7b3e9f1a642`, tareas 2.2 a 2.7, 3.4, 3.6, E2, E4, E5, E7, E9, E11, el login de la Etapa 6 los importes del resumen por moneda, T37, las invitaciones, D44, el ajuste de los analistas, D47, la categoría y la región, D55 y D56, y restablecer la contraseña, borrar empresas y archivar perfiles, D60, D61 y D63, los resultados guardados, D68, y los códigos unidos, D118). Desde `615319379bb8`, la propia base de datos trabaja en UTC (`ALTER DATABASE … SET TimeZone`), además de pedirlo cada conexión
 **Fecha:** 22 de diciembre de 2026
 
 Describe las tablas de PostgreSQL y las reglas que garantiza la propia base de datos. El significado de cada campo de una línea de venta está en `docs/IMPORT_FORMAT.md` §1; aquí solo se indica cómo se guarda.
@@ -21,6 +21,7 @@ companies ─┬─< company_memberships >── users ─┬─< user_sessions
            │                              └─< login_challenges
            ├─< invitations
            ├─< analysis_results
+           ├─< merged_codes, dismissed_matches
            ├─< import_profiles
            │        │ (opcional)
            └─< import_batches ─┬─< sales_lines ··> sales_buckets, sales_documents, search_entries
@@ -285,6 +286,26 @@ Una fila por miembro y empresa: `company_id` y `user_id` (clave primaria y ajena
 ### `benchmark_runs` y `benchmark_results`: comparación con otras tiendas (D115)
 
 `companies.benchmark_sector` es el sector con el que la empresa participa; vacío, no participa. `benchmark_runs` tiene un mes calculado por fila, y `benchmark_results` los tres cuartiles redondeados de cada cifra por mes, sector y moneda, solo de grupos de 10 empresas o más. Ninguna de las dos tiene identificadores de empresa, así que no llevan seguridad a nivel de fila. A la aplicación se le quita todo menos leer: las escribe el trabajador.
+### `merged_codes`: clientes y productos repetidos (D118)
+
+Qué códigos cuentan como otro. Las líneas no cambian: la equivalencia se aplica al leerlas (§4).
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `uuid` | No | UUID v7 |
+| `company_id` | `uuid` | No | Se borra con la empresa |
+| `kind` | `varchar` | No | `customer` o `product` |
+| `code` | `text` | No | El que traía el archivo. Único por empresa y tipo: un código, en un solo grupo |
+| `main_code` | `text` | No | Con el que cuenta. Nunca está unido a otro: no hay cadenas (lo cuida `services/merges.py`, con un candado por empresa) |
+| `joined_to` | `text` | No | Con cuál se unió. Al separar un código, dice cuáles se van con él |
+| `created_by` | `uuid` | Sí | `ON DELETE SET NULL` |
+| `created_at` | `timestamptz` | No | |
+
+`main_code` lleva `n_distinct = 1`, y el rol de la aplicación puede hacer `ANALYZE` de esta tabla (`MAINTAIN`): sin eso, PostgreSQL calcula mal cuántos clientes o productos distintos hay y los análisis tardan más del doble.
+
+### `dismissed_matches`: parecidos descartados (D118)
+
+Empresa, `kind` y los dos códigos (`code_a` < `code_b`, `CHECK`), que forman la clave, y la fecha. No se vuelven a sugerir.
 
 ### `import_issues`: errores, advertencias y notas de cada carga
 
@@ -403,6 +424,8 @@ El trabajador es `python -m app.worker`: un bucle de `claim_next_batch` y `proce
 
 **Qué cuenta en los análisis.** Solo las cargas `confirmed` de la empresa del acceso. `counted_sales_lines` (`app/services/sales.py`) es la consulta de partida para recorrer líneas, y los indicadores aplican el mismo filtro a los totales precalculados (tarea E2). Las líneas de una carga `processing` o `pending_review` existen en la base de datos, pero no cuentan.
 
+**Los códigos unidos (D118) se aplican en un solo sitio.** Los análisis leen de `SalesLine` (`app/models/merges.py`), que es `sales_lines` con `customer_ref` y `product_ref` ya cambiados por el principal, y los originales en `original_customer_ref` y `original_product_ref`. La tabla tal como se importó es `ImportedLine`, y solo la usan la importación y el borrado. El buscador hace lo mismo en `search.entries`. `tests/api/test_merged_codes.py` recorre todas las rutas que leen y falla si una ignora las uniones, o si una ruta nueva no está en su lista.
+
 ---
 
 ### Revertir una carga
@@ -429,7 +452,7 @@ Las operaciones (`save_import`, `load_batch_issues` y `revert_batch`) no reciben
 2. Cada operación comprueba que el rol tiene el permiso necesario (D19) y filtra siempre por la empresa del acceso.
 3. **Segunda barrera, en PostgreSQL (tarea E11).** En la API, tras comprobar el acceso, la petición entra en la empresa (`app/db/tenancy.py`).
    - **Qué hace.** Cada transacción de la sesión empieza con `SET LOCAL ROLE insightflow_app` y `app.company_id` = la empresa.
-   - **Qué impone.** Las 13 tablas con datos de una empresa (`companies`, `company_memberships`, `invitations`, `import_profiles`, `import_batches`, `import_issues`, `sales_lines`, `sales_buckets`, `sales_documents`, `search_entries`, `analysis_results`, `sales_targets` y `report_subscriptions`) tienen seguridad a nivel de fila con la política `company_isolation`. Ese rol solo ve y escribe filas de esa empresa, aunque una consulta olvide el filtro, y sin empresa no ve nada.
+   - **Qué impone.** Las 19 tablas con datos de una empresa (`companies`, `company_memberships`, `invitations`, `import_profiles`, `import_batches`, `import_issues`, `sales_lines`, `sales_buckets`, `sales_documents`, `search_entries`, `analysis_results`, `sales_targets`, `report_subscriptions`, `api_keys`, `saved_views`, `chart_notes`, `activity_log`, `merged_codes` y `dismissed_matches`) tienen seguridad a nivel de fila con la política `company_isolation`. Ese rol solo ve y escribe filas de esa empresa, aunque una consulta olvide el filtro, y sin empresa no ve nada.
    - **Quién no está sujeto.** El trabajador y los scripts no entran en ninguna empresa: trabajan con el rol propietario de las tablas, al que las políticas no se aplican (sin `FORCE`), y pueden usar `COPY`.
    - **Tablas futuras.** Un test exige la política en toda tabla nueva con `company_id`.
 

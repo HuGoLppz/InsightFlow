@@ -23,7 +23,7 @@ from pathlib import Path
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.models import Company, CompanyMembership, ImportBatch, ImportIssue, Role, SalesLine, User
+from app.models import Company, CompanyMembership, ImportBatch, ImportIssue, Role, ImportedLine, User
 from app.services import activity
 from app.services.activity import Action
 from app.services import auth
@@ -145,7 +145,7 @@ def _purge_step(session: Session, company_id: uuid.UUID, *, storage: Storage, no
                 chunk_rows: int) -> bool | None:
     """Un bloque del borrado. True: ya no queda nada; False: queda; None: fallaron sus
     archivos y hay que reintentarlo más tarde."""
-    for model in (SalesLine, ImportIssue):
+    for model in (ImportedLine, ImportIssue):
         chunk = select(model.id).where(model.company_id == company_id).limit(chunk_rows)
         if session.execute(delete(model).where(model.id.in_(chunk.scalar_subquery()))).rowcount:
             session.commit()

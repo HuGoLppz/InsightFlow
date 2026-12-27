@@ -22,7 +22,7 @@ from pathlib import Path
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from app.models import BatchStatus, ImportBatch, SalesLine
+from app.models import BatchStatus, ImportBatch, ImportedLine
 from app.services.imports.persistence import remove_original
 from app.services.storage import Storage
 
@@ -59,12 +59,12 @@ def purge_next(session: Session, *, storage: Storage | Path,
         session.commit()
         return None
 
-    chunk = (select(SalesLine.id)
-             .where(SalesLine.import_batch_id == batch.id,
-                    SalesLine.company_id == batch.company_id)
+    chunk = (select(ImportedLine.id)
+             .where(ImportedLine.import_batch_id == batch.id,
+                    ImportedLine.company_id == batch.company_id)
              .limit(chunk_rows))
     deleted = session.execute(
-        delete(SalesLine).where(SalesLine.id.in_(chunk.scalar_subquery()))).rowcount
+        delete(ImportedLine).where(ImportedLine.id.in_(chunk.scalar_subquery()))).rowcount
     batch_id, action = batch.id, ("revertida" if batch.status is BatchStatus.REVERTED
                                   else "descartada")
     finished = False

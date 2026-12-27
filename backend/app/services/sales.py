@@ -3,6 +3,9 @@
 Regla 1 de la tarea 3.4 (D20): solo cuentan las líneas de cargas confirmadas.
 Las de una carga pendiente de revisar existen en la base de datos, pero ningún
 indicador debe verlas. Todo cálculo parte de counted_sales_lines.
+
+SalesLine ya trae los códigos de cliente y de producto unidos (D118): no hay que hacer nada
+más para que un análisis los tenga en cuenta.
 """
 
 from sqlalchemy import Select, select

@@ -18,7 +18,7 @@ TABLES = {
           "sales_buckets", "sales_documents", "search_entries", "invitations", "password_resets",
           "two_factor", "recovery_codes", "login_challenges", "signups", "api_keys", "saved_views", "chart_notes", "activity_log", "alerts", "alert_reads", "alert_checks",
           "stock_snapshots", "stock_items",
-          "benchmark_runs", "benchmark_results"}
+          "benchmark_runs", "benchmark_results", "merged_codes", "dismissed_matches"}
 
 
 def user_tables(conn) -> set[str]:

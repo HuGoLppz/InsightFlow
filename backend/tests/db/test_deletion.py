@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import func, select
 
 from app.models import (Company, CompanyMembership, ImportBatch, ImportIssue, ImportProfile,
-                        Invitation, Role, SalesBucket, SalesLine, User)
+                        Invitation, Role, SalesBucket, ImportedLine, User)
 from app.services import accounts, auth, companies, company_deletion, invitations
 from app.services.access import AccessDenied, require_access
 from app.services.errors import Conflict, NotFound
@@ -61,7 +61,7 @@ def import_example(db, user, company, storage):
 def rows_of(db, company_id) -> int:
     return sum(db.scalar(select(func.count()).select_from(model).where(model.company_id == company_id))
                for model in (CompanyMembership, ImportBatch, ImportIssue, ImportProfile, Invitation,
-                             SalesBucket, SalesLine))
+                             SalesBucket, ImportedLine))
 
 
 def purge(db, storage, now) -> None:

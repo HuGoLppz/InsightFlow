@@ -14,6 +14,7 @@ export const KINDS = [
   { id: 'view', label: 'Vistas compartidas' },
   { id: 'note', label: 'Notas' },
   { id: 'stock', label: 'Existencias' },
+  { id: 'merge', label: 'Clientes y productos repetidos' },
 ]
 
 const LABELS: Record<string, string> = {
@@ -53,6 +54,8 @@ const LABELS: Record<string, string> = {
   'note.created': 'Escribió una nota en los gráficos',
   'note.changed': 'Cambió una nota de los gráficos',
   'note.deleted': 'Borró una nota de los gráficos',
+  'merge.created': 'Unió dos códigos',
+  'merge.undone': 'Separó dos códigos',
 }
 
 const SETTINGS: Record<string, string> = {
@@ -62,6 +65,9 @@ const SETTINGS: Record<string, string> = {
   year_start_month: 'El mes en que empieza el año',
   analysts_can_import: 'Si los analistas pueden importar',
 }
+
+// El código de un cliente no se apunta: puede ser un dato personal (D118).
+const MERGED: Record<string, string> = { customer: 'De un cliente', product: 'De un producto' }
 
 const FREQUENCIES: Record<string, string> = { weekly: 'Cada semana', monthly: 'Cada mes' }
 
@@ -83,6 +89,7 @@ function detailOf({ action, detail }: ActivityEntry): string {
     return noteDates({ date_from, date_to })
   }
   if (action.startsWith('stock.')) return noteDates({ date_from: detail, date_to: detail })
+  if (action.startsWith('merge.')) return MERGED[detail] ?? detail
   if (action === 'report.subscribed') return FREQUENCIES[detail] ?? detail
   if (action === 'import.uploaded') return `Con la clave «${detail}»`
   return detail

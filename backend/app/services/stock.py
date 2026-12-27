@@ -20,8 +20,8 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
-from app.models import Company, SalesLine, StockItem, StockSnapshot, User
-from app.services import activity, saved_results, stock_file
+from app.models import CodeKind, Company, SalesLine, StockItem, StockSnapshot, User
+from app.services import activity, merges, saved_results, stock_file
 from app.services.access import CompanyAccess, Permission
 from app.services.activity import Action
 from app.services.analysis import lines_in_period
@@ -283,8 +283,9 @@ def view(session: Session, *, access: CompanyAccess, coverage_days: int = DEFAUL
                         datetime.combine(day + timedelta(days=1), time.min, tzinfo=tz))
 
     grouped: dict[str, list[StockItem]] = {}
+    mains = merges.all_mains(session, access, CodeKind.PRODUCT)     # D118.
     for row in rows:
-        grouped.setdefault(row.product_ref, []).append(row)
+        grouped.setdefault(mains.get(row.product_ref, row.product_ref), []).append(row)
     items = []
     for ref, parts in sorted(grouped.items()):
         category_key, category_name = categories.get(ref, ("none", None))

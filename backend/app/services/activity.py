@@ -63,6 +63,8 @@ class Action(StrEnum):
     NOTE_DELETED = "note.deleted"
     STOCK_UPLOADED = "stock.uploaded"
     STOCK_DELETED = "stock.deleted"
+    CODES_MERGED = "merge.created"
+    CODES_SEPARATED = "merge.undone"
 
 
 KINDS = frozenset(action.split(".")[0] for action in Action)

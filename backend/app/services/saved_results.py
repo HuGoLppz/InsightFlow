@@ -5,11 +5,12 @@ unos segundos). La primera consulta guarda su resultado y las siguientes iguales
 devuelven tal cual, sea cual sea el periodo o el filtro.
 
 Un resultado solo vale con los mismos datos y el mismo código. Lo dice su huella: las
-cargas confirmadas de la empresa (cuyas líneas no cambian nunca), sus fotos de existencias (D102), su zona horaria, el día en
+cargas confirmadas de la empresa (cuyas líneas no cambian nunca), sus fotos de existencias (D102), sus códigos unidos (D118), su zona horaria, el día en
 que empieza su semana (D114) y la
 versión del código de los análisis. Con otra huella, se calcula de nuevo.
 
-Además se borran al confirmar o revertir una carga y al cambiar la zona horaria: pueden
+Además se borran al confirmar o revertir una carga, al unir o separar códigos y al cambiar la
+zona horaria: pueden
 contener identificadores de clientes, que no deben sobrevivir a la carga de la que salen.
 """
 
@@ -27,7 +28,7 @@ from sqlalchemy.dialects.postgresql import aggregate_order_by, insert
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.models import AnalysisResult, BatchStatus, Company, ImportBatch, StockSnapshot
+from app.models import AnalysisResult, BatchStatus, Company, ImportBatch, MergedCode, StockSnapshot
 from app.services.access import CompanyAccess, Permission
 
 logger = logging.getLogger(__name__)
@@ -85,8 +86,12 @@ def _save(session: Session, company_id: uuid.UUID, key: str, fingerprint: str,
 
 
 def _fingerprint(session: Session, company_id: uuid.UUID) -> str:
-    timezone, week_start, batches, stock = session.execute(
-        select(Company.timezone, Company.week_start,
+    # Suma de resúmenes: no depende del orden y cuesta poco aunque haya miles de uniones.
+    merged = (select(func.sum(func.hashtextextended(cast(func.jsonb_build_array(
+        MergedCode.kind, MergedCode.code, MergedCode.main_code), Text), 0)))
+        .where(MergedCode.company_id == company_id).scalar_subquery())
+    timezone, week_start, merges, batches, stock = session.execute(
+        select(Company.timezone, Company.week_start, merged,
                select(func.string_agg(cast(ImportBatch.id, Text),
                                       aggregate_order_by(",", ImportBatch.id)))
                .where(ImportBatch.company_id == company_id,
@@ -95,7 +100,7 @@ def _fingerprint(session: Session, company_id: uuid.UUID) -> str:
                                       aggregate_order_by(",", StockSnapshot.id)))
                .where(StockSnapshot.company_id == company_id).scalar_subquery())
         .where(Company.id == company_id)).one()
-    return hashlib.sha256(f"{_code_version()}|{timezone}|{week_start}|{batches}|{stock}".encode()).hexdigest()
+    return hashlib.sha256(f"{_code_version()}|{timezone}|{week_start}|{merges}|{batches}|{stock}".encode()).hexdigest()
 
 
 @lru_cache
@@ -103,7 +108,7 @@ def _code_version() -> str:
     """Cambia con cualquier cambio en los cálculos o en la forma de sus respuestas."""
     root = Path(__file__).resolve().parents[1]
     digest = hashlib.sha256()
-    for folder in ("api", "schemas", "services"):
+    for folder in ("api", "models", "schemas", "services"):
         for path in sorted((root / folder).glob("*.py")):
             digest.update(path.name.encode() + path.read_bytes())
     return digest.hexdigest()

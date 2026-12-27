@@ -18,7 +18,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import DataError
 
 from app.api import (activity, alerts, api_keys, auth, benchmark, companies, company_deletions, contacts, customers, data_download, exports, geography,
-                     health, imports, indicators, invitations, members, new_customers, notes, origins, product_insights,
+                     health, imports, indicators, invitations, members, merges, new_customers, notes, origins, product_insights,
                      products, profiles, reconciliation, report_mail, returns, rfm, sales_times, saved_views, search, stock,
                      segments, targets, taxes)
 from app.api.limits import BodySizeLimitMiddleware, NoStoreMiddleware
@@ -112,6 +112,7 @@ def create_app() -> FastAPI:
     app.include_router(saved_views.router)
     app.include_router(stock.router)
     app.include_router(notes.router)
+    app.include_router(merges.router)
     app.include_router(activity.router)
     app.include_router(benchmark.router)
     app.include_router(alerts.router)

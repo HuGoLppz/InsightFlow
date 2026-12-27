@@ -38,6 +38,7 @@ import { ProductsIndex } from './ProductsIndex'
 import { StoppingSection } from './StoppingSection'
 import { TogetherCard } from './TogetherCard'
 import { ProductStockCard } from '../stock/ProductStockCard'
+import { MergedCodes } from '../merges/MergedCodes'
 import { useCompared, type Compared } from './useCompared'
 import '../panel/Panel.css'
 import '../customers/Customers.css'
@@ -198,7 +199,9 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
     placeholderData: keepPreviousData,
   })
   // Mientras llega la del producto elegido, `data` es la del anterior: no puede ir bajo su nombre.
-  const shown = evolution.data?.product_ref === selected?.product_ref ? evolution.data : undefined
+  // Con el código de uno unido a otro (D118), en un enlace guardado, llega la del principal.
+  const shown = evolution.data?.product_ref === selected?.product_ref || !evolution.isPlaceholderData
+    ? evolution.data : undefined
   const headingId = `products-${block.currency}`
 
   return (
@@ -231,6 +234,7 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
               definition={undefined} loading={evolution.isFetching} error={evolution.error} />
           </Suspense>
         )}
+        {selected && !comparing && <MergedCodes company={company} kind="product" code={selected.product_ref} />}
       </div>
       {selected && !comparing && (
         <div id={`together-card-${block.currency}`} className="product-section">

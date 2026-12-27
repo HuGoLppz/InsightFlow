@@ -66,6 +66,16 @@ describe('ficha de cliente', () => {
     expect(asked('segment')).toMatchObject({ date_from: '2026-01-01', date_to: '2026-06-30' })
   })
 
+  it('con el código de un cliente unido a otro, es la del principal y dice qué códigos reúne (D118)', async () => {
+    renderWithApi(<CustomerPage company={company} />, fakeFetch(routes({
+      [`${BASE}/detail`]: (call) => detailFor(call, { customer_ref: 'ana/9' }),
+      'GET /companies/c1/merges/group': () => json(200, { main_code: 'ana/9', codes: [{ code: 'ana/1', name: null }] }),
+    })), { route: FROM_LIST })
+
+    expect(await screen.findByRole('heading', { name: 'Cliente ana/9' })).toBeInTheDocument()
+    expect(await screen.findByText('Reúne las ventas de varios códigos: ana/9 (el principal), ana/1.')).toBeInTheDocument()
+  })
+
   it('al acotar el periodo cambian las cifras, pero no el segmento', async () => {
     const fetch = fakeFetch(routes())
     renderWithApi(<CustomerPage company={company} />, fetch, { route: FROM_LIST })

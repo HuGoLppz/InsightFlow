@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from sqlalchemy import delete, func, select
 
-from app.models import BatchStatus, Role, SalesLine, SearchEntry
+from app.models import BatchStatus, Role, ImportedLine, SearchEntry
 from app.services.imports.canonical import LineType
 
 pytestmark = pytest.mark.db
@@ -106,7 +106,7 @@ def test_what_is_reverted_is_no_longer_found(load, search, db):
     add(customer_ref="ana", product_ref="ANA-1")
     assert search("ana")["customers"]
 
-    db.execute(delete(SalesLine).where(SalesLine.import_batch_id == add.batch.id))
+    db.execute(delete(ImportedLine).where(ImportedLine.import_batch_id == add.batch.id))
 
     assert db.scalar(select(func.count()).select_from(SearchEntry)) == 0
 

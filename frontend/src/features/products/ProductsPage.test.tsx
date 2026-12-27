@@ -195,6 +195,20 @@ describe('pantalla de productos', () => {
     expect(await within(chart).findByRole('cell', { name: /1\.000,00/ })).toBeInTheDocument()
   })
 
+  it('un enlace con el código de uno unido a otro enseña la evolución del principal (D118)', async () => {
+    const fetch = routes(CATEGORIES, {
+      'GET /companies/c1/products/evolution': async (call) =>
+        json(200, { ...await evolutionFor(call).json() as object, product_ref: '22423' }),
+      'GET /companies/c1/merges/group': () =>
+        json(200, { main_code: '22423', codes: [{ code: 'VIEJO', name: 'CAKESTAND' }] }),
+    })
+    renderWithApi(<ProductsPage company={company} />, fetch, { route: '/?producto=VIEJO&moneda=GBP&nombre=CAKESTAND' })
+
+    expect(await screen.findByText('Reúne las ventas de varios códigos: 22423 (el principal), CAKESTAND (VIEJO).'))
+      .toBeInTheDocument()
+    expect(await screen.findByText(/1000|1\.000/)).toBeInTheDocument()
+  })
+
   it('pide la página siguiente', async () => {
     const fetch = routes()
     renderWithApi(<ProductsPage company={company} />, fetch)

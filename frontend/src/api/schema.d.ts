@@ -2388,6 +2388,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/merges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Merges
+         * @description Los códigos unidos a otro, lo último primero.
+         */
+        get: operations["list_merges_companies__company_id__merges_get"];
+        put?: never;
+        /**
+         * Post Merge
+         * @description `code` pasa a contar como `main_code` en todos los análisis. No cambia ninguna línea.
+         */
+        post: operations["post_merge_companies__company_id__merges_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/merges/group": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Group
+         * @description Qué códigos reúne un cliente o un producto, y cuál es el principal.
+         */
+        get: operations["get_group_companies__company_id__merges_group_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/merges/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Suggestions
+         * @description Los que quizá estén repetidos, con sus ventas. Nada se une solo.
+         */
+        get: operations["get_suggestions_companies__company_id__merges_suggestions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/merges/dismissals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Dismissal
+         * @description Dos parecidos que no son lo mismo: no se vuelven a sugerir.
+         */
+        post: operations["post_dismissal_companies__company_id__merges_dismissals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/merges/{merge_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Merge
+         * @description Separa un código: las cifras quedan como si no se hubiera unido.
+         */
+        delete: operations["delete_merge_companies__company_id__merges__merge_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/activity": {
         parameters: {
             query?: never;
@@ -2398,7 +2502,7 @@ export interface paths {
         /**
          * List Activity
          * @description Quién hizo qué, lo más reciente primero. `kind`: company, member, profile, import,
-         *     api_key, report, view o note.
+         *     api_key, report, view, note o merge.
          */
         get: operations["list_activity_companies__company_id__activity_get"];
         put?: never;
@@ -3024,6 +3128,28 @@ export interface components {
              */
             allow_duplicate_file: boolean;
         };
+        /** CandidateOut */
+        CandidateOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string | null;
+            /** Sales */
+            sales: components["schemas"]["CandidateSalesOut"][];
+            /** First Sale */
+            first_sale: string | null;
+            /** Last Sale */
+            last_sale: string | null;
+        };
+        /** CandidateSalesOut */
+        CandidateSalesOut: {
+            /** Currency */
+            currency: string;
+            /** Net Sales */
+            net_sales: string;
+            /** Orders */
+            orders: number;
+        };
         /** CategoriesOut */
         CategoriesOut: {
             /** Timezone */
@@ -3177,6 +3303,11 @@ export interface components {
             /** Force Sign */
             force_sign?: ("positive" | "negative") | null;
         };
+        /**
+         * CodeKind
+         * @enum {string}
+         */
+        CodeKind: "customer" | "product";
         /** CohortMonthOut */
         CohortMonthOut: {
             /** Customers */
@@ -3841,6 +3972,14 @@ export interface components {
          * @enum {string}
          */
         Direction: "asc" | "desc";
+        /** DismissalIn */
+        DismissalIn: {
+            kind: components["schemas"]["CodeKind"];
+            /** Code */
+            code: string;
+            /** Other Code */
+            other_code: string;
+        };
         /**
          * DocumentOrder
          * @enum {string}
@@ -3905,6 +4044,13 @@ export interface components {
          * @enum {string}
          */
         Granularity: "day" | "week" | "month";
+        /** GroupCodeOut */
+        GroupCodeOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string | null;
+        };
         /** GroupOut */
         GroupOut: {
             /** Number */
@@ -4433,6 +4579,21 @@ export interface components {
             /** Reason */
             reason: string | null;
         };
+        /** MatchOut */
+        MatchOut: {
+            reason: components["schemas"]["Reason"];
+            main: components["schemas"]["CandidateOut"];
+            other: components["schemas"]["CandidateOut"];
+        };
+        /** MatchesOut */
+        MatchesOut: {
+            /** Items */
+            items: components["schemas"]["MatchOut"][];
+            /** More */
+            more: boolean;
+            /** Complete */
+            complete: boolean;
+        };
         /** MemberOut */
         MemberOut: {
             /**
@@ -4454,6 +4615,52 @@ export interface components {
         /** MemberUpdate */
         MemberUpdate: {
             role: components["schemas"]["Role"];
+        };
+        /** MergeGroupOut */
+        MergeGroupOut: {
+            /** Main Code */
+            main_code: string;
+            /** Codes */
+            codes: components["schemas"]["GroupCodeOut"][];
+        };
+        /** MergeIn */
+        MergeIn: {
+            kind: components["schemas"]["CodeKind"];
+            /** Code */
+            code: string;
+            /** Main Code */
+            main_code: string;
+        };
+        /** MergeOut */
+        MergeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["CodeKind"];
+            /** Code */
+            code: string;
+            /** Name */
+            name: string | null;
+            /** Main Code */
+            main_code: string;
+            /** Main Name */
+            main_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** User Name */
+            user_name: string | null;
+        };
+        /** MergePage */
+        MergePage: {
+            /** Items */
+            items: components["schemas"]["MergeOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** MetricComparisonOut */
         MetricComparisonOut: {
@@ -4835,7 +5042,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "view" | "export" | "export_contacts" | "import" | "revert" | "manage_profiles" | "manage_company" | "manage_members" | "delete_company" | "download_all" | "write_notes" | "view_activity";
+        Permission: "view" | "export" | "export_contacts" | "import" | "revert" | "manage_profiles" | "manage_company" | "manage_members" | "delete_company" | "download_all" | "write_notes" | "view_activity" | "merge_codes";
         /**
          * PreviewLineOut
          * @description Una línea como quedaría al importarla (IMPORT_FORMAT.md §1). Importes como texto.
@@ -5182,6 +5389,12 @@ export interface components {
             /** Sheet Name */
             sheet_name: string | null;
         };
+        /**
+         * Reason
+         * @description Por qué se parecen, de más a menos seguro.
+         * @enum {string}
+         */
+        Reason: "same_name" | "same_code" | "same_email" | "similar_name";
         /** ReconciliationBatchOut */
         ReconciliationBatchOut: {
             /**
@@ -11016,6 +11229,206 @@ export interface operations {
             header?: never;
             path: {
                 note_id: string;
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_merges_companies__company_id__merges_get: {
+        parameters: {
+            query: {
+                kind: components["schemas"]["CodeKind"];
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_merge_companies__company_id__merges_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_group_companies__company_id__merges_group_get: {
+        parameters: {
+            query: {
+                kind: components["schemas"]["CodeKind"];
+                code: string;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeGroupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_suggestions_companies__company_id__merges_suggestions_get: {
+        parameters: {
+            query: {
+                kind: components["schemas"]["CodeKind"];
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_dismissal_companies__company_id__merges_dismissals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DismissalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_merge_companies__company_id__merges__merge_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merge_id: string;
                 company_id: string;
             };
             cookie?: never;

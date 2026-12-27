@@ -14,6 +14,7 @@ import type {
   Returns, SecondPurchase, WhyChanged, ReturnsEvolution, ReturnOrder, ProductReturnsPage, CategoryReturnsList,
   ProductPage, ProductSummary, SalesTimes, Taxes, Contacts, CustomerSpend, ProductComparison, Categories, CategoryComparison, Regions,
   LoginAnswer, RecoveryCodes, TwoFactorSetup,
+  CodeKind, DismissalIn, Merge, MergeGroup, MergeIn, MergePage, MergeSuggestions,
   ActivityPage, AlertList, CompanyOverview, ChartNote, ChartNoteIn, SavedView, SavedViewIn, ApiKey, CreatedApiKey, Reconciliation, ReconciliationQuery, RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
   MonthProgress, YearTargets, ReportFrequency, ReportSubscription, UnsubscribeInfo, Forecast, Benchmark,
   ProductStock, Stock, StockInspection, StockPreview, StockSnapshot,
@@ -289,6 +290,19 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     listAlerts: (companyId: string) => request<AlertList>('GET', `${company(companyId)}/alerts`),
     markAlertsRead: (companyId: string, ids: string[]) =>
       request<void>('POST', `${company(companyId)}/alerts/read`, { json: { ids } }),
+    // Clientes y productos repetidos (D118).
+    listMerges: (companyId: string, kind: CodeKind, cursor?: string) =>
+      request<MergePage>('GET', `${company(companyId)}/merges`, undefined, { kind, cursor }),
+    mergeCodes: (companyId: string, data: MergeIn) =>
+      request<Merge>('POST', `${company(companyId)}/merges`, { json: data }),
+    undoMerge: (companyId: string, mergeId: string) =>
+      request<void>('DELETE', `${company(companyId)}/merges/${encodeURIComponent(mergeId)}`),
+    getMergeGroup: (companyId: string, kind: CodeKind, code: string) =>
+      request<MergeGroup>('GET', `${company(companyId)}/merges/group`, undefined, { kind, code }),
+    getMergeSuggestions: (companyId: string, kind: CodeKind) =>
+      request<MergeSuggestions>('GET', `${company(companyId)}/merges/suggestions`, undefined, { kind }),
+    dismissMatch: (companyId: string, data: DismissalIn) =>
+      request<void>('POST', `${company(companyId)}/merges/dismissals`, { json: data }),
 
     // Notas de los gráficos (D104).
     listNotes: (companyId: string, from: string, to: string) =>
