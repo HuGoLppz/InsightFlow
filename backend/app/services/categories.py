@@ -17,6 +17,7 @@ from sqlalchemy import case, func, or_
 from sqlalchemy.orm import Session
 
 from app.models import SalesLine
+from app.services import margins
 from app.services.access import CompanyAccess
 from app.services.analysis import lines_in_period, most_frequent_forms, share
 from app.services.imports.canonical import LineType
@@ -46,6 +47,7 @@ class CategorySales:
     net_sales: Decimal
     units: Decimal | None
     share_pct: Decimal | None
+    margin: margins.Margin | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,6 +56,7 @@ class CurrencyCategories:
     net_sales: Decimal              # Suma de las categorías.
     discounts: Decimal
     categories: list[CategorySales]
+    margin: margins.Margin | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,8 +80,10 @@ def categories(session: Session, *, access: CompanyAccess, date_from: date, date
         SalesLine.currency, category.label("category"),
         func.count(SalesLine.product_ref.distinct()).label("products"),
         func.sum(SalesLine.amount).label("net"),
-        case((without_quantity > 0, None), else_=func.sum(SalesLine.quantity)).label("units"))
+        case((without_quantity > 0, None), else_=func.sum(SalesLine.quantity)).label("units"),
+        *margins.line_columns())
         .group_by(SalesLine.currency, category)).all()
+    with_margin = margins.has_costs(session, access)
     forms = most_frequent_forms(session.execute(
         product_lines.where(SalesLine.product_category.is_not(None))
         .with_only_columns(category, SalesLine.product_category, func.count(),
@@ -97,10 +102,13 @@ def categories(session: Session, *, access: CompanyAccess, date_from: date, date
         group = by_currency[currency]
         total = sum((r.net for r in group), Decimal("0"))
         items = [CategorySales(group_key(r.category), forms.get(r.category), r.products, r.net,
-                               r.units, share(r.net, total)) for r in group]
+                               r.units, share(r.net, total),
+                               margins.margin_of(r.net, r.costed_net, r.cost, r.costed_lines)
+                               if with_margin else None) for r in group]
         items.sort(key=lambda c: (-c.net_sales, c.category is None, c.key))
         result.append(CurrencyCategories(currency, total, discounts.get(currency, Decimal("0")),
-                                         items))
+                                         items, margins.total(total, group) if with_margin
+                                         else None))
     return CategorySummary(tz.key, date_from, date_to, place.country, place.region, result)
 
 

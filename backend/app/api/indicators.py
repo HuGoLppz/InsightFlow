@@ -2,14 +2,16 @@
 
 from dataclasses import asdict
 from datetime import date
+from decimal import Decimal
 
 from fastapi import APIRouter
 
 from app.api.analysis import PlaceDep, SavedDep, check_points, or_422
 from app.api.deps import CompanyAccessDep, SessionDep
-from app.schemas.indicators import (CoverageOut, EvolutionOut, EvolutionPoint,
+from app.schemas.margins import MarginOut
+from app.schemas.indicators import (CoverageOut, CurrencyMarginOut, EvolutionOut, EvolutionPoint,
                                     EvolutionSeriesOut, SummaryOut)
-from app.services import indicators
+from app.services import indicators, margins
 from app.services.indicators import DEFINITIONS, Comparison, Granularity
 
 router = APIRouter(prefix="/companies/{company_id}/indicators", tags=["indicadores"])
@@ -29,7 +31,10 @@ def get_summary(date_from: date, date_to: date, access: CompanyAccessDep, sessio
         result = indicators.summary(session, access=access, date_from=date_from, date_to=date_to,
                                     place=place, compare=compare, compare_from=compare_from,
                                     compare_to=compare_to)
-        return SummaryOut(**asdict(result), definitions=DEFINITIONS)
+        present = margins.has_costs(session, access)
+        return SummaryOut(**asdict(result),
+                          margins=_margins(session, access, result, place) if present else None,
+                          definitions=DEFINITIONS | margins.definitions(present))
     return saved.respond(build) if place else or_422(build)
 
 
@@ -50,10 +55,38 @@ def get_evolution(date_from: date, date_to: date, access: CompanyAccessDep, sess
     def build() -> EvolutionOut:
         series = indicators.evolution(session, access=access, date_from=date_from,
                                       date_to=date_to, granularity=granularity, place=place)
+        costs = (margins.evolution(session, access=access, date_from=date_from, date_to=date_to,
+                                   granularity=granularity, place=place)
+                 if margins.has_costs(session, access) else None)
+
+        def margin_at(currency, start):
+            if costs is None:
+                return None
+            return costs.get((currency, start)) or margins.margin_of(Decimal(0), Decimal(0),
+                                                                     Decimal(0), 0)
         return EvolutionOut(
             granularity=granularity.value, definition=DEFINITIONS["evolution"],
             series=[EvolutionSeriesOut(
                 currency=s.currency,
-                points=[EvolutionPoint(period_start=start, net_sales=amount)
+                points=[EvolutionPoint(period_start=start, net_sales=amount,
+                                       margin=_out(margin_at(s.currency, start)))
                         for start, amount in s.points]) for s in series])
     return saved.respond(build) if place else or_422(build)
+
+
+def _margins(session, access, result: indicators.IndicatorSummary,
+             place) -> list[CurrencyMarginOut]:
+    """El margen de cada moneda del periodo y, si se compara, del otro."""
+    def of(period) -> dict:
+        return margins.of_period(session, access=access, date_from=period.date_from,
+                                 date_to=period.date_to, place=place)
+    current, previous = of(result.current), of(result.previous) if result.previous else {}
+    none = margins.margin_of(Decimal(0), Decimal(0), Decimal(0), 0)
+    return [CurrencyMarginOut(
+        currency=block.currency, current=_out(current.get(block.currency, none)),
+        previous=_out(previous.get(block.currency)))
+        for block in result.current.by_currency]
+
+
+def _out(margin: margins.Margin | None) -> MarginOut | None:
+    return None if margin is None else MarginOut.model_validate(margin)

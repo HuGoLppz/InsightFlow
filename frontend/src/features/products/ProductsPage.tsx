@@ -25,6 +25,8 @@ import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
 import { ShareCell } from '../geography/ShareCell'
 import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
 import { FilterBar } from '../panel/FilterBar'
+import { MarginCells, MarginHeaders, MarginLine } from '../margins/Margin'
+import { MARGIN_SORT } from '../margins/sort'
 import { NoSales } from '../panel/PanelPage'
 import { autoGranularity, type Granularity } from '../panel/period'
 import { usePeriod } from '../panel/usePeriod'
@@ -161,7 +163,9 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
   granularity: Granularity, onGranularity: (g: Granularity) => void,
 }) {
   const api = useApi()
-  const sort = useSort('orden', ORDERS, 'net_sales')
+  // Sin ningún coste en la empresa no hay columnas ni orden por margen (D79).
+  const withMargin = Boolean(block.margin)
+  const sort = useSort<ProductOrder>('orden', withMargin ? [...ORDERS, MARGIN_SORT] : ORDERS, 'net_sales')
   const { order, direction } = sort
   const [params] = useSearchParams()
   // El elegido en el buscador (D87), solo en el bloque de su moneda.
@@ -207,6 +211,7 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
             ({formatAmount(block.net_sales_without_product, block.currency)})</>
         )}.
       </p>
+      <MarginLine margin={block.margin} currency={block.currency} />
       <ProductsIndex currency={block.currency} />
       <ProductGroups company={company} period={period} currency={block.currency} />
       <div id={`evolution-${block.currency}`} className="stack-sm product-section">
@@ -242,7 +247,8 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
       )}
       <div className="table-wrap">
         <SortSelect sort={sort} what={`productos en ${block.currency}`} />
-        <table className="table table-records" aria-busy={products.isFetching}>
+        <table className={withMargin ? 'table table-records records-wide' : 'table table-records'}
+               aria-busy={products.isFetching}>
           <caption>Productos en {block.currency}, {sort.caption}</caption>
           <thead>
             <tr>
@@ -251,16 +257,17 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
               <SortHeader sort={sort} id="name">Producto</SortHeader>
               <SortHeader sort={sort} id="units" className="num">Unidades</SortHeader>
               <SortHeader sort={sort} id="net_sales" className="num">Ventas netas</SortHeader>
+              {withMargin && <MarginHeaders sort={sort} />}
             </tr>
           </thead>
           <tbody>
             {items.map((p, i) => (
               <ProductRow key={p.product_ref} position={i + 1} product={p} currency={block.currency}
-                          compared={compared} selected={!comparing && p.product_ref === selected?.product_ref}
+                          compared={compared} withMargin={withMargin} selected={!comparing && p.product_ref === selected?.product_ref}
                           onSelect={(ref) => { setChosen(ref); compared.clear() }} />
             ))}
             {products.isSuccess && items.length === 0 && (
-              <tr><td colSpan={5} className="muted">No hay productos que mostrar.</td></tr>
+              <tr><td colSpan={withMargin ? 8 : 5} className="muted">No hay productos que mostrar.</td></tr>
             )}
           </tbody>
         </table>
@@ -348,8 +355,9 @@ function ProductComparison({ company, period, currency, compared, granularity, o
   )
 }
 
-function ProductRow({ position, product, currency, compared, selected, onSelect }: {
-  position: number, product: ProductSales, currency: string, compared: Compared, selected: boolean,
+function ProductRow({ position, product, currency, compared, withMargin, selected, onSelect }: {
+  position: number, product: ProductSales, currency: string, compared: Compared, withMargin: boolean,
+  selected: boolean,
   onSelect: (ref: string) => void,
 }) {
   return (
@@ -369,6 +377,7 @@ function ProductRow({ position, product, currency, compared, selected, onSelect 
       </td>
       <td className="num" data-label="Unidades">{product.units === null ? '—' : formatQuantity(product.units)}</td>
       <td className="num cell-main" data-unit={currency}>{formatAmount(product.net_sales)}</td>
+      {withMargin && <MarginCells margin={product.margin} currency={currency} />}
     </tr>
   )
 }

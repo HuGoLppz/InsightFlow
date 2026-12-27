@@ -8,7 +8,7 @@ from fastapi import APIRouter
 from app.api.analysis import PlaceDep, SavedDep
 from app.api.deps import CompanyAccessDep, SessionDep
 from app.schemas.origins import OriginsOut, OriginValuesOut
-from app.services import origins
+from app.services import margins, origins
 from app.services.places import Dimension
 
 router = APIRouter(prefix="/companies/{company_id}/origins",
@@ -23,7 +23,8 @@ def list_origins(dimension: Dimension, date_from: date, date_to: date, access: C
     def build() -> OriginsOut:
         result = origins.summary(session, access=access, dimension=dimension, date_from=date_from,
                                  date_to=date_to, place=place)
-        return OriginsOut(**asdict(result), definitions=origins.definitions(dimension))
+        return OriginsOut(**asdict(result), definitions=origins.definitions(dimension)
+                          | margins.definitions(any(b.margin for b in result.by_currency)))
     return saved.respond(build)
 
 

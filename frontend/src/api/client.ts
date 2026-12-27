@@ -10,7 +10,7 @@ import type {
   Batch, BatchPage, Overlaps, Company, Inspection, Preview, CompanyCreate, CompanyUpdate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
   Profile, ProfileDefinition, ProfileState, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments, CustomerDistribution,
   AbcGroup, ProductGroups, StoppingOrder, StoppingProducts, ProductsTogether, Comparison, CustomerOrder, Order, SearchResults, Direction, DocumentOrder, LapsingOrder, LapsingCustomers, CustomerDetail, CustomerDocumentPage, CustomerSegment,
-  Countries, CountryEvolution, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder, Retention,
+  Countries, CountryEvolution, Dimension, Origins, OriginValues, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder, Retention,
   Returns, ReturnsEvolution, ReturnOrder, ProductReturnsPage, CategoryReturnsList,
   ProductPage, ProductSummary, ProductComparison, Categories, CategoryComparison, Regions,
   LoginAnswer, RecoveryCodes, TwoFactorSetup,
@@ -33,15 +33,19 @@ export class ApiError extends Error {
 
 type Period = { from: string, to: string }
 /** Lo que abarca un análisis: un periodo y, si se filtra, un lugar (D67), con las `key` de la API. */
-export type Scope = Period & { country?: string, region?: string }
+/** A qué se limita un análisis: país y región (D67), tienda, canal y vendedor (D80). */
+export type PlaceQuery = { country?: string, region?: string, store?: string, channel?: string, seller?: string }
+export type Scope = Period & PlaceQuery
 
 const inPeriod = (period: Period) => ({ date_from: period.from, date_to: period.to })
-const inScope = (scope: Scope) => ({ ...inPeriod(scope), country: scope.country, region: scope.region })
+const inPlace = ({ country, region, store, channel, seller }: PlaceQuery) =>
+  ({ country, region, store, channel, seller })
+const inScope = (scope: Scope) => ({ ...inPeriod(scope), ...inPlace(scope) })
 
 /** Las tablas que se exportan y sus parámetros propios (D72). */
-export type ExportTable = 'products' | 'categories' | 'countries' | 'regions' | 'segments/customers'
+export type ExportTable = 'products' | 'categories' | 'countries' | 'regions' | 'origins' | 'segments/customers'
 export type ExportFormat = 'csv' | 'xlsx'
-export type ExportQuery = { order?: Exclude<ProductOrder, 'name'> | 'net_sales' | 'orders' | 'last_purchase' | 'customer', segment?: number }
+export type ExportQuery = { order?: Exclude<ProductOrder, 'name'> | 'net_sales' | 'orders' | 'last_purchase' | 'customer', segment?: number, dimension?: Dimension }
 
 type Options = {
   baseUrl: string
@@ -263,10 +267,10 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       request<CustomerDocumentPage>('GET', `${company(companyId)}/customers/documents`, undefined,
                                     { ...inScope(scope), currency, customer, ...page }),
     // Los que se están perdiendo (D76): miran toda la historia, no un periodo.
-    listLapsingCustomers: (companyId: string, place: Pick<Scope, 'country' | 'region'>, currency: string,
+    listLapsingCustomers: (companyId: string, place: PlaceQuery, currency: string,
                            page: { order?: LapsingOrder, direction?: Direction, cursor?: string, limit?: number } = {}) =>
       request<LapsingCustomers>('GET', `${company(companyId)}/customers/lapsing`, undefined,
-                                { country: place.country, region: place.region, currency, ...page }),
+                                { ...inPlace(place), currency, ...page }),
     // Clientes nuevos y recurrentes (D37).
     getNewReturning: (companyId: string, scope: Scope) =>
       request<NewReturning>('GET', `${company(companyId)}/new-customers`, undefined,
@@ -276,9 +280,9 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       request<NewReturningEvolution>('GET', `${company(companyId)}/new-customers/evolution`, undefined,
                                      { ...inScope(scope), currency, granularity }),
     // Qué parte vuelve a comprar (D77). Mira toda la historia: no lleva periodo.
-    getRetention: (companyId: string, place: Pick<Scope, 'country' | 'region'>, currency: string) =>
+    getRetention: (companyId: string, place: PlaceQuery, currency: string) =>
       request<Retention>('GET', `${company(companyId)}/cohorts`, undefined,
-                         { country: place.country, region: place.region, currency }),
+                         { ...inPlace(place), currency }),
 
     // Análisis geográfico y de productos (D34, D35 y D36). `country` es la `key` de un país.
     listCountries: (companyId: string, period: Period) =>
@@ -288,6 +292,11 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
                           country: string, granularity: string) =>
       request<CountryEvolution>('GET', `${company(companyId)}/countries/evolution`, undefined,
                                 { ...inPeriod(period), currency, country, granularity }),
+    // Ventas por tienda, canal y vendedor (D80).
+    listOrigins: (companyId: string, period: Period, dimension: Dimension) =>
+      request<Origins>('GET', `${company(companyId)}/origins`, undefined, { ...inPeriod(period), dimension }),
+    getOriginValues: (companyId: string) =>
+      request<OriginValues>('GET', `${company(companyId)}/origins/values`),
     // Devoluciones, anulaciones y descuentos (D78).
     getReturns: (companyId: string, scope: Scope) =>
       request<Returns>('GET', `${company(companyId)}/returns`, undefined, inScope(scope)),

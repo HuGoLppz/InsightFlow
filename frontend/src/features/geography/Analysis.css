@@ -67,3 +67,18 @@
   font-size: var(--text-xs);
   font-weight: 400;
 }
+
+/* Los enlaces de una fila a otros análisis (D80). */
+.origin-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+
+@media (pointer: coarse) {
+  .origin-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

@@ -14,7 +14,7 @@ import { useSort, type SortOption } from '../../components/useSort'
 import type { LapsingOrder, Company } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatAmount, formatDate, formatInteger, formatQuantity } from '../../format'
-import type { Scope } from '../geography/usePlace'
+import { placeOf, type Scope } from '../geography/usePlace'
 import { customerPath } from './customerLink'
 
 const PAGE_SIZE = 20
@@ -35,10 +35,10 @@ export function LapsingSection({ company, period, currency }: {
   const id = `lapsing-${currency}`
   const sort = useSort('orden_perdidos', ORDERS, 'net_sales')
   const { order, direction } = sort
-  const { country, region } = period
+  const place = placeOf(period)
   const lapsing = useInfiniteQuery({
-    queryKey: ['lapsing-customers', company.id, currency, country, region, order, direction],
-    queryFn: ({ pageParam }) => api.listLapsingCustomers(company.id, { country, region }, currency,
+    queryKey: ['lapsing-customers', company.id, currency, place, order, direction],
+    queryFn: ({ pageParam }) => api.listLapsingCustomers(company.id, place, currency,
                                                          { order, direction, cursor: pageParam, limit: PAGE_SIZE }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.next_cursor ?? undefined,

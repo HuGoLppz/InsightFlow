@@ -14,11 +14,11 @@ from fastapi import APIRouter, Depends, Query, Response
 from app.api.analysis import PlaceDep, or_422
 from app.api.deps import CompanyAccessDep, SessionDep
 from app.models import Company
-from app.services import categories, export, geography, products, segmentation
+from app.services import categories, export, geography, margins, origins, products, segmentation
 from app.services.access import Permission
 from app.services.export import MAX_ROWS, Column, ExportFormat, Kind, Table
 from app.services.imports.countries import country_name
-from app.services.places import EVERYWHERE, NO_COUNTRY, NO_TEXT, Place
+from app.services.places import EVERYWHERE, NO_COUNTRY, NO_TEXT, Dimension, Place
 from app.services.products import ProductOrder
 from app.services.segmentation import CustomerOrder
 
@@ -89,31 +89,36 @@ ExportDep = Annotated[Export, Depends()]
 
 @router.get("/products/export", response_class=Response, responses=_FILES)
 def export_products(ask: ExportDep, place: PlaceDep,
-                    order: Literal["net_sales", "units"] = "net_sales"):
+                    order: Literal["net_sales", "units", "margin"] = "net_sales"):
     """Los productos de una moneda, de más a menos ventas netas o unidades."""
     order = ProductOrder(order)
     def build() -> Table:
         items = _whole(products.ranking(ask.session, **ask.period, currency=ask.currency,
                                         order=order, place=place, limit=MAX_ROWS))
         return Table("productos", [Column("Código", Kind.TEXT), Column("Producto", Kind.TEXT),
-                                   _UNITS, _NET_SALES, _CURRENCY],
-                     [(p.product_ref, p.product_name, p.units, p.net_sales, ask.currency)
-                      for p in items])
-    by = "unidades" if order is ProductOrder.UNITS else "ventas netas"
-    return ask.respond(build, definitions=products.DEFINITIONS, place=place,
+                                   _UNITS, _NET_SALES, *costs.columns, _CURRENCY],
+                     [(p.product_ref, p.product_name, p.units, p.net_sales, *costs.cells(p.margin),
+                       ask.currency) for p in items])
+    by = {ProductOrder.UNITS: "unidades", ProductOrder.MARGIN: "margen"}.get(order, "ventas netas")
+    costs = _Costs(ask)
+    return ask.respond(build, definitions=products.DEFINITIONS | costs.definitions, place=place,
                        notes=[("Orden", f"De más a menos {by}")])
 
 
 @router.get("/categories/export", response_class=Response, responses=_FILES)
 def export_categories(ask: ExportDep, place: PlaceDep):
     """Las categorías de una moneda, de más a menos ventas netas."""
+    costs = _Costs(ask)
+
     def build() -> Table:
         block = ask.block(categories.categories(ask.session, **ask.period, place=place).by_currency)
         return Table("categorias", [Column("Categoría", Kind.TEXT), Column("Productos", Kind.NUMBER),
-                                    _UNITS, _NET_SALES, _SHARE, _CURRENCY],
+                                    _UNITS, _NET_SALES, _SHARE, *costs.columns, _CURRENCY],
                      [(c.category or "Sin categoría", c.products, c.units, c.net_sales, c.share_pct,
-                       ask.currency) for c in (block.categories if block else [])])
-    return ask.respond(build, definitions=categories.DEFINITIONS, place=place)
+                       *costs.cells(c.margin), ask.currency)
+                      for c in (block.categories if block else [])])
+    return ask.respond(build, definitions=categories.DEFINITIONS | costs.definitions,
+                       place=place)
 
 
 @router.get("/countries/export", response_class=Response, responses=_FILES)
@@ -139,6 +144,29 @@ def export_regions(ask: ExportDep):
     return ask.respond(build, definitions=geography.REGION_DEFINITIONS)
 
 
+_PLURALS = {Dimension.STORE: "tiendas", Dimension.CHANNEL: "canales",
+            Dimension.SELLER: "vendedores"}
+
+
+@router.get("/origins/export", response_class=Response, responses=_FILES)
+def export_origins(ask: ExportDep, place: PlaceDep, dimension: Dimension):
+    """Las tiendas, los canales o los vendedores de una moneda, de más a menos ventas netas."""
+    costs = _Costs(ask)
+
+    def build() -> Table:
+        block = ask.block(origins.summary(ask.session, **ask.period, dimension=dimension,
+                                          place=place).by_currency)
+        return Table(_PLURALS[dimension],
+                     [Column(dimension.label, Kind.TEXT), _NET_SALES, _SHARE,
+                      Column("Pedidos", Kind.NUMBER), _UNITS, Column("Importe medio", Kind.AMOUNT),
+                      Column("Clientes", Kind.NUMBER), *costs.columns, _CURRENCY],
+                     [(o.name or dimension.missing, o.net_sales, o.share_pct, o.orders, o.units,
+                       o.average_order_value, o.customers, *costs.cells(o.margin), ask.currency)
+                      for o in (block.origins if block else [])])
+    return ask.respond(build, definitions=origins.definitions(dimension) | costs.definitions,
+                       place=place)
+
+
 @router.get("/segments/customers/export", response_class=Response, responses=_FILES)
 def export_customers(ask: ExportDep, place: PlaceDep,
                      segment: Annotated[int | None, Query(ge=1)] = None,
@@ -159,6 +187,22 @@ def export_customers(ask: ExportDep, place: PlaceDep,
     return ask.respond(build, definitions=segmentation.DEFINITIONS, place=place, notes=[
         ("Orden", _CUSTOMER_ORDERS[order]),
         ("Segmento", "Todos" if segment is None else f"Solo el {segment}")])
+
+
+class _Costs:
+    """Las columnas de coste y margen (D79): solo si la empresa tiene algún coste."""
+
+    def __init__(self, ask: Export) -> None:
+        self.present = margins.has_costs(ask.session, ask.access)
+        self.columns = [Column("Coste", Kind.AMOUNT), Column("Margen", Kind.AMOUNT),
+                        Column("Margen (%)", Kind.NUMBER),
+                        Column("Ventas con coste (%)", Kind.NUMBER)] if self.present else []
+        self.definitions = margins.definitions(self.present)
+
+    def cells(self, margin) -> tuple:
+        if not self.present:
+            return ()
+        return margin.cost, margin.margin, margin.margin_pct, margin.coverage_pct
 
 
 def _whole(page) -> list:

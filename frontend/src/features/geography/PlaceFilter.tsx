@@ -1,12 +1,14 @@
 /**
- * El filtro por país y región del panel, «Clientes» y «Productos» (InsightFlow.md §7.3, D67).
- * La región solo aparece al elegir un país que las tenga.
+ * El filtro de los análisis: país y región (InsightFlow.md §7.3, D67), y tienda, canal y vendedor
+ * (D80). La región solo aparece al elegir un país que las tenga; los otros tres, si hay datos.
  */
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useApi } from '../../api/context'
 import type { Company } from '../../api/types'
 import { countryFromKey, formatCountry } from '../../format'
+import { DIMENSIONS, originName } from '../origins/dimensions'
+import { useOriginValues } from '../origins/useOriginValues'
 import type { Period } from '../panel/period'
 import type { Place } from './usePlace'
 import './Analysis.css'
@@ -57,7 +59,7 @@ export function PlaceFilter({ company, period, value, onChange }: {
       <div className="field">
         <label htmlFor="place-country">País</label>
         <select id="place-country" className="select" value={value.country ?? ''}
-                onChange={(e) => onChange({ country: e.target.value || undefined })}>
+                onChange={(e) => onChange({ ...value, country: e.target.value || undefined, region: undefined })}>
           <option value="">Todos los países</option>
           {countryOptions.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}
         </select>
@@ -66,22 +68,62 @@ export function PlaceFilter({ company, period, value, onChange }: {
         <div className="field">
           <label htmlFor="place-region">Región</label>
           <select id="place-region" className="select" value={value.region ?? ''}
-                  onChange={(e) => onChange({ country: value.country, region: e.target.value || undefined })}>
+                  onChange={(e) => onChange({ ...value, region: e.target.value || undefined })}>
             <option value="">Todas las regiones</option>
             {regionOptions.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}
           </select>
         </div>
       )}
+      <OriginFilters company={company} value={value} onChange={onChange} />
     </>
   )
 }
 
-/** « · Solo Madrid (España)», junto al periodo; nada si no hay filtro. */
+/** Un selector por cada dato que tenga la empresa (y el elegido en la dirección). */
+function OriginFilters({ company, value, onChange }: {
+  company: Company, value: Place, onChange: (place: Place) => void,
+}) {
+  const found = useOriginValues(company).data?.dimensions ?? []
+  return (
+    <>
+      {DIMENSIONS.map((info) => {
+        const values = found.find((d) => d.dimension === info.id)?.values ?? []
+        const chosen = value[info.id]
+        if (values.length === 0 && !chosen) return null
+        const options = values.map((v) => ({ key: v.key, name: originName(info, v.key, v.name) }))
+        if (chosen && !options.some((o) => o.key === chosen)) {
+          options.push({ key: chosen, name: originName(info, chosen, null) })
+        }
+        return (
+          <div key={info.id} className="field">
+            <label htmlFor={`place-${info.id}`}>{info.label}</label>
+            <select id={`place-${info.id}`} className="select" value={chosen ?? ''}
+                    onChange={(e) => onChange({ ...value, [info.id]: e.target.value || undefined })}>
+              <option value="">{info.all}</option>
+              {options.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}
+            </select>
+          </div>
+        )
+      })}
+    </>
+  )
+}
+
+/** « · Solo Madrid (España) · Tienda: Centro», junto al periodo; nada si no hay filtro. */
 export function PlaceSummary({ company, period, place }: { company: Company, period: Period, place: Place }) {
   const regions = useRegionNames(company, period, place.region && place.country)
-  if (!place.country) return null
-  const country = countryName(place.country)
-  return (
-    <span className="muted"> · Solo {place.region ? `${regionName(place.region, regions)} (${country})` : country}</span>
-  )
+  const found = useOriginValues(company).data?.dimensions ?? []
+  const parts: string[] = []
+  if (place.country) {
+    const country = countryName(place.country)
+    parts.push(place.region ? `${regionName(place.region, regions)} (${country})` : country)
+  }
+  for (const info of DIMENSIONS) {
+    const key = place[info.id]
+    if (!key) continue
+    const name = found.find((d) => d.dimension === info.id)?.values.find((v) => v.key === key)?.name
+    parts.push(`${info.label}: ${originName(info, key, name)}`)
+  }
+  if (parts.length === 0) return null
+  return <span className="muted"> · Solo {parts.join(' · ')}</span>
 }

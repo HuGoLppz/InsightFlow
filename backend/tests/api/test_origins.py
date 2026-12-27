@@ -4,8 +4,9 @@ from datetime import datetime, timezone
 from decimal import Decimal
 
 import pytest
+from sqlalchemy import select
 
-from app.models import BatchStatus, Role
+from app.models import BatchStatus, CompanyMembership, Role
 
 pytestmark = pytest.mark.db
 
@@ -64,3 +65,17 @@ def test_bad_requests_are_explained(client, company, params, message):
 
     assert response.status_code == 422
     assert message in str(response.json()["detail"])
+
+
+def test_the_export_has_one_row_per_store(client, db, company):
+    db.scalar(select(CompanyMembership)).role = Role.ANALYST      # Para exportar.
+    db.flush()
+    response = client.get(f"/companies/{company.id}/origins/export",
+                          params=MARCH | {"dimension": "store", "currency": "EUR"})
+
+    assert response.status_code == 200, response.text
+    assert "tiendas" in response.headers["content-disposition"]
+    header, *rows = response.content.decode("utf-8-sig").splitlines()
+    assert header == ("Tienda;Ventas netas;Peso (%);Pedidos;Unidades;Importe medio;Clientes;"
+                      "Moneda")
+    assert [row.split(";")[0] for row in rows] == ["Centro", "Sin tienda"]

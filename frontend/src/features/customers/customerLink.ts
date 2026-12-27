@@ -5,14 +5,13 @@
 
 import type { Company } from '../../api/types'
 import type { Period } from '../panel/period'
-import type { Scope } from '../geography/usePlace'
+import { placeParams, type Scope } from '../geography/usePlace'
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 
 function inAddress(scope: Scope): URLSearchParams {
   const params = new URLSearchParams({ desde: scope.from, hasta: scope.to })
-  if (scope.country) params.set('pais', scope.country)
-  if (scope.country && scope.region) params.set('region', scope.region)
+  for (const [name, value] of placeParams(scope)) params.set(name, value)
   return params
 }
 

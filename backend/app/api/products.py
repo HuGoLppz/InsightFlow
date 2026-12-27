@@ -13,7 +13,7 @@ from app.schemas.geography import SeriesPoint
 from app.schemas.products import (CategoriesOut, CategoryComparisonOut, ComparedCategoryOut,
                                   ComparedProductOut, ProductComparisonOut, ProductEvolutionOut,
                                   ProductPage, ProductSummaryOut)
-from app.services import categories, products
+from app.services import categories, margins, products
 from app.services.indicators import Granularity
 from app.services.pagination import Direction
 from app.services.product_abc import AbcGroup
@@ -49,7 +49,8 @@ def get_summary(date_from: date, date_to: date, access: CompanyAccessDep, sessio
     def build() -> ProductSummaryOut:
         result = products.summary(session, access=access, date_from=date_from, date_to=date_to,
                                   place=place)
-        return ProductSummaryOut(**asdict(result), definitions=products.DEFINITIONS)
+        return ProductSummaryOut(**asdict(result), definitions=products.DEFINITIONS | margins.definitions(
+            any(block.margin for block in result.by_currency)))
     return saved.respond(build)
 
 
@@ -101,7 +102,8 @@ def list_categories(date_from: date, date_to: date, access: CompanyAccessDep, se
     def build() -> CategoriesOut:
         result = categories.categories(session, access=access, date_from=date_from,
                                        date_to=date_to, place=place)
-        return CategoriesOut(**asdict(result), definitions=categories.DEFINITIONS)
+        return CategoriesOut(**asdict(result), definitions=categories.DEFINITIONS | margins.definitions(
+            any(block.margin for block in result.by_currency)))
     return saved.respond(build)
 
 
