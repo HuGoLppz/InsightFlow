@@ -20,6 +20,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
+from app import i18n
 from app.core.config import Settings
 from app.models import (Company, CompanyMembership, ReportDownload, ReportFrequency, SavedView,
                         User, ViewScreen)
@@ -284,7 +285,7 @@ def _mail(session: Session, access: CompanyAccess, pending: _Pending, settings: 
     content = report_files.content(
         report, ExportFormat.XLSX, company=company, timezone=pending.timezone, name=name,
         place=place, now=datetime.now(ZoneInfo(pending.timezone)))
-    period = (report_mail._month(end) if pending.frequency is ReportFrequency.MONTHLY
+    period = (i18n.month(end) if pending.frequency is ReportFrequency.MONTHLY
               else f"semana del {start:%d/%m/%Y} al {end:%d/%m/%Y}")
     site = settings.app_url.rstrip("/")
     parts = [f"{company}: {name}",
