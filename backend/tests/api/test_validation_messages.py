@@ -7,7 +7,7 @@ español. La forma de la respuesta es la de FastAPI (detail con loc, type, msg).
 
 import pytest
 
-from app.api.validation import spanish_message
+from app.api.validation import readable_message
 
 pytestmark = pytest.mark.db
 
@@ -37,7 +37,7 @@ def error(type_: str, loc=("body", "name"), msg="message in English", **ctx):
      "columns.transaction_date: el valor no es válido."),
 ])
 def test_each_error_is_explained_in_spanish(raw, expected):
-    assert spanish_message(raw) == expected
+    assert readable_message(raw) == expected
 
 
 def test_a_blank_company_name_is_explained_in_spanish(client, dev_user):

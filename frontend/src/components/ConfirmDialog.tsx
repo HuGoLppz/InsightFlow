@@ -8,6 +8,7 @@
 import { useId, type ReactNode } from 'react'
 import { ErrorMessage } from './ErrorMessage'
 import { useModal } from './useModal'
+import { t } from '../i18n'
 
 type Props = {
   title: string
@@ -31,7 +32,7 @@ export function ConfirmDialog({ title, children, confirmLabel, busy, error, onCo
       <ErrorMessage error={error} />
       <div className="dialog-actions">
         <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={busy} autoFocus>
-          Cancelar
+          {t('Cancelar')}
         </button>
         <button type="button" className="btn btn-danger-solid" onClick={onConfirm} disabled={busy}>
           {confirmLabel}

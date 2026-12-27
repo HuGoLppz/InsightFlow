@@ -1,0 +1,28 @@
+{
+  "sin leer": "non lues",
+  "Avisos": "Alertes",
+  "Lo que merece una mirada en {company}.": "Ce qui mérite un coup d'œil dans {company}.",
+  "No hay ningún aviso.": "Il n'y a aucune alerte.",
+  "Cuándo se avisa": "Quand une alerte est émise",
+  "Las ventas netas del último mes completo están un 20 % o más por debajo de las del anterior.": "Les ventes nettes du dernier mois complet sont inférieures d'au moins 20 % à celles du mois précédent.",
+  "Las devoluciones de ese mes son el doble o más de lo habitual: la media de los 6 meses completos anteriores, con 3 como mínimo. Las anulaciones no cuentan.": "Les retours de ce mois représentent au moins le double de l'habituel : la moyenne des 6 mois complets précédents, avec un minimum de 3. Les annulations ne comptent pas.",
+  "Han pasado 35 días o más desde la última venta que se ha importado.": "Au moins 35 jours se sont écoulés depuis la dernière vente importée.",
+  "Solo se comparan meses completos, con 3 como mínimo, y cada moneda aparte. Si la situación deja de darse, por ejemplo al revertir una carga, el aviso desaparece.": "Seuls les mois complets sont comparés, avec un minimum de 3, et chaque devise à part. Si la situation ne se présente plus, par exemple après l'annulation d'un import, l'alerte disparaît.",
+  "Nuevo": "Nouveau",
+  "Hace {n} días que no hay ventas nuevas": {
+    "one": "Aucune nouvelle vente depuis {n} jour",
+    "other": "Aucune nouvelle vente depuis {n} jours"
+  },
+  "La última venta es del {date}. Importa un archivo más reciente para seguir al día.": "La dernière vente date du {date}. Importez un fichier plus récent pour rester à jour.",
+  "Importar un archivo": "Importer un fichier",
+  "Ver las cargas": "Voir les imports",
+  "Las ventas netas de {month} bajaron": "Les ventes nettes ont baissé en {month}",
+  "Fueron {sales}, un {percent} menos que el mes anterior ({before}).": "Elles ont été de {sales}, soit {percent} de moins que le mois précédent ({before}).",
+  "Ver ese mes en el panel": "Voir ce mois dans le tableau de bord",
+  "Muchas devoluciones en {month}": "Beaucoup de retours en {month}",
+  "Fueron {returns}, cuando lo habitual son {usual} al mes (la media de los {n} meses anteriores).": {
+    "one": "Ils ont été de {returns}, alors que l'habituel est de {usual} par mois (la moyenne du mois précédent).",
+    "other": "Ils ont été de {returns}, alors que l'habituel est de {usual} par mois (la moyenne des {n} mois précédents)."
+  },
+  "Ver las devoluciones de ese mes": "Voir les retours de ce mois"
+}

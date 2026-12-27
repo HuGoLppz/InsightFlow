@@ -20,6 +20,7 @@ from enum import StrEnum
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.i18n import N_, _, texts
 from app.models import Company, CompanyMembership, Role
 from app.services import trial
 from app.services.trial import Trial
@@ -65,9 +66,9 @@ AFTER_TRIAL = frozenset({Permission.VIEW, Permission.EXPORT, Permission.EXPORT_C
 # D92: en la empresa de ejemplo nadie mete datos ni deshace su carga, así que borrarla nunca
 # borra datos de nadie. Las claves de subida piden además el permiso de importar.
 NOT_IN_EXAMPLE = frozenset({Permission.IMPORT, Permission.REVERT, Permission.MANAGE_PROFILES})
-EXAMPLE_MESSAGE = "Es una empresa de ejemplo: crea la tuya para importar tus ventas"
+EXAMPLE_MESSAGE = N_("Es una empresa de ejemplo: crea la tuya para importar tus ventas")
 
-_ACTIONS = {
+_ACTIONS = texts({
     Permission.VIEW: "consultar los datos",
     Permission.EXPORT: "exportar los datos",
     Permission.EXPORT_CONTACTS: "descargar los correos de los clientes",
@@ -81,7 +82,7 @@ _ACTIONS = {
     Permission.WRITE_NOTES: "escribir notas en los gráficos",
     Permission.VIEW_ACTIVITY: "ver el registro de actividad",
     Permission.MERGE_CODES: "unir clientes o productos",
-}
+})
 
 
 def permissions_for(role: Role, *, analysts_can_import: bool,
@@ -133,16 +134,17 @@ class CompanyAccess:
         if permission not in self.permissions:
             if self.is_example and permission in NOT_IN_EXAMPLE and permission in permissions_for(
                     self.role, analysts_can_import=self.analysts_can_import):
-                raise AccessDenied(EXAMPLE_MESSAGE)
+                raise AccessDenied(_(EXAMPLE_MESSAGE))
             if permission in permissions_for(self.role, analysts_can_import=self.analysts_can_import):
                 self.require_trial(_ACTIONS[permission])
-            raise AccessDenied(f"el rol «{self.role.value}» no permite {_ACTIONS[permission]} "
-                               "en esta empresa")
+            raise AccessDenied(_("el rol «{role}» no permite {action} en esta empresa",
+                                 role=self.role.value, action=_ACTIONS[permission]))
 
     def require_trial(self, action: str) -> None:
         """Falla si la prueba de la empresa ha terminado (D94)."""
         if self.trial_ended:
-            raise AccessDenied(f"el periodo de prueba de esta empresa ha terminado: ya no permite {action}")
+            raise AccessDenied(_("el periodo de prueba de esta empresa ha terminado: ya no permite {action}",
+                                 action=action))
 
 
 def require_access(session: Session, *, user_id: uuid.UUID, company_id: uuid.UUID,
@@ -159,7 +161,7 @@ def require_access(session: Session, *, user_id: uuid.UUID, company_id: uuid.UUI
         .where(CompanyMembership.user_id == user_id, CompanyMembership.company_id == company_id,
                Company.delete_after.is_(None))).first()     # D61: cerrada, para nadie existe.
     if row is None:
-        raise AccessDenied("no tienes acceso a esta empresa")
+        raise AccessDenied(_("no tienes acceso a esta empresa"))
     return CompanyAccess(company_id=company_id, user_id=user_id, role=row.role,
                          analysts_can_import=row.analysts_can_import,
                          trial=trial.of(row.trial_ends_at, now=now), is_example=row.is_example)

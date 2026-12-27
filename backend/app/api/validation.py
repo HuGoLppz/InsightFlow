@@ -1,8 +1,8 @@
-"""Errores de validación (422) en español y para el usuario (entrada 47).
+"""Errores de validación (422) para el usuario, en su idioma (entrada 47, D119).
 
 FastAPI responde a una petición mal formada con los mensajes de Pydantic, en
 inglés, y con «Value error, » delante de los propios. Aquí se reescribe cada
-mensaje como «Campo: qué pasa.», con el nombre del campo en español. Se
+mensaje como «Campo: qué pasa.», con el nombre que tiene el campo en pantalla. Se
 mantiene la forma de la respuesta (detail con loc, type y msg), así que el
 contrato OpenAPI no cambia.
 
@@ -19,9 +19,13 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app import i18n
+from app.i18n import _, texts
+
 # Nombre en pantalla de cada campo de la API. Uno que no esté aquí se muestra
 # con su ruta (columns.transaction_date): así se ve que falta.
-FIELD_LABELS = {
+FIELD_LABELS = texts({
+    "language": "Idioma",
     "ids": "los avisos",
     "week_start": "el día en que empieza la semana",
     "sector": "el sector",
@@ -90,7 +94,7 @@ FIELD_LABELS = {
     "csv_delimiter": "Separador",
     "skip_rows": "Filas antes de la cabecera",
     "profile": "Perfil",
-}
+})
 
 # Las partes de la petición, que no dicen nada al usuario.
 _REQUEST_PARTS = {"body", "query", "path", "header", "cookie"}
@@ -100,7 +104,7 @@ def _field(loc: Sequence[Any]) -> str:
     parts = [str(p) for p in loc if p not in _REQUEST_PARTS and not isinstance(p, int)]
     if len(parts) == 1 and parts[0] in FIELD_LABELS:
         return FIELD_LABELS[parts[0]]
-    return ".".join(parts) or "Petición"
+    return ".".join(parts) or _("Petición")
 
 
 def _sentence(text: str) -> str:
@@ -109,50 +113,53 @@ def _sentence(text: str) -> str:
     return text if text.endswith((".", "?", "!")) else text + "."
 
 
-def spanish_message(error: Mapping[str, Any]) -> str:
+def readable_message(error: Mapping[str, Any]) -> str:
     kind = error.get("type", "")
     ctx = error.get("ctx") or {}
     field = _field(error.get("loc", ()))
 
     if kind == "value_error":
-        # Mensajes propios de los validadores: ya están en español.
-        return _sentence(str(error.get("msg", "")).removeprefix("Value error, "))
+        # Mensajes propios de los validadores: ya vienen escritos, o como `msg` (app/i18n).
+        said = ctx.get("error")
+        return _sentence(i18n.render(str(said)) if isinstance(said, ValueError)
+                         else str(error.get("msg", "")).removeprefix("Value error, "))
     if kind == "json_invalid":
-        return "La petición no es un JSON válido."
+        return _("La petición no es un JSON válido.")
     if kind == "missing":
-        return f"Falta «{field}»."
+        return _("Falta «{field}».", field=field)
 
     if kind == "string_too_short":
-        problem = ("no puede estar en blanco" if ctx.get("min_length") == 1
-                   else f"tiene que tener al menos {ctx.get('min_length')} caracteres")
+        problem = (_("no puede estar en blanco") if ctx.get("min_length") == 1
+                   else _("tiene que tener al menos {min} caracteres", min=ctx.get("min_length")))
     elif kind == "string_too_long":
-        problem = f"admite como mucho {ctx.get('max_length')} caracteres"
+        problem = _("admite como mucho {max} caracteres", max=ctx.get("max_length"))
     elif kind == "uuid_parsing" or kind == "uuid_type":
-        problem = "no es un identificador válido"
+        problem = _("no es un identificador válido")
     elif kind in ("int_parsing", "int_type", "int_from_float"):
-        problem = "tiene que ser un número entero"
+        problem = _("tiene que ser un número entero")
     elif kind in ("decimal_parsing", "float_parsing", "decimal_type", "float_type"):
-        problem = "tiene que ser un número"
+        problem = _("tiene que ser un número")
     elif kind in ("greater_than_equal", "greater_than"):
-        problem = f"tiene que ser como mínimo {ctx.get('ge', ctx.get('gt'))}"
+        problem = _("tiene que ser como mínimo {min}", min=ctx.get("ge", ctx.get("gt")))
     elif kind in ("less_than_equal", "less_than"):
-        problem = f"tiene que ser como máximo {ctx.get('le', ctx.get('lt'))}"
+        problem = _("tiene que ser como máximo {max}", max=ctx.get("le", ctx.get("lt")))
     elif kind.startswith(("date_", "datetime_")):
-        problem = "no es una fecha válida; usa el formato AAAA-MM-DD"
+        problem = _("no es una fecha válida; usa el formato AAAA-MM-DD")
     elif kind in ("literal_error", "enum"):
         # Pydantic une los valores en inglés: 'a', 'b' or 'c'.
-        expected = str(ctx.get('expected')).replace(" or ", " o ")
-        problem = f"tiene que ser uno de estos valores: {expected}"
+        *others, last = str(ctx.get("expected")).split(" or ")
+        values = _("{others} o {last}", others=", ".join(others), last=last) if others else last
+        problem = _("tiene que ser uno de estos valores: {values}", values=values)
     elif kind in ("string_type", "string_unicode"):
-        problem = "tiene que ser un texto"
+        problem = _("tiene que ser un texto")
     elif kind in ("bool_parsing", "bool_type"):
-        problem = "tiene que ser sí o no (true o false)"
+        problem = _("tiene que ser sí o no (true o false)")
     else:
-        problem = "el valor no es válido"
-    return f"{field}: {problem}."
+        problem = _("el valor no es válido")
+    return _("{field}: {problem}.", field=field, problem=problem)
 
 
-async def validation_error_in_spanish(request: Request, exc: RequestValidationError) -> JSONResponse:
-    errors = [{**error, "msg": spanish_message(error)} for error in exc.errors()]
+async def validation_error_response(request: Request, exc: RequestValidationError) -> JSONResponse:
+    errors = [{**error, "msg": readable_message(error)} for error in exc.errors()]
     return JSONResponse({"detail": jsonable_encoder(errors)},
                         status_code=status.HTTP_422_UNPROCESSABLE_CONTENT)

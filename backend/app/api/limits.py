@@ -14,9 +14,12 @@ endpoint de subida sigue comprobando el tamaño exacto del archivo.
 from __future__ import annotations
 
 import json
+from decimal import Decimal
 
 from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from app.i18n import _, number
 
 
 class BodyTooLarge(HTTPException):
@@ -24,8 +27,8 @@ class BodyTooLarge(HTTPException):
     pasar tal cual mientras lee el formulario, en vez de convertirla en un 400."""
 
     def __init__(self, max_bytes: int) -> None:
-        super().__init__(413, f"la petición supera el tamaño máximo permitido "
-                              f"({_human(max_bytes)})")
+        super().__init__(413, _("la petición supera el tamaño máximo permitido ({size})",
+                                size=_human(max_bytes)))
 
 
 class BodySizeLimitMiddleware:
@@ -45,7 +48,7 @@ class BodySizeLimitMiddleware:
                 if length < 0:
                     raise ValueError
             except ValueError:
-                await _respond(send, 400, "la cabecera Content-Length no es válida")
+                await _respond(send, 400, _("la cabecera Content-Length no es válida"))
                 return
             if length > self.max_bytes:
                 await _respond(send, 413, BodyTooLarge(self.max_bytes).detail)
@@ -88,7 +91,7 @@ async def _respond(send: Send, status_code: int, detail: str) -> None:
 
 def _human(size: int) -> str:
     if size >= 1024 * 1024:
-        return f"{size / (1024 * 1024):.1f} MB".replace(".", ",")
+        return f"{number(Decimal(size) / (1024 * 1024), 1)} MB"
     return f"{size} bytes"
 
 

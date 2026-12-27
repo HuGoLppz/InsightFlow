@@ -29,6 +29,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import Date, Select, cast, func, select
 from sqlalchemy.orm import Session
 
+from app.i18n import _, _n, day, number, texts
 from app.models import (BatchStatus, Company, ImportBatch, SalesBucket, SalesDocument,
                         SalesLine)
 from app.services.access import CompanyAccess, Permission
@@ -49,7 +50,7 @@ NET_SALES_TYPES = (LineType.SALE, LineType.CANCELLATION, LineType.RETURN, LineTy
 UNIT_TYPES = (LineType.SALE, LineType.CANCELLATION, LineType.RETURN)
 
 # §7.1: «cada indicador debe mostrar su definición». La API los devuelve con los datos.
-DEFINITIONS = {
+DEFINITIONS = texts({
     "net_sales": "Ventas + anulaciones + devoluciones + descuentos (D1). No incluye envíos, "
                  "comisiones, ajustes financieros ni movimientos de inventario.",
     "orders": "Documentos distintos con al menos una línea de venta. No disponible si alguna "
@@ -67,7 +68,7 @@ DEFINITIONS = {
                          "enteras. Si no duran lo mismo, se comparan los totales tal cual (D86).",
     "change": "(actual − anterior) / anterior × 100. No disponible si el valor anterior es 0 o "
               "negativo (D26).",
-}
+})
 
 
 class Comparison(StrEnum):
@@ -79,9 +80,9 @@ class Comparison(StrEnum):
 
 
 # Cómo se nombra en los motivos el periodo con el que se compara.
-_COMPARED_WITH = {Comparison.PREVIOUS: "el periodo anterior",
-                  Comparison.YEAR: "el mismo periodo del año anterior",
-                  Comparison.CUSTOM: "el periodo elegido"}
+_COMPARED_WITH = texts({Comparison.PREVIOUS: "el periodo anterior",
+                        Comparison.YEAR: "el mismo periodo del año anterior",
+                        Comparison.CUSTOM: "el periodo elegido"})
 
 
 class Granularity(StrEnum):
@@ -162,7 +163,7 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date, date_to
     check_period(date_from, date_to)
     if compare is Comparison.CUSTOM:
         if compare_from is None or compare_to is None:
-            raise ValueError("para comparar con otras fechas hacen falta las dos fechas")
+            raise ValueError(_("para comparar con otras fechas hacen falta las dos fechas"))
         check_period(compare_from, compare_to)
     tz = _company_timezone(session, access)
     current = _period(session, access, tz, date_from, date_to, place)
@@ -170,20 +171,21 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date, date_to
     first = session.scalar(_counted(SalesBucket, access).with_only_columns(
         func.min(SalesBucket.first_transaction_at)))
     if first is None:
-        return IndicatorSummary(tz.key, current, None, "no hay datos confirmados")
+        return IndicatorSummary(tz.key, current, None, _("no hay datos confirmados"))
     other = ((compare_from, compare_to) if compare is Comparison.CUSTOM
              else _compared_period(date_from, date_to, compare))
     if other is None:
         return IndicatorSummary(tz.key, current, None,
-                                "el periodo es demasiado largo o antiguo para compararlo")
+                                _("el periodo es demasiado largo o antiguo para compararlo"))
     prev_from, prev_to = other
     # D75: basta con que los datos empiecen el primer día del otro periodo, a cualquier hora.
     first_day = first.astimezone(tz).date()
     if first_day > prev_from:
         return IndicatorSummary(
             tz.key, current, None,
-            f"los datos empiezan el {first_day:%d/%m/%Y} y no cubren entero {_COMPARED_WITH[compare]} "
-            f"({prev_from:%d/%m/%Y} – {prev_to:%d/%m/%Y})")
+            _("los datos empiezan el {first_day} y no cubren entero {compared} ({start} – {end})",
+              first_day=day(first_day), compared=_COMPARED_WITH[compare], start=day(prev_from),
+              end=day(prev_to)))
     # El periodo anterior y el del año anterior quedan antes del elegido; unas fechas libres
     # pueden pasar del último día con datos, y entonces tampoco los cubren enteros (D86).
     if compare is Comparison.CUSTOM:
@@ -192,8 +194,9 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date, date_to
         if last_day < prev_to:
             return IndicatorSummary(
                 tz.key, current, None,
-                f"los datos llegan hasta el {last_day:%d/%m/%Y} y no cubren entero "
-                f"{_COMPARED_WITH[compare]} ({prev_from:%d/%m/%Y} – {prev_to:%d/%m/%Y})")
+                _("los datos llegan hasta el {last_day} y no cubren entero {compared} ({start} – {end})",
+                  last_day=day(last_day), compared=_COMPARED_WITH[compare], start=day(prev_from),
+                  end=day(prev_to)))
     previous = _period(session, access, tz, prev_from, prev_to, place)
     return IndicatorSummary(tz.key, current, previous, None,
                             _changes(current, previous, _COMPARED_WITH[compare]),
@@ -205,8 +208,10 @@ def _length_warning(date_from: date, date_to: date, prev_from: date,
     days, before = (date_to - date_from).days + 1, (prev_to - prev_from).days + 1
     if days == before:
         return None
-    return (f"Los dos periodos no duran lo mismo: {days} días frente a {before}. La variación "
-            "compara los totales tal cual.")
+    return _n("Los dos periodos no duran lo mismo: {n} día frente a {before}. La variación compara "
+              "los totales tal cual.",
+              "Los dos periodos no duran lo mismo: {n} días frente a {before}. La variación compara "
+              "los totales tal cual.", days, before=number(before))
 
 
 def _compared_period(date_from: date, date_to: date,
@@ -340,7 +345,8 @@ def _changes(current: PeriodIndicators, previous: PeriodIndicators,
         prev = before.get(block.currency)
         if prev is None:
             missing = Indicator.unavailable(
-                f"no hay datos en {block.currency} en {compared_with}")
+                _("no hay datos en {currency} en {compared}", currency=block.currency,
+                  compared=compared_with))
             changes.append(CurrencyChanges(block.currency, *[missing] * len(_INDICATORS)))
         else:
             changes.append(CurrencyChanges(block.currency, *[
@@ -352,11 +358,13 @@ def _changes(current: PeriodIndicators, previous: PeriodIndicators,
 def _change(now: Indicator, before: Indicator, compared_with: str) -> Indicator:
     """D26: sin redondear; se redondea al mostrar."""
     if not (now.available and before.available):
-        return Indicator.unavailable("el indicador no está disponible en alguno de los dos periodos")
+        return Indicator.unavailable(_("el indicador no está disponible en alguno de los dos periodos"))
     if before.value == 0:
-        return Indicator.unavailable(f"{compared_with} es 0: no se puede calcular un porcentaje")
+        return Indicator.unavailable(_("{compared} es 0: no se puede calcular un porcentaje",
+                                       compared=compared_with))
     if before.value < 0:
-        return Indicator.unavailable(f"{compared_with} es negativo: el porcentaje engañaría")
+        return Indicator.unavailable(_("{compared} es negativo: el porcentaje engañaría",
+                                       compared=compared_with))
     return Indicator((Decimal(now.value) - Decimal(before.value)) / Decimal(before.value) * 100)
 
 def _period(session: Session, access: CompanyAccess, tz: ZoneInfo, date_from: date,
@@ -424,17 +432,19 @@ def _block(currency: str, net: Decimal, orders: int, sales_without_document: int
            units: Decimal, lines_without_quantity: int) -> CurrencyIndicators:
     if sales_without_document:
         orders_ind = Indicator.unavailable(
-            f"{sales_without_document} ventas no tienen número de documento: no se pueden "
-            "contar los pedidos de forma fiable")
-        average = Indicator.unavailable("depende del número de pedidos, que no está disponible")
+            _n("{n} venta no tiene número de documento: no se pueden contar los pedidos de forma fiable",
+               "{n} ventas no tienen número de documento: no se pueden contar los pedidos de forma "
+               "fiable", sales_without_document))
+        average = Indicator.unavailable(_("depende del número de pedidos, que no está disponible"))
     elif orders == 0:
         orders_ind = Indicator(0)
-        average = Indicator.unavailable("no hay pedidos en el periodo")
+        average = Indicator.unavailable(_("no hay pedidos en el periodo"))
     else:
         orders_ind = Indicator(orders)
         average = Indicator((Decimal(net) / orders).quantize(Decimal("0.01")))
-    units_ind = (Indicator.unavailable(f"{lines_without_quantity} ventas, anulaciones o "
-                                       "devoluciones no tienen cantidad")
+    units_ind = (Indicator.unavailable(_n("{n} venta, anulación o devolución no tiene cantidad",
+                                          "{n} ventas, anulaciones o devoluciones no tienen cantidad",
+                                          lines_without_quantity))
                  if lines_without_quantity else Indicator(units))
     return CurrencyIndicators(currency, Indicator(net), orders_ind, units_ind, average)
 
@@ -454,8 +464,9 @@ def _in_period(query, table, tz: ZoneInfo, date_from: date, date_to: date):
     for moment in (start, end):
         if int(moment.timestamp()) % BUCKET_SECONDS:
             raise ValueError(
-                f"en {moment:%d/%m/%Y} la zona horaria {tz.key} tenía un desfase que no es "
-                "múltiplo de 15 minutos: no se pueden calcular indicadores de esas fechas")
+                _("en {date} la zona horaria {timezone} tenía un desfase que no es múltiplo de "
+                  "15 minutos: no se pueden calcular indicadores de esas fechas",
+                  date=day(moment), timezone=tz.key))
     return query.where(table.bucket_start >= start, table.bucket_start < end)
 
 
@@ -470,7 +481,7 @@ def _company_timezone(session: Session, access: CompanyAccess) -> ZoneInfo:
 def check_period(date_from: date, date_to: date) -> None:
     """Que el periodo tenga sentido. Todos los análisis pasan por aquí antes de calcular."""
     if date_to < date_from:
-        raise ValueError(f"el final del periodo ({date_to:%d/%m/%Y}) es anterior a su inicio "
-                         f"({date_from:%d/%m/%Y})")
+        raise ValueError(_("el final del periodo ({end}) es anterior a su inicio ({start})",
+                           end=day(date_to), start=day(date_from)))
     if date_from < FIRST_DAY or date_to > LAST_DAY:
-        raise ValueError("el periodo tiene que estar entre los años 0002 y 9998")
+        raise ValueError(_("el periodo tiene que estar entre los años 0002 y 9998"))

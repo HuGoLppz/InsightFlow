@@ -9,10 +9,12 @@ import uuid
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
 
+from app import i18n
 from app.api.auth import LOGIN_RESPONSES, logged_in
 from app.api.deps import CompanyAccessDep, MailerDep, SessionDep
 from app.api.login_throttle import LoginThrottle, LoginThrottleDep
 from app.core.config import get_settings
+from app.i18n import _, texts
 from app.models import Role
 from app.schemas.auth import SecondStepOut, UserOut
 from app.schemas.invitation import (InvitationAccept, InvitationCreate, InvitationCreatedOut,
@@ -28,8 +30,8 @@ logger = logging.getLogger(__name__)
 # dirección. En las empresas en prueba, hasta aquí cada día y por persona que invita.
 TRIAL_INVITATIONS_PER_DAY = 20
 
-ROLE_NAMES = {Role.OWNER: "Propietario", Role.ADMIN: "Administrador", Role.ANALYST: "Analista",
-              Role.READER: "Lector"}
+ROLE_NAMES = texts({Role.OWNER: "Propietario", Role.ADMIN: "Administrador", Role.ANALYST: "Analista",
+                    Role.READER: "Lector"})
 
 
 @router.post("/companies/{company_id}/invitations", response_model=InvitationCreatedOut,
@@ -44,26 +46,31 @@ def post_invitation(data: InvitationCreate, request: Request, access: CompanyAcc
         throttle: LoginThrottle = request.app.state.trial_invitations
         if not throttle.claim(str(access.user_id)):
             raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
-                                f"Durante la prueba se pueden enviar {TRIAL_INVITATIONS_PER_DAY} "
-                                "invitaciones al día: espera a mañana para enviar más.",
+                                _("Durante la prueba se pueden enviar {max} invitaciones al día: "
+                                  "espera a mañana para enviar más.", max=TRIAL_INVITATIONS_PER_DAY),
                                 headers={"Retry-After": str(throttle.retry_after(str(access.user_id)))})
     created = invitations.create_invitation(session, access=access, email=data.email,
                                             role=data.role)
     company_name = companies.get_company(session, access=access).name
+    # En el idioma de quien la recibe, si ya tiene cuenta; si no, en el de quien invita (D119).
+    language = auth.language_of(session, data.email) or i18n.language()
     session.commit()        # La conexión no espera al servidor de correo.
     return InvitationCreatedOut(**_fields(created.invitation), token=created.token,
-                                email_status=_send(mailer, created, company_name))
+                                email_status=_send(mailer, created, company_name, language))
 
 
-def _send(mailer: Mailer | None, created: invitations.CreatedInvitation, company: str) -> str:
+def _send(mailer: Mailer | None, created: invitations.CreatedInvitation, company: str,
+          language: str) -> str:
     """Un fallo del correo no anula la invitación: el propietario puede entregar el enlace."""
     if mailer is None:
         return "not_configured"
     invitation = created.invitation
     try:
-        mailer.send(invitation_mail(get_settings(), to=invitation.email, company=company,
-                                    invited_by=invitation.invited_by_name,
-                                    role=ROLE_NAMES[invitation.role], token=created.token))
+        with i18n.use(language):
+            mail = invitation_mail(get_settings(), to=invitation.email, company=company,
+                                   invited_by=invitation.invited_by_name,
+                                   role=ROLE_NAMES[invitation.role], token=created.token)
+        mailer.send(mail)
     except MailError as exc:
         logger.error("No se pudo enviar el correo de una invitación: %s", exc)
         return "failed"

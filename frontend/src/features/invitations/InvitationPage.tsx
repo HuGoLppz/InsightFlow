@@ -20,7 +20,7 @@ import { ErrorMessage } from '../../components/ErrorMessage'
 import { asSentence, formatDateTime } from '../../format'
 import { ROLE_LABELS } from '../../labels'
 import { AuthLayout } from '../auth/AuthLayout'
-import { MIN_PASSWORD_LENGTH, PASSWORD_HINT } from '../auth/password'
+import { MIN_PASSWORD_LENGTH, passwordHint } from '../auth/password'
 import { SecondStepForm } from '../auth/SecondStepForm'
 import { endSession, needsSecondStep } from '../auth/session'
 import '../members/Members.css'
@@ -139,7 +139,7 @@ function RegisterForm({ token, onDone, onAccountExists }: {
         <input id="invitation-new-password" type="password" className="input" autoComplete="new-password"
                required minLength={MIN_PASSWORD_LENGTH} aria-describedby="invitation-password-hint"
                value={password} onChange={(e) => setPassword(e.target.value)} />
-        <span id="invitation-password-hint" className="field-hint">{PASSWORD_HINT}</span>
+        <span id="invitation-password-hint" className="field-hint">{passwordHint()}</span>
       </div>
       <ErrorMessage error={register.error instanceof ApiError && register.error.status === 409 ? null : register.error} />
       <button type="submit" className="btn btn-primary" disabled={register.isPending}>Crear mi cuenta y entrar</button>

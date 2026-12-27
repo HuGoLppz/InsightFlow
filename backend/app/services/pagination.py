@@ -24,6 +24,8 @@ from typing import Any, Generic, TypeVar
 from sqlalchemy import Select, or_
 from sqlalchemy.orm import Session
 
+from app.i18n import _
+
 T = TypeVar("T")
 
 
@@ -31,8 +33,8 @@ class InvalidCursor(ValueError):
     """El cursor no es de este listado o está dañado. La API responde 422."""
 
     def __init__(self) -> None:
-        super().__init__("el cursor no es válido: pide la primera página sin cursor y "
-                         "usa el `next_cursor` que devuelve")
+        super().__init__(_("el cursor no es válido: pide la primera página sin cursor y "
+                           "usa el `next_cursor` que devuelve"))
 
 
 @dataclass(frozen=True)

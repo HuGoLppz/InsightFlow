@@ -19,23 +19,32 @@ from typing import Annotated
 
 from fastapi import Depends, Request
 
+from app.i18n import _n
 from app.services.auth import LoginFailed
 
 WINDOW_S = 15 * 60
 
 
 class TooManyLogins(Exception):
-    what = "de inicio de sesión"
-
     def __init__(self, retry_after: int) -> None:
-        minutes = math.ceil(retry_after / 60)
-        super().__init__(f"Demasiados intentos {self.what} desde tu conexión. Espera "
-                         f"{minutes} {'minuto' if minutes == 1 else 'minutos'} y vuelve a probar.")
+        super().__init__(self.message(math.ceil(retry_after / 60)))
         self.retry_after = retry_after
+
+    @staticmethod
+    def message(minutes: int) -> str:
+        return _n("Demasiados intentos de inicio de sesión desde tu conexión. Espera {n} minuto y "
+                  "vuelve a probar.",
+                  "Demasiados intentos de inicio de sesión desde tu conexión. Espera {n} minutos y "
+                  "vuelve a probar.", minutes)
 
 
 class TooManySignups(TooManyLogins):
-    what = "de crear cuentas"
+    @staticmethod
+    def message(minutes: int) -> str:
+        return _n("Demasiados intentos de crear cuentas desde tu conexión. Espera {n} minuto y "
+                  "vuelve a probar.",
+                  "Demasiados intentos de crear cuentas desde tu conexión. Espera {n} minutos y "
+                  "vuelve a probar.", minutes)
 
 
 class LoginThrottle:

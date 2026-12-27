@@ -1,0 +1,40 @@
+{
+  "Ventas + anulaciones + devoluciones + descuentos (D1). No incluye envíos, comisiones, ajustes financieros ni movimientos de inventario.": "Sales + cancellations + returns + discounts (D1). It does not include shipping, fees, financial adjustments or inventory movements.",
+  "Documentos distintos con al menos una línea de venta. No disponible si alguna venta del periodo no tiene número de documento.": "Distinct documents with at least one sale line. Not available if any sale in the period has no document number.",
+  "Unidades vendidas menos las anuladas y las devueltas. No disponible si alguna de esas líneas no tiene cantidad.": "Units sold minus those cancelled and returned. Not available if any of those lines has no quantity.",
+  "Ventas netas entre pedidos.": "Net sales divided by orders.",
+  "Ventas netas por día, semana o mes, en la zona horaria de la empresa. La semana empieza el día elegido en «Ajustes»: el lunes, si no se cambia (D114).": "Net sales by day, week or month, in the company's time zone. The week starts on the day chosen in “Settings”: Monday, unless changed (D114).",
+  "El periodo inmediatamente anterior, de la misma duración. Solo si los datos de la empresa lo cubren entero.": "The period immediately before, of the same length. Only if the company's data cover all of it.",
+  "Las mismas fechas un año antes; el 29 de febrero pasa al 28. Solo si los datos de la empresa las cubren enteras (D74).": "The same dates one year earlier; 29 February becomes the 28th. Only if the company's data cover all of them (D74).",
+  "Las fechas que se eligen. Solo si los datos de la empresa las cubren enteras. Si no duran lo mismo, se comparan los totales tal cual (D86).": "The dates you choose. Only if the company's data cover all of them. If they are not the same length, the totals are compared as they are (D86).",
+  "(actual − anterior) / anterior × 100. No disponible si el valor anterior es 0 o negativo (D26).": "(current − previous) / previous × 100. Not available if the previous value is 0 or negative (D26).",
+  "el periodo anterior": "the previous period",
+  "el mismo periodo del año anterior": "the same period last year",
+  "el periodo elegido": "the chosen period",
+  "para comparar con otras fechas hacen falta las dos fechas": "to compare with other dates, both dates are needed",
+  "no hay datos confirmados": "there are no confirmed data",
+  "el periodo es demasiado largo o antiguo para compararlo": "the period is too long or too old to compare",
+  "los datos empiezan el {first_day} y no cubren entero {compared} ({start} – {end})": "the data start on {first_day} and do not fully cover {compared} ({start} – {end})",
+  "los datos llegan hasta el {last_day} y no cubren entero {compared} ({start} – {end})": "the data run until {last_day} and do not fully cover {compared} ({start} – {end})",
+  "Los dos periodos no duran lo mismo: {n} días frente a {before}. La variación compara los totales tal cual.": {
+    "one": "The two periods are not the same length: {n} day against {before}. The change compares the totals as they are.",
+    "other": "The two periods are not the same length: {n} days against {before}. The change compares the totals as they are."
+  },
+  "no hay datos en {currency} en {compared}": "there are no data in {currency} in {compared}",
+  "el indicador no está disponible en alguno de los dos periodos": "the indicator is not available in one of the two periods",
+  "{compared} es 0: no se puede calcular un porcentaje": "{compared} is 0: a percentage cannot be calculated",
+  "{compared} es negativo: el porcentaje engañaría": "{compared} is negative: the percentage would be misleading",
+  "{n} ventas no tienen número de documento: no se pueden contar los pedidos de forma fiable": {
+    "one": "{n} sale has no document number: orders cannot be counted reliably",
+    "other": "{n} sales have no document number: orders cannot be counted reliably"
+  },
+  "depende del número de pedidos, que no está disponible": "it depends on the number of orders, which is not available",
+  "no hay pedidos en el periodo": "there are no orders in the period",
+  "{n} ventas, anulaciones o devoluciones no tienen cantidad": {
+    "one": "{n} sale, cancellation or return has no quantity",
+    "other": "{n} sales, cancellations or returns have no quantity"
+  },
+  "en {date} la zona horaria {timezone} tenía un desfase que no es múltiplo de 15 minutos: no se pueden calcular indicadores de esas fechas": "on {date} the time zone {timezone} had an offset that is not a multiple of 15 minutes: indicators cannot be calculated for those dates",
+  "el final del periodo ({end}) es anterior a su inicio ({start})": "the end of the period ({end}) is before its start ({start})",
+  "el periodo tiene que estar entre los años 0002 y 9998": "the period must be between the years 0002 and 9998"
+}

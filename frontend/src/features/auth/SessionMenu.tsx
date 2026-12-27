@@ -1,14 +1,18 @@
-/** Quién ha entrado, con las opciones de su cuenta: contraseña, dos pasos y cerrar la sesión (D33, D95). */
+/** Quién ha entrado, con las opciones de su cuenta: idioma, contraseña, dos pasos y cerrar la sesión (D33, D95, D119). */
 
 import { useState } from 'react'
+import type { CurrentUser } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { ChevronDownIcon } from '../../components/icons'
 import { DeleteAccountDialog } from './DeleteAccountDialog'
 import { PasswordDialog } from './PasswordDialog'
 import { useSession } from './session'
 import { TwoFactorDialog } from './TwoFactorDialog'
+import { t } from '../../i18n'
+import { useSaveLanguage } from '../../i18n/choice'
+import { LanguageSelector } from '../../i18n/LanguageSelector'
 
-const LOGOUT_FAILED = new Error('No se ha podido cerrar la sesión: sigue abierta. Vuelve a intentarlo.')
+const logoutError = () => new Error(t('No se ha podido cerrar la sesión: sigue abierta. Vuelve a intentarlo.'))
 
 /**
  * Con `collapsible` (la barra lateral, donde el alto es justo) las opciones se abren al
@@ -33,25 +37,26 @@ export function SessionMenu({ collapsible = false }: { collapsible?: boolean }) 
   )
   const actions = (
     <div className="session-actions">
+      <AccountLanguage user={session.user} />
       {!session.user.shared && (
         <button type="button" className="btn btn-ghost btn-sm"
                 onClick={() => { setDone(null); setChanging(true) }}>
-          Cambiar contraseña
+          {t('Cambiar contraseña')}
         </button>
       )}
       {offersTwoFactor && (
         <button type="button" className="btn btn-ghost btn-sm"
                 onClick={() => { setDone(null); setTwoFactor(true) }}>
-          Verificación en dos pasos
+          {t('Verificación en dos pasos')}
         </button>
       )}
       <button type="button" className="btn btn-ghost btn-sm" onClick={session.logout}
               disabled={session.loggingOut}>
-        Cerrar sesión
+        {t('Cerrar sesión')}
       </button>
       {!session.user.shared && (
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDeleting(true)}>
-          Borrar mi cuenta
+          {t('Borrar mi cuenta')}
         </button>
       )}
     </div>
@@ -60,18 +65,18 @@ export function SessionMenu({ collapsible = false }: { collapsible?: boolean }) 
   return (
     <div className="session-menu">
       {/* Encima de los botones: debajo, la ventana puede cortarlo. */}
-      <ErrorMessage error={session.logoutFailed ? LOGOUT_FAILED : null} />
+      <ErrorMessage error={session.logoutFailed ? logoutError() : null} />
       {done && <p role="status" className="small session-status">{done}</p>}
       {collapsible
         ? <details className="session-details"><summary>{user}<ChevronDownIcon /></summary>{actions}</details>
         : <>{user}{actions}</>}
-      {session.user.shared && <p className="muted small">Cuenta compartida: solo consulta.</p>}
+      {session.user.shared && <p className="muted small">{t('Cuenta compartida: solo consulta.')}</p>}
       {deleting && <DeleteAccountDialog onCancel={() => setDeleting(false)} />}
       {changing && (
         <PasswordDialog onCancel={() => setChanging(false)}
                         onChanged={() => {
                           setChanging(false)
-                          setDone('Contraseña cambiada. Se han cerrado tus otras sesiones.')
+                          setDone(t('Contraseña cambiada. Se han cerrado tus otras sesiones.'))
                         }} />
       )}
       {twoFactor && (
@@ -82,6 +87,11 @@ export function SessionMenu({ collapsible = false }: { collapsible?: boolean }) 
   )
 }
 
+/** El idioma, que se guarda en su cuenta (D119). */
+function AccountLanguage({ user }: { user: CurrentUser }) {
+  return <LanguageSelector onChoose={useSaveLanguage(user)} />
+}
+
 /** La línea de la pantalla de elegir empresa, que no tiene barra lateral. */
 export function SessionLine() {
   const session = useSession()
@@ -90,18 +100,19 @@ export function SessionLine() {
   return (
     <>
       <p className="muted small session-line">
-        Has entrado como {session.user.email} ·{' '}
+        {t('Has entrado como {email}', { email: session.user.email })} ·{' '}
         <button type="button" className="link-button touch-link" onClick={session.logout} disabled={session.loggingOut}>
-          Cerrar sesión
+          {t('Cerrar sesión')}
         </button>
         {!session.user.shared && (
           <>
             {' '}·{' '}
-            <button type="button" className="link-button touch-link" onClick={() => setDeleting(true)}>Borrar mi cuenta</button>
+            <button type="button" className="link-button touch-link" onClick={() => setDeleting(true)}>{t('Borrar mi cuenta')}</button>
           </>
         )}
       </p>
-      <ErrorMessage error={session.logoutFailed ? LOGOUT_FAILED : null} />
+      <AccountLanguage user={session.user} />
+      <ErrorMessage error={session.logoutFailed ? logoutError() : null} />
       {deleting && <DeleteAccountDialog onCancel={() => setDeleting(false)} />}
     </>
   )

@@ -19,7 +19,6 @@ import secrets
 import uuid
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
-from decimal import Decimal
 from html import escape
 from zoneinfo import ZoneInfo
 
@@ -27,7 +26,9 @@ from sqlalchemy import delete, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app import i18n
 from app.core.config import Settings
+from app.i18n import _
 from app.models import Company, ReportFrequency, ReportSubscription, User
 from app.services import activity
 from app.services.activity import Action
@@ -42,13 +43,10 @@ SEND_HOUR = 8
 # Cuánto se espera a que lleguen los datos del final del periodo.
 GRACE = {ReportFrequency.WEEKLY: timedelta(days=3), ReportFrequency.MONTHLY: timedelta(days=7)}
 
-_MONTHS = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
-           "septiembre", "octubre", "noviembre", "diciembre")
-
 
 class UnsubscribeLinkInvalid(NotFound):
     def __init__(self) -> None:
-        super().__init__("este enlace ya no vale: puede que ya no recibas el informe")
+        super().__init__(_("este enlace ya no vale: puede que ya no recibas el informe"))
 
 
 def last_period(frequency: ReportFrequency, today: date,
@@ -127,6 +125,7 @@ class _Pending:
     company: str
     timezone: str
     week_start: int
+    language: str | None
 
 
 def send_due(session: Session, *, mailer: Mailer, settings: Settings, now: datetime) -> int:
@@ -135,7 +134,7 @@ def send_due(session: Session, *, mailer: Mailer, settings: Settings, now: datet
         select(ReportSubscription.company_id, ReportSubscription.user_id,
                ReportSubscription.frequency, ReportSubscription.token,
                ReportSubscription.sent_through, User.email, Company.name, Company.timezone,
-               Company.week_start)
+               Company.week_start, User.language)
         .join(User, User.id == ReportSubscription.user_id)
         .join(Company, Company.id == ReportSubscription.company_id)
         .where(Company.delete_after.is_(None))).all()
@@ -152,7 +151,8 @@ def _send_one(session: Session, pending: _Pending, mailer: Mailer, settings: Set
     try:
         access = require_access(session, user_id=pending.user_id, company_id=pending.company_id,
                                 now=now)
-        mail = _mail(session, access, pending, settings, start, end, local.date())
+        with i18n.use(pending.language):        # El de quien lo recibe (D119).
+            mail = _mail(session, access, pending, settings, start, end, local.date())
     except (AccessDenied, ValueError) as exc:
         logger.warning("No se puede preparar un informe: %s", exc)
         return False
@@ -196,10 +196,11 @@ def _mail(session: Session, access: CompanyAccess, pending: _Pending, settings: 
             session, access=access, date_from=start, date_to=end,
             compare=indicators.Comparison.CUSTOM, compare_from=before_end.replace(day=1),
             compare_to=before_end)
-        title, compared = f"resumen de {_month(start)}", _month(before_end)
+        title, compared = _("resumen de {month}", month=i18n.month(start)), i18n.month(before_end)
     else:
         summary = indicators.summary(session, access=access, date_from=start, date_to=end)
-        title, compared = f"resumen de la semana del {start:%d/%m/%Y} al {end:%d/%m/%Y}", "la semana anterior"
+        title = _("resumen de la semana del {start} al {end}", start=i18n.day(start), end=i18n.day(end))
+        compared = _("la semana anterior")
     if not summary.current.by_currency:
         return None
 
@@ -211,65 +212,69 @@ def _mail(session: Session, access: CompanyAccess, pending: _Pending, settings: 
     blocks = []
     for block in summary.current.by_currency:
         change = changes.get(block.currency)
-        lines = [_figure("Ventas netas", block.net_sales, change and change.net_sales, compared,
+        lines = [_figure(_("Ventas netas"), block.net_sales, change and change.net_sales, compared,
                          block.currency),
-                 _figure("Pedidos", block.orders, change and change.orders, compared),
-                 _figure("Unidades", block.units, change and change.units, compared),
-                 _figure("Importe medio", block.average_order_value,
+                 _figure(_("Pedidos"), block.orders, change and change.orders, compared),
+                 _figure(_("Unidades"), block.units, change and change.units, compared),
+                 _figure(_("Importe medio"), block.average_order_value,
                          change and change.average_order_value, compared, block.currency)]
         goal = goals.get(block.currency)
         if goal:
-            lines.append(f"Objetivo: {_number(goal.percent, 1)} % del objetivo de "
-                         f"{_number(goal.target, 2)} {goal.currency}")
-        blocks.append((block.currency, lines))
+            lines.append(_("Objetivo: {percent} del objetivo de {target}",
+                           percent=i18n.percent(goal.percent), target=i18n.money(goal.target, goal.currency)))
+        blocks.append((_("Ventas en {currency}", currency=block.currency), lines))
 
     site = settings.app_url.rstrip("/")
-    report = f"{site}/empresas/{pending.company_id}/informe?mes={end:%Y-%m}"
-    leave = f"{site}/baja-informe#{pending.token}"
     company = " ".join(pending.company.split())
-    note = f"Datos hasta el {last_day:%d/%m/%Y}: el periodo está incompleto." if last_day < end else ""
-    return Mail(to=pending.email, subject=f"{company}: {title}",
-                text=_text(company, title, note, blocks, report, leave),
-                html=_html(company, title, note, blocks, report, leave))
+    letter = _Letter(
+        title=_("{company}: {title}", company=company, title=title),
+        note=_("Datos hasta el {day}: el periodo está incompleto.", day=i18n.day(last_day))
+        if last_day < end else "",
+        blocks=blocks,
+        report=f"{site}/empresas/{pending.company_id}/informe?mes={end:%Y-%m}",
+        leave=f"{site}/baja-informe#{pending.token}")
+    return Mail(to=pending.email, subject=letter.title, text=_text(letter), html=_html(letter))
 
 
-def _text(company, title, note, blocks, report, leave) -> str:
-    parts = [f"{company}: {title}"]
-    if note:
-        parts.append(note)
-    parts += ["\n".join([f"Ventas en {currency}", *lines]) for currency, lines in blocks]
-    parts += [f"Informe completo del mes (hay que entrar en InsightFlow):\n{report}",
-              f"Para dejar de recibir este correo:\n{leave}"]
+@dataclass(frozen=True, slots=True)
+class _Letter:
+    title: str
+    note: str
+    blocks: list[tuple[str, list[str]]]     # Uno por moneda: su título y sus cifras.
+    report: str
+    leave: str
+
+
+def _text(letter: _Letter) -> str:
+    parts = [letter.title]
+    if letter.note:
+        parts.append(letter.note)
+    parts += ["\n".join([heading, *lines]) for heading, lines in letter.blocks]
+    parts += [_("Informe completo del mes (hay que entrar en InsightFlow):") + f"\n{letter.report}",
+              _("Para dejar de recibir este correo:") + f"\n{letter.leave}"]
     return "\n\n".join(parts) + "\n"
 
 
-def _html(company, title, note, blocks, report, leave) -> str:
-    body = "".join(f"<h2 style=\"font-size:16px\">Ventas en {escape(currency)}</h2><ul>"
+def _html(letter: _Letter) -> str:
+    body = "".join(f"<h2 style=\"font-size:16px\">{escape(heading)}</h2><ul>"
                    + "".join(f"<li>{escape(line)}</li>" for line in lines) + "</ul>"
-                   for currency, lines in blocks)
-    return (f"<!doctype html><html lang=\"es\"><body style=\"font-family:sans-serif\">"
-            f"<h1 style=\"font-size:20px\">{escape(company)}: {escape(title)}</h1>"
-            + (f"<p>{escape(note)}</p>" if note else "") + body
-            + f"<p><a href=\"{escape(report)}\">Ver el informe completo del mes</a></p>"
-              f"<p style=\"font-size:12px\"><a href=\"{escape(leave)}\">Dejar de recibir este correo</a></p>"
+                   for heading, lines in letter.blocks)
+    see, leave = escape(_("Ver el informe completo del mes")), escape(_("Dejar de recibir este correo"))
+    return (f"<!doctype html><html lang=\"{i18n.language()}\"><body style=\"font-family:sans-serif\">"
+            f"<h1 style=\"font-size:20px\">{escape(letter.title)}</h1>"
+            + (f"<p>{escape(letter.note)}</p>" if letter.note else "") + body
+            + f"<p><a href=\"{escape(letter.report)}\">{see}</a></p>"
+              f"<p style=\"font-size:12px\"><a href=\"{escape(letter.leave)}\">{leave}</a></p>"
               "</body></html>")
 
 
 def _figure(name, value, change, compared: str, currency: str | None = None) -> str:
     if not value.available:
-        return f"{name}: no disponible ({value.reason})"
-    text = (f"{_number(value.value, 2)} {currency}" if currency
-            else _number(value.value, 0 if value.value == int(value.value) else 2))
+        return _("{name}: no disponible ({reason})", name=name, reason=value.reason)
+    figure = (i18n.money(value.value, currency) if currency
+              else i18n.number(value.value, 0 if value.value == int(value.value) else 2))
     if change is None or not change.available:
-        return f"{name}: {text}"
+        return _("{name}: {figure}", name=name, figure=figure)
     sign = "+" if change.value > 0 else ""
-    return f"{name}: {text} ({sign}{_number(change.value, 1)} % frente a {compared})"
-
-
-def _number(value: Decimal | int, decimals: int) -> str:
-    """12.345,60, como en la aplicación."""
-    return f"{Decimal(value):,.{decimals}f}".translate(str.maketrans(",.", ".,"))
-
-
-def _month(day: date) -> str:
-    return f"{_MONTHS[day.month - 1]} de {day.year}"
+    return _("{name}: {figure} ({change} frente a {compared})", name=name, figure=figure,
+             change=sign + i18n.percent(change.value), compared=compared)

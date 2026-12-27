@@ -16,6 +16,8 @@ import { ErrorMessage } from '../../components/ErrorMessage'
 import { SELECTED_COMPANY_KEY } from '../../selectedCompany'
 import { LoginPage } from './LoginPage'
 import { endSession, ME, SessionContext } from './session'
+import { t } from '../../i18n'
+import { useAccountLanguage } from '../../i18n/choice'
 import './Auth.css'
 
 const isUnauthorized = (error: unknown) => error instanceof ApiError && error.status === 401
@@ -68,6 +70,7 @@ export function AuthGate({ children, welcome }: { children: ReactNode, welcome?:
   })
 
   const user = me.data
+  useAccountLanguage(user)
   const session = useMemo(
     () => (user ? { user, logout: () => logout(), loggingOut, logoutFailed } : null),
     [user, logout, loggingOut, logoutFailed],
@@ -87,7 +90,7 @@ export function AuthGate({ children, welcome }: { children: ReactNode, welcome?:
     // espera a saber si su sesión sigue abierta, para no ver pasar la presentación.
     if (me.data === null || localStorage.getItem(SELECTED_COMPANY_KEY) === null) return welcome
   }
-  if (me.isPending) return <p className="screen-message muted">Cargando…</p>
+  if (me.isPending) return <p className="screen-message muted">{t('Cargando…')}</p>
   if (me.data === undefined) return <div className="screen-message"><ErrorMessage error={me.error} /></div>
   return <LoginPage onLoggedIn={(loggedIn) => { resetLogout(); endSession(queryClient, loggedIn) }} />
 }

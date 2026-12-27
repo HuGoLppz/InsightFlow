@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, Field
 
+from app.i18n import _
 from app.models import Role
 from app.services.auth import MIN_PASSWORD_LENGTH
 
@@ -16,7 +17,7 @@ _EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 def _email(value: str) -> str:
     value = value.strip().lower()
     if len(value) > 254 or not _EMAIL.fullmatch(value):
-        raise ValueError("escribe un email válido, como ana@empresa.com")
+        raise ValueError(_("escribe un email válido, como ana@empresa.com"))
     return value
 
 

@@ -1,0 +1,40 @@
+{
+  "Ventas + anulaciones + devoluciones + descuentos (D1). No incluye envíos, comisiones, ajustes financieros ni movimientos de inventario.": "Ventes + annulations + retours + remises (D1). N'inclut ni la livraison, ni les commissions, ni les ajustements financiers, ni les mouvements de stock.",
+  "Documentos distintos con al menos una línea de venta. No disponible si alguna venta del periodo no tiene número de documento.": "Documents distincts avec au moins une ligne de vente. Non disponible si une vente de la période n'a pas de numéro de document.",
+  "Unidades vendidas menos las anuladas y las devueltas. No disponible si alguna de esas líneas no tiene cantidad.": "Unités vendues moins celles annulées et retournées. Non disponible si l'une de ces lignes n'a pas de quantité.",
+  "Ventas netas entre pedidos.": "Ventes nettes divisées par le nombre de commandes.",
+  "Ventas netas por día, semana o mes, en la zona horaria de la empresa. La semana empieza el día elegido en «Ajustes»: el lunes, si no se cambia (D114).": "Ventes nettes par jour, semaine ou mois, dans le fuseau horaire de l'entreprise. La semaine commence le jour choisi dans « Paramètres » : le lundi, sauf modification (D114).",
+  "El periodo inmediatamente anterior, de la misma duración. Solo si los datos de la empresa lo cubren entero.": "La période immédiatement précédente, de même durée. Seulement si les données de l'entreprise la couvrent entièrement.",
+  "Las mismas fechas un año antes; el 29 de febrero pasa al 28. Solo si los datos de la empresa las cubren enteras (D74).": "Les mêmes dates un an plus tôt ; le 29 février devient le 28. Seulement si les données de l'entreprise les couvrent entièrement (D74).",
+  "Las fechas que se eligen. Solo si los datos de la empresa las cubren enteras. Si no duran lo mismo, se comparan los totales tal cual (D86).": "Les dates choisies. Seulement si les données de l'entreprise les couvrent entièrement. Si elles n'ont pas la même durée, les totaux sont comparés tels quels (D86).",
+  "(actual − anterior) / anterior × 100. No disponible si el valor anterior es 0 o negativo (D26).": "(actuel − précédent) / précédent × 100. Non disponible si la valeur précédente est 0 ou négative (D26).",
+  "el periodo anterior": "la période précédente",
+  "el mismo periodo del año anterior": "la même période de l'année précédente",
+  "el periodo elegido": "la période choisie",
+  "para comparar con otras fechas hacen falta las dos fechas": "pour comparer avec d'autres dates, il faut les deux dates",
+  "no hay datos confirmados": "il n'y a pas de données confirmées",
+  "el periodo es demasiado largo o antiguo para compararlo": "la période est trop longue ou trop ancienne pour être comparée",
+  "los datos empiezan el {first_day} y no cubren entero {compared} ({start} – {end})": "les données commencent le {first_day} et ne couvrent pas entièrement {compared} ({start} – {end})",
+  "los datos llegan hasta el {last_day} y no cubren entero {compared} ({start} – {end})": "les données vont jusqu'au {last_day} et ne couvrent pas entièrement {compared} ({start} – {end})",
+  "Los dos periodos no duran lo mismo: {n} días frente a {before}. La variación compara los totales tal cual.": {
+    "one": "Les deux périodes n'ont pas la même durée : {n} jour contre {before}. La variation compare les totaux tels quels.",
+    "other": "Les deux périodes n'ont pas la même durée : {n} jours contre {before}. La variation compare les totaux tels quels."
+  },
+  "no hay datos en {currency} en {compared}": "il n'y a pas de données en {currency} dans {compared}",
+  "el indicador no está disponible en alguno de los dos periodos": "l'indicateur n'est pas disponible dans l'une des deux périodes",
+  "{compared} es 0: no se puede calcular un porcentaje": "{compared} vaut 0 : impossible de calculer un pourcentage",
+  "{compared} es negativo: el porcentaje engañaría": "{compared} a une valeur négative : le pourcentage serait trompeur",
+  "{n} ventas no tienen número de documento: no se pueden contar los pedidos de forma fiable": {
+    "one": "{n} vente n'a pas de numéro de document : impossible de compter les commandes de façon fiable",
+    "other": "{n} ventes n'ont pas de numéro de document : impossible de compter les commandes de façon fiable"
+  },
+  "depende del número de pedidos, que no está disponible": "cela dépend du nombre de commandes, qui n'est pas disponible",
+  "no hay pedidos en el periodo": "il n'y a pas de commandes dans la période",
+  "{n} ventas, anulaciones o devoluciones no tienen cantidad": {
+    "one": "{n} vente, annulation ou retour n'a pas de quantité",
+    "other": "{n} ventes, annulations ou retours n'ont pas de quantité"
+  },
+  "en {date} la zona horaria {timezone} tenía un desfase que no es múltiplo de 15 minutos: no se pueden calcular indicadores de esas fechas": "le {date}, le fuseau horaire {timezone} avait un décalage qui n'est pas un multiple de 15 minutes : impossible de calculer des indicateurs pour ces dates",
+  "el final del periodo ({end}) es anterior a su inicio ({start})": "la fin de la période ({end}) est antérieure à son début ({start})",
+  "el periodo tiene que estar entre los años 0002 y 9998": "la période doit être comprise entre les années 0002 et 9998"
+}

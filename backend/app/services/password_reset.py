@@ -19,6 +19,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.i18n import _
 from app.models import PasswordReset, User
 from app.services import auth
 from app.services.errors import NotFound
@@ -31,7 +32,7 @@ class ResetLinkInvalid(NotFound):
     """El enlace no existe, ya se usó o ha caducado: siempre el mismo mensaje."""
 
     def __init__(self) -> None:
-        super().__init__("este enlace no existe, ya se ha usado o ha caducado")
+        super().__init__(_("este enlace no existe, ya se ha usado o ha caducado"))
 
 
 def request(session: Session, email: str, *, now: datetime | None = None) -> str | None:

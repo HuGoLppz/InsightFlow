@@ -6,6 +6,7 @@
 import { useId, type ReactNode } from 'react'
 import { ArrowDownIcon, ArrowUpIcon } from './icons'
 import type { Sort } from './useSort'
+import { labels, tx } from '../i18n'
 import './sortable.css'
 
 export function SortHeader<Id extends string>({ sort, id, className, children }: {
@@ -27,9 +28,9 @@ export function SortHeader<Id extends string>({ sort, id, className, children }:
 }
 
 const WAYS = {
-  number: { desc: 'De mayor a menor', asc: 'De menor a mayor' },
-  text: { asc: 'De la A a la Z', desc: 'De la Z a la A' },
-  date: { desc: 'Más recientes primero', asc: 'Más antiguas primero' },
+  number: labels({ desc: 'De mayor a menor', asc: 'De menor a mayor' }),
+  text: labels({ asc: 'De la A a la Z', desc: 'De la Z a la A' }),
+  date: labels({ desc: 'Más recientes primero', asc: 'Más antiguas primero' }),
 }
 
 /** Va dentro de `table-wrap`, antes de la tabla. `what` distingue un selector de otro. */
@@ -37,7 +38,9 @@ export function SortSelect<Id extends string>({ sort, what }: { sort: Sort<Id>, 
   const id = useId()
   return (
     <div className="sort-bar">
-      <label htmlFor={id}>Ordenar por<span className="visually-hidden">: {what}</span></label>
+      <label htmlFor={id}>
+        {tx('Ordenar por<hidden>: {what}</hidden>', { what, hidden: (text) => <span className="visually-hidden">{text}</span> })}
+      </label>
       <select id={id} className="select" value={sort.order} onChange={(e) => sort.choose(e.target.value as Id)}>
         {sort.options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
       </select>

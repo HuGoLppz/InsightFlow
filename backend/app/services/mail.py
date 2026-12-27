@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Protocol
 
 from app.core.config import Settings
+from app.i18n import _
 
 TIMEOUT_SECONDS = 10
 
@@ -65,7 +66,7 @@ class SmtpMailer:
                 server.send_message(_message(mail, self.sender))
         except (OSError, smtplib.SMTPException, ValueError) as exc:
             # Sin el detalle del servidor: puede repetir la dirección del destinatario.
-            raise MailError(f"el servidor de correo ha fallado ({type(exc).__name__})") from exc
+            raise MailError(f"el servidor de correo ha fallado ({type(exc).__name__})") from exc    # i18n: no (registro)
 
     def _connect(self) -> smtplib.SMTP:
         if self.security == "ssl":
@@ -86,7 +87,7 @@ class FolderMailer:
             self.folder.mkdir(parents=True, exist_ok=True)
             (self.folder / name).write_bytes(bytes(_message(mail, self.sender)))
         except OSError as exc:
-            raise MailError(f"no se pudo escribir el correo ({type(exc).__name__})") from exc
+            raise MailError(f"no se pudo escribir el correo ({type(exc).__name__})") from exc    # i18n: no (registro)
 
 
 def _message(mail: Mail, sender: str) -> EmailMessage:
@@ -114,81 +115,85 @@ def advice(error: MailError) -> str:
     """Qué mirar en .env según el fallo, para quien prueba la configuración."""
     cause = error.__cause__
     if isinstance(cause, smtplib.SMTPAuthenticationError):
-        return ("No ha aceptado SMTP_USER o SMTP_PASSWORD. Muchos proveedores piden una contraseña de "
+        return ("No ha aceptado SMTP_USER o SMTP_PASSWORD. Muchos proveedores piden una contraseña de "     # i18n: no
                 "aplicación en lugar de la normal.")
     if isinstance(cause, smtplib.SMTPSenderRefused | smtplib.SMTPRecipientsRefused | smtplib.SMTPDataError):
-        return "Ha rechazado el remitente o el destinatario: comprueba que MAIL_FROM es una dirección tuya en él."
+        return "Ha rechazado el remitente o el destinatario: comprueba que MAIL_FROM es una dirección tuya en él."      # i18n: no
     if isinstance(cause, ssl.SSLError | smtplib.SMTPNotSupportedError):
-        return "Revisa SMTP_SECURITY: suele ser starttls con el puerto 587 y ssl con el 465."
+        return "Revisa SMTP_SECURITY: suele ser starttls con el puerto 587 y ssl con el 465."      # i18n: no
     if isinstance(cause, OSError):
-        return "No se llega al servidor: revisa SMTP_HOST, SMTP_PORT y SMTP_SECURITY."
+        return "No se llega al servidor: revisa SMTP_HOST, SMTP_PORT y SMTP_SECURITY."      # i18n: no
     return ""
 
 
 # --- Los correos ------------------------------------------------------------------------
+#
+# Salen en el idioma de ahora: quien los pide lo pone antes, con el de quien los recibe (D119).
 
 def check_mail(settings: Settings, *, to: str) -> Mail:
-    return Mail(to=to, subject="Correo de prueba de InsightFlow", text=f"""Hola:
+    # i18n: no. Es de quien prepara el servidor (scripts/send_test_mail.py).
+    return Mail(to=to, subject="Correo de prueba de InsightFlow",       # i18n: no
+                text=f"""Hola:
 
 Si lees esto, InsightFlow ya puede enviar invitaciones y enlaces para recuperar la contraseña.
 
 Los enlaces de los correos llevarán a {settings.app_url}. Si no es la dirección de la web, cambia APP_URL en .env.
-""")
+""")      # i18n: no
 
 
 def invitation_mail(settings: Settings, *, to: str, company: str, invited_by: str | None,
                     role: str, token: str) -> Mail:
     company = _one_line(company)
-    who = _one_line(invited_by) if invited_by else "El propietario"
-    return Mail(to=to, subject=f"Invitación a {company} en InsightFlow", text=f"""Hola:
+    who = _one_line(invited_by) if invited_by else _("El propietario")
+    return Mail(to=to, subject=_("Invitación a {company} en InsightFlow", company=company), text=_("""Hola:
 
 {who} te invita a «{company}» en InsightFlow, como {role}.
 
 Abre este enlace para aceptar la invitación. Podrás crear tu cuenta o entrar con la que ya tienes:
 
-{_link(settings, 'invitacion', token)}
+{link}
 
 El enlace es personal, sirve una sola vez y caduca en 7 días. Si no esperabas esta invitación, no hagas nada.
-""")
+""", who=who, company=company, role=role, link=_link(settings, "invitacion", token)))
 
 
 def password_reset_mail(settings: Settings, *, to: str, token: str) -> Mail:
-    return Mail(to=to, subject="Elige una contraseña nueva para InsightFlow", text=f"""Hola:
+    return Mail(to=to, subject=_("Elige una contraseña nueva para InsightFlow"), text=_("""Hola:
 
 Alguien ha pedido cambiar la contraseña de tu cuenta de InsightFlow. Si has sido tú, abre este enlace para elegir otra:
 
-{_link(settings, 'restablecer', token)}
+{link}
 
 El enlace sirve una sola vez y caduca en una hora. Si no lo has pedido tú, no hagas nada: tu contraseña no cambia.
-""")
+""", link=_link(settings, "restablecer", token)))
 
 
 # Los dos del registro (D94) no llevan el nombre que se escribió: cualquiera puede poner el
 # correo de otra persona, y su «nombre» sería un anuncio enviado por nosotros.
 
 def signup_mail(settings: Settings, *, to: str, token: str) -> Mail:
-    return Mail(to=to, subject="Confirma tu cuenta de InsightFlow", text=f"""Hola:
+    return Mail(to=to, subject=_("Confirma tu cuenta de InsightFlow"), text=_("""Hola:
 
 Alguien ha creado una cuenta de InsightFlow con este correo. Si has sido tú, abre este enlace para confirmarla. Te pedirá la contraseña que elegiste:
 
-{_link(settings, 'confirmar-cuenta', token)}
+{link}
 
 El enlace sirve una sola vez y caduca en 3 días. Si no has sido tú, no hagas nada: sin confirmar, la cuenta no se crea y estos datos se borran.
-""")
+""", link=_link(settings, "confirmar-cuenta", token)))
 
 
 def already_registered_mail(settings: Settings, *, to: str) -> Mail:
     site = settings.app_url.rstrip("/")
-    return Mail(to=to, subject="Ya tienes una cuenta de InsightFlow", text=f"""Hola:
+    return Mail(to=to, subject=_("Ya tienes una cuenta de InsightFlow"), text=_("""Hola:
 
 Alguien ha querido crear una cuenta de InsightFlow con este correo, pero ya tienes una cuenta. Si has sido tú, entra aquí:
 
-{site}/entrar
+{login}
 
-Si no recuerdas la contraseña, elige otra en {site}/olvide
+Si no recuerdas la contraseña, elige otra en {forgot}
 
 Si no has sido tú, no hagas nada: tu cuenta no ha cambiado.
-""")
+""", login=f"{site}/entrar", forgot=f"{site}/olvide"))
 
 
 def _link(settings: Settings, page: str, token: str) -> str:

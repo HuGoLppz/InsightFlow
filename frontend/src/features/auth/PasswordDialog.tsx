@@ -5,7 +5,8 @@ import { useId, useState, type FormEvent } from 'react'
 import { useApi } from '../../api/context'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { useModal } from '../../components/useModal'
-import { MIN_PASSWORD_LENGTH, PASSWORD_HINT } from './password'
+import { MIN_PASSWORD_LENGTH, passwordHint } from './password'
+import { t } from '../../i18n'
 
 type Props = { onCancel: () => void, onChanged: () => void }
 
@@ -25,37 +26,37 @@ export function PasswordDialog({ onCancel, onChanged }: Props) {
     if (next === repeat) change.mutate()
   }
 
-  const error = mismatch ? new Error('Las dos contraseñas nuevas no coinciden.') : change.error
+  const error = mismatch ? new Error(t('Las dos contraseñas nuevas no coinciden.')) : change.error
   return (
     <dialog ref={ref} className="dialog" aria-labelledby={titleId}
             onCancel={(e) => { e.preventDefault(); if (!change.isPending) onCancel() }}>
-      <h2 id={titleId}>Cambiar la contraseña</h2>
+      <h2 id={titleId}>{t('Cambiar la contraseña')}</h2>
       <form onSubmit={submit} className="stack">
         <div className="field">
-          <label htmlFor={`${titleId}-current`}>Contraseña actual</label>
+          <label htmlFor={`${titleId}-current`}>{t('Contraseña actual')}</label>
           <input id={`${titleId}-current`} type="password" className="input" autoComplete="current-password"
                  required value={current} onChange={(e) => setCurrent(e.target.value)} autoFocus />
         </div>
         <div className="field">
-          <label htmlFor={`${titleId}-new`}>Contraseña nueva</label>
+          <label htmlFor={`${titleId}-new`}>{t('Contraseña nueva')}</label>
           <input id={`${titleId}-new`} type="password" className="input" autoComplete="new-password"
                  required minLength={MIN_PASSWORD_LENGTH} aria-describedby={`${titleId}-hint`}
                  value={next} onChange={(e) => setNext(e.target.value)} />
-          <span id={`${titleId}-hint`} className="field-hint">{PASSWORD_HINT}</span>
+          <span id={`${titleId}-hint`} className="field-hint">{passwordHint()}</span>
         </div>
         <div className="field">
-          <label htmlFor={`${titleId}-repeat`}>Repite la contraseña nueva</label>
+          <label htmlFor={`${titleId}-repeat`}>{t('Repite la contraseña nueva')}</label>
           <input id={`${titleId}-repeat`} type="password" className="input" autoComplete="new-password"
                  required value={repeat} onChange={(e) => setRepeat(e.target.value)} />
         </div>
-        <p className="muted small">Al cambiarla se cierran tus sesiones en otros navegadores.</p>
+        <p className="muted small">{t('Al cambiarla se cierran tus sesiones en otros navegadores.')}</p>
         <ErrorMessage error={error} />
         <div className="dialog-actions">
           <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={change.isPending}>
-            Cancelar
+            {t('Cancelar')}
           </button>
           <button type="submit" className="btn btn-primary" disabled={change.isPending}>
-            Cambiar contraseña
+            {t('Cambiar contraseña')}
           </button>
         </div>
       </form>

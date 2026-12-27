@@ -5,13 +5,14 @@ from fastapi import APIRouter, HTTPException, status
 
 from app.api.deps import CompanyAccessDep, CurrentUser, MailerDep, SessionDep
 from app.core.config import get_settings
+from app.i18n import N_, _
 from app.schemas.report_mail import (SubscriptionIn, SubscriptionOut, UnsubscribeIn,
                                      UnsubscribeInfoOut)
 from app.services import auth, report_mail
 
 router = APIRouter(tags=["informe por correo"])
 
-NO_MAIL = "Esta instalación no envía correos."
+NO_MAIL = N_("Esta instalación no envía correos.")
 
 
 @router.get("/companies/{company_id}/report-subscription", response_model=SubscriptionOut)
@@ -26,7 +27,7 @@ def put_subscription(data: SubscriptionIn, access: CompanyAccessDep, user: Curre
                      session: SessionDep, mailer: MailerDep):
     """Se apunta, cambia la frecuencia o se borra, cada uno lo suyo. La cuenta compartida no."""
     if mailer is None and data.frequency is not None:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, NO_MAIL)
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, _(NO_MAIL))
     report_mail.subscribe(session, company_id=access.company_id, user_id=user.id,
                           frequency=data.frequency)
     return _out(session, access, user, mailer)

@@ -53,6 +53,7 @@ import { HelpPage } from './features/help/HelpPage'
 import { ROLE_LABELS } from './labels'
 import { canImport, trialEnded } from './permissions'
 import { SELECTED_COMPANY_KEY } from './selectedCompany'
+import { t } from './i18n'
 
 export { SELECTED_COMPANY_KEY }
 
@@ -65,7 +66,7 @@ export default function App({ pollMs = 1500 }: Props) {
   const api = useApi()
   const companies = useQuery({ queryKey: ['companies'], queryFn: api.listCompanies })
 
-  if (companies.isPending) return <p className="screen-message muted">Cargando empresas…</p>
+  if (companies.isPending) return <p className="screen-message muted">{t('Cargando empresas…')}</p>
   // Si solo falla al refrescarse, se sigue con las que hay: aquí dentro puede haber un
   // perfil a medio escribir.
   if (companies.data === undefined) {
@@ -180,22 +181,22 @@ function ImportRoute() {
   return (
     <>
       <header className="page-header">
-        <h1>Importar un archivo de ventas</h1>
+        <h1>{t('Importar un archivo de ventas')}</h1>
         <p className="muted">
-          Los datos no cuentan en el panel hasta que revisas la carga y la confirmas.
+          {t('Los datos no cuentan en el panel hasta que revisas la carga y la confirmas.')}
         </p>
       </header>
       {company.is_example
-        ? <p className="notice">Es una empresa de ejemplo: crea la tuya para importar tus ventas.</p>
+        ? <p className="notice">{t('Es una empresa de ejemplo: crea la tuya para importar tus ventas.')}</p>
         : canImport(company)
         ? <ImportWizard key={key} company={company} />
         // Al acabar la prueba no es por el rol: lo explica el aviso de arriba (D94).
         : !trialEnded(company) && (
           <p className="notice">
-            Tu rol ({ROLE_LABELS[company.role]}) no permite importar archivos.{' '}
+            {t('Tu rol ({role}) no permite importar archivos.', { role: ROLE_LABELS[company.role] })}{' '}
             {company.role === 'analyst'
-              ? 'El propietario puede permitir que los analistas importen, en «Miembros».'
-              : 'Pide a un administrador de la empresa que lo haga.'}
+              ? t('El propietario puede permitir que los analistas importen, en «Miembros».')
+              : t('Pide a un administrador de la empresa que lo haga.')}
           </p>
         )}
     </>
@@ -221,8 +222,8 @@ function SettingsRoute() {
 function NotFound() {
   return (
     <div className="screen-message">
-      <p>Esta página no existe.</p>
-      <Link to="/">Ir al inicio</Link>
+      <p>{t('Esta página no existe.')}</p>
+      <Link to="/">{t('Ir al inicio')}</Link>
     </div>
   )
 }

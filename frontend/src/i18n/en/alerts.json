@@ -1,0 +1,28 @@
+{
+  "sin leer": "unread",
+  "Avisos": "Alerts",
+  "Lo que merece una mirada en {company}.": "What deserves a look in {company}.",
+  "No hay ningún aviso.": "There are no alerts.",
+  "Cuándo se avisa": "When you are alerted",
+  "Las ventas netas del último mes completo están un 20 % o más por debajo de las del anterior.": "Net sales for the last complete month are 20% or more below those of the previous one.",
+  "Las devoluciones de ese mes son el doble o más de lo habitual: la media de los 6 meses completos anteriores, con 3 como mínimo. Las anulaciones no cuentan.": "Returns for that month are at least twice the usual: the average of the 6 previous complete months, with a minimum of 3. Cancellations do not count.",
+  "Han pasado 35 días o más desde la última venta que se ha importado.": "35 days or more have passed since the last sale imported.",
+  "Solo se comparan meses completos, con 3 como mínimo, y cada moneda aparte. Si la situación deja de darse, por ejemplo al revertir una carga, el aviso desaparece.": "Only complete months are compared, with a minimum of 3, and each currency separately. If the situation no longer applies, for example after reverting an import, the alert disappears.",
+  "Nuevo": "New",
+  "Hace {n} días que no hay ventas nuevas": {
+    "one": "No new sales for {n} day",
+    "other": "No new sales for {n} days"
+  },
+  "La última venta es del {date}. Importa un archivo más reciente para seguir al día.": "The last sale is from {date}. Import a more recent file to stay up to date.",
+  "Importar un archivo": "Import a file",
+  "Ver las cargas": "View the imports",
+  "Las ventas netas de {month} bajaron": "Net sales for {month} went down",
+  "Fueron {sales}, un {percent} menos que el mes anterior ({before}).": "They were {sales}, {percent} less than the previous month ({before}).",
+  "Ver ese mes en el panel": "View that month in the dashboard",
+  "Muchas devoluciones en {month}": "Many returns in {month}",
+  "Fueron {returns}, cuando lo habitual son {usual} al mes (la media de los {n} meses anteriores).": {
+    "one": "They were {returns}, when the usual is {usual} a month (the average of the previous month).",
+    "other": "They were {returns}, when the usual is {usual} a month (the average of the {n} previous months)."
+  },
+  "Ver las devoluciones de ese mes": "View the returns for that month"
+}

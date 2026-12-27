@@ -23,6 +23,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.i18n import N_, _
 from app.models import Signup, User
 from app.services import auth, trial
 from app.services.errors import Conflict, NotFound
@@ -30,19 +31,19 @@ from app.services.password_reset import ASK_AGAIN_AFTER
 
 LINK_TTL = timedelta(days=3)
 
-ACCOUNT_EXISTS = "ya hay una cuenta con este email: entra con tu contraseña"
+ACCOUNT_EXISTS = N_("ya hay una cuenta con este email: entra con tu contraseña")
 
 
 class SignupLinkInvalid(NotFound):
     """El enlace no existe, ya se usó o ha caducado: siempre el mismo mensaje."""
 
     def __init__(self) -> None:
-        super().__init__("este enlace no existe, ya se ha usado o ha caducado")
+        super().__init__(_("este enlace no existe, ya se ha usado o ha caducado"))
 
 
 class WrongSignupPassword(auth.LoginFailed):
     def __init__(self) -> None:
-        Exception.__init__(self, "Esta no es la contraseña que se eligió al crear la cuenta.")
+        Exception.__init__(self, _("Esta no es la contraseña que se eligió al crear la cuenta."))
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,7 +87,7 @@ def confirm(session: Session, token: str, *, password: str,
         raise WrongSignupPassword()
     # Mientras tanto la pudo crear una invitación o el script: no se toca.
     if session.scalar(select(User.id).where(User.email == pending.email)) is not None:
-        raise Conflict(ACCOUNT_EXISTS)
+        raise Conflict(_(ACCOUNT_EXISTS))
     user = User(email=pending.email, display_name=pending.display_name or pending.email,
                 password_hash=pending.password_hash, trial_ends_at=now + trial.LENGTH)
     session.add(user)
@@ -95,7 +96,7 @@ def confirm(session: Session, token: str, *, password: str,
         session.flush()
     except IntegrityError:          # Otra petición creó la cuenta a la vez.
         session.rollback()
-        raise Conflict(ACCOUNT_EXISTS) from None
+        raise Conflict(_(ACCOUNT_EXISTS)) from None
     return auth.LoginResult(user=user, token=auth.open_session(session, user, now=now))
 
 

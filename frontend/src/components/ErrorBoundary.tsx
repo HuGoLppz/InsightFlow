@@ -7,6 +7,7 @@
  */
 
 import { Component, type ReactNode } from 'react'
+import { t } from '../i18n'
 
 type Props = {
   children: ReactNode
@@ -31,12 +32,12 @@ export class ErrorBoundary extends Component<Props, State> {
     if (!this.state.failed) return this.props.children
     return (
       <div role="alert" className="screen-message">
-        <h1>Esta página no se puede mostrar</h1>
-        <p>Ha ocurrido un error inesperado al dibujarla. Tus datos no han cambiado.</p>
+        <h1>{t('Esta página no se puede mostrar')}</h1>
+        <p>{t('Ha ocurrido un error inesperado al dibujarla. Tus datos no han cambiado.')}</p>
         <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
-          Recargar la página
+          {t('Recargar la página')}
         </button>
-        <a href="/">Ir al inicio</a>
+        <a href="/">{t('Ir al inicio')}</a>
       </div>
     )
   }

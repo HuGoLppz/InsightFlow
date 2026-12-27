@@ -26,6 +26,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.i18n import N_, _
 from app.models import Company, CompanyMembership, Invitation, Role, User
 from app.services import activity
 from app.services.activity import Action
@@ -35,16 +36,16 @@ from app.services.errors import Conflict, NotFound
 
 INVITATION_TTL = timedelta(days=7)
 
-ALREADY_MEMBER = "esta persona ya es miembro de la empresa"
-ACCOUNT_EXISTS = ("ya hay una cuenta con este email: para aceptar la invitación, entra con tu "
-                  "contraseña")
+ALREADY_MEMBER = N_("esta persona ya es miembro de la empresa")
+ACCOUNT_EXISTS = N_("ya hay una cuenta con este email: para aceptar la invitación, entra con tu "
+                    "contraseña")
 
 
 class InvitationNotFound(NotFound):
     """El enlace no existe, ya se usó o ha caducado: siempre el mismo mensaje."""
 
     def __init__(self) -> None:
-        super().__init__("esta invitación no existe, ya se ha usado o ha caducado")
+        super().__init__(_("esta invitación no existe, ya se ha usado o ha caducado"))
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,7 +81,7 @@ def create_invitation(session: Session, *, access: CompanyAccess, email: str, ro
                       now: datetime | None = None) -> CreatedInvitation:
     """Invita a un email con un rol y devuelve el enlace. Solo el propietario."""
     access.require(Permission.MANAGE_MEMBERS)
-    access.require_trial("invitar a nadie")
+    access.require_trial(_("invitar a nadie"))
     now = now or _now()
     email = auth.normalize_email(email)
     is_member = session.scalar(
@@ -88,7 +89,7 @@ def create_invitation(session: Session, *, access: CompanyAccess, email: str, ro
         .join(User, User.id == CompanyMembership.user_id)
         .where(CompanyMembership.company_id == access.company_id, User.email == email))
     if is_member is not None:
-        raise Conflict(ALREADY_MEMBER)
+        raise Conflict(_(ALREADY_MEMBER))
 
     token = secrets.token_urlsafe(32)
     values = {"invited_by": access.user_id, "role": role, "token_hash": auth.digest(token),
@@ -122,7 +123,7 @@ def revoke_invitation(session: Session, *, access: CompanyAccess,
         Invitation.id == invitation_id, Invitation.company_id == access.company_id)
         .returning(Invitation.email))
     if email is None:
-        raise NotFound("esta invitación no existe")
+        raise NotFound(_("esta invitación no existe"))
     activity.record(session, company_id=access.company_id, user_id=access.user_id,
                     action=Action.INVITATION_REVOKED, target=email)
     session.commit()
@@ -148,7 +149,7 @@ def register(session: Session, token: str, *, display_name: str, password: str,
     now = now or _now()
     invitation = _valid(session, token, now, lock=True)
     if session.scalar(select(User.id).where(User.email == invitation.email)) is not None:
-        raise Conflict(ACCOUNT_EXISTS)
+        raise Conflict(_(ACCOUNT_EXISTS))
     user = User(email=invitation.email, display_name=display_name.strip() or invitation.email,
                 password_hash=auth.hash_password(password),
                 trial_ends_at=session.scalar(select(Company.trial_ends_at)
@@ -158,7 +159,7 @@ def register(session: Session, token: str, *, display_name: str, password: str,
         session.flush()
     except IntegrityError:          # Otra petición creó la cuenta a la vez.
         session.rollback()
-        raise Conflict(ACCOUNT_EXISTS) from None
+        raise Conflict(_(ACCOUNT_EXISTS)) from None
     _join(session, invitation, user)
     return auth.LoginResult(user=user, token=auth.open_session(session, user, now=now))
 

@@ -5,6 +5,7 @@ import { useApi } from '../../api/context'
 import { PasswordConfirmDialog } from '../../components/PasswordConfirmDialog'
 import { SELECTED_COMPANY_KEY } from '../../selectedCompany'
 import { endSession } from './session'
+import { t } from '../../i18n'
 
 export function DeleteAccountDialog({ onCancel }: { onCancel: () => void }) {
   const api = useApi()
@@ -17,14 +18,13 @@ export function DeleteAccountDialog({ onCancel }: { onCancel: () => void }) {
     },
   })
   return (
-    <PasswordConfirmDialog title="¿Borrar tu cuenta?" confirmLabel="Borrar mi cuenta" busy={remove.isPending}
+    <PasswordConfirmDialog title={t('¿Borrar tu cuenta?')} confirmLabel={t('Borrar mi cuenta')} busy={remove.isPending}
                            error={remove.error} onCancel={onCancel}
                            onConfirm={(password) => remove.mutate(password)}>
       <p>
-        Perderás el acceso a todas tus empresas y no se puede deshacer. Las cargas que hiciste se quedan en
-        cada empresa, sin tu nombre.
+        {t('Perderás el acceso a todas tus empresas y no se puede deshacer. Las cargas que hiciste se quedan en cada empresa, sin tu nombre.')}
       </p>
-      <p>Si eres el único propietario de una empresa, antes haz propietario a otra persona o borra la empresa.</p>
+      <p>{t('Si eres el único propietario de una empresa, antes haz propietario a otra persona o borra la empresa.')}</p>
     </PasswordConfirmDialog>
   )
 }

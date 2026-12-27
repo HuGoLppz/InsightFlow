@@ -13,6 +13,7 @@ import { ErrorMessage } from '../../components/ErrorMessage'
 import { useModal } from '../../components/useModal'
 import { CodeField } from './CodeField'
 import { ME } from './session'
+import { t, tn, tx } from '../../i18n'
 
 type Props = {
   user: CurrentUser
@@ -33,16 +34,16 @@ export function TwoFactorDialog({ user, onCancel, onDone }: Props) {
     <dialog ref={ref} className="dialog" aria-labelledby={titleId}
             // Con los códigos en pantalla, Escape no cierra: no se vuelven a ver.
             onCancel={(e) => { e.preventDefault(); if (!codes) onCancel() }}>
-      <h2 id={titleId}>Verificación en dos pasos</h2>
+      <h2 id={titleId}>{t('Verificación en dos pasos')}</h2>
       {wasEnabled && (
         <Disable codesLeft={user.recovery_codes_left} onCancel={onCancel}
-                 onDone={() => onDone('Verificación en dos pasos desactivada.')} />
+                 onDone={() => onDone(t('Verificación en dos pasos desactivada.'))} />
       )}
       {!wasEnabled && !setup && <AskPassword onCancel={onCancel} onReady={setSetup} />}
       {!wasEnabled && setup && !codes && <FirstCode setup={setup} onCancel={onCancel} onEnabled={setCodes} />}
       {codes && (
         <RecoveryCodes codes={codes}
-                       onSaved={() => onDone('Verificación en dos pasos activada. Se han cerrado tus otras sesiones.')} />
+                       onSaved={() => onDone(t('Verificación en dos pasos activada. Se han cerrado tus otras sesiones.'))} />
       )}
     </dialog>
   )
@@ -69,13 +70,13 @@ function PasswordForm({ children, label, danger = false, busy, error, onSubmit, 
     <form onSubmit={submit} className="stack">
       <div className="dialog-body">{children}</div>
       <div className="field">
-        <label htmlFor={id}>Tu contraseña</label>
+        <label htmlFor={id}>{t('Tu contraseña')}</label>
         <input id={id} type="password" className="input" autoComplete="current-password" required
                value={password} onChange={(e) => setPassword(e.target.value)} />
       </div>
       <ErrorMessage error={error} />
       <div className="dialog-actions">
-        <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={busy}>Cancelar</button>
+        <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={busy}>{t('Cancelar')}</button>
         <button type="submit" className={danger ? 'btn btn-danger-solid' : 'btn btn-primary'} disabled={busy}>
           {label}
         </button>
@@ -88,15 +89,13 @@ function AskPassword({ onReady, onCancel }: { onReady: (setup: TwoFactorSetup) =
   const api = useApi()
   const begin = useMutation({ mutationFn: api.setupTwoFactor, onSuccess: onReady })
   return (
-    <PasswordForm label="Continuar" busy={begin.isPending} error={begin.error} onSubmit={begin.mutate}
+    <PasswordForm label={t('Continuar')} busy={begin.isPending} error={begin.error} onSubmit={begin.mutate}
                   onCancel={onCancel}>
       <p>
-        Al entrar, además de la contraseña, escribirás un código que enseña tu móvil. Así, quien averigüe tu
-        contraseña no puede entrar.
+        {t('Al entrar, además de la contraseña, escribirás un código que enseña tu móvil. Así, quien averigüe tu contraseña no puede entrar.')}
       </p>
       <p>
-        Necesitas una aplicación de códigos en el móvil, como Google Authenticator, Microsoft Authenticator o la
-        de tu gestor de contraseñas.
+        {t('Necesitas una aplicación de códigos en el móvil, como Google Authenticator, Microsoft Authenticator o la de tu gestor de contraseñas.')}
       </p>
     </PasswordForm>
   )
@@ -127,20 +126,20 @@ function FirstCode({ setup, onEnabled, onCancel }: {
   return (
     <form onSubmit={submit} className="stack">
       <div className="dialog-body">
-        <p>Lee este código con la aplicación de tu móvil:</p>
-        <img src={setup.qr} className="qr-code" alt="Código QR para la aplicación de códigos" />
+        <p>{t('Lee este código con la aplicación de tu móvil:')}</p>
+        <img src={setup.qr} className="qr-code" alt={t('Código QR para la aplicación de códigos')} />
         <p className="small">
-          ¿No puedes leerlo? Escribe esta clave en la aplicación:{' '}
-          <code className="secret-key">{setup.secret.replace(/(.{4})(?=.)/g, '$1 ')}</code>
+          {tx('¿No puedes leerlo? Escribe esta clave en la aplicación: {key}',
+              { key: <code className="secret-key">{setup.secret.replace(/(.{4})(?=.)/g, '$1 ')}</code> })}
         </p>
       </div>
       <CodeField id="first-code" value={code} onChange={setCode} />
       <ErrorMessage error={enable.error} />
       <div className="dialog-actions">
         <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={enable.isPending}>
-          Cancelar
+          {t('Cancelar')}
         </button>
-        <button type="submit" className="btn btn-primary" disabled={enable.isPending}>Activar</button>
+        <button type="submit" className="btn btn-primary" disabled={enable.isPending}>{t('Activar')}</button>
       </div>
     </form>
   )
@@ -161,22 +160,22 @@ function RecoveryCodes({ codes, onSaved }: { codes: string[], onSaved: () => voi
   return (
     <div className="stack">
       <div className="dialog-body">
-        <p><strong>Ya está activada.</strong> Guarda estos códigos de recuperación fuera del móvil.</p>
+        <p>{tx('<b>Ya está activada.</b> Guarda estos códigos de recuperación fuera del móvil.', { b: (text) => <strong>{text}</strong> })}</p>
         <p>
-          Si pierdes el móvil, entrarás con uno de ellos. Cada uno sirve una sola vez, y no se vuelven a enseñar.
+          {t('Si pierdes el móvil, entrarás con uno de ellos. Cada uno sirve una sola vez, y no se vuelven a enseñar.')}
         </p>
       </div>
-      <ul className="recovery-codes" aria-label="Códigos de recuperación">
+      <ul className="recovery-codes" aria-label={t('Códigos de recuperación')}>
         {codes.map((code) => <li key={code}><code>{code}</code></li>)}
       </ul>
       {copy && (
         <p role="status" className="small">
-          {copy === 'copied' ? 'Códigos copiados.' : 'No se pudieron copiar: apúntalos a mano.'}
+          {copy === 'copied' ? t('Códigos copiados.') : t('No se pudieron copiar: apúntalos a mano.')}
         </p>
       )}
       <div className="dialog-actions">
-        <button type="button" className="btn btn-secondary" onClick={() => void copyAll()}>Copiar los códigos</button>
-        <button type="button" className="btn btn-primary" onClick={onSaved}>Ya los he guardado</button>
+        <button type="button" className="btn btn-secondary" onClick={() => void copyAll()}>{t('Copiar los códigos')}</button>
+        <button type="button" className="btn btn-primary" onClick={onSaved}>{t('Ya los he guardado')}</button>
       </div>
     </div>
   )
@@ -193,14 +192,15 @@ function Disable({ codesLeft, onDone, onCancel }: { codesLeft: number, onDone: (
     },
   })
   return (
-    <PasswordForm label="Desactivar" danger busy={disable.isPending} error={disable.error} onSubmit={disable.mutate}
+    <PasswordForm label={t('Desactivar')} danger busy={disable.isPending} error={disable.error} onSubmit={disable.mutate}
                   onCancel={onCancel}>
-      <p>Está activada: para entrar hacen falta tu contraseña y un código del móvil.</p>
+      <p>{t('Está activada: para entrar hacen falta tu contraseña y un código del móvil.')}</p>
       <p>
-        {codesLeft === 1 ? 'Te queda 1 código' : `Te quedan ${codesLeft} códigos`} de recuperación. Para tener
-        otros 10, o si cambias de móvil, desactívala y vuelve a activarla.
+        {tn('Te queda {n} código de recuperación. Para tener otros 10, o si cambias de móvil, desactívala y vuelve a activarla.',
+            'Te quedan {n} códigos de recuperación. Para tener otros 10, o si cambias de móvil, desactívala y vuelve a activarla.',
+            { n: codesLeft })}
       </p>
-      <p>Si la desactivas, bastará con tu contraseña.</p>
+      <p>{t('Si la desactivas, bastará con tu contraseña.')}</p>
     </PasswordForm>
   )
 }

@@ -165,3 +165,23 @@ def test_the_worker_looks_every_ten_minutes(db, world, mailer):
     assert sender.run_if_due(db, now=TUESDAY) == 1
     assert sender.run_if_due(db, now=TUESDAY + timedelta(minutes=9)) is None
     assert sender.run_if_due(db, now=TUESDAY + timedelta(minutes=10)) == 0
+
+
+def test_the_report_goes_in_the_language_of_who_receives_it(db, world, mailer):
+    company, user, _ = world
+    db.add(SalesTarget(company_id=company.id, month=date(2026, 11, 1), currency="EUR", amount=200))
+    after = datetime(2026, 12, 8, 10, tzinfo=timezone.utc)
+    for language, frequency in (("en", ReportFrequency.MONTHLY), ("fr", ReportFrequency.MONTHLY)):
+        user.language = language
+        db.execute(delete(ReportSubscription))
+        _subscribe(db, company, user, frequency)
+        assert _send(db, mailer, after) == 1
+
+    english, french = mailer.sent
+    assert english.subject == "Tienda <Sol>: summary of November 2026"
+    assert "Net sales: EUR 150.00 (+50.0% against October 2026)" in english.text
+    assert "Target: 75.0% of the target of EUR 200.00" in english.text
+    assert '<html lang="en">' in english.html
+    assert french.subject == "Tienda <Sol>\u00a0: résumé de novembre 2026"
+    assert "Ventes nettes\u00a0: 150,00 EUR (+50,0 % par rapport à octobre 2026)" in french.text
+    assert '<html lang="fr">' in french.html

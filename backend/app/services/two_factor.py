@@ -30,6 +30,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
+from app.i18n import N_, _
 from app.models import LoginChallenge, RecoveryCode, TwoFactor, User, UserSession
 from app.services import auth, invitations, totp
 from app.services.errors import Conflict, NotFound
@@ -39,38 +40,38 @@ RECOVERY_CODES = 10
 _ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"      # Base32: sin 0 ni 1, que se confunden.
 _RECOVERY_LENGTH = 16                               # 80 bits.
 
-ALREADY_ON = "la verificación en dos pasos ya está activada"
+ALREADY_ON = N_("la verificación en dos pasos ya está activada")
 
 
 class WrongCode(auth.LoginFailed):
     """El código no vale: equivocado, caducado o ya usado."""
 
     def __init__(self) -> None:
-        Exception.__init__(self, "El código no es correcto. Escribe el que ves ahora en tu aplicación: "
-                                 "cada uno sirve una sola vez.")
+        Exception.__init__(self, _("El código no es correcto. Escribe el que ves ahora en tu "
+                                   "aplicación: cada uno sirve una sola vez."))
 
 
 class TooManyCodes(WrongCode):
     """En espera: ni se mira el código. Quien llega aquí ya ha acertado la contraseña."""
 
     def __init__(self) -> None:
-        Exception.__init__(self, "Demasiados códigos equivocados: espera "
-                                 f"{auth.LOCKOUT // timedelta(minutes=1)} minutos y vuelve a probar.")
+        Exception.__init__(self, _("Demasiados códigos equivocados: espera {minutes} minutos y "
+                                   "vuelve a probar.", minutes=auth.LOCKOUT // timedelta(minutes=1)))
 
 
 class ChallengeExpired(NotFound):
     """El primer paso caducó, ya se usó, o la contraseña ha cambiado desde entonces."""
 
     def __init__(self) -> None:
-        super().__init__("ha pasado demasiado tiempo: vuelve a escribir tu contraseña")
+        super().__init__(_("ha pasado demasiado tiempo: vuelve a escribir tu contraseña"))
 
 
 class CannotCheckCodes(Exception):
     """Falta TWO_FACTOR_KEY, o no es la clave con la que se cifró el secreto."""
 
     def __init__(self) -> None:
-        super().__init__("Ahora mismo no se pueden comprobar los códigos de tu aplicación. Entra con "
-                         "un código de recuperación o pide ayuda al administrador de InsightFlow.")
+        super().__init__(_("Ahora mismo no se pueden comprobar los códigos de tu aplicación. Entra con "
+                           "un código de recuperación o pide ayuda al administrador de InsightFlow."))
 
 
 @dataclass(frozen=True, slots=True)
@@ -115,7 +116,7 @@ def begin(session: Session, user: User, *, password: str, cipher: Fernet,
         .returning(TwoFactor.user_id))
     session.commit()
     if started is None:
-        raise Conflict(ALREADY_ON)
+        raise Conflict(_(ALREADY_ON))
     qr = segno.make(totp.uri(secret, account=user.email), error="m")
     return Setup(secret=secret, qr=qr.svg_data_uri(scale=4, dark="#000", light="#fff"))
 
@@ -129,9 +130,9 @@ def enable(session: Session, user: User, *, code: str, cipher: Fernet, keep: str
     stored = session.execute(select(TwoFactor.secret, TwoFactor.enabled_at, TwoFactor.created_at)
                              .where(TwoFactor.user_id == user.id)).one_or_none()
     if stored is not None and stored.enabled_at is not None:
-        raise Conflict(ALREADY_ON)
+        raise Conflict(_(ALREADY_ON))
     if stored is None or now - stored.created_at >= SETUP_TTL:
-        raise Conflict("ha pasado demasiado tiempo: vuelve a empezar la activación")
+        raise Conflict(_("ha pasado demasiado tiempo: vuelve a empezar la activación"))
     _claim_attempt(session, user.id, now)
     step = totp.matching_step(_decrypt(cipher, stored.secret), code.strip(), now)
     if step is None:
@@ -145,7 +146,7 @@ def enable(session: Session, user: User, *, code: str, cipher: Fernet, keep: str
         .execution_options(synchronize_session=False)).rowcount
     if not enabled:
         session.rollback()
-        raise Conflict("la activación ha cambiado en otra ventana: vuelve a empezar")
+        raise Conflict(_("la activación ha cambiado en otra ventana: vuelve a empezar"))
     codes = [_new_recovery_code() for _ in range(RECOVERY_CODES)]
     session.execute(delete(RecoveryCode).where(RecoveryCode.user_id == user.id))
     session.add_all(RecoveryCode(user_id=user.id, code_hash=auth.digest(_normalized(c))) for c in codes)

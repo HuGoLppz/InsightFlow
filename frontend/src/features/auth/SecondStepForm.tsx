@@ -7,6 +7,7 @@ import { useApi } from '../../api/context'
 import type { CurrentUser } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { CodeField } from './CodeField'
+import { t } from '../../i18n'
 
 type Props = {
   /** El resguardo del primer paso. */
@@ -41,25 +42,25 @@ export function SecondStepForm({ challenge, onDone, onExpired }: Props) {
   }
 
   return (
-    <form onSubmit={submit} className="stack" aria-label="Segundo paso">
+    <form onSubmit={submit} className="stack" aria-label={t('Segundo paso')}>
       {recovering
         ? (
           <div className="field">
-            <label htmlFor="recovery-code">Código de recuperación</label>
+            <label htmlFor="recovery-code">{t('Código de recuperación')}</label>
             <input id="recovery-code" className="input" autoComplete="off" autoCapitalize="characters"
                    spellCheck={false} required autoFocus aria-describedby="recovery-hint"
                    value={code} onChange={(e) => setCode(e.target.value)} />
             <span id="recovery-hint" className="field-hint">
-              Uno de los que guardaste al activar la verificación. Cada uno sirve una sola vez.
+              {t('Uno de los que guardaste al activar la verificación. Cada uno sirve una sola vez.')}
             </span>
           </div>
         )
         : <CodeField id="login-code" value={code} onChange={setCode} />}
       <ErrorMessage error={enter.error} />
-      <button type="submit" className="btn btn-primary" disabled={enter.isPending}>Entrar</button>
+      <button type="submit" className="btn btn-primary" disabled={enter.isPending}>{t('Entrar')}</button>
       <div>
         <button type="button" className="link-button touch-link small" onClick={change}>
-          {recovering ? 'Usar el código de la aplicación' : 'No tengo el móvil a mano'}
+          {recovering ? t('Usar el código de la aplicación') : t('No tengo el móvil a mano')}
         </button>
       </div>
     </form>

@@ -10,10 +10,11 @@ import type { Company } from '../api/types'
 import { canExport } from '../permissions'
 import { ErrorMessage } from './ErrorMessage'
 import { saveFile } from './saveFile'
+import { t } from '../i18n'
 import './ExportButtons.css'
 
 const FORMATS: { id: ExportFormat, label: string }[] = [
-  { id: 'xlsx', label: 'Excel' },
+  { id: 'xlsx', label: 'Excel' }, // i18n: no
   { id: 'csv', label: 'CSV' },
 ]
 
@@ -32,8 +33,8 @@ export function ExportButtons({ company, table, what, scope, currency, query }: 
 
   return (
     <div className="export">
-      <div className="export-buttons" role="group" aria-label={`Exportar ${what}`}>
-        <span className="muted small" aria-hidden="true">{download.isPending ? 'Preparando…' : 'Exportar'}</span>
+      <div className="export-buttons" role="group" aria-label={t('Exportar {what}', { what })}>
+        <span className="muted small" aria-hidden="true">{download.isPending ? t('Preparando…') : t('Exportar')}</span>
         {FORMATS.map(({ id, label }) => (
           <button key={id} type="button" className="btn btn-secondary btn-sm" disabled={download.isPending}
                   onClick={() => download.mutate(id)}>
