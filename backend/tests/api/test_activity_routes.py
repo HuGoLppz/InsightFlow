@@ -25,6 +25,7 @@ _ACCOUNT = "Es de la cuenta de la persona: no cambia nada de ninguna empresa."
 _READ = "No cambia nada: va por POST para no llevar el enlace o el archivo en la dirección."
 
 NOT_LOGGED = {
+    ("POST", "/mcp"): "Un asistente de IA que pregunta: solo lee (D109).",
     ("POST", "/companies/{company_id}/merges/dismissals"):
         "Quita una sugerencia de la lista: ninguna cifra cambia.",
     ("POST", "/auth/login"): _ACCOUNT,
@@ -215,6 +216,10 @@ LOGGED = {
     ("POST", C + "/api-keys"): ("api_key.created", lambda w: w.post("/api-keys", json=_key(w))),
     ("DELETE", C + "/api-keys/{key_id}"): ("api_key.revoked", lambda w: w.client.delete(
         f"{w.url}/api-keys/{w.created('/api-keys', _key(w))}")),
+    ("POST", C + "/assistant-keys"): ("assistant_key.created", lambda w: w.post(
+        "/assistant-keys", json={"name": "Claude"})),
+    ("DELETE", C + "/assistant-keys/{key_id}"): ("assistant_key.revoked", lambda w: w.client.delete(
+        f"{w.url}/assistant-keys/{w.created('/assistant-keys', {'name': 'Claude'})}")),
     ("PUT", C + "/report-subscription"): ("report.subscribed", lambda w: w.client.put(
         w.url + "/report-subscription", json={"frequency": "weekly"})),
     ("POST", "/report-unsubscribe"): ("report.unsubscribed", _unsubscribe),

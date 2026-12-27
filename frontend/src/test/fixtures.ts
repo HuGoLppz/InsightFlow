@@ -8,7 +8,7 @@ import type {
 
 /** Lo que puede hacer cada rol, como lo devuelve la API (D19, D45, D48). */
 export const OWNER_PERMISSIONS: Company['permissions'] =
-  ['delete_company', 'download_all', 'export', 'export_contacts', 'import', 'manage_company', 'manage_members', 'manage_profiles', 'merge_codes', 'revert', 'view', 'view_activity', 'write_notes']
+  ['delete_company', 'download_all', 'export', 'export_contacts', 'import', 'manage_assistants', 'manage_company', 'manage_members', 'manage_profiles', 'merge_codes', 'revert', 'view', 'view_activity', 'write_notes']
 
 export const company: Company = {
   id: 'c1', name: 'Empresa de demostración', timezone: 'Europe/Madrid', week_start: 0, year_start_month: 1, role: 'owner',

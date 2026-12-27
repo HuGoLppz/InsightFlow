@@ -2522,6 +2522,173 @@
         }
       }
     },
+    "/companies/{company_id}/assistant-keys": {
+      "get": {
+        "tags": [
+          "claves de asistente"
+        ],
+        "summary": "List Assistant Keys",
+        "description": "Las claves de la empresa. Nunca enseña la clave en sí: no se guarda.",
+        "operationId": "list_assistant_keys_companies__company_id__assistant_keys_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssistantKeyOut"
+                  },
+                  "title": "Response List Assistant Keys Companies  Company Id  Assistant Keys Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "claves de asistente"
+        ],
+        "summary": "Create Assistant Key",
+        "description": "Crea una clave de solo lectura. La respuesta es la única vez que se ve.",
+        "operationId": "create_assistant_key_companies__company_id__assistant_keys_post",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantKeyCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantKeyCreated"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/assistant-keys/{key_id}": {
+      "delete": {
+        "tags": [
+          "claves de asistente"
+        ],
+        "summary": "Revoke Assistant Key",
+        "description": "Revoca una clave: deja de valer al momento.",
+        "operationId": "revoke_assistant_key_companies__company_id__assistant_keys__key_id__delete",
+        "parameters": [
+          {
+            "name": "key_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Key Id"
+            }
+          },
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mcp": {
+      "post": {
+        "tags": [
+          "asistente de IA"
+        ],
+        "summary": "Ask",
+        "description": "Un mensaje MCP de un asistente, con su clave en `Authorization` (D109). Solo lee.",
+        "operationId": "ask_mcp_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/companies/{company_id}/indicators": {
       "get": {
         "tags": [
@@ -16353,6 +16520,187 @@
         ],
         "title": "ApiKeyOut"
       },
+      "AssistantKeyCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "include_customers": {
+            "type": "boolean",
+            "title": "Include Customers",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "AssistantKeyCreate"
+      },
+      "AssistantKeyCreated": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "include_customers": {
+            "type": "boolean",
+            "title": "Include Customers"
+          },
+          "created_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "revoked",
+              "without_owner"
+            ],
+            "title": "Status"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "include_customers",
+          "created_by_name",
+          "created_at",
+          "last_used_at",
+          "revoked_at",
+          "status",
+          "key"
+        ],
+        "title": "AssistantKeyCreated"
+      },
+      "AssistantKeyOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "include_customers": {
+            "type": "boolean",
+            "title": "Include Customers"
+          },
+          "created_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "revoked",
+              "without_owner"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "include_customers",
+          "created_by_name",
+          "created_at",
+          "last_used_at",
+          "revoked_at",
+          "status"
+        ],
+        "title": "AssistantKeyOut"
+      },
       "BandOut": {
         "properties": {
           "min": {
@@ -22855,7 +23203,8 @@
           "download_all",
           "write_notes",
           "view_activity",
-          "merge_codes"
+          "merge_codes",
+          "manage_assistants"
         ],
         "title": "Permission"
       },

@@ -23,6 +23,7 @@ function open(route = '/empresas/c1/cargas', opened: Company = company) {
     'GET /companies/c1/indicators/coverage': () => json(200, { timezone: 'Europe/Madrid', first_day: null, last_day: null }),
     'GET /companies/c1/profiles': () => json(200, []),
     'GET /companies/c1/api-keys': () => json(200, []),
+    'GET /companies/c1/assistant-keys': () => json(200, []),
     'GET /companies/c1/benchmark': () => json(200, { sector: null, sectors: [], month: null, by_currency: [] }),
     'GET /profile-templates': () => json(200, []),
     'GET /companies/c1/members': () => json(200, []),

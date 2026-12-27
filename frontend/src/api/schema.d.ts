@@ -1014,6 +1014,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/assistant-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Assistant Keys
+         * @description Las claves de la empresa. Nunca enseña la clave en sí: no se guarda.
+         */
+        get: operations["list_assistant_keys_companies__company_id__assistant_keys_get"];
+        put?: never;
+        /**
+         * Create Assistant Key
+         * @description Crea una clave de solo lectura. La respuesta es la única vez que se ve.
+         */
+        post: operations["create_assistant_key_companies__company_id__assistant_keys_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/assistant-keys/{key_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke Assistant Key
+         * @description Revoca una clave: deja de valer al momento.
+         */
+        delete: operations["revoke_assistant_key_companies__company_id__assistant_keys__key_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mcp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask
+         * @description Un mensaje MCP de un asistente, con su clave en `Authorization` (D109). Solo lee.
+         */
+        post: operations["ask_mcp_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/indicators": {
         parameters: {
             query?: never;
@@ -2934,6 +2998,74 @@ export interface components {
             profile_id: string;
             /** Profile Name */
             profile_name: string;
+            /** Created By Name */
+            created_by_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Revoked At */
+            revoked_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "revoked" | "without_owner";
+        };
+        /** AssistantKeyCreate */
+        AssistantKeyCreate: {
+            /** Name */
+            name: string;
+            /**
+             * Include Customers
+             * @default false
+             */
+            include_customers: boolean;
+        };
+        /** AssistantKeyCreated */
+        AssistantKeyCreated: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Include Customers */
+            include_customers: boolean;
+            /** Created By Name */
+            created_by_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Revoked At */
+            revoked_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "revoked" | "without_owner";
+            /** Key */
+            key: string;
+        };
+        /** AssistantKeyOut */
+        AssistantKeyOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Include Customers */
+            include_customers: boolean;
             /** Created By Name */
             created_by_name: string | null;
             /**
@@ -5185,7 +5317,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "view" | "export" | "export_contacts" | "import" | "revert" | "manage_profiles" | "manage_company" | "manage_members" | "delete_company" | "download_all" | "write_notes" | "view_activity" | "merge_codes";
+        Permission: "view" | "export" | "export_contacts" | "import" | "revert" | "manage_profiles" | "manage_company" | "manage_members" | "delete_company" | "download_all" | "write_notes" | "view_activity" | "merge_codes" | "manage_assistants";
         /**
          * PreviewLineOut
          * @description Una línea como quedaría al importarla (IMPORT_FORMAT.md §1). Importes como texto.
@@ -8583,6 +8715,122 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_assistant_keys_companies__company_id__assistant_keys_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantKeyOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_assistant_key_companies__company_id__assistant_keys_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantKeyCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantKeyCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_assistant_key_companies__company_id__assistant_keys__key_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key_id: string;
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_mcp_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };

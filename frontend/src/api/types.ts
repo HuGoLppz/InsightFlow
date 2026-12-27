@@ -26,6 +26,7 @@ export type Invitation = Schemas['InvitationOut']
 export type CreatedInvitation = Schemas['InvitationCreatedOut']
 export type InvitationInfo = Schemas['InvitationInfoOut']
 export type ApiKey = Schemas['ApiKeyOut']
+export type AssistantKey = Schemas['AssistantKeyOut']
 // Registro de actividad (D116).
 export type ActivityEntry = Schemas['ActivityOut']
 export type CompanyOverview = Schemas['CompanyOverviewOut']
@@ -50,6 +51,7 @@ export type SavedView = Schemas['SavedViewOut']
 export type SavedViewIn = Schemas['SavedViewIn']
 export type ViewScreen = Schemas['ViewScreen']
 export type CreatedApiKey = Schemas['ApiKeyCreated']
+export type CreatedAssistantKey = Schemas['AssistantKeyCreated']
 export type Reconciliation = Schemas['ReconciliationOut']
 export type ReconciliationQuery = {
   date_from: string, date_to: string, currency: string, total: string,
