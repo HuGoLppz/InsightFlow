@@ -52,7 +52,7 @@ pre { background: var(--soft); border-radius: 1.5mm; padding: 2.5mm 3mm; white-s
 #indice-general .level2 { margin-top: 2.6mm; font-weight: 600; }
 #indice-general .level3 { padding-left: 6mm; color: var(--muted); }
 #indice-general .level3 b { font-weight: 450; }
-.tecnica #indice-general { columns: 2; column-gap: 9mm; font-size: 8.4pt; }
+.tecnica #indice-general { columns: 2; column-gap: 9mm; font-size: 7.9pt; line-height: 1.4; }
 .dots { flex: 1; border-bottom: .3mm dotted #b4bcc8; min-width: 5mm; }
 .page { font-variant-numeric: tabular-nums; }
 #indice-alfabetico { columns: 2; column-gap: 9mm; font-size: 7.6pt; line-height: 1.55; }
