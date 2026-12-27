@@ -14,11 +14,12 @@ import { ErrorMessage } from '../../components/ErrorMessage'
 import { saveFile } from '../../components/saveFile'
 import { formatInteger } from '../../format'
 import { canExportContacts } from '../../permissions'
+import { t, options, tx } from '../../i18n'
 
-const FORMATS: { id: ContactFormat, label: string }[] = [
+const FORMATS = options<{ id: ContactFormat, label: string }, 'label'>([
   { id: 'mailchimp', label: 'Descargar para Mailchimp' },
   { id: 'klaviyo', label: 'Descargar para Klaviyo' },
-]
+], 'label')
 
 export function ContactDownload({ company, list, title }: {
   company: Company, list: ContactList,
@@ -43,13 +44,12 @@ export function ContactDownload({ company, list, title }: {
       <summary>{title}</summary>
       <div className="stack-sm">
         <ErrorMessage error={contacts.error ?? download.error} />
-        {contacts.isLoading && <p className="muted">Contando los correos…</p>}
+        {contacts.isLoading && <p className="muted">{t('Contando los correos…')}</p>}
         {contacts.data && <Counts contacts={contacts.data} />}
         {contacts.data && contacts.data.addresses > 0 && (
           <>
             <p className="notice notice-warn">
-              Para enviarles publicidad necesitas su consentimiento. InsightFlow no sabe quién lo ha dado:
-              compruébalo antes de usar la lista, y quita a quien se haya dado de baja.
+              {t('Para enviarles publicidad necesitas su consentimiento. InsightFlow no sabe quién lo ha dado: compruébalo antes de usar la lista, y quita a quien se haya dado de baja.')}
             </p>
             <div className="contact-buttons">
               {FORMATS.map(({ id, label }) => (
@@ -60,8 +60,7 @@ export function ContactDownload({ company, list, title }: {
               ))}
             </div>
             <p className="muted small">
-              Es un archivo CSV con un correo por línea, que subes tú: InsightFlow no se conecta con esos
-              servicios. De cada cliente va el correo de su compra más reciente que lo traiga.
+              {t('Es un archivo CSV con un correo por línea, que subes tú: InsightFlow no se conecta con esos servicios. De cada cliente va el correo de su compra más reciente que lo traiga.')}
             </p>
           </>
         )}
@@ -72,25 +71,24 @@ export function ContactDownload({ company, list, title }: {
 
 function Counts({ contacts }: { contacts: Contacts }) {
   const { customers, with_email, without_email, addresses } = contacts
-  if (customers === 0) return <p>No hay clientes en esta lista.</p>
+  if (customers === 0) return <p>{t('No hay clientes en esta lista.')}</p>
   if (with_email === 0) {
     return (
       <p>
-        Ningún cliente de esta lista tiene correo. Para tenerlo, indica la columna del correo en el perfil
-        de importación. Para las cargas ya hechas, revierte la carga y vuelve a importar el archivo.
+        {t('Ningún cliente de esta lista tiene correo. Para tenerlo, indica la columna del correo en el perfil de importación. Para las cargas ya hechas, revierte la carga y vuelve a importar el archivo.')}
       </p>
     )
   }
   return (
     <>
       <dl className="contact-counts">
-        <div><dt>Clientes con correo</dt><dd className="num">{formatInteger(with_email)}</dd></div>
-        <div><dt>Clientes sin correo, que no van en el archivo</dt><dd className="num">{formatInteger(without_email)}</dd></div>
+        <div><dt>{t('Clientes con correo')}</dt><dd className="num">{formatInteger(with_email)}</dd></div>
+        <div><dt>{t('Clientes sin correo, que no van en el archivo')}</dt><dd className="num">{formatInteger(without_email)}</dd></div>
       </dl>
       {addresses < with_email && (
         <p>
-          Varios clientes comparten correo. Correos distintos en el archivo:{' '}
-          <strong className="num">{formatInteger(addresses)}</strong>.
+          {tx('Varios clientes comparten correo. Correos distintos en el archivo: <b>{addresses}</b>.',
+              { addresses: formatInteger(addresses), b: (text) => <strong className="num">{text}</strong> })}
         </p>
       )}
     </>

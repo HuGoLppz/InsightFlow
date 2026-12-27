@@ -14,6 +14,7 @@ import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatDate, formatInteger, formatPercent } from '../../format'
 import { placeOf, type Scope } from '../geography/usePlace'
 import { shortLabel } from '../panel/chartLabels'
+import { t } from '../../i18n'
 
 // Lo más intenso del fondo: con más acento, la tinta perdería contraste.
 const MAX_TINT = 50
@@ -34,25 +35,24 @@ export function RetentionSection({ company, period, currency }: {
   return (
     <section aria-labelledby={id} className="stack-sm" aria-busy={retention.isFetching}>
       <div className="section-head">
-        <h3 id={id}>Cuántos clientes vuelven</h3>
+        <h3 id={id}>{t('Cuántos clientes vuelven')}</h3>
         <p className="muted small">
-          De los clientes que compraron por primera vez en cada mes, qué parte volvió a comprar en los
-          meses siguientes. No depende del periodo elegido arriba.
+          {t('De los clientes que compraron por primera vez en cada mes, qué parte volvió a comprar en los meses siguientes. No depende del periodo elegido arriba.')}
         </p>
       </div>
       <ErrorMessage error={retention.error} />
-      {retention.isPending && <p className="muted">Calculando…</p>}
+      {retention.isPending && <p className="muted">{t('Calculando…')}</p>}
       {data && !shown && (
         <div className="notice">
           {data.cohorts.length === 0
-            ? 'No hay compras con cliente identificado.'
-            : 'Aún no se puede saber cuántos vuelven: hacen falta datos de más de un mes.'}
+            ? t('No hay compras con cliente identificado.')
+            : t('Aún no se puede saber cuántos vuelven: hacen falta datos de más de un mes.')}
         </div>
       )}
       {data && shown && <RetentionTable data={data} currency={currency} />}
       {data && (
         <details className="kpi-definition">
-          <summary>¿Cómo se calcula?</summary>
+          <summary>{t('¿Cómo se calcula?')}</summary>
           {Object.values(data.definitions).map((text) => <p key={text}>{text}</p>)}
         </details>
       )}
@@ -71,18 +71,18 @@ function RetentionTable({ data, currency }: { data: Retention, currency: string 
     <>
       {early && data.history_from && (
         <div className="notice notice-warn">
-          Hay datos desde el {formatDate(data.history_from)}. En los grupos marcados con †, muchos ya
-          podían ser clientes antes, así que parece que vuelven más de lo que vuelven los nuevos.
+          {t('Hay datos desde el {date}. En los grupos marcados con †, muchos ya podían ser clientes antes, así que parece que vuelven más de lo que vuelven los nuevos.',
+             { date: formatDate(data.history_from) })}
         </div>
       )}
       <div className="table-wrap">
         <table className="table table-sticky retention">
-          <caption>Clientes en {currency} que vuelven a comprar, por mes de su primera compra</caption>
+          <caption>{t('Clientes en {currency} que vuelven a comprar, por mes de su primera compra', { currency })}</caption>
           <thead>
             <tr>
-              <th scope="col" rowSpan={2}>Primera compra</th>
-              <th scope="col" rowSpan={2} className="num">Clientes</th>
-              <th scope="colgroup" colSpan={columns} className="retention-after">Meses después</th>
+              <th scope="col" rowSpan={2}>{t('Primera compra')}</th>
+              <th scope="col" rowSpan={2} className="num">{t('Clientes')}</th>
+              <th scope="colgroup" colSpan={columns} className="retention-after">{t('Meses después')}</th>
             </tr>
             <tr>
               {Array.from({ length: columns }, (_, i) => <th key={i} scope="col" className="num">{i + 1}</th>)}
@@ -97,7 +97,7 @@ function RetentionTable({ data, currency }: { data: Retention, currency: string 
                   <td key={i} className={`num nowrap retention-cell${m.complete ? '' : ' unfinished'}`}
                       style={{ '--tint': `${highest > 0 ? Number(m.share_pct ?? 0) / highest * MAX_TINT : 0}%` } as CSSProperties}
                       title={m.share_pct === null ? undefined
-                        : `${formatInteger(m.customers)} de ${formatInteger(c.customers)} clientes`}>
+                        : t('{returned} de {total} clientes', { returned: formatInteger(m.customers), total: formatInteger(c.customers) })}>
                     {m.share_pct === null ? '—' : formatPercent(m.share_pct)}{!m.complete && ' *'}
                   </td>
                 ))}
@@ -108,8 +108,8 @@ function RetentionTable({ data, currency }: { data: Retention, currency: string 
         </table>
       </div>
       <p className="muted small">
-        {unfinished && data.last_day && <>* Mes sin terminar: hay datos hasta el {formatDate(data.last_day)}. </>}
-        — Sin porcentaje: el grupo tiene menos de 10 clientes.
+        {unfinished && data.last_day && `${t('* Mes sin terminar: hay datos hasta el {date}.', { date: formatDate(data.last_day) })} `}
+        {t('— Sin porcentaje: el grupo tiene menos de 10 clientes.')}
       </p>
     </>
   )

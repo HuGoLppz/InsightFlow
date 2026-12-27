@@ -17,6 +17,7 @@ import { useChartNotes } from '../notes/useChartNotes'
 import { BAR, useChartFrame } from '../panel/chartFrame'
 import { longLabel, shortLabel } from '../panel/chartLabels'
 import { isPartial, type Granularity, type Period } from '../panel/period'
+import { t, tn } from '../../i18n'
 
 type Datum = { start: string, new: number, returning: number, partial: boolean }
 
@@ -55,26 +56,26 @@ export function NewReturningChart({ evolution, period }: {
         </ResponsiveContainer>
       </div>
       <p className="muted small chart-legend">
-        <span><span className="swatch swatch-new" aria-hidden="true" /> Nuevos</span>
-        <span><span className="swatch swatch-returning" aria-hidden="true" /> Recurrentes</span>
+        <span><span className="swatch swatch-new" aria-hidden="true" /> {t('Nuevos')}</span>
+        <span><span className="swatch swatch-returning" aria-hidden="true" /> {t('Recurrentes')}</span>
       </p>
       <ChartNotes data={notes} />
       <details className="chart-table">
-        <summary>Ver los datos en una tabla</summary>
+        <summary>{t('Ver los datos en una tabla')}</summary>
         <div className="table-wrap">
           <table className="table">
-            <caption className="visually-hidden">Clientes nuevos y recurrentes por periodo, en {evolution.currency}</caption>
+            <caption className="visually-hidden">{t('Clientes nuevos y recurrentes por periodo, en {currency}', { currency: evolution.currency })}</caption>
             <thead>
               <tr>
-                <th scope="col">Periodo</th>
-                <th scope="col" className="num">Nuevos</th>
-                <th scope="col" className="num">Recurrentes</th>
+                <th scope="col">{t('Periodo')}</th>
+                <th scope="col" className="num">{t('Nuevos')}</th>
+                <th scope="col" className="num">{t('Recurrentes')}</th>
               </tr>
             </thead>
             <tbody>
               {data.map((d) => (
                 <tr key={d.start}>
-                  <td>{longLabel(d.start, granularity)}{d.partial && ' (incompleto)'}</td>
+                  <td>{longLabel(d.start, granularity)}{d.partial && ` ${t('(incompleto)')}`}</td>
                   <td className="num">{formatInteger(d.new)}</td>
                   <td className="num">{formatInteger(d.returning)}</td>
                 </tr>
@@ -94,9 +95,9 @@ function ChartTooltip({ active, datum, granularity, notes }: {
   return (
     <div className="chart-tooltip">
       <p className="chart-tooltip-label">{longLabel(datum.start, granularity)}</p>
-      <p className="chart-tooltip-value">{formatInteger(datum.new)} nuevos</p>
-      <p className="chart-tooltip-value">{formatInteger(datum.returning)} recurrentes</p>
-      {datum.partial && <p className="chart-tooltip-note">Incompleto: solo cuenta la parte del periodo elegido.</p>}
+      <p className="chart-tooltip-value">{tn('{n} nuevos', '{n} nuevos', { n: datum.new })}</p>
+      <p className="chart-tooltip-value">{tn('{n} recurrentes', '{n} recurrentes', { n: datum.returning })}</p>
+      {datum.partial && <p className="chart-tooltip-note">{t('Incompleto: solo cuenta la parte del periodo elegido.')}</p>}
       <TooltipNotes groups={notes} start={datum.start} granularity={granularity} />
     </div>
   )

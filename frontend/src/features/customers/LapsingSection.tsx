@@ -17,17 +17,18 @@ import { formatAmount, formatDate, formatInteger, formatQuantity } from '../../f
 import { placeOf, type Scope } from '../geography/usePlace'
 import { ContactDownload } from './ContactDownload'
 import { customerPath } from './customerLink'
+import { t, options, tn, txn } from '../../i18n'
 
 const PAGE_SIZE = 20
 
-const ORDERS: SortOption<LapsingOrder>[] = [
+const ORDERS = options<SortOption<LapsingOrder>, 'label' | 'noun'>([
   { id: 'net_sales', label: 'Gasto en 12 meses', noun: 'gasto', type: 'number' },
   { id: 'customer', label: 'Cliente', noun: 'identificador', type: 'text' },
   { id: 'usual_interval', label: 'Compraba cada', noun: 'días entre compras', type: 'number' },
   { id: 'purchase_days', label: 'Días de compra', noun: 'días de compra', type: 'number' },
   { id: 'last_purchase', label: 'Última compra', noun: 'última compra', type: 'date' },
   { id: 'days_without', label: 'Lleva sin comprar', noun: 'días sin comprar', type: 'number' },
-]
+], 'label', 'noun')
 
 export function LapsingSection({ company, period, currency }: {
   company: Company, period: Scope, currency: string,
@@ -50,48 +51,48 @@ export function LapsingSection({ company, period, currency }: {
   return (
     <section aria-labelledby={id} className="stack-sm" aria-busy={lapsing.isFetching}>
       <div className="section-head">
-        <h3 id={id}>Clientes que se están perdiendo</h3>
+        <h3 id={id}>{t('Clientes que se están perdiendo')}</h3>
         {first?.last_day && (
           <p className="muted small">
-            Con toda su historia hasta el {formatDate(first.last_day)}, el último día con ventas. No
-            depende del periodo elegido arriba.
+            {t('Con toda su historia hasta el {date}, el último día con ventas. No depende del periodo elegido arriba.',
+               { date: formatDate(first.last_day) })}
           </p>
         )}
       </div>
       <ErrorMessage error={lapsing.error} />
-      {lapsing.isPending && <p className="muted">Buscando clientes…</p>}
+      {lapsing.isPending && <p className="muted">{t('Buscando clientes…')}</p>}
       {first && first.total === 0 && (
-        <div className="notice">Ningún cliente cumple la regla para estar en esta lista.</div>
+        <div className="notice">{t('Ningún cliente cumple la regla para estar en esta lista.')}</div>
       )}
       {first && first.total > 0 && (
         <>
           <p>
-            <strong>{formatInteger(first.total)}</strong>{' '}
-            {first.total === 1 ? 'cliente compraba' : 'clientes compraban'} con regularidad y{' '}
-            {first.total === 1 ? 'lleva' : 'llevan'} sin comprar más del doble de lo habitual.
+            {txn('<b>{n}</b> cliente compraba con regularidad y lleva sin comprar más del doble de lo habitual.',
+                 '<b>{n}</b> clientes compraban con regularidad y llevan sin comprar más del doble de lo habitual.',
+                 { n: first.total, b: (text) => <strong>{text}</strong> })}
           </p>
           <div className="table-wrap">
-            <SortSelect sort={sort} what={`clientes que se pierden en ${currency}`} />
+            <SortSelect sort={sort} what={t('clientes que se pierden en {currency}', { currency })} />
             <table className="table table-records records-wide">
-              <caption>Clientes que se están perdiendo en {currency}, {sort.caption}</caption>
+              <caption>{t('Clientes que se están perdiendo en {currency}, {order}', { currency, order: sort.caption })}</caption>
               <thead>
                 <tr>
-                  <SortHeader sort={sort} id="customer">Cliente</SortHeader>
-                  <SortHeader sort={sort} id="usual_interval">Compraba</SortHeader>
-                  <SortHeader sort={sort} id="purchase_days" className="num">Días de compra</SortHeader>
-                  <SortHeader sort={sort} id="last_purchase">Última compra</SortHeader>
-                  <SortHeader sort={sort} id="days_without" className="num">Lleva sin comprar</SortHeader>
-                  <SortHeader sort={sort} id="net_sales" className="num">Gasto en 12 meses ({currency})</SortHeader>
+                  <SortHeader sort={sort} id="customer">{t('Cliente')}</SortHeader>
+                  <SortHeader sort={sort} id="usual_interval">{t('Compraba')}</SortHeader>
+                  <SortHeader sort={sort} id="purchase_days" className="num">{t('Días de compra')}</SortHeader>
+                  <SortHeader sort={sort} id="last_purchase">{t('Última compra')}</SortHeader>
+                  <SortHeader sort={sort} id="days_without" className="num">{t('Lleva sin comprar')}</SortHeader>
+                  <SortHeader sort={sort} id="net_sales" className="num">{t('Gasto en 12 meses ({currency})', { currency })}</SortHeader>
                 </tr>
               </thead>
               <tbody>
                 {items.map((c) => (
                   <tr key={c.customer_ref}>
                     <td className="cell-title"><Link to={customerPath(company, c.customer_ref, currency, period)}>{c.customer_ref}</Link></td>
-                    <td className="nowrap" data-label="Compraba">{every(c.usual_interval_days)}</td>
-                    <td className="num" data-label="Días de compra">{formatInteger(c.purchase_days)}</td>
-                    <td className="nowrap" data-label="Última compra">{formatDate(c.last_purchase)}</td>
-                    <td className="num nowrap" data-label="Lleva sin comprar">{formatInteger(c.days_without)} días</td>
+                    <td className="nowrap" data-label={t('Compraba')}>{every(c.usual_interval_days)}</td>
+                    <td className="num" data-label={t('Días de compra')}>{formatInteger(c.purchase_days)}</td>
+                    <td className="nowrap" data-label={t('Última compra')}>{formatDate(c.last_purchase)}</td>
+                    <td className="num nowrap" data-label={t('Lleva sin comprar')}>{tn('{n} días', '{n} días', { n: c.days_without })}</td>
                     <td className="num cell-main" data-unit={currency}>{formatAmount(c.net_sales)}</td>
                   </tr>
                 ))}
@@ -99,13 +100,13 @@ export function LapsingSection({ company, period, currency }: {
             </table>
           </div>
           <ContactDownload company={company} list={{ kind: 'lapsing', place, currency }}
-                           title="Correos de los clientes que se están perdiendo, para Mailchimp o Klaviyo" />
+                           title={t('Correos de los clientes que se están perdiendo, para Mailchimp o Klaviyo')} />
           {lapsing.hasNextPage && (
             <div>
               <button type="button" className="btn btn-secondary" disabled={lapsing.isFetchingNextPage}
-                      aria-label="Ver más clientes que se están perdiendo"
+                      aria-label={t('Ver más clientes que se están perdiendo')}
                       onClick={() => void lapsing.fetchNextPage()}>
-                Ver más
+                {t('Ver más')}
               </button>
             </div>
           )}
@@ -113,7 +114,7 @@ export function LapsingSection({ company, period, currency }: {
       )}
       {first && (
         <details className="kpi-definition">
-          <summary>¿Cómo se calcula?</summary>
+          <summary>{t('¿Cómo se calcula?')}</summary>
           {Object.values(first.definitions).map((text) => <p key={text}>{text}</p>)}
         </details>
       )}
@@ -122,5 +123,5 @@ export function LapsingSection({ company, period, currency }: {
 }
 
 function every(interval: string): string {
-  return Number(interval) === 1 ? 'cada día' : `cada ${formatQuantity(interval)} días`
+  return Number(interval) === 1 ? t('cada día') : t('cada {days} días', { days: formatQuantity(interval) })
 }
