@@ -2208,6 +2208,105 @@ export interface paths {
         patch: operations["patch_view_companies__company_id__saved_views__view_id__patch"];
         trace?: never;
     };
+    "/companies/{company_id}/reports/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Catalog
+         * @description Por qué se puede agrupar, qué cifras hay y los informes ya hechos. Sin costes en las
+         *     ventas, no se ofrecen el margen ni el coste.
+         */
+        get: operations["get_catalog_companies__company_id__reports_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/reports/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Run Report
+         * @description El informe, por páginas de filas en cada moneda (50, o hasta 1000 para imprimirlo).
+         */
+        get: operations["run_report_companies__company_id__reports_run_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/reports/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Report
+         * @description Todas las filas del informe, con su total, en CSV o Excel (D72).
+         */
+        get: operations["export_report_companies__company_id__reports_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/report-downloads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Downloads */
+        get: operations["get_downloads_companies__company_id__report_downloads_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/report-downloads/{view_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Download
+         * @description Programa el Excel de un informe propio o compartido, o cambia cada cuánto.
+         */
+        put: operations["put_download_companies__company_id__report_downloads__view_id__put"];
+        post?: never;
+        /** Delete Download */
+        delete: operations["delete_download_companies__company_id__report_downloads__view_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/stock/inspect": {
         parameters: {
             query?: never;
@@ -3680,6 +3779,22 @@ export interface components {
             /** Regions */
             regions: components["schemas"]["RegionSalesOut"][];
         };
+        /** CurrencyReportOut */
+        CurrencyReportOut: {
+            /** Currency */
+            currency: string;
+            /** Rows */
+            rows: components["schemas"]["ReportRowOut"][];
+            /** Total */
+            total: {
+                [key: string]: string | null;
+            };
+            /** Total Rows */
+            total_rows: number;
+            /** Shown Rows */
+            shown_rows: number;
+            chart: components["schemas"]["ReportChartOut"] | null;
+        };
         /** CurrencyReturnsOut */
         CurrencyReturnsOut: {
             /** Sales */
@@ -3985,6 +4100,34 @@ export interface components {
          * @enum {string}
          */
         DocumentOrder: "document" | "date" | "kind" | "lines" | "units" | "net_sales";
+        /** DownloadIn */
+        DownloadIn: {
+            frequency: components["schemas"]["ReportFrequency"];
+        };
+        /** DownloadOut */
+        DownloadOut: {
+            /**
+             * View Id
+             * Format: uuid
+             */
+            view_id: string;
+            frequency: components["schemas"]["ReportFrequency"];
+            /** Has Customers */
+            has_customers: boolean;
+        };
+        /** DownloadsOut */
+        DownloadsOut: {
+            /** Available */
+            available: boolean;
+            /** Reason */
+            reason: string | null;
+            /** Email */
+            email: string;
+            /** Max */
+            max: number;
+            /** Items */
+            items: components["schemas"]["DownloadOut"][];
+        };
         /** EvolutionOut */
         EvolutionOut: {
             /** Granularity */
@@ -5540,11 +5683,123 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** ReportCatalogOut */
+        ReportCatalogOut: {
+            /** Groups */
+            groups: components["schemas"]["ReportOptionOut"][];
+            /** Time Groups */
+            time_groups: string[];
+            /** Figures */
+            figures: components["schemas"]["ReportFigureOut"][];
+            /** Templates */
+            templates: components["schemas"]["ReportTemplateOut"][];
+            /** Max Figures */
+            max_figures: number;
+            /** Max Rows */
+            max_rows: number;
+        };
+        /** ReportCellOut */
+        ReportCellOut: {
+            /** Key */
+            key: string | null;
+            /** Label */
+            label: string;
+            /** Code */
+            code: string | null;
+        };
+        /** ReportChartOut */
+        ReportChartOut: {
+            /** Figure */
+            figure: string;
+            /** Points */
+            points: components["schemas"]["ReportPointOut"][];
+        };
+        /** ReportFigureOut */
+        ReportFigureOut: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Kind */
+            kind: string;
+            /** Definition */
+            definition: string;
+            /** Without */
+            without: string[];
+            /** Why */
+            why: string;
+        };
         /**
          * ReportFrequency
          * @enum {string}
          */
         ReportFrequency: "weekly" | "monthly";
+        /** ReportOptionOut */
+        ReportOptionOut: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+        };
+        /** ReportOut */
+        ReportOut: {
+            /** Timezone */
+            timezone: string;
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Page Size */
+            page_size: number;
+            /** By Currency */
+            by_currency: components["schemas"]["CurrencyReportOut"][];
+        };
+        /** ReportPointOut */
+        ReportPointOut: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Value */
+            value: string | null;
+        };
+        /** ReportRowOut */
+        ReportRowOut: {
+            /** Groups */
+            groups: components["schemas"]["ReportCellOut"][];
+            /** Values */
+            values: {
+                [key: string]: string | null;
+            };
+        };
+        /** ReportTemplateOut */
+        ReportTemplateOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Groups */
+            groups: string[];
+            /** Figures */
+            figures: string[];
+            /** Sort */
+            sort: string;
+            /** Direction */
+            direction: string;
+            /** Period */
+            period: string;
+            /** Rows */
+            rows: number | null;
+        };
         /** RetentionOut */
         RetentionOut: {
             /** Last Day */
@@ -5685,6 +5940,10 @@ export interface components {
             name?: string | null;
             /** Shared */
             shared?: boolean | null;
+            /** Params */
+            params?: {
+                [key: string]: string;
+            } | null;
         };
         /** SavedViewIn */
         SavedViewIn: {
@@ -6450,6 +6709,8 @@ export interface components {
             /** Company */
             company: string;
             frequency: components["schemas"]["ReportFrequency"];
+            /** Report */
+            report?: string | null;
         };
         /**
          * UntaxedSalesOut
@@ -6516,7 +6777,7 @@ export interface components {
          * @description Las pantallas que se pueden guardar. La dirección la arma el frontend desde aquí.
          * @enum {string}
          */
-        ViewScreen: "panel" | "products" | "countries" | "origins" | "returns" | "customers" | "schedule";
+        ViewScreen: "panel" | "products" | "countries" | "origins" | "returns" | "customers" | "schedule" | "report";
         /** WhyBreakdownOut */
         WhyBreakdownOut: {
             /** Up */
@@ -10820,6 +11081,235 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SavedViewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_catalog_companies__company_id__reports_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportCatalogOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_report_companies__company_id__reports_run_get: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+                offset?: number;
+                page_size?: number;
+                group: string[];
+                figure: string[];
+                sort?: string | null;
+                direction?: string | null;
+                rows?: number | null;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_report_companies__company_id__reports_export_get: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+                format?: components["schemas"]["ExportFormat"];
+                name?: string;
+                group: string[];
+                figure: string[];
+                sort?: string | null;
+                direction?: string | null;
+                rows?: number | null;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_downloads_companies__company_id__report_downloads_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DownloadsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_download_companies__company_id__report_downloads__view_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                view_id: string;
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DownloadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DownloadsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_download_companies__company_id__report_downloads__view_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                view_id: string;
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DownloadsOut"];
                 };
             };
             /** @description Validation Error */

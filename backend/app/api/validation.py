@@ -23,6 +23,12 @@ from fastapi.responses import JSONResponse
 # con su ruta (columns.transaction_date): así se ve que falta.
 FIELD_LABELS = {
     "ids": "los avisos",
+    "group": "Agrupar por",
+    "figure": "Columnas",
+    "sort": "Orden",
+    "rows": "Filas",
+    "offset": "Desde qué fila",
+    "page_size": "Filas por página",
     "week_start": "el día en que empieza la semana",
     "sector": "el sector",
     "year_start_month": "el mes en que empieza el año",

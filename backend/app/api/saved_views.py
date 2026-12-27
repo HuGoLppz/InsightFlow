@@ -26,7 +26,8 @@ def post_view(data: SavedViewIn, access: CompanyAccessDep, session: SessionDep):
 
 @router.patch("/{view_id}", response_model=SavedViewOut)
 def patch_view(view_id: uuid.UUID, data: SavedViewChange, access: CompanyAccessDep, session: SessionDep):
-    return saved_views.update(session, access=access, view_id=view_id, name=data.name, shared=data.shared)
+    return or_422(lambda: saved_views.update(session, access=access, view_id=view_id, name=data.name,
+                                             shared=data.shared, params=data.params))
 
 
 @router.delete("/{view_id}", status_code=status.HTTP_204_NO_CONTENT)

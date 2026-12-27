@@ -1402,6 +1402,41 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - **Tiempos** (489.973 líneas; 500 clientes y 500 productos unidos; 32 consultas, sin resultados guardados): 21,5 s en total antes del cambio y 18,8 s después; la diferencia a favor es ruido de la máquina. Repetidas alternando el código de antes y el de ahora, casi todas quedan dentro del 20 %. Las que más suben son «se compran juntos» (de 14 a 20 % con el mismo resultado; de 0,7 a 1,1 s cuando, al unir, encuentra compañeros que antes no había) y algunas de menos de 0,3 s, que varían unas decenas de milésimas.
 - **Ese tiempo depende de las estadísticas de la tabla de uniones.** Sin `n_distinct` y el `ANALYZE` al unir y al separar, los análisis de productos tardaban entre 3 y 7 veces más.
 
+### D99 · 2026-12-28 · Elegida por el usuario: informes a medida
+
+**Decisión:** «Informes» deja agrupar las ventas por una o dos cosas y elegir las cifras, partiendo siempre de un informe ya hecho. Cada informe es de quien lo crea, que puede compartirlo con la empresa. Se descarga en Excel o CSV y se imprime.
+
+**Motivo:** ver una combinación que ninguna pantalla trae, sin un constructor vacío ni las demasiadas opciones que se critican en otras aplicaciones.
+
+**Detalles del asistente, revisables:**
+- **Lista cerrada** de agrupaciones (día, semana, mes, trimestre, año, producto, categoría, marca, proveedor, país, región, tienda, canal, vendedor, forma de pago y cliente) y de cifras. De la petición solo llegan sus claves. Trimestre y año son los naturales, como en impuestos (D101).
+- **Ocho informes ya hechos:** ventas por mes, productos y su margen, mejores clientes, ventas por tienda y mes, por proveedor, impuestos por mes, productos que hace tiempo que no se venden y ventas por país. «Hace tiempo que no se venden» ordena por la última venta; no usa la regla de «parado» de las existencias (D102).
+- **El total se calcula aparte,** con las mismas líneas sin agrupar, y coincide con el del panel. Los descuentos en su propia línea van en su fila «Descuentos» al agrupar por producto o categoría (D34).
+- **No se ofrecen** dos agrupaciones de tiempo, el importe medio ni los descuentos por producto o categoría, los clientes por cliente ni los productos por producto. El margen y el coste, solo si las ventas traen coste (D79).
+- Los filtros son los de las demás pantallas: país, región, tienda, canal, vendedor, proveedor, marca y forma de pago.
+- Hasta 10 columnas, 10.000 filas por moneda (la pantalla las enseña de 50 en 50 y al imprimir, hasta 1.000) y 20 segundos de consulta.
+- Con 500.000 líneas y dos años, cada informe tarda entre 3 y 5 segundos en el equipo de desarrollo con otras pruebas en marcha (medido el 28/12/2026).
+- El gráfico, solo si se agrupa únicamente por tiempo: la primera cifra, con hasta 1.000 periodos.
+- **Se guardan como las vistas (D103),** con la pantalla «report»: mismas reglas para compartir, cambiar y borrar; hasta 50 informes por persona y empresa, aparte de las 50 vistas. Duplicar es «Guardar como nuevo».
+- Ver un informe lo puede cualquiera; descargarlo, quien puede exportar (D72). Imprimir, cualquiera, como en «Informe».
+- La sección se llama «Informes a medida» en el menú, para no confundirla con «Informe» (D90).
+
+### D113 · 2026-12-28 · Elegida por el usuario: descargas programadas
+
+**Decisión:** cada miembro puede recibir por correo, cada semana o cada mes, el Excel de un informe a medida suyo o compartido. Solo miembros: dejan de enviarse a quien sale de la empresa.
+
+**Motivo:** tener las cifras sin entrar a descargarlas.
+
+**Detalles del asistente, revisables:**
+- Mismas reglas de envío que el informe por correo (D90): semana o mes completos en la zona de la empresa, desde las 8, esperando a los datos (3 o 7 días), una vez por periodo y reintentando si el correo falla. Sin ninguna venta en la semana o el mes, no se manda.
+- El periodo del informe se cuenta hasta el último día de la semana o el mes que se envía: «Últimos 12 meses» son los 12 que acaban ahí y «Mes pasado», el mes que se envía o, en los semanales, el último completo. Unas fechas elegidas no cambian.
+- Solo a la dirección de la propia persona. Deja de enviarse al salir de la empresa, al borrar el informe, al dejar de compartirlo o al perder el permiso de exportar (D72). Quien pasa a lector y vuelve a analista lo recibe otra vez.
+- Hasta 10 por persona y empresa. La cuenta compartida (D66) no puede; con la prueba terminada no se programan nuevas, pero las que hay siguen, como la descarga (D94).
+- El adjunto llega hasta 5 MB; si pesa más, el correo lleva solo el enlace a la pantalla.
+- Si el informe agrupa por cliente, se avisa al programarlo: el archivo lleva sus identificadores.
+- Cada correo trae un enlace para dejar de recibirlo sin entrar, que pide confirmar. Queda en el registro de actividad.
+- Un informe que no se puede calcular (ya no hay costes, o tarda demasiado) no se vuelve a intentar hasta el periodo siguiente.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

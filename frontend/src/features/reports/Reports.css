@@ -1,0 +1,96 @@
+/* «Informes» (D99). */
+
+.reports-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reports-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  height: 100%;
+  min-height: 44px;
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.reports-card:hover {
+  border-color: var(--accent);
+}
+
+.reports-card-name {
+  color: var(--accent);
+  font-weight: 550;
+}
+
+.reports-columns > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 550;
+}
+
+.reports-columns-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.reports-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.reports-figures label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+}
+
+.reports-save,
+.reports-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.custom-report tfoot th,
+.custom-report tfoot td {
+  font-weight: 650;
+  border-top: 2px solid var(--border-strong);
+}
+
+@media print {
+  .app:has(.custom-report) {
+    display: block;
+  }
+
+  .app:has(.custom-report) > :not(.main),
+  .custom-report .no-print,
+  .reports-page .no-print {
+    display: none !important;
+  }
+
+  .app:has(.custom-report) .main,
+  .app:has(.custom-report) .main-inner {
+    margin: 0;
+    padding: 0;
+    max-width: none;
+  }
+
+  .custom-report .reports-chart {
+    display: none;
+  }
+}

@@ -26,7 +26,9 @@ export function SavedViews({ company, screen, period }: Props) {
   return (
     <div className="saved-views-buttons">
       {canSave && (
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen('save')}>Guardar vista</button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen('save')}>
+          {screen === 'report' ? 'Guardar como nuevo' : 'Guardar vista'}
+        </button>
       )}
       <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen('list')}>Vistas guardadas</button>
       {open === 'save' && <SaveSheet company={company} screen={screen} period={period} onClose={() => setOpen(null)} />}

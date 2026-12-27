@@ -20,6 +20,7 @@ class ViewScreen(StrEnum):
     RETURNS = "returns"
     CUSTOMERS = "customers"
     SCHEDULE = "schedule"
+    REPORT = "report"       # Un informe a medida (D99).
 
 
 class SavedView(Base):

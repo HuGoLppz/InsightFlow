@@ -39,7 +39,7 @@ describe('en un ordenador', () => {
     open()
     const nav = await sections()
     expect(linkNames(nav)).toEqual(['Panel general', 'Avisos', 'Productos', 'Existencias', 'Países', 'Devoluciones', 'Clientes',
-      'Horarios', 'Informe', 'Impuestos', 'Cargas', 'Importar', 'Miembros', 'Ajustes', 'Ayuda'])
+      'Horarios', 'Informe', 'Informes a medida', 'Impuestos', 'Cargas', 'Importar', 'Miembros', 'Ajustes', 'Ayuda'])
     expect(within(within(nav).getByRole('group', { name: 'Datos' })).getAllByRole('link')).toHaveLength(2)
   })
 })
@@ -57,7 +57,7 @@ describe('en un móvil', () => {
 
     const sheet = screen.getByRole('dialog', { name: 'Más' })
     expect(linkNames(within(sheet).getByRole('navigation', { name: 'Más secciones' })))
-      .toEqual(['Avisos', 'Existencias', 'Países', 'Horarios', 'Informe', 'Impuestos', 'Cargas', 'Importar', 'Miembros', 'Ajustes', 'Ayuda'])
+      .toEqual(['Avisos', 'Existencias', 'Países', 'Horarios', 'Informe', 'Informes a medida', 'Impuestos', 'Cargas', 'Importar', 'Miembros', 'Ajustes', 'Ayuda'])
     expect(within(sheet).getByText('Empresa de demostración')).toBeInTheDocument()
     expect(within(sheet).getByRole('button', { name: 'Cambiar de empresa' })).toBeInTheDocument()
     expect(within(sheet).getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
@@ -100,7 +100,7 @@ describe('en un móvil', () => {
   it('un lector no ve en «Más» lo que no puede abrir', async () => {
     open('/empresas/c1/cargas', { ...company, role: 'reader', permissions: ['view'] })
     await userEvent.click(within(await sections()).getByRole('button', { name: 'Más' }))
-    expect(linkNames(screen.getByRole('navigation', { name: 'Más secciones' }))).toEqual(['Avisos', 'Existencias', 'Países', 'Horarios', 'Informe', 'Impuestos', 'Cargas', 'Miembros', 'Ayuda'])
+    expect(linkNames(screen.getByRole('navigation', { name: 'Más secciones' }))).toEqual(['Avisos', 'Existencias', 'Países', 'Horarios', 'Informe', 'Informes a medida', 'Impuestos', 'Cargas', 'Miembros', 'Ayuda'])
   })
 })
 
@@ -110,7 +110,7 @@ describe('en una tablet', () => {
   it('todas las secciones están a la vista, y la empresa y la sesión, en «Cuenta»', async () => {
     open()
     expect(linkNames(await sections())).toEqual(['Panel general', 'Avisos', 'Productos', 'Existencias', 'Países', 'Devoluciones', 'Clientes',
-      'Horarios', 'Informe', 'Impuestos', 'Cargas', 'Importar', 'Miembros', 'Ajustes', 'Ayuda'])
+      'Horarios', 'Informe', 'Informes a medida', 'Impuestos', 'Cargas', 'Importar', 'Miembros', 'Ajustes', 'Ayuda'])
 
     await userEvent.click(screen.getByRole('button', { name: 'Cuenta' }))
 
