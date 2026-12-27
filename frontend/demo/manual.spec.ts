@@ -244,7 +244,7 @@ async function captureExample(page: Page) {
   await expect(page.getByRole('region', { name: /^Objetivo de/ })).toBeVisible()
   await part(page, page.getByRole('region', { name: /^Objetivo de/ }), 'objetivo')
 
-  await goTo(page, 'Informe')
+  await goTo(page, 'Informe del mes')
   await expect(page.getByRole('table', { name: /Mejores productos en EUR/ })).toBeVisible()
   await part(page, page.getByRole('main'), 'informe', 1350)
 }

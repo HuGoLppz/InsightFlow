@@ -138,7 +138,7 @@ test('el objetivo del mes se ve en el panel (D89)', async () => {
 })
 
 test('el informe del mes trae sus cifras y su objetivo (D90)', async () => {
-  await goTo('Informe')
+  await goTo('Informe del mes')
   await expect(page.getByRole('heading', { name: 'Informe de marzo de 2026' })).toBeVisible()
   const figures = page.getByRole('table', { name: 'Cifras del mes en EUR' })
   const row = (name: string) => figures.getByRole('row', { name: new RegExp(`^${name}`) }).getByRole('cell').first()

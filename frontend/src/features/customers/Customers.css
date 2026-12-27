@@ -45,44 +45,9 @@
   container: customers / inline-size;
 }
 
-/* El índice de la página (T51); en el móvil, una sola fila que se desplaza con el dedo. */
-.section-index {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.app-phone .section-index {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
 /* Los apartados sin tarjeta empiezan con su título: necesitan más aire encima. */
 .customers .currency-block > section:not(.card) {
   margin-top: var(--space-5);
-}
-
-.section-index a {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--control-height);
-  padding-inline: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--ink-2);
-  font-size: var(--text-sm);
-  font-weight: 550;
-}
-
-@media (hover: hover) {
-  .section-index a:hover {
-    border-color: var(--border-control);
-    background: var(--surface);
-    color: var(--ink);
-  }
 }
 
 /* Al saltar a un apartado, su título no queda pegado arriba ni bajo la cabecera. */

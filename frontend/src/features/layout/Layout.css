@@ -356,6 +356,7 @@
 /* Cada una, según su nombre: a 320 px, repartido por igual, «Devoluciones» no cabría. */
 .tabbar .tab {
   flex: 1 1 auto;
+  min-width: 44px;
 }
 
 /* Tumbado, el alto es lo que falta: la barra pasa a la izquierda. */
@@ -467,11 +468,15 @@ html:has(.sheet[open]) {
 
 .sheet-nav {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
 }
 
+/* A 320 px, un nombre largo va en dos líneas antes que sacar la columna de la hoja. */
 .sheet-nav .nav-link {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
   min-height: 52px;
   border: 1px solid var(--border);
 }

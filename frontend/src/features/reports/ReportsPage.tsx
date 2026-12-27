@@ -31,7 +31,7 @@ export function ReportsPage({ company }: { company: Company }) {
   return (
     <div className="reports-page">
       <header className="page-header">
-        <h1>Informes</h1>
+        <h1>Informes a medida</h1>
         <p className="muted no-print">
           Parte de un informe ya hecho y quita o pon columnas. Las cifras se calculan como en las demás
           pantallas, con las ventas confirmadas de {company.name}.

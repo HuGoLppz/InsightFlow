@@ -101,7 +101,7 @@ function Results({ data }: { data: Benchmark }) {
       </p>
       {data.by_currency.map(({ currency, metrics }) => (
         <div key={currency} className="table-wrap">
-          <table className="table table-records">
+          <table className="table table-records records-wide">
             <caption className="visually-hidden">Tu tienda y tu sector, en {currency}</caption>
             <thead>
               <tr>

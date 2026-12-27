@@ -70,8 +70,13 @@
 /* Con el dedo, responde toda la zona de alrededor, sin mover lo demás. */
 @media (pointer: coarse) {
   .compare-box {
-    margin: -12px;
-    padding: 12px;
+    margin: -13px;
+    padding: 13px;
+  }
+
+  /* En ficha, sin echarse encima del nombre del producto. */
+  .table-records .compare-box {
+    margin-right: 0;
   }
 }
 

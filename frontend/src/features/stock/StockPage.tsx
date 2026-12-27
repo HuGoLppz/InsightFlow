@@ -202,23 +202,25 @@ const Figure = ({ value, unit }: { value: string, unit?: string }) => (
 function Summary({ stock }: { stock: Stock }) {
   return (
     <>
-      <div className="kpi-grid">
-        <Tile label="Valor de las existencias">
-          {stock.value.length === 0
-            ? <p className="kpi-value kpi-value-missing">No disponible</p>
-            : stock.value.map((v) => <Figure key={v.currency} value={formatAmount(v.value)} unit={v.currency} />)}
-          {stock.value.length === 0 && <p className="kpi-reason">No hay coste de ningún producto.</p>}
-        </Tile>
-        <Tile label="Unidades">
-          <Figure value={formatQuantity(stock.units)} />
-          <p className="kpi-reason">Productos en la foto: {formatInteger(stock.products)}.</p>
-        </Tile>
-        <Tile label="Productos parados">
-          <Figure value={formatInteger(stock.stopped_products)} />
-          {stock.stopped_value.map((v) => (
-            <p key={v.currency} className="kpi-reason">Suponen {formatAmount(v.value, v.currency)}.</p>
-          ))}
-        </Tile>
+      <div className="stock-figures">
+        <div className="kpi-grid">
+          <Tile label="Valor de las existencias">
+            {stock.value.length === 0
+              ? <p className="kpi-value kpi-value-missing">No disponible</p>
+              : stock.value.map((v) => <Figure key={v.currency} value={formatAmount(v.value)} unit={v.currency} />)}
+            {stock.value.length === 0 && <p className="kpi-reason">No hay coste de ningún producto.</p>}
+          </Tile>
+          <Tile label="Unidades">
+            <Figure value={formatQuantity(stock.units)} />
+            <p className="kpi-reason">Productos en la foto: {formatInteger(stock.products)}.</p>
+          </Tile>
+          <Tile label="Productos parados">
+            <Figure value={formatInteger(stock.stopped_products)} />
+            {stock.stopped_value.map((v) => (
+              <p key={v.currency} className="kpi-reason">Suponen {formatAmount(v.value, v.currency)}.</p>
+            ))}
+          </Tile>
+        </div>
       </div>
       {stock.costs_from_sales > 0 && (
         <p className="muted small">

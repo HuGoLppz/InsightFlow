@@ -49,5 +49,5 @@
 .target-months {
   display: grid;
   gap: var(--space-3);
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 105px), 1fr));
 }

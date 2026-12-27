@@ -40,6 +40,7 @@ export function SettingsPage({ company }: { company: Company }) {
         <p className="muted">Los datos de {company.name}.</p>
       </header>
       <div className="stack">
+        <SettingsIndex company={company} />
         {canManageCompany(company)
           // Con `key`, al cambiar de empresa no queda lo escrito para la anterior.
           ? <CompanyForm key={company.id} company={company} />
@@ -67,6 +68,27 @@ export function SettingsPage({ company }: { company: Company }) {
           : <DeleteCompanyCard key={`delete-${company.id}`} company={company} />)}
       </div>
     </>
+  )
+}
+
+/** La pantalla es larga: de aquí se salta a cada apartado. Solo salen los que ve tu rol. */
+function SettingsIndex({ company }: { company: Company }) {
+  const sections = [
+    { id: 'company-data', label: 'Datos', shown: canManageCompany(company) },
+    { id: 'targets-title', label: 'Objetivos', shown: canManageCompany(company) },
+    { id: 'profiles-title', label: 'Perfiles', shown: canManageProfiles(company) },
+    { id: 'merges-title', label: 'Repetidos', shown: canMergeCodes(company) },
+    { id: 'api-keys-title', label: 'Subida automática', shown: canManageCompany(company) && !company.is_example },
+    { id: 'benchmark', label: 'Comparación', shown: !company.is_example },
+    { id: 'download-data', label: 'Descargar datos', shown: canDownloadData(company) },
+    { id: 'activity-title', label: 'Actividad', shown: canViewActivity(company) },
+    { id: 'delete-company', label: 'Borrar empresa', shown: canDeleteCompany(company) },
+  ].filter((section) => section.shown)
+  if (sections.length < 3) return null
+  return (
+    <nav className="section-index" aria-label="Apartados de ajustes">
+      {sections.map(({ id, label }) => <a key={id} href={`#${id}`}>{label}</a>)}
+    </nav>
   )
 }
 

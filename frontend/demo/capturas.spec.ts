@@ -183,7 +183,7 @@ async function captureExample(page: Page) {
   await goTo(page, 'Horarios')
   await expect(page.getByRole('table', { name: /por día y hora/ })).toBeVisible()
   await capture(page, 'horarios', 1900)
-  await goTo(page, 'Informe')
+  await goTo(page, 'Informe del mes')
   await expect(page.getByRole('table', { name: /Mejores productos en EUR/ })).toBeVisible()
   await capture(page, 'informe')
 }

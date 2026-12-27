@@ -1,5 +1,10 @@
 /* Pantalla «Ajustes»: la lista de perfiles. Las tarjetas son `SplitCard`. */
 
+/* Al saltar desde el índice, el título no queda pegado arriba ni bajo la cabecera. */
+.split-intro .card-title {
+  scroll-margin-top: calc(var(--space-10) + var(--space-6));
+}
+
 .settings-list {
   display: flex;
   flex-direction: column;

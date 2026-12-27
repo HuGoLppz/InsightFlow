@@ -53,6 +53,7 @@
 
 .company-link {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3);
@@ -75,9 +76,10 @@
   transform: scale(0.99);
 }
 
+/* Un nombre largo se queda con su línea y el rol baja, antes que partir palabras. */
 .company-text {
   display: flex;
-  flex: 1;
+  flex: 1 1 11rem;
   flex-direction: column;
   min-width: 0;
 }
