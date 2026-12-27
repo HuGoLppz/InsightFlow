@@ -21,6 +21,7 @@ import { MARGIN_SORT } from '../margins/sort'
 import type { Granularity } from '../panel/period'
 import { CompareCell, CompareStatus } from './CompareControls'
 import { useCompared } from './useCompared'
+import { t, options, tn } from '../../i18n'
 
 const EvolutionChart = lazy(() => import('../panel/EvolutionChart').then((m) => ({ default: m.EvolutionChart })))
 const ComparisonChart = lazy(() => import('./ComparisonChart').then((m) => ({ default: m.ComparisonChart })))
@@ -32,7 +33,7 @@ type Props = {
   onGranularity: (g: Granularity) => void,
 }
 
-const label = (category: CategorySales) => category.category ?? 'Sin categoría'
+const label = (category: CategorySales) => category.category ?? t('Sin categoría')
 
 export function CategoriesView({ company, period, granularity, onGranularity }: Props) {
   const api = useApi()
@@ -44,7 +45,7 @@ export function CategoriesView({ company, period, granularity, onGranularity }: 
   const blocks = categories.data?.by_currency ?? []
   const anyCategory = blocks.some((block) => block.categories.some((c) => c.category !== null))
 
-  if (categories.isPending) return <p className="muted">Cargando categorías…</p>
+  if (categories.isPending) return <p className="muted">{t('Cargando categorías…')}</p>
   return (
     <>
       <ErrorMessage error={categories.error} />
@@ -57,15 +58,14 @@ export function CategoriesView({ company, period, granularity, onGranularity }: 
           {blocks.length === 0 && <div className="notice">{noSalesMessage(period)}</div>}
           {blocks.length > 0 && !anyCategory && (
             <div className="notice">
-              Las ventas de este periodo no traen categoría. Si el archivo de origen la tiene, indica su
-              columna en el perfil al importar; para las cargas ya hechas, revierte la carga y vuelve a
-              importar el archivo.
+              {t('Las ventas de este periodo no traen categoría. Si el archivo de origen la tiene, indica su columna en el perfil al importar; para las cargas ya hechas, revierte la carga y vuelve a importar el archivo.')}
             </div>
           )}
           {anyCategory && blocks.length > 1 && (
             <div className="notice">
-              Hay ventas en {blocks.length} monedas. Cada una se muestra aparte: los importes de
-              monedas distintas no se convierten ni se suman.
+              {tn('Hay ventas en {n} monedas. Cada una se muestra aparte: los importes de monedas distintas no se convierten ni se suman.',
+                  'Hay ventas en {n} monedas. Cada una se muestra aparte: los importes de monedas distintas no se convierten ni se suman.',
+                  { n: blocks.length })}
             </div>
           )}
           {anyCategory && blocks.map((block) => (
@@ -81,13 +81,13 @@ export function CategoriesView({ company, period, granularity, onGranularity }: 
 
 type CategoryOrder = 'name' | 'products' | 'units' | 'net_sales' | 'share' | 'margin'
 
-const CATEGORY_ORDERS: SortOption<CategoryOrder>[] = [
+const CATEGORY_ORDERS = options<SortOption<CategoryOrder>, 'label' | 'noun'>([
   { id: 'net_sales', label: 'Ventas netas', noun: 'ventas netas', type: 'number' },
   { id: 'name', label: 'Categoría', noun: 'categoría', type: 'text' },
   { id: 'products', label: 'Productos', noun: 'productos', type: 'number' },
   { id: 'units', label: 'Unidades', noun: 'unidades', type: 'number' },
   { id: 'share', label: 'Peso', noun: 'peso', type: 'number' },
-]
+], 'label', 'noun')
 
 function CurrencyBlock({ company, period, block, granularity, onGranularity }: Props & {
   block: CurrencyCategories,
@@ -115,22 +115,23 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
   const slots = new Map(compared.items.map((item) => [item.key, item.slot]))
   // Una categoría elegida puede no tener ventas en el periodo nuevo: su clave ya es su texto.
   const labels = new Map(block.categories.map((c) => [c.key, label(c)]))
-  const nameOf = (key: string) => labels.get(key) ?? (key === 'none' ? 'Sin categoría' : key.replace(/^label:/, ''))
+  const nameOf = (key: string) => labels.get(key) ?? (key === 'none' ? t('Sin categoría') : key.replace(/^label:/, ''))
   const received = evolution.data?.categories ?? []
   const headingId = `categories-${block.currency}`
 
   return (
     <section aria-labelledby={headingId} className="currency-block">
-      <h2 id={headingId}>Categorías en {block.currency}</h2>
+      <h2 id={headingId}>{t('Categorías en {currency}', { currency: block.currency })}</h2>
       <p className="muted small">
-        {formatAmount(block.net_sales, block.currency)} de ventas netas. No incluyen los descuentos
-        ({formatAmount(block.discounts, block.currency)}), que no son de ningún producto.
+        {t('{amount} de ventas netas.', { amount: formatAmount(block.net_sales, block.currency) })}{' '}
+        {t('No incluyen los descuentos ({discounts}), que no son de ningún producto.',
+           { discounts: formatAmount(block.discounts, block.currency) })}
       </p>
       <MarginLine margin={block.margin} currency={block.currency} />
-      <Suspense fallback={<div className="card chart-placeholder muted">Cargando el gráfico…</div>}>
+      <Suspense fallback={<div className="card chart-placeholder muted">{t('Cargando el gráfico…')}</div>}>
         {comparing && (
           <ComparisonChart
-            currency={block.currency} title="Comparación de las ventas netas"
+            currency={block.currency} title={t('Comparación de las ventas netas')}
             series={received.filter((c) => slots.has(c.key)).map((c) => (
               { key: c.key, slot: slots.get(c.key)!, label: nameOf(c.key), points: c.points }))}
             period={period} granularity={evolution.data?.granularity as Granularity ?? granularity}
@@ -139,28 +140,28 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
         )}
         {!comparing && selected && (
           <EvolutionChart
-            currency={block.currency} title={`Evolución de las ventas netas: ${label(selected)}`}
+            currency={block.currency} title={t('Evolución de las ventas netas: {name}', { name: label(selected) })}
             series={received.find((c) => c.key === selected.key)} period={period}
             granularity={evolution.data?.granularity as Granularity ?? granularity}
             chosenGranularity={granularity} onGranularity={onGranularity} definition={undefined}
             loading={evolution.isFetching} error={evolution.error} />
         )}
       </Suspense>
-      <CompareStatus compared={compared} one="categoría" />
-      <ExportButtons company={company} table="categories" what={`categorías en ${block.currency}`}
+      <CompareStatus compared={compared} one="category" />
+      <ExportButtons company={company} table="categories" what={t('categorías en {currency}', { currency: block.currency })}
                      scope={period} currency={block.currency} />
       <div className="table-wrap">
-        <SortSelect sort={sort} what={`categorías en ${block.currency}`} />
+        <SortSelect sort={sort} what={t('categorías en {currency}', { currency: block.currency })} />
         <table className={withMargin ? 'table table-records records-wide' : 'table table-records'}>
-          <caption>Categorías en {block.currency}, {sort.caption}</caption>
+          <caption>{t('Categorías en {currency}, {order}', { currency: block.currency, order: sort.caption })}</caption>
           <thead>
             <tr>
-              <th scope="col">Comparar</th>
-              <SortHeader sort={sort} id="name">Categoría</SortHeader>
-              <SortHeader sort={sort} id="products" className="num">Productos</SortHeader>
-              <SortHeader sort={sort} id="units" className="num">Unidades</SortHeader>
-              <SortHeader sort={sort} id="net_sales" className="num">Ventas netas</SortHeader>
-              <SortHeader sort={sort} id="share">Peso</SortHeader>
+              <th scope="col">{t('Comparar')}</th>
+              <SortHeader sort={sort} id="name">{t('Categoría')}</SortHeader>
+              <SortHeader sort={sort} id="products" className="num">{t('Productos')}</SortHeader>
+              <SortHeader sort={sort} id="units" className="num">{t('Unidades')}</SortHeader>
+              <SortHeader sort={sort} id="net_sales" className="num">{t('Ventas netas')}</SortHeader>
+              <SortHeader sort={sort} id="share">{t('Peso')}</SortHeader>
               {withMargin && <MarginHeaders sort={sort} />}
             </tr>
           </thead>
@@ -172,15 +173,15 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
                   <CompareCell compared={compared} id={c.key} label={label(c)} />
                   <td className="cell-title">
                     <button type="button" className="link-button" aria-pressed={isSelected}
-                            aria-label={`Ver la evolución de ${label(c)}`}
+                            aria-label={t('Ver la evolución de {name}', { name: label(c) })}
                             onClick={() => { setChosen(c.key); compared.clear() }}>
                       {label(c)}
                     </button>
                   </td>
-                  <td className="num" data-label="Productos">{formatInteger(c.products)}</td>
-                  <td className="num" data-label="Unidades">{c.units === null ? '—' : formatQuantity(c.units)}</td>
+                  <td className="num" data-label={t('Productos')}>{formatInteger(c.products)}</td>
+                  <td className="num" data-label={t('Unidades')}>{c.units === null ? '—' : formatQuantity(c.units)}</td>
                   <td className="num cell-main" data-unit={block.currency}>{formatAmount(c.net_sales)}</td>
-                  <td data-label="Peso"><ShareCell share={c.share_pct} /></td>
+                  <td data-label={t('Peso')}><ShareCell share={c.share_pct} /></td>
                   {withMargin && <MarginCells margin={c.margin} currency={block.currency} />}
                 </tr>
               )
@@ -191,7 +192,7 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
       {block.categories.length > shown && (
         <div>
           <button type="button" className="btn btn-secondary" onClick={() => setShown(shown + SHOWN)}>
-            Ver más categorías
+            {t('Ver más categorías')}
           </button>
         </div>
       )}

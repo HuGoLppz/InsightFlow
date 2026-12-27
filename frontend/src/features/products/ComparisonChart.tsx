@@ -20,6 +20,7 @@ import { useChartNotes } from '../notes/useChartNotes'
 import { useChartFrame } from '../panel/chartFrame'
 import { compactAmount, longLabel, shortLabel } from '../panel/chartLabels'
 import { GRANULARITIES, isPartial, type Granularity, type Period } from '../panel/period'
+import { t } from '../../i18n'
 
 export type ComparedSeries = {
   key: string
@@ -64,7 +65,7 @@ export function ComparisonChart({
     <section className="card chart-card" aria-labelledby={titleId} aria-busy={loading}>
       <div className="chart-head">
         <h3 id={titleId}>{title}</h3>
-        <div className="segmented" role="group" aria-label="Agrupar por">
+        <div className="segmented" role="group" aria-label={t('Agrupar por')}>
           {GRANULARITIES.map(({ id, label }) => (
             <button key={id} type="button" className="segmented-item"
                     aria-pressed={chosenGranularity === id} onClick={() => onGranularity(id)}>
@@ -75,10 +76,10 @@ export function ComparisonChart({
       </div>
 
       <ErrorMessage error={error} />
-      {loading && data.length === 0 && <div className="chart-placeholder muted">Cargando…</div>}
+      {loading && data.length === 0 && <div className="chart-placeholder muted">{t('Cargando…')}</div>}
       {data.length > 0 && (
         <>
-          <ul className="series-legend" aria-label="Leyenda">
+          <ul className="series-legend" aria-label={t('Leyenda')}>
             {series.map((s) => (
               <li key={s.key} className="series-name">
                 <span className={`swatch series-${s.slot}`} aria-hidden="true" /> {s.label}
@@ -112,26 +113,25 @@ export function ComparisonChart({
           </div>
           {data.some((d) => d.partial) && (
             <p className="muted small">
-              Hay periodos incompletos: el periodo elegido solo cubre una parte de esa semana o ese
-              mes. Están señalados en la tabla.
+              {t('Hay periodos incompletos: el periodo elegido solo cubre una parte de esa semana o ese mes. Están señalados en la tabla.')}
             </p>
           )}
           <ChartNotes data={notes} />
           <details className="chart-table">
-            <summary>Ver los datos en una tabla</summary>
+            <summary>{t('Ver los datos en una tabla')}</summary>
             <div className="table-wrap">
               <table className="table">
-                <caption className="visually-hidden">{title} por periodo, en {currency}</caption>
+                <caption className="visually-hidden">{t('{title} por periodo, en {currency}', { title, currency })}</caption>
                 <thead>
                   <tr>
-                    <th scope="col">Periodo</th>
+                    <th scope="col">{t('Periodo')}</th>
                     {series.map((s) => <th key={s.key} scope="col" className="num">{s.label}</th>)}
                   </tr>
                 </thead>
                 <tbody>
                   {data.map((d) => (
                     <tr key={d.start}>
-                      <td>{longLabel(d.start, granularity)}{d.partial && ' (incompleto)'}</td>
+                      <td>{longLabel(d.start, granularity)}{d.partial && ` ${t('(incompleto)')}`}</td>
                       {series.map((s, i) => <td key={s.key} className="num">{formatAmount(d.amounts[i])}</td>)}
                     </tr>
                   ))}
@@ -160,7 +160,7 @@ function ChartTooltip({ active, datum, series, granularity, currency, notes }: {
           <span className="chart-tooltip-value">{formatAmount(datum.amounts[i], currency)}</span>
         </p>
       ))}
-      {datum.partial && <p className="chart-tooltip-note">Incompleto: solo cuenta la parte del periodo elegido.</p>}
+      {datum.partial && <p className="chart-tooltip-note">{t('Incompleto: solo cuenta la parte del periodo elegido.')}</p>}
       <TooltipNotes groups={notes} start={datum.start} granularity={granularity} />
     </div>
   )

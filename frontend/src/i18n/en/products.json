@@ -1,0 +1,106 @@
+{
+  "Las ventas de este periodo no traen categoría. Si el archivo de origen la tiene, indica su columna en el perfil al importar; para las cargas ya hechas, revierte la carga y vuelve a importar el archivo.": "This period’s sales have no category. If the source file has one, point out its column in the profile when importing; for imports already done, revert the import and import the file again.",
+  "categoría": "category",
+  "productos": "products",
+  "Categorías en {currency}": "Categories in {currency}",
+  "No incluyen los descuentos ({discounts}), que no son de ningún producto.": "They don’t include discounts ({discounts}), which belong to no product.",
+  "Comparación de las ventas netas": "Comparison of net sales",
+  "categorías en {currency}": "categories in {currency}",
+  "Ver más categorías": "See more categories",
+  "Marca de 2 a {max} productos en «Comparar» para verlos juntos.": "Tick 2 to {max} products under “Compare” to see them together.",
+  "Marca otro producto para comparar.": "Tick another product to compare.",
+  "Marca de 2 a {max} categorías en «Comparar» para verlas juntas.": "Tick 2 to {max} categories under “Compare” to see them together.",
+  "Marca otra categoría para comparar.": "Tick another category to compare.",
+  "Comparar {name}": "Compare {name}",
+  "Comparando {count} de un máximo de {max}.": "Comparing {count} of at most {max}.",
+  "Quitar la selección": "Clear the selection",
+  "Leyenda": "Legend",
+  "{title} por periodo, en {currency}": "{title} by period, in {currency}",
+  "Productos que sostienen el negocio": "Products that carry the business",
+  "Repartiendo los productos…": "Sorting the products…",
+  "Ningún producto tiene ventas netas positivas en el periodo: no hay reparto.": "No product has positive net sales in the period: there is nothing to split.",
+  "{n} productos con ventas netas de 0 o negativas ({amount}) no entran en el reparto.": {
+    "one": "{n} product with net sales of 0 or below ({amount}) is left out of the split.",
+    "other": "{n} products with net sales of 0 or below ({amount}) are left out of the split."
+  },
+  "Grupo {group}": "Group {group}",
+  "{n} productos, el {catalog} de tu catálogo, hacen el {share} de tus ventas.": {
+    "one": "{n} product, {catalog} of your catalogue, makes {share} of your sales.",
+    "other": "{n} products, {catalog} of your catalogue, make {share} of your sales."
+  },
+  "{n} productos, el {catalog} de tu catálogo, hacen el {share}.": {
+    "one": "{n} product, {catalog} of your catalogue, makes {share}.",
+    "other": "{n} products, {catalog} of your catalogue, make {share}."
+  },
+  "Grupos A, B y C": "Groups A, B and C",
+  "Evolución": "Trend",
+  "Se compran juntos": "Bought together",
+  "Lista": "List",
+  "Se están parando": "Slowing down",
+  "Apartados de productos en {currency}": "Sections for products in {currency}",
+  "Todos": "All",
+  "A": "A",
+  "B": "B",
+  "C": "C",
+  "Ventas confirmadas de {name} por producto o por categoría, con la evolución de cada uno.": "Confirmed sales of {name} by product or by category, and how each has developed.",
+  "Productos en {currency}": "Products in {currency}",
+  "{n} productos con {amount} de ventas netas.": {
+    "one": "{n} product with {amount} of net sales.",
+    "other": "{n} products with {amount} of net sales."
+  },
+  "No incluyen los descuentos ({discounts}), que no son de ningún producto, ni {n} líneas sin código de producto ({amount}).": {
+    "one": "They don’t include discounts ({discounts}), which belong to no product, or {n} line with no product code ({amount}).",
+    "other": "They don’t include discounts ({discounts}), which belong to no product, or {n} lines with no product code ({amount})."
+  },
+  "El archivo que se descarga lleva todos los productos.": "The downloaded file holds all products.",
+  "productos en {currency}": "products in {currency}",
+  "Productos en {currency}, {order}": "Products in {currency}, {order}",
+  "Productos comparados en {currency}": "Compared products in {currency}",
+  "Peso en los productos": "Share of products",
+  "Acciones": "Actions",
+  "Quitar {name} de la comparación": "Remove {name} from the comparison",
+  "Quitar": "Remove",
+  "N.º": "No.",
+  "{n} descripciones": {
+    "one": "{n} description",
+    "other": "{n} descriptions"
+  },
+  "Ventas en 12 meses": "Sales in 12 months",
+  "Se vendía": "Used to sell",
+  "días entre ventas": "days between sales",
+  "Días de venta": "Days with sales",
+  "días de venta": "days with sales",
+  "Última venta": "Last sale",
+  "última venta": "last sale",
+  "Lleva sin venderse": "Not sold for",
+  "días sin venderse": "days without a sale",
+  "Productos que se están parando": "Products that are slowing down",
+  "Con toda su historia hasta el {date}, el último día con ventas. No depende del periodo elegido arriba.": "With their whole history up to {date}, the last day with sales. It doesn’t depend on the period chosen above.",
+  "Buscando productos…": "Looking for products…",
+  "Ningún producto cumple la regla para estar en esta lista.": "No product meets the rule to be on this list.",
+  "<b>{n}</b> productos se vendían con regularidad y llevan sin venderse más del doble de lo habitual.": {
+    "one": "<b>{n}</b> product used to sell regularly and has gone more than twice as long as usual without selling.",
+    "other": "<b>{n}</b> products used to sell regularly and have gone more than twice as long as usual without selling."
+  },
+  "El archivo no trae existencias: puede que se agotara o que se dejara de vender a propósito.": "The file has no stock levels: it may have sold out, or you may have stopped selling it on purpose.",
+  "productos que se paran en {currency}": "slowing products in {currency}",
+  "Productos que se están parando en {currency}, {order}": "Products that are slowing down in {currency}, {order}",
+  "Ver más productos que se están parando": "See more products that are slowing down",
+  "Ver más": "See more",
+  "cada día": "every day",
+  "cada {days} días": "every {days} days",
+  "Productos que se compran juntos": "Products bought together",
+  "Mirando los pedidos…": "Looking at the orders…",
+  "Las ventas de este periodo no traen número de pedido: no se puede saber qué va junto.": "This period’s sales have no order number: there’s no way to know what goes together.",
+  "Ningún producto coincide con este en {orders} pedidos o más.": "No product appears with this one in {orders} orders or more.",
+  "Este va en {n} pedidos.": {
+    "one": "This one is in {n} order.",
+    "other": "This one is in {n} orders."
+  },
+  "En el {percent} de los pedidos con {name} también va ({orders} pedidos).": "In {percent} of the orders with {name} it also appears ({orders} orders).",
+  "{times} veces lo esperable.": "{times} times what you’d expect.",
+  "{n} líneas de venta sin número de pedido no cuentan aquí.": {
+    "one": "{n} sales line with no order number doesn’t count here.",
+    "other": "{n} sales lines with no order number don’t count here."
+  }
+}
