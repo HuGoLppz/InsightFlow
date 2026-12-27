@@ -82,7 +82,7 @@ def region_filter(key: str):
     return SalesLine.region.is_(None) if text is None else text_key(SalesLine.region) == text
 
 
-# --- Tienda, canal, vendedor (D80), proveedor y marca (D105) -------------------------
+# --- Tienda, canal, vendedor (D80), proveedor, marca (D105) y pago (D106) -------------------------
 
 class Dimension(StrEnum):
     """Un dato de cada venta por el que se compara y se filtra, además del país. El valor es el nombre de su columna,
@@ -92,6 +92,7 @@ class Dimension(StrEnum):
     SELLER = "seller"
     SUPPLIER = "supplier"
     BRAND = "brand"
+    PAYMENT_METHOD = "payment_method"
 
     @property
     def column(self):
@@ -120,6 +121,8 @@ _DIMENSION_TEXTS = {
     Dimension.SUPPLIER: ("Proveedor",
                          "el proveedor no es válido: usa una clave de la lista de proveedores"),
     Dimension.BRAND: ("Marca", "la marca no es válida: usa una clave de la lista de marcas"),
+    Dimension.PAYMENT_METHOD: ("Forma de pago", "la forma de pago no es válida: usa una clave de "
+                                                "la lista de formas de pago"),
 }
 
 
@@ -134,6 +137,7 @@ class Place:
     seller: str | None = None
     supplier: str | None = None
     brand: str | None = None
+    payment_method: str | None = None
 
     def __post_init__(self) -> None:
         if self.region is not None and self.country is None:

@@ -2689,6 +2689,22 @@
               ],
               "title": "Brand"
             }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
+            }
           }
         ],
         "responses": {
@@ -2918,6 +2934,22 @@
               ],
               "title": "Brand"
             }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
+            }
           }
         ],
         "responses": {
@@ -3093,6 +3125,22 @@
                 }
               ],
               "title": "Brand"
+            }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
             }
           }
         ],
@@ -3307,6 +3355,22 @@
               ],
               "title": "Brand"
             }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
+            }
           }
         ],
         "responses": {
@@ -3492,6 +3556,22 @@
               ],
               "title": "Brand"
             }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
+            }
           }
         ],
         "responses": {
@@ -3676,6 +3756,22 @@
                 }
               ],
               "title": "Brand"
+            }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
             }
           }
         ],
@@ -3931,6 +4027,22 @@
                 }
               ],
               "title": "Brand"
+            }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
             }
           }
         ],
@@ -4280,10 +4392,10 @@
     "/companies/{company_id}/origins": {
       "get": {
         "tags": [
-          "tiendas, vendedores y marcas"
+          "tiendas, marcas y pagos"
         ],
         "summary": "List Origins",
-        "description": "Ventas netas, peso, pedidos, unidades, importe medio y clientes de cada tienda, canal,\nvendedor, proveedor o marca del periodo, por moneda, de más a menos ventas.",
+        "description": "Ventas netas, peso, pedidos, unidades, importe medio y clientes de cada tienda, canal,\nvendedor, proveedor, marca o forma de pago del periodo, por moneda, de más a menos ventas.",
         "operationId": "list_origins_companies__company_id__origins_get",
         "parameters": [
           {
@@ -4435,6 +4547,22 @@
               ],
               "title": "Brand"
             }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
+            }
           }
         ],
         "responses": {
@@ -4464,7 +4592,7 @@
     "/companies/{company_id}/origins/values": {
       "get": {
         "tags": [
-          "tiendas, vendedores y marcas"
+          "tiendas, marcas y pagos"
         ],
         "summary": "List Values",
         "description": "Qué dimensiones tienen datos en la empresa, en cualquier fecha, y sus valores, para\nelegir el filtro. Vacía si ningún archivo trae ninguna.",
@@ -4733,6 +4861,22 @@
               ],
               "title": "Brand"
             }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
+            }
           }
         ],
         "responses": {
@@ -4908,6 +5052,22 @@
                 }
               ],
               "title": "Brand"
+            }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
             }
           }
         ],
@@ -5111,6 +5271,22 @@
                 }
               ],
               "title": "Brand"
+            }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
             }
           }
         ],
@@ -5320,6 +5496,22 @@
               ],
               "title": "Brand"
             }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
+            }
           }
         ],
         "responses": {
@@ -5495,6 +5687,22 @@
                 }
               ],
               "title": "Brand"
+            }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
             }
           }
         ],
@@ -5704,6 +5912,22 @@
               ],
               "title": "Brand"
             }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
+            }
           }
         ],
         "responses": {
@@ -5888,6 +6112,22 @@
                 }
               ],
               "title": "Brand"
+            }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
             }
           }
         ],
@@ -6107,6 +6347,22 @@
               ],
               "title": "Brand"
             }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
+            }
           }
         ],
         "responses": {
@@ -6301,6 +6557,22 @@
               ],
               "title": "Brand"
             }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
+            }
           }
         ],
         "responses": {
@@ -6476,6 +6748,22 @@
                 }
               ],
               "title": "Brand"
+            }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
             }
           }
         ],
@@ -6670,6 +6958,22 @@
                 }
               ],
               "title": "Brand"
+            }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
             }
           }
         ],
@@ -6909,6 +7213,22 @@
               ],
               "title": "Brand"
             }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
+            }
           }
         ],
         "responses": {
@@ -7094,6 +7414,22 @@
               ],
               "title": "Brand"
             }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
+            }
           }
         ],
         "responses": {
@@ -7269,6 +7605,22 @@
                 }
               ],
               "title": "Brand"
+            }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
             }
           }
         ],
@@ -7464,6 +7816,22 @@
               ],
               "title": "Brand"
             }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
+            }
           }
         ],
         "responses": {
@@ -7629,6 +7997,22 @@
               ],
               "title": "Brand"
             }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
+            }
           }
         ],
         "responses": {
@@ -7793,6 +8177,22 @@
                 }
               ],
               "title": "Brand"
+            }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
             }
           }
         ],
@@ -8012,6 +8412,22 @@
               ],
               "title": "Brand"
             }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
+            }
           }
         ],
         "responses": {
@@ -8215,6 +8631,22 @@
                 }
               ],
               "title": "Brand"
+            }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
             }
           }
         ],
@@ -8464,6 +8896,22 @@
               ],
               "title": "Brand"
             }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
+            }
           }
         ],
         "responses": {
@@ -8712,6 +9160,22 @@
               ],
               "title": "Brand"
             }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
+            }
           }
         ],
         "responses": {
@@ -8906,6 +9370,22 @@
                 }
               ],
               "title": "Brand"
+            }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
             }
           }
         ],
@@ -9116,6 +9596,22 @@
               ],
               "title": "Brand"
             }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
+            }
           }
         ],
         "responses": {
@@ -9316,6 +9812,22 @@
                 }
               ],
               "title": "Brand"
+            }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
             }
           }
         ],
@@ -9704,6 +10216,22 @@
               ],
               "title": "Brand"
             }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
+            }
           }
         ],
         "responses": {
@@ -9937,6 +10465,22 @@
                 }
               ],
               "title": "Brand"
+            }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
             }
           }
         ],
@@ -10622,6 +11166,22 @@
               ],
               "title": "Brand"
             }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
+            }
           }
         ],
         "responses": {
@@ -10873,6 +11433,22 @@
                 }
               ],
               "title": "Brand"
+            }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
             }
           }
         ],
@@ -13765,7 +14341,8 @@
           "channel",
           "seller",
           "supplier",
-          "brand"
+          "brand",
+          "payment_method"
         ],
         "title": "Dimension",
         "description": "Un dato de cada venta por el que se compara y se filtra, además del país. El valor es el nombre de su columna,\nde su campo canónico y de su filtro."

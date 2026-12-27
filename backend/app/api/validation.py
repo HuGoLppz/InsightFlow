@@ -60,6 +60,7 @@ FIELD_LABELS = {
     "seller": "Vendedor",
     "supplier": "Proveedor",
     "brand": "Marca",
+    "payment_method": "Forma de pago",
     "dimension": "Dimensión",
     "month": "Mes", "year": "Año", "amounts": "Objetivos", "frequency": "Frecuencia",
     "category": "Categoría",

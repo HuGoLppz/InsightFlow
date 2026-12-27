@@ -1,4 +1,4 @@
-"""Ventas por tienda, canal, vendedor (D80), proveedor y marca (D105).
+"""Ventas por tienda, canal, vendedor (D80), proveedor, marca (D105) y forma de pago (D106).
 
 Todas son lo mismo: un texto opcional de cada línea, que se guarda como venía y se
 agrupa sin distinguir mayúsculas ni espacios sobrantes (D55). Las ventas sin ese dato van
@@ -31,13 +31,14 @@ _IN_WORDS = {Dimension.STORE: ("la tienda", "cada tienda"),
              Dimension.CHANNEL: ("el canal", "cada canal"),
              Dimension.SELLER: ("el vendedor", "cada vendedor"),
              Dimension.SUPPLIER: ("el proveedor", "cada proveedor"),
-             Dimension.BRAND: ("la marca", "cada marca")}
+             Dimension.BRAND: ("la marca", "cada marca"),
+             Dimension.PAYMENT_METHOD: ("la forma de pago", "cada forma de pago")}
 
 
 def definitions(dimension: Dimension) -> dict[str, str]:
     """Cómo se calcula cada cifra de la lista, para enseñarlo con los datos."""
     the, each = _IN_WORDS[dimension]
-    return {
+    texts = {
         "origin": f"Lo que dice el archivo en cada línea sobre {the}, sin distinguir mayúsculas ni "
                   "espacios sobrantes; se muestra la forma más frecuente. Las ventas sin ese dato "
                   f"van aparte, en «{dimension.missing}»: no se reparten.",
@@ -53,6 +54,10 @@ def definitions(dimension: Dimension) -> dict[str, str]:
                                "pueden contar.",
         "customers": "Clientes identificados con al menos una venta.",
     }
+    if dimension is Dimension.PAYMENT_METHOD:
+        texts["not_cash"] = ("Son ventas netas, no el dinero cobrado: van sin envíos y, si el archivo "
+                             "lo permite, sin impuestos. No sirven para cuadrar la caja ni el banco.")
+    return texts
 
 
 @dataclass(frozen=True, slots=True)

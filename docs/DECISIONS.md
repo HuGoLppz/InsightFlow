@@ -1133,6 +1133,20 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Si una consulta a la base de datos falla, el registro ya no incluye los valores (`hide_parameters`): entre ellos podría ir un nombre o un correo.
 - La empresa de ejemplo trae proveedor, marca, forma de pago e IVA. Sus ventas y clientes no cambian.
 
+### D106 · 2026-12-27 · Aprobada por el usuario: ventas por forma de pago
+
+**Decisión:**
+- El modelo canónico gana `payment_method`, opcional. Se compara y filtra igual que la tienda, el proveedor o la marca (D80 y D105). Lo que no lo trae va en «Sin forma de pago».
+- Un pedido pagado de varias formas **no se divide**: cada línea lleva la que diga el archivo.
+
+**Motivo:** dividir un pedido entre dos formas de pago exigiría saber cuánto se pagó con cada una, y casi ningún archivo lo dice.
+
+**Detalles del asistente, revisables:**
+- Describe el pedido, así que se puede completar hacia abajo (D97): si solo la trae la primera fila, las siguientes la toman de ella.
+- Son ventas netas (D1), no el dinero cobrado: van sin impuestos y sin envíos. No sirve para cuadrar la caja o el banco.
+- «Pago» y «Vendor» no se sugieren al crear un perfil: «Pago» puede ser un importe o un estado.
+- **Tiempos, con un millón de líneas inventadas en dos años** (40 proveedores, 300 marcas, 4 formas de pago): comparar un mes tarda 0,2 s; los dos años, entre 1,8 y 2,4 s; los valores de los seis filtros, 2,7 s; el panel de una marca, 0,3 s. Es la primera vez: después se usa la respuesta guardada. No compensa precalcularlo, y los totales del panel siguen con el mismo número de filas.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

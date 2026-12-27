@@ -71,7 +71,8 @@ def test_a_place_that_does_not_exist_is_rejected(country, region, message):
 
 @pytest.mark.parametrize("name, message", [
     ("store", "tienda"), ("channel", "canal"), ("seller", "vendedor"),
-    ("supplier", "proveedor"), ("brand", "marca")])
+    ("supplier", "proveedor"), ("brand", "marca"),
+    ("payment_method", "forma de pago")])
 @pytest.mark.parametrize("key", ["", "label:", "centro"])
 def test_a_store_channel_or_seller_that_does_not_exist_is_rejected(name, message, key):
     with pytest.raises(ValueError, match=message):
@@ -80,7 +81,8 @@ def test_a_store_channel_or_seller_that_does_not_exist_is_rejected(name, message
 
 def test_any_part_of_the_place_makes_it_a_filter():
     assert not Place()
-    for part in ("country", "store", "channel", "seller", "supplier", "brand"):
+    for part in ("country", "store", "channel", "seller", "supplier", "brand",
+                 "payment_method"):
         assert Place(**{part: "none"}), part
 
 

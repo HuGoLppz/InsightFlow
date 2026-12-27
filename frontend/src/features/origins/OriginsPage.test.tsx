@@ -70,6 +70,20 @@ describe('Tiendas, marcas y pagos (D80 y D105)', () => {
     expect(within(table).getByRole('link', { name: 'Productos de Arena' }))
       .toHaveAttribute('href', `/empresas/${COMPANY.id}/productos?marca=label%3Aarena`)
   })
+
+  it('compara las formas de pago (D106)', async () => {
+    const fetch = api([...STORES, BRANDS, { dimension: 'payment_method', values: [{ key: 'none', name: null }] }])
+    renderWithApi(<OriginsPage company={COMPANY} />, fetch)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Formas de pago' }))
+
+    const table = await screen.findByRole('table', { name: /Ventas por forma de pago en EUR/ })
+    expect(callsTo(fetch, `GET ${BASE}/origins`).at(-1)!.url.searchParams.get('dimension')).toBe('payment_method')
+    await userEvent.click(within(table).getByRole('button', { name: 'Ver la evolución de Sin forma de pago' }))
+    await screen.findByRole('heading', { name: /Evolución de las ventas netas: Sin forma de pago/ })
+    expect(callsTo(fetch, `GET ${BASE}/indicators/evolution`).at(-1)!.url.searchParams.get('payment_method'))
+      .toBe('none')
+  })
 })
 
 describe('filtro por tienda, canal y vendedor (D80)', () => {

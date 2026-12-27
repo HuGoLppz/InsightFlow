@@ -1257,7 +1257,7 @@ export interface paths {
         /**
          * List Origins
          * @description Ventas netas, peso, pedidos, unidades, importe medio y clientes de cada tienda, canal,
-         *     vendedor, proveedor o marca del periodo, por moneda, de más a menos ventas.
+         *     vendedor, proveedor, marca o forma de pago del periodo, por moneda, de más a menos ventas.
          */
         get: operations["list_origins_companies__company_id__origins_get"];
         put?: never;
@@ -3035,7 +3035,7 @@ export interface components {
          *     de su campo canónico y de su filtro.
          * @enum {string}
          */
-        Dimension: "store" | "channel" | "seller" | "supplier" | "brand";
+        Dimension: "store" | "channel" | "seller" | "supplier" | "brand" | "payment_method";
         /** DimensionValuesOut */
         DimensionValuesOut: {
             dimension: components["schemas"]["Dimension"];
@@ -6727,6 +6727,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -6800,6 +6801,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -6841,6 +6843,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -6885,6 +6888,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -6927,6 +6931,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -6969,6 +6974,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7016,6 +7022,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7201,6 +7208,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7279,6 +7287,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7320,6 +7329,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7364,6 +7374,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7408,6 +7419,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7449,6 +7461,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7493,6 +7506,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7535,6 +7549,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7579,6 +7594,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7622,6 +7638,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7663,6 +7680,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7706,6 +7724,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7752,6 +7771,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7794,6 +7814,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7835,6 +7856,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7878,6 +7900,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7918,6 +7941,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -7958,6 +7982,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8002,6 +8027,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8046,6 +8072,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8093,6 +8120,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8140,6 +8168,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8183,6 +8212,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8227,6 +8257,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8271,6 +8302,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8390,6 +8422,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8436,6 +8469,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8806,6 +8840,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {
@@ -8854,6 +8889,7 @@ export interface operations {
                 seller?: string | null;
                 supplier?: string | null;
                 brand?: string | null;
+                payment_method?: string | null;
             };
             header?: never;
             path: {

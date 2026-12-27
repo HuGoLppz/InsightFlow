@@ -1,6 +1,6 @@
 /**
  * El filtro de los análisis: país y región (InsightFlow.md §7.3, D67), y tienda, canal,
- * vendedor, proveedor y marca (D80 y D105). La región solo aparece al elegir un país que las
+ * vendedor, proveedor, marca y forma de pago (D80, D105 y D106). La región solo aparece al elegir un país que las
  * tenga; los demás, si hay datos.
  */
 

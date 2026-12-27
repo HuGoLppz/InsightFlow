@@ -1,4 +1,4 @@
-/** Tienda, canal, vendedor (D80), proveedor y marca (D105): cómo se llama cada uno en la pantalla y en la dirección. */
+/** Tienda, canal, vendedor (D80), proveedor, marca (D105) y forma de pago (D106): cómo se llama cada uno en la pantalla y en la dirección. */
 
 export const DIMENSIONS = [
   { id: 'store', param: 'tienda', label: 'Tienda', plural: 'Tiendas', all: 'Todas las tiendas',
@@ -11,6 +11,9 @@ export const DIMENSIONS = [
     missing: 'Sin proveedor', count: ['proveedor', 'proveedores'], with: 'proveedor' },
   { id: 'brand', param: 'marca', label: 'Marca', plural: 'Marcas', all: 'Todas las marcas',
     missing: 'Sin marca', count: ['marca', 'marcas'], with: 'marca' },
+  { id: 'payment_method', param: 'pago', label: 'Forma de pago', plural: 'Formas de pago',
+    all: 'Todas las formas de pago', missing: 'Sin forma de pago', count: ['forma de pago', 'formas de pago'],
+    with: 'forma de pago' },
 ] as const
 
 export type DimensionInfo = (typeof DIMENSIONS)[number]

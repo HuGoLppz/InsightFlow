@@ -65,10 +65,10 @@ export const helpGroups: HelpGroup[] = [
         question: '¿Por qué no veo el margen?',
         answer: 'El margen solo sale si al menos la mitad de tus ventas netas del periodo trae su coste. Las cargas ya importadas no tienen coste: para tenerlo, revierte la carga y vuelve a importar el archivo con un perfil que lo lea. Junto al margen siempre aparece qué parte de las ventas tiene coste.',
       },
-      // D80 (tienda, canal y vendedor) y D105 (proveedor y marca)
+      // D80 (tienda, canal y vendedor) D105 (proveedor y marca) y D106 (forma de pago)
       {
-        question: '¿Por qué no salen las tiendas, las marcas o los proveedores?',
-        answer: 'La sección «Tiendas, marcas y pagos» aparece solo cuando tus ventas traen alguno de esos datos, y enseña los que traigan. Las ventas sin el dato van aparte, como «Sin tienda» o «Sin marca», y nunca se reparten entre las demás.',
+        question: '¿Por qué no salen las tiendas, las marcas o las formas de pago?',
+        answer: 'La sección «Tiendas, marcas y pagos» aparece solo cuando tus ventas traen alguno de esos datos, y enseña los que haya. Las ventas sin el dato van aparte, como «Sin tienda» o «Sin marca», y nunca se reparten entre las demás.',
       },
     ],
   },

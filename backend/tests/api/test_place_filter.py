@@ -22,6 +22,7 @@ PATHS = [("indicators", {}), ("indicators/evolution", {}), ("rfm", {}), ("rfm/cu
          ("returns/evolution", EUR), ("cohorts", EUR), ("origins", {"dimension": "channel"})]
 ORIGINS = [{"store": "label:centro"}, {"channel": "label:web"}, {"seller": "label:ana"},
            {"supplier": "label:loza"}, {"brand": "label:arena"},
+           {"payment_method": "label:tarjeta"},
            {"country": "ES", "region": "label:madrid", "store": "label:centro",
             "channel": "label:web", "seller": "label:ana"}]
 
@@ -39,11 +40,12 @@ def company(db, dev_user, make_company, join, make_batch, make_line):
                   amount=Decimal(amount), document_id=f"F-{row}", customer_ref=f"C{row}",
                   product_ref="A", quantity=Decimal(1), currency="EUR", country_code=code,
                   region=region)
-    # Lo único con tienda, canal, vendedor, proveedor y marca: la segunda compra de C2.
+    # Lo único con tienda, canal, vendedor, proveedor, marca y pago: la segunda compra de C2.
     make_line(batch, row=5, transaction_date=datetime(2026, 3, 11, 12, tzinfo=timezone.utc),
               amount=Decimal("5.00"), document_id="F-5", customer_ref="C2", product_ref="A",
               quantity=Decimal(1), currency="EUR", country_code="ES", region="Madrid",
-              store="Centro", channel="Web", seller="Ana", supplier="Loza", brand="Arena")
+              store="Centro", channel="Web", seller="Ana", supplier="Loza", brand="Arena",
+              payment_method="Tarjeta")
     return company
 
 
@@ -73,7 +75,8 @@ def test_every_analysis_accepts_every_dimension(client, company, path, extra):
             assert filtered.json() != everything.json(), origin
     for origin, word in [({"store": "centro"}, "tienda"), ({"channel": "label:"}, "canal"),
                          ({"seller": ""}, "vendedor"), ({"supplier": "loza"}, "proveedor"),
-                         ({"brand": "label:"}, "marca")]:
+                         ({"brand": "label:"}, "marca"),
+                         ({"payment_method": "tarjeta"}, "forma de pago")]:
         wrong = client.get(url, params=MARCH | extra | origin)
         assert (wrong.status_code, word in wrong.json()["detail"]) == (422, True), origin
 

@@ -113,8 +113,10 @@
   clip-path: inset(50%);
 }
 
+/* Con seis opciones («Tiendas, marcas y pagos») hacen falta varias filas. */
 .app-phone .filter-row .segmented-field .segmented {
   flex: 1;
+  flex-wrap: wrap;
 }
 
 .filter-more summary {

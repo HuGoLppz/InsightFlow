@@ -146,7 +146,8 @@ def export_regions(ask: ExportDep):
 
 _PLURALS = {Dimension.STORE: "tiendas", Dimension.CHANNEL: "canales",
             Dimension.SELLER: "vendedores", Dimension.SUPPLIER: "proveedores",
-            Dimension.BRAND: "marcas"}
+            Dimension.BRAND: "marcas",
+            Dimension.PAYMENT_METHOD: "formas de pago"}
 
 
 @router.get("/origins/export", response_class=Response, responses=_FILES)

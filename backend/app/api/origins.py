@@ -12,14 +12,14 @@ from app.services import margins, origins
 from app.services.places import Dimension
 
 router = APIRouter(prefix="/companies/{company_id}/origins",
-                   tags=["tiendas, vendedores y marcas"])
+                   tags=["tiendas, marcas y pagos"])
 
 
 @router.get("", response_model=OriginsOut)
 def list_origins(dimension: Dimension, date_from: date, date_to: date, access: CompanyAccessDep,
                  session: SessionDep, place: PlaceDep, saved: SavedDep):
     """Ventas netas, peso, pedidos, unidades, importe medio y clientes de cada tienda, canal,
-    vendedor, proveedor o marca del periodo, por moneda, de más a menos ventas."""
+    vendedor, proveedor, marca o forma de pago del periodo, por moneda, de más a menos ventas."""
     def build() -> OriginsOut:
         result = origins.summary(session, access=access, dimension=dimension, date_from=date_from,
                                  date_to=date_to, place=place)

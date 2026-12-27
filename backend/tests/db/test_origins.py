@@ -23,7 +23,8 @@ pytestmark = pytest.mark.db
 BACKEND = Path(__file__).resolve().parents[2]
 MARCH = {"date_from": date(2026, 3, 1), "date_to": date(2026, 3, 31)}
 READS_ALL = {"columns": {"store": "Tienda", "channel": "Canal", "seller": "Vendedor",
-                         "supplier": "Proveedor", "brand": "Marca"}}
+                         "supplier": "Proveedor", "brand": "Marca",
+                         "payment_method": "Forma de pago"}}
 _rows = itertools.count(2)
 
 
@@ -239,7 +240,7 @@ def test_from_the_example_file_to_each_store(db, owner, tmp_path):
         ("seller", ["Ana", "Luis", None])]
 
 
-def test_from_the_example_file_to_each_supplier_and_brand(db, owner, tmp_path):
+def test_from_the_example_file_to_each_supplier_brand_and_payment_method(db, owner, tmp_path):
     save_import(db, access=owner, storage=tmp_path,
                 path=BACKEND / "sample-data" / "examples" / "tienda_impuestos_cases.csv",
                 profile=load_profile(BACKEND / "tests" / "fixtures"
@@ -254,3 +255,20 @@ def test_from_the_example_file_to_each_supplier_and_brand(db, owner, tmp_path):
     assert net(Dimension.SUPPLIER) == {
         "label:loza sl": Decimal("90"), "label:infusiones sa": Decimal("20"), "none": Decimal("55")}
     assert net(Dimension.BRAND) == {"label:arena": Decimal("90"), "none": Decimal("75")}
+    # F-1 se pagó con tarjeta: su perfil completa hacia abajo la segunda línea (D97), 100 + 20.
+    assert net(Dimension.PAYMENT_METHOD) == {
+        "label:tarjeta": Decimal("120"), "label:bizum": Decimal("50"),
+        "label:efectivo": Decimal("-10"), "none": Decimal("5")}
+
+
+def test_an_order_paid_in_two_ways_is_not_divided(db, owner, batch, line):
+    b = batch()
+    line(b, "30.00", payment_method="Tarjeta")
+    line(b, "10.00", payment_method="Vale")
+    line(b, "5.00")
+
+    found = by_key(origins.summary(db, access=owner, dimension=Dimension.PAYMENT_METHOD, **MARCH))
+
+    assert {key: (o.net_sales, o.orders) for key, o in found.items()} == {
+        "label:tarjeta": (Decimal("30.00"), 1), "label:vale": (Decimal("10.00"), 1),
+        "none": (Decimal("5.00"), 1)}
