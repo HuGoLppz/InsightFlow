@@ -1,0 +1,94 @@
+/* La empresa de ejemplo y los primeros pasos (D92). */
+
+.example-tag {
+  flex: none;
+  align-self: flex-start;
+}
+
+/* En la cabecera del móvil, la etiqueta va debajo del nombre: al lado no caben los dos. */
+.example-name {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.example-name > span:first-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.example-name .example-tag {
+  align-self: flex-end;
+}
+
+.example-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.example-notice p {
+  margin: 0;
+}
+
+.example-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.first-steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.first-steps h2,
+.first-steps p {
+  margin: 0;
+}
+
+.first-steps ol {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.first-step {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.first-step-number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--border-control);
+  border-radius: 50%;
+  font-weight: 600;
+}
+
+.first-step.is-done .first-step-number {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.first-step-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-top: var(--space-1);
+}

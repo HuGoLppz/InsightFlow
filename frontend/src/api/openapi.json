@@ -588,6 +588,65 @@
         }
       }
     },
+    "/companies/example": {
+      "post": {
+        "tags": [
+          "empresas"
+        ],
+        "summary": "Post Example Company",
+        "description": "Crea la empresa de ejemplo, con sus ventas inventadas ya importadas (D92). Si el usuario\nya tiene la suya, devuelve esa. Tarda unos segundos.",
+        "operationId": "post_example_company_companies_example_post",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/example": {
+      "delete": {
+        "tags": [
+          "empresas"
+        ],
+        "summary": "Delete Example Company",
+        "description": "Borra al momento una empresa de ejemplo, sin contraseña ni margen (D92). Solo su\npropietario. Cualquier otra empresa responde 409 y no se toca.",
+        "operationId": "delete_example_company_companies__company_id__example_delete",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/companies/{company_id}": {
       "get": {
         "tags": [
@@ -11156,6 +11215,10 @@
                 "type": "null"
               }
             ]
+          },
+          "is_example": {
+            "type": "boolean",
+            "title": "Is Example"
           }
         },
         "type": "object",
@@ -11166,7 +11229,8 @@
           "role",
           "analysts_can_import",
           "permissions",
-          "trial"
+          "trial",
+          "is_example"
         ],
         "title": "CompanyOut"
       },

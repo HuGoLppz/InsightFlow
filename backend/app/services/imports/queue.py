@@ -102,6 +102,7 @@ def enqueue_import(
     allow_duplicate_file: bool = False,
     max_unfinished: int = MAX_UNFINISHED_PER_COMPANY,
     api_key_name: str | None = None,
+    start: bool = False,
 ) -> ImportBatch:
     """Guarda el archivo y deja la carga en cola. No lee el contenido: es inmediato.
 
@@ -113,6 +114,8 @@ def enqueue_import(
     El archivo se guarda fuera de toda transacción (T45): subirlo a S3 puede tardar, y
     mientras tanto ocuparía una conexión y bloquearía las demás subidas de la empresa.
     Por eso se comprueba dos veces: antes, para no subirlo en balde, y al guardar la carga.
+
+    Con `start`, la carga nace «procesando», en su primer intento, para quien la va a procesar.
     """
     access.require(Permission.IMPORT)
     path = Path(path)
@@ -135,6 +138,9 @@ def enqueue_import(
     batch = new_batch(access, profile=profile, profile_id=profile_id, path=path,
                       original_filename=original_filename, sha256=sha256, size=size)
     batch.uploaded_with_key = api_key_name
+    if start:       # La procesa quien la sube (D92): ningún trabajador la toma entretanto.
+        batch.status, batch.attempts = BatchStatus.PROCESSING, 1
+        batch.processing_started_at = batch.heartbeat_at = func.now()
     batch.id = uuid.uuid7()     # El archivo se guarda antes que la fila: hace falta ya.
     try:
         store_original(storage, batch, path)

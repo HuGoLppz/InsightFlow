@@ -120,15 +120,33 @@ def purge_next_company(session: Session, *, storage: Storage | Path, now: dateti
         session.commit()
         return None
 
+    done = _purge_step(session, company_id, storage=as_storage(storage), now=now,
+                       chunk_rows=chunk_rows)
+    return None if done is None else company_id
+
+
+def purge_company(session: Session, *, company_id: uuid.UUID, storage: Storage | Path,
+                  chunk_rows: int = PURGE_CHUNK_ROWS) -> None:
+    """Borra entera, ya, una empresa cuyo `delete_after` ha pasado. Hace commit. Si sus archivos
+    no se pueden borrar, lo termina después el trabajador."""
+    storage = as_storage(storage)
+    while _purge_step(session, company_id, storage=storage, now=_now(),
+                      chunk_rows=chunk_rows) is False:
+        pass
+
+
+def _purge_step(session: Session, company_id: uuid.UUID, *, storage: Storage, now: datetime,
+                chunk_rows: int) -> bool | None:
+    """Un bloque del borrado. True: ya no queda nada; False: queda; None: fallaron sus
+    archivos y hay que reintentarlo más tarde."""
     for model in (SalesLine, ImportIssue):
         chunk = select(model.id).where(model.company_id == company_id).limit(chunk_rows)
         if session.execute(delete(model).where(model.id.in_(chunk.scalar_subquery()))).rowcount:
             session.commit()
-            return company_id
+            return False
 
     # Los archivos antes que la empresa: si fallan, la fila sigue ahí para reintentarlo.
     # Ya no hay vuelta atrás: el margen ha pasado y no se puede cancelar.
-    storage = as_storage(storage)
     prefix = f"{company_id}/"
     try:
         storage.delete_prefix(prefix)
@@ -145,7 +163,7 @@ def purge_next_company(session: Session, *, storage: Storage | Path, now: dateti
     _retry_at.pop(company_id, None)
     logger.info("Empresa %s: borrada con todos sus datos", company_id,
                 extra={"company_id": company_id})
-    return company_id
+    return True
 
 
 def _now() -> datetime:

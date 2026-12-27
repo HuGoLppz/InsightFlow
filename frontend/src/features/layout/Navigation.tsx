@@ -19,6 +19,7 @@ import { SearchButton } from '../search/SearchButton'
 import { useSearchShortcut } from '../search/useSearchShortcut'
 import { useOriginValues } from '../origins/useOriginValues'
 import { phoneSections, sectionGroups, type Section } from './sections'
+import { ExampleTag } from '../example/ExampleTag'
 
 type Props = {
   company: Company
@@ -99,7 +100,10 @@ export function PhoneBar({ company, base, onChangeCompany }: Props) {
           <SearchIcon />
         </SearchButton>
         <button type="button" className="topbar-company" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-          <span>{company.name}</span><ChevronDownIcon />
+          {company.is_example
+            ? <span className="example-name"><span>{company.name}</span><ExampleTag company={company} /></span>
+            : <span>{company.name}</span>}
+          <ChevronDownIcon />
         </button>
       </header>
       <nav aria-label="Secciones" className="tabbar">
@@ -164,6 +168,7 @@ function CompanyBox({ company, onChangeCompany }: { company: Company, onChangeCo
       <CompanyInitial name={company.name} />
       <div className="company-box-text">
         <strong>{company.name}</strong>
+        <ExampleTag company={company} />
         <span className="muted">{ROLE_LABELS[company.role]} · {company.timezone}</span>
       </div>
       <button type="button" className="btn btn-secondary btn-sm" onClick={onChangeCompany}>Cambiar de empresa</button>

@@ -13,6 +13,8 @@ import { Link } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, Comparison, Evolution, IndicatorSummary } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
+import { ExampleNotice } from '../example/ExampleNotice'
+import { FirstSteps } from '../example/FirstSteps'
 import { MarginCard } from '../margins/Margin'
 import { SegmentedField } from '../../components/SegmentedField'
 import { formatDateRange } from '../../format'
@@ -45,12 +47,14 @@ export function PanelPage({ company }: { company: Company }) {
         <h1>Panel general</h1>
         <p className="muted">Ventas confirmadas de {company.name}, por días de {company.timezone}.</p>
       </header>
+      <ExampleNotice company={company} />
       <TargetCard company={company} />
       {coverage.isPending && <p className="muted">Cargando…</p>}
       {coverage.isError && <ErrorMessage error={coverage.error} />}
       {coverage.data && (coverage.data.first_day && coverage.data.last_day
         ? <PanelBody company={company} first={coverage.data.first_day} last={coverage.data.last_day} />
-        : <NoSales company={company} />)}
+        // En la de ejemplo no hay pasos que dar: solo le faltan sus ventas.
+        : company.is_example ? <NoSales company={company} /> : <FirstSteps company={company} />)}
     </>
   )
 }
@@ -64,7 +68,7 @@ export function NoSales({ company }: { company: Company }) {
       </p>
       {canImport(company)
         ? <Link to={`/empresas/${company.id}/importar`} className="btn btn-primary">Importar un archivo</Link>
-        : !trialEnded(company) && <p className="muted">Tu rol no permite importar: pide a un administrador de la empresa que lo haga.</p>}
+        : !trialEnded(company) && !company.is_example && <p className="muted">Tu rol no permite importar: pide a un administrador de la empresa que lo haga.</p>}
     </div>
   )
 }

@@ -29,12 +29,14 @@ class UserCompany:
     role: Role
     analysts_can_import: bool
     trial: Trial | None         # D94. None: la empresa no caduca.
+    is_example: bool            # D92.
 
     @property
     def permissions(self) -> list[Permission]:
         """Lo que el usuario puede hacer en la empresa, en orden alfabético."""
         return sorted(permissions_for(self.role, analysts_can_import=self.analysts_can_import,
-                                      trial_ended=self.trial is not None and self.trial.ended))
+                                      trial_ended=self.trial is not None and self.trial.ended,
+                                      example=self.is_example))
 
 
 def list_user_companies(session: Session, *, user_id: uuid.UUID,
@@ -46,27 +48,35 @@ def list_user_companies(session: Session, *, user_id: uuid.UUID,
         .where(CompanyMembership.user_id == user_id,
                Company.delete_after.is_(None))     # Las que se están borrando, aparte (D61).
         .order_by(Company.name, Company.id))
-    return [_user_company(company, role, now=now) for company, role in rows]
+    return [user_company(company, role, now=now) for company, role in rows]
 
 
 def create_company(session: Session, *, user_id: uuid.UUID, name: str,
                    timezone: str = DEFAULT_TIMEZONE, now: datetime | None = None) -> UserCompany:
     """Crea una empresa con el usuario como propietario, en una sola transacción. Hereda la
     fecha en la que acaba su prueba, si está en una (D94)."""
+    company = add_company(session, user_id=user_id, name=name, timezone=timezone, now=now)
+    session.commit()
+    return user_company(company, Role.OWNER, now=now)
+
+
+def add_company(session: Session, *, user_id: uuid.UUID, name: str, timezone: str,
+                is_example: bool = False, now: datetime | None = None) -> Company:
+    """La empresa y su propietario, sin hacer commit."""
     trial_ends_at = session.scalar(select(User.trial_ends_at).where(User.id == user_id))
     if trial.has_ended(trial_ends_at, now=now):
         raise AccessDenied("tu periodo de prueba ha terminado: ya no puedes crear empresas")
-    company = Company(name=name, timezone=timezone, trial_ends_at=trial_ends_at)
+    company = Company(name=name, timezone=timezone, trial_ends_at=trial_ends_at,
+                      is_example=is_example)
     session.add(company)
     session.flush()
     session.add(CompanyMembership(company_id=company.id, user_id=user_id, role=Role.OWNER))
-    session.commit()
-    return _user_company(company, Role.OWNER, now=now)
+    return company
 
 
 def get_company(session: Session, *, access: CompanyAccess) -> UserCompany:
     # Con el ajuste de la base de datos, no el del acceso: puede acabar de cambiar.
-    return _user_company(session.get(Company, access.company_id), access.role)
+    return user_company(session.get(Company, access.company_id), access.role)
 
 
 def update_company(session: Session, *, access: CompanyAccess, name: str | None = None,
@@ -91,7 +101,8 @@ def update_company(session: Session, *, access: CompanyAccess, name: str | None 
     return get_company(session, access=access)
 
 
-def _user_company(company: Company, role: Role, *, now: datetime | None = None) -> UserCompany:
+def user_company(company: Company, role: Role, *, now: datetime | None = None) -> UserCompany:
     return UserCompany(id=company.id, name=company.name, timezone=company.timezone, role=role,
                        analysts_can_import=company.analysts_can_import,
-                       trial=trial.of(company.trial_ends_at, now=now))
+                       trial=trial.of(company.trial_ends_at, now=now),
+                       is_example=company.is_example)

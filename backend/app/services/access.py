@@ -55,6 +55,11 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
 AFTER_TRIAL = frozenset({Permission.VIEW, Permission.EXPORT, Permission.MANAGE_MEMBERS,
                          Permission.DELETE_COMPANY, Permission.DOWNLOAD_ALL})
 
+# D92: en la empresa de ejemplo nadie mete datos ni deshace su carga, así que borrarla nunca
+# borra datos de nadie. Las claves de subida piden además el permiso de importar.
+NOT_IN_EXAMPLE = frozenset({Permission.IMPORT, Permission.REVERT, Permission.MANAGE_PROFILES})
+EXAMPLE_MESSAGE = "Es una empresa de ejemplo: crea la tuya para importar tus ventas"
+
 _ACTIONS = {
     Permission.VIEW: "consultar los datos",
     Permission.EXPORT: "exportar los datos",
@@ -69,8 +74,9 @@ _ACTIONS = {
 
 
 def permissions_for(role: Role, *, analysts_can_import: bool,
-                    trial_ended: bool = False) -> frozenset[Permission]:
-    """Lo que puede hacer un rol en una empresa, con su ajuste de D47 y su prueba (D94).
+                    trial_ended: bool = False, example: bool = False) -> frozenset[Permission]:
+    """Lo que puede hacer un rol en una empresa, con su ajuste de D47 y su prueba (D94), y sin
+    lo que no se hace en una de ejemplo (D92).
 
     D48: con el ajuste, el analista importa, confirma y descarta con los perfiles que
     ya hay; no revierte ni gestiona perfiles.
@@ -78,6 +84,8 @@ def permissions_for(role: Role, *, analysts_can_import: bool,
     permissions = ROLE_PERMISSIONS[role]
     if role is Role.ANALYST and analysts_can_import:
         permissions |= {Permission.IMPORT}
+    if example:
+        permissions -= NOT_IN_EXAMPLE
     return permissions & AFTER_TRIAL if trial_ended else permissions
 
 
@@ -98,6 +106,8 @@ class CompanyAccess:
     analysts_can_import: bool = False
     # D94: la prueba de la empresa, si la tiene, al dar el acceso.
     trial: Trial | None = None
+    # D92: la empresa de ejemplo.
+    is_example: bool = False
 
     @property
     def trial_ended(self) -> bool:
@@ -106,10 +116,13 @@ class CompanyAccess:
     @property
     def permissions(self) -> frozenset[Permission]:
         return permissions_for(self.role, analysts_can_import=self.analysts_can_import,
-                               trial_ended=self.trial_ended)
+                               trial_ended=self.trial_ended, example=self.is_example)
 
     def require(self, permission: Permission) -> None:
         if permission not in self.permissions:
+            if self.is_example and permission in NOT_IN_EXAMPLE and permission in permissions_for(
+                    self.role, analysts_can_import=self.analysts_can_import):
+                raise AccessDenied(EXAMPLE_MESSAGE)
             if permission in permissions_for(self.role, analysts_can_import=self.analysts_can_import):
                 self.require_trial(_ACTIONS[permission])
             raise AccessDenied(f"el rol «{self.role.value}» no permite {_ACTIONS[permission]} "
@@ -129,7 +142,8 @@ def require_access(session: Session, *, user_id: uuid.UUID, company_id: uuid.UUI
     empresas existen.
     """
     row = session.execute(
-        select(CompanyMembership.role, Company.analysts_can_import, Company.trial_ends_at)
+        select(CompanyMembership.role, Company.analysts_can_import, Company.trial_ends_at,
+               Company.is_example)
         .join(Company, Company.id == CompanyMembership.company_id)
         .where(CompanyMembership.user_id == user_id, CompanyMembership.company_id == company_id,
                Company.delete_after.is_(None))).first()     # D61: cerrada, para nadie existe.
@@ -137,4 +151,4 @@ def require_access(session: Session, *, user_id: uuid.UUID, company_id: uuid.UUI
         raise AccessDenied("no tienes acceso a esta empresa")
     return CompanyAccess(company_id=company_id, user_id=user_id, role=row.role,
                          analysts_can_import=row.analysts_can_import,
-                         trial=trial.of(row.trial_ends_at, now=now))
+                         trial=trial.of(row.trial_ends_at, now=now), is_example=row.is_example)

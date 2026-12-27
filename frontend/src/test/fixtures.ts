@@ -12,7 +12,7 @@ export const OWNER_PERMISSIONS: Company['permissions'] =
 
 export const company: Company = {
   id: 'c1', name: 'Empresa de demostración', timezone: 'Europe/Madrid', role: 'owner',
-  analysts_can_import: false, permissions: OWNER_PERMISSIONS, trial: null,
+  analysts_can_import: false, permissions: OWNER_PERMISSIONS, trial: null, is_example: false,
 }
 
 /** Un analista de una empresa que deja importar a sus analistas (D47, D48). */
@@ -22,7 +22,7 @@ export const importingAnalyst: Company = {
 
 export const otherCompany: Company = {
   id: 'c2', name: 'Tienda del barrio', timezone: 'Europe/Madrid', role: 'reader',
-  analysts_can_import: false, permissions: ['view'], trial: null,
+  analysts_can_import: false, permissions: ['view'], trial: null, is_example: false,
 }
 
 export function profileSummary(id: string, name: string): ProfileSummary {

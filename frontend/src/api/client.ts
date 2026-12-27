@@ -134,6 +134,8 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     listCompanies: () => request<Company[]>('GET', '/companies'),
     getCompany: (companyId: string) => request<Company>('GET', company(companyId)),
     createCompany: (data: CompanyCreate) => request<Company>('POST', '/companies', { json: data }),
+    createExampleCompany: () => request<Company>('POST', '/companies/example'),
+    deleteExampleCompany: (companyId: string) => request<void>('DELETE', `${company(companyId)}/example`),
     // Nombre y zona horaria (propietario y administrador); analysts_can_import, solo el propietario (D49).
     updateCompany: (companyId: string, data: CompanyUpdate) =>
       request<Company>('PATCH', company(companyId), { json: data }),

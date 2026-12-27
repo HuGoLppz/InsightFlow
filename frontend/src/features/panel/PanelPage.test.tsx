@@ -258,11 +258,12 @@ describe('periodo', () => {
     const fetch = fakeFetch({
       'GET /companies/c1/indicators/coverage': () =>
         json(200, { timezone: 'Europe/Madrid', first_day: null, last_day: null }),
+      'GET /companies/c1/imports': () => json(200, { items: [], next_cursor: null }),
     })
     renderWithApi(<PanelPage company={company} />, fetch)
 
     expect(await screen.findByText(/Aún no hay ventas confirmadas/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Importar un archivo' })).toHaveAttribute('href', '/empresas/c1/importar')
+    expect(await screen.findByRole('link', { name: 'Importar un archivo' })).toHaveAttribute('href', '/empresas/c1/importar')
     expect(callsTo(fetch, 'GET /companies/c1/indicators')).toHaveLength(0)
   })
 
