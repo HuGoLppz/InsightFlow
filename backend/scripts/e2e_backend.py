@@ -19,6 +19,7 @@ Uso (desde backend/, con el entorno activado y los contenedores levantados):
 """
 
 import argparse
+import base64
 import json
 import os
 import shutil
@@ -41,6 +42,8 @@ from app.services.e2e_seed import seed_e2e_data  # noqa: E402
 
 SEED_FILE = ROOT_DIR / "frontend" / "e2e" / "seed.json"
 STORAGE_DIR = ROOT_DIR / "storage" / "e2e"
+# Para la verificación en dos pasos (D95): solo cifra secretos de la base de datos de tests.
+TWO_FACTOR_TEST_KEY = base64.urlsafe_b64encode(b"solo-para-las-pruebas-e2e-32byte").decode()
 
 
 def prepare_database(engine: Engine, seed_file: Path = SEED_FILE) -> None:
@@ -79,6 +82,7 @@ def main() -> None:
         "STORAGE_BACKEND": "local",
         "STORAGE_DIR": str(STORAGE_DIR),
         "COOKIE_SECURE": "false",
+        "TWO_FACTOR_KEY": TWO_FACTOR_TEST_KEY,
         # Los correos, a una carpeta que leen las pruebas; nunca a un servidor (D59).
         "SMTP_HOST": "",
         "MAIL_DIR": str(STORAGE_DIR / "correo"),

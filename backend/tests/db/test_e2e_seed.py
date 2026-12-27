@@ -43,8 +43,9 @@ def test_every_user_owns_their_company_with_its_fixed_id(db, seed):
 
 def test_users_have_no_access_to_each_others_company(db, seed):
     seed_e2e_data(db, seed)
-    ana, bruno = seed["users"]
-
-    bruno_user = auth.login(db, email=bruno["email"], password=seed["password"]).user
-    with pytest.raises(AccessDenied):
-        require_access(db, user_id=bruno_user.id, company_id=uuid.UUID(ana["company"]["id"]))
+    for user in seed["users"]:
+        logged = auth.login(db, email=user["email"], password=seed["password"]).user
+        for other in seed["users"]:
+            if other is not user:
+                with pytest.raises(AccessDenied):
+                    require_access(db, user_id=logged.id, company_id=uuid.UUID(other["company"]["id"]))

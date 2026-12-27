@@ -11,10 +11,11 @@ type SeedUser = {
 }
 
 /** Los mismos datos que crea backend/scripts/e2e_backend.py. */
-export const seed: { password: string, users: [SeedUser, SeedUser] } =
+export const seed: { password: string, users: [SeedUser, SeedUser, SeedUser, SeedUser] } =
   JSON.parse(readFileSync(path.join(import.meta.dirname, 'seed.json'), 'utf-8'))
 
-export const [ana, bruno] = seed.users
+/** Ana y Bruno son de casi todas las pruebas; Carla y Darío, de una cada uno (con empresa propia). */
+export const [ana, bruno, carla, dario] = seed.users
 
 /** El archivo ficticio del TPV, el de los tests del backend (IMPORT_FORMAT.md §4). */
 export const TPV_FILE = path.resolve(

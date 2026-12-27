@@ -19,6 +19,24 @@
         "name": "Otra tienda (pruebas)",
         "timezone": "Europe/Madrid"
       }
+    },
+    {
+      "email": "carla@tienda-costes.example",
+      "display_name": "Carla (pruebas)",
+      "company": {
+        "id": "0193f2a0-0000-7000-8000-00000000c001",
+        "name": "Tienda con costes (pruebas)",
+        "timezone": "Europe/Madrid"
+      }
+    },
+    {
+      "email": "dario@tienda-acceso.example",
+      "display_name": "Darío (pruebas)",
+      "company": {
+        "id": "0193f2a0-0000-7000-8000-00000000d001",
+        "name": "Tienda de acceso (pruebas)",
+        "timezone": "Europe/Madrid"
+      }
     }
   ]
 }
