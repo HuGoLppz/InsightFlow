@@ -6,7 +6,6 @@ src/features/forecast
 src/features/geography
 src/features/margins
 src/features/origins
-src/features/panel
 src/features/products
 src/features/reconciliation
 src/features/report
