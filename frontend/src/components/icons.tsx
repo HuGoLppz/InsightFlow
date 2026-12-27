@@ -18,6 +18,10 @@ export function PanelIcon() {
   return <Icon><path d="M4 4v16h16" /><path d="M8 15l4-4 3 3 5-6" /></Icon>
 }
 
+export function AlertsIcon() {
+  return <Icon><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" /><path d="M10 21h4" /></Icon>
+}
+
 export function ImportIcon() {
   return <Icon><path d="M12 15V4" /><path d="M7.5 8.5 12 4l4.5 4.5" /><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" /></Icon>
 }

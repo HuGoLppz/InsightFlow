@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 
 from app.db.tenancy import APP_ROLE, enter_company, leave_company
 from app.models.api_keys import ApiKey
-from app.models import (AnalysisResult, ReportFrequency, ReportSubscription, SalesTarget, Company, ImportBatch, ImportIssue, Invitation, Role, SavedView, ViewScreen, ChartNote, ActivityLog,
+from app.models import (AnalysisResult, ReportFrequency, ReportSubscription, SalesTarget, Company, ImportBatch, ImportIssue, Invitation, Role, SavedView, ViewScreen, ChartNote, ActivityLog, Alert, AlertCheck, AlertRead,
                         SalesLine)
 
 pytestmark = pytest.mark.db
@@ -45,6 +45,9 @@ TENANT_TABLES = {
     "saved_views": "company_id",
     "chart_notes": "company_id",
     "activity_log": "company_id",
+    "alerts": "company_id",
+    "alert_reads": "company_id",
+    "alert_checks": "company_id",
 }
 
 
@@ -73,6 +76,11 @@ def two_companies(db, make_company, make_profile, make_batch, make_line, access_
         db.add(ChartNote(company_id=company.id, author_id=member.user_id, date_from=date(2030, 1, 1),
                          date_to=date(2030, 1, 1), text="x"))
         db.add(ActivityLog(company_id=company.id, user_id=member.user_id, action="note.created"))
+        alert = Alert(company_id=company.id, kind="no_data", period=date(2030, 1, 1), data={})
+        db.add(alert)
+        db.flush()
+        db.add(AlertRead(company_id=company.id, alert_id=alert.id, user_id=member.user_id))
+        db.add(AlertCheck(company_id=company.id, batches="", checked_on=date(2030, 1, 1)))
         db.flush()
         companies.append(company)
     return companies

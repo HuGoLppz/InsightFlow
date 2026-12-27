@@ -294,6 +294,14 @@ Se guardan todas las incidencias de la importación, también las de las filas c
 
 ---
 
+### `alerts`, `alert_reads` y `alert_checks`: avisos (D111)
+
+- `alerts`: tipo (`sales_drop`, `returns_up`, `no_data`), moneda, periodo, las cifras en `data` y, si ya no se da, `retired_at`. Única por empresa, tipo, moneda y periodo.
+- `alert_reads`: quién ha visto cada aviso.
+- `alert_checks`: con qué cargas y qué día miró el trabajador cada empresa por última vez.
+
+Las tres tienen la política `company_isolation` y se borran con la empresa.
+
 ## 2. Reglas que garantiza la base de datos
 
 Se comprueban en PostgreSQL, no solo en Python: ningún error de programación ni ninguna consulta escrita a mano puede saltárselas. Cada una tiene un test en `tests/db/test_models.py`.

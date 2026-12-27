@@ -28,6 +28,7 @@ from app.models.api_keys import ApiKey
 from app.models.saved_views import SavedView, ViewScreen
 from app.models.notes import ChartNote
 from app.models.activity import ActivityLog
+from app.models.alerts import Alert
 from app.services.imports.profiles import load_builtin_profile
 
 from .conftest import DEV_PASSWORD
@@ -86,6 +87,8 @@ def world(db, dev_user, make_company, make_user, join, make_batch, make_line, st
     db.add(b_note)
     db.add(ActivityLog(company_id=b.id, user_id=b_member.id, action="profile.created",
                        target="Perfil de B"))
+    db.add(Alert(company_id=b.id, kind="sales_drop", currency="EUR", period=date(2026, 3, 1),
+                 data={"value": "777.77", "reference": "1000.00", "change_pct": "-22.2"}))
     db.flush()
 
     batches = {}
@@ -146,6 +149,8 @@ def call(client, method, path, *, company, profile, batch, member, invitation, k
     if "/notes" in path and method in ("POST", "PUT"):
         return client.request(method, url, json={"date_from": "2026-03-01", "date_to": "2026-03-01",
                                                  "text": "Nueva"})
+    if path.endswith("/alerts/read"):
+        return client.post(url, json={"ids": []})
     if path.endswith("/saved-views") and method == "POST":
         return client.post(url, json={"name": "Nueva", "screen": "panel"})
     if path.endswith("/saved-views/{view_id}") and method == "PATCH":
@@ -283,6 +288,8 @@ PUBLIC_ROUTES = {("GET", "/health"), ("POST", "/auth/login"), ("POST", "/auth/lo
 COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}"): None,
     ("PATCH", "/companies/{company_id}"): None,
+    ("GET", "/companies/{company_id}/alerts"): None,
+    ("POST", "/companies/{company_id}/alerts/read"): None,
     ("POST", "/companies/{company_id}/deletion"): None,
     ("DELETE", "/companies/{company_id}/example"): None,
     ("GET", "/companies/{company_id}/profiles"): None,
@@ -442,6 +449,7 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/saved-views"),
     ("GET", "/companies/{company_id}/notes"),
     ("GET", "/companies/{company_id}/activity"),
+    ("GET", "/companies/{company_id}/alerts"),
 }
 
 

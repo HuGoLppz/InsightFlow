@@ -1158,6 +1158,22 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Con la prueba terminada (D94) se sigue pudiendo leer.
 - `tests/api/test_activity_routes.py` falla si una ruta que escribe no deja apunte ni dice por qué.
 
+### D111 · 2026-12-27 · Elegida por el usuario: avisos
+
+**Decisión** (la del 22/12/2026)**:** solo dentro de la aplicación y con umbrales fijos: ventas netas un 20 % o más por debajo del mes anterior, devoluciones al doble o más de lo habitual o 35 días sin datos.
+
+**Motivo:** enterarse de lo que merece atención sin recorrer las pantallas.
+
+**Detalles del asistente, revisables:**
+- «Lo habitual» es la media de las devoluciones de los 6 meses completos anteriores, con 3 como mínimo. Son los importes de las líneas de devolución; las anulaciones no cuentan (D78).
+- Un mes está completo si los datos empiezan el día 1 o antes y hay ventas en su último día o después. Con menos de 3 meses completos no hay avisos.
+- Se avisa del último mes completo, cada moneda aparte. Sin ventas el mes anterior, no hay aviso de caída.
+- Los 35 días se cuentan desde el último día con ventas, no desde la última carga: al importar ventas antiguas sale el aviso. La empresa de ejemplo no lo recibe.
+- El trabajador los mira cuando cambian las cargas confirmadas (cada 15 segundos comprueba si han cambiado) y una vez al día. Sin trabajador no hay avisos nuevos.
+- La misma situación (tipo, moneda y mes, o último día con ventas) no avisa dos veces. Si deja de darse, por ejemplo al revertir la carga, el aviso se retira; si vuelve, es el mismo y sigue leído. Revertir no crea avisos de meses anteriores.
+- Los ve cualquier miembro. Leído es de cada persona y se apunta al abrir «Avisos». No se apunta en el registro de actividad. La cuenta compartida (D66) no marca nada.
+- No llevan datos de clientes. Se borran con la empresa (D61).
+
 ### D114 · 2026-12-27 · Elegida por el usuario: semana y año de la empresa
 
 **Decisión:** en «Ajustes», el propietario y los administradores eligen en qué día empieza la semana (lunes si no se cambia) y en qué mes empieza el año (enero si no se cambia).

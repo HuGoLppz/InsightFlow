@@ -1,6 +1,7 @@
 """Modelos de base de datos. Importarlos aquí registra todas las tablas en Base.metadata."""
 
 from .activity import ActivityLog
+from .alerts import Alert, AlertCheck, AlertRead
 from .api_keys import ApiKey
 from .base import Base
 from .company import (Company, CompanyMembership, Invitation, LoginChallenge, PasswordReset,
@@ -16,6 +17,9 @@ from .saved_views import SavedView, ViewScreen
 __all__ = [
     "ACTIVE_BATCH_STATUSES",
     "ActivityLog",
+    "Alert",
+    "AlertCheck",
+    "AlertRead",
     "AnalysisResult",
     "ApiKey",
     "Base",

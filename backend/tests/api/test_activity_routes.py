@@ -36,6 +36,7 @@ NOT_LOGGED = {
     ("POST", "/auth/two-factor/setup"): _ACCOUNT,
     ("POST", "/auth/two-factor/enable"): _ACCOUNT,
     ("POST", "/auth/two-factor/disable"): _ACCOUNT,
+    ("POST", "/companies/{company_id}/alerts/read"): "Leído es de cada persona: no cambia nada de la empresa.",
     ("POST", "/invitations/info"): _READ,
     ("POST", "/report-unsubscribe/info"): _READ,
     ("POST", "/companies/{company_id}/imports/inspect"): _READ,

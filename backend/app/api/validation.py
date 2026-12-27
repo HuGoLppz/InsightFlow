@@ -22,6 +22,7 @@ from fastapi.responses import JSONResponse
 # Nombre en pantalla de cada campo de la API. Uno que no esté aquí se muestra
 # con su ruta (columns.transaction_date): así se ve que falta.
 FIELD_LABELS = {
+    "ids": "los avisos",
     "week_start": "el día en que empieza la semana",
     "year_start_month": "el mes en que empieza el año",
     "name": "Nombre",

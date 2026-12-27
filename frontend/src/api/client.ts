@@ -14,7 +14,7 @@ import type {
   Returns, ReturnsEvolution, ReturnOrder, ProductReturnsPage, CategoryReturnsList,
   ProductPage, ProductSummary, SalesTimes, CustomerSpend, ProductComparison, Categories, CategoryComparison, Regions,
   LoginAnswer, RecoveryCodes, TwoFactorSetup,
-  ActivityPage, ChartNote, ChartNoteIn, SavedView, SavedViewIn, ApiKey, CreatedApiKey, Reconciliation, ReconciliationQuery, RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
+  ActivityPage, AlertList, ChartNote, ChartNoteIn, SavedView, SavedViewIn, ApiKey, CreatedApiKey, Reconciliation, ReconciliationQuery, RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
   MonthProgress, YearTargets, ReportFrequency, ReportSubscription, UnsubscribeInfo,
 } from './types'
 
@@ -257,6 +257,11 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     // Registro de actividad (D116).
     listActivity: (companyId: string, kind?: string, cursor?: string) =>
       request<ActivityPage>('GET', `${company(companyId)}/activity`, undefined, { kind, cursor }),
+
+    // Avisos (D111).
+    listAlerts: (companyId: string) => request<AlertList>('GET', `${company(companyId)}/alerts`),
+    markAlertsRead: (companyId: string, ids: string[]) =>
+      request<void>('POST', `${company(companyId)}/alerts/read`, { json: { ids } }),
 
     // Notas de los gráficos (D104).
     listNotes: (companyId: string, from: string, to: string) =>
