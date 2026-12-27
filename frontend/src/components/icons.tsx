@@ -50,6 +50,10 @@ export function StoresIcon() {
   return <Icon><path d="M4 10v10h16V10" /><path d="M3 10l2-6h14l2 6z" /><path d="M10 20v-5h4v5" /></Icon>
 }
 
+export function StockIcon() {
+  return <Icon><path d="M3 8l9-4 9 4v8l-9 4-9-4z" /><path d="M3 8l9 4 9-4" /><path d="M12 12v8" /></Icon>
+}
+
 export function MembersIcon() {
   return <Icon><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" /></Icon>
 }

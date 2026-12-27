@@ -41,6 +41,8 @@ NOT_LOGGED = {
     ("POST", "/report-unsubscribe/info"): _READ,
     ("POST", "/companies/{company_id}/imports/inspect"): _READ,
     ("POST", "/companies/{company_id}/imports/preview"): _READ,
+    ("POST", "/companies/{company_id}/stock/inspect"): _READ,
+    ("POST", "/companies/{company_id}/stock/preview"): _READ,
     ("DELETE", "/companies/{company_id}/example"): "El registro es de la empresa y se borra con ella.",
 }
 
@@ -143,6 +145,16 @@ def _unsubscribe(w):
     return w.client.post("/report-unsubscribe", json={"token": token})
 
 
+STOCK = {"data": {"options": '{"columns": {"product_ref": "C", "quantity": "Q"}}', "snapshot_date": "2026-03-01"},
+         "files": {"file": ("existencias.csv", "C;Q\nA;1\n", "text/csv")}}
+
+
+def _delete_stock(w):
+    response = w.post("/stock/snapshots", **STOCK)
+    assert response.status_code == 201, response.text
+    return w.client.delete(f"{w.url}/stock/snapshots/{response.json()['id']}")
+
+
 C = "/companies/{company_id}"
 # (método, ruta): (lo que se apunta, cómo llamarla)
 LOGGED = {
@@ -194,6 +206,8 @@ LOGGED = {
         f"{w.url}/saved-views/{w.created('/saved-views', VIEW)}", json={"shared": False})),
     ("DELETE", C + "/saved-views/{view_id}"): ("view.deleted", lambda w: w.client.delete(
         f"{w.url}/saved-views/{w.created('/saved-views', VIEW)}")),
+    ("POST", C + "/stock/snapshots"): ("stock.uploaded", lambda w: w.post("/stock/snapshots", **STOCK)),
+    ("DELETE", C + "/stock/snapshots/{snapshot_id}"): ("stock.deleted", _delete_stock),
     ("POST", C + "/notes"): ("note.created", lambda w: w.post("/notes", json=NOTE)),
     ("PUT", C + "/notes/{note_id}"): ("note.changed", lambda w: w.client.put(
         f"{w.url}/notes/{w.created('/notes', NOTE)}", json=NOTE | {"text": "Otra"})),

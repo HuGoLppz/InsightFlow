@@ -12756,6 +12756,729 @@
         }
       }
     },
+    "/companies/{company_id}/stock/inspect": {
+      "post": {
+        "tags": [
+          "existencias"
+        ],
+        "summary": "Inspect Stock File",
+        "description": "Lee el archivo sin guardar nada: sus columnas y cuál parece cada cosa.",
+        "operationId": "inspect_stock_file_companies__company_id__stock_inspect_post",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_inspect_stock_file_companies__company_id__stock_inspect_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockInspectionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/stock/preview": {
+      "post": {
+        "tags": [
+          "existencias"
+        ],
+        "summary": "Preview Stock File",
+        "description": "Cómo se leería todo el archivo: filas con error y productos. No guarda nada.",
+        "operationId": "preview_stock_file_companies__company_id__stock_preview_post",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_preview_stock_file_companies__company_id__stock_preview_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockPreviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/stock/snapshots": {
+      "get": {
+        "tags": [
+          "existencias"
+        ],
+        "summary": "List Snapshots",
+        "description": "Las fotos que se conservan, la actual primero.",
+        "operationId": "list_snapshots_companies__company_id__stock_snapshots_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StockSnapshotOut"
+                  },
+                  "title": "Response List Snapshots Companies  Company Id  Stock Snapshots Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "existencias"
+        ],
+        "summary": "Confirm Snapshot",
+        "description": "Guarda las existencias de ese día, que sustituyen a las anteriores como actuales.",
+        "operationId": "confirm_snapshot_companies__company_id__stock_snapshots_post",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_confirm_snapshot_companies__company_id__stock_snapshots_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockSnapshotOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/stock/snapshots/{snapshot_id}": {
+      "delete": {
+        "tags": [
+          "existencias"
+        ],
+        "summary": "Delete Snapshot",
+        "operationId": "delete_snapshot_companies__company_id__stock_snapshots__snapshot_id__delete",
+        "parameters": [
+          {
+            "name": "snapshot_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Snapshot Id"
+            }
+          },
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/stock": {
+      "get": {
+        "tags": [
+          "existencias"
+        ],
+        "summary": "Get Stock",
+        "description": "La foto actual junto a las ventas. Del lugar solo vale la tienda (`store`).",
+        "operationId": "get_stock_companies__company_id__stock_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "coverage_days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 365,
+              "minimum": 1,
+              "default": 14,
+              "title": "Coverage Days"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          },
+          {
+            "name": "store",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Store"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Channel"
+            }
+          },
+          {
+            "name": "seller",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seller"
+            }
+          },
+          {
+            "name": "supplier",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Supplier"
+            }
+          },
+          {
+            "name": "brand",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Brand"
+            }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/stock/product": {
+      "get": {
+        "tags": [
+          "existencias"
+        ],
+        "summary": "Get Product Stock",
+        "description": "Las existencias de un producto, para su ficha.",
+        "operationId": "get_product_stock_companies__company_id__stock_product_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "product_ref",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Product Ref"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockProductOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/stock/export": {
+      "get": {
+        "tags": [
+          "existencias"
+        ],
+        "summary": "Export Stock",
+        "description": "La tabla de existencias en CSV o Excel, con los mismos filtros.",
+        "operationId": "export_stock_companies__company_id__stock_export_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "coverage_days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 365,
+              "minimum": 1,
+              "default": 14,
+              "title": "Coverage Days"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ExportFormat",
+              "default": "csv"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          },
+          {
+            "name": "store",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Store"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Channel"
+            }
+          },
+          {
+            "name": "seller",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seller"
+            }
+          },
+          {
+            "name": "supplier",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Supplier"
+            }
+          },
+          {
+            "name": "brand",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Brand"
+            }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El archivo",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/companies/{company_id}/notes": {
       "get": {
         "tags": [
@@ -14641,6 +15364,32 @@
         "title": "BatchSummaryOut",
         "description": "El resumen de una carga (T38): los mismos campos que ImportSummary (pipeline.py).\n\nLos valores por defecto son para leer resúmenes guardados antes de que existiera\nalgún campo; en la respuesta están siempre todos."
       },
+      "Body_confirm_snapshot_companies__company_id__stock_snapshots_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "options": {
+            "type": "string",
+            "title": "Options"
+          },
+          "snapshot_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Snapshot Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "options",
+          "snapshot_date"
+        ],
+        "title": "Body_confirm_snapshot_companies__company_id__stock_snapshots_post"
+      },
       "Body_inspect_file_companies__company_id__imports_inspect_post": {
         "properties": {
           "file": {
@@ -14706,6 +15455,71 @@
         ],
         "title": "Body_inspect_file_companies__company_id__imports_inspect_post"
       },
+      "Body_inspect_stock_file_companies__company_id__stock_inspect_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "sheet_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet Name"
+          },
+          "encoding": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Encoding"
+          },
+          "csv_delimiter": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Csv Delimiter"
+          },
+          "skip_rows": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_inspect_stock_file_companies__company_id__stock_inspect_post"
+      },
       "Body_preview_file_companies__company_id__imports_preview_post": {
         "properties": {
           "file": {
@@ -14725,6 +15539,26 @@
           "profile"
         ],
         "title": "Body_preview_file_companies__company_id__imports_preview_post"
+      },
+      "Body_preview_stock_file_companies__company_id__stock_preview_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "options": {
+            "type": "string",
+            "title": "Options"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "options"
+        ],
+        "title": "Body_preview_stock_file_companies__company_id__stock_preview_post"
       },
       "Body_upload_file_companies__company_id__imports_post": {
         "properties": {
@@ -22497,6 +23331,761 @@
           "max"
         ],
         "title": "SpreadOut"
+      },
+      "StockChoiceOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name"
+        ],
+        "title": "StockChoiceOut"
+      },
+      "StockInspectionOut": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "csv",
+              "xlsx"
+            ],
+            "title": "Format"
+          },
+          "sheets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sheets"
+          },
+          "sheet_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet Name"
+          },
+          "encoding": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Encoding"
+          },
+          "csv_delimiter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Csv Delimiter"
+          },
+          "skip_rows": {
+            "type": "integer",
+            "title": "Skip Rows"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "sample_rows": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Sample Rows"
+          },
+          "suggestions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Suggestions"
+          },
+          "remembered": {
+            "type": "boolean",
+            "title": "Remembered"
+          },
+          "decimal_separator": {
+            "type": "string",
+            "enum": [
+              ",",
+              "."
+            ],
+            "title": "Decimal Separator"
+          },
+          "default_currency": {
+            "type": "string",
+            "title": "Default Currency"
+          },
+          "today": {
+            "type": "string",
+            "format": "date",
+            "title": "Today"
+          }
+        },
+        "type": "object",
+        "required": [
+          "format",
+          "sheets",
+          "sheet_name",
+          "encoding",
+          "csv_delimiter",
+          "skip_rows",
+          "columns",
+          "sample_rows",
+          "suggestions",
+          "remembered",
+          "decimal_separator",
+          "default_currency",
+          "today"
+        ],
+        "title": "StockInspectionOut"
+      },
+      "StockIssueOut": {
+        "properties": {
+          "row": {
+            "type": "integer",
+            "title": "Row"
+          },
+          "column": {
+            "type": "string",
+            "title": "Column"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row",
+          "column",
+          "message"
+        ],
+        "title": "StockIssueOut"
+      },
+      "StockItemOut": {
+        "properties": {
+          "product_ref": {
+            "type": "string",
+            "title": "Product Ref"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "unit_cost": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Cost"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "cost_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "file",
+                  "sales"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Source"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "units_sold": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units Sold"
+          },
+          "coverage_days": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage Days"
+          },
+          "sell_through": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sell Through"
+          },
+          "stopped": {
+            "type": "boolean",
+            "title": "Stopped"
+          },
+          "running_out": {
+            "type": "boolean",
+            "title": "Running Out"
+          },
+          "negative": {
+            "type": "boolean",
+            "title": "Negative"
+          },
+          "last_sale_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sale Date"
+          },
+          "days_without_sale": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Without Sale"
+          },
+          "never_sold": {
+            "type": "boolean",
+            "title": "Never Sold"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_ref",
+          "product_name",
+          "category",
+          "quantity",
+          "unit_cost",
+          "currency",
+          "cost_source",
+          "value",
+          "units_sold",
+          "coverage_days",
+          "sell_through",
+          "stopped",
+          "running_out",
+          "negative",
+          "last_sale_date",
+          "days_without_sale",
+          "never_sold"
+        ],
+        "title": "StockItemOut"
+      },
+      "StockMissingOut": {
+        "properties": {
+          "product_ref": {
+            "type": "string",
+            "title": "Product Ref"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "units_sold": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units Sold"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_ref",
+          "product_name",
+          "category",
+          "units_sold"
+        ],
+        "title": "StockMissingOut"
+      },
+      "StockMoneyOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "value"
+        ],
+        "title": "StockMoneyOut"
+      },
+      "StockOut": {
+        "properties": {
+          "coverage_days": {
+            "type": "integer",
+            "title": "Coverage Days"
+          },
+          "snapshot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StockSnapshotOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history_days": {
+            "type": "integer",
+            "title": "History Days"
+          },
+          "days_used": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Used"
+          },
+          "last_sale_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sale Date"
+          },
+          "sales_behind": {
+            "type": "boolean",
+            "title": "Sales Behind"
+          },
+          "stores": {
+            "items": {
+              "$ref": "#/components/schemas/StockChoiceOut"
+            },
+            "type": "array",
+            "title": "Stores"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/StockChoiceOut"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "products": {
+            "type": "integer",
+            "title": "Products"
+          },
+          "units": {
+            "type": "string",
+            "title": "Units"
+          },
+          "value": {
+            "items": {
+              "$ref": "#/components/schemas/StockMoneyOut"
+            },
+            "type": "array",
+            "title": "Value"
+          },
+          "stopped_value": {
+            "items": {
+              "$ref": "#/components/schemas/StockMoneyOut"
+            },
+            "type": "array",
+            "title": "Stopped Value"
+          },
+          "stopped_products": {
+            "type": "integer",
+            "title": "Stopped Products"
+          },
+          "negative_products": {
+            "type": "integer",
+            "title": "Negative Products"
+          },
+          "products_without_value": {
+            "type": "integer",
+            "title": "Products Without Value"
+          },
+          "costs_from_sales": {
+            "type": "integer",
+            "title": "Costs From Sales"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StockItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/StockMissingOut"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "definitions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Definitions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "coverage_days",
+          "snapshot",
+          "history_days",
+          "days_used",
+          "last_sale_date",
+          "sales_behind",
+          "stores",
+          "categories",
+          "products",
+          "units",
+          "value",
+          "stopped_value",
+          "stopped_products",
+          "negative_products",
+          "products_without_value",
+          "costs_from_sales",
+          "items",
+          "missing",
+          "definitions"
+        ],
+        "title": "StockOut"
+      },
+      "StockPreviewItemOut": {
+        "properties": {
+          "product_ref": {
+            "type": "string",
+            "title": "Product Ref"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "store": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Store"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "unit_cost": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Cost"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_ref",
+          "product_name",
+          "store",
+          "quantity",
+          "unit_cost"
+        ],
+        "title": "StockPreviewItemOut"
+      },
+      "StockPreviewOut": {
+        "properties": {
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          },
+          "rows_with_errors": {
+            "type": "integer",
+            "title": "Rows With Errors"
+          },
+          "repeated_rows": {
+            "type": "integer",
+            "title": "Repeated Rows"
+          },
+          "products": {
+            "type": "integer",
+            "title": "Products"
+          },
+          "negative_products": {
+            "type": "integer",
+            "title": "Negative Products"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/StockIssueOut"
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StockPreviewItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rows",
+          "rows_with_errors",
+          "repeated_rows",
+          "products",
+          "negative_products",
+          "issues",
+          "items"
+        ],
+        "title": "StockPreviewOut"
+      },
+      "StockProductOut": {
+        "properties": {
+          "snapshot_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Date"
+          },
+          "item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StockItemOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "days_used": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Used"
+          }
+        },
+        "type": "object",
+        "required": [
+          "snapshot_date",
+          "item",
+          "days_used"
+        ],
+        "title": "StockProductOut"
+      },
+      "StockSnapshotOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "snapshot_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Snapshot Date"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "snapshot_date",
+          "filename",
+          "currency",
+          "created_at",
+          "created_by"
+        ],
+        "title": "StockSnapshotOut"
       },
       "StoppingOrder": {
         "type": "string",

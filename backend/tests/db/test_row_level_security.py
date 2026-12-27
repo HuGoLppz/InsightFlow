@@ -12,6 +12,7 @@ el rol propietario de las tablas, al que las políticas no se aplican.
 """
 
 import uuid
+from decimal import Decimal
 from datetime import date, datetime, timezone
 
 import pytest
@@ -21,7 +22,7 @@ from sqlalchemy.orm import Session
 
 from app.db.tenancy import APP_ROLE, enter_company, leave_company
 from app.models.api_keys import ApiKey
-from app.models import (AnalysisResult, ReportFrequency, ReportSubscription, SalesTarget, Company, ImportBatch, ImportIssue, Invitation, Role, SavedView, ViewScreen, ChartNote, ActivityLog, Alert, AlertCheck, AlertRead,
+from app.models import (AnalysisResult, ReportFrequency, ReportSubscription, SalesTarget, Company, ImportBatch, ImportIssue, Invitation, Role, SavedView, ViewScreen, ChartNote, ActivityLog, StockItem, StockSnapshot, Alert, AlertCheck, AlertRead,
                         SalesLine)
 
 pytestmark = pytest.mark.db
@@ -48,6 +49,8 @@ TENANT_TABLES = {
     "alerts": "company_id",
     "alert_reads": "company_id",
     "alert_checks": "company_id",
+    "stock_snapshots": "company_id",
+    "stock_items": "company_id",
 }
 
 
@@ -81,6 +84,12 @@ def two_companies(db, make_company, make_profile, make_batch, make_line, access_
         db.flush()
         db.add(AlertRead(company_id=company.id, alert_id=alert.id, user_id=member.user_id))
         db.add(AlertCheck(company_id=company.id, batches="", checked_on=date(2030, 1, 1)))
+        snapshot = StockSnapshot(company_id=company.id, snapshot_date=date(2030, 1, 1), filename="e.csv",
+                                 currency="GBP", reading={})
+        db.add(snapshot)
+        db.flush()
+        db.add(StockItem(snapshot_id=snapshot.id, company_id=company.id, store_key="none",
+                         product_ref="A", quantity=Decimal("1")))
         db.flush()
         companies.append(company)
     return companies

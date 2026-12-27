@@ -18,7 +18,8 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import BatchStatus, Company, ImportBatch, ImportProfile, SalesLine
+from app.models import (BatchStatus, Company, ImportBatch, ImportProfile, SalesLine, StockItem,
+                        StockSnapshot)
 from app.services.access import CompanyAccess, Permission
 from app.services.export import Column, Kind, csv_text
 from app.services.imports.persistence import STATUS_LABELS, batch_prefix
@@ -64,6 +65,10 @@ _SALES = (
     ("Archivo", Kind.TEXT, ImportBatch.source_filename),
 )
 
+_STOCK = (("Fecha de la foto", Kind.DATE), ("Archivo", Kind.TEXT), ("Código de producto", Kind.TEXT),
+          ("Producto", Kind.TEXT), ("Tienda", Kind.TEXT), ("Cantidad", Kind.NUMBER),
+          ("Coste por unidad", Kind.NUMBER), ("Moneda del coste", Kind.TEXT))
+
 README = """Los datos de «{company}» en InsightFlow
 Descargados el {now} (zona horaria {zone}).
 
@@ -75,6 +80,9 @@ ventas.csv
   programa. A un texto que empieza por =, +, - o @ se le pone un apóstrofo delante para que
   Excel no lo tome por una fórmula.
   Si tus archivos traían el correo de los clientes, está aquí: guarda este ZIP con cuidado.
+
+existencias.csv
+  Las fotos de existencias que se conservan, si has subido alguna: un producto por fila.
 
 cargas.csv
   Cada archivo que se subió, en qué estado está y cómo se llama aquí dentro. Si la última
@@ -144,6 +152,27 @@ def generate(session: Session, *, access: CompanyAccess,
             for rows in session.execute(query).partitions():
                 out.write(csv_text([_sale(row, zone) for row in rows], columns).encode("utf-8"))
                 yield from sink.take()
+
+        stock = session.execute(
+            select(StockSnapshot.snapshot_date, StockSnapshot.filename, StockItem.product_ref,
+                   StockItem.product_name, StockItem.store, StockItem.quantity, StockItem.unit_cost,
+                   StockSnapshot.currency)
+            .join(StockItem, (StockItem.snapshot_id == StockSnapshot.id)
+                  & (StockItem.company_id == StockSnapshot.company_id))
+            .where(StockSnapshot.company_id == access.company_id)
+            .order_by(StockSnapshot.created_at, StockSnapshot.id, StockItem.product_ref,
+                      StockItem.store_key)
+            .execution_options(yield_per=_ROWS))
+        columns = [Column(title, kind) for title, kind in _STOCK]
+        out = None
+        for rows in stock.partitions():
+            if out is None:
+                out = entry("existencias.csv")
+                out.write((_BOM + csv_text([[c.title for c in columns]])).encode("utf-8"))
+            out.write(csv_text(rows, columns).encode("utf-8"))
+            yield from sink.take()
+        if out is not None:
+            out.close()
 
         batches = list(session.scalars(select(ImportBatch)
                                        .where(ImportBatch.company_id == access.company_id)

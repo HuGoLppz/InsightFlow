@@ -13,6 +13,7 @@ from .notes import ChartNote
 from .reporting import ReportFrequency, ReportSubscription, SalesTarget
 from .results import AnalysisResult
 from .saved_views import SavedView, ViewScreen
+from .stock import StockItem, StockSnapshot
 
 __all__ = [
     "ACTIVE_BATCH_STATUSES",
@@ -43,6 +44,8 @@ __all__ = [
     "ReportFrequency",
     "ReportSubscription",
     "SavedView",
+    "StockItem",
+    "StockSnapshot",
     "Signup",
     "TwoFactor",
     "User",

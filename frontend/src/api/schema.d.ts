@@ -2187,6 +2187,147 @@ export interface paths {
         patch: operations["patch_view_companies__company_id__saved_views__view_id__patch"];
         trace?: never;
     };
+    "/companies/{company_id}/stock/inspect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Inspect Stock File
+         * @description Lee el archivo sin guardar nada: sus columnas y cuál parece cada cosa.
+         */
+        post: operations["inspect_stock_file_companies__company_id__stock_inspect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/stock/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Stock File
+         * @description Cómo se leería todo el archivo: filas con error y productos. No guarda nada.
+         */
+        post: operations["preview_stock_file_companies__company_id__stock_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/stock/snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Snapshots
+         * @description Las fotos que se conservan, la actual primero.
+         */
+        get: operations["list_snapshots_companies__company_id__stock_snapshots_get"];
+        put?: never;
+        /**
+         * Confirm Snapshot
+         * @description Guarda las existencias de ese día, que sustituyen a las anteriores como actuales.
+         */
+        post: operations["confirm_snapshot_companies__company_id__stock_snapshots_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/stock/snapshots/{snapshot_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Snapshot */
+        delete: operations["delete_snapshot_companies__company_id__stock_snapshots__snapshot_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Stock
+         * @description La foto actual junto a las ventas. Del lugar solo vale la tienda (`store`).
+         */
+        get: operations["get_stock_companies__company_id__stock_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/stock/product": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Product Stock
+         * @description Las existencias de un producto, para su ficha.
+         */
+        get: operations["get_product_stock_companies__company_id__stock_product_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/stock/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Stock
+         * @description La tabla de existencias en CSV o Excel, con los mismos filtros.
+         */
+        get: operations["export_stock_companies__company_id__stock_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/notes": {
         parameters: {
             query?: never;
@@ -2739,8 +2880,39 @@ export interface components {
             /** Last Transaction */
             last_transaction: string | null;
         };
+        /** Body_confirm_snapshot_companies__company_id__stock_snapshots_post */
+        Body_confirm_snapshot_companies__company_id__stock_snapshots_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /** Options */
+            options: string;
+            /**
+             * Snapshot Date
+             * Format: date
+             */
+            snapshot_date: string;
+        };
         /** Body_inspect_file_companies__company_id__imports_inspect_post */
         Body_inspect_file_companies__company_id__imports_inspect_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /** Sheet Name */
+            sheet_name?: string | null;
+            /** Encoding */
+            encoding?: string | null;
+            /** Csv Delimiter */
+            csv_delimiter?: string | null;
+            /** Skip Rows */
+            skip_rows?: number | null;
+        };
+        /** Body_inspect_stock_file_companies__company_id__stock_inspect_post */
+        Body_inspect_stock_file_companies__company_id__stock_inspect_post: {
             /**
              * File
              * Format: binary
@@ -2764,6 +2936,16 @@ export interface components {
             file: string;
             /** Profile */
             profile: string;
+        };
+        /** Body_preview_stock_file_companies__company_id__stock_preview_post */
+        Body_preview_stock_file_companies__company_id__stock_preview_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /** Options */
+            options: string;
         };
         /** Body_upload_file_companies__company_id__imports_post */
         Body_upload_file_companies__company_id__imports_post: {
@@ -5387,6 +5569,221 @@ export interface components {
             min: string;
             /** Max */
             max: string;
+        };
+        /** StockChoiceOut */
+        StockChoiceOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string | null;
+        };
+        /** StockInspectionOut */
+        StockInspectionOut: {
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "csv" | "xlsx";
+            /** Sheets */
+            sheets: string[];
+            /** Sheet Name */
+            sheet_name: string | null;
+            /** Encoding */
+            encoding: string | null;
+            /** Csv Delimiter */
+            csv_delimiter: string | null;
+            /** Skip Rows */
+            skip_rows: number;
+            /** Columns */
+            columns: string[];
+            /** Sample Rows */
+            sample_rows: (string | null)[][];
+            /** Suggestions */
+            suggestions: {
+                [key: string]: string;
+            };
+            /** Remembered */
+            remembered: boolean;
+            /**
+             * Decimal Separator
+             * @enum {string}
+             */
+            decimal_separator: "," | ".";
+            /** Default Currency */
+            default_currency: string;
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+        };
+        /** StockIssueOut */
+        StockIssueOut: {
+            /** Row */
+            row: number;
+            /** Column */
+            column: string;
+            /** Message */
+            message: string;
+        };
+        /** StockItemOut */
+        StockItemOut: {
+            /** Product Ref */
+            product_ref: string;
+            /** Product Name */
+            product_name: string | null;
+            /** Category */
+            category: string | null;
+            /** Quantity */
+            quantity: string;
+            /** Unit Cost */
+            unit_cost: string | null;
+            /** Currency */
+            currency: string | null;
+            /** Cost Source */
+            cost_source: ("file" | "sales") | null;
+            /** Value */
+            value: string | null;
+            /** Units Sold */
+            units_sold: string | null;
+            /** Coverage Days */
+            coverage_days: string | null;
+            /** Sell Through */
+            sell_through: string | null;
+            /** Stopped */
+            stopped: boolean;
+            /** Running Out */
+            running_out: boolean;
+            /** Negative */
+            negative: boolean;
+            /** Last Sale Date */
+            last_sale_date: string | null;
+            /** Days Without Sale */
+            days_without_sale: number | null;
+            /** Never Sold */
+            never_sold: boolean;
+        };
+        /** StockMissingOut */
+        StockMissingOut: {
+            /** Product Ref */
+            product_ref: string;
+            /** Product Name */
+            product_name: string | null;
+            /** Category */
+            category: string | null;
+            /** Units Sold */
+            units_sold: string | null;
+        };
+        /** StockMoneyOut */
+        StockMoneyOut: {
+            /** Currency */
+            currency: string;
+            /** Value */
+            value: string;
+        };
+        /** StockOut */
+        StockOut: {
+            /** Coverage Days */
+            coverage_days: number;
+            snapshot: components["schemas"]["StockSnapshotOut"] | null;
+            /** History Days */
+            history_days: number;
+            /** Days Used */
+            days_used: number | null;
+            /** Last Sale Date */
+            last_sale_date: string | null;
+            /** Sales Behind */
+            sales_behind: boolean;
+            /** Stores */
+            stores: components["schemas"]["StockChoiceOut"][];
+            /** Categories */
+            categories: components["schemas"]["StockChoiceOut"][];
+            /** Products */
+            products: number;
+            /** Units */
+            units: string;
+            /** Value */
+            value: components["schemas"]["StockMoneyOut"][];
+            /** Stopped Value */
+            stopped_value: components["schemas"]["StockMoneyOut"][];
+            /** Stopped Products */
+            stopped_products: number;
+            /** Negative Products */
+            negative_products: number;
+            /** Products Without Value */
+            products_without_value: number;
+            /** Costs From Sales */
+            costs_from_sales: number;
+            /** Items */
+            items: components["schemas"]["StockItemOut"][];
+            /** Missing */
+            missing: components["schemas"]["StockMissingOut"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+        };
+        /** StockPreviewItemOut */
+        StockPreviewItemOut: {
+            /** Product Ref */
+            product_ref: string;
+            /** Product Name */
+            product_name: string | null;
+            /** Store */
+            store: string | null;
+            /** Quantity */
+            quantity: string;
+            /** Unit Cost */
+            unit_cost: string | null;
+        };
+        /** StockPreviewOut */
+        StockPreviewOut: {
+            /** Rows */
+            rows: number;
+            /** Rows With Errors */
+            rows_with_errors: number;
+            /** Repeated Rows */
+            repeated_rows: number;
+            /** Products */
+            products: number;
+            /** Negative Products */
+            negative_products: number;
+            /** Issues */
+            issues: components["schemas"]["StockIssueOut"][];
+            /** Items */
+            items: components["schemas"]["StockPreviewItemOut"][];
+        };
+        /** StockProductOut */
+        StockProductOut: {
+            /** Snapshot Date */
+            snapshot_date: string | null;
+            item: components["schemas"]["StockItemOut"] | null;
+            /** Days Used */
+            days_used: number | null;
+        };
+        /** StockSnapshotOut */
+        StockSnapshotOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Snapshot Date
+             * Format: date
+             */
+            snapshot_date: string;
+            /** Filename */
+            filename: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
         };
         /**
          * StoppingOrder
@@ -10015,6 +10412,291 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SavedViewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    inspect_stock_file_companies__company_id__stock_inspect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_inspect_stock_file_companies__company_id__stock_inspect_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockInspectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_stock_file_companies__company_id__stock_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_preview_stock_file_companies__company_id__stock_preview_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_snapshots_companies__company_id__stock_snapshots_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockSnapshotOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_snapshot_companies__company_id__stock_snapshots_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_confirm_snapshot_companies__company_id__stock_snapshots_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockSnapshotOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_snapshot_companies__company_id__stock_snapshots__snapshot_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                snapshot_id: string;
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_stock_companies__company_id__stock_get: {
+        parameters: {
+            query?: {
+                coverage_days?: number;
+                category?: string | null;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_product_stock_companies__company_id__stock_product_get: {
+        parameters: {
+            query: {
+                product_ref: string;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockProductOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_stock_companies__company_id__stock_export_get: {
+        parameters: {
+            query?: {
+                coverage_days?: number;
+                category?: string | null;
+                format?: components["schemas"]["ExportFormat"];
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
                 };
             };
             /** @description Validation Error */

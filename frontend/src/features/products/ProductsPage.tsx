@@ -37,6 +37,7 @@ import { ProductGroups } from './ProductGroups'
 import { ProductsIndex } from './ProductsIndex'
 import { StoppingSection } from './StoppingSection'
 import { TogetherCard } from './TogetherCard'
+import { ProductStockCard } from '../stock/ProductStockCard'
 import { useCompared, type Compared } from './useCompared'
 import '../panel/Panel.css'
 import '../customers/Customers.css'
@@ -236,6 +237,9 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
           <TogetherCard company={company} period={period} currency={block.currency}
                         product={selected.product_ref} name={label(selected)} />
         </div>
+      )}
+      {selected && !comparing && (
+        <ProductStockCard company={company} product={selected.product_ref} name={label(selected)} />
       )}
       <div id={`product-list-${block.currency}`} className="product-section">
         <SegmentedField label="Grupo" options={GROUPS} value={group} onChange={setGroup} />

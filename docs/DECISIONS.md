@@ -1308,6 +1308,29 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Cambiar la semana borra los resultados guardados (D68). Los dos cambios quedan en el registro de actividad.
 - El día que se cambia la semana, el siguiente informe semanal puede repetir algunos días del anterior.
 
+### D102 · 2026-12-27 · Elegida por el usuario: existencias
+
+**Decisión:**
+- Las existencias se suben en un archivo aparte (CSV o Excel) con producto, cantidad y, si los hay, coste por unidad, nombre y tienda. No se mezclan con las ventas. Cambia el §4 de `InsightFlow.md`.
+- Se pregunta la fecha de la foto (hoy, si no se dice). Cada foto confirmada sustituye a la anterior como actual; se conservan las 12 últimas y se puede borrar una. Importan los mismos que importan ventas (D19), con los mismos límites, vista previa y errores por fila, y se recuerdan las columnas.
+- El producto se une por el mismo código que en las ventas. Repetido en el archivo, se suman las cantidades. Una cantidad negativa se admite, se marca y no cuenta en el valor. Sin coste en el archivo, el último coste unitario conocido de sus ventas (D79), y se dice; sin ninguno, sin valor.
+- **Parado:** hay existencias y ninguna venta en los 90 días anteriores a la foto. **Cobertura:** cantidad ÷ (unidades netas de esos 90 días ÷ 90). **Porcentaje vendido:** vendidas ÷ (vendidas + existencias). Con menos de 90 días de ventas se usan los que haya; con menos de 30, no se da. Si las ventas no llegan hasta la foto, se avisa.
+- Aparte, los productos vendidos en esos 90 días que no están en la foto. Pantalla «Existencias», existencias en la ficha del producto, en la empresa de ejemplo (D92), en la descarga de todos los datos (D96) y en el registro de actividad (D116).
+
+**Motivo:** saber cuánto dinero hay parado y qué se va a acabar sin llevar un inventario al día, que queda fuera del alcance.
+
+**Detalles del asistente, revisables:**
+- Los 90 días son los anteriores a la fecha de la foto, sin contar ese día. La actual es la última que se ha subido, aunque su fecha sea más antigua.
+- La historia de ventas se cuenta desde la primera venta de la empresa. Con menos de 30 días tampoco se marca nada como parado.
+- Unas ventas netas de 0 o menos en los 90 días cuentan como sin ventas. Si alguna línea no trae cantidad, ese producto no tiene cobertura ni porcentaje.
+- Borrar una foto pide el permiso de revertir cargas (propietario y administradores); subirla, el de importar.
+- La moneda del coste del archivo se elige al subirlo (por defecto, la de más líneas de venta). El coste de las ventas va en su propia moneda y no se suma con otra (D24).
+- Si las filas repetidas traen costes distintos, se toma su media ponderada por cantidad.
+- La tienda se agrupa como en las ventas (D80) y el filtro limita también las ventas a esa tienda. Los demás filtros de lugar no se aplican a las existencias.
+- La categoría y, si el archivo no lo trae, el nombre salen de las ventas: los más frecuentes.
+- No se guarda el archivo subido: solo su nombre y lo leído.
+- En la empresa de ejemplo no se puede subir ninguna foto, como tampoco ventas.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`
