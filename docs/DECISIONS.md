@@ -1422,6 +1422,80 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Un programa que use la API sin decir idioma (`Accept-Language`) recibe español, como hasta ahora.
 - No se traducen los nombres y datos de cada empresa, los de la empresa de ejemplo, los registros ni los mensajes para quien administra el servidor.
 - La página «Sin conexión» lleva dentro los tres idiomas. Hay un manifiesto por idioma; una aplicación ya instalada conserva la descripción con la que se instaló.
+### D99 · 2026-12-28 · Elegida por el usuario: informes a medida
+
+**Decisión:** «Informes» deja agrupar las ventas por una o dos cosas y elegir las cifras, partiendo siempre de un informe ya hecho. Cada informe es de quien lo crea, que puede compartirlo con la empresa. Se descarga en Excel o CSV y se imprime.
+
+**Motivo:** ver una combinación que ninguna pantalla trae, sin un constructor vacío ni las demasiadas opciones que se critican en otras aplicaciones.
+
+**Detalles del asistente, revisables:**
+- **Lista cerrada** de agrupaciones (día, semana, mes, trimestre, año, producto, categoría, marca, proveedor, país, región, tienda, canal, vendedor, forma de pago y cliente) y de cifras. De la petición solo llegan sus claves. Trimestre y año son los naturales, como en impuestos (D101).
+- **Ocho informes ya hechos:** ventas por mes, productos y su margen, mejores clientes, ventas por tienda y mes, por proveedor, impuestos por mes, productos que hace tiempo que no se venden y ventas por país. «Hace tiempo que no se venden» ordena por la última venta; no usa la regla de «parado» de las existencias (D102).
+- **El total se calcula aparte,** con las mismas líneas sin agrupar, y coincide con el del panel. Los descuentos en su propia línea van en su fila «Descuentos» al agrupar por producto o categoría (D34).
+- **No se ofrecen** dos agrupaciones de tiempo, el importe medio ni los descuentos por producto o categoría, los clientes por cliente ni los productos por producto. El margen y el coste, solo si las ventas traen coste (D79).
+- Los filtros son los de las demás pantallas: país, región, tienda, canal, vendedor, proveedor, marca y forma de pago.
+- Hasta 10 columnas, 10.000 filas por moneda (la pantalla las enseña de 50 en 50 y al imprimir, hasta 1.000) y 20 segundos de consulta.
+- **Velocidad:** solo se lee lo que piden las columnas elegidas; el total de lo que se suma sale de las filas; pedidos, clientes y productos distintos se cuentan aparte, quitando antes los repetidos, para que PostgreSQL lo reparta entre hasta 4 procesos. No usan los totales diarios precalculados: no hizo falta.
+- Medido el 28/12/2026 en el equipo de desarrollo (16 núcleos), con 560.000 líneas, dos años enteros y códigos unidos; las cifras son las mismas antes y después:
+
+| Informe | Antes | Después |
+| --- | --- | --- |
+| Ventas por mes | 5,9 s | 0,4 s |
+| Productos y su margen | 4,1 s | 0,6 s |
+| Mejores clientes | 4,4 s | 0,9 s |
+| Ventas por tienda y mes | 6,3 s | 0,7 a 1,4 s |
+| Por proveedor | 5,2 s | 0,4 s |
+| Impuestos por mes | 5,7 s | 0,2 s |
+| Productos que hace tiempo que no se venden | 4,3 s | 0,4 s |
+| Ventas por país | 3,7 s | 0,7 s |
+| Por día, categoría, tienda, región o marca y país | 3,2 a 5,1 s | 0,4 a 1,1 s |
+| Producto y mes (91.000 filas) | 6,0 s | 2,0 s |
+| Cliente con 8 columnas (20.000 filas) | 3,2 s | 1,9 a 2,4 s |
+| Producto y tienda con pedidos y clientes (30.000 filas) | 5,2 s | 2,3 a 3,7 s |
+
+- **Los dos últimos pueden pasar de 2 s:** miles de filas y varias cuentas de distintos a la vez.
+- El gráfico, solo si se agrupa únicamente por tiempo: la primera cifra, con hasta 1.000 periodos.
+- **Se guardan como las vistas (D103),** con la pantalla «report»: mismas reglas para compartir, cambiar y borrar; hasta 50 informes por persona y empresa, aparte de las 50 vistas. Duplicar es «Guardar como nuevo».
+- Ver un informe lo puede cualquiera; descargarlo, quien puede exportar (D72). Imprimir, cualquiera, como en «Informe».
+- La sección se llama «Informes a medida» en el menú, para no confundirla con «Informe» (D90).
+
+### D113 · 2026-12-28 · Elegida por el usuario: descargas programadas
+
+**Decisión:** cada miembro puede recibir por correo, cada semana o cada mes, el Excel de un informe a medida suyo o compartido. Solo miembros: dejan de enviarse a quien sale de la empresa.
+
+**Motivo:** tener las cifras sin entrar a descargarlas.
+
+**Detalles del asistente, revisables:**
+- Mismas reglas de envío que el informe por correo (D90): semana o mes completos en la zona de la empresa, desde las 8, esperando a los datos (3 o 7 días), una vez por periodo y reintentando si el correo falla. Sin ninguna venta en la semana o el mes, no se manda.
+- El periodo del informe se cuenta hasta el último día de la semana o el mes que se envía: «Últimos 12 meses» son los 12 que acaban ahí y «Mes pasado», el mes que se envía o, en los semanales, el último completo. Unas fechas elegidas no cambian.
+- Solo a la dirección de la propia persona. Deja de enviarse al salir de la empresa, al borrar el informe, al dejar de compartirlo o al perder el permiso de exportar (D72). Quien pasa a lector y vuelve a analista lo recibe otra vez.
+- Hasta 10 por persona y empresa. La cuenta compartida (D66) no puede; con la prueba terminada no se programan nuevas, pero las que hay siguen, como la descarga (D94).
+- El adjunto llega hasta 5 MB; si pesa más, el correo lleva solo el enlace a la pantalla.
+- Si el informe agrupa por cliente, se avisa al programarlo: el archivo lleva sus identificadores.
+- Cada correo trae un enlace para dejar de recibirlo sin entrar, que pide confirmar. Queda en el registro de actividad.
+- Un informe que no se puede calcular (ya no hay costes, o tarda demasiado) no se vuelve a intentar hasta el periodo siguiente.
+### D109 · 2026-12-27 · Elegida por el usuario: preguntar desde un asistente de IA
+
+**Decisión:**
+- Un asistente como Claude o ChatGPT puede consultar las cifras de una empresa por MCP. **Solo lectura, apagado de serie,** con una clave que crea el propietario en «Ajustes».
+- **Cifras agrupadas.** Los clientes, solo si se activa un segundo interruptor al crear la clave. Nunca el correo de un cliente ni el nombre de un archivo.
+- **Las cifras las calcula InsightFlow:** cada herramienta pide lo mismo que una pantalla, y añade el periodo, la moneda, la definición de cada cifra y los avisos (hasta qué día hay datos, meses sin terminar).
+
+**Motivo:** hacer preguntas con palabras, sin que el asistente invente las cifras y sin que InsightFlow envíe nada por su cuenta.
+
+**Detalles del asistente, revisables:**
+- **La clave** se parece a las de subida (D93): se enseña una vez, se guarda solo su SHA-256, se ve su último uso y se revoca. Está en otra tabla y ninguna vale en el sitio de la otra. Va en `Authorization`, nunca en la dirección.
+- **Vale mientras quien la creó sea propietario.** Si deja de serlo, si se borra su cuenta o si la empresa se cierra, deja de valer. La cuenta compartida de desarrollo (D66) no puede usarlas.
+- El interruptor de los clientes no se cambia después: se revoca la clave y se crea otra. Así una clave que ya está en un asistente no gana permisos sin que se vea.
+- Con la prueba terminada (D94), las claves siguen leyendo, como las pantallas, y se pueden revocar; no se crean más.
+- **Un código de cliente que es un correo,** como en Shopify, sale cambiado por `cliente-…`: es siempre el mismo con esa clave, sirve para pedir su ficha y no permite sacar el correo. Los correos escritos en cualquier otro campo salen como «[correo oculto]». Filtrar por un vendedor cuyo nombre es un correo no es posible desde un asistente.
+- Los números de pedido van con los clientes: con el interruptor apagado no salen.
+- Los nombres de los vendedores sí salen con una clave normal, y la pantalla lo dice.
+- **Límites:** 60 peticiones por minuto y clave (en la memoria de cada proceso), 100 filas por lista diciendo cuántas faltan, y 400 puntos por evolución.
+- Los nombres vienen de archivos y podrían llevar instrucciones escondidas. Las descripciones avisan de que son datos. No es una garantía, pero la clave no puede cambiar nada.
+- Crear y revocar una clave queda en el registro de actividad (D116), y si incluye a los clientes. Las preguntas no se apuntan una a una.
+- **No están** los pronósticos, los impuestos, la conciliación ni la comparación con otras tiendas.
+- **ChatGPT en la web no se puede conectar todavía:** su documentación (27/12/2026) solo admite OAuth o ninguna clave. Su aplicación de ordenador y Codex, sí. Los pasos, en `AI_ASSISTANT.md`.
 
 ## Decisiones técnicas
 
@@ -2014,3 +2088,17 @@ El usuario pidió una web para enseñar el producto a futuros clientes, con los 
 **Por qué dos dependencias:** la biblioteca estándar no cifra ni dibuja códigos QR. `cryptography` es la habitual en Python. `segno` no depende de ninguna otra; `qrcode` necesita Pillow para dibujar imágenes.
 
 **Alternativas descartadas:** guardar el secreto sin cifrar, que haría de una copia robada un segundo factor robado; y un token firmado entre los dos pasos, que no se puede anular al cambiar la contraseña.
+
+### T56 · 2026-12-27 · El protocolo MCP, a mano y sin biblioteca
+
+**Decisión:** `POST /mcp` (`app/api/mcp.py`) implementa lo mínimo del transporte «Streamable HTTP»: `initialize`, `server/discover`, `ping`, `tools/list` y `tools/call`, con respuestas JSON, sin sesiones ni conexiones abiertas. Las herramientas están en `app/api/assistant_tools.py`.
+
+- **Habla las dos épocas del protocolo:** la revisión vigente, `2026-07-28`, en la que cada petición dice su versión, y las de antes (`2025-11-25` y `2025-06-18`), que empiezan con `initialize`. Hay clientes de las dos.
+- **`Origin`:** si viene, tiene que ser el de la propia web; si no, 403. Lo pide la especificación, contra páginas que usen el navegador de alguien para llegar a un servidor local.
+- **Primero la clave, después el cuerpo,** con un límite de 64 KB.
+- **Las herramientas llaman a los endpoints de las pantallas** como funciones de Python, y comparten sus resultados guardados (D68). Ninguna calcula.
+- `tests/api/test_assistant.py` recorre todas las herramientas y comprueba lo que no puede salir. Falla si una nueva no está en su lista.
+
+**Por qué sin la biblioteca `mcp`:** es bastante más grande que lo que hace falta aquí, trae su propio servidor y sesiones, y la autenticación, el aislamiento por empresa y el límite de peticiones habría que escribirlos igual. El protocolo son unas 200 líneas. A cambio, una revisión nueva de MCP se añade a mano.
+
+**Para revisar:** si se quiere ChatGPT en la web, hace falta OAuth, y entonces la biblioteca puede compensar.

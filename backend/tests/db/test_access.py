@@ -53,7 +53,8 @@ EXPECTED = {
                  Permission.EXPORT_CONTACTS,    # D107: correos de los clientes.
                  Permission.WRITE_NOTES,        # D104.
                  Permission.VIEW_ACTIVITY,      # D116.
-                 Permission.MERGE_CODES},       # D118.
+                 Permission.MERGE_CODES,        # D118.
+                 Permission.MANAGE_ASSISTANTS}, # D109: solo el propietario.
     Role.ADMIN: {Permission.VIEW, Permission.EXPORT, Permission.IMPORT, Permission.REVERT, Permission.MANAGE_PROFILES,
                  Permission.MANAGE_COMPANY, Permission.EXPORT_CONTACTS, Permission.WRITE_NOTES, Permission.VIEW_ACTIVITY,
                  Permission.MERGE_CODES},

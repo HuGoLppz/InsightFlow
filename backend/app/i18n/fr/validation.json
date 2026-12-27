@@ -92,5 +92,11 @@
   "tiene que ser sí o no (true o false)": "doit être oui ou non (true ou false)",
   "el valor no es válido": "la valeur n'est pas valide",
   "{field}: {problem}.": "{field} : {problem}.",
-  "escribe un email válido, como ana@empresa.com": "saisissez un e-mail valide, comme ana@entreprise.com"
+  "escribe un email válido, como ana@empresa.com": "saisissez un e-mail valide, comme ana@entreprise.com",
+  "Agrupar por": "Regrouper par",
+  "Columnas": "Colonnes",
+  "Filas": "Lignes",
+  "Desde qué fila": "À partir de la ligne",
+  "Filas por página": "Lignes par page",
+  "Incluir clientes": "Inclure les clients"
 }

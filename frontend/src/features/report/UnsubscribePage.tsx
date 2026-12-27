@@ -31,10 +31,19 @@ export function UnsubscribePage() {
         ? <p role="status">Hecho. Ya no recibirás este correo.</p>
         : info.data && (
           <>
-            <p>
-              Recibes {info.data.frequency === 'weekly' ? 'cada semana' : 'cada mes'} el informe de{' '}
-              <strong>{info.data.company}</strong>. ¿Quieres dejar de recibirlo?
-            </p>
+            {info.data.report
+              ? (
+                <p>
+                  Recibes {info.data.frequency === 'weekly' ? 'cada semana' : 'cada mes'} el Excel del informe{' '}
+                  «{info.data.report}» de <strong>{info.data.company}</strong>. ¿Quieres dejar de recibirlo?
+                </p>
+              )
+              : (
+                <p>
+                  Recibes {info.data.frequency === 'weekly' ? 'cada semana' : 'cada mes'} el informe de{' '}
+                  <strong>{info.data.company}</strong>. ¿Quieres dejar de recibirlo?
+                </p>
+              )}
             <button type="button" className="btn btn-primary" disabled={leave.isPending}
                     onClick={() => leave.mutate()}>
               Dejar de recibirlo

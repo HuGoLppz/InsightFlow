@@ -40,6 +40,7 @@ class Permission(StrEnum):
     WRITE_NOTES = "write_notes"          # Escribir notas en los gráficos (D104).
     VIEW_ACTIVITY = "view_activity"      # Ver quién hizo qué (D116).
     MERGE_CODES = "merge_codes"          # Unir clientes o productos repetidos (D118).
+    MANAGE_ASSISTANTS = "manage_assistants"  # Claves para preguntar desde un asistente (D109).
 
 
 # D19. El analista puede además importar si su empresa lo permite (D47, D48):
@@ -48,7 +49,8 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
     Role.OWNER: frozenset(Permission),
     # D45: el administrador no gestiona a las personas de la empresa. D61: ni la borra.
     Role.ADMIN: frozenset(Permission) - {Permission.MANAGE_MEMBERS, Permission.DELETE_COMPANY,
-                                        Permission.DOWNLOAD_ALL},
+                                        Permission.DOWNLOAD_ALL,
+                                        Permission.MANAGE_ASSISTANTS},
     # D107: tampoco descarga los correos de los clientes, que son datos personales.
     # D72: el lector solo ve los datos en pantalla; un archivo descargado ya no se controla.
     Role.ANALYST: frozenset({Permission.VIEW, Permission.EXPORT, Permission.WRITE_NOTES}),
@@ -57,11 +59,11 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
 
 # D94: lo que queda al acabar la prueba, si el rol ya lo tenía. Ver y descargar, y lo que
 # protege los datos: quitar el acceso a alguien y borrar la empresa. Invitar no: lo frena
-# create_invitation.
+# create_invitation. Crear claves de asistente tampoco: aquí queda anularlas (D109).
 AFTER_TRIAL = frozenset({Permission.VIEW, Permission.EXPORT, Permission.EXPORT_CONTACTS,
                          Permission.MANAGE_MEMBERS,
                          Permission.DELETE_COMPANY, Permission.DOWNLOAD_ALL,
-                         Permission.VIEW_ACTIVITY})
+                         Permission.VIEW_ACTIVITY, Permission.MANAGE_ASSISTANTS})
 
 # D92: en la empresa de ejemplo nadie mete datos ni deshace su carga, así que borrarla nunca
 # borra datos de nadie. Las claves de subida piden además el permiso de importar.
@@ -82,6 +84,7 @@ _ACTIONS = texts({
     Permission.WRITE_NOTES: "escribir notas en los gráficos",
     Permission.VIEW_ACTIVITY: "ver el registro de actividad",
     Permission.MERGE_CODES: "unir clientes o productos",
+    Permission.MANAGE_ASSISTANTS: "gestionar las claves de asistente",
 })
 
 

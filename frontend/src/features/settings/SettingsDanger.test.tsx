@@ -22,6 +22,7 @@ function routes(current: Company = company, extra: Routes = {}): Routes {
     [PROFILES]: () => json(200, []),
     'GET /companies/c1/targets': () => json(200, { year: 2026, currencies: [], targets: [] }),
     'GET /companies/c1/api-keys': () => json(200, []),
+    'GET /companies/c1/assistant-keys': () => json(200, []),
     'GET /companies/c1/benchmark': () => json(200, { sector: null, sectors: [], month: null, by_currency: [] }),
     ...extra,
   }

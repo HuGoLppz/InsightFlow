@@ -27,8 +27,8 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 from app.db.engine import get_engine
-from app.services import (activity, alerts, auth, benchmark, password_reset, report_mail, signup,
-                          two_factor)
+from app.services import (activity, alerts, auth, benchmark, password_reset, report_mail,
+                          scheduled_downloads, signup, two_factor)
 from app.services.company_deletion import purge_next_company
 from app.services.imports.cleanup import purge_next
 from app.services.mail import Mailer, mailer_from_settings
@@ -158,7 +158,9 @@ class ReportSender:
         if self.last_run is not None and now - self.last_run < self.every:
             return None
         self.last_run = now
-        sent = report_mail.send_due(session, mailer=self.mailer, settings=self.settings, now=now)
+        sent = (report_mail.send_due(session, mailer=self.mailer, settings=self.settings, now=now)
+                + scheduled_downloads.send_due(session, mailer=self.mailer, settings=self.settings,
+                                               now=now))
         if sent:
             logger.info("Informes enviados por correo: %s", sent, extra={"reports_sent": sent})
         return sent

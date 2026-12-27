@@ -6,6 +6,7 @@
  *   /empresas/:id/tiendas      ventas por tienda, vendedor, marca… (D80 y D105)
  *   /empresas/:id/existencias   lo que hay, lo parado y lo que se acaba (D102)
  *   /empresas/:id/informe       el informe mensual, para imprimir, con ?mes= (D90)
+ *   /empresas/:id/informes      informes a medida: unos ya hechos y los guardados (D99)
  *   /empresas/:id/impuestos     resumen de impuestos para la gestoría (D101)
  *   /empresas/:id/devoluciones  devoluciones, anulaciones y descuentos (D78)
  *   /empresas/:id/clientes      RFM y segmentos de clientes (tarea 5.5)
@@ -38,6 +39,7 @@ import { OriginsPage } from './features/origins/OriginsPage'
 import { ProductsPage } from './features/products/ProductsPage'
 import { ReconciliationPage } from './features/reconciliation/ReconciliationPage'
 import { ReportPage } from './features/report/ReportPage'
+import { ReportsPage } from './features/reports/ReportsPage'
 import { ReturnsPage } from './features/returns/ReturnsPage'
 import { SchedulePage } from './features/schedule/SchedulePage'
 import { OrderPage } from './features/search/OrderPage'
@@ -78,6 +80,7 @@ export default function App({ pollMs = 1500 }: Props) {
       <Route path="/empresas/:companyId" element={<CompanyLayout companies={companies.data} />}>
         <Route index element={<PanelRoute />} />
         <Route path="informe" element={<ReportRoute />} />
+        <Route path="informes" element={<CustomReportsRoute />} />
         <Route path="impuestos" element={<TaxesRoute />} />
         <Route path="productos" element={<ProductsRoute />} />
         <Route path="existencias" element={<StockRoute />} />
@@ -124,6 +127,10 @@ function PanelRoute() {
 
 function ReportRoute() {
   return <ReportPage company={useOutletContext<Company>()} />
+}
+
+function CustomReportsRoute() {
+  return <ReportsPage company={useOutletContext<Company>()} />
 }
 
 function TaxesRoute() {

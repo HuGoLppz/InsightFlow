@@ -25,6 +25,7 @@ _ACCOUNT = "Es de la cuenta de la persona: no cambia nada de ninguna empresa."
 _READ = "No cambia nada: va por POST para no llevar el enlace o el archivo en la dirección."
 
 NOT_LOGGED = {
+    ("POST", "/mcp"): "Un asistente de IA que pregunta: solo lee (D109).",
     ("POST", "/companies/{company_id}/merges/dismissals"):
         "Quita una sugerencia de la lista: ninguna cifra cambia.",
     ("POST", "/auth/login"): _ACCOUNT,
@@ -103,6 +104,7 @@ class World:
 
 NOTE = {"date_from": "2026-03-01", "date_to": "2026-03-01", "text": "Obras"}
 VIEW = {"name": "Vista", "screen": "panel", "shared": True}
+REPORT = {"name": "Informe", "screen": "report", "params": {"agrupar": "month", "columnas": "net_sales"}}
 DELETION = {"password": DEV_PASSWORD, "name": "Empresa A"}
 
 
@@ -147,6 +149,12 @@ def _unsubscribe(w):
     assert w.client.put(w.url + "/report-subscription", json={"frequency": "weekly"}).status_code == 200
     token = w.db.scalar(select(ReportSubscription.token))
     return w.client.post("/report-unsubscribe", json={"token": token})
+
+
+def _cancel_download(w):
+    url = f"{w.url}/report-downloads/{w.created('/saved-views', REPORT)}"
+    assert w.client.put(url, json={"frequency": "weekly"}).status_code == 200
+    return w.client.delete(url)
 
 
 STOCK = {"data": {"options": '{"columns": {"product_ref": "C", "quantity": "Q"}}', "snapshot_date": "2026-03-01"},
@@ -209,6 +217,10 @@ LOGGED = {
     ("POST", C + "/api-keys"): ("api_key.created", lambda w: w.post("/api-keys", json=_key(w))),
     ("DELETE", C + "/api-keys/{key_id}"): ("api_key.revoked", lambda w: w.client.delete(
         f"{w.url}/api-keys/{w.created('/api-keys', _key(w))}")),
+    ("POST", C + "/assistant-keys"): ("assistant_key.created", lambda w: w.post(
+        "/assistant-keys", json={"name": "Claude"})),
+    ("DELETE", C + "/assistant-keys/{key_id}"): ("assistant_key.revoked", lambda w: w.client.delete(
+        f"{w.url}/assistant-keys/{w.created('/assistant-keys', {'name': 'Claude'})}")),
     ("PUT", C + "/report-subscription"): ("report.subscribed", lambda w: w.client.put(
         w.url + "/report-subscription", json={"frequency": "weekly"})),
     ("POST", "/report-unsubscribe"): ("report.unsubscribed", _unsubscribe),
@@ -217,6 +229,9 @@ LOGGED = {
         f"{w.url}/saved-views/{w.created('/saved-views', VIEW)}", json={"shared": False})),
     ("DELETE", C + "/saved-views/{view_id}"): ("view.deleted", lambda w: w.client.delete(
         f"{w.url}/saved-views/{w.created('/saved-views', VIEW)}")),
+    ("PUT", C + "/report-downloads/{view_id}"): ("download.scheduled", lambda w: w.client.put(
+        f"{w.url}/report-downloads/{w.created('/saved-views', REPORT)}", json={"frequency": "weekly"})),
+    ("DELETE", C + "/report-downloads/{view_id}"): ("download.cancelled", _cancel_download),
     ("POST", C + "/stock/snapshots"): ("stock.uploaded", lambda w: w.post("/stock/snapshots", **STOCK)),
     ("DELETE", C + "/stock/snapshots/{snapshot_id}"): ("stock.deleted", _delete_stock),
     ("POST", C + "/notes"): ("note.created", lambda w: w.post("/notes", json=NOTE)),

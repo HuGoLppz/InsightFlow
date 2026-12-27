@@ -110,7 +110,7 @@ def test_only_owners_and_admins_can_edit_the_company(client, dev_user, make_comp
 
 # --- Los analistas pueden importar (D47 a D49) -------------------------------
 
-ALL = ["delete_company", "download_all", "export", "export_contacts", "import", "manage_company", "manage_members", "manage_profiles", "merge_codes", "revert", "view", "view_activity", "write_notes"]
+ALL = ["delete_company", "download_all", "export", "export_contacts", "import", "manage_assistants", "manage_company", "manage_members", "manage_profiles", "merge_codes", "revert", "view", "view_activity", "write_notes"]
 
 
 def test_each_company_says_what_the_user_can_do_in_it(client, dev_user, make_company, join):

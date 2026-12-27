@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 
 from app.db.tenancy import APP_ROLE, enter_company, leave_company
 from app.models.api_keys import ApiKey
-from app.models import (AnalysisResult, ReportFrequency, ReportSubscription, SalesTarget, Company, ImportBatch, ImportIssue, Invitation, Role, SavedView, ViewScreen, ChartNote, ActivityLog, StockItem, StockSnapshot, Alert, AlertCheck, AlertRead,
+from app.models import (AssistantKey, AnalysisResult, ReportDownload, ReportFrequency, ReportSubscription, SalesTarget, Company, ImportBatch, ImportIssue, Invitation, Role, SavedView, ViewScreen, ChartNote, ActivityLog, StockItem, StockSnapshot, Alert, AlertCheck, AlertRead,
                         CodeKind, DismissedMatch, MergedCode, SalesLine)
 
 pytestmark = pytest.mark.db
@@ -42,7 +42,9 @@ TENANT_TABLES = {
     "analysis_results": "company_id",
     "sales_targets": "company_id",
     "report_subscriptions": "company_id",
+    "report_downloads": "company_id",
     "api_keys": "company_id",
+    "assistant_keys": "company_id",
     "saved_views": "company_id",
     "chart_notes": "company_id",
     "merged_codes": "company_id",
@@ -76,8 +78,13 @@ def two_companies(db, make_company, make_profile, make_batch, make_line, access_
         db.add(SalesTarget(company_id=company.id, month=date(2030, 1, 1), currency="EUR", amount=1))
         db.add(ApiKey(company_id=company.id, name="x", profile_id=batch.profile_id,
                       token_hash=name[-1].lower() * 64))
-        db.add(SavedView(company_id=company.id, user_id=member.user_id, name="x",
-                         screen=ViewScreen.PANEL, params={}))
+        db.add(AssistantKey(company_id=company.id, name="x", token_hash=name[-1].lower() * 64))
+        view = SavedView(company_id=company.id, user_id=member.user_id, name="x",
+                         screen=ViewScreen.PANEL, params={})
+        db.add(view)
+        db.flush()
+        db.add(ReportDownload(company_id=company.id, user_id=member.user_id, view_id=view.id,
+                              frequency=ReportFrequency.WEEKLY, token=f"d-{name}"))
         db.add(ChartNote(company_id=company.id, author_id=member.user_id, date_from=date(2030, 1, 1),
                          date_to=date(2030, 1, 1), text="x"))
         db.add(ActivityLog(company_id=company.id, user_id=member.user_id, action="note.created"))

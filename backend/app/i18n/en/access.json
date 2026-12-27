@@ -24,5 +24,6 @@
   "esta persona ya es miembro de la empresa": "this person is already a member of the company",
   "ya hay una cuenta con este email: para aceptar la invitación, entra con tu contraseña": "there is already an account with this email: to accept the invitation, sign in with your password",
   "esta invitación no existe, ya se ha usado o ha caducado": "this invitation does not exist, has already been used or has expired",
-  "esta invitación no existe": "this invitation does not exist"
+  "esta invitación no existe": "this invitation does not exist",
+  "gestionar las claves de asistente": "manage assistant keys"
 }

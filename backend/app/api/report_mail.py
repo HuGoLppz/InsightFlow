@@ -8,7 +8,7 @@ from app.core.config import get_settings
 from app.i18n import N_, _
 from app.schemas.report_mail import (SubscriptionIn, SubscriptionOut, UnsubscribeIn,
                                      UnsubscribeInfoOut)
-from app.services import auth, report_mail
+from app.services import auth, report_mail, scheduled_downloads
 
 router = APIRouter(tags=["informe por correo"])
 
@@ -40,14 +40,22 @@ def _out(session, access, user, mailer) -> SubscriptionOut:
         email=user.email)
 
 
-@router.post("/report-unsubscribe/info", response_model=UnsubscribeInfoOut)
+@router.post("/report-unsubscribe/info", response_model=UnsubscribeInfoOut,
+             response_model_exclude_none=True)
 def unsubscribe_info(data: UnsubscribeIn, session: SessionDep):
     """De qué empresa es un enlace de baja. No cambia nada: los antivirus abren los enlaces."""
-    company, frequency = report_mail.by_token(session, data.token)
-    return UnsubscribeInfoOut(company=company, frequency=frequency)
+    try:
+        company, frequency = report_mail.by_token(session, data.token)
+        report = None
+    except report_mail.UnsubscribeLinkInvalid:
+        company, frequency, report = scheduled_downloads.by_token(session, data.token)
+    return UnsubscribeInfoOut(company=company, frequency=frequency, report=report)
 
 
 @router.post("/report-unsubscribe", status_code=status.HTTP_204_NO_CONTENT)
 def unsubscribe(data: UnsubscribeIn, session: SessionDep):
     """Deja de enviarlo. Lo protege el token del enlace, como una invitación."""
-    report_mail.unsubscribe(session, data.token)
+    try:
+        report_mail.unsubscribe(session, data.token)
+    except report_mail.UnsubscribeLinkInvalid:
+        scheduled_downloads.unsubscribe(session, data.token)

@@ -65,6 +65,11 @@ export function canManageCompany(company: Company): boolean {
   return has(company, 'manage_company')
 }
 
+/** Las claves para preguntar desde un asistente de IA: solo el propietario (D109). */
+export function canManageAssistants(company: Company): boolean {
+  return has(company, 'manage_assistants')
+}
+
 /** Llevarse todos los datos en un ZIP (D96). */
 export function canDownloadData(company: Company): boolean {
   return has(company, 'download_all')

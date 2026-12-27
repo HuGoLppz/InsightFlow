@@ -1,6 +1,6 @@
 # Modelo de datos
 
-**Versión:** 1.20 (migraciones `56d59407db06`, `66bb2b4083cc`, `18145a0c3b9f`, `ea558ac4ec6e`, `9b85c6e0aafc`, `c62714b8d6fa`, `3bfd708e7bd1`, `e2b898c81976`, `0af1b685c72e`, `615319379bb8`, `4de2bbca2c71`, `174259237041`, `c526ddfa23c4`, `31c5d39ad299`, `8b90f164643d`, `4f7a1c2e9d53`, `6a1f0c3b7d24`, `b2d94e7a5f18`, `e83c51d0f6ba`, `9c2e7b41d8a5` y `d7b3e9f1a642`, tareas 2.2 a 2.7, 3.4, 3.6, E2, E4, E5, E7, E9, E11, el login de la Etapa 6 los importes del resumen por moneda, T37, las invitaciones, D44, el ajuste de los analistas, D47, la categoría y la región, D55 y D56, y restablecer la contraseña, borrar empresas y archivar perfiles, D60, D61 y D63, los resultados guardados, D68, y los códigos unidos, D118). Desde `615319379bb8`, la propia base de datos trabaja en UTC (`ALTER DATABASE … SET TimeZone`), además de pedirlo cada conexión
+**Versión:** 1.21 (migraciones `56d59407db06`, `66bb2b4083cc`, `18145a0c3b9f`, `ea558ac4ec6e`, `9b85c6e0aafc`, `c62714b8d6fa`, `3bfd708e7bd1`, `e2b898c81976`, `0af1b685c72e`, `615319379bb8`, `4de2bbca2c71`, `174259237041`, `c526ddfa23c4`, `31c5d39ad299`, `8b90f164643d`, `4f7a1c2e9d53`, `6a1f0c3b7d24`, `b2d94e7a5f18`, `e83c51d0f6ba`, `9c2e7b41d8a5`, `d7b3e9f1a642` y `e4c8a2f7b913`, tareas 2.2 a 2.7, 3.4, 3.6, E2, E4, E5, E7, E9, E11, el login de la Etapa 6 los importes del resumen por moneda, T37, las invitaciones, D44, el ajuste de los analistas, D47, la categoría y la región, D55 y D56, y restablecer la contraseña, borrar empresas y archivar perfiles, D60, D61 y D63, los resultados guardados, D68, los códigos unidos, D118, y las claves de asistente, D109). Desde `615319379bb8`, la propia base de datos trabaja en UTC (`ALTER DATABASE … SET TimeZone`), además de pedirlo cada conexión
 **Fecha:** 22 de diciembre de 2026
 
 Describe las tablas de PostgreSQL y las reglas que garantiza la propia base de datos. El significado de cada campo de una línea de venta está en `docs/IMPORT_FORMAT.md` §1; aquí solo se indica cómo se guarda.
@@ -214,6 +214,10 @@ Las cargas creadas antes de la migración `ea558ac4ec6e` estaban en `completed`:
 
 Nombre, SHA-256 de la clave (`token_hash`, único), perfil, quién la creó, último uso y revocación. La clave en sí no se guarda. El perfil es de la misma empresa (clave foránea compuesta); al borrarlo, o al borrar la empresa, se van sus claves. Si se borra la cuenta que la creó, `created_by` queda vacío y la clave deja de valer. Tiene la política `company_isolation`.
 
+### `assistant_keys`: claves para preguntar desde un asistente de IA (D109)
+
+Nombre, SHA-256 de la clave (`token_hash`, único), si incluye a los clientes (`include_customers`, falso de serie y sin cambios después), quién la creó, último uso y revocación. Es otra tabla, y no un tipo de `api_keys`, para que ninguna consulta pueda aceptar una por la otra. Al borrar la empresa se van sus claves; si se borra la cuenta que la creó, `created_by` queda vacío y la clave deja de valer. Tiene la política `company_isolation`.
+
 ### `sales_lines`: líneas de venta en el modelo canónico
 
 | Columna | Tipo | Nulo | Notas |
@@ -272,7 +276,11 @@ Una fila por miembro y empresa: `company_id` y `user_id` (clave primaria y ajena
 
 ### `saved_views`: vistas guardadas (D103)
 
-`id`, empresa, persona, `name` (1 a 60 caracteres, `CHECK`), `screen` (una de la lista, `CHECK`), `params` (JSON con los filtros que admite la pantalla, comprobados al guardar) y `shared`. Depende de la pertenencia (`company_id`, `user_id`) con `ON DELETE CASCADE`: al salir de la empresa se borran.
+`id`, empresa, persona, `name` (1 a 60 caracteres, `CHECK`), `screen` (una de la lista, `CHECK`), `params` (JSON con los filtros que admite la pantalla, comprobados al guardar) y `shared`. Depende de la pertenencia (`company_id`, `user_id`) con `ON DELETE CASCADE`: al salir de la empresa se borran. Un informe a medida (D99) es una fila con `screen` = `report`; sus columnas y agrupaciones van en `params`.
+
+### `report_downloads`: descargas programadas (D113)
+
+Informe (`view_id`, de `saved_views`), persona, empresa, `frequency` (semanal o mensual), `token` para dejar de recibirlo y `sent_through` (último día ya enviado). La clave es informe y persona. Se borra con el informe y con la pertenencia (`ON DELETE CASCADE`).
 
 ### `chart_notes`: notas en los gráficos (D104)
 
@@ -455,7 +463,7 @@ Las operaciones (`save_import`, `load_batch_issues` y `revert_batch`) no reciben
 2. Cada operación comprueba que el rol tiene el permiso necesario (D19) y filtra siempre por la empresa del acceso.
 3. **Segunda barrera, en PostgreSQL (tarea E11).** En la API, tras comprobar el acceso, la petición entra en la empresa (`app/db/tenancy.py`).
    - **Qué hace.** Cada transacción de la sesión empieza con `SET LOCAL ROLE insightflow_app` y `app.company_id` = la empresa.
-   - **Qué impone.** Las 19 tablas con datos de una empresa (`companies`, `company_memberships`, `invitations`, `import_profiles`, `import_batches`, `import_issues`, `sales_lines`, `sales_buckets`, `sales_documents`, `search_entries`, `analysis_results`, `sales_targets`, `report_subscriptions`, `api_keys`, `saved_views`, `chart_notes`, `activity_log`, `merged_codes` y `dismissed_matches`) tienen seguridad a nivel de fila con la política `company_isolation`. Ese rol solo ve y escribe filas de esa empresa, aunque una consulta olvide el filtro, y sin empresa no ve nada.
+   - **Qué impone.** Las 20 tablas con datos de una empresa (`companies`, `company_memberships`, `invitations`, `import_profiles`, `import_batches`, `import_issues`, `sales_lines`, `sales_buckets`, `sales_documents`, `search_entries`, `analysis_results`, `sales_targets`, `report_subscriptions`, `api_keys`, `assistant_keys`, `saved_views`, `chart_notes`, `activity_log`, `merged_codes` y `dismissed_matches`) tienen seguridad a nivel de fila con la política `company_isolation`. Ese rol solo ve y escribe filas de esa empresa, aunque una consulta olvide el filtro, y sin empresa no ve nada.
    - **Quién no está sujeto.** El trabajador y los scripts no entran en ninguna empresa: trabajan con el rol propietario de las tablas, al que las políticas no se aplican (sin `FORCE`), y pueden usar `COPY`.
    - **Tablas futuras.** Un test exige la política en toda tabla nueva con `company_id`.
 

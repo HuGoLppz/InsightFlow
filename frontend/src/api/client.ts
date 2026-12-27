@@ -16,9 +16,9 @@ import type {
   ProductPage, ProductSummary, SalesTimes, Taxes, Contacts, CustomerSpend, ProductComparison, Categories, CategoryComparison, Regions,
   LoginAnswer, RecoveryCodes, TwoFactorSetup,
   CodeKind, DismissalIn, Merge, MergeGroup, MergeIn, MergePage, MergeSuggestions,
-  ActivityPage, AlertList, CompanyOverview, ChartNote, ChartNoteIn, SavedView, SavedViewIn, ApiKey, CreatedApiKey, Reconciliation, ReconciliationQuery, RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
+  ActivityPage, AlertList, CompanyOverview, ChartNote, ChartNoteIn, SavedView, SavedViewIn, ApiKey, CreatedApiKey, AssistantKey, CreatedAssistantKey, Reconciliation, ReconciliationQuery, RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
   MonthProgress, YearTargets, ReportFrequency, ReportSubscription, UnsubscribeInfo, Forecast, Benchmark,
-  ProductStock, Stock, StockInspection, StockPreview, StockSnapshot,
+  ProductStock, Stock, StockInspection, StockPreview, StockSnapshot, CustomReport, ReportCatalog, ReportDownloads,
 } from './types'
 
 export class ApiError extends Error {
@@ -45,6 +45,9 @@ const inPeriod = (period: Period) => ({ date_from: period.from, date_to: period.
 const inPlace = ({ country, region, store, channel, seller, supplier, brand, payment_method }: PlaceQuery) =>
   ({ country, region, store, channel, seller, supplier, brand, payment_method })
 const inScope = (scope: Scope) => ({ ...inPeriod(scope), ...inPlace(scope) })
+
+/** Lo que pide un informe a medida (D99). */
+export type ReportQuery = { group: string[], figure: string[], sort?: string, direction?: Direction, rows?: number }
 
 /** Los filtros de «Existencias» (D102): tienda, categoría y cuántos días es «se acaba». */
 export type StockFilters = { store?: string, category?: string, coverage_days?: number }
@@ -201,6 +204,14 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       request<CreatedApiKey>('POST', `${company(companyId)}/api-keys`, { json: key }),
     revokeApiKey: (companyId: string, keyId: string) =>
       request<void>('DELETE', `${company(companyId)}/api-keys/${encodeURIComponent(keyId)}`),
+    listAssistantKeys: (companyId: string) =>
+      request<AssistantKey[]>('GET', `${company(companyId)}/assistant-keys`),
+    createAssistantKey: (companyId: string, key: { name: string, include_customers: boolean }) =>
+      request<CreatedAssistantKey>('POST', `${company(companyId)}/assistant-keys`, { json: key }),
+    revokeAssistantKey: (companyId: string, keyId: string) =>
+      request<void>('DELETE', `${company(companyId)}/assistant-keys/${encodeURIComponent(keyId)}`),
+    /** La dirección a la que pregunta un asistente de IA con su clave (D109). */
+    assistantUrl: () => new URL(`${baseUrl.replace(/\/$/, '')}/mcp`, window.location.origin).toString(),
     /** La dirección a la que sube un programa con su clave (D93). */
     uploadUrl: (companyId: string) =>
       new URL(`${baseUrl.replace(/\/$/, '')}${company(companyId)}/imports`, window.location.origin).toString(),
@@ -321,7 +332,7 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     listSavedViews: (companyId: string) => request<SavedView[]>('GET', `${company(companyId)}/saved-views`),
     createSavedView: (companyId: string, data: SavedViewIn) =>
       request<SavedView>('POST', `${company(companyId)}/saved-views`, { json: data }),
-    updateSavedView: (companyId: string, viewId: string, data: { name?: string, shared?: boolean }) =>
+    updateSavedView: (companyId: string, viewId: string, data: { name?: string, shared?: boolean, params?: Record<string, string> }) =>
       request<SavedView>('PATCH', `${company(companyId)}/saved-views/${encodeURIComponent(viewId)}`, { json: data }),
     deleteSavedView: (companyId: string, viewId: string) =>
       request<void>('DELETE', `${company(companyId)}/saved-views/${encodeURIComponent(viewId)}`),
@@ -512,6 +523,27 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       const response = await send('GET', `${company(companyId)}/stock/export`, undefined, { ...filters, format })
       const filename = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1]
       return { blob: await response.blob(), filename: filename ?? `existencias.${format}` }
+    },
+
+    // Informes a medida (D99): la lista cerrada, el informe y su archivo.
+    getReportCatalog: (companyId: string) =>
+      request<ReportCatalog>('GET', `${company(companyId)}/reports/catalog`),
+    runReport: (companyId: string, scope: Scope, query: ReportQuery, offset = 0, pageSize?: number) =>
+      request<CustomReport>('GET', `${company(companyId)}/reports/run`, undefined,
+                            { ...inScope(scope), ...query, offset, page_size: pageSize }),
+    exportReport: async (companyId: string, scope: Scope, query: ReportQuery, format: ExportFormat, name: string) => {
+      const response = await send('GET', `${company(companyId)}/reports/export`, undefined,
+                                  { ...inScope(scope), ...query, format, name })
+      return asFile(response, `informe.${format}`)
+    },
+
+    // Descargas programadas (D113): sin frecuencia, se deja de recibir.
+    getReportDownloads: (companyId: string) =>
+      request<ReportDownloads>('GET', `${company(companyId)}/report-downloads`),
+    saveReportDownload: (companyId: string, viewId: string, frequency: ReportFrequency | null) => {
+      const path = `${company(companyId)}/report-downloads/${encodeURIComponent(viewId)}`
+      return frequency ? request<ReportDownloads>('PUT', path, { json: { frequency } })
+        : request<ReportDownloads>('DELETE', path)
     },
 
     // Una tabla entera en un archivo (D72), con el nombre que le da la API.

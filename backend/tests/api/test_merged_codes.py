@@ -101,6 +101,11 @@ ANALYSES = {
     "/stock/export": ({"format": "csv"}, True),
     "/search": ({"q": "C05"}, True),
     "/orders": ({"number": "D5"}, True),
+    "/reports/catalog": ({}, False),
+    "/reports/run": (ALL | {"group": ["customer", "product"], "figure": ["net_sales", "orders", "units"]},
+                     True),
+    "/reports/export": (ALL | {"group": ["product", "customer"], "figure": ["net_sales"], "format": "csv"},
+                        True),
 }
 NOT_ANALYSES = {
     "": "Los datos de la empresa, no sus ventas.",
@@ -113,9 +118,11 @@ NOT_ANALYSES = {
     "/members": "Personas.",
     "/invitations": "Personas.",
     "/api-keys": "Claves de subida.",
+    "/assistant-keys": "Claves de asistente. Lo que responde /mcp: test_assistant.py.",
     "/report-subscription": "Si se recibe el informe por correo.",
     "/saved-views": "Pantallas guardadas: no llevan códigos.",
     "/notes": "Textos.",
+    "/report-downloads": "Qué vistas se mandan por correo: ni cifras ni códigos.",
     "/activity": "Quién hizo qué.",
     "/data-download": "Lleva los dos códigos: test_the_full_download_has_both_codes.",
     "/stock/snapshots": "Los archivos de existencias subidos.",

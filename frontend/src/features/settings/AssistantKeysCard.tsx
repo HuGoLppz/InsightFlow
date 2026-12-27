@@ -1,0 +1,149 @@
+/**
+ * Claves para preguntar por las cifras de la empresa desde un asistente de IA, como Claude o
+ * ChatGPT (D109). Solo las crea el propietario, se enseñan una vez y no hay ninguna de serie.
+ */
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState, type FormEvent } from 'react'
+import { useApi } from '../../api/context'
+import type { AssistantKey, Company } from '../../api/types'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { CopyField } from '../../components/CopyField'
+import { ErrorMessage } from '../../components/ErrorMessage'
+import { SplitCard } from '../../components/SplitCard'
+import { formatDateTime } from '../../format'
+import { trialEnded } from '../../permissions'
+import { ConnectAssistant } from './ConnectAssistant'
+import './Settings.css'
+
+export function AssistantKeysCard({ company }: { company: Company }) {
+  const api = useApi()
+  const queryClient = useQueryClient()
+  const queryKey = ['assistant-keys', company.id]
+  const keys = useQuery({ queryKey, queryFn: () => api.listAssistantKeys(company.id) })
+  const [name, setName] = useState('')
+  const [customers, setCustomers] = useState(false)
+  const [revoking, setRevoking] = useState<AssistantKey | null>(null)
+
+  const create = useMutation({
+    mutationFn: () => api.createAssistantKey(company.id, { name, include_customers: customers }),
+    onSuccess: () => {
+      setName('')
+      setCustomers(false)
+      void queryClient.invalidateQueries({ queryKey })
+    },
+  })
+  const revoke = useMutation({
+    mutationFn: (key: AssistantKey) => api.revokeAssistantKey(company.id, key.id),
+    onSuccess: () => {
+      setRevoking(null)
+      void queryClient.invalidateQueries({ queryKey })
+    },
+  })
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    create.mutate()
+  }
+
+  return (
+    <SplitCard titleId="assistant-keys-title" title="Preguntar desde un asistente de IA"
+               description={'Con una clave, un asistente como Claude o ChatGPT puede consultar las cifras de esta '
+                 + 'empresa y responder a tus preguntas. Solo puede leer. Las cifras las calcula InsightFlow.'}>
+      <div className="stack">
+        <div className="notice stack">
+          <p>
+            Lo que el asistente consulta sale de InsightFlow y llega a la empresa que lo ofrece, por
+            ejemplo Anthropic u OpenAI. Allí se aplican sus condiciones.
+          </p>
+          <p>
+            Salen cifras agrupadas y los nombres de productos, categorías, tiendas, vendedores,
+            proveedores y marcas. Nunca salen el correo de un cliente ni el nombre de un archivo.
+          </p>
+        </div>
+
+        {keys.isPending && <p className="muted">Cargando las claves…</p>}
+        <ErrorMessage error={keys.error} />
+        {keys.data?.length === 0 && (
+          <p className="muted small">No hay ninguna clave: ningún asistente puede consultar esta empresa.</p>
+        )}
+        {keys.data && keys.data.length > 0 && (
+          <ul className="settings-list">
+            {keys.data.map((key) => (
+              <li key={key.id} aria-label={key.name}>
+                <span className="settings-list-name">
+                  {key.name}
+                  <span className="muted small settings-list-detail">
+                    {key.include_customers ? 'Con clientes' : 'Solo cifras agrupadas'} ·{' '}
+                    {key.last_used_at
+                      ? `último uso: ${formatDateTime(key.last_used_at, company.timezone)}`
+                      : 'sin usar'}
+                  </span>
+                  {key.status === 'without_owner' && (
+                    <span className="muted small settings-list-detail">
+                      Ya no funciona: quien la creó no es propietario de la empresa. Crea otra.
+                    </span>
+                  )}
+                </span>
+                {key.status === 'revoked' && <span className="badge">Revocada</span>}
+                {key.status === 'without_owner' && <span className="badge badge-warn">Sin efecto</span>}
+                {key.status !== 'revoked' && (
+                  <button type="button" className="btn btn-secondary btn-sm" aria-label={`Revocar «${key.name}»`}
+                          onClick={() => { revoke.reset(); setRevoking(key) }}>
+                    Revocar
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {create.data && (
+          <div role="status" className="notice stack">
+            <p>Copia la clave ahora: no se volverá a enseñar. Quien la tenga puede leer estas cifras.</p>
+            <CopyField label="Clave de asistente nueva" value={create.data.key} />
+          </div>
+        )}
+
+        {!trialEnded(company) && (
+          <form onSubmit={submit} className="stack">
+            <div className="field">
+              <label htmlFor="assistant-key-name">Nombre de la clave de asistente</label>
+              <input id="assistant-key-name" className="input" value={name} required maxLength={100}
+                     placeholder="Claude de mi portátil" onChange={(e) => setName(e.target.value)} />
+            </div>
+            <label className="check">
+              <input type="checkbox" checked={customers} aria-describedby="assistant-customers-hint"
+                     onChange={(e) => setCustomers(e.target.checked)} />
+              <span>Incluir a los clientes, uno a uno</span>
+            </label>
+            <p id="assistant-customers-hint" className={customers ? 'notice' : 'muted small'}>
+              El asistente podrá ver la ficha de cada cliente: su código, lo que compra y sus números de
+              pedido. Son datos personales, y en algunos archivos el código es el nombre del cliente.
+              Actívalo solo si puedes enviarlos a la empresa del asistente. Para cambiarlo después, revoca
+              la clave y crea otra.
+            </p>
+            <ErrorMessage error={create.error} />
+            <div>
+              <button type="submit" className="btn btn-primary" disabled={!name.trim() || create.isPending}>
+                Crear la clave de asistente
+              </button>
+            </div>
+          </form>
+        )}
+
+        <ConnectAssistant url={api.assistantUrl()} />
+      </div>
+      {revoking && (
+        <ConfirmDialog title={`¿Revocar la clave «${revoking.name}»?`} confirmLabel="Revocar la clave"
+                       busy={revoke.isPending} error={revoke.error} onCancel={() => setRevoking(null)}
+                       onConfirm={() => revoke.mutate(revoking)}>
+          <p>
+            El asistente que la usa dejará de poder consultar esta empresa. Lo que ya haya leído no se
+            puede retirar. No se puede deshacer.
+          </p>
+        </ConfirmDialog>
+      )}
+    </SplitCard>
+  )
+}

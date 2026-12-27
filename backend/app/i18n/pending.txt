@@ -62,3 +62,11 @@ app/services/storage.py
 app/services/taxes.py
 app/services/trial.py
 app/services/why_changed.py
+app/api/assistant_tools.py
+app/api/custom_reports.py
+app/api/mcp.py
+app/api/scheduled_downloads.py
+app/services/assistant_keys.py
+app/services/custom_reports.py
+app/services/report_files.py
+app/services/scheduled_downloads.py

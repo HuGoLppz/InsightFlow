@@ -35,11 +35,19 @@ class MailError(Exception):
 
 
 @dataclass(frozen=True, slots=True)
+class Attachment:
+    filename: str
+    content: bytes
+    media_type: str             # «tipo/subtipo», sin parámetros.
+
+
+@dataclass(frozen=True, slots=True)
 class Mail:
     to: str
     subject: str
     text: str
     html: str | None = None     # La misma información, para quien lee en HTML.
+    attachments: tuple[Attachment, ...] = ()
 
 
 class Mailer(Protocol):
@@ -96,6 +104,10 @@ def _message(mail: Mail, sender: str) -> EmailMessage:
     message.set_content(mail.text)
     if mail.html:
         message.add_alternative(mail.html, subtype="html")
+    for attachment in mail.attachments:
+        maintype, _, subtype = attachment.media_type.partition("/")
+        message.add_attachment(attachment.content, maintype=maintype, subtype=subtype,
+                               filename=attachment.filename)
     return message
 
 

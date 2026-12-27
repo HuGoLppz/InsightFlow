@@ -1,4 +1,5 @@
-"""Vistas guardadas (D103): guardar con un nombre una pantalla con sus filtros.
+"""Vistas guardadas (D103): guardar con un nombre una pantalla con sus filtros. Los informes a
+medida (D99) son una de ellas, con sus columnas, y siguen las mismas reglas.
 
 No se guarda nunca una dirección: solo una pantalla de la lista (ViewScreen) y los filtros
 que esa pantalla conoce, con valores de la forma esperada. Así nadie puede compartir un
@@ -16,7 +17,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import CompanyMembership, SavedView, User, ViewScreen
-from app.services import activity
+from app.services import activity, custom_reports, scheduled_downloads
 from app.services.activity import Action
 from app.services.access import AccessDenied, CompanyAccess, Permission
 from app.services.errors import Conflict, NotFound
@@ -39,6 +40,7 @@ _FORMS = {
     "producto": None, "nombre": None,
     "moneda": r"[A-Z]{3}",
     "ver": r"[a-z_]+",
+    "agrupar": r"[a-z_]+(,[a-z_]+)?", "columnas": r"[a-z_]+(,[a-z_]+)*", "filas": r"\d{1,5}",
     "orden": _ORDER, "orden_categorias": _ORDER,
 }
 _COMMON = {"periodo", "desde", "hasta", "pais", "region", "tienda", "canal", "vendedor",
@@ -52,6 +54,7 @@ SCREEN_PARAMS: dict[ViewScreen, frozenset[str]] = {
         ViewScreen.RETURNS: {"ver", "orden", "orden_categorias"},
         ViewScreen.CUSTOMERS: {"orden"},
         ViewScreen.SCHEDULE: set(),
+        ViewScreen.REPORT: {"agrupar", "columnas", "orden", "filas"},
     }.items()}
 
 
@@ -76,7 +79,18 @@ def check_params(screen: ViewScreen, params: dict[str, str]) -> dict[str, str]:
             raise ValueError("uno de los filtros que se quieren guardar no es válido")
         if form == _DAY:
             date.fromisoformat(value)
+    if screen is ViewScreen.REPORT:
+        report_definition(params)
     return dict(params)
+
+
+def report_definition(params: dict[str, str]) -> custom_reports.Definition:
+    """El informe que dicen los filtros guardados, con las mismas reglas que al calcularlo."""
+    sort, _, direction = params.get("orden", "").partition(".")
+    return custom_reports.Definition(
+        tuple(filter(None, params.get("agrupar", "").split(","))),
+        tuple(filter(None, params.get("columnas", "").split(","))),
+        sort or None, direction or None, int(params["filas"]) if "filas" in params else None)
 
 
 def list_views(session: Session, *, access: CompanyAccess) -> list[View]:
@@ -96,38 +110,46 @@ def create(session: Session, *, access: CompanyAccess, name: str, screen: ViewSc
     session.execute(select(CompanyMembership.user_id).where(
         CompanyMembership.company_id == access.company_id,
         CompanyMembership.user_id == access.user_id).with_for_update())
+    is_report = screen is ViewScreen.REPORT       # Los informes llevan su propia cuenta.
     saved = session.scalar(select(func.count()).select_from(SavedView).where(
-        SavedView.company_id == access.company_id, SavedView.user_id == access.user_id))
+        SavedView.company_id == access.company_id, SavedView.user_id == access.user_id,
+        (SavedView.screen == ViewScreen.REPORT) == is_report))
     if saved >= MAX_PER_PERSON:
-        raise Conflict(f"Ya tienes {MAX_PER_PERSON} vistas guardadas: borra alguna para guardar otra.")
+        what = "informes guardados" if is_report else "vistas guardadas"
+        raise Conflict(f"Ya tienes {MAX_PER_PERSON} {what}: borra alguno para guardar otro.")
     view = SavedView(company_id=access.company_id, user_id=access.user_id, name=name,
                      screen=screen, params=params, shared=shared)
     session.add(view)
     session.flush()
     if shared:
-        _record(session, access, Action.VIEW_SHARED, name)
+        _record(session, access, Action.VIEW_SHARED, view)
     created = _get(session, access, view.id)
     session.commit()
     return created
 
 
 def update(session: Session, *, access: CompanyAccess, view_id: uuid.UUID,
-           name: str | None = None, shared: bool | None = None) -> View:
-    """Cambia el nombre o si se comparte. Solo quien la guardó."""
+           name: str | None = None, shared: bool | None = None,
+           params: dict[str, str] | None = None) -> View:
+    """Cambia el nombre, los filtros o si se comparte. Solo quien la guardó."""
     _require_write(access)
     view = _row(session, access, view_id)
     if view.user_id != access.user_id:
         raise AccessDenied("solo quien guardó la vista puede cambiarla")
-    before = (view.name, view.shared)
+    before = (view.name, view.shared, view.params)
+    if params is not None:
+        view.params = check_params(view.screen, params)
     if name is not None:
         view.name = name
     if shared is not None:
         view.shared = shared
+        if not shared:
+            scheduled_downloads.drop_others(session, view)
     # Solo lo que ve el resto de la empresa: una vista propia sin compartir no se apunta.
-    if (view.name, view.shared) != before and (before[1] or view.shared):
+    if (view.name, view.shared, view.params) != before and (before[1] or view.shared):
         action = (Action.VIEW_CHANGED if before[1] == view.shared
                   else Action.VIEW_SHARED if view.shared else Action.VIEW_UNSHARED)
-        _record(session, access, action, view.name)
+        _record(session, access, action, view)
     session.flush()
     changed = _get(session, access, view_id)
     session.commit()
@@ -143,13 +165,14 @@ def delete(session: Session, *, access: CompanyAccess, view_id: uuid.UUID) -> No
         raise AccessDenied("solo quien guardó la vista, el propietario o un administrador pueden borrarla")
     session.delete(view)
     if view.shared:
-        _record(session, access, Action.VIEW_DELETED, view.name)
+        _record(session, access, Action.VIEW_DELETED, view)
     session.commit()
 
 
-def _record(session: Session, access: CompanyAccess, action: Action, name: str) -> None:
+def _record(session: Session, access: CompanyAccess, action: Action, view: SavedView) -> None:
     activity.record(session, company_id=access.company_id, user_id=access.user_id, action=action,
-                    target=name)
+                    target=view.name,
+                    detail="report" if view.screen is ViewScreen.REPORT else "")
 
 
 def _require_write(access: CompanyAccess) -> None:

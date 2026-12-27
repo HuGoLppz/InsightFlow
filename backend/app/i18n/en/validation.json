@@ -92,5 +92,11 @@
   "tiene que ser sí o no (true o false)": "must be yes or no (true or false)",
   "el valor no es válido": "the value is not valid",
   "{field}: {problem}.": "{field}: {problem}.",
-  "escribe un email válido, como ana@empresa.com": "enter a valid email, such as ana@company.com"
+  "escribe un email válido, como ana@empresa.com": "enter a valid email, such as ana@company.com",
+  "Agrupar por": "Group by",
+  "Columnas": "Columns",
+  "Filas": "Rows",
+  "Desde qué fila": "Starting row",
+  "Filas por página": "Rows per page",
+  "Incluir clientes": "Include customers"
 }

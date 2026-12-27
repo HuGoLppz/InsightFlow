@@ -8,6 +8,7 @@ import { useState, type FormEvent } from 'react'
 import { useApi } from '../../api/context'
 import type { ApiKey, Company } from '../../api/types'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { CopyField } from '../../components/CopyField'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SplitCard } from '../../components/SplitCard'
 import { formatDateTime } from '../../format'
@@ -125,15 +126,5 @@ export function ApiKeysCard({ company }: { company: Company }) {
         </ConfirmDialog>
       )}
     </SplitCard>
-  )
-}
-
-function CopyField({ label, value }: { label: string, value: string }) {
-  const id = `copy-${label.replace(/\s/g, '-')}`
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      <input id={id} className="input" readOnly value={value} onFocus={(e) => e.target.select()} />
-    </div>
   )
 }

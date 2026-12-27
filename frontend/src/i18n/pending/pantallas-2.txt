@@ -15,3 +15,4 @@ src/features/schedule
 src/features/stock
 src/features/targets
 src/features/taxes
+src/features/reports

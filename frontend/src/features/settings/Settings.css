@@ -30,3 +30,33 @@
 .settings-list-detail {
   display: block;
 }
+
+/* Cómo conectar un asistente de IA (D109). */
+.connect-assistant > summary {
+  width: fit-content;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.connect-assistant[open] > summary {
+  margin-bottom: var(--space-4);
+}
+
+.connect-assistant h3 {
+  margin-bottom: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.connect-assistant ol {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.connect-assistant pre {
+  margin: var(--space-2) 0;
+  padding: var(--space-3);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
