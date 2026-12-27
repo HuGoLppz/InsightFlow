@@ -17,6 +17,7 @@ import { SessionMenu } from '../auth/SessionMenu'
 import { SearchBox } from '../search/SearchBox'
 import { SearchButton } from '../search/SearchButton'
 import { useSearchShortcut } from '../search/useSearchShortcut'
+import { useOriginValues } from '../origins/useOriginValues'
 import { phoneSections, sectionGroups, type Section } from './sections'
 
 type Props = {
@@ -29,13 +30,14 @@ type Props = {
 export function Sidebar({ company, base, onChangeCompany }: Props) {
   const search = useRef<HTMLInputElement>(null)
   useSearchShortcut(() => { search.current?.focus(); search.current?.select() })
+  const hasOrigins = useHasOrigins(company)
   return (
     <aside className="sidebar">
       <Brand base={base} />
       <CompanyBox company={company} onChangeCompany={onChangeCompany} />
       <SearchBox key={company.id} company={company} inputRef={search} />
       <nav aria-label="Secciones" className="sidebar-nav">
-        {sectionGroups(company).map((group) => (
+        {sectionGroups(company, hasOrigins).map((group) => (
           <SectionGroupList key={group.title} title={group.title} sections={group.sections} base={base} />
         ))}
       </nav>
@@ -56,6 +58,7 @@ function SectionGroupList({ title, sections, base }: { title: string, sections: 
 
 export function Rail({ company, base, onChangeCompany }: Props) {
   const [open, setOpen] = useSheet()
+  const hasOrigins = useHasOrigins(company)
   return (
     <>
       <aside className="rail">
@@ -64,7 +67,7 @@ export function Rail({ company, base, onChangeCompany }: Props) {
           <SearchIcon /><span>Buscar</span>
         </SearchButton>
         <nav aria-label="Secciones" className="rail-nav">
-          {sectionGroups(company).flatMap((group) => group.sections).map((section) => (
+          {sectionGroups(company, hasOrigins).flatMap((group) => group.sections).map((section) => (
             <SectionLink key={section.path} section={section} base={base} short />
           ))}
         </nav>
@@ -86,7 +89,7 @@ export function Rail({ company, base, onChangeCompany }: Props) {
 export function PhoneBar({ company, base, onChangeCompany }: Props) {
   const [open, setOpen] = useSheet()
   const { pathname } = useLocation()
-  const { bar, more } = phoneSections(company)
+  const { bar, more } = phoneSections(company, useHasOrigins(company))
   const inMore = more.some((section) => pathname.startsWith(base + section.path))
   return (
     <>
@@ -117,6 +120,10 @@ export function PhoneBar({ company, base, onChangeCompany }: Props) {
       )}
     </>
   )
+}
+
+function useHasOrigins(company: Company): boolean {
+  return (useOriginValues(company).data?.dimensions.length ?? 0) > 0
 }
 
 /** Si el panel está abierto. Al ir a otra página, se cierra. */

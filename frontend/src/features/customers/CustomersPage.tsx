@@ -120,9 +120,9 @@ function CustomersBody({ company, first, last }: { company: Company, first: stri
             <PlaceSummary company={company} period={period} place={place} />
             <span className="muted"> · La recencia se cuenta hasta el {formatDate(rfm.data.date_to)}.</span>
           </p>
-          {place.country && (
+          {Object.values(place).some(Boolean) && (
             <div className="notice">
-              Todo se calcula solo con las compras hechas en este lugar: un cliente que también compra
+              Todo se calcula solo con las compras que cumplen el filtro: un cliente que también compra
               fuera puede tener aquí otras puntuaciones y otro segmento.
             </div>
           )}

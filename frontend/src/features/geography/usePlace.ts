@@ -1,32 +1,50 @@
-/** El país y la región elegidos en un análisis (D67). Van en la dirección, para poder enlazarlos. */
+/**
+ * A qué se limita un análisis: país y región (D67), tienda, canal y vendedor (D80). Van en la
+ * dirección, para poder enlazarlos.
+ */
 
 import { useSearchParams } from 'react-router'
-import type { Scope } from '../../api/client'
+import type { PlaceQuery, Scope } from '../../api/client'
+import { DIMENSIONS } from '../origins/dimensions'
 
 export type { Scope }
 
-/** Claves de la API (`key` de GET …/countries y …/regions). Sin país no hay región. */
-export type Place = Pick<Scope, 'country' | 'region'>
+/** Claves de la API (`key` de GET …/countries, …/regions y …/origins/values). Sin país no hay región. */
+export type Place = PlaceQuery
 
 export function usePlace(): [Place, (place: Place) => void] {
   const [params, setParams] = useSearchParams()
   const country = params.get('pais') || undefined
-  const region = country && (params.get('region') || undefined)
+  const place: Place = { country, region: country && (params.get('region') || undefined) }
+  for (const { id, param } of DIMENSIONS) place[id] = params.get(param) || undefined
 
-  function choose(place: Place) {
+  function choose(next: Place) {
     setParams((old) => {
-      const next = new URLSearchParams(old)
-      next.delete('pais')
-      next.delete('region')
-      if (place.country) next.set('pais', place.country)
-      if (place.country && place.region) next.set('region', place.region)
-      return next
+      const result = new URLSearchParams(old)
+      for (const name of ['pais', 'region', ...DIMENSIONS.map((d) => d.param)]) result.delete(name)
+      for (const [name, value] of new URLSearchParams(placeParams(next))) result.set(name, value)
+      return result
     })
   }
-  return [{ country, region }, choose]
+  return [place, choose]
+}
+
+/** Lo elegido, como va en la dirección de una página. */
+export function placeParams(place: Place): [string, string][] {
+  const found: [string, string | undefined][] = [
+    ['pais', place.country], ['region', place.country && place.region],
+    ...DIMENSIONS.map(({ id, param }): [string, string | undefined] => [param, place[id]]),
+  ]
+  return found.filter((pair): pair is [string, string] => Boolean(pair[1]))
+}
+
+/** Lo que filtra de un alcance, sin sus fechas. */
+export function placeOf({ country, region, store, channel, seller }: Place): Place {
+  return { country, region, store, channel, seller }
 }
 
 export function noSalesMessage(place: Place): string {
+  if (DIMENSIONS.some(({ id }) => place[id])) return 'No hay ventas confirmadas con estos filtros en el periodo.'
   return place.country ? 'No hay ventas confirmadas de este lugar en el periodo.'
     : 'No hay ventas confirmadas en este periodo.'
 }

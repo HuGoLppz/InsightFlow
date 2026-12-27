@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import type { Company } from '../../api/types'
 import {
   BatchesIcon, CountriesIcon, CustomersIcon, ImportIcon, MembersIcon, PanelIcon, ProductsIcon, ReturnsIcon,
-  SettingsIcon,
+  SettingsIcon, StoresIcon,
 } from '../../components/icons'
 import { canImport, canManageCompany } from '../../permissions'
 
@@ -22,7 +22,8 @@ export type SectionGroup = { title: string, sections: Section[] }
 /** Las que en el móvil están siempre a mano; el resto se abre en «Más». */
 const IN_BAR = ['', '/productos', '/clientes', '/devoluciones']
 
-export function sectionGroups(company: Company): SectionGroup[] {
+/** `hasOrigins`: si alguna venta trae tienda, canal o vendedor; sin ello no hay su sección (D80). */
+export function sectionGroups(company: Company, hasOrigins = false): SectionGroup[] {
   return [
     {
       title: 'Análisis',
@@ -30,6 +31,8 @@ export function sectionGroups(company: Company): SectionGroup[] {
         { path: '', label: 'Panel general', short: 'Panel', icon: <PanelIcon /> },
         { path: '/productos', label: 'Productos', icon: <ProductsIcon /> },
         { path: '/paises', label: 'Países', icon: <CountriesIcon /> },
+        ...(hasOrigins
+          ? [{ path: '/tiendas', label: 'Tiendas y vendedores', short: 'Tiendas', icon: <StoresIcon /> }] : []),
         { path: '/devoluciones', label: 'Devoluciones', icon: <ReturnsIcon /> },
         { path: '/clientes', label: 'Clientes', icon: <CustomersIcon /> },
       ],
@@ -53,8 +56,8 @@ export function sectionGroups(company: Company): SectionGroup[] {
 }
 
 /** Las mismas, repartidas entre la barra del móvil (en su orden) y «Más». */
-export function phoneSections(company: Company): { bar: Section[], more: Section[] } {
-  const all = sectionGroups(company).flatMap((group) => group.sections)
+export function phoneSections(company: Company, hasOrigins = false): { bar: Section[], more: Section[] } {
+  const all = sectionGroups(company, hasOrigins).flatMap((group) => group.sections)
   return {
     bar: IN_BAR.flatMap((path) => all.filter((section) => section.path === path)),
     more: all.filter((section) => !IN_BAR.includes(section.path)),

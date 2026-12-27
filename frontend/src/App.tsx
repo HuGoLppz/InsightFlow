@@ -3,6 +3,7 @@
  *
  *   /                           elegir o crear una empresa (tarea 4.1)
  *   /empresas/:id               panel general (tarea 4.4)
+ *   /empresas/:id/tiendas      ventas por tienda, canal y vendedor (D80)
  *   /empresas/:id/devoluciones  devoluciones, anulaciones y descuentos (D78)
  *   /empresas/:id/clientes      RFM y segmentos de clientes (tarea 5.5)
  *   /empresas/:id/clientes/ficha  un cliente, con ?cliente=&moneda= (D73)
@@ -29,6 +30,7 @@ import { CustomerPage } from './features/customers/CustomerPage'
 import { CustomersPage } from './features/customers/CustomersPage'
 import { MembersPage } from './features/members/MembersPage'
 import { CountriesPage } from './features/geography/CountriesPage'
+import { OriginsPage } from './features/origins/OriginsPage'
 import { ProductsPage } from './features/products/ProductsPage'
 import { ReturnsPage } from './features/returns/ReturnsPage'
 import { OrderPage } from './features/search/OrderPage'
@@ -65,6 +67,7 @@ export default function App({ pollMs = 1500 }: Props) {
         <Route index element={<PanelRoute />} />
         <Route path="productos" element={<ProductsRoute />} />
         <Route path="paises" element={<CountriesRoute />} />
+        <Route path="tiendas" element={<OriginsRoute />} />
         <Route path="devoluciones" element={<ReturnsRoute />} />
         <Route path="clientes" element={<CustomersRoute />} />
         <Route path="clientes/ficha" element={<CustomerRoute />} />
@@ -106,6 +109,10 @@ function ProductsRoute() {
 
 function CountriesRoute() {
   return <CountriesPage company={useOutletContext<Company>()} />
+}
+
+function OriginsRoute() {
+  return <OriginsPage company={useOutletContext<Company>()} />
 }
 
 function ReturnsRoute() {

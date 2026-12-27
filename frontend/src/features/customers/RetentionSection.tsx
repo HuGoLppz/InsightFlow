@@ -12,7 +12,7 @@ import { useApi } from '../../api/context'
 import type { Company, Retention } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatDate, formatInteger, formatPercent } from '../../format'
-import type { Scope } from '../geography/usePlace'
+import { placeOf, type Scope } from '../geography/usePlace'
 import { shortLabel } from '../panel/chartLabels'
 
 // Lo más intenso del fondo: con más acento, la tinta perdería contraste.
@@ -23,10 +23,10 @@ export function RetentionSection({ company, period, currency }: {
 }) {
   const api = useApi()
   const id = `retention-${currency}`
-  const { country, region } = period
+  const place = placeOf(period)
   const retention = useQuery({
-    queryKey: ['retention', company.id, currency, country, region],
-    queryFn: () => api.getRetention(company.id, { country, region }, currency),
+    queryKey: ['retention', company.id, currency, place],
+    queryFn: () => api.getRetention(company.id, place, currency),
   })
   const data = retention.data
   const shown = data?.cohorts.some((c) => c.months.length > 0)
