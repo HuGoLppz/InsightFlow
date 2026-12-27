@@ -9,7 +9,9 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { useApi } from '../../api/context'
-import type { Company } from '../../api/types'
+import { SortHeader, SortSelect } from '../../components/sortable'
+import { useSort, type SortOption } from '../../components/useSort'
+import type { LapsingOrder, Company } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatAmount, formatDate, formatInteger, formatQuantity } from '../../format'
 import type { Scope } from '../geography/usePlace'
@@ -17,16 +19,27 @@ import { customerPath } from './customerLink'
 
 const PAGE_SIZE = 20
 
+const ORDERS: SortOption<LapsingOrder>[] = [
+  { id: 'net_sales', label: 'Gasto en 12 meses', noun: 'gasto', type: 'number' },
+  { id: 'customer', label: 'Cliente', noun: 'identificador', type: 'text' },
+  { id: 'usual_interval', label: 'Compraba cada', noun: 'días entre compras', type: 'number' },
+  { id: 'purchase_days', label: 'Días de compra', noun: 'días de compra', type: 'number' },
+  { id: 'last_purchase', label: 'Última compra', noun: 'última compra', type: 'date' },
+  { id: 'days_without', label: 'Lleva sin comprar', noun: 'días sin comprar', type: 'number' },
+]
+
 export function LapsingSection({ company, period, currency }: {
   company: Company, period: Scope, currency: string,
 }) {
   const api = useApi()
   const id = `lapsing-${currency}`
+  const sort = useSort('orden_perdidos', ORDERS, 'net_sales')
+  const { order, direction } = sort
   const { country, region } = period
   const lapsing = useInfiniteQuery({
-    queryKey: ['lapsing-customers', company.id, currency, country, region],
+    queryKey: ['lapsing-customers', company.id, currency, country, region, order, direction],
     queryFn: ({ pageParam }) => api.listLapsingCustomers(company.id, { country, region }, currency,
-                                                         { cursor: pageParam, limit: PAGE_SIZE }),
+                                                         { order, direction, cursor: pageParam, limit: PAGE_SIZE }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.next_cursor ?? undefined,
   })
@@ -57,16 +70,17 @@ export function LapsingSection({ company, period, currency }: {
             {first.total === 1 ? 'lleva' : 'llevan'} sin comprar más del doble de lo habitual.
           </p>
           <div className="table-wrap">
+            <SortSelect sort={sort} what={`clientes que se pierden en ${currency}`} />
             <table className="table table-records records-wide">
-              <caption>Clientes que se están perdiendo en {currency}, de más a menos gasto</caption>
+              <caption>Clientes que se están perdiendo en {currency}, {sort.caption}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Cliente</th>
-                  <th scope="col">Compraba</th>
-                  <th scope="col" className="num">Días de compra</th>
-                  <th scope="col">Última compra</th>
-                  <th scope="col" className="num">Lleva sin comprar</th>
-                  <th scope="col" className="num">Gasto en 12 meses ({currency})</th>
+                  <SortHeader sort={sort} id="customer">Cliente</SortHeader>
+                  <SortHeader sort={sort} id="usual_interval">Compraba</SortHeader>
+                  <SortHeader sort={sort} id="purchase_days" className="num">Días de compra</SortHeader>
+                  <SortHeader sort={sort} id="last_purchase">Última compra</SortHeader>
+                  <SortHeader sort={sort} id="days_without" className="num">Lleva sin comprar</SortHeader>
+                  <SortHeader sort={sort} id="net_sales" className="num">Gasto en 12 meses ({currency})</SortHeader>
                 </tr>
               </thead>
               <tbody>

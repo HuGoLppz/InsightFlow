@@ -12,6 +12,8 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-qu
 import { lazy, Suspense, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
+import { SortHeader, SortSelect } from '../../components/sortable'
+import { useSort, type SortOption } from '../../components/useSort'
 import type {
   Company, CurrencyNewReturning, CurrencyRfm, CustomerGroup, CustomerOrder, ScoreGroup, SegmentGroup, SegmentOverall, Segments,
 } from '../../api/types'
@@ -44,12 +46,20 @@ const GRANULARITIES: { id: Granularity, label: string }[] = [
 ]
 
 // D52. El título de la tabla dice en qué orden está.
-const ORDERS: { id: CustomerOrder, label: string, caption: string }[] = [
-  { id: 'net_sales', label: 'Ventas netas', caption: 'de más a menos ventas netas' },
-  { id: 'orders', label: 'Pedidos', caption: 'de más a menos pedidos' },
-  { id: 'last_purchase', label: 'Última compra', caption: 'de la compra más reciente a la más antigua' },
-  { id: 'customer', label: 'Identificador', caption: 'por identificador' },
+const ORDERS: SortOption<CustomerOrder>[] = [
+  { id: 'net_sales', label: 'Ventas netas', noun: 'ventas netas', type: 'number' },
+  { id: 'orders', label: 'Pedidos', noun: 'pedidos', type: 'number' },
+  { id: 'last_purchase', label: 'Última compra', noun: 'última compra', type: 'date' },
+  { id: 'customer', label: 'Identificador', noun: 'identificador', type: 'text' },
+  { id: 'recency', label: 'Días', noun: 'días sin comprar', type: 'number', first: 'asc' },
+  { id: 'r', label: 'R (recencia)', noun: 'puntuación de recencia', type: 'number' },
+  { id: 'f', label: 'F (frecuencia)', noun: 'puntuación de frecuencia', type: 'number' },
+  { id: 'm', label: 'M (valor)', noun: 'puntuación de valor', type: 'number' },
+  { id: 'segment', label: 'Segmento', noun: 'número de segmento', type: 'number', first: 'asc' },
 ]
+
+// Las exportaciones conservan sus órdenes de siempre (T55).
+const EXPORT_ORDERS = ['net_sales', 'orders', 'last_purchase', 'customer'] as const
 
 export function CustomersPage({ company }: { company: Company }) {
   const api = useApi()
@@ -433,14 +443,14 @@ function CustomerList({ company, period, currency, segments }: {
   const [chosenSegment, setSegment] = useState<number | null>(null)
   // Donde no hay segmentos no se ve el desplegable: el elegido antes no puede seguir filtrando.
   const segment = chosenSegment !== null && chosenSegment <= segments ? chosenSegment : null
-  const [order, setOrder] = useState<CustomerOrder>('net_sales')
+  const sort = useSort('orden', ORDERS, 'net_sales')
+  const { order, direction } = sort
   const id = `customer-list-${currency}`
   const filterId = `segment-filter-${currency}`
-  const orderId = `customer-order-${currency}`
   const customers = useInfiniteQuery({
-    queryKey: ['segment-customers', company.id, currency, period, segment, order],
+    queryKey: ['segment-customers', company.id, currency, period, segment, order, direction],
     queryFn: ({ pageParam }) => api.listSegmentCustomers(company.id, period, currency, {
-      segment: segment ?? undefined, order, cursor: pageParam, limit: PAGE_SIZE,
+      segment: segment ?? undefined, order, direction, cursor: pageParam, limit: PAGE_SIZE,
     }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.next_cursor ?? undefined,
@@ -451,13 +461,6 @@ function CustomerList({ company, period, currency, segments }: {
     <section aria-labelledby={id} className="stack-sm">
       <h3 id={id}>Lista de clientes</h3>
       <div className="customers-controls">
-        <div className="field customers-filter">
-          <label htmlFor={orderId}>Ordenar por</label>
-          <select id={orderId} className="select" value={order}
-                  onChange={(e) => setOrder(e.target.value as CustomerOrder)}>
-            {ORDERS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-          </select>
-        </div>
         {segments > 0 && (
           <div className="field customers-filter">
             <label htmlFor={filterId}>Segmento</label>
@@ -473,23 +476,24 @@ function CustomerList({ company, period, currency, segments }: {
       </div>
       {items.length > 0 && (
         <ExportButtons company={company} table="segments/customers" what={`clientes en ${currency}`}
-                       scope={period} currency={currency} query={{ order, segment: segment ?? undefined }} />
+                       scope={period} currency={currency} query={{ order: EXPORT_ORDERS.find((id) => id === order), segment: segment ?? undefined }} />
       )}
       <ErrorMessage error={customers.error} />
       <div className="table-wrap">
+        <SortSelect sort={sort} what={`clientes en ${currency}`} />
         <table className="table table-records records-wide" aria-busy={customers.isFetching}>
-          <caption>Clientes en {currency}, {ORDERS.find(({ id }) => id === order)!.caption}</caption>
+          <caption>Clientes en {currency}, {sort.caption}</caption>
           <thead>
             <tr>
-              <th scope="col">Cliente</th>
-              <th scope="col">Última compra</th>
-              <th scope="col" className="num">Días</th>
-              <th scope="col" className="num">Pedidos</th>
-              <th scope="col" className="num">Ventas netas</th>
-              <th scope="col" className="num"><abbr title="Recencia">R</abbr></th>
-              <th scope="col" className="num"><abbr title="Frecuencia">F</abbr></th>
-              <th scope="col" className="num"><abbr title="Valor">M</abbr></th>
-              <th scope="col" className="num">Segmento</th>
+              <SortHeader sort={sort} id="customer">Cliente</SortHeader>
+              <SortHeader sort={sort} id="last_purchase">Última compra</SortHeader>
+              <SortHeader sort={sort} id="recency" className="num">Días</SortHeader>
+              <SortHeader sort={sort} id="orders" className="num">Pedidos</SortHeader>
+              <SortHeader sort={sort} id="net_sales" className="num">Ventas netas</SortHeader>
+              <SortHeader sort={sort} id="r" className="num"><abbr title="Recencia">R</abbr></SortHeader>
+              <SortHeader sort={sort} id="f" className="num"><abbr title="Frecuencia">F</abbr></SortHeader>
+              <SortHeader sort={sort} id="m" className="num"><abbr title="Valor">M</abbr></SortHeader>
+              <SortHeader sort={sort} id="segment" className="num">Segmento</SortHeader>
             </tr>
           </thead>
           <tbody>

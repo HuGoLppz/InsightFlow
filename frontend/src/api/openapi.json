@@ -2824,6 +2824,22 @@
             }
           },
           {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Direction"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Direction"
+            }
+          },
+          {
             "name": "country",
             "in": "query",
             "required": false,
@@ -3282,6 +3298,22 @@
                 }
               ],
               "title": "Cursor"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Direction"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Direction"
             }
           },
           {
@@ -4208,6 +4240,22 @@
             }
           },
           {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Direction"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Direction"
+            }
+          },
+          {
             "name": "country",
             "in": "query",
             "required": false,
@@ -4670,7 +4718,7 @@
           "clientes"
         ],
         "summary": "List Lapsing",
-        "description": "Los clientes que compraban con regularidad y han dejado de hacerlo (D76), de más a menos\nventas netas. Mira toda la historia, no un periodo. Por páginas.",
+        "description": "Los clientes que compraban con regularidad y han dejado de hacerlo (D76); sin elegir\norden, de más a menos ventas netas. Mira toda la historia, no un periodo. Por páginas.",
         "operationId": "list_lapsing_companies__company_id__customers_lapsing_get",
         "parameters": [
           {
@@ -4718,6 +4766,31 @@
                 }
               ],
               "title": "Cursor"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/LapsingOrder",
+              "default": "net_sales"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Direction"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Direction"
             }
           },
           {
@@ -4949,6 +5022,31 @@
             }
           },
           {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/DocumentOrder",
+              "default": "date"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Direction"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Direction"
+            }
+          },
+          {
             "name": "customer",
             "in": "query",
             "required": true,
@@ -5089,6 +5187,31 @@
                 }
               ],
               "title": "Cursor"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ProductOrder",
+              "default": "net_sales"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Direction"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Direction"
             }
           },
           {
@@ -5308,7 +5431,7 @@
           "exportar"
         ],
         "summary": "Export Products",
-        "description": "Los productos de una moneda, en el orden de su lista.",
+        "description": "Los productos de una moneda, de más a menos ventas netas o unidades.",
         "operationId": "export_products_companies__company_id__products_export_get",
         "parameters": [
           {
@@ -5326,8 +5449,13 @@
             "in": "query",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/ProductOrder",
-              "default": "net_sales"
+              "enum": [
+                "net_sales",
+                "units"
+              ],
+              "type": "string",
+              "default": "net_sales",
+              "title": "Order"
             }
           },
           {
@@ -5772,8 +5900,15 @@
             "in": "query",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/CustomerOrder",
-              "default": "net_sales"
+              "enum": [
+                "net_sales",
+                "orders",
+                "last_purchase",
+                "customer"
+              ],
+              "type": "string",
+              "default": "net_sales",
+              "title": "Order"
             }
           },
           {
@@ -6571,6 +6706,12 @@
               }
             ],
             "title": "Category"
+          },
+          "undone": {
+            "type": "string",
+            "title": "Undone",
+            "description": "Devuelto más anulado: el «Importe» por el que se ordena.",
+            "readOnly": true
           }
         },
         "type": "object",
@@ -6582,7 +6723,8 @@
           "rate_pct",
           "price_discounts",
           "key",
-          "category"
+          "category",
+          "undone"
         ],
         "title": "CategoryReturnsOut"
       },
@@ -7618,6 +7760,12 @@
           "undone_without_product": {
             "type": "string",
             "title": "Undone Without Product"
+          },
+          "undone": {
+            "type": "string",
+            "title": "Undone",
+            "description": "Devuelto más anulado: el «Importe» por el que se ordena.",
+            "readOnly": true
           }
         },
         "type": "object",
@@ -7631,7 +7779,8 @@
           "currency",
           "discounts",
           "net_sales",
-          "undone_without_product"
+          "undone_without_product",
+          "undone"
         ],
         "title": "CurrencyReturnsOut"
       },
@@ -8071,10 +8220,15 @@
           "net_sales",
           "orders",
           "last_purchase",
-          "customer"
+          "customer",
+          "recency",
+          "r",
+          "f",
+          "m",
+          "segment"
         ],
         "title": "CustomerOrder",
-        "description": "Orden de la lista de clientes (D52). Los empates van por identificador."
+        "description": "Orden de la lista de clientes (D52, T55). Los empates van por identificador."
       },
       "CustomerRfmOut": {
         "properties": {
@@ -8183,6 +8337,27 @@
           "reason"
         ],
         "title": "CustomerSegmentOut"
+      },
+      "Direction": {
+        "type": "string",
+        "enum": [
+          "asc",
+          "desc"
+        ],
+        "title": "Direction",
+        "description": "Sentido del orden de una lista (T55)."
+      },
+      "DocumentOrder": {
+        "type": "string",
+        "enum": [
+          "document",
+          "date",
+          "kind",
+          "lines",
+          "units",
+          "net_sales"
+        ],
+        "title": "DocumentOrder"
       },
       "EvolutionOut": {
         "properties": {
@@ -9327,6 +9502,18 @@
         ],
         "title": "LapsingCustomerOut"
       },
+      "LapsingOrder": {
+        "type": "string",
+        "enum": [
+          "net_sales",
+          "customer",
+          "usual_interval",
+          "purchase_days",
+          "last_purchase",
+          "days_without"
+        ],
+        "title": "LapsingOrder"
+      },
       "LapsingPageOut": {
         "properties": {
           "last_day": {
@@ -10219,7 +10406,8 @@
         "type": "string",
         "enum": [
           "net_sales",
-          "units"
+          "units",
+          "name"
         ],
         "title": "ProductOrder"
       },
@@ -10305,6 +10493,12 @@
               }
             ],
             "title": "Product Name"
+          },
+          "undone": {
+            "type": "string",
+            "title": "Undone",
+            "description": "Devuelto más anulado: el «Importe» por el que se ordena.",
+            "readOnly": true
           }
         },
         "type": "object",
@@ -10316,7 +10510,8 @@
           "rate_pct",
           "price_discounts",
           "product_ref",
-          "product_name"
+          "product_name",
+          "undone"
         ],
         "title": "ProductReturnsOut"
       },
@@ -10920,7 +11115,11 @@
         "enum": [
           "amount",
           "rate",
-          "price_discounts"
+          "price_discounts",
+          "name",
+          "sales",
+          "returned",
+          "cancelled"
         ],
         "title": "ReturnOrder"
       },
@@ -11039,6 +11238,12 @@
           "discounts": {
             "type": "string",
             "title": "Discounts"
+          },
+          "undone": {
+            "type": "string",
+            "title": "Undone",
+            "description": "Devuelto más anulado: el «Importe» por el que se ordena.",
+            "readOnly": true
           }
         },
         "type": "object",
@@ -11050,7 +11255,8 @@
           "rate_pct",
           "price_discounts",
           "period_start",
-          "discounts"
+          "discounts",
+          "undone"
         ],
         "title": "ReturnsPointOut"
       },

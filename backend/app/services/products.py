@@ -20,7 +20,7 @@ from datetime import date
 from decimal import Decimal
 from enum import StrEnum
 
-from sqlalchemy import Numeric, Select, case, cast, func, literal, or_, select
+from sqlalchemy import Select, case, func, literal, select
 from sqlalchemy.orm import Session
 
 from app.models import SalesLine
@@ -29,7 +29,7 @@ from app.services.analysis import (filled_series, lines_in_period, local_period_
                                    most_frequent_forms, share)
 from app.services.imports.canonical import LineType
 from app.services.indicators import UNIT_TYPES, Granularity
-from app.services.pagination import Page, decode_number_cursor, encode_cursor
+from app.services.pagination import Direction, Page, sorted_page
 from app.services.places import EVERYWHERE, Place
 
 # D34: lo que cuenta en las ventas netas de un producto. Son los tipos de las unidades.
@@ -38,8 +38,6 @@ PRODUCT_TYPES = UNIT_TYPES
 # D54: con más líneas, el gráfico no se lee.
 MAX_COMPARED = 5
 
-# Los productos sin unidades van al final al ordenar por unidades.
-_NO_UNITS = Decimal("-1e18")
 
 DEFINITIONS = {
     "net_sales": "Ventas + anulaciones + devoluciones del producto. Sin descuentos, que no son "
@@ -65,6 +63,7 @@ COMPARISON_DEFINITIONS = {
 class ProductOrder(StrEnum):
     NET_SALES = "net_sales"
     UNITS = "units"
+    NAME = "name"
 
 
 @dataclass(frozen=True, slots=True)
@@ -131,10 +130,13 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date, date_to
 def ranking(session: Session, *, access: CompanyAccess, currency: str, date_from: date,
             date_to: date, order: ProductOrder = ProductOrder.NET_SALES,
             place: Place = EVERYWHERE, limit: int = 50, after: str | None = None,
-            customer: str | None = None) -> Page[ProductSales]:
-    """Los productos de una moneda, de más a menos ventas netas o unidades, por páginas.
+            customer: str | None = None,
+            direction: Direction | None = None) -> Page[ProductSales]:
+    """Los productos de una moneda, ordenados por ventas netas, unidades o nombre, por páginas.
 
-    Los empates se ordenan por código. `after` es el `next_cursor` de la página anterior.
+    Sin `direction`, las cifras van de más a menos y el nombre, de la A a la Z. Los empates se
+    ordenan por código, y lo que no tiene dato va al final (T55). `after` es el `next_cursor`
+    de la página anterior.
     Con `customer`, solo lo que ha comprado ese cliente (D73).
     """
     _, lines = lines_in_period(session, access, date_from, date_to, place)
@@ -150,25 +152,21 @@ def ranking(session: Session, *, access: CompanyAccess, currency: str, date_from
         .group_by(SalesLine.product_ref).subquery("totals"))
     ranked = ranked_names(lines)
 
-    sort = (totals.c.net if order is ProductOrder.NET_SALES
-            else func.coalesce(totals.c.units, cast(literal(_NO_UNITS), Numeric)))
+    value, type_ = {ProductOrder.NET_SALES: (totals.c.net, "number"),
+                    ProductOrder.UNITS: (totals.c.units, "number"),
+                    ProductOrder.NAME: (func.lower(ranked.c.name), "text")}[order]
+    if direction is None:
+        direction = Direction.ASC if order is ProductOrder.NAME else Direction.DESC
     query = (select(totals.c.ref, totals.c.net, totals.c.units, ranked.c.name,
-                    func.coalesce(ranked.c.names, 0).label("names"), sort.label("sort"))
-             .outerjoin(ranked, (ranked.c.ref == totals.c.ref) & (ranked.c.position == 1))
-             .order_by(sort.desc(), totals.c.ref.asc())
-             .limit(limit + 1))
+                    func.coalesce(ranked.c.names, 0).label("names"))
+             .outerjoin(ranked, (ranked.c.ref == totals.c.ref) & (ranked.c.position == 1)))
     kind = f"products:{currency}:{order.value}:{place.country or ''}:{place.region or ''}"
     if customer is not None:
         kind += f":customer:{customer}"
-    if after is not None:
-        last_sort, last_ref = decode_number_cursor(after, kind)
-        query = query.where(or_(sort < last_sort, (sort == last_sort) & (totals.c.ref > last_ref)))
-    rows = session.execute(query).all()
-    more = len(rows) > limit
-    rows = rows[:limit]
+    rows, next_cursor = sorted_page(session, query, value=value, key=totals.c.ref, type_=type_,
+                                    direction=direction, limit=limit, after=after, kind=kind)
     items = [ProductSales(row.ref, row.name, row.names, row.net, row.units) for row in rows]
-    return Page(items=items, next_cursor=encode_cursor(
-        kind, [str(rows[-1].sort), rows[-1].ref]) if more else None)
+    return Page(items=items, next_cursor=next_cursor)
 
 
 def ranked_names(lines: Select):

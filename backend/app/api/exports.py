@@ -6,7 +6,7 @@ el lugar y el orden. Lleva todas las filas, no una página.
 
 from collections.abc import Callable
 from datetime import date, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query, Response
@@ -86,8 +86,10 @@ ExportDep = Annotated[Export, Depends()]
 
 
 @router.get("/products/export", response_class=Response, responses=_FILES)
-def export_products(ask: ExportDep, place: PlaceDep, order: ProductOrder = ProductOrder.NET_SALES):
-    """Los productos de una moneda, en el orden de su lista."""
+def export_products(ask: ExportDep, place: PlaceDep,
+                    order: Literal["net_sales", "units"] = "net_sales"):
+    """Los productos de una moneda, de más a menos ventas netas o unidades."""
+    order = ProductOrder(order)
     def build() -> Table:
         items = _whole(products.ranking(ask.session, **ask.period, currency=ask.currency,
                                         order=order, place=place, limit=MAX_ROWS))
@@ -138,8 +140,9 @@ def export_regions(ask: ExportDep):
 @router.get("/segments/customers/export", response_class=Response, responses=_FILES)
 def export_customers(ask: ExportDep, place: PlaceDep,
                      segment: Annotated[int | None, Query(ge=1)] = None,
-                     order: CustomerOrder = CustomerOrder.NET_SALES):
+                     order: Literal["net_sales", "orders", "last_purchase", "customer"] = "net_sales"):
     """Los clientes del RFM de una moneda con su segmento, en el orden de su lista."""
+    order = CustomerOrder(order)
     def build() -> Table:
         items = _whole(segmentation.segment_customers(
             ask.session, **ask.period, currency=ask.currency, segment=segment, order=order,

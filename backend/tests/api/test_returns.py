@@ -225,3 +225,30 @@ def test_a_cursor_is_only_for_its_list(add, client, company, returns):
     response = client.get(f"/companies/{company.id}/returns/products",
                           params=PERIOD | {"currency": "EUR", "order": "rate", "cursor": cursor})
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize("params, expected", [
+    ({"order": "name"}, ["a", "b", "c"]),                       # Sin nombre, al final.
+    ({"order": "name", "direction": "desc"}, ["b", "a", "c"]),
+    ({"order": "sales", "direction": "asc"}, ["c", "b", "a"]),
+    ({"order": "returned"}, ["c", "a", "b"]),
+    ({"order": "cancelled"}, ["b", "a", "c"]),
+    ({"order": "rate", "direction": "asc"}, ["a", "b", "c"]),   # «c», sin tasa.
+])
+def test_the_returned_products_by_any_column(add, returns, params, expected):
+    add(SALE, "3.00", "a", times=10, product_name="Alfa")
+    add(RETURN, "-3.00", "a", product_name="Alfa")              # 10 %
+    add(SALE, "2.00", "b", times=10, product_name="beta")
+    add(CANCELLATION, "-4.00", "b", product_name="beta")        # 20 %
+    add(SALE, "1.00", "c")
+    add(RETURN, "-9.00", "c")
+
+    seen, cursor = [], None
+    while True:
+        page = returns("/products", limit=1, **params, **({"cursor": cursor} if cursor else {}))
+        seen += [i["product_ref"] for i in page["items"]]
+        cursor = page["next_cursor"]
+        if cursor is None:
+            break
+    assert seen == expected
+    assert Decimal(returns("/products", order="returned")["items"][0]["undone"]) == 9

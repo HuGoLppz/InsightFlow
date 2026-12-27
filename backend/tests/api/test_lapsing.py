@@ -165,3 +165,23 @@ def test_each_currency_has_its_own_list(sell, lapsing):
 def test_a_company_without_sales_has_an_empty_list(lapsing):
     page = lapsing()
     assert (page["last_day"], page["total"], page["items"]) == (None, 0, [])
+
+
+@pytest.mark.parametrize("params, expected", [
+    ({}, ["bea", "ana"]),                                                   # Más gasto.
+    ({"direction": "asc"}, ["ana", "bea"]),
+    ({"order": "customer"}, ["ana", "bea"]),
+    ({"order": "days_without"}, ["bea", "ana"]),                            # 45 y 41 días.
+    ({"order": "usual_interval"}, ["ana", "bea"]),                          # 20 y 10 días.
+    ({"order": "purchase_days"}, ["ana", "bea"]),                           # 4 y 3 días.
+    ({"order": "last_purchase", "direction": "asc"}, ["bea", "ana"]),
+])
+def test_the_list_by_any_column(sell, lapsing, params, expected):
+    sell("ana", *ago(111, 101, 81, 41))
+    sell("bea", *ago(65, 55, 45), amount="100.00")
+
+    first = lapsing(limit=1, **params)
+    second = lapsing(limit=1, cursor=first["next_cursor"], **params)
+
+    assert refs(first) + refs(second) == expected
+    assert second["next_cursor"] is None

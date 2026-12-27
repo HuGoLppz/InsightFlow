@@ -1,0 +1,72 @@
+/* Ordenar una tabla (T55). */
+
+.sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.table th[aria-sort] .sort-button {
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .sort-button:hover {
+    color: var(--accent);
+  }
+}
+
+/* El hueco de la flecha está siempre: al ordenar, las columnas no cambian de ancho. */
+.sort-arrow {
+  display: inline-flex;
+  width: 14px;
+}
+
+/* En una columna de cifras, la flecha va delante y el nombre queda alineado con ellas. */
+.table th.num .sort-button {
+  flex-direction: row-reverse;
+}
+
+@media (pointer: coarse) {
+  .sort-button {
+    min-height: 44px;
+    margin-block: -10px;
+  }
+}
+
+.sort-bar {
+  display: none;
+}
+
+/* Las mismas medidas con las que las filas pasan a ser fichas (app.css, `table-records`). */
+@container table (max-width: 419px)
+  or ((max-width: 599px) and (not style(--records: narrow)))
+  or ((max-width: 839px) and style(--records: wide)) {
+  /* La cabecera no se ve: sus botones tampoco deben recibir el foco. */
+  .table-records thead .sort-button {
+    visibility: hidden;
+  }
+
+  .sort-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--border);
+    font-size: var(--text-sm);
+  }
+
+  .sort-bar .select {
+    flex: 1 1 130px;
+    min-width: 0;
+    width: auto;
+  }
+}

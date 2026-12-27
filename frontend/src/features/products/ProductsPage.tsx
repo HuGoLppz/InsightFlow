@@ -13,6 +13,8 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-qu
 import { lazy, Suspense, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
+import { SortHeader, SortSelect } from '../../components/sortable'
+import { useSort, type SortOption } from '../../components/useSort'
 import type { Company, CurrencyProducts, ProductOrder, ProductSales } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { ExportButtons } from '../../components/ExportButtons'
@@ -42,9 +44,10 @@ const PAGE_SIZE = 50
 
 const VIEWS = [{ id: 'productos', label: 'Productos' }, { id: 'categorias', label: 'Categorías' }] as const
 
-const ORDERS: { id: ProductOrder, label: string }[] = [
-  { id: 'net_sales', label: 'Ventas netas' },
-  { id: 'units', label: 'Unidades' },
+const ORDERS: SortOption<ProductOrder>[] = [
+  { id: 'net_sales', label: 'Ventas netas', noun: 'ventas netas', type: 'number' },
+  { id: 'units', label: 'Unidades', noun: 'unidades', type: 'number' },
+  { id: 'name', label: 'Producto', noun: 'nombre', type: 'text' },
 ]
 
 export function ProductsPage({ company }: { company: Company }) {
@@ -73,7 +76,6 @@ function ProductsBody({ company, first, last }: { company: Company, first: strin
   const [params, setParams] = useSearchParams()
   const [place, setPlace] = usePlace()
   const byCategory = params.get('ver') === 'categorias'
-  const [order, setOrder] = useState<ProductOrder>('net_sales')
   const [chosenGranularity, setChosenGranularity] = useState<Granularity | null>(null)
   const periodState = usePeriod({ first, last }, 'last12m', () => setChosenGranularity(null))
   const period: Scope = { ...periodState.period, ...place }
@@ -95,21 +97,18 @@ function ProductsBody({ company, first, last }: { company: Company, first: strin
                         onChange={(id) => setParam('ver', id === 'categorias' ? id : undefined)} />
       )}>
         <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
-        {!byCategory && (
-          <SegmentedField label="Ordenar por" options={ORDERS} value={order} onChange={setOrder} />
-        )}
       </FilterBar>
       {byCategory
         ? <CategoriesView company={company} period={period} granularity={granularity}
                           onGranularity={setChosenGranularity} />
-        : <ProductsView company={company} period={period} order={order}
+        : <ProductsView company={company} period={period}
                         granularity={granularity} onGranularity={setChosenGranularity} />}
     </div>
   )
 }
 
-function ProductsView({ company, period, order, granularity, onGranularity }: {
-  company: Company, period: Scope, order: ProductOrder,
+function ProductsView({ company, period, granularity, onGranularity }: {
+  company: Company, period: Scope,
   granularity: Granularity, onGranularity: (g: Granularity) => void,
 }) {
   const api = useApi()
@@ -138,7 +137,7 @@ function ProductsView({ company, period, order, granularity, onGranularity }: {
           )}
           {blocks.map((block) => (
             <CurrencyBlock key={block.currency} company={company} period={period} block={block}
-                           order={order} granularity={granularity}
+                           granularity={granularity}
                            onGranularity={onGranularity} />
           ))}
           <Definitions definitions={summary.data.definitions} />
@@ -148,18 +147,20 @@ function ProductsView({ company, period, order, granularity, onGranularity }: {
   )
 }
 
-function CurrencyBlock({ company, period, block, order, granularity, onGranularity }: {
+function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
   company: Company, period: Scope, block: CurrencyProducts,
-  order: ProductOrder, granularity: Granularity, onGranularity: (g: Granularity) => void,
+  granularity: Granularity, onGranularity: (g: Granularity) => void,
 }) {
   const api = useApi()
+  const sort = useSort('orden', ORDERS, 'net_sales')
+  const { order, direction } = sort
   const [chosen, setChosen] = useState<string | null>(null)
   const compared = useCompared()
   const comparing = compared.items.length >= 2
   const products = useInfiniteQuery({
-    queryKey: ['products', company.id, block.currency, period, order],
+    queryKey: ['products', company.id, block.currency, period, order, direction],
     queryFn: ({ pageParam }) => api.listProducts(company.id, period, block.currency, {
-      order, cursor: pageParam, limit: PAGE_SIZE,
+      order, direction, cursor: pageParam, limit: PAGE_SIZE,
     }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.next_cursor ?? undefined,
@@ -207,20 +208,19 @@ function CurrencyBlock({ company, period, block, order, granularity, onGranulari
       <CompareStatus compared={compared} one="producto" />
       {items.length > 0 && (
         <ExportButtons company={company} table="products" what={`productos en ${block.currency}`}
-                       scope={period} currency={block.currency} query={{ order }} />
+                       scope={period} currency={block.currency} query={{ order: order === 'name' ? undefined : order }} />
       )}
       <div className="table-wrap">
+        <SortSelect sort={sort} what={`productos en ${block.currency}`} />
         <table className="table table-records" aria-busy={products.isFetching}>
-          <caption>
-            Productos en {block.currency}, de más a menos {order === 'units' ? 'unidades' : 'ventas netas'}
-          </caption>
+          <caption>Productos en {block.currency}, {sort.caption}</caption>
           <thead>
             <tr>
               <th scope="col">Comparar</th>
               <th scope="col" className="num">#</th>
-              <th scope="col">Producto</th>
-              <th scope="col" className="num">Unidades</th>
-              <th scope="col" className="num">Ventas netas</th>
+              <SortHeader sort={sort} id="name">Producto</SortHeader>
+              <SortHeader sort={sort} id="units" className="num">Unidades</SortHeader>
+              <SortHeader sort={sort} id="net_sales" className="num">Ventas netas</SortHeader>
             </tr>
           </thead>
           <tbody>

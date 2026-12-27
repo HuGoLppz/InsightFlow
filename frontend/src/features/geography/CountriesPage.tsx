@@ -11,6 +11,8 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
+import { SortHeader, SortSelect } from '../../components/sortable'
+import { sortRows, useSort, type SortOption } from '../../components/useSort'
 import type { Company, CountrySales, CurrencyCountries } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { ExportButtons } from '../../components/ExportButtons'
@@ -153,25 +155,39 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
   )
 }
 
+const COUNTRY_ORDERS: SortOption<'name' | 'net_sales' | 'share' | 'orders' | 'customers'>[] = [
+  { id: 'net_sales', label: 'Ventas netas', noun: 'ventas netas', type: 'number' },
+  { id: 'name', label: 'País', noun: 'país', type: 'text' },
+  { id: 'share', label: 'Peso', noun: 'peso', type: 'number' },
+  { id: 'orders', label: 'Pedidos', noun: 'pedidos', type: 'number' },
+  { id: 'customers', label: 'Clientes', noun: 'clientes', type: 'number' },
+]
+
 function CountryTable({ company, block, selected, onSelect }: {
   company: Company, block: CurrencyCountries, selected: string | undefined, onSelect: (key: string) => void,
 }) {
+  const sort = useSort('orden', COUNTRY_ORDERS, 'net_sales')
+  const countries = sortRows(block.countries, sort, {
+    name: (c) => formatCountry(c), net_sales: (c) => c.net_sales, share: (c) => c.share_pct,
+    orders: (c) => c.orders, customers: (c) => c.customers,
+  })
   return (
     <div className="table-wrap">
+      <SortSelect sort={sort} what={`países en ${block.currency}`} />
       <table className="table table-records records-wide">
-        <caption>Países con ventas en {block.currency}, de más a menos ventas netas</caption>
+        <caption>Países con ventas en {block.currency}, {sort.caption}</caption>
         <thead>
           <tr>
-            <th scope="col">País</th>
-            <th scope="col" className="num">Ventas netas</th>
-            <th scope="col">Peso</th>
-            <th scope="col" className="num">Pedidos</th>
-            <th scope="col" className="num">Clientes</th>
+            <SortHeader sort={sort} id="name">País</SortHeader>
+            <SortHeader sort={sort} id="net_sales" className="num">Ventas netas</SortHeader>
+            <SortHeader sort={sort} id="share">Peso</SortHeader>
+            <SortHeader sort={sort} id="orders" className="num">Pedidos</SortHeader>
+            <SortHeader sort={sort} id="customers" className="num">Clientes</SortHeader>
             <th scope="col"><span className="visually-hidden">Productos</span></th>
           </tr>
         </thead>
         <tbody>
-          {block.countries.map((c) => (
+          {countries.map((c) => (
             <CountryRow key={c.key} company={company} country={c} currency={block.currency}
                         selected={c.key === selected} onSelect={onSelect} />
           ))}

@@ -369,7 +369,8 @@ describe('pantalla de clientes', () => {
     expect(plain((await within(section).findByRole('row', { name: /^12500/ })).textContent)).toContain('cada día')
     const asked = callsTo(fetch, 'GET /companies/c1/customers/lapsing')
     expect(asked.map((c) => c.url.search)).toEqual([
-      '?country=ES&currency=GBP&limit=20', '?country=ES&currency=GBP&cursor=k1&limit=20'])
+      '?country=ES&currency=GBP&order=net_sales&direction=desc&limit=20',
+      '?country=ES&currency=GBP&order=net_sales&direction=desc&cursor=k1&limit=20'])
 
     // No depende del periodo: al cambiarlo no se vuelve a pedir.
     await userEvent.click(screen.getByRole('button', { name: 'Últimos 30 días' }))
@@ -404,7 +405,7 @@ describe('pantalla de clientes', () => {
     const asked = () => callsTo(fetch, 'GET /companies/c1/segments/customers').at(-1)!.url.searchParams.get('order')
     expect(asked()).toBe('net_sales')
 
-    await userEvent.selectOptions(screen.getByLabelText('Ordenar por'), 'Pedidos')
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Ordenar por: clientes en GBP' }), 'Pedidos')
 
     expect(await screen.findByRole('table', { name: 'Clientes en GBP, de más a menos pedidos' })).toBeInTheDocument()
     await waitFor(() => expect(asked()).toBe('orders'))

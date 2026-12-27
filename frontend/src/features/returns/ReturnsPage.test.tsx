@@ -13,7 +13,8 @@ const plain = (element: HTMLElement) => (element.textContent ?? '').replace(/\u0
 
 const figures = (sales: string, returned: string, cancelled: string, lines: number, rate: string | null,
                  price: string | null = null) =>
-  ({ sales, returned, cancelled, sale_lines: lines, rate_pct: rate, price_discounts: price })
+  ({ sales, returned, cancelled, sale_lines: lines, rate_pct: rate, price_discounts: price,
+     undone: (Number(returned) + Number(cancelled)).toFixed(2) })
 
 const EUR = { currency: 'EUR', ...figures('2000.00', '150.00', '250.00', 80, '20.0', '12.50'),
               discounts: '8.00', net_sales: '1592.00', undone_without_product: '6.00' }
@@ -80,8 +81,8 @@ describe('pantalla «Devoluciones»', () => {
 
     const table = await screen.findByRole('table', { name: /Productos con devoluciones o descuentos en EUR/ })
     expect(rowsOf(table)).toEqual([
-      ['BB · 1 venta', '168,00', '0,00', '168,00', '—', '—'],
-      ['TazaA · 10 ventas', '100,00', '130,00', '20,00', '150,0 %', '3,00'],
+      ['BB · 1 venta', '168,00', '0,00', '168,00', '168,00', '—', '—'],
+      ['TazaA · 10 ventas', '100,00', '130,00', '20,00', '150,00', '150,0 %', '3,00'],
     ])
     expect(screen.getByText(/Sin tasa: con menos de 10 ventas/)).toBeInTheDocument()
     expect(screen.getByText(/No están en la lista/)).toHaveTextContent(/6,00/)
@@ -94,14 +95,14 @@ describe('pantalla «Devoluciones»', () => {
   it('se puede ordenar por tasa o por descuento', async () => {
     const fetch = routes()
     renderWithApi(<ReturnsPage company={company} />, fetch)
-    const orders = await screen.findByRole('group', { name: 'Ordenar por' })
     const lastOrder = () => callsTo(fetch, 'GET /companies/c1/returns/products').at(-1)!.url.searchParams.get('order')
-    expect(within(orders).getByRole('button', { name: 'Importe' })).toHaveAttribute('aria-pressed', 'true')
+    const header = await screen.findByRole('columnheader', { name: 'Devuelto y anulado' })
+    expect(header).toHaveAttribute('aria-sort', 'descending')
 
-    await userEvent.click(within(orders).getByRole('button', { name: 'Tasa' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Tasa' }))
     expect(await screen.findByRole('table', { name: /de más a menos tasa de devolución/ })).toBeInTheDocument()
-    expect(lastOrder()).toBe('rate')
-    await userEvent.click(within(orders).getByRole('button', { name: 'Descuento en el precio' }))
+    await waitFor(() => expect(lastOrder()).toBe('rate'))
+    await userEvent.click(screen.getByRole('button', { name: 'Descuento en el precio' }))
     expect(await screen.findByRole('table', { name: /de más a menos descuento en el precio/ })).toBeInTheDocument()
     expect(lastOrder()).toBe('price_discounts')
   })
@@ -147,7 +148,7 @@ describe('pantalla «Devoluciones»', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Categorías' }))
 
     const table = await screen.findByRole('table', { name: /Categorías en EUR/ })
-    expect(rowsOf(table).map((cells) => [cells[0], cells[2], cells[4]])).toEqual([
+    expect(rowsOf(table).map((cells) => [cells[0], cells[2], cells[5]])).toEqual([
       ['Hogar10 ventas', '20,00', '20,0 %'], ['Sin categoría1 venta', '0,00', '—']])
     expect(screen.queryByRole('table', { name: /Productos con devoluciones/ })).not.toBeInTheDocument()
   })

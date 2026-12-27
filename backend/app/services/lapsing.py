@@ -17,8 +17,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
+from enum import StrEnum
 
-from sqlalchemy import Date, Numeric, cast, func, literal, literal_column, or_, select
+from sqlalchemy import Date, Numeric, cast, func, literal, literal_column, select
 from sqlalchemy.orm import Session
 
 from app.models import SalesLine
@@ -27,7 +28,7 @@ from app.services.access import CompanyAccess
 from app.services.analysis import lines_in_period
 from app.services.imports.canonical import LineType
 from app.services.indicators import NET_SALES_TYPES
-from app.services.pagination import decode_number_cursor, encode_cursor
+from app.services.pagination import Direction, sorted_page
 from app.services.places import EVERYWHERE, Place
 
 MIN_PURCHASE_DAYS = 3
@@ -65,10 +66,21 @@ class LapsingPage:
     next_cursor: str | None
 
 
+class LapsingOrder(StrEnum):
+    NET_SALES = "net_sales"
+    CUSTOMER = "customer"
+    USUAL_INTERVAL = "usual_interval"
+    PURCHASE_DAYS = "purchase_days"
+    LAST_PURCHASE = "last_purchase"
+    DAYS_WITHOUT = "days_without"
+
+
 def customers(session: Session, *, access: CompanyAccess, currency: str,
               place: Place = EVERYWHERE, limit: int = 20,
-              after: str | None = None) -> LapsingPage:
-    """Los clientes que se están perdiendo, de más a menos ventas netas y por páginas."""
+              after: str | None = None, order: LapsingOrder = LapsingOrder.NET_SALES,
+              direction: Direction | None = None) -> LapsingPage:
+    """Los clientes que se están perdiendo, por páginas: sin elegir, de más a menos ventas
+    netas. Los empates van por identificador (T55)."""
     covered = indicators.coverage(session, access=access)     # Comprueba el permiso.
     if covered.last_day is None:
         return LapsingPage(None, 0, [], None)
@@ -104,15 +116,21 @@ def customers(session: Session, *, access: CompanyAccess, currency: str,
                    & (lines.c.day > habits.c.last - _TWELVE_MONTHS))
              .group_by(*habits.c).subquery("spent"))
 
-    page = (select(spent).order_by(spent.c.net.desc(), spent.c.ref).limit(limit + 1))
-    kind = repr(("lapsing", currency, place, last_day))
-    if after is not None:
-        net, ref = decode_number_cursor(after, kind)
-        page = page.where(or_(spent.c.net < net, (spent.c.net == net) & (spent.c.ref > ref)))
-    rows = session.execute(page).all()
-    more, rows = len(rows) > limit, rows[:limit]
+    value, type_ = {
+        LapsingOrder.NET_SALES: (spent.c.net, "number"),
+        LapsingOrder.CUSTOMER: (func.lower(spent.c.ref), "text"),
+        LapsingOrder.USUAL_INTERVAL: (spent.c.usual, "number"),
+        LapsingOrder.PURCHASE_DAYS: (spent.c.purchase_days, "number"),
+        LapsingOrder.LAST_PURCHASE: (spent.c.last, "date"),
+        LapsingOrder.DAYS_WITHOUT: (spent.c.days_without, "number"),
+    }[order]
+    if direction is None:
+        direction = Direction.ASC if order is LapsingOrder.CUSTOMER else Direction.DESC
+    rows, next_cursor = sorted_page(
+        session, select(spent), value=value, key=spent.c.ref, type_=type_, direction=direction,
+        limit=limit, after=after, kind=repr(("lapsing", currency, place, last_day, order.value)))
     return LapsingPage(
         last_day=last_day, total=rows[0].total if rows else 0,
         items=[LapsingCustomer(r.ref, r.purchase_days, r.usual, r.last, r.days_without, r.net)
                for r in rows],
-        next_cursor=encode_cursor(kind, [str(rows[-1].net), rows[-1].ref]) if more else None)
+        next_cursor=next_cursor)

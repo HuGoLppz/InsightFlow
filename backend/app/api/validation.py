@@ -51,6 +51,7 @@ FIELD_LABELS = {
     "customer": "Cliente", "compare": "Comparación",
     "compare_from": "Comparar desde", "compare_to": "Comparar hasta",
     "order": "Orden",
+    "direction": "Sentido",
     "format": "Formato",
     "sheet_name": "Hoja",
     "encoding": "Codificación",

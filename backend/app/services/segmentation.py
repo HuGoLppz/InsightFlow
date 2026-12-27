@@ -36,7 +36,7 @@ from sqlalchemy.orm import Session
 
 from app.services import rfm, saved_results
 from app.services.access import CompanyAccess
-from app.services.pagination import InvalidCursor, Page, decode_cursor, encode_cursor
+from app.services.pagination import Direction, InvalidCursor, Page, decode_cursor, encode_cursor
 from app.services.places import EVERYWHERE, Place
 from app.services.rfm import CurrencyRfm, CustomerRfm
 
@@ -256,33 +256,74 @@ class SegmentedCustomer:
 
 
 class CustomerOrder(StrEnum):
-    """Orden de la lista de clientes (D52). Los empates van por identificador."""
+    """Orden de la lista de clientes (D52, T55). Los empates van por identificador."""
     NET_SALES = "net_sales"             # De más a menos.
     ORDERS = "orders"                   # De más a menos.
     LAST_PURCHASE = "last_purchase"     # La más reciente primero.
     CUSTOMER = "customer"               # Por identificador.
+    RECENCY = "recency"                 # Días desde la última compra.
+    R = "r"
+    F = "f"
+    M = "m"
+    SEGMENT = "segment"
 
 
-def _sort_key(customer: CustomerRfm | SegmentedCustomer, order: CustomerOrder) -> tuple[Decimal, str]:
-    """Clave de menor a mayor; la misma ordena la lista y dice dónde sigue una página."""
-    value = {CustomerOrder.NET_SALES: -customer.monetary,
-             CustomerOrder.ORDERS: -customer.frequency,
-             CustomerOrder.LAST_PURCHASE: customer.recency_days,
-             CustomerOrder.CUSTOMER: 0}[order]
-    return Decimal(value), customer.customer_ref
+# La cifra de cada orden; las puntuaciones altas, primero. Sin elegir sentido, todas de más a
+# menos salvo el identificador, los días y el número de segmento.
+_SORT_VALUES = {
+    CustomerOrder.NET_SALES: lambda c: c.monetary,
+    CustomerOrder.ORDERS: lambda c: c.frequency,
+    CustomerOrder.LAST_PURCHASE: lambda c: -c.recency_days,
+    CustomerOrder.CUSTOMER: lambda c: c.customer_ref,
+    CustomerOrder.RECENCY: lambda c: c.recency_days,
+    CustomerOrder.R: lambda c: c.r_score,
+    CustomerOrder.F: lambda c: c.f_score,
+    CustomerOrder.M: lambda c: c.m_score,
+    CustomerOrder.SEGMENT: lambda c: getattr(c, "segment", None),
+}
+_ASCENDING = (CustomerOrder.CUSTOMER, CustomerOrder.RECENCY, CustomerOrder.SEGMENT)
 
 
-def _cursor_key(cursor: str, kind: str) -> tuple[Decimal, str]:
+def _direction(order: CustomerOrder, direction: Direction | None) -> Direction:
+    return direction or (Direction.ASC if order in _ASCENDING else Direction.DESC)
+
+
+def _sorted_customers(customers: list, order: CustomerOrder, direction: Direction) -> list:
+    """Por la cifra elegida y, en los empates, por identificador; sin cifra, al final."""
+    value = _SORT_VALUES[order]
+    # Dos ordenaciones estables: primero el desempate y después la cifra.
+    by_ref = sorted(customers, key=lambda c: c.customer_ref)
+    with_value = sorted((c for c in by_ref if value(c) is not None), key=value,
+                        reverse=direction is Direction.DESC)
+    return with_value + [c for c in by_ref if value(c) is None]
+
+
+def _after(customers: list, cursor: str, kind: str, order: CustomerOrder,
+           direction: Direction) -> list:
+    """Los que van después de la última fila de la página anterior."""
     values = decode_cursor(cursor, kind)
-    if len(values) != 2 or not all(isinstance(v, str) for v in values):
+    if (len(values) != 2 or not isinstance(values[1], str)
+            or not (values[0] is None or isinstance(values[0], str))):
         raise InvalidCursor()
-    try:
-        number = Decimal(values[0])
-    except InvalidOperation:
-        raise InvalidCursor() from None
-    if not number.is_finite():
-        raise InvalidCursor()
-    return number, values[1]
+    last, last_ref = values
+    if last is not None and order is not CustomerOrder.CUSTOMER:
+        try:
+            last = Decimal(last)
+        except InvalidOperation:
+            raise InvalidCursor() from None
+        if not last.is_finite():
+            raise InvalidCursor()
+    value = _SORT_VALUES[order]
+
+    def follows(customer) -> bool:
+        current = value(customer)
+        if current is None or last is None:
+            return current is None and (last is not None or customer.customer_ref > last_ref)
+        if current == last:
+            return customer.customer_ref > last_ref
+        return (current > last) is (direction is Direction.ASC)
+
+    return [c for c in customers if follows(c)]
 
 
 def segments(session: Session, *, access: CompanyAccess, currency: str, date_from: date,
@@ -303,8 +344,8 @@ def segments(session: Session, *, access: CompanyAccess, currency: str, date_fro
 def segment_customers(session: Session, *, access: CompanyAccess, currency: str,
                       date_from: date, date_to: date, segment: int | None = None,
                       order: CustomerOrder = CustomerOrder.NET_SALES, limit: int = 100,
-                      after: str | None = None,
-                      place: Place = EVERYWHERE) -> Page[SegmentedCustomer]:
+                      after: str | None = None, place: Place = EVERYWHERE,
+                      direction: Direction | None = None) -> Page[SegmentedCustomer]:
     """Los clientes del RFM con su segmento, en el orden pedido (D52) y por páginas.
 
     Con `segment`, solo los de ese segmento. Sin segmentos (menos de 5 clientes, o casi
@@ -312,8 +353,8 @@ def segment_customers(session: Session, *, access: CompanyAccess, currency: str,
     """
     if segment is not None and not 1 <= segment <= GROUPS:
         raise ValueError(f"el segmento tiene que estar entre 1 y {GROUPS}")
-    kind = f"segment-customers:{currency}:{segment or 'all'}:{order.value}"
-    start = _cursor_key(after, kind) if after is not None else None
+    direction = _direction(order, direction)
+    kind = f"segment-customers:{currency}:{segment or 'all'}:{order.value}:{direction.value}"
     customers = load_customers(session, access=access, currency=currency, date_from=date_from,
                                date_to=date_to, place=place)
     described = _described(session, access, currency, date_from, date_to, place) if customers else ""
@@ -321,14 +362,17 @@ def segment_customers(session: Session, *, access: CompanyAccess, currency: str,
     chosen = [SegmentedCustomer(c.customer_ref, c.last_purchase, c.recency_days, c.frequency,
                                 c.monetary, c.r_score, c.f_score, c.m_score,
                                 assignments.get(c.customer_ref))
-              for c in sorted(customers, key=lambda c: _sort_key(c, order))
-              if (segment is None or assignments.get(c.customer_ref) == segment)
-              and (start is None or _sort_key(c, order) > start)]
-    items, more = chosen[:limit], len(chosen) > limit
-    if not more:
+              for c in customers
+              if segment is None or assignments.get(c.customer_ref) == segment]
+    chosen = _sorted_customers(chosen, order, direction)
+    if after is not None:
+        chosen = _after(chosen, after, kind, order, direction)
+    items = chosen[:limit]
+    if len(chosen) <= limit:
         return Page(items=items, next_cursor=None)
-    value, ref = _sort_key(items[-1], order)
-    return Page(items=items, next_cursor=encode_cursor(kind, [str(value), ref]))
+    value = _SORT_VALUES[order](items[-1])
+    return Page(items=items, next_cursor=encode_cursor(
+        kind, [None if value is None else str(value), items[-1].customer_ref]))
 
 
 def customer_segment(session: Session, *, access: CompanyAccess, customer: str, currency: str,

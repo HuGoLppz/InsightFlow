@@ -13,6 +13,7 @@ from app.schemas.returns import (CategoryReturnsList, CategoryReturnsOut, Produc
                                  ReturnsPointOut)
 from app.services import returns
 from app.services.indicators import Granularity
+from app.services.pagination import Direction
 from app.services.returns import ReturnOrder
 
 router = APIRouter(prefix="/companies/{company_id}/returns", tags=["devoluciones"])
@@ -49,13 +50,14 @@ def get_evolution(currency: str, date_from: date, date_to: date, access: Company
 def list_products(currency: str, date_from: date, date_to: date, access: CompanyAccessDep,
                   session: SessionDep, place: PlaceDep, saved: SavedDep,
                   order: ReturnOrder = ReturnOrder.AMOUNT,
-                  limit: Annotated[int, Query(ge=1, le=500)] = 50, cursor: str | None = None):
+                  limit: Annotated[int, Query(ge=1, le=500)] = 50, cursor: str | None = None,
+                  direction: Direction | None = None):
     """Los productos con algo devuelto, anulado o descontado en el precio: de más a menos
     importe devuelto y anulado, tasa o descuento. Por páginas."""
     def build() -> ProductReturnsPage:
         page = returns.products(
             session, access=access, currency=currency, date_from=date_from, date_to=date_to,
-            order=order, place=place, limit=limit, after=cursor)
+            order=order, place=place, limit=limit, after=cursor, direction=direction)
         return ProductReturnsPage(
             items=[ProductReturnsOut.model_validate(item) for item in page.items],
             next_cursor=page.next_cursor)

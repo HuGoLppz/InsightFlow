@@ -210,4 +210,18 @@ describe('ventas por región (D56)', () => {
     expect(await screen.findByText(/no traen región/)).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
+
+  it('ordena los países por cualquier columna (T55)', async () => {
+    renderWithApi(<CountriesPage company={company} />, fakeFetch(routes()))
+    const header = await screen.findByRole('columnheader', { name: 'Clientes' })
+    const table = header.closest('table')!
+    const first = () => within(table).getAllByRole('row')[1].textContent
+
+    await userEvent.click(within(header).getByRole('button'))
+    const desc = first()
+    await userEvent.click(within(header).getByRole('button'))
+
+    expect(header).toHaveAttribute('aria-sort', 'ascending')
+    expect(first()).not.toBe(desc)
+  })
 })

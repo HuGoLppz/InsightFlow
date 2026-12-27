@@ -13,10 +13,11 @@ unos 50 ms.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date
 from decimal import Decimal
+from enum import StrEnum
 
-from sqlalchemy import Date, Select, case, cast, func, or_, select
+from sqlalchemy import Date, Integer, Select, case, cast, func, select
 from sqlalchemy.orm import Session
 
 from app.models import SalesLine
@@ -26,7 +27,7 @@ from app.services.analysis import filled_series, lines_in_period, local_period_s
 from app.services.errors import NotFound
 from app.services.imports.canonical import LineType
 from app.services.indicators import (NET_SALES_TYPES, UNIT_TYPES, CurrencyIndicators, Granularity)
-from app.services.pagination import InvalidCursor, Page, decode_cursor, encode_cursor
+from app.services.pagination import Direction, Page, sorted_page
 from app.services.places import EVERYWHERE, Place
 from app.services.sales import counted_sales_lines
 
@@ -90,10 +91,21 @@ def detail(session: Session, *, access: CompanyAccess, customer: str, currency: 
         points=filled_series(points, date_from, date_to, granularity))
 
 
+class DocumentOrder(StrEnum):
+    DOCUMENT = "document"
+    DATE = "date"
+    KIND = "kind"               # Con `desc`, primero los pedidos.
+    LINES = "lines"
+    UNITS = "units"
+    NET_SALES = "net_sales"
+
+
 def documents(session: Session, *, access: CompanyAccess, customer: str, currency: str,
               date_from: date, date_to: date, place: Place = EVERYWHERE, limit: int = 20,
-              after: str | None = None) -> Page[CustomerDocument]:
-    """Los documentos de un cliente, del más reciente al más antiguo y por páginas."""
+              after: str | None = None, order: DocumentOrder = DocumentOrder.DATE,
+              direction: Direction | None = None) -> Page[CustomerDocument]:
+    """Los documentos de un cliente, por páginas: sin elegir, del más reciente al más antiguo.
+    Las líneas sin documento son una fila, sin número, fecha ni tipo: va al final (T55)."""
     tz, lines = _lines(session, access, customer, currency, date_from, date_to, place)
     is_unit = SalesLine.line_type.in_(UNIT_TYPES)
     without_quantity = func.count().filter(is_unit, SalesLine.quantity.is_(None))
@@ -107,20 +119,26 @@ def documents(session: Session, *, access: CompanyAccess, customer: str, currenc
              else_=func.coalesce(func.sum(SalesLine.quantity).filter(is_unit), 0)).label("units"),
         func.sum(SalesLine.amount).label("net"))
         .group_by(SalesLine.document_id).subquery("docs"))
-    query = (select(docs).order_by(docs.c.id.is_(None), docs.c.moment.desc(), docs.c.id)
-             .limit(limit + 1))
-    kind = repr(("customer-documents", customer, currency, date_from, date_to, place))
-    if after is not None:
-        moment, last_id = _cursor(after, kind)
-        query = query.where(or_(docs.c.id.is_(None), docs.c.moment < moment,
-                                (docs.c.moment == moment) & (docs.c.id > last_id)))
-    rows = session.execute(query).all()
-    more, rows = len(rows) > limit, rows[:limit]
+    no_document = docs.c.id.is_(None)
+    value, type_ = {
+        DocumentOrder.DOCUMENT: (func.lower(docs.c.id), "text"),
+        DocumentOrder.DATE: (case((no_document, None), else_=docs.c.moment), "datetime"),
+        DocumentOrder.KIND: (case((no_document, None), else_=cast(docs.c.is_order, Integer)),
+                             "number"),
+        DocumentOrder.LINES: (docs.c.lines, "number"),
+        DocumentOrder.UNITS: (docs.c.units, "number"),
+        DocumentOrder.NET_SALES: (docs.c.net, "number"),
+    }[order]
+    if direction is None:
+        direction = Direction.ASC if order is DocumentOrder.DOCUMENT else Direction.DESC
+    rows, next_cursor = sorted_page(
+        session, select(docs), value=value, key=func.coalesce(docs.c.id, ""), type_=type_,
+        direction=direction, limit=limit, after=after,
+        kind=repr(("customer-documents", customer, currency, date_from, date_to, place,
+                   order.value)))
     items = [CustomerDocument(row.id, row.day if row.id is not None else None, row.is_order,
                               row.lines, row.units, row.net) for row in rows]
-    # Las líneas sin documento son una sola fila, la última: nunca hay página después.
-    return Page(items=items, next_cursor=encode_cursor(
-        kind, [rows[-1].moment.isoformat(), rows[-1].id]) if more else None)
+    return Page(items=items, next_cursor=next_cursor)
 
 
 def _lines(session: Session, access: CompanyAccess, customer: str, currency: str,
@@ -130,16 +148,3 @@ def _lines(session: Session, access: CompanyAccess, customer: str, currency: str
     query: Select = lines.where(SalesLine.customer_ref == customer, SalesLine.currency == currency,
                                 SalesLine.line_type.in_(NET_SALES_TYPES))
     return tz, query
-
-
-def _cursor(cursor: str, kind: str) -> tuple[datetime, str]:
-    values = decode_cursor(cursor, kind)
-    if len(values) != 2 or not all(isinstance(v, str) for v in values):
-        raise InvalidCursor()
-    try:
-        moment = datetime.fromisoformat(values[0])
-    except ValueError:
-        raise InvalidCursor() from None
-    if moment.tzinfo is None:
-        raise InvalidCursor()
-    return moment, values[1]

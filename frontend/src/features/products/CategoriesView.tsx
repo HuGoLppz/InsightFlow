@@ -6,6 +6,8 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useState } from 'react'
 import { useApi } from '../../api/context'
+import { SortHeader, SortSelect } from '../../components/sortable'
+import { sortRows, useSort, type SortOption } from '../../components/useSort'
 import type { CategorySales, Company, CurrencyCategories } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { ExportButtons } from '../../components/ExportButtons'
@@ -75,12 +77,25 @@ export function CategoriesView({ company, period, granularity, onGranularity }: 
   )
 }
 
+const CATEGORY_ORDERS: SortOption<'name' | 'products' | 'units' | 'net_sales' | 'share'>[] = [
+  { id: 'net_sales', label: 'Ventas netas', noun: 'ventas netas', type: 'number' },
+  { id: 'name', label: 'Categoría', noun: 'categoría', type: 'text' },
+  { id: 'products', label: 'Productos', noun: 'productos', type: 'number' },
+  { id: 'units', label: 'Unidades', noun: 'unidades', type: 'number' },
+  { id: 'share', label: 'Peso', noun: 'peso', type: 'number' },
+]
+
 function CurrencyBlock({ company, period, block, granularity, onGranularity }: Props & {
   block: CurrencyCategories,
 }) {
   const api = useApi()
   const [chosen, setChosen] = useState<string | null>(null)
   const [shown, setShown] = useState(SHOWN)
+  const sort = useSort('orden_categorias', CATEGORY_ORDERS, 'net_sales')
+  const sorted = sortRows(block.categories, sort, {
+    name: (c) => c.category, products: (c) => c.products, units: (c) => c.units,
+    net_sales: (c) => c.net_sales, share: (c) => c.share_pct,
+  })
   const compared = useCompared()
   const comparing = compared.items.length >= 2
   const selected = block.categories.find((c) => c.key === chosen) ?? block.categories[0]
@@ -128,20 +143,21 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
       <ExportButtons company={company} table="categories" what={`categorías en ${block.currency}`}
                      scope={period} currency={block.currency} />
       <div className="table-wrap">
+        <SortSelect sort={sort} what={`categorías en ${block.currency}`} />
         <table className="table table-records">
-          <caption>Categorías en {block.currency}, de más a menos ventas netas</caption>
+          <caption>Categorías en {block.currency}, {sort.caption}</caption>
           <thead>
             <tr>
               <th scope="col">Comparar</th>
-              <th scope="col">Categoría</th>
-              <th scope="col" className="num">Productos</th>
-              <th scope="col" className="num">Unidades</th>
-              <th scope="col" className="num">Ventas netas</th>
-              <th scope="col">Peso</th>
+              <SortHeader sort={sort} id="name">Categoría</SortHeader>
+              <SortHeader sort={sort} id="products" className="num">Productos</SortHeader>
+              <SortHeader sort={sort} id="units" className="num">Unidades</SortHeader>
+              <SortHeader sort={sort} id="net_sales" className="num">Ventas netas</SortHeader>
+              <SortHeader sort={sort} id="share">Peso</SortHeader>
             </tr>
           </thead>
           <tbody>
-            {block.categories.slice(0, shown).map((c) => {
+            {sorted.slice(0, shown).map((c) => {
               const isSelected = !comparing && c.key === selected?.key
               return (
                 <tr key={c.key} className={isSelected ? 'row-selected' : undefined}>

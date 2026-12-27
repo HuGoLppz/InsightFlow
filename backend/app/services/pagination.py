@@ -16,8 +16,13 @@ import base64
 import binascii
 import json
 from dataclasses import dataclass
+from datetime import date, datetime
 from decimal import Decimal
+from enum import StrEnum
 from typing import Any, Generic, TypeVar
+
+from sqlalchemy import Select, or_
+from sqlalchemy.orm import Session
 
 T = TypeVar("T")
 
@@ -52,15 +57,60 @@ def decode_cursor(cursor: str, kind: str) -> list[Any]:
     return data["v"]
 
 
-def decode_number_cursor(cursor: str, kind: str) -> tuple[Decimal, str]:
-    """El de una lista ordenada por una cifra y, en los empates, por un identificador."""
+class Direction(StrEnum):
+    """Sentido del orden de una lista (T55)."""
+    ASC = "asc"
+    DESC = "desc"
+
+
+def _number(text: str) -> Decimal:
+    number = Decimal(text)
+    if not number.is_finite():
+        raise ArithmeticError
+    return number
+
+
+# Cómo se recupera del cursor cada tipo de columna.
+_PARSERS = {"number": _number, "text": str, "date": date.fromisoformat,
+            "datetime": datetime.fromisoformat}
+
+
+def _decode_sort_cursor(cursor: str, kind: str, type_: str) -> tuple[Any, str]:
     values = decode_cursor(cursor, kind)
-    if len(values) != 2 or not all(isinstance(v, str) for v in values):
+    if (len(values) != 2 or not isinstance(values[1], str)
+            or not (values[0] is None or isinstance(values[0], str))):
         raise InvalidCursor()
     try:
-        number = Decimal(values[0])
-    except ArithmeticError:
+        return (None if values[0] is None else _PARSERS[type_](values[0])), values[1]
+    except (ArithmeticError, ValueError):
         raise InvalidCursor() from None
-    if not number.is_finite():
-        raise InvalidCursor()
-    return number, values[1]
+
+
+def sorted_page(session: Session, query: Select, *, value, key, type_: str, direction: Direction,
+                limit: int, after: str | None, kind: str) -> tuple[list, str | None]:
+    """Una página de `query` ordenada por `value` y, en los empates, por `key` de menor a mayor.
+
+    `key` no se repite ni es nulo. Las filas sin `value` van siempre al final, en los dos
+    sentidos. `type_` es el de `value`: «number», «text», «date» o «datetime». `kind` distingue
+    el listado; el sentido se le añade aquí, para que un cursor no sirva en el otro.
+    """
+    kind = f"{kind}:{direction.value}"
+    ascending = direction is Direction.ASC
+    query = (query.add_columns(value.label("sort_value"), key.label("sort_key"))
+             .order_by(value.is_(None), value.asc() if ascending else value.desc(), key)
+             .limit(limit + 1))
+    if after is not None:
+        last, last_key = _decode_sort_cursor(after, kind, type_)
+        if last is None:
+            query = query.where(value.is_(None), key > last_key)
+        else:
+            query = query.where(or_(value.is_(None), value > last if ascending else value < last,
+                                    (value == last) & (key > last_key)))
+    rows = session.execute(query).all()
+    more, rows = len(rows) > limit, rows[:limit]
+    if not more:
+        return rows, None
+    last = rows[-1].sort_value
+    if isinstance(last, date):                       # También las fechas con hora.
+        last = last.isoformat()
+    return rows, encode_cursor(kind, [None if last is None else str(last), rows[-1].sort_key])

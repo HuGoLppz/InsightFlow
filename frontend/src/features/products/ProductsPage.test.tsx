@@ -1,6 +1,6 @@
 /** Pantalla «Productos» (InsightFlow.md §7.2, D34 y D35), con el filtro por país (§7.3). */
 
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { callsTo, fakeFetch, json, later, type Call } from '../../test/fakeApi'
@@ -146,8 +146,8 @@ describe('pantalla de productos', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Unidades' }))
 
-    await screen.findByRole('button', { name: 'Unidades', pressed: true })
-    expect(lastCall(fetch, '').get('order')).toBe('units')
+    await waitFor(() => expect(lastCall(fetch, '').get('order')).toBe('units'))
+    expect(screen.getByRole('columnheader', { name: 'Unidades' })).toHaveAttribute('aria-sort', 'descending')
   })
 
   it('filtra por el país de la dirección y deja quitar el filtro', async () => {

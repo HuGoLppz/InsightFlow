@@ -1298,8 +1298,8 @@ export interface paths {
         };
         /**
          * List Lapsing
-         * @description Los clientes que compraban con regularidad y han dejado de hacerlo (D76), de más a menos
-         *     ventas netas. Mira toda la historia, no un periodo. Por páginas.
+         * @description Los clientes que compraban con regularidad y han dejado de hacerlo (D76); sin elegir
+         *     orden, de más a menos ventas netas. Mira toda la historia, no un periodo. Por páginas.
          */
         get: operations["list_lapsing_companies__company_id__customers_lapsing_get"];
         put?: never;
@@ -1399,7 +1399,7 @@ export interface paths {
         };
         /**
          * Export Products
-         * @description Los productos de una moneda, en el orden de su lista.
+         * @description Los productos de una moneda, de más a menos ventas netas o unidades.
          */
         get: operations["export_products_companies__company_id__products_export_get"];
         put?: never;
@@ -1780,6 +1780,11 @@ export interface components {
             key: string;
             /** Category */
             category: string | null;
+            /**
+             * Undone
+             * @description Devuelto más anulado: el «Importe» por el que se ordena.
+             */
+            readonly undone: string;
         };
         /** CategorySalesOut */
         CategorySalesOut: {
@@ -2113,6 +2118,11 @@ export interface components {
             net_sales: string;
             /** Undone Without Product */
             undone_without_product: string;
+            /**
+             * Undone
+             * @description Devuelto más anulado: el «Importe» por el que se ordena.
+             */
+            readonly undone: string;
         };
         /** CurrencyRfmOut */
         CurrencyRfmOut: {
@@ -2239,10 +2249,10 @@ export interface components {
         };
         /**
          * CustomerOrder
-         * @description Orden de la lista de clientes (D52). Los empates van por identificador.
+         * @description Orden de la lista de clientes (D52, T55). Los empates van por identificador.
          * @enum {string}
          */
-        CustomerOrder: "net_sales" | "orders" | "last_purchase" | "customer";
+        CustomerOrder: "net_sales" | "orders" | "last_purchase" | "customer" | "recency" | "r" | "f" | "m" | "segment";
         /** CustomerRfmOut */
         CustomerRfmOut: {
             /** Customer Ref */
@@ -2278,6 +2288,17 @@ export interface components {
             /** Reason */
             reason: string | null;
         };
+        /**
+         * Direction
+         * @description Sentido del orden de una lista (T55).
+         * @enum {string}
+         */
+        Direction: "asc" | "desc";
+        /**
+         * DocumentOrder
+         * @enum {string}
+         */
+        DocumentOrder: "document" | "date" | "kind" | "lines" | "units" | "net_sales";
         /** EvolutionOut */
         EvolutionOut: {
             /** Granularity */
@@ -2720,6 +2741,11 @@ export interface components {
             /** Net Sales */
             net_sales: string;
         };
+        /**
+         * LapsingOrder
+         * @enum {string}
+         */
+        LapsingOrder: "net_sales" | "customer" | "usual_interval" | "purchase_days" | "last_purchase" | "days_without";
         /** LapsingPageOut */
         LapsingPageOut: {
             /** Last Day */
@@ -3046,7 +3072,7 @@ export interface components {
          * ProductOrder
          * @enum {string}
          */
-        ProductOrder: "net_sales" | "units";
+        ProductOrder: "net_sales" | "units" | "name";
         /** ProductPage */
         ProductPage: {
             /** Items */
@@ -3072,6 +3098,11 @@ export interface components {
             product_ref: string;
             /** Product Name */
             product_name: string | null;
+            /**
+             * Undone
+             * @description Devuelto más anulado: el «Importe» por el que se ordena.
+             */
+            readonly undone: string;
         };
         /** ProductReturnsPage */
         ProductReturnsPage: {
@@ -3285,7 +3316,7 @@ export interface components {
          * ReturnOrder
          * @enum {string}
          */
-        ReturnOrder: "amount" | "rate" | "price_discounts";
+        ReturnOrder: "amount" | "rate" | "price_discounts" | "name" | "sales" | "returned" | "cancelled";
         /** ReturnsEvolutionOut */
         ReturnsEvolutionOut: {
             /** Currency */
@@ -3337,6 +3368,11 @@ export interface components {
             period_start: string;
             /** Discounts */
             discounts: string;
+            /**
+             * Undone
+             * @description Devuelto más anulado: el «Importe» por el que se ordena.
+             */
+            readonly undone: string;
         };
         /** RfmSummaryOut */
         RfmSummaryOut: {
@@ -5121,6 +5157,7 @@ export interface operations {
                 order?: components["schemas"]["CustomerOrder"];
                 limit?: number;
                 cursor?: string | null;
+                direction?: components["schemas"]["Direction"] | null;
                 country?: string | null;
                 region?: string | null;
             };
@@ -5304,6 +5341,7 @@ export interface operations {
                 order?: components["schemas"]["ProductOrder"];
                 limit?: number;
                 cursor?: string | null;
+                direction?: components["schemas"]["Direction"] | null;
                 country?: string | null;
                 region?: string | null;
             };
@@ -5607,6 +5645,7 @@ export interface operations {
                 order?: components["schemas"]["ReturnOrder"];
                 limit?: number;
                 cursor?: string | null;
+                direction?: components["schemas"]["Direction"] | null;
                 country?: string | null;
                 region?: string | null;
             };
@@ -5790,6 +5829,8 @@ export interface operations {
                 currency: string;
                 limit?: number;
                 cursor?: string | null;
+                order?: components["schemas"]["LapsingOrder"];
+                direction?: components["schemas"]["Direction"] | null;
                 country?: string | null;
                 region?: string | null;
             };
@@ -5865,6 +5906,8 @@ export interface operations {
             query: {
                 limit?: number;
                 cursor?: string | null;
+                order?: components["schemas"]["DocumentOrder"];
+                direction?: components["schemas"]["Direction"] | null;
                 customer: string;
                 currency: string;
                 date_from: string;
@@ -5905,6 +5948,8 @@ export interface operations {
             query: {
                 limit?: number;
                 cursor?: string | null;
+                order?: components["schemas"]["ProductOrder"];
+                direction?: components["schemas"]["Direction"] | null;
                 customer: string;
                 currency: string;
                 date_from: string;
@@ -5981,7 +6026,7 @@ export interface operations {
     export_products_companies__company_id__products_export_get: {
         parameters: {
             query: {
-                order?: components["schemas"]["ProductOrder"];
+                order?: "net_sales" | "units";
                 currency: string;
                 date_from: string;
                 date_to: string;
@@ -6135,7 +6180,7 @@ export interface operations {
         parameters: {
             query: {
                 segment?: number | null;
-                order?: components["schemas"]["CustomerOrder"];
+                order?: "net_sales" | "orders" | "last_purchase" | "customer";
                 currency: string;
                 date_from: string;
                 date_to: string;

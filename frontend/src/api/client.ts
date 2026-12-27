@@ -9,7 +9,7 @@
 import type {
   Batch, BatchPage, Overlaps, Company, Inspection, Preview, CompanyCreate, CompanyUpdate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
   Profile, ProfileDefinition, ProfileState, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments, CustomerDistribution,
-  Comparison, CustomerOrder, LapsingCustomers, CustomerDetail, CustomerDocumentPage, CustomerSegment,
+  Comparison, CustomerOrder, Direction, DocumentOrder, LapsingOrder, LapsingCustomers, CustomerDetail, CustomerDocumentPage, CustomerSegment,
   Countries, CountryEvolution, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder, Retention,
   Returns, ReturnsEvolution, ReturnOrder, ProductReturnsPage, CategoryReturnsList,
   ProductPage, ProductSummary, ProductComparison, Categories, CategoryComparison, Regions,
@@ -40,7 +40,7 @@ const inScope = (scope: Scope) => ({ ...inPeriod(scope), country: scope.country,
 /** Las tablas que se exportan y sus parámetros propios (D72). */
 export type ExportTable = 'products' | 'categories' | 'countries' | 'regions' | 'segments/customers'
 export type ExportFormat = 'csv' | 'xlsx'
-export type ExportQuery = { order?: ProductOrder | CustomerOrder, segment?: number }
+export type ExportQuery = { order?: Exclude<ProductOrder, 'name'> | 'net_sales' | 'orders' | 'last_purchase' | 'customer', segment?: number }
 
 type Options = {
   baseUrl: string
@@ -224,7 +224,7 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       request<Segments>('GET', `${company(companyId)}/segments`, undefined,
                         { ...inScope(scope), currency }),
     listSegmentCustomers: (companyId: string, scope: Scope, currency: string,
-                           page: { segment?: number, order?: CustomerOrder, cursor?: string, limit?: number } = {}) =>
+                           page: { segment?: number, order?: CustomerOrder, direction?: Direction, cursor?: string, limit?: number } = {}) =>
       request<SegmentedCustomerPage>('GET', `${company(companyId)}/segments/customers`, undefined,
                                      { ...inScope(scope), currency, ...page }),
     // La ficha de un cliente (D73). El identificador va como parámetro: puede llevar «/».
@@ -235,16 +235,16 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       request<CustomerSegment>('GET', `${company(companyId)}/customers/segment`, undefined,
                                { ...inScope(scope), currency, customer }),
     listCustomerProducts: (companyId: string, scope: Scope, currency: string, customer: string,
-                           page: { cursor?: string, limit?: number } = {}) =>
+                           page: { order?: ProductOrder, direction?: Direction, cursor?: string, limit?: number } = {}) =>
       request<ProductPage>('GET', `${company(companyId)}/customers/products`, undefined,
                            { ...inScope(scope), currency, customer, ...page }),
     listCustomerDocuments: (companyId: string, scope: Scope, currency: string, customer: string,
-                            page: { cursor?: string, limit?: number } = {}) =>
+                            page: { order?: DocumentOrder, direction?: Direction, cursor?: string, limit?: number } = {}) =>
       request<CustomerDocumentPage>('GET', `${company(companyId)}/customers/documents`, undefined,
                                     { ...inScope(scope), currency, customer, ...page }),
     // Los que se están perdiendo (D76): miran toda la historia, no un periodo.
     listLapsingCustomers: (companyId: string, place: Pick<Scope, 'country' | 'region'>, currency: string,
-                           page: { cursor?: string, limit?: number } = {}) =>
+                           page: { order?: LapsingOrder, direction?: Direction, cursor?: string, limit?: number } = {}) =>
       request<LapsingCustomers>('GET', `${company(companyId)}/customers/lapsing`, undefined,
                                 { country: place.country, region: place.region, currency, ...page }),
     // Clientes nuevos y recurrentes (D37).
@@ -275,7 +275,7 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       request<ReturnsEvolution>('GET', `${company(companyId)}/returns/evolution`, undefined,
                                 { ...inScope(scope), currency, granularity }),
     listReturnedProducts: (companyId: string, scope: Scope, currency: string,
-                           page: { order?: ReturnOrder, cursor?: string, limit?: number } = {}) =>
+                           page: { order?: ReturnOrder, direction?: Direction, cursor?: string, limit?: number } = {}) =>
       request<ProductReturnsPage>('GET', `${company(companyId)}/returns/products`, undefined,
                                   { ...inScope(scope), currency, ...page }),
     listReturnedCategories: (companyId: string, scope: Scope, currency: string) =>
@@ -285,7 +285,7 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       request<ProductSummary>('GET', `${company(companyId)}/products/summary`, undefined,
                               inScope(scope)),
     listProducts: (companyId: string, scope: Scope, currency: string,
-                   page: { order?: ProductOrder, cursor?: string, limit?: number } = {}) =>
+                   page: { order?: ProductOrder, direction?: Direction, cursor?: string, limit?: number } = {}) =>
       request<ProductPage>('GET', `${company(companyId)}/products`, undefined,
                            { ...inScope(scope), currency, ...page }),
     getProductEvolution: (companyId: string, scope: Scope, currency: string,

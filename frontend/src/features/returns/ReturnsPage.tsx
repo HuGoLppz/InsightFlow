@@ -10,6 +10,8 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-qu
 import { lazy, Suspense, useId, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
+import { SortHeader, SortSelect } from '../../components/sortable'
+import { sortRows, useSort, type Sort, type SortOption } from '../../components/useSort'
 import type { Company, CurrencyReturns, ReturnFigures, ReturnOrder } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SegmentedField } from '../../components/SegmentedField'
@@ -32,10 +34,14 @@ const PAGE_SIZE = 50
 
 const VIEWS = [{ id: 'productos', label: 'Productos' }, { id: 'categorias', label: 'Categorías' }] as const
 
-const ORDERS: { id: ReturnOrder, label: string, caption: string }[] = [
-  { id: 'amount', label: 'Importe', caption: 'importe devuelto y anulado' },
-  { id: 'rate', label: 'Tasa', caption: 'tasa de devolución' },
-  { id: 'price_discounts', label: 'Descuento en el precio', caption: 'descuento en el precio' },
+const ORDERS: SortOption<ReturnOrder>[] = [
+  { id: 'amount', label: 'Devuelto y anulado', noun: 'importe devuelto y anulado', type: 'number' },
+  { id: 'rate', label: 'Tasa', noun: 'tasa de devolución', type: 'number' },
+  { id: 'price_discounts', label: 'Descuento en el precio', noun: 'descuento en el precio', type: 'number' },
+  { id: 'name', label: 'Nombre', noun: 'nombre', type: 'text' },
+  { id: 'sales', label: 'Vendido', noun: 'vendido', type: 'number' },
+  { id: 'returned', label: 'Devoluciones', noun: 'devoluciones', type: 'number' },
+  { id: 'cancelled', label: 'Anulaciones', noun: 'anulaciones', type: 'number' },
 ]
 
 export function ReturnsPage({ company }: { company: Company }) {
@@ -231,15 +237,14 @@ function Evolution({ company, period, block, granularity, onGranularity }: Block
 function Products({ company, period, block }: BlockProps) {
   const api = useApi()
   const { currency } = block
-  const [chosen, setChosen] = useState<ReturnOrder>('amount')
   const priced = block.price_discounts !== null
   // Al cambiar de periodo puede dejar de haber descuentos en el precio.
-  const orders = ORDERS.filter(({ id }) => priced || id !== 'price_discounts')
-  const order = orders.find(({ id }) => id === chosen) ?? orders[0]
+  const sort = useSort('orden', ORDERS.filter(({ id }) => priced || id !== 'price_discounts'), 'amount')
+  const { order, direction } = sort
   const products = useInfiniteQuery({
-    queryKey: ['returned-products', company.id, currency, period, order.id],
+    queryKey: ['returned-products', company.id, currency, period, order, direction],
     queryFn: ({ pageParam }) => api.listReturnedProducts(company.id, period, currency, {
-      order: order.id, cursor: pageParam, limit: PAGE_SIZE,
+      order, direction, cursor: pageParam, limit: PAGE_SIZE,
     }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.next_cursor ?? undefined,
@@ -248,7 +253,6 @@ function Products({ company, period, block }: BlockProps) {
 
   return (
     <>
-      <SegmentedField label="Ordenar por" options={orders} value={order.id} onChange={setChosen} />
       <ErrorMessage error={products.error} />
       {products.isPending && <p className="muted">Cargando productos…</p>}
       {products.isSuccess && items.length === 0 && (
@@ -256,8 +260,8 @@ function Products({ company, period, block }: BlockProps) {
       )}
       {items.length > 0 && (
         <FiguresTable
-          caption={`Productos con devoluciones${priced ? ' o descuentos' : ''} en ${currency}, de más a menos ${order.caption}`}
-          what="Producto" priced={priced} busy={products.isFetching}
+          caption={`Productos con devoluciones${priced ? ' o descuentos' : ''} en ${currency}, ${sort.caption}`}
+          what="Producto" priced={priced} busy={products.isFetching} sort={sort}
           rows={items.map((p) => ({ key: p.product_ref, name: p.product_name ?? p.product_ref,
                                     ref: p.product_ref, figures: p }))} />
       )}
@@ -287,7 +291,11 @@ function Categories({ company, period, block }: BlockProps) {
     queryFn: () => api.listReturnedCategories(company.id, period, currency),
     placeholderData: keepPreviousData,
   })
-  const items = categories.data?.categories ?? []
+  const sort = useSort('orden_categorias', ORDERS.filter(({ id }) => block.price_discounts !== null || id !== 'price_discounts'), 'amount')
+  const items = sortRows(categories.data?.categories ?? [], sort, {
+    name: (c) => c.category, sales: (c) => c.sales, returned: (c) => c.returned, cancelled: (c) => c.cancelled,
+    amount: (c) => c.undone, rate: (c) => c.rate_pct, price_discounts: (c) => c.price_discounts,
+  })
   const anyCategory = items.some((c) => c.category !== null)
 
   return (
@@ -302,7 +310,7 @@ function Categories({ company, period, block }: BlockProps) {
       )}
       {anyCategory && (
         <FiguresTable
-          caption={`Categorías en ${currency}, de más a menos importe devuelto y anulado`} what="Categoría"
+          caption={`Categorías en ${currency}, ${sort.caption}`} what="Categoría" sort={sort}
           priced={block.price_discounts !== null} busy={categories.isFetching}
           rows={items.map((c) => ({ key: c.key, name: c.category ?? 'Sin categoría', figures: c }))} />
       )}
@@ -312,22 +320,24 @@ function Categories({ company, period, block }: BlockProps) {
 
 type Row = { key: string, name: string, ref?: string, figures: ReturnFigures }
 
-function FiguresTable({ caption, what, rows, priced, busy }: {
-  caption: string, what: string, rows: Row[], priced: boolean, busy: boolean,
+function FiguresTable({ caption, what, rows, priced, busy, sort }: {
+  caption: string, what: string, rows: Row[], priced: boolean, busy: boolean, sort: Sort<ReturnOrder>,
 }) {
   return (
     <>
       <div className="table-wrap">
-        <table className="table table-records" aria-busy={busy}>
+        <SortSelect sort={sort} what={what === 'Producto' ? 'productos devueltos' : 'categorías devueltas'} />
+        <table className="table table-records records-wide" aria-busy={busy}>
           <caption>{caption}</caption>
           <thead>
             <tr>
-              <th scope="col">{what}</th>
-              <th scope="col" className="num">Vendido</th>
-              <th scope="col" className="num">Devoluciones</th>
-              <th scope="col" className="num">Anulaciones</th>
-              <th scope="col" className="num">Tasa</th>
-              {priced && <th scope="col" className="num">Descuento en el precio</th>}
+              <SortHeader sort={sort} id="name">{what}</SortHeader>
+              <SortHeader sort={sort} id="sales" className="num">Vendido</SortHeader>
+              <SortHeader sort={sort} id="returned" className="num">Devoluciones</SortHeader>
+              <SortHeader sort={sort} id="cancelled" className="num">Anulaciones</SortHeader>
+              <SortHeader sort={sort} id="amount" className="num">Devuelto y anulado</SortHeader>
+              <SortHeader sort={sort} id="rate" className="num">Tasa</SortHeader>
+              {priced && <SortHeader sort={sort} id="price_discounts" className="num">Descuento en el precio</SortHeader>}
             </tr>
           </thead>
           <tbody>
@@ -343,6 +353,7 @@ function FiguresTable({ caption, what, rows, priced, busy }: {
                 <td className="num" data-label="Vendido">{formatAmount(f.sales)}</td>
                 <td className="num" data-label="Devoluciones">{formatAmount(f.returned)}</td>
                 <td className="num" data-label="Anulaciones">{formatAmount(f.cancelled)}</td>
+                <td className="num" data-label="Devuelto y anulado">{formatAmount(f.undone)}</td>
                 <td className="num" data-label="Tasa">{f.rate_pct === null ? '—' : formatPercent(f.rate_pct)}</td>
                 {priced && (
                   <td className="num" data-label="Descuento en el precio">

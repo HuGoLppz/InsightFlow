@@ -4,7 +4,7 @@ en positivo: son lo que se resta de las ventas."""
 from datetime import date
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, computed_field
 
 
 class ReturnFigures(BaseModel):
@@ -16,6 +16,12 @@ class ReturnFigures(BaseModel):
     sale_lines: int
     rate_pct: Decimal | None            # Sin tasa con menos de 10 ventas.
     price_discounts: Decimal | None     # Sin dato si ninguna venta lo trae.
+
+    @computed_field
+    @property
+    def undone(self) -> Decimal:
+        """Devuelto más anulado: el «Importe» por el que se ordena."""
+        return self.returned + self.cancelled
 
 
 class CurrencyReturnsOut(ReturnFigures):

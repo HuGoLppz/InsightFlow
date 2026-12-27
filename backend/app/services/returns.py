@@ -27,7 +27,7 @@ from app.services.access import CompanyAccess
 from app.services.analysis import lines_in_period, local_period_start, most_frequent_forms
 from app.services.imports.canonical import LineType
 from app.services.indicators import NET_SALES_TYPES, Granularity, period_starts
-from app.services.pagination import Page, decode_number_cursor, encode_cursor
+from app.services.pagination import Direction, Page, sorted_page
 from app.services.places import EVERYWHERE, Place, group_key, text_key
 from app.services.products import PRODUCT_TYPES, ranked_names
 
@@ -49,14 +49,16 @@ DEFINITIONS = {
                        "cuentan los de líneas devueltas o anuladas.",
 }
 
-# Los productos sin el dato por el que se ordena van al final.
-_MISSING = Decimal("-1e18")
 
 
 class ReturnOrder(StrEnum):
     AMOUNT = "amount"                       # Devuelto más anulado.
     RATE = "rate"
     PRICE_DISCOUNTS = "price_discounts"
+    NAME = "name"
+    SALES = "sales"
+    RETURNED = "returned"
+    CANCELLED = "cancelled"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -157,36 +159,43 @@ def evolution(session: Session, *, access: CompanyAccess, currency: str, date_fr
 
 def products(session: Session, *, access: CompanyAccess, currency: str, date_from: date,
              date_to: date, order: ReturnOrder = ReturnOrder.AMOUNT, place: Place = EVERYWHERE,
-             limit: int = 50, after: str | None = None) -> Page[ProductReturns]:
-    """Los productos con algo devuelto, anulado o descontado en el precio, de más a menos.
+             limit: int = 50, after: str | None = None,
+             direction: Direction | None = None) -> Page[ProductReturns]:
+    """Los productos con algo devuelto, anulado o descontado en el precio.
 
-    Los empates van por código. `after` es el `next_cursor` de la página anterior."""
+    Sin `direction`, las cifras van de más a menos y el nombre, de la A a la Z. Los empates van
+    por código y lo que no tiene dato, al final (T55). `after` es el `next_cursor` de la página anterior."""
     _, lines = lines_in_period(session, access, date_from, date_to, place)
     lines = lines.where(SalesLine.currency == currency, SalesLine.line_type.in_(PRODUCT_TYPES),
                         SalesLine.product_ref.is_not(None))
-    sort = {ReturnOrder.AMOUNT: _UNDONE, ReturnOrder.RATE: _RATE,
-            ReturnOrder.PRICE_DISCOUNTS: _PRICE_DISCOUNTS}[order]
-    totals = (lines.with_only_columns(
-        SalesLine.product_ref.label("product_ref"), *_FIGURES,
-        func.coalesce(sort, literal(_MISSING)).label("sort"))
-        .group_by(SalesLine.product_ref)
-        .having(or_(_UNDONE != 0, _PRICE_DISCOUNTS > 0)).subquery("totals"))
+    totals = (lines.with_only_columns(SalesLine.product_ref.label("product_ref"), *_FIGURES,
+                                      _RATE.label("exact_rate"))
+              .group_by(SalesLine.product_ref)
+              .having(or_(_UNDONE != 0, _PRICE_DISCOUNTS > 0)).subquery("totals"))
     names = ranked_names(lines)
     ref = totals.c.product_ref
     query = (select(totals, names.c.name.label("product_name"))
-             .outerjoin(names, (names.c.ref == ref) & (names.c.position == 1))
-             .order_by(totals.c.sort.desc(), ref).limit(limit + 1))
-    kind = repr(("returns", currency, order.value, place))
-    if after is not None:
-        last, last_ref = decode_number_cursor(after, kind)
-        query = query.where(or_(totals.c.sort < last, (totals.c.sort == last) & (ref > last_ref)))
-    rows = session.execute(query).mappings().all()
-    more, rows = len(rows) > limit, rows[:limit]
-    return Page(
-        items=[ProductReturns(**{name: value for name, value in row.items() if name != "sort"})
-               for row in rows],
-        next_cursor=encode_cursor(kind, [str(rows[-1]["sort"]), rows[-1]["product_ref"]])
-        if more else None)
+             .outerjoin(names, (names.c.ref == ref) & (names.c.position == 1)))
+    # Las mismas cuentas de cada fila, sobre sus totales ya sumados.
+    undone = totals.c.returned + totals.c.cancelled
+    value, type_ = {
+        ReturnOrder.AMOUNT: (undone, "number"),
+        ReturnOrder.RATE: (totals.c.exact_rate, "number"),
+        ReturnOrder.PRICE_DISCOUNTS: (totals.c.price_discounts, "number"),
+        ReturnOrder.SALES: (totals.c.sales, "number"),
+        ReturnOrder.RETURNED: (totals.c.returned, "number"),
+        ReturnOrder.CANCELLED: (totals.c.cancelled, "number"),
+        ReturnOrder.NAME: (func.lower(names.c.name), "text"),
+    }[order]
+    if direction is None:
+        direction = Direction.ASC if order is ReturnOrder.NAME else Direction.DESC
+    rows, next_cursor = sorted_page(
+        session, query, value=value, key=ref, type_=type_, direction=direction, limit=limit,
+        after=after, kind=repr(("returns", currency, order.value, place)))
+    skip = ("exact_rate", "sort_value", "sort_key")
+    return Page(items=[ProductReturns(**{name: value for name, value in row._mapping.items()
+                                         if name not in skip}) for row in rows],
+                next_cursor=next_cursor)
 
 
 def categories(session: Session, *, access: CompanyAccess, currency: str, date_from: date,

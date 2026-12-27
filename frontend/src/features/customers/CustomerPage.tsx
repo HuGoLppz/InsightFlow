@@ -10,7 +10,9 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-qu
 import { lazy, Suspense, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
-import type { Company, CustomerDetail } from '../../api/types'
+import { SortHeader, SortSelect } from '../../components/sortable'
+import { useSort, type SortOption } from '../../components/useSort'
+import type { Company, CustomerDetail , DocumentOrder, ProductOrder } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SegmentedField } from '../../components/SegmentedField'
 import { formatAmount, formatDate, formatDateRange, formatInteger, formatQuantity } from '../../format'
@@ -187,14 +189,31 @@ function SegmentCard({ company, customer, currency, scope }: {
   )
 }
 
+const PRODUCT_ORDERS: SortOption<ProductOrder>[] = [
+  { id: 'net_sales', label: 'Ventas netas', noun: 'ventas netas', type: 'number' },
+  { id: 'units', label: 'Unidades', noun: 'unidades', type: 'number' },
+  { id: 'name', label: 'Producto', noun: 'nombre', type: 'text' },
+]
+
+const DOCUMENT_ORDERS: SortOption<DocumentOrder>[] = [
+  { id: 'date', label: 'Fecha', noun: 'fecha', type: 'date' },
+  { id: 'document', label: 'Documento', noun: 'número de documento', type: 'text' },
+  { id: 'kind', label: 'Tipo', noun: 'tipo', type: 'number' },
+  { id: 'lines', label: 'Líneas', noun: 'líneas', type: 'number' },
+  { id: 'units', label: 'Unidades', noun: 'unidades', type: 'number' },
+  { id: 'net_sales', label: 'Ventas netas', noun: 'ventas netas', type: 'number' },
+]
+
 type TableProps = { company: Company, customer: string, currency: string, period: Scope }
 
 function ProductTable({ company, customer, currency, period }: TableProps) {
   const api = useApi()
+  const sort = useSort('orden', PRODUCT_ORDERS, 'net_sales')
+  const { order, direction } = sort
   const products = useInfiniteQuery({
-    queryKey: ['customer-products', company.id, customer, currency, period],
+    queryKey: ['customer-products', company.id, customer, currency, period, order, direction],
     queryFn: ({ pageParam }) => api.listCustomerProducts(company.id, period, currency, customer,
-                                                         { cursor: pageParam, limit: PAGE_SIZE }),
+                                                         { order, direction, cursor: pageParam, limit: PAGE_SIZE }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.next_cursor ?? undefined,
   })
@@ -204,13 +223,14 @@ function ProductTable({ company, customer, currency, period }: TableProps) {
     <div className="stack-sm">
       <ErrorMessage error={products.error} />
       <div className="table-wrap">
+        <SortSelect sort={sort} what="productos que ha comprado" />
         <table className="table table-records" aria-busy={products.isFetching}>
-          <caption>Productos que ha comprado, de más a menos ventas netas</caption>
+          <caption>Productos que ha comprado, {sort.caption}</caption>
           <thead>
             <tr>
-              <th scope="col">Producto</th>
-              <th scope="col" className="num">Unidades</th>
-              <th scope="col" className="num">Ventas netas ({currency})</th>
+              <SortHeader sort={sort} id="name">Producto</SortHeader>
+              <SortHeader sort={sort} id="units" className="num">Unidades</SortHeader>
+              <SortHeader sort={sort} id="net_sales" className="num">Ventas netas ({currency})</SortHeader>
             </tr>
           </thead>
           <tbody>
@@ -234,10 +254,12 @@ function ProductTable({ company, customer, currency, period }: TableProps) {
 
 function DocumentTable({ company, customer, currency, period }: TableProps) {
   const api = useApi()
+  const sort = useSort('orden_documentos', DOCUMENT_ORDERS, 'date')
+  const { order, direction } = sort
   const documents = useInfiniteQuery({
-    queryKey: ['customer-documents', company.id, customer, currency, period],
+    queryKey: ['customer-documents', company.id, customer, currency, period, order, direction],
     queryFn: ({ pageParam }) => api.listCustomerDocuments(company.id, period, currency, customer,
-                                                          { cursor: pageParam, limit: PAGE_SIZE }),
+                                                          { order, direction, cursor: pageParam, limit: PAGE_SIZE }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.next_cursor ?? undefined,
   })
@@ -247,16 +269,17 @@ function DocumentTable({ company, customer, currency, period }: TableProps) {
     <div className="stack-sm">
       <ErrorMessage error={documents.error} />
       <div className="table-wrap">
+        <SortSelect sort={sort} what="pedidos y devoluciones" />
         <table className="table table-records" aria-busy={documents.isFetching}>
-          <caption>Pedidos y devoluciones, del más reciente al más antiguo</caption>
+          <caption>Pedidos y devoluciones, {sort.caption}</caption>
           <thead>
             <tr>
-              <th scope="col">Documento</th>
-              <th scope="col">Fecha</th>
-              <th scope="col">Tipo</th>
-              <th scope="col" className="num">Líneas</th>
-              <th scope="col" className="num">Unidades</th>
-              <th scope="col" className="num">Ventas netas ({currency})</th>
+              <SortHeader sort={sort} id="document">Documento</SortHeader>
+              <SortHeader sort={sort} id="date">Fecha</SortHeader>
+              <SortHeader sort={sort} id="kind">Tipo</SortHeader>
+              <SortHeader sort={sort} id="lines" className="num">Líneas</SortHeader>
+              <SortHeader sort={sort} id="units" className="num">Unidades</SortHeader>
+              <SortHeader sort={sort} id="net_sales" className="num">Ventas netas ({currency})</SortHeader>
             </tr>
           </thead>
           <tbody>

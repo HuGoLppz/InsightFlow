@@ -96,3 +96,31 @@ def test_without_enough_customers_the_reason_is_given(client, company):
 ], ids=["periodo-al-reves", "sin-moneda", "segmento-0", "segmento-5", "cursor", "limite", "orden"])
 def test_wrong_requests_are_rejected(client, company, path, params):
     assert client.get(f"/companies/{company.id}{path}", params=params).status_code == 422
+
+
+@pytest.mark.parametrize("order", ["customer", "net_sales", "orders", "last_purchase", "recency",
+                                   "r", "f", "m", "segment"])
+def test_the_customers_by_any_column_and_both_ways(client, company, order):
+    url = f"/companies/{company.id}/segments/customers"
+    field = {"customer": "customer_ref", "net_sales": "monetary", "orders": "frequency",
+             "last_purchase": "last_purchase", "recency": "recency_days", "r": "r_score",
+             "f": "f_score", "m": "m_score", "segment": "segment"}[order]
+
+    def walk(direction):
+        seen, cursor = [], None
+        while True:
+            body = client.get(url, params=PERIOD | {"order": order, "direction": direction, "limit": 5}
+                              | ({"cursor": cursor} if cursor else {})).json()
+            seen += body["items"]
+            cursor = body["next_cursor"]
+            if cursor is None:
+                return seen
+
+    key = (lambda v: Decimal(v)) if field == "monetary" else (lambda v: v)
+    for direction, reverse in (("asc", False), ("desc", True)):
+        seen = walk(direction)
+        assert len(seen) == len({c["customer_ref"] for c in seen}) == 12
+        # Los empates van siempre por identificador, en los dos sentidos.
+        expected = sorted(sorted(seen, key=lambda c: c["customer_ref"]),
+                          key=lambda c: key(c[field]), reverse=reverse)
+        assert seen == expected

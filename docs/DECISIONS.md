@@ -1379,3 +1379,22 @@ El usuario pidió una web para enseñar el producto a futuros clientes, con los 
 - **Qué dice:** solo lo que la aplicación hace. Sin precios, opiniones ni clientes inventados.
 
 **Límite:** es una página que se dibuja en el navegador. Los buscadores que no ejecutan JavaScript, y las vistas previas al compartir el enlace, solo ven el título y la descripción de `index.html`. Si importa salir en buscadores, habrá que generarla al compilar.
+
+### T55 · 2026-12-27 · Aprobada: ordenar las tablas por cualquier columna
+
+**Decisión:**
+- **El orden lo da la API** (`order` y `direction`) en las listas por páginas: productos (también los de un cliente), devoluciones por producto, clientes, clientes que se pierden y documentos de un cliente. Con la paginación por cursor, desempate por el identificador y lo que no tiene dato siempre al final.
+- **Las listas que llegan enteras** (categorías, países, regiones y categorías devueltas) se ordenan en pantalla: no hay ningún cálculo de por medio.
+- **Una pieza compartida:** un botón en la cabecera, con `aria-sort` y flecha; donde las filas son fichas, un selector «Ordenar por». Sustituye a los selectores que había.
+- **El orden va en la dirección de la página** (`orden`, `orden_perdidos`, `orden_documentos`, `orden_categorias`, `orden_regiones`).
+- **Las exportaciones no cambian.**
+
+**Motivo:** pedida por el usuario entre las mejoras de uso diario. Ordenar en pantalla una lista a medias daría un orden falso.
+
+**Detalles del asistente, revisables:**
+- Sin elegir sentido, las cifras y las fechas van de más a menos, y el texto de la A a la Z; los días sin comprar y el número de segmento, de menos a más.
+- Los órdenes de siempre son los que se abren.
+- Devoluciones gana la columna «Devuelto y anulado» (antes, el orden «Importe»), que calcula la API.
+- La exportación sigue la columna elegida solo si es uno de sus órdenes de antes; si no, sale en el de siempre.
+- No se ordenan las tablas de distribución, las de evolución, las de comparación, la de segmentos ni las de cargas y miembros.
+

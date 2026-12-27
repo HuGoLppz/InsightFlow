@@ -7,6 +7,8 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router'
 import { useApi } from '../../api/context'
+import { SortHeader, SortSelect } from '../../components/sortable'
+import { sortRows, useSort, type SortOption } from '../../components/useSort'
 import type { Company, CurrencyRegions, RegionSales } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { ExportButtons } from '../../components/ExportButtons'
@@ -70,10 +72,24 @@ export function RegionsView({ company, period, granularity, onGranularity }: Pro
   )
 }
 
+const REGION_ORDERS: SortOption<'name' | 'country' | 'net_sales' | 'share' | 'orders' | 'customers'>[] = [
+  { id: 'net_sales', label: 'Ventas netas', noun: 'ventas netas', type: 'number' },
+  { id: 'name', label: 'Región', noun: 'región', type: 'text' },
+  { id: 'country', label: 'País', noun: 'país', type: 'text' },
+  { id: 'share', label: 'Peso', noun: 'peso', type: 'number' },
+  { id: 'orders', label: 'Pedidos', noun: 'pedidos', type: 'number' },
+  { id: 'customers', label: 'Clientes', noun: 'clientes', type: 'number' },
+]
+
 function CurrencyBlock({ company, period, block, granularity, onGranularity }: Props & { block: CurrencyRegions }) {
   const api = useApi()
   const [chosen, setChosen] = useState<string | null>(null)
   const [shown, setShown] = useState(SHOWN)
+  const sort = useSort('orden_regiones', REGION_ORDERS, 'net_sales')
+  const sorted = sortRows(block.regions, sort, {
+    name: (r) => r.region, country: (r) => formatCountry(r), net_sales: (r) => r.net_sales,
+    share: (r) => r.share_pct, orders: (r) => r.orders, customers: (r) => r.customers,
+  })
   // Si la región elegida no tiene ventas en el periodo nuevo, se vuelve a la primera.
   const selected = block.regions.find((r) => id(r) === chosen) ?? block.regions[0]
   const evolution = useQuery({
@@ -103,21 +119,22 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
       <ExportButtons company={company} table="regions" what={`regiones en ${block.currency}`}
                      scope={period} currency={block.currency} />
       <div className="table-wrap">
+        <SortSelect sort={sort} what={`regiones en ${block.currency}`} />
         <table className="table table-records records-wide">
-          <caption>Regiones con ventas en {block.currency}, de más a menos ventas netas</caption>
+          <caption>Regiones con ventas en {block.currency}, {sort.caption}</caption>
           <thead>
             <tr>
-              <th scope="col">Región</th>
-              <th scope="col">País</th>
-              <th scope="col" className="num">Ventas netas</th>
-              <th scope="col">Peso</th>
-              <th scope="col" className="num">Pedidos</th>
-              <th scope="col" className="num">Clientes</th>
+              <SortHeader sort={sort} id="name">Región</SortHeader>
+              <SortHeader sort={sort} id="country">País</SortHeader>
+              <SortHeader sort={sort} id="net_sales" className="num">Ventas netas</SortHeader>
+              <SortHeader sort={sort} id="share">Peso</SortHeader>
+              <SortHeader sort={sort} id="orders" className="num">Pedidos</SortHeader>
+              <SortHeader sort={sort} id="customers" className="num">Clientes</SortHeader>
               <th scope="col"><span className="visually-hidden">Enlaces</span></th>
             </tr>
           </thead>
           <tbody>
-            {block.regions.slice(0, shown).map((r) => (
+            {sorted.slice(0, shown).map((r) => (
               <tr key={id(r)} className={r === selected ? 'row-selected' : undefined}>
                 <td className="cell-title">
                   <button type="button" className="link-button" aria-pressed={r === selected}

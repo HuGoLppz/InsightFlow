@@ -13,7 +13,11 @@ from app.schemas.geography import SeriesPoint
 from app.schemas.indicators import CurrencyIndicatorsOut
 from app.schemas.products import ProductPage
 from app.services import customer_detail, lapsing, products, segmentation
+from app.services.customer_detail import DocumentOrder
 from app.services.indicators import Granularity
+from app.services.lapsing import LapsingOrder
+from app.services.pagination import Direction
+from app.services.products import ProductOrder
 
 router = APIRouter(prefix="/companies/{company_id}/customers", tags=["clientes"])
 
@@ -32,12 +36,13 @@ PageLimit = Annotated[int, Query(ge=1, le=500)]
 
 @router.get("/lapsing", response_model=LapsingPageOut)
 def list_lapsing(currency: str, access: CompanyAccessDep, place: PlaceDep, session: SessionDep,
-                 saved: SavedDep, limit: PageLimit = 20, cursor: str | None = None):
-    """Los clientes que compraban con regularidad y han dejado de hacerlo (D76), de más a menos
-    ventas netas. Mira toda la historia, no un periodo. Por páginas."""
+                 saved: SavedDep, limit: PageLimit = 20, cursor: str | None = None,
+                 order: LapsingOrder = LapsingOrder.NET_SALES, direction: Direction | None = None):
+    """Los clientes que compraban con regularidad y han dejado de hacerlo (D76); sin elegir
+    orden, de más a menos ventas netas. Mira toda la historia, no un periodo. Por páginas."""
     def build() -> LapsingPageOut:
         page = lapsing.customers(session, access=access, currency=currency, place=place,
-                                 limit=limit, after=cursor)
+                                 limit=limit, after=cursor, order=order, direction=direction)
         return LapsingPageOut(
             last_day=page.last_day, total=page.total, next_cursor=page.next_cursor,
             items=[LapsingCustomerOut.model_validate(item) for item in page.items],
@@ -66,10 +71,12 @@ def get_detail(asked: AskedDep, session: SessionDep, saved: SavedDep,
 
 @router.get("/documents", response_model=CustomerDocumentPage)
 def list_documents(asked: AskedDep, session: SessionDep, saved: SavedDep, limit: PageLimit = 20,
-                   cursor: str | None = None):
+                   cursor: str | None = None, order: DocumentOrder = DocumentOrder.DATE,
+                   direction: Direction | None = None):
     """Los pedidos y las devoluciones de un cliente, del más reciente al más antiguo. Por páginas."""
     def build() -> CustomerDocumentPage:
-        page = customer_detail.documents(session, **asked, limit=limit, after=cursor)
+        page = customer_detail.documents(session, **asked, limit=limit, after=cursor,
+                                         order=order, direction=direction)
         return CustomerDocumentPage(
             items=[CustomerDocumentOut.model_validate(item) for item in page.items],
             next_cursor=page.next_cursor)
@@ -78,10 +85,12 @@ def list_documents(asked: AskedDep, session: SessionDep, saved: SavedDep, limit:
 
 @router.get("/products", response_model=ProductPage)
 def list_products(asked: AskedDep, session: SessionDep, saved: SavedDep, limit: PageLimit = 20,
-                  cursor: str | None = None):
+                  cursor: str | None = None, order: ProductOrder = ProductOrder.NET_SALES,
+                  direction: Direction | None = None):
     """Los productos de un cliente, de más a menos ventas netas. Por páginas."""
     def build() -> ProductPage:
-        page = products.ranking(session, **asked, limit=limit, after=cursor)
+        page = products.ranking(session, **asked, limit=limit, after=cursor, order=order,
+                                direction=direction)
         return ProductPage(items=page.items, next_cursor=page.next_cursor)
     return saved.respond(build)
 

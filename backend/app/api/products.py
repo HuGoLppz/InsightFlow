@@ -15,6 +15,7 @@ from app.schemas.products import (CategoriesOut, CategoryComparisonOut, Compared
                                   ProductPage, ProductSummaryOut)
 from app.services import categories, products
 from app.services.indicators import Granularity
+from app.services.pagination import Direction
 from app.services.products import MAX_COMPARED, ProductOrder
 
 router = APIRouter(prefix="/companies/{company_id}/products", tags=["productos"])
@@ -25,14 +26,15 @@ categories_router = APIRouter(prefix="/companies/{company_id}/categories", tags=
 def list_products(currency: str, date_from: date, date_to: date, access: CompanyAccessDep,
                   session: SessionDep, place: PlaceDep, saved: SavedDep,
                   order: ProductOrder = ProductOrder.NET_SALES,
-                  limit: Annotated[int, Query(ge=1, le=500)] = 50, cursor: str | None = None):
+                  limit: Annotated[int, Query(ge=1, le=500)] = 50, cursor: str | None = None,
+                  direction: Direction | None = None):
     """Los productos de una moneda, de más a menos ventas netas o unidades.
 
     Por páginas: para la siguiente, se envía como `cursor` el `next_cursor` recibido."""
     def build() -> ProductPage:
         page = products.ranking(
             session, access=access, currency=currency, date_from=date_from, date_to=date_to,
-            order=order, place=place, limit=limit, after=cursor)
+            order=order, place=place, limit=limit, after=cursor, direction=direction)
         return ProductPage(items=page.items, next_cursor=page.next_cursor)
     return saved.respond(build)
 
