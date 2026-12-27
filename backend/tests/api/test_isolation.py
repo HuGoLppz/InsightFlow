@@ -143,6 +143,10 @@ def call(client, method, path, *, company, profile, batch, member, invitation):
         return client.get(url, params=PERIOD | {"currency": "GBP"})     # La moneda de B.
     if path.endswith("/products"):
         return client.get(url, params=PERIOD | {"currency": "GBP"})
+    if path.endswith("/search"):
+        return client.get(url, params={"q": MARKER_CUSTOMER[:7]})     # Un cliente de B.
+    if path.endswith("/orders"):
+        return client.get(url, params={"number": "B-1"})             # Un pedido de B.
     if path.endswith("/products/summary"):
         return client.get(url, params=PERIOD)
     if path.endswith("/new-customers/evolution"):
@@ -256,6 +260,8 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/returns/categories"): None,
     ("GET", "/companies/{company_id}/new-customers"): None,
     ("GET", "/companies/{company_id}/cohorts"): None,
+    ("GET", "/companies/{company_id}/search"): None,
+    ("GET", "/companies/{company_id}/orders"): None,
     ("GET", "/companies/{company_id}/new-customers/evolution"): None,
     ("GET", "/companies/{company_id}/members"): None,
     ("PATCH", "/companies/{company_id}/members/{user_id}"): None,
@@ -271,7 +277,8 @@ NESTED_ROUTES = {route for route in COMPANY_ROUTES
                  if "{profile_id}" in route[1] or "{batch_id}" in route[1]
                  or "{user_id}" in route[1] or "{invitation_id}" in route[1]
                  or route in {("POST", "/companies/{company_id}/imports"),
-                              ("GET", "/companies/{company_id}/customers/detail")}}
+                              ("GET", "/companies/{company_id}/customers/detail"),
+                              ("GET", "/companies/{company_id}/orders")}}
 
 # Listados y agregados de una empresa.
 LISTING_ROUTES = {
@@ -313,6 +320,7 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/new-customers"),
     ("GET", "/companies/{company_id}/cohorts"),
     ("GET", "/companies/{company_id}/new-customers/evolution"),
+    ("GET", "/companies/{company_id}/search"),
     ("GET", "/companies/{company_id}/members"),
     ("GET", "/companies/{company_id}/invitations"),
 }

@@ -1490,6 +1490,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Search
+         * @description Hasta 5 clientes, 5 productos (por código o nombre) y 5 pedidos de ventas confirmadas.
+         */
+        get: operations["get_search_companies__company_id__search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Order
+         * @description Un pedido: en cada carga que lo trae, su fecha, cliente, líneas y totales por moneda.
+         */
+        get: operations["get_order_companies__company_id__orders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2247,6 +2287,13 @@ export interface components {
             /** Net Sales Share Pct */
             net_sales_share_pct: string | null;
         };
+        /** CustomerHitOut */
+        CustomerHitOut: {
+            /** Customer Ref */
+            customer_ref: string;
+            /** Currency */
+            currency: string;
+        };
         /**
          * CustomerOrder
          * @description Orden de la lista de clientes (D52, T55). Los empates van por identificador.
@@ -2856,6 +2903,78 @@ export interface components {
             /** Returning Customers */
             returning_customers: number;
         };
+        /** OrderHitOut */
+        OrderHitOut: {
+            /** Document Id */
+            document_id: string;
+            /** Loads */
+            loads: number;
+        };
+        /** OrderLineOut */
+        OrderLineOut: {
+            /** Source Row Number */
+            source_row_number: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            line_type: components["schemas"]["LineType"];
+            /** Product Ref */
+            product_ref: string | null;
+            /** Product Name */
+            product_name: string | null;
+            /** Quantity */
+            quantity: string | null;
+            /** Unit Price */
+            unit_price: string | null;
+            /** Amount */
+            amount: string;
+            /** Currency */
+            currency: string;
+        };
+        /** OrderLoadOut */
+        OrderLoadOut: {
+            /**
+             * Batch Id
+             * Format: uuid
+             */
+            batch_id: string;
+            /** File Name */
+            file_name: string;
+            /**
+             * Confirmed At
+             * Format: date-time
+             */
+            confirmed_at: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Customers */
+            customers: string[];
+            /** Lines */
+            lines: components["schemas"]["OrderLineOut"][];
+            /** Totals */
+            totals: components["schemas"]["OrderTotalsOut"][];
+        };
+        /** OrderOut */
+        OrderOut: {
+            /** Number */
+            number: string;
+            /** Loads */
+            loads: components["schemas"]["OrderLoadOut"][];
+        };
+        /** OrderTotalsOut */
+        OrderTotalsOut: {
+            /** Currency */
+            currency: string;
+            /** Net Sales */
+            net_sales: string;
+            /** Other */
+            other: string;
+        };
         /**
          * OverallOut
          * @description Todos los clientes segmentados juntos, para comparar cada grupo.
@@ -3067,6 +3186,15 @@ export interface components {
             granularity: string;
             /** Points */
             points: components["schemas"]["SeriesPoint"][];
+        };
+        /** ProductHitOut */
+        ProductHitOut: {
+            /** Product Ref */
+            product_ref: string;
+            /** Product Name */
+            product_name: string | null;
+            /** Currency */
+            currency: string;
         };
         /**
          * ProductOrder
@@ -3414,6 +3542,15 @@ export interface components {
             min: string | number | null;
             /** Max */
             max: string | number | null;
+        };
+        /** SearchOut */
+        SearchOut: {
+            /** Customers */
+            customers: components["schemas"]["CustomerHitOut"][];
+            /** Products */
+            products: components["schemas"]["ProductHitOut"][];
+            /** Orders */
+            orders: components["schemas"]["OrderHitOut"][];
         };
         /** SegmentedCustomerOut */
         SegmentedCustomerOut: {
@@ -6204,6 +6341,72 @@ export interface operations {
                 content: {
                     "text/csv": string;
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_search_companies__company_id__search_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_order_companies__company_id__orders_get: {
+        parameters: {
+            query: {
+                number: string;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
                 };
             };
             /** @description Validation Error */

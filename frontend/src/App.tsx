@@ -31,6 +31,7 @@ import { MembersPage } from './features/members/MembersPage'
 import { CountriesPage } from './features/geography/CountriesPage'
 import { ProductsPage } from './features/products/ProductsPage'
 import { ReturnsPage } from './features/returns/ReturnsPage'
+import { OrderPage } from './features/search/OrderPage'
 import { SettingsPage } from './features/settings/SettingsPage'
 import { ImportWizard } from './features/imports/ImportWizard'
 import { CompanyLayout } from './features/layout/CompanyLayout'
@@ -67,6 +68,7 @@ export default function App({ pollMs = 1500 }: Props) {
         <Route path="devoluciones" element={<ReturnsRoute />} />
         <Route path="clientes" element={<CustomersRoute />} />
         <Route path="clientes/ficha" element={<CustomerRoute />} />
+        <Route path="pedido" element={<OrderRoute />} />
         <Route path="importar" element={<ImportRoute />} />
         <Route path="cargas" element={<HistoryRoute />} />
         <Route path="cargas/:batchId" element={<BatchRoute pollMs={pollMs} />} />
@@ -116,6 +118,10 @@ function CustomersRoute() {
 
 function CustomerRoute() {
   return <CustomerPage company={useOutletContext<Company>()} />
+}
+
+function OrderRoute() {
+  return <OrderPage company={useOutletContext<Company>()} />
 }
 
 function ImportRoute() {

@@ -9,7 +9,7 @@
 import type {
   Batch, BatchPage, Overlaps, Company, Inspection, Preview, CompanyCreate, CompanyUpdate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
   Profile, ProfileDefinition, ProfileState, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments, CustomerDistribution,
-  Comparison, CustomerOrder, Direction, DocumentOrder, LapsingOrder, LapsingCustomers, CustomerDetail, CustomerDocumentPage, CustomerSegment,
+  Comparison, CustomerOrder, Order, SearchResults, Direction, DocumentOrder, LapsingOrder, LapsingCustomers, CustomerDetail, CustomerDocumentPage, CustomerSegment,
   Countries, CountryEvolution, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder, Retention,
   Returns, ReturnsEvolution, ReturnOrder, ProductReturnsPage, CategoryReturnsList,
   ProductPage, ProductSummary, ProductComparison, Categories, CategoryComparison, Regions,
@@ -213,6 +213,11 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       request<Evolution>('GET', `${company(companyId)}/indicators/evolution`, undefined,
                          { ...inScope(scope), granularity }),
 
+    // El buscador y un pedido (D87). El número va como parámetro: puede llevar «/».
+    search: (companyId: string, q: string) =>
+      request<SearchResults>('GET', `${company(companyId)}/search`, undefined, { q }),
+    getOrder: (companyId: string, number: string) =>
+      request<Order>('GET', `${company(companyId)}/orders`, undefined, { number }),
     getRfm: (companyId: string, scope: Scope) =>
       request<RfmSummary>('GET', `${company(companyId)}/rfm`, undefined,
                           inScope(scope)),

@@ -6,14 +6,17 @@
  *   móvil      barra inferior con cuatro secciones; el resto, la empresa y la sesión, en «Más»
  */
 
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import type { Company } from '../../api/types'
 import { BrandMark } from '../../components/BrandMark'
-import { ChevronDownIcon, MoreIcon } from '../../components/icons'
+import { ChevronDownIcon, MoreIcon, SearchIcon } from '../../components/icons'
 import { Sheet } from '../../components/Sheet'
 import { ROLE_LABELS } from '../../labels'
 import { SessionMenu } from '../auth/SessionMenu'
+import { SearchBox } from '../search/SearchBox'
+import { SearchButton } from '../search/SearchButton'
+import { useSearchShortcut } from '../search/useSearchShortcut'
 import { phoneSections, sectionGroups, type Section } from './sections'
 
 type Props = {
@@ -24,10 +27,13 @@ type Props = {
 }
 
 export function Sidebar({ company, base, onChangeCompany }: Props) {
+  const search = useRef<HTMLInputElement>(null)
+  useSearchShortcut(() => { search.current?.focus(); search.current?.select() })
   return (
     <aside className="sidebar">
       <Brand base={base} />
       <CompanyBox company={company} onChangeCompany={onChangeCompany} />
+      <SearchBox key={company.id} company={company} inputRef={search} />
       <nav aria-label="Secciones" className="sidebar-nav">
         {sectionGroups(company).map((group) => (
           <SectionGroupList key={group.title} title={group.title} sections={group.sections} base={base} />
@@ -54,6 +60,9 @@ export function Rail({ company, base, onChangeCompany }: Props) {
     <>
       <aside className="rail">
         <Link to={base} className="rail-brand" aria-label="InsightFlow, panel general"><BrandMark /></Link>
+        <SearchButton company={company} className="tab">
+          <SearchIcon /><span>Buscar</span>
+        </SearchButton>
         <nav aria-label="Secciones" className="rail-nav">
           {sectionGroups(company).flatMap((group) => group.sections).map((section) => (
             <SectionLink key={section.path} section={section} base={base} short />
@@ -83,6 +92,9 @@ export function PhoneBar({ company, base, onChangeCompany }: Props) {
     <>
       <header className="topbar">
         <Brand base={base} />
+        <SearchButton company={company} className="topbar-search">
+          <SearchIcon />
+        </SearchButton>
         <button type="button" className="topbar-company" aria-haspopup="dialog" onClick={() => setOpen(true)}>
           <span>{company.name}</span><ChevronDownIcon />
         </button>

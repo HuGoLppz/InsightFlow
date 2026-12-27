@@ -82,3 +82,6 @@ export function FilterIcon() {
   return <Icon><path d="M4 7h16" /><path d="M7 12h10" /><path d="M10 17h4" /></Icon>
 }
 
+export function SearchIcon() {
+  return <Icon><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></Icon>
+}

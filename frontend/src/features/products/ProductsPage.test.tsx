@@ -312,4 +312,14 @@ describe('productos por categorías (D55)', () => {
     expect(await screen.findByText(/no traen categoría/)).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
+
+  it('desde el buscador abre con ese producto elegido y toda la historia, aunque no esté en la primera página (D87)', async () => {
+    const fetch = routes()
+    renderWithApi(<ProductsPage company={company} />, fetch,
+                  { route: '/?producto=99999&moneda=GBP&nombre=PARAGUAS' })
+
+    expect(await screen.findByRole('heading', { name: 'Evolución de las ventas netas: PARAGUAS' })).toBeInTheDocument()
+    expect(lastCall(fetch, '/evolution').get('product_ref')).toBe('99999')
+    expect(screen.getByRole('button', { name: 'Todo', pressed: true })).toBeInTheDocument()
+  })
 })

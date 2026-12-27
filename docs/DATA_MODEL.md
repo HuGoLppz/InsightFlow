@@ -20,7 +20,7 @@ companies ─┬─< company_memberships >── users ─┬─< user_sessions
            ├─< analysis_results
            ├─< import_profiles
            │        │ (opcional)
-           └─< import_batches ─┬─< sales_lines ··> sales_buckets, sales_documents
+           └─< import_batches ─┬─< sales_lines ··> sales_buckets, sales_documents, search_entries
                                └─< import_issues
 ```
 
@@ -189,6 +189,10 @@ Los indicadores no recorren las líneas, que pueden ser millones: leen estas dos
 
 Así es imposible olvidarse de actualizarlos desde el código. Cuesta unos 2 s por cada 541.909 líneas insertadas. Las listas de tipos de línea que usan los disparadores copian las de `indicators.py`; un test comprueba que coinciden.
 
+### `search_entries`: lo que se busca (D87)
+
+Por carga: cada cliente, cada producto con cada uno de sus nombres (con cuántas líneas lo llevan y la última, para elegir el que se enseña, D35) y cada número de pedido. La clave es la carga, el tipo (`customer`, `product` u `order`), el código, el resumen md5 del nombre y la moneda. La mantienen disparadores por sentencia al insertar y borrar líneas, como los totales. Con Online Retail son unas 28.000 filas (9 MB) y una búsqueda tarda unos 25 ms, frente a unos 180 ms recorriendo las líneas.
+
 ### `analysis_results`: resultados guardados de los análisis (D68)
 
 La respuesta de cada análisis ya calculado, para no repetirlo. Es una caché: vaciarla no pierde nada.
@@ -256,6 +260,8 @@ Solo los que ya tienen una consulta que los justifica. Se añadirán más cuando
 | `invitations (token_hash)` | Único: encontrar la invitación de un enlace |
 | `invitations (company_id, email)` | Único: una invitación por persona y empresa; también sirve para listarlas |
 | `import_issues (import_batch_id, coalesce(source_row_number, 0), id)` (`ix_import_issues_page`) | Incidencias de una carga: primero las de toda la carga, después por fila, por páginas con cursor (tarea E7) |
+| `search_entries (company_id, kind)` | El buscador (D87) |
+| `sales_lines (company_id, document_id)`, sin las líneas sin documento | Abrir un pedido por su número (D87) |
 | `sales_buckets (company_id, bucket_start)` y `sales_documents (company_id, bucket_start)` | Indicadores de una empresa en un periodo (tarea E2) |
 
 ---
@@ -329,7 +335,7 @@ Las operaciones (`save_import`, `load_batch_issues` y `revert_batch`) no reciben
 2. Cada operación comprueba que el rol tiene el permiso necesario (D19) y filtra siempre por la empresa del acceso.
 3. **Segunda barrera, en PostgreSQL (tarea E11).** En la API, tras comprobar el acceso, la petición entra en la empresa (`app/db/tenancy.py`).
    - **Qué hace.** Cada transacción de la sesión empieza con `SET LOCAL ROLE insightflow_app` y `app.company_id` = la empresa.
-   - **Qué impone.** Las 10 tablas con datos de una empresa (`companies`, `company_memberships`, `invitations`, `import_profiles`, `import_batches`, `import_issues`, `sales_lines`, `sales_buckets`, `sales_documents` y `analysis_results`) tienen seguridad a nivel de fila con la política `company_isolation`. Ese rol solo ve y escribe filas de esa empresa, aunque una consulta olvide el filtro, y sin empresa no ve nada.
+   - **Qué impone.** Las 11 tablas con datos de una empresa (`companies`, `company_memberships`, `invitations`, `import_profiles`, `import_batches`, `import_issues`, `sales_lines`, `sales_buckets`, `sales_documents`, `search_entries` y `analysis_results`) tienen seguridad a nivel de fila con la política `company_isolation`. Ese rol solo ve y escribe filas de esa empresa, aunque una consulta olvide el filtro, y sin empresa no ve nada.
    - **Quién no está sujeto.** El trabajador y los scripts no entran en ninguna empresa: trabajan con el rol propietario de las tablas, al que las políticas no se aplican (sin `FORCE`), y pueden usar `COPY`.
    - **Tablas futuras.** Un test exige la política en toda tabla nueva con `company_id`.
 

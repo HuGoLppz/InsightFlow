@@ -181,6 +181,9 @@ class SalesLine(Base):
         UniqueConstraint("import_batch_id", "source_row_number"),
         # Casi todos los análisis filtran por empresa y periodo.
         Index(None, "company_id", "transaction_date"),
+        # Para abrir un pedido por su número (D87).
+        Index(None, "company_id", "document_id",
+              postgresql_where=text("document_id IS NOT NULL")),
         CheckConstraint("source_row_number >= 1", name="source_row_number_positive"),
         CheckConstraint("currency ~ '^[A-Z]{3}$'", name="currency_iso"),
         CheckConstraint("country_code ~ '^[A-Z]{2}$'", name="country_code_iso"),
@@ -272,4 +275,28 @@ class SalesDocument(Base):
                              ["import_batches.id", "import_batches.company_id"],
                              ondelete="CASCADE"),
         Index(None, "company_id", "bucket_start"),
+    )
+
+
+class SearchEntry(Base):
+    """Un cliente, un producto (con uno de sus nombres) o un pedido de una carga, para el
+    buscador (D87). Los mantiene la base de datos con disparadores, como SalesBucket.
+    """
+    __tablename__ = "search_entries"
+
+    import_batch_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(Text, primary_key=True)     # customer, product u order.
+    code: Mapped[str] = mapped_column(Text, primary_key=True)
+    name_key: Mapped[str] = mapped_column(Text, primary_key=True)  # md5 del nombre: puede ser largo.
+    currency: Mapped[str] = mapped_column(Text, primary_key=True)  # Vacía en los pedidos.
+    company_id: Mapped[uuid.UUID]
+    name: Mapped[str] = mapped_column(Text)                        # Vacío si no hay.
+    lines: Mapped[int] = mapped_column(BigInteger)
+    last_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        ForeignKeyConstraint(["import_batch_id", "company_id"],
+                             ["import_batches.id", "import_batches.company_id"],
+                             ondelete="CASCADE"),
+        Index(None, "company_id", "kind"),
     )

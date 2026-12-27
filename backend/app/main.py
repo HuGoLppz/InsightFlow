@@ -19,7 +19,7 @@ from sqlalchemy.exc import DataError
 
 from app.api import (auth, companies, company_deletions, customers, exports, geography, health, imports, indicators,
                      invitations, members, new_customers, products, profiles, returns, rfm,
-                     segments)
+                     search, segments)
 from app.api.limits import BodySizeLimitMiddleware
 from app.api.login_throttle import LoginThrottle, TooManyLogins
 from app.api.observability import RequestLogMiddleware
@@ -96,6 +96,7 @@ def create_app() -> FastAPI:
     app.include_router(new_customers.cohorts_router)
     app.include_router(customers.router)
     app.include_router(exports.router)
+    app.include_router(search.router)
     for error, status_code in SERVICE_ERRORS.items():
         app.add_exception_handler(error, _responds_with(status_code))
     app.add_exception_handler(FileAlreadyImported, _file_already_imported)

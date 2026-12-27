@@ -77,7 +77,9 @@ function ProductsBody({ company, first, last }: { company: Company, first: strin
   const [place, setPlace] = usePlace()
   const byCategory = params.get('ver') === 'categorias'
   const [chosenGranularity, setChosenGranularity] = useState<Granularity | null>(null)
-  const periodState = usePeriod({ first, last }, 'last12m', () => setChosenGranularity(null))
+  // Un producto que llega del buscador se abre con toda su historia: puede llevar meses sin venderse.
+  const found = params.get('producto')
+  const periodState = usePeriod({ first, last }, found ? 'all' : 'last12m', () => setChosenGranularity(null))
   const period: Scope = { ...periodState.period, ...place }
   const granularity = chosenGranularity ?? autoGranularity(period)
 
@@ -101,7 +103,7 @@ function ProductsBody({ company, first, last }: { company: Company, first: strin
       {byCategory
         ? <CategoriesView company={company} period={period} granularity={granularity}
                           onGranularity={setChosenGranularity} />
-        : <ProductsView company={company} period={period}
+        : <ProductsView key={found ?? ''} company={company} period={period}
                         granularity={granularity} onGranularity={setChosenGranularity} />}
     </div>
   )
@@ -154,7 +156,10 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
   const api = useApi()
   const sort = useSort('orden', ORDERS, 'net_sales')
   const { order, direction } = sort
-  const [chosen, setChosen] = useState<string | null>(null)
+  const [params] = useSearchParams()
+  // El elegido en el buscador (D87), solo en el bloque de su moneda.
+  const found = params.get('moneda') === block.currency ? params.get('producto') : null
+  const [chosen, setChosen] = useState<string | null>(found)
   const compared = useCompared()
   const comparing = compared.items.length >= 2
   const products = useInfiniteQuery({
@@ -166,7 +171,10 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
     getNextPageParam: (last) => last.next_cursor ?? undefined,
   })
   const items = products.data?.pages.flatMap((page) => page.items) ?? []
-  const selected = items.find((p) => p.product_ref === chosen) ?? items[0]
+  // Puede no estar en las páginas pedidas de la lista: se enseña igual su evolución.
+  const selected: Pick<ProductSales, 'product_ref' | 'product_name'> | undefined =
+    items.find((p) => p.product_ref === chosen)
+    ?? (chosen !== null && chosen === found ? { product_ref: found, product_name: params.get('nombre') } : items[0])
   const evolution = useQuery({
     queryKey: ['product-evolution', company.id, block.currency, selected?.product_ref, period, granularity],
     queryFn: () => api.getProductEvolution(company.id, period, block.currency, selected!.product_ref,

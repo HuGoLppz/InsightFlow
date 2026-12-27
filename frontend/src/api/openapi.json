@@ -6012,6 +6012,114 @@
           }
         }
       }
+    },
+    "/companies/{company_id}/search": {
+      "get": {
+        "tags": [
+          "buscador"
+        ],
+        "summary": "Get Search",
+        "description": "Hasta 5 clientes, 5 productos (por código o nombre) y 5 pedidos de ventas confirmadas.",
+        "operationId": "get_search_companies__company_id__search_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/orders": {
+      "get": {
+        "tags": [
+          "buscador"
+        ],
+        "summary": "Get Order",
+        "description": "Un pedido: en cada carga que lo trae, su fecha, cliente, líneas y totales por moneda.",
+        "operationId": "get_order_companies__company_id__orders_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "number",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "Number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -8214,6 +8322,24 @@
         ],
         "title": "CustomerGroupOut"
       },
+      "CustomerHitOut": {
+        "properties": {
+          "customer_ref": {
+            "type": "string",
+            "title": "Customer Ref"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "customer_ref",
+          "currency"
+        ],
+        "title": "CustomerHitOut"
+      },
       "CustomerOrder": {
         "type": "string",
         "enum": [
@@ -9778,6 +9904,204 @@
         ],
         "title": "NewReturningPoint"
       },
+      "OrderHitOut": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "loads": {
+            "type": "integer",
+            "title": "Loads"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "loads"
+        ],
+        "title": "OrderHitOut"
+      },
+      "OrderLineOut": {
+        "properties": {
+          "source_row_number": {
+            "type": "integer",
+            "title": "Source Row Number"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "line_type": {
+            "$ref": "#/components/schemas/LineType"
+          },
+          "product_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Ref"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "unit_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_row_number",
+          "date",
+          "line_type",
+          "product_ref",
+          "product_name",
+          "quantity",
+          "unit_price",
+          "amount",
+          "currency"
+        ],
+        "title": "OrderLineOut"
+      },
+      "OrderLoadOut": {
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Batch Id"
+          },
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          },
+          "confirmed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Confirmed At"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "customers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Customers"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/OrderLineOut"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "totals": {
+            "items": {
+              "$ref": "#/components/schemas/OrderTotalsOut"
+            },
+            "type": "array",
+            "title": "Totals"
+          }
+        },
+        "type": "object",
+        "required": [
+          "batch_id",
+          "file_name",
+          "confirmed_at",
+          "date",
+          "customers",
+          "lines",
+          "totals"
+        ],
+        "title": "OrderLoadOut"
+      },
+      "OrderOut": {
+        "properties": {
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "loads": {
+            "items": {
+              "$ref": "#/components/schemas/OrderLoadOut"
+            },
+            "type": "array",
+            "title": "Loads"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "loads"
+        ],
+        "title": "OrderOut"
+      },
+      "OrderTotalsOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "net_sales": {
+            "type": "string",
+            "title": "Net Sales"
+          },
+          "other": {
+            "type": "string",
+            "title": "Other"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "net_sales",
+          "other"
+        ],
+        "title": "OrderTotalsOut"
+      },
       "OverallOut": {
         "properties": {
           "customers": {
@@ -10401,6 +10725,36 @@
           "points"
         ],
         "title": "ProductEvolutionOut"
+      },
+      "ProductHitOut": {
+        "properties": {
+          "product_ref": {
+            "type": "string",
+            "title": "Product Ref"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_ref",
+          "product_name",
+          "currency"
+        ],
+        "title": "ProductHitOut"
       },
       "ProductOrder": {
         "type": "string",
@@ -11360,6 +11714,38 @@
         ],
         "title": "ScoreGroupOut",
         "description": "Los clientes con una puntuación y el rango de la medida que la da."
+      },
+      "SearchOut": {
+        "properties": {
+          "customers": {
+            "items": {
+              "$ref": "#/components/schemas/CustomerHitOut"
+            },
+            "type": "array",
+            "title": "Customers"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/ProductHitOut"
+            },
+            "type": "array",
+            "title": "Products"
+          },
+          "orders": {
+            "items": {
+              "$ref": "#/components/schemas/OrderHitOut"
+            },
+            "type": "array",
+            "title": "Orders"
+          }
+        },
+        "type": "object",
+        "required": [
+          "customers",
+          "products",
+          "orders"
+        ],
+        "title": "SearchOut"
       },
       "SegmentedCustomerOut": {
         "properties": {

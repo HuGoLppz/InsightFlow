@@ -819,6 +819,23 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - «Otras fechas» empieza con las que ya se estaban comparando.
 - En el móvil, los siete atajos van en dos filas.
 
+### D87 · 2026-12-27 · Aprobada: buscador de clientes, productos y pedidos
+
+**Decisión:**
+- `GET …/search?q=…`: hasta 5 clientes, 5 productos (por código o nombre) y 5 pedidos de ventas confirmadas. Mínimo 2 caracteres, sin distinguir mayúsculas; primero lo que empieza por el texto. Los comodines de LIKE son texto normal.
+- **Siempre a mano:** un campo en la barra lateral; en móvil y tablet, un botón que abre una ventana. Atajo Ctrl+K. Se maneja con el teclado (patrón «combobox»).
+- El cliente abre su ficha; el producto, «Productos» con él elegido; el pedido, una página nueva con fecha, cliente, líneas, totales por moneda y la carga de la que viene.
+- **Un número de pedido puede repetirse en varias cargas:** se dice y cada carga se enseña por separado, sin sumarlas.
+
+**Motivo:** pedido por el usuario entre las mejoras de uso diario.
+
+**Detalles del asistente, revisables:**
+- Un pedido es un número de documento con alguna línea de venta. Su página enseña todas las líneas de esa carga con ese número.
+- Los totales son las ventas netas (D1) y, aparte, «Envíos y otros conceptos».
+- Los clientes y productos se buscan entre las líneas que cuentan en sus análisis; no se distinguen acentos.
+- Un producto abre «Productos» con todo el periodo, para que salga aunque lleve meses sin venderse.
+- Para no recorrer las líneas, una tabla nueva (`search_entries`) que mantiene la base de datos; ninguna extensión de PostgreSQL.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

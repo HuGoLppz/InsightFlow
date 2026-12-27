@@ -35,6 +35,7 @@ TENANT_TABLES = {
     "sales_lines": "company_id",
     "sales_buckets": "company_id",
     "sales_documents": "company_id",
+    "search_entries": "company_id",
     "invitations": "company_id",
     "analysis_results": "company_id",
 }
