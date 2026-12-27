@@ -1,0 +1,13 @@
+{
+  "Para añadir el coste, revierte la carga y vuelve a importar el archivo indicando su columna.": "To add the cost, revert the import and import the file again, pointing out its column.",
+  "Sin margen: {reason}.": "No margin: {reason}.",
+  "Margen: {margin} ({percent}), con un coste de {cost}. El {coverage} de las ventas tiene coste.": "Margin: {margin} ({percent}), with a cost of {cost}. {coverage} of sales have a cost.",
+  "Coste": "Cost",
+  "Margen (%)": "Margin (%)",
+  "Margen en {currency}": "Margin in {currency}",
+  "El {percent} de las ventas tiene coste.": "{percent} of sales have a cost.",
+  "En el otro periodo, el {percent}.": "In the other period, {percent}.",
+  "No se puede calcular.": "It cannot be calculated.",
+  "{percent} con coste": "{percent} with cost",
+  "margen": "margin"
+}

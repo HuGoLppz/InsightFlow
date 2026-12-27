@@ -1,0 +1,16 @@
+{
+  "Real: {amount}": "Actual: {amount}",
+  "Estimación: {estimate} (entre {low} y {high})": "Estimate: {estimate} (between {low} and {high})",
+  "Faltan {n} meses completos para poder estimar: hacen falta 24 y hay {complete}.": {
+    "one": "{n} more complete month is needed to estimate: 24 are required and there are {complete}.",
+    "other": "{n} more complete months are needed to estimate: 24 are required and there are {complete}."
+  },
+  "Estimación": "Estimate",
+  "Estimación de los próximos 3 meses en {currency}": "Estimate for the next 3 months in {currency}",
+  "Error habitual: {percent}.": "Typical error: {percent}.",
+  "La línea continua son ventas reales; la discontinua, la estimación, y la zona sombreada, su margen. No se suma a las ventas ni a los objetivos, y no depende del periodo elegido arriba.": "The solid line is actual sales; the dashed line, the estimate, and the shaded area, its margin of error. It is not added to sales or to targets, and it does not depend on the period chosen above.",
+  "Ventas reales y estimadas por mes, en {currency}": "Actual and estimated sales by month, in {currency}",
+  "Qué es": "What it is",
+  "Margen probable": "Likely range",
+  "Real": "Actual"
+}

@@ -5,10 +5,12 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { useApi } from '../../api/context'
+import { formatDate } from '../../format'
 import type { Company } from '../../api/types'
 import { monthName } from './months'
 import { TargetProgress } from './TargetProgress'
 import './Targets.css'
+import { t } from '../../i18n'
 
 export function TargetCard({ company }: { company: Company }) {
   const api = useApi()
@@ -21,11 +23,13 @@ export function TargetCard({ company }: { company: Company }) {
 
   return (
     <section className="card target-card" aria-labelledby="target-title">
-      <h2 id="target-title" className="card-title">Objetivo de {monthName(data.month)}</h2>
+      <h2 id="target-title" className="card-title">{t('Objetivo de {month}', { month: monthName(data.month) })}</h2>
       <TargetProgress items={data.items} />
       <p className="muted small">
-        Ventas netas del mes hasta el último día con datos{data.last_day && ` (${data.last_day.split('-').reverse().join('/')})`}.
-        Son de toda la empresa: no cambian con las fechas ni los filtros del panel.
+        {data.last_day
+          ? t('Ventas netas del mes hasta el último día con datos ({date}). Son de toda la empresa: no cambian con las fechas ni los filtros del panel.',
+              { date: formatDate(data.last_day) })
+          : t('Ventas netas del mes hasta el último día con datos. Son de toda la empresa: no cambian con las fechas ni los filtros del panel.')}
       </p>
     </section>
   )

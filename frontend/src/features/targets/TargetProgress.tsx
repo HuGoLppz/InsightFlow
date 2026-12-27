@@ -2,6 +2,7 @@
 
 import type { TargetProgressItem } from '../../api/types'
 import { formatAmount, formatPercent } from '../../format'
+import { t, tx } from '../../i18n'
 
 export function TargetProgress({ items }: { items: TargetProgressItem[] }) {
   return (
@@ -9,19 +10,21 @@ export function TargetProgress({ items }: { items: TargetProgressItem[] }) {
       {items.map((item) => (
         <li key={item.currency}>
           <p>
-            <strong className="target-sold">{formatAmount(item.net_sales, item.currency)}</strong>
-            {' '}de {formatAmount(item.target, item.currency)}
+            {tx('<b>{sold}</b> de {target}', {
+              sold: formatAmount(item.net_sales, item.currency), target: formatAmount(item.target, item.currency),
+              b: (text) => <strong className="target-sold">{text}</strong>,
+            })}
           </p>
           {/* Solo dibuja: la barra se llena al llegar, y lo dice el texto de debajo. */}
           <progress max={100} value={Math.min(Math.max(Number(item.percent), 0), 100)}
-                    aria-label={`Objetivo en ${item.currency}`} />
+                    aria-label={t('Objetivo en {currency}', { currency: item.currency })} />
           <p className="small">
-            {formatPercent(item.percent)} del objetivo.{' '}
+            {t('{percent} del objetivo.', { percent: formatPercent(item.percent) })}{' '}
             {Number(item.remaining) > 0
-              ? `Faltan ${formatAmount(item.remaining, item.currency)}.`
+              ? t('Faltan {amount}.', { amount: formatAmount(item.remaining, item.currency) })
               : Number(item.excess) > 0
-                ? `Objetivo superado en ${formatAmount(item.excess, item.currency)}.`
-                : 'Objetivo alcanzado.'}
+                ? t('Objetivo superado en {amount}.', { amount: formatAmount(item.excess, item.currency) })
+                : t('Objetivo alcanzado.')}
           </p>
         </li>
       ))}

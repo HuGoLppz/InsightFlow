@@ -1,0 +1,16 @@
+{
+  "Real: {amount}": "Réel : {amount}",
+  "Estimación: {estimate} (entre {low} y {high})": "Estimation : {estimate} (entre {low} et {high})",
+  "Faltan {n} meses completos para poder estimar: hacen falta 24 y hay {complete}.": {
+    "one": "Il manque {n} mois complet pour estimer : il en faut 24 et il y en a {complete}.",
+    "other": "Il manque {n} mois complets pour estimer : il en faut 24 et il y en a {complete}."
+  },
+  "Estimación": "Estimation",
+  "Estimación de los próximos 3 meses en {currency}": "Estimation des 3 prochains mois en {currency}",
+  "Error habitual: {percent}.": "Erreur habituelle : {percent}.",
+  "La línea continua son ventas reales; la discontinua, la estimación, y la zona sombreada, su margen. No se suma a las ventas ni a los objetivos, y no depende del periodo elegido arriba.": "La ligne continue représente les ventes réelles, la ligne en pointillés l’estimation, et la zone ombrée sa marge d’erreur. Elle ne s’ajoute ni aux ventes ni aux objectifs et ne dépend pas de la période choisie plus haut.",
+  "Ventas reales y estimadas por mes, en {currency}": "Ventes réelles et estimées par mois, en {currency}",
+  "Qué es": "Nature",
+  "Margen probable": "Fourchette probable",
+  "Real": "Réel"
+}
