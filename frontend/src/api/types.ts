@@ -127,6 +127,8 @@ export type ReportSubscription = Schemas['SubscriptionOut']
 export type ReportFrequency = NonNullable<ReportSubscription['frequency']>
 export type UnsubscribeInfo = Schemas['UnsubscribeInfoOut']
 export type CustomerSpend = Schemas['CustomerSpendOut']
+// De la primera a la segunda compra (D100).
+export type SecondPurchase = Schemas['SecondPurchaseOut']
 export type SalesTimes = Schemas['SalesTimesOut']
 export type CurrencyTimes = Schemas['CurrencyTimesOut']
 export type TimesSlot = Schemas['TimesSlotOut']

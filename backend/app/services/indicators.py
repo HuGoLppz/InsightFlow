@@ -244,6 +244,16 @@ def coverage(session: Session, *, access: CompanyAccess) -> Coverage:
     return Coverage(tz.key, first.astimezone(tz).date(), last.astimezone(tz).date())
 
 
+def first_day_in(session: Session, *, access: CompanyAccess, currency: str) -> date | None:
+    """Primer día con alguna línea confirmada en la moneda, de cualquier tipo. Sale de los
+    totales: recorrer las líneas tarda mucho más."""
+    tz = _company_timezone(session, access)
+    first = session.scalar(_counted(SalesBucket, access)
+                           .where(SalesBucket.currency == currency)
+                           .with_only_columns(func.min(SalesBucket.first_transaction_at)))
+    return None if first is None else first.astimezone(tz).date()
+
+
 def evolution(session: Session, *, access: CompanyAccess, date_from: date, date_to: date,
               granularity: Granularity, place: Place = EVERYWHERE) -> list[EvolutionSeries]:
     """Ventas netas por periodo y moneda. Los periodos sin ventas aparecen con 0."""

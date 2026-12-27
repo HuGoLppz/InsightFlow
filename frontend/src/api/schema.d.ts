@@ -1635,6 +1635,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/cohorts/second-purchase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Second Purchase
+         * @description De los clientes cuya primera compra cae en el periodo, cuántos vuelven, cuánto tardan y
+         *     qué compran (D100).
+         */
+        get: operations["get_second_purchase_companies__company_id__cohorts_second_purchase_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/customers/lapsing": {
         parameters: {
             query?: never;
@@ -3084,6 +3105,19 @@ export interface components {
          * @enum {string}
          */
         ExportFormat: "csv" | "xlsx";
+        /** FirstProductOut */
+        FirstProductOut: {
+            /** Product Ref */
+            product_ref: string;
+            /** Product Name */
+            product_name: string | null;
+            /** Customers */
+            customers: number;
+            /** Returned */
+            returned: number;
+            /** Share Pct */
+            share_pct: string | null;
+        };
         /**
          * Granularity
          * @enum {string}
@@ -3123,6 +3157,17 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HorizonOut */
+        HorizonOut: {
+            /** Days */
+            days: number;
+            /** Customers */
+            customers: number;
+            /** Returned */
+            returned: number;
+            /** Share Pct */
+            share_pct: string | null;
         };
         /** ImportProfile */
         "ImportProfile-Input": {
@@ -4393,6 +4438,17 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** ReturnDaysBucketOut */
+        ReturnDaysBucketOut: {
+            /** From Days */
+            from_days: number;
+            /** To Days */
+            to_days: number | null;
+            /** Customers */
+            customers: number;
+            /** Share Pct */
+            share_pct: string | null;
+        };
         /**
          * ReturnOrder
          * @enum {string}
@@ -4525,6 +4581,49 @@ export interface components {
             products: components["schemas"]["ProductHitOut"][];
             /** Orders */
             orders: components["schemas"]["OrderHitOut"][];
+        };
+        /** SecondProductOut */
+        SecondProductOut: {
+            /** Product Ref */
+            product_ref: string;
+            /** Product Name */
+            product_name: string | null;
+            /** Customers */
+            customers: number;
+            /** Share Pct */
+            share_pct: string | null;
+        };
+        /**
+         * SecondPurchaseOut
+         * @description De la primera a la segunda compra (D100).
+         */
+        SecondPurchaseOut: {
+            /** Last Day */
+            last_day: string | null;
+            /** History From */
+            history_from: string | null;
+            /** Short History */
+            short_history: boolean;
+            /** Customers */
+            customers: number;
+            /** Returned */
+            returned: number;
+            /** Horizons */
+            horizons: components["schemas"]["HorizonOut"][];
+            /** Median Days */
+            median_days: string | null;
+            /** Distribution */
+            distribution: components["schemas"]["ReturnDaysBucketOut"][];
+            /** Average Pct */
+            average_pct: string | null;
+            /** First Products */
+            first_products: components["schemas"]["FirstProductOut"][];
+            /** Second Products */
+            second_products: components["schemas"]["SecondProductOut"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
         };
         /**
          * SecondStepOut
@@ -7913,6 +8012,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomerSpendOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_second_purchase_companies__company_id__cohorts_second_purchase_get: {
+        parameters: {
+            query: {
+                currency: string;
+                date_from: string;
+                date_to: string;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondPurchaseOut"];
                 };
             };
             /** @description Validation Error */

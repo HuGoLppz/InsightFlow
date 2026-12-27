@@ -1116,6 +1116,25 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - La zona horaria es Europe/Madrid.
 - Una empresa de ejemplo cuenta, como las demás, para no dejar borrar la cuenta de su único propietario: hay que borrarla antes.
 
+### D100 · 2026-12-27 · Aprobada: de la primera a la segunda compra
+
+**Decisión:**
+- En «Clientes», por moneda, con los clientes cuya primera compra (D37) cae en el periodo elegido.
+- **Segunda compra:** la primera venta en un día distinto, en la zona horaria de la empresa.
+- **Porcentaje que vuelve a 30, 60, 90 y 365 días:** cada plazo, solo con quienes ya han tenido ese tiempo hasta el último día con datos, y se dice cuántos son. Con menos de 10 no hay porcentaje.
+- Días hasta la segunda compra (mediana y tramos), solo de quienes han vuelto.
+- Por producto de la primera compra, qué parte vuelve a 90 días frente a la media, con 10 clientes o más; y qué compran en la segunda. Con el aviso de que ir juntos no es ser la causa.
+
+**Motivo:** dice cuántos se quedan y con qué productos empiezan los que vuelven.
+
+**Detalles del asistente, revisables:**
+- «A los 30 días» incluye el día 30.
+- La mediana, los tramos (1–30, 31–60, 61–90, 91–180, 181–365 y más) y la tabla de la segunda compra piden también 10 clientes que hayan vuelto.
+- Los productos de un día son todos los que se compran en él; un cliente cuenta una vez por producto. Se enseñan los 20 con más clientes en la primera compra y los 10 más comprados en la segunda.
+- El filtro por lugar cuenta como en D37: primera y segunda compra, en ese lugar.
+- Mismo aviso de historia corta que D37.
+- Con 540.000 líneas sintéticas tarda 0,9 s; con un millón, 1,2 s.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

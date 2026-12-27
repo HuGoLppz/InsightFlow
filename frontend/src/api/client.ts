@@ -11,7 +11,7 @@ import type {
   Profile, ProfileDefinition, ProfileState, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments, CustomerDistribution,
   AbcGroup, ProductGroups, StoppingOrder, StoppingProducts, ProductsTogether, Comparison, CustomerOrder, Order, SearchResults, Direction, DocumentOrder, LapsingOrder, LapsingCustomers, CustomerDetail, CustomerDocumentPage, CustomerSegment,
   Countries, CountryEvolution, Dimension, Origins, OriginValues, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder, Retention,
-  Returns, ReturnsEvolution, ReturnOrder, ProductReturnsPage, CategoryReturnsList,
+  Returns, SecondPurchase, ReturnsEvolution, ReturnOrder, ProductReturnsPage, CategoryReturnsList,
   ProductPage, ProductSummary, SalesTimes, CustomerSpend, ProductComparison, Categories, CategoryComparison, Regions,
   LoginAnswer, RecoveryCodes, TwoFactorSetup,
   ApiKey, CreatedApiKey, Reconciliation, ReconciliationQuery, RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
@@ -336,6 +336,9 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     getCustomerSpend: (companyId: string, place: PlaceQuery, currency: string) =>
       request<CustomerSpend>('GET', `${company(companyId)}/cohorts/spend`, undefined,
                              { ...inPlace(place), currency }),
+    getSecondPurchase: (companyId: string, scope: Scope, currency: string) =>
+      request<SecondPurchase>('GET', `${company(companyId)}/cohorts/second-purchase`, undefined,
+                              { ...inScope(scope), currency }),
     getReturns: (companyId: string, scope: Scope) =>
       request<Returns>('GET', `${company(companyId)}/returns`, undefined, inScope(scope)),
     getReturnsEvolution: (companyId: string, scope: Scope, currency: string, granularity: string) =>

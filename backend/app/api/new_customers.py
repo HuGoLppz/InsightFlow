@@ -8,8 +8,9 @@ from fastapi import APIRouter
 from app.api.analysis import PlaceDep, SavedDep, check_points
 from app.api.deps import CompanyAccessDep, SessionDep
 from app.schemas.new_customers import (CustomerSpendOut, NewReturningEvolutionOut, NewReturningOut,
-                                       NewReturningPoint, RetentionOut)
-from app.services import cohorts, customer_spend, new_customers
+                                       NewReturningPoint, RetentionOut,
+                                       SecondPurchaseOut)
+from app.services import cohorts, customer_spend, new_customers, second_purchase
 from app.services.indicators import Granularity
 
 router = APIRouter(prefix="/companies/{company_id}/new-customers", tags=["clientes"])
@@ -63,4 +64,17 @@ def get_spend(currency: str, access: CompanyAccessDep, session: SessionDep, plac
         result = customer_spend.customer_spend(session, access=access, currency=currency,
                                                place=place)
         return CustomerSpendOut(**asdict(result), definitions=customer_spend.DEFINITIONS)
+    return saved.respond(build)
+
+
+@cohorts_router.get("/second-purchase", response_model=SecondPurchaseOut)
+def get_second_purchase(currency: str, date_from: date, date_to: date, access: CompanyAccessDep,
+                        session: SessionDep, place: PlaceDep, saved: SavedDep):
+    """De los clientes cuya primera compra cae en el periodo, cuántos vuelven, cuánto tardan y
+    qué compran (D100)."""
+    def build() -> SecondPurchaseOut:
+        result = second_purchase.second_purchase(
+            session, access=access, currency=currency, date_from=date_from, date_to=date_to,
+            place=place)
+        return SecondPurchaseOut(**asdict(result), definitions=second_purchase.DEFINITIONS)
     return saved.respond(build)

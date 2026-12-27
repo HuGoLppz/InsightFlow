@@ -7020,6 +7020,159 @@
         }
       }
     },
+    "/companies/{company_id}/cohorts/second-purchase": {
+      "get": {
+        "tags": [
+          "clientes"
+        ],
+        "summary": "Get Second Purchase",
+        "description": "De los clientes cuya primera compra cae en el periodo, cuántos vuelven, cuánto tardan y\nqué compran (D100).",
+        "operationId": "get_second_purchase_companies__company_id__cohorts_second_purchase_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          },
+          {
+            "name": "store",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Store"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Channel"
+            }
+          },
+          {
+            "name": "seller",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seller"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecondPurchaseOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/companies/{company_id}/customers/lapsing": {
       "get": {
         "tags": [
@@ -12741,6 +12894,53 @@
         ],
         "title": "ExportFormat"
       },
+      "FirstProductOut": {
+        "properties": {
+          "product_ref": {
+            "type": "string",
+            "title": "Product Ref"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "customers": {
+            "type": "integer",
+            "title": "Customers"
+          },
+          "returned": {
+            "type": "integer",
+            "title": "Returned"
+          },
+          "share_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_ref",
+          "product_name",
+          "customers",
+          "returned",
+          "share_pct"
+        ],
+        "title": "FirstProductOut"
+      },
       "Granularity": {
         "type": "string",
         "enum": [
@@ -12851,6 +13051,41 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HorizonOut": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "customers": {
+            "type": "integer",
+            "title": "Customers"
+          },
+          "returned": {
+            "type": "integer",
+            "title": "Returned"
+          },
+          "share_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "customers",
+          "returned",
+          "share_pct"
+        ],
+        "title": "HorizonOut"
       },
       "ImportProfile-Input": {
         "properties": {
@@ -16444,6 +16679,48 @@
         ],
         "title": "RetentionOut"
       },
+      "ReturnDaysBucketOut": {
+        "properties": {
+          "from_days": {
+            "type": "integer",
+            "title": "From Days"
+          },
+          "to_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Days"
+          },
+          "customers": {
+            "type": "integer",
+            "title": "Customers"
+          },
+          "share_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_days",
+          "to_days",
+          "customers",
+          "share_pct"
+        ],
+        "title": "ReturnDaysBucketOut"
+      },
       "ReturnOrder": {
         "type": "string",
         "enum": [
@@ -16767,6 +17044,162 @@
           "orders"
         ],
         "title": "SearchOut"
+      },
+      "SecondProductOut": {
+        "properties": {
+          "product_ref": {
+            "type": "string",
+            "title": "Product Ref"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "customers": {
+            "type": "integer",
+            "title": "Customers"
+          },
+          "share_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_ref",
+          "product_name",
+          "customers",
+          "share_pct"
+        ],
+        "title": "SecondProductOut"
+      },
+      "SecondPurchaseOut": {
+        "properties": {
+          "last_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Day"
+          },
+          "history_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History From"
+          },
+          "short_history": {
+            "type": "boolean",
+            "title": "Short History"
+          },
+          "customers": {
+            "type": "integer",
+            "title": "Customers"
+          },
+          "returned": {
+            "type": "integer",
+            "title": "Returned"
+          },
+          "horizons": {
+            "items": {
+              "$ref": "#/components/schemas/HorizonOut"
+            },
+            "type": "array",
+            "title": "Horizons"
+          },
+          "median_days": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Days"
+          },
+          "distribution": {
+            "items": {
+              "$ref": "#/components/schemas/ReturnDaysBucketOut"
+            },
+            "type": "array",
+            "title": "Distribution"
+          },
+          "average_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Pct"
+          },
+          "first_products": {
+            "items": {
+              "$ref": "#/components/schemas/FirstProductOut"
+            },
+            "type": "array",
+            "title": "First Products"
+          },
+          "second_products": {
+            "items": {
+              "$ref": "#/components/schemas/SecondProductOut"
+            },
+            "type": "array",
+            "title": "Second Products"
+          },
+          "definitions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Definitions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "last_day",
+          "history_from",
+          "short_history",
+          "customers",
+          "returned",
+          "horizons",
+          "median_days",
+          "distribution",
+          "average_pct",
+          "first_products",
+          "second_products",
+          "definitions"
+        ],
+        "title": "SecondPurchaseOut",
+        "description": "De la primera a la segunda compra (D100)."
       },
       "SecondStepOut": {
         "properties": {
