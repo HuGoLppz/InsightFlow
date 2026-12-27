@@ -850,7 +850,6 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Un coste que no es un número, que no cabe o que es por unidad en una línea sin cantidad se avisa, y la línea se importa sin coste: la venta es válida. Los vacíos se cuentan para toda la carga, no fila a fila.
 - Los descuentos de línea propia (`discount`) de un archivo que trae costes cuestan 0, porque no llevan mercancía. Si quedaran sin coste, un vale no bajaría nunca el margen.
 - Un 0 en el archivo es un coste de 0. Si un programa escribe 0 cuando no sabe el coste, el margen de esos productos sale del 100 %.
-- Cobertura = ventas netas de las líneas con coste / ventas netas. Si las ventas netas son 0 o negativas no hay margen. Puede pasar del 100 % cuando lo que no trae coste son devoluciones: no se recorta, porque avisa de que el margen sale más alto de lo que es.
 - Los totales precalculados (`sales_buckets`) guardan las ventas netas con coste, su coste y cuántas líneas son, para que el panel no recorra las líneas.
 - Cobertura = ventas netas con coste / ventas netas × 100, recortada entre 0 y 100 (una devolución sin coste puede pasarse) y redondeada hacia abajo a un decimal. Con ventas netas 0 o negativas no hay margen.
 - El margen en % es sobre las ventas netas **con coste**, no sobre todas.
