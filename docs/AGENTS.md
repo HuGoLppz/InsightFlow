@@ -7,7 +7,7 @@ Instrucciones para cualquier persona o agente (Claude u otro) que trabaje en Ins
 | Documento | Para qué |
 |---|---|
 | [`InsightFlow.md`](InsightFlow.md) | Qué se quiere construir, el alcance y el plan por etapas (§11) |
-| [`IMPROVEMENTS.md`](IMPROVEMENTS.md) | Mejoras decididas y sin hacer, con sus instrucciones |
+| [`IMPROVEMENTS.md`](IMPROVEMENTS.md) | Las mejoras, con lo que eligió el usuario |
 | [`MARKET_RESEARCH.md`](MARKET_RESEARCH.md) | Qué ofrecen las aplicaciones parecidas y de qué se quejan sus usuarios |
 | [`MARKET_RESEARCH_2.md`](MARKET_RESEARCH_2.md) | Qué más se podría añadir, de más a menos importante, con sus fuentes |
 | [`IMPORT_FORMAT.md`](IMPORT_FORMAT.md) | Modelo canónico y reglas de importación vigentes |
@@ -15,6 +15,8 @@ Instrucciones para cualquier persona o agente (Claude u otro) que trabaje en Ins
 | [`DATA_MODEL.md`](DATA_MODEL.md) | Tablas, restricciones y cómo cambiar el esquema |
 | [`DECISIONS.md`](DECISIONS.md) | Por qué se decidió cada regla: D de negocio, T técnicas |
 | [`PROGRESS.md`](PROGRESS.md) | Estado actual e historial de cada bloque de trabajo |
+| [`I18N.md`](I18N.md) | Cómo se escriben y traducen los textos, con su glosario |
+| [`AI_ASSISTANT.md`](AI_ASSISTANT.md) | Cómo se conecta un asistente de IA y qué sale de InsightFlow |
 | [`LANDING.md`](LANDING.md) | La página de presentación: cómo está hecha y cómo cambiarla |
 | [`manuals/`](manuals/) | Dos PDFs: el manual de uso y la documentación del código. **Solo se actualizan si el usuario lo pide** (apartado 2) |
 
@@ -141,6 +143,12 @@ Desde `backend/`, con el entorno activado (`.\.venv\Scripts\Activate.ps1`) y los
 - **Tabla nueva con `company_id`:** necesita la política `company_isolation` en su migración; si no, falla `tests/db/test_row_level_security.py`.
 - **El trabajador y los scripts usan el rol propietario,** al que no se aplican las políticas, así que ahí el filtro por empresa depende del código.
 
+**Registro de actividad y códigos unidos**
+- **Una ruta que escribe deja apunte** (`activity.record(…)` en su servicio, antes del commit, D116) o dice por qué no en `NOT_LOGGED`. Una acción nueva va en `Action`, y su texto en `frontend/src/features/settings/activity.ts`. Lo comprueba `tests/api/test_activity_routes.py`.
+- **Una ruta que lee ventas aplica los códigos unidos** (D118): se añade a `ANALYSES` en `tests/api/test_merged_codes.py`, o a `NOT_ANALYSES` con el motivo.
+- **Los análisis leen de `SalesLine`** (`app/models/merges.py`), que es solo de lectura. Para escribir, borrar o ver lo que traía el archivo está `ImportedLine`, y solo la usan la importación y el borrado.
+- **Una herramienta del asistente de IA** (`app/api/assistant_tools.py`, D109) usa el mismo camino que la pantalla, no calcula nada y se prueba en `tests/api/test_assistant.py`. Nunca saca correos ni nombres de archivo.
+
 **Errores**
 - **Los servicios lanzan errores de dominio,** que se traducen a HTTP en un único sitio (`app/main.py`):
   - `NotFound`: 404;
@@ -160,6 +168,11 @@ Desde `backend/`, con el entorno activado (`.\.venv\Scripts\Activate.ps1`) y los
 - **Un análisis nuevo** acepta el lugar (`PlaceDep`, D67) y responde con `saved.respond(…)` (`SavedDep`, D68), de `app/api/analysis.py`.
 - **Los archivos originales se manejan con la interfaz `Storage`** (`app/services/storage.py`), nunca con rutas directas. Así funcionan igual en disco y en S3.
 - **Esquema:** solo con migraciones de Alembic, generadas y revisadas a mano (`DATA_MODEL.md` §5). Una migración aplicada no se modifica: se crea otra.
+
+**Idiomas (D119, [`I18N.md`](I18N.md))**
+- Todo texto que ve alguien se marca: `t(…)`, `tn(…)` o `tx(…)` en las pantallas; `_(…)`, `_n(…)` o `msg(…)` en la API, las descargas y los correos. El texto español es la clave; las traducciones, en `en/` y `fr/`, con el glosario de la guía.
+- Frases enteras, nunca trozos pegados. Nunca se traduce al importar un módulo.
+- Antes del commit: `npm run i18n` desde `frontend/` y `python scripts/check_i18n.py` desde `backend/`.
 
 **Dependencias:** versiones fijadas en `requirements.txt` (producción) y `requirements-dev.txt` (tests). Una dependencia nueva se justifica en `PROGRESS.md`.
 

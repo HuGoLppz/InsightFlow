@@ -1,8 +1,10 @@
 # Qué más añadir: segunda investigación de aplicaciones parecidas
 
-**Consultado:** 27 de diciembre de 2026. Continúa [`MARKET_RESEARCH.md`](MARKET_RESEARCH.md), de la que salieron las mejoras 25 a 36, casi todas ya hechas. Aquí solo hay lo que InsightFlow **todavía no tiene**.
+**Las 21 funciones del glosario están hechas** (27/12/2026): lo que se eligió, en [`IMPROVEMENTS.md`](IMPROVEMENTS.md), apartado F; cómo quedó, en `DECISIONS.md`, D99 a D119.
 
-**Casi nada de esto está decidido:** solo se aprobaron los avisos (6) y el registro de actividad (15), y la previsión (12) está aplazada. Para elegir, basta con el [glosario](#glosario-de-más-a-menos-importante); lo demás es de dónde sale.
+**Consultado:** 27 de diciembre de 2026. Continúa [`MARKET_RESEARCH.md`](MARKET_RESEARCH.md), de la que salieron las mejoras 25 a 36, casi todas ya hechas. Aquí solo hay lo que InsightFlow no tenía ese día.
+
+Lo que sigue es la investigación tal como se escribió, antes de hacerlas. Para verla rápido, el [glosario](#glosario-de-más-a-menos-importante).
 
 ## En resumen
 

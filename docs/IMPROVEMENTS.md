@@ -1,14 +1,14 @@
 # Mejoras propuestas
 
 **Fecha:** 22 de diciembre de 2026. El apartado E, del 27 de diciembre
-**Estado:** hechas 28 de las 36. El 27/12/2026 el usuario pidió las veinte del orden propuesto y se hicieron todas (entrada 107 de `PROGRESS.md`). Quedan la 6 y la 15, que respondió el 22/12/2026 que se harán, y la 12, que aplazó. **La 19, la 23, la 24, la 31 y la 33 son propuestas del asistente: el usuario aún no las ha decidido.** Los números y detalles que solo aparecen en «Instrucciones» los propone el asistente y se pueden revisar.
+**Estado:** hechas las 49. Las 28 primeras, el 27/12/2026 (entrada 107 de `PROGRESS.md`); las 21 del apartado F, también el 27/12/2026 (D99 a D119). Los números y detalles que solo aparecen en «Instrucciones» los propuso el asistente: lo que se hizo de verdad está en la decisión D de cada una.
 
 Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La especificación (`InsightFlow.md`) ya está cumplida, salvo publicar la demo; esto va más allá.
 
 ## Cómo usar este documento
 
 1. Se elige la siguiente mejora, según el orden de abajo.
-2. Al empezarla, su decisión pasa a `DECISIONS.md` con su número D (el siguiente libre es D99), y aquí se anota.
+2. Al empezarla, su decisión pasa a `DECISIONS.md` con su número D (el siguiente libre es D120), y aquí se anota.
 3. Se implementa según sus instrucciones y las convenciones de `AGENTS.md`: los tests primero y los documentos en el mismo commit.
 
 **Vale para todas:**
@@ -27,39 +27,39 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 | 3 | Comparar con el mismo periodo del año anterior (**hecha**, D74) | Quitar el efecto de la temporada | S | — |
 | 4 | Márgenes (**hecha**, D79) | Saber qué deja dinero, no solo qué se vende | L | Que haya datos de coste |
 | 5 | Objetivos de ventas (**hecha**, D89) | Saber si se va bien | M | — |
-| 6 | Avisos | Enterarse sin entrar a mirar | M | Correo, si se envían |
+| 6 | Avisos (**hecha**, D111) | Enterarse sin entrar a mirar | M | Correo, si se envían |
 | 7 | Informe mensual (**hecha**, D90) | Compartir los resultados | M | — |
 | 8 | Retención por cohortes (**hecha**, D77) | Ver si los clientes vuelven | M | — |
 | 9 | Clientes que se están perdiendo (**hecha**, D76) | Saber a quién recuperar | M | Mejor tras la 2 |
 | 10 | Productos que se compran juntos (**hecha**, D84) | Ideas de packs y de colocación | M | — |
 | 11 | Devoluciones y descuentos (**hecha**, D78) | Ver dónde se pierde venta | M | — |
-| 12 | Previsión de ventas | Anticipar los próximos meses | L | 24 meses de historia |
+| 12 | Previsión de ventas (**hecha**, D112) | Anticipar los próximos meses | L | 24 meses de historia |
 | 13 | Importación automática (**hecha**, D93) | No subir el archivo a mano | L | — |
 | 14 | Verificación en dos pasos (**hecha**, D95) | Proteger las cuentas | M | — |
-| 15 | Registro de actividad | Saber quién hizo qué | M | — |
+| 15 | Registro de actividad (**hecha**, D116) | Saber quién hizo qué | M | — |
 | 16 | Tema oscuro (**hecha**, T51; sin el botón para fijarlo) | Comodidad | S | — |
 | 17 | Tienda, canal y vendedor (**hecha**, D80) | Comparar tiendas, y la web con el mostrador | L | Que el archivo lo traiga |
 | 18 | Días y horas de venta (**hecha**, D81) | Decidir horarios y turnos | M | Que el archivo traiga la hora |
-| 19 | Resumen de varias empresas (*propuesta*) | Que una gestoría vea todos sus clientes juntos | M | — |
+| 19 | Resumen de varias empresas (**hecha**, D110) | Que una gestoría vea todos sus clientes juntos | M | — |
 | 20 | Plantillas para programas conocidos (**hecha**, D97) | Importar a la primera | M | Archivos de muestra |
 | 21 | Empresa de ejemplo y primeros pasos (**hecha**, D92) | Entender la aplicación sin tener un archivo a mano | S | — |
 | 22 | Registro abierto con periodo de prueba (**hecha**, D94) | Que alguien empiece sin pedir la cuenta | L | Publicar la aplicación; revisar D33 |
-| 23 | Notas en los gráficos (*propuesta*) | Recordar por qué subió o bajó un día | S | — |
-| 24 | Otros idiomas (*propuesta*) | Usarla fuera de España | L | — |
+| 23 | Notas en los gráficos (**hecha**, D104) | Recordar por qué subió o bajó un día | S | — |
+| 24 | Otros idiomas (**hecha**, D119) | Usarla fuera de España | L | — |
 | 25 | Informe por correo (**hecha**, D90) | Recibirlo sin entrar | M | La 7 y el correo |
 | 26 | Buscador (**hecha**, D87) | Encontrar un cliente, un producto o un pedido | S | — |
 | 27 | Cuadrar con tu programa (**hecha**, D91) | Fiarse de las cifras | M | — |
 | 28 | Productos que se están parando (**hecha**, D83) | Ver qué ha dejado de venderse | M | — |
 | 29 | Productos A, B y C (**hecha**, D82) | Saber qué productos sostienen el negocio | S | — |
 | 30 | Valor de un cliente con el tiempo (**hecha**, D85) | Saber cuánto vale conseguir uno | M | — |
-| 31 | Vistas guardadas (*propuesta*) | No repetir los mismos filtros | S | — |
+| 31 | Vistas guardadas (**hecha**, D103) | No repetir los mismos filtros | S | — |
 | 32 | Más periodos y comparación libre (**hecha**, D86) | Este mes, el pasado, o una campaña con otra | S | — |
-| 33 | Unir clientes o productos repetidos (*propuesta*) | Que el mismo no salga dos veces | L | — |
+| 33 | Unir clientes o productos repetidos (**hecha**, D118) | Que el mismo no salga dos veces | L | — |
 | 34 | Llevarse todos los datos (**hecha**, D96) | Poder irse sin perder nada | M | — |
 | 35 | Ordenar las tablas por cualquier columna (**hecha**, T55) | Mirarlas como cada uno quiera | S | — |
 | 36 | Ayuda y contacto (**hecha**, D98) | Resolver dudas sin salir | S | — |
 
-**Orden:** primero 1, 2, 3 y 9 (elegido por el usuario). Después, como propuesta, 8, 11, 5 y 15, y luego el resto, sin la 12.
+**Orden:** ya no queda ninguna por hacer. Las mejoras 37 a 49 están en el apartado F.
 
 ---
 
@@ -146,6 +146,8 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 **Hecho cuando:** un mes sin objetivo no enseña nada, y no un 0 %.
 
 ### 6. Avisos
+
+**Hecha** el 27/12/2026 (D111).
 
 **Qué:** avisar de algo que merece atención al confirmar una carga: caída de ventas, subida de devoluciones o ningún dato nuevo en muchos días.
 
@@ -243,16 +245,18 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 
 ### 12. Previsión de ventas
 
+**Hecha** el 27/12/2026 (D112).
+
 **Qué:** una estimación de los próximos 3 meses, con su margen de error.
 
-**Decisión (aplazada por el usuario):** no hacerla por ahora. `InsightFlow.md` §4 la deja fuera, y con menos de 24 meses no se puede separar la temporada de la tendencia: Online Retail solo tiene 12.
+**Decisión (elegida por el usuario el 27/12/2026):** hacerla, con 24 meses completos o más. Antes estaba aplazada.
 
-**Instrucciones, si se aprueba**
+**Instrucciones**
 1. Solo con 24 meses completos o más; si no, se dice por qué no hay.
 2. Empezar por la referencia simple: el mismo mes del año anterior, corregido por el crecimiento reciente. Un modelo más complejo solo entra si la mejora con datos que no ha visto.
 3. Enseñar siempre un intervalo y el error medido, nunca un número suelto.
 
-**Hecho cuando:** hay un documento de evaluación como `SEGMENTATION.md`.
+**Hecho cuando:** hay un documento de evaluación como `SEGMENTATION.md`: [`FORECASTING.md`](FORECASTING.md).
 
 ---
 
@@ -297,6 +301,8 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 **Hecho cuando:** hay tests de código repetido, caducado y de recuperación. La cuenta compartida (D66) no puede activarla.
 
 ### 15. Registro de actividad
+
+**Hecha** el 27/12/2026 (D116).
 
 **Qué:** quién importó, confirmó, revirtió, cambió un perfil, un rol o un ajuste, y cuándo.
 
@@ -356,11 +362,13 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 
 ### 19. Resumen de varias empresas
 
+**Hecha** el 27/12/2026 (D110).
+
 **Para quién:** gestorías, consultores y dueños de varios negocios.
 
 **Qué:** en «Elige una empresa», las ventas del mes de cada una, su variación y la fecha de su última carga. Nunca un total entre empresas, y cada moneda aparte (D24).
 
-**Decisión pendiente:** si lo ve cualquiera con varias empresas o solo quien es propietario de ellas.
+**Decisión (D110):** lo ve cualquier miembro de cada empresa.
 
 ### 20. Plantillas para programas conocidos
 
@@ -394,19 +402,23 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 
 ### 23. Notas en los gráficos
 
+**Hecha** el 27/12/2026 (D104).
+
 **Para quién:** cualquiera que mire la evolución meses después.
 
 **Qué:** un texto corto en un día o un periodo («obras en la calle», «campaña de enero»), que se ve en los gráficos.
 
-**Decisión pendiente:** quién las escribe. Propongo el propietario, los administradores y los analistas.
+**Decisión (D104):** las escriben el propietario, los administradores y los analistas.
 
 ### 24. Otros idiomas
 
+**Hecha** el 27/12/2026 (D119).
+
 **Para quién:** negocios de fuera de España.
 
-**Qué:** la aplicación en inglés, y el formato de números y fechas de cada idioma. Hoy los textos están escritos en cada pantalla, y los errores los redacta el backend.
+**Qué:** la aplicación en inglés y francés, y el formato de números y fechas de cada idioma. El texto español es la clave y las traducciones van aparte (`I18N.md`).
 
-**Decisión pendiente:** si el idioma lo elige cada persona o cada empresa.
+**Decisión (D119):** lo elige cada persona.
 
 ### 25. Informe por correo
 
@@ -446,7 +458,9 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 
 ### 31. Vistas guardadas
 
-**Qué:** guardar con un nombre una pantalla con sus filtros («Francia, últimos 3 meses»). **Decisión pendiente:** si son de cada persona o de toda la empresa.
+**Hecha** el 27/12/2026 (D103).
+
+**Qué:** guardar con un nombre una pantalla con sus filtros («Francia, últimos 3 meses»). **Decisión (D103):** de cada persona, que puede compartirlas.
 
 ### 32. Más periodos y comparación libre
 
@@ -456,7 +470,9 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 
 ### 33. Unir clientes o productos repetidos
 
-**Qué:** decir que dos códigos son el mismo, sin tocar los datos originales y pudiendo deshacerlo. **Decisión pendiente:** si la aplicación sugiere parecidos o solo une los que se le indiquen. Cambia los totales precalculados.
+**Hecha** el 27/12/2026 (D118).
+
+**Qué:** decir que dos códigos son el mismo, sin tocar los datos originales y pudiendo deshacerlo. **Decisión (D118):** sugiere parecidos y decide una persona. Los totales precalculados no cambian.
 
 ### 34. Llevarse todos los datos
 
@@ -484,37 +500,39 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 
 ## F. Las 21 de la segunda investigación
 
-**El 27/12/2026 el usuario pidió hacer las 21 funciones** del glosario de [`MARKET_RESEARCH_2.md`](MARKET_RESEARCH_2.md) y respondió a sus dudas antes de empezar. Lo que eligió está aquí; el detalle de cada una irá en `DECISIONS.md`. Con esto cambia el §4 de `InsightFlow.md` en tres puntos: existencias, previsión y consultas desde un asistente de IA.
+**El 27/12/2026 el usuario pidió hacer las 21 funciones** del glosario de [`MARKET_RESEARCH_2.md`](MARKET_RESEARCH_2.md) y respondió a sus dudas antes de empezar. Lo que eligió está aquí; el detalle de cada una está en `DECISIONS.md`. Con esto cambia el §4 de `InsightFlow.md` en tres puntos: existencias, previsión y consultas desde un asistente de IA.
+
+**Las 21 están hechas** (27/12/2026).
 
 | Mejora | Función | Decisión | Lo que eligió el usuario |
 |---|---|---|---|
-| 37 | Informes a medida | D99 | Cada informe es de quien lo crea, que puede compartirlo con la empresa |
-| 38 | De la primera a la segunda compra | D100 | La segunda es la primera compra en un día distinto. Porcentaje que vuelve a 30, 60, 90 y 365 días, solo con clientes que ya han tenido ese tiempo y en grupos de 10 o más |
-| 39 | Resumen de impuestos para la gestoría | D101 | El tipo se guarda desde ahora, si lo trae el archivo o lo dice el perfil. Lo ya importado sale como «Sin tipo». Nunca se deduce |
-| 40 | Existencias | D102 | Archivo aparte: producto, cantidad y, si lo hay, coste. Cada archivo sustituye al anterior como foto actual. Parado: hay existencias y lleva 90 días sin venderse. Cobertura: con el ritmo de venta de los últimos 90 días |
-| 31 | Vistas guardadas | D103 | De cada persona, con opción de compartirlas con la empresa |
-| 23 | Notas en los gráficos | D104 | Las ven todos; las escriben el propietario, los administradores y los analistas |
-| 41 | Proveedor y marca | D105 | Lo que falta va aparte («Sin proveedor», «Sin marca»); nunca se reparte |
-| 42 | Forma de pago | D106 | Igual («Sin forma de pago»). Un pedido pagado de varias formas no se divide: cada línea lleva la que diga el archivo |
-| 43 | Listas para el programa de correo | D107 | Se importa una columna de correo, que es un dato personal nuevo |
-| 44 | Por qué han cambiado las ventas | D108 | El cambio se reparte entre número de pedidos e importe medio y suma exactamente la diferencia. Después, qué productos, tiendas y países la explican |
-| 45 | Preguntar desde un asistente de IA | D109 | Solo lectura, apagado de serie, con una clave que crea el propietario. Cifras agrupadas; los clientes, solo si se activa un segundo interruptor. Las cifras las calcula InsightFlow |
-| 19 | Resumen de varias empresas | D110 | Cada persona ve todas las empresas a las que pertenece, sin sumar unas con otras |
-| 6 | Avisos | D111 | Lo ya elegido el 22/12/2026 |
-| 12 | Previsión de ventas | D112 | 3 meses, solo con 24 meses completos, a partir del mismo mes del año anterior y siempre con su margen de error |
-| 46 | Descargas programadas | D113 | Solo miembros, cada semana o cada mes. Dejan de enviarse a quien sale de la empresa |
-| 47 | Semana y año de la empresa | D114 | Los cambia un administrador en «Ajustes». Afectan a los gráficos semanales y a los atajos de año, no a los datos |
-| 48 | Comparación con otras tiendas | D115 | Solo entre empresas que acepten participar, anónima, por sector y con 10 empresas o más |
-| 15 | Registro de actividad | D116 | Lo ya elegido el 22/12/2026 |
-| 49 | Instalable en el móvil | D117 | Se instala como icono. Sin conexión no enseña cifras, para no dejarlas guardadas en el teléfono |
-| 33 | Unir clientes o productos repetidos | D118 | La aplicación sugiere y decide una persona; también a mano. Lo hacen el propietario y los administradores, y se puede deshacer |
-| 24 | Otros idiomas | D119 | Inglés y francés. Lo elige cada persona; la primera vez, el del navegador |
+| 37 | Informes a medida (**hecha**) | D99 | Cada informe es de quien lo crea, que puede compartirlo con la empresa |
+| 38 | De la primera a la segunda compra (**hecha**) | D100 | La segunda es la primera compra en un día distinto. Porcentaje que vuelve a 30, 60, 90 y 365 días, solo con clientes que ya han tenido ese tiempo y en grupos de 10 o más |
+| 39 | Resumen de impuestos para la gestoría (**hecha**) | D101 | El tipo se guarda desde ahora, si lo trae el archivo o lo dice el perfil. Lo ya importado sale como «Sin tipo». Nunca se deduce |
+| 40 | Existencias (**hecha**) | D102 | Archivo aparte: producto, cantidad y, si lo hay, coste. Cada archivo sustituye al anterior como foto actual. Parado: hay existencias y lleva 90 días sin venderse. Cobertura: con el ritmo de venta de los últimos 90 días |
+| 31 | Vistas guardadas (**hecha**) | D103 | De cada persona, con opción de compartirlas con la empresa |
+| 23 | Notas en los gráficos (**hecha**) | D104 | Las ven todos; las escriben el propietario, los administradores y los analistas |
+| 41 | Proveedor y marca (**hecha**) | D105 | Lo que falta va aparte («Sin proveedor», «Sin marca»); nunca se reparte |
+| 42 | Forma de pago (**hecha**) | D106 | Igual («Sin forma de pago»). Un pedido pagado de varias formas no se divide: cada línea lleva la que diga el archivo |
+| 43 | Listas para el programa de correo (**hecha**) | D107 | Se importa una columna de correo, que es un dato personal nuevo |
+| 44 | Por qué han cambiado las ventas (**hecha**) | D108 | El cambio se reparte entre número de pedidos e importe medio y suma exactamente la diferencia. Después, qué productos, tiendas y países la explican |
+| 45 | Preguntar desde un asistente de IA (**hecha**) | D109 | Solo lectura, apagado de serie, con una clave que crea el propietario. Cifras agrupadas; los clientes, solo si se activa un segundo interruptor. Las cifras las calcula InsightFlow |
+| 19 | Resumen de varias empresas (**hecha**) | D110 | Cada persona ve todas las empresas a las que pertenece, sin sumar unas con otras |
+| 6 | Avisos (**hecha**) | D111 | Lo ya elegido el 22/12/2026 |
+| 12 | Previsión de ventas (**hecha**) | D112 | 3 meses, solo con 24 meses completos, a partir del mismo mes del año anterior y siempre con su margen de error |
+| 46 | Descargas programadas (**hecha**) | D113 | Solo miembros, cada semana o cada mes. Dejan de enviarse a quien sale de la empresa |
+| 47 | Semana y año de la empresa (**hecha**) | D114 | Los cambia un administrador en «Ajustes». Afectan a los gráficos semanales y a los atajos de año, no a los datos |
+| 48 | Comparación con otras tiendas (**hecha**) | D115 | Solo entre empresas que acepten participar, anónima, por sector y con 10 empresas o más |
+| 15 | Registro de actividad (**hecha**) | D116 | Lo ya elegido el 22/12/2026 |
+| 49 | Instalable en el móvil (**hecha**) | D117 | Se instala como icono. Sin conexión no enseña cifras, para no dejarlas guardadas en el teléfono |
+| 33 | Unir clientes o productos repetidos (**hecha**) | D118 | La aplicación sugiere y decide una persona; también a mano. Lo hacen el propietario y los administradores, y se puede deshacer |
+| 24 | Otros idiomas (**hecha**) | D119 | Inglés y francés. Lo elige cada persona; la primera vez, el del navegador |
 
 ---
 
 ## Lo que no añadiría
 
-- **Un chatbot sobre los datos:** fuera del alcance (§4), y podría dar cifras que no coincidan con las oficiales.
+- **Un chatbot dentro de la aplicación:** podría dar cifras que no coincidan con las oficiales. Lo que hay es distinto: un asistente de fuera consulta las cifras que calcula InsightFlow (D109).
 - **Conversión automática de monedas:** depende de un servicio externo y mezclaría importes que D24 mantiene separados.
 - **Conectores con cada TPV o tienda online:** cada uno pide mantenimiento propio. La mejora 13 cubre el caso general.
-- **Pagos, facturación, inventario o campañas:** son otros productos (§4).
+- **Pagos, facturación, campañas o inventario al día:** son otros productos (§4). Las existencias son una foto por archivo (D102), no un inventario.

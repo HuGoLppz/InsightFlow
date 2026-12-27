@@ -6,6 +6,14 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 
 > Distintos archivos de origen, un mismo modelo interno de datos y los mismos criterios de análisis.
 
+## Qué hace
+
+- **Importar** ventas desde CSV o Excel, con un asistente para cada formato, revisión antes de confirmar y reversión. También desde otro programa, con una clave. Aparte, un archivo de existencias.
+- **Analizar:** panel con comparación y el porqué del cambio, previsión de 3 meses, productos, países, tiendas, proveedores, marcas y formas de pago, devoluciones, clientes (RFM, segmentos, segunda compra, retención), horarios, márgenes, impuestos y existencias.
+- **Llevarse las cifras:** informes a medida, Excel y CSV, informe mensual, correo semanal o mensual, listas de correos, todos los datos y consultas desde un asistente de IA.
+- **Trabajar en equipo:** varias empresas y papeles, registro de actividad, vistas y notas compartidas, avisos y unión de clientes o productos repetidos.
+- **Para cualquiera:** en español, inglés y francés, en el móvil (instalable), con modo oscuro y verificación en dos pasos.
+
 ## Estado
 
 | Etapa | Estado |
@@ -43,6 +51,21 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 | Cuentas, borrados y copias (`InsightFlow.md` §13) | Terminado: contraseñas de 12 caracteres, «He olvidado mi contraseña», invitaciones por correo, borrar la cuenta o la empresa, archivar perfiles y copias de seguridad (D58 a D65) |
 | Analistas que importan (`InsightFlow.md` §5) | Terminado: el propietario decide en «Miembros» si los analistas importan; entonces importan, confirman y descartan con los perfiles que ya hay, sin revertir ni tocar perfiles (D47 a D49) |
 | Gestión de miembros (`InsightFlow.md` §5) | Terminada: en «Miembros», el propietario invita con un enlace, cambia roles y quita a alguien; cualquiera sale de la empresa. La invitación se acepta creando la cuenta o con la que ya hay (D44 a D46) |
+
+## Las 21 mejoras de la segunda investigación
+
+Hechas el 27/12/2026 (D99 a D119). Lo que se eligió de cada una está en [`docs/IMPROVEMENTS.md`](docs/IMPROVEMENTS.md), apartado F.
+
+| Bloque | Estado |
+|---|---|
+| Informes a medida, descargas programadas y vistas guardadas | Terminado (D99, D103, D113) |
+| Por qué cambian las ventas, previsión y comparación con otras tiendas | Terminado; la comparación, apagada hasta que el propietario la activa (D108, D112, D115) |
+| Segunda compra, impuestos, proveedor, marca y forma de pago | Terminado (D100, D101, D105, D106) |
+| Existencias | Terminado, desde un archivo aparte (D102) |
+| Listas de correos, avisos y notas en los gráficos | Terminado; las listas no se han probado en Mailchimp ni en Klaviyo (D104, D107, D111) |
+| Varias empresas, semana y año propios, registro de actividad y unir repetidos | Terminado (D110, D114, D116, D118) |
+| Asistente de IA | Terminado, apagado de serie y no probado con un asistente real (D109) |
+| Instalable en el móvil e idiomas | Terminado; sin probar en un móvil real, y las traducciones sin revisar por un nativo (D117, D119) |
 
 ## Capturas
 
@@ -104,6 +127,9 @@ Datos: Chen, D. (2015). *Online Retail* [Conjunto de datos]. UCI Machine Learnin
 - [`docs/LANDING.md`](docs/LANDING.md): la página de presentación, cómo cambiarla y dónde se pone el correo de contacto.
 - [`docs/MAIL_AND_BACKUPS.md`](docs/MAIL_AND_BACKUPS.md): cómo activar el correo y la copia de seguridad diaria.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): piezas, cómo viaja un archivo hasta el panel, aislamiento entre empresas, pruebas y despliegue, con diagramas.
+- [`docs/AI_ASSISTANT.md`](docs/AI_ASSISTANT.md): cómo conectar un asistente de IA y qué sale de InsightFlow.
+- [`docs/I18N.md`](docs/I18N.md): cómo se escriben y traducen los textos.
+- [`docs/FORECASTING.md`](docs/FORECASTING.md) y [`docs/SEGMENTATION.md`](docs/SEGMENTATION.md): evaluación de la previsión y de los segmentos.
 - [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md): tablas de la base de datos y reglas que garantiza.
 - [`docs/DECISIONS.md`](docs/DECISIONS.md): registro de decisiones.
 - [`docs/PROGRESS.md`](docs/PROGRESS.md): registro de avances, con el estado actual y la bitácora de cada bloque de trabajo.
@@ -155,7 +181,7 @@ Y, en otra terminal, el trabajador que procesa las importaciones en cola (se pue
 python -m app.worker            # desde backend/, con el entorno activado; Ctrl+C para parar
 ```
 
-La documentación interactiva queda en http://127.0.0.1:8000/docs. `GET /health` dice si la base de datos responde y cómo va la cola de importaciones. Los registros salen en texto legible; con `LOG_FORMAT=json` en `.env`, en JSON (una línea por registro). Para medir importación e indicadores con Online Retail: `python scripts/benchmark.py` (usa la base de datos de tests).
+La API tiene 156 operaciones en 135 rutas; la documentación interactiva queda en http://127.0.0.1:8000/docs. `GET /health` dice si la base de datos responde y cómo va la cola de importaciones. Los registros salen en texto legible; con `LOG_FORMAT=json` en `.env`, en JSON (una línea por registro). Para medir importación e indicadores con Online Retail: `python scripts/benchmark.py` (usa la base de datos de tests).
 
 Para importar un archivo:
 
@@ -186,6 +212,7 @@ Vite reenvía las peticiones a `/api` hacia la API en el puerto 8000, así que l
 - `/empresas/<id>/cargas`: el historial de cargas. Cada carga tiene su página, con su resumen y sus incidencias, para confirmarla, descartarla o revertirla. Antes de confirmarla, avisa de las líneas que ya están en otra (D69);
 - `/empresas/<id>/ajustes`: el nombre y la zona horaria de la empresa, y borrar o archivar sus perfiles, para el propietario y los administradores. El propietario también puede borrar la empresa;
 - `/empresas/<id>/horarios`, `/informe`, `/tiendas`, `/cuadrar` y `/pedido`: días y horas de venta, el mes en una o dos hojas para imprimir, tiendas, canales y vendedores comparados, la diferencia con otro programa y las líneas de un pedido;
+- `/empresas/<id>/avisos`, `/existencias`, `/informes` e `/impuestos`: avisos, existencias, informes a medida y resumen de impuestos;
 - `/ayuda`: dudas frecuentes y contacto, con sesión o sin ella;
 - `/crear-cuenta` y `/confirmar-cuenta#…`: solo con el registro abierto (D94);
 - `/olvide` y `/restablecer#…`: pedir el enlace y elegir otra contraseña, sin haber entrado.
@@ -198,7 +225,7 @@ Para trabajar con el dataset real, descárgalo siguiendo [`backend/sample-data/R
 
 ## Correo
 
-Es opcional. Lo necesitan también el informe por correo (D90) y el registro abierto (D94). Sin configurarlo, el propietario entrega a mano el enlace de cada invitación y «He olvidado mi contraseña» no está disponible. Para enviarlos, pon en `.env` las variables `SMTP_*`, `MAIL_FROM` y `APP_URL` (ver `.env.example`). Para probarlo sin servidor, `MAIL_DIR` escribe cada correo en un archivo. Los pasos, y un comando para enviar un correo de prueba: [`docs/MAIL_AND_BACKUPS.md`](docs/MAIL_AND_BACKUPS.md).
+Es opcional. Lo necesitan también el informe por correo (D90), las descargas programadas (D113) y el registro abierto (D94). Sin configurarlo, el propietario entrega a mano el enlace de cada invitación y «He olvidado mi contraseña» no está disponible. Para enviarlos, pon en `.env` las variables `SMTP_*`, `MAIL_FROM` y `APP_URL` (ver `.env.example`). Para probarlo sin servidor, `MAIL_DIR` escribe cada correo en un archivo. Los pasos, y un comando para enviar un correo de prueba: [`docs/MAIL_AND_BACKUPS.md`](docs/MAIL_AND_BACKUPS.md).
 
 ## Copias de seguridad
 
@@ -221,12 +248,16 @@ En «Ajustes», el propietario o un administrador crea una clave de importación
 
 Los dos vienen apagados. Se activan en `.env`, con `TWO_FACTOR_KEY` y `SIGNUP_ENABLED=true`; `.env.example` explica cómo se hace la clave y qué hace falta antes de abrir el registro. Desde `backend/`, `python scripts/users.py ampliar <correo> <días>` alarga una prueba, y `quitar-dos-pasos` ayuda a quien haya perdido el móvil.
 
+## Preguntar desde un asistente de IA
+
+Apagado de serie. El propietario crea una clave en «Ajustes» y la pone en su asistente, que consulta las cifras en `/api/mcp`, solo para leer. Pasos y límites: [`docs/AI_ASSISTANT.md`](docs/AI_ASSISTANT.md).
+
 ## Pruebas
 
 Desde `backend/`, con el entorno activado:
 
 ```powershell
-pytest                              # suite habitual (unos segundos; necesita la base de datos levantada)
+pytest                              # suite habitual (varios minutos; necesita la base de datos levantada)
 pytest -m "not db and not dataset"  # solo lo que no necesita base de datos
 pytest -m dataset                   # aceptación sobre el Excel completo (unos 6 min; necesita el archivo y la base de datos)
 ```
@@ -303,6 +334,12 @@ backend/
 ├── app/services/rfm.py      # RFM: recencia, frecuencia y valor de cada cliente (D28)
 ├── app/services/segmentation.py # K-Means sobre el RFM: variables, evaluación, grupos y su descripción (D30 a D32)
 ├── app/services/auth.py     # login, sesiones y contraseñas (D33, T33)
+├── app/services/custom_reports.py, scheduled_downloads.py # informes a medida y su envío (D99, D113)
+├── app/services/stock.py, stock_file.py # existencias (D102)
+├── app/services/alerts.py, benchmark.py # avisos y comparación con otras tiendas, del trabajador (D111, D115)
+├── app/services/merges.py, matches.py # códigos unidos; los análisis leen SalesLine (D118)
+├── app/services/assistant_keys.py, app/api/mcp.py # consultas desde un asistente de IA (D109)
+├── app/i18n/                # idiomas de la API, las descargas y los correos (D119)
 ├── app/services/…          # y uno por análisis: márgenes, horarios, objetivos, informe… (ARCHITECTURE.md §3)
 ├── app/services/two_factor.py, totp.py # verificación en dos pasos (D95)
 ├── app/services/signup.py, trial.py # registro abierto y prueba (D94)
@@ -347,7 +384,9 @@ frontend/                   # React + Vite + TypeScript (Etapa 4)
     ├── features/members/   #   pantalla «Miembros»: roles, quitar a alguien, salir de la empresa, invitar y revocar (D44 a D46)
     ├── features/invitations/ # página /invitacion#…: crear la cuenta o entrar con la que hay, y aceptar (D44)
     ├── permissions.ts      #   lo que la API dice que el usuario puede hacer, para no mostrar botones inútiles (T29)
-    ├── format.ts           #   números, importes, porcentajes y fechas en formato de España
+    ├── format.ts           #   números, importes, porcentajes y fechas en el formato de cada idioma
+    ├── i18n/               #   español, inglés y francés (D119)
+    ├── pwa/                #   instalable en el móvil (D117)
     └── test/               #   fetch falso y datos de prueba
 docs/                       # producto, formato de importación y decisiones
 ```
