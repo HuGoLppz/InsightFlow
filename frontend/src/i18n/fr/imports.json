@@ -18,7 +18,7 @@
   "Perfil": "Profil",
   "Revisión": "Vérification",
   "Pasos": "Étapes",
-  "Automático: fecha de Excel o 2025-01-31": "Automatique : date Excel ou 2025-01-31",
+  "Automático: fecha de Excel o 2025-01-31": "Auto : date Excel ou 2025-01-31",
   "La columna «{column}» tiene demasiados valores distintos para ser la de estado.": "La colonne « {column} » contient trop de valeurs différentes pour être celle du statut.",
   "En el archivo: {values}": "Dans le fichier : {values}",
   "Crear un perfil nuevo": "Créer un nouveau profil",

@@ -39,7 +39,7 @@ export function sectionGroups(company: Company, hasOrigins = false): SectionGrou
         { path: '/devoluciones', label: t('Devoluciones'), icon: <ReturnsIcon /> },
         { path: '/clientes', label: t('Clientes'), icon: <CustomersIcon /> },
         { path: '/horarios', label: t('Horarios'), icon: <ScheduleIcon /> },
-        { path: '/informe', label: t('Informe del mes'), icon: <ReportIcon /> },
+        { path: '/informe', label: t('Informe del mes'), short: t('Informe del mes@@corto'), icon: <ReportIcon /> },
         { path: '/informes', label: t('Informes a medida'), short: t('A medida'), icon: <ReportIcon /> },
         { path: '/impuestos', label: t('Impuestos'), icon: <TaxIcon /> },
       ],

@@ -28,7 +28,7 @@ La aplicación, a su vez, solo la conoce por una línea de `Root.tsx`. Se carga 
 
 | Para | Dónde |
 |---|---|
-| Cambiar un texto, una pregunta o una duda | `content.ts` |
+| Cambiar un texto, una pregunta o una duda | `content.ts`, y su traducción en `frontend/src/i18n/en/landing.json` y `fr/landing.json` (D119): la clave es el texto en español, así que al cambiarlo hay que cambiar también la clave. `npm run i18n` avisa de lo que falte. Las listas que pasan por `options` no llevan `as const`: el comprobador no vería sus textos |
 | Cambiar las dudas de «Ayuda» (`/ayuda`, D98), que no son las de la presentación | `frontend/src/features/help/content.ts` |
 | Cambiar lo que se cuenta sin pantallas («Y cuando quieras saber más») | `extras`, en `content.ts`; su diseño, `sections/Extras.*` |
 | Mover, quitar o añadir una sección | La lista de `LandingPage.tsx` |
