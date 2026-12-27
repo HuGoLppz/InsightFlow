@@ -1,11 +1,13 @@
 /**
  * Recorrido de la demostración: importa Online Retail y guarda las capturas del
- * README en docs/screenshots/. Ver demo.config.ts.
+ * README en docs/screenshots/ y las imágenes de la página de presentación (portada.ts).
+ * Ver demo.config.ts.
  */
 
 import { expect, test, type Page } from '@playwright/test'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
+import { captureLanding } from './portada.ts'
 
 const seed = JSON.parse(readFileSync(path.join(import.meta.dirname, 'seed.json'), 'utf-8'))
 const [user] = seed.users
@@ -36,11 +38,11 @@ function goTo(page: Page, section: string) {
     .getByRole('link', { name: section, exact: true }).click()
 }
 
-test('capturas de la demostración', async ({ page }) => {
+test('capturas de la demostración', async ({ page, browser }) => {
   test.skip(!existsSync(ONLINE_RETAIL),
             'Falta backend/sample-data/raw/Online Retail.xlsx: ver backend/sample-data/README.md')
 
-  await page.goto('/')
+  await page.goto('/entrar')
   await page.getByLabel('Email').fill(user.email)
   await page.getByLabel('Contraseña').fill(seed.password)
   await capture(page, 'login')
@@ -161,4 +163,6 @@ test('capturas de la demostración', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.emulateMedia({ colorScheme: 'dark' })
   await capture(page, 'oscuro')
+
+  await captureLanding(browser, page)
 })

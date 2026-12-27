@@ -17,7 +17,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 ## Estado actual
 
-**Actualizado:** 24 de diciembre de 2026
+**Actualizado:** 27 de diciembre de 2026
 
 | Etapa (`InsightFlow.md` §11) | Estado |
 |---|---|
@@ -37,6 +37,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Filtro por país y región (`InsightFlow.md` §7.3) y mejoras aplazadas | Terminado: el filtro en tres pantallas, resultados guardados, líneas repetidas entre archivos, opciones avanzadas de perfiles ya creados, copia diaria y guía de correo (entrada 88); D67 a D71 |
 | Diseño en móvil, tablet y ordenador, y modo oscuro (añadido) | Terminado: toda la aplicación (entrada 101); T51 |
 | Logo nuevo, «Confluencia» (añadido) | Terminado: en toda la aplicación y en los iconos del navegador y del móvil (entradas 103 y 104); T52 |
+| Página de presentación (añadido) | Terminado: en la dirección principal, para quien no ha entrado; el formulario pasa a `/entrar` (entrada 105). Falta poner el correo de contacto; T53 |
 | Manual de uso y documentación del código, en PDF (añadido) | Terminado: los dos PDFs de `docs/manuals/`, que solo se actualizan si el usuario lo pide (entrada 100) |
 | Exportar a Excel y CSV (mejora 1) | Terminado: las cinco tablas, para todos menos los lectores (entrada 91); D72 |
 | Retención por cohortes (mejora 8) | Terminado: sección «Cuántos clientes vuelven» en «Clientes» (entrada 96); D77 |
@@ -55,12 +56,12 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 |---|---|
 | Tests de la suite habitual (`pytest`) | 1749, entre 5 y 10 min, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 353, en unos 20 s |
-| Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 43, unos 2 min, con Chrome |
+| Tests del frontend (`npm test`, desde `frontend/`) | 375, en unos 20 s |
+| Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 47, unos 2 min, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D78 de negocio y T1–T52 técnicas |
+| Decisiones registradas | D1–D78 de negocio y T1–T53 técnicas |
 | Tablas en la base de datos | 13, con 20 migraciones (la última, `9c2e7b41d8a5`: resultados guardados) |
 | Endpoints de la API | 78, todos comprobados en `tests/api/test_isolation.py` |
 
@@ -97,6 +98,45 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 106 · 27/12/2026 · Qué ofrecen las aplicaciones parecidas, y doce mejoras más
+
+**Commit:** este.
+
+**Pedido por el usuario:** una lista de funcionalidades basada en aplicaciones parecidas y en las opiniones de sus usuarios.
+
+**Qué se hizo**
+- `docs/MARKET_RESEARCH.md`: comparación con Metorik y Putler, y las quejas que se repiten en reseñas y foros de Lifetimely, Shopify, Square y otras, con sus enlaces.
+- Doce mejoras nuevas en `IMPROVEMENTS.md`, de la 25 a la 36, y un orden propuesto con todas. Sin decidir.
+
+**Verificación:** se buscó en el código que ninguna estuviera ya hecha. No cambia nada de la aplicación.
+
+**Límites:** Capterra y GetApp no se pudieron abrir, las reseñas son pocas, y de los programas usados en España hay muy poca información.
+
+### 105 · 27/12/2026 · Página de presentación, y mejoras para más clases de usuario
+
+**Commit:** este.
+
+**Decidido por el usuario:** una página para enseñar el producto a futuros clientes, con los colores y la letra de la aplicación y fácil de rediseñar. Va en la dirección principal, y su botón pide una demo por correo (T53).
+
+**Qué se hizo**
+- **La página** (`src/landing/`): qué es, con el panel de verdad; cómo encajan las columnas de tres archivos distintos en los mismos campos; cinco preguntas con la pantalla que contesta cada una; los cuatro roles; dudas, y cómo pedir una demo. Sin dependencias nuevas.
+- **Direcciones:** `/` es la presentación para quien no ha entrado, y `/entrar`, el formulario. Quien ha entrado va a sus empresas, como antes.
+- **Para cambiarla después:** los textos están en `content.ts`, cada sección en su archivo y las medidas en variables. La guía es `docs/LANDING.md`.
+- **Sus imágenes** las hace `npm run demo:capturas`: seis pantallas, para ordenador y móvil, en claro y en oscuro (24 archivos, unos 2 MB; cada visita descarga solo las que ve).
+- **La aplicación se carga aparte** de la presentación. Antes iba todo en un paquete.
+- **Contacto:** `VITE_CONTACT_EMAIL`. Vite lee ahora el `.env` de la raíz, y a la página solo pasan las variables que empiezan por `VITE_`.
+- **Mejoras propuestas:** ocho nuevas, de la 17 a la 24, en el apartado E de `IMPROVEMENTS.md`. Sin decidir.
+
+**Verificación**
+- 22 tests nuevos del frontend: 375 en verde, con build y lint sin avisos.
+- Cuatro pruebas de punta a punta nuevas: 47 en verde.
+- La página, a 320, 390, 768, 1024, 1280 y 1440 px, en claro y en oscuro: nada se sale, y en el móvil y la tablet todo lo que se pulsa mide 44 px o más. También con el teclado, y con y sin correo de contacto.
+
+**Problemas encontrados**
+- La prueba de recuperar la contraseña comprobaba que una sesión se cierra recargando `/`, que ahora enseña la presentación. Lo comprueba en `/entrar`.
+
+**Sin comprobar:** un móvil de verdad y Safari.
 
 ### 104 · 24/12/2026 · El logo «Confluencia», en toda la aplicación
 

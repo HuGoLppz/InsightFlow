@@ -1,0 +1,44 @@
+/* El final, con el mismo azul y el mismo logo en grande que el principio. */
+
+.lp-closing {
+  overflow: hidden;
+  background: var(--brand-panel);
+}
+
+.lp-closing > .brand-mark {
+  position: absolute;
+  top: 50%;
+  left: 58%;
+  width: auto;
+  height: 190%;
+  color: var(--brand-art);
+  transform: translateY(-50%);
+}
+
+.lp-closing .lp-wrap {
+  position: relative;
+  padding-block: clamp(64px, 8vw, 104px);
+}
+
+.lp-closing .lp-lead {
+  margin-top: var(--space-3);
+}
+
+.lp-closing .lp-actions {
+  margin-top: var(--space-6);
+}
+
+.lp-closing-email {
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 599px) {
+  .lp-closing > .brand-mark {
+    top: auto;
+    bottom: -40%;
+    left: 45%;
+    height: 90%;
+    transform: none;
+  }
+}

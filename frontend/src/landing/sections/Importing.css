@@ -1,0 +1,169 @@
+/* De las columnas del archivo a los campos de InsightFlow, y los tres pasos de una carga. */
+
+.import-head {
+  display: grid;
+  gap: var(--space-4) 64px;
+}
+
+@media (min-width: 900px) {
+  .import-head {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: end;
+  }
+}
+
+.import-head .field {
+  margin-top: var(--space-2);
+}
+
+.flow {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(48px, 4fr) minmax(0, 5fr);
+  grid-template-rows: auto minmax(460px, auto);
+  margin-top: var(--space-8);
+  padding: var(--space-6) var(--space-8) var(--space-8);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.flow-label {
+  padding-bottom: var(--space-3);
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+.flow-label-to {
+  grid-column: 3;
+}
+
+/* Las filas de cada lista miden todas lo mismo: de ahí salen los extremos de las corrientes */
+.flow :is(.flow-from, .flow-to) {
+  display: grid;
+  grid-auto-rows: 1fr;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flow li {
+  display: flex;
+  align-items: center;
+}
+
+.flow-from li {
+  justify-content: flex-end;
+  padding-right: var(--space-3);
+  color: var(--ink-2);
+  font-size: var(--text-md);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.flow-label:not(.flow-label-to) {
+  padding-right: var(--space-3);
+  text-align: right;
+}
+
+.flow-to li {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding-left: var(--space-4);
+}
+
+.flow-label-to {
+  padding-left: var(--space-4);
+}
+
+.flow-to strong {
+  font-size: var(--text-lg);
+  font-weight: 620;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.flow-to span {
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+.flow-streams {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  animation: streams-in 520ms var(--ease) backwards;
+}
+
+.flow-streams path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-opacity: 0.24;
+  stroke-width: 14px;
+  vector-effect: non-scaling-stroke;
+}
+
+@keyframes streams-in {
+  from { clip-path: inset(-20px 100% -20px 0); }
+  to { clip-path: inset(-20px 0 -20px 0); }
+}
+
+@media (max-width: 599px) {
+  .flow {
+    grid-template-columns: minmax(0, 33%) 1fr minmax(0, 45%);
+    padding: var(--space-4);
+  }
+
+  .flow-from li {
+    padding-right: var(--space-2);
+    font-size: var(--text-xs);
+  }
+
+  .flow-label {
+    align-self: end;
+    font-size: var(--text-xs);
+    line-height: 1.35;
+  }
+
+  .flow-to li,
+  .flow-label-to {
+    padding-left: var(--space-3);
+  }
+
+  .flow-to strong {
+    font-size: var(--text-md);
+  }
+
+  .flow-to span {
+    font-size: var(--text-xs);
+    line-height: 1.35;
+  }
+
+  .flow-streams path {
+    stroke-width: 10px;
+  }
+}
+
+.lp-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: var(--space-8) var(--space-10);
+  margin: var(--space-12) 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.lp-steps li {
+  counter-increment: step;
+}
+
+.lp-steps h3::before {
+  content: counter(step) '. ';
+  color: var(--accent);
+}
+
+.lp-steps p {
+  margin-top: var(--space-2);
+  color: var(--ink-2);
+}

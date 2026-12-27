@@ -26,6 +26,7 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 | Clientes que se están perdiendo | Terminado: quién compraba con regularidad y ha dejado de hacerlo, y por qué está en la lista (D76) |
 | Comparar con el año anterior | Terminado: selector en el panel (D74) |
 | Ficha de cliente | Terminado: sus cifras, segmento, evolución, productos y pedidos, con toda su historia (D73) |
+| Página de presentación (añadido) | Terminado: en la dirección principal, para quien no ha entrado, con las pantallas de la aplicación y un botón para pedir una demo (T53) |
 | Últimas mejoras | Terminado: resultados de los análisis guardados, aviso de líneas ya importadas en otra carga, opciones avanzadas en perfiles ya creados y copia diaria programada (D68 a D71) |
 | Clientes nuevos y recurrentes (añadido) | Terminado: en «Clientes», cuántos son, sus ventas netas y su evolución, con aviso si hay poca historia (D37) |
 | Comparación, categorías y regiones (`InsightFlow.md` §7.2 y §7.3) | Terminado: comparar de 2 a 5 productos o categorías en un gráfico, y las ventas por categoría y por región, si el archivo las trae (D54 a D57) |
@@ -80,6 +81,8 @@ Datos: Chen, D. (2015). *Online Retail* [Conjunto de datos]. UCI Machine Learnin
 - [`docs/InsightFlow.md`](docs/InsightFlow.md): visión del producto, alcance y plan por etapas.
 - [`docs/IMPORT_FORMAT.md`](docs/IMPORT_FORMAT.md): modelo canónico, reglas de importación y perfiles de Online Retail y del TPV de ejemplo.
 - [`docs/IMPROVEMENTS.md`](docs/IMPROVEMENTS.md): las mejoras previstas y cómo hacerlas.
+- [`docs/MARKET_RESEARCH.md`](docs/MARKET_RESEARCH.md): qué ofrecen las aplicaciones parecidas y qué dicen sus usuarios.
+- [`docs/LANDING.md`](docs/LANDING.md): la página de presentación, cómo cambiarla y dónde se pone el correo de contacto.
 - [`docs/MAIL_AND_BACKUPS.md`](docs/MAIL_AND_BACKUPS.md): cómo activar el correo y la copia de seguridad diaria.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): piezas, cómo viaja un archivo hasta el panel, aislamiento entre empresas, pruebas y despliegue, con diagramas.
 - [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md): tablas de la base de datos y reglas que garantiza.
@@ -156,7 +159,8 @@ npm run dev        # http://localhost:5173
 ```
 
 Vite reenvía las peticiones a `/api` hacia la API en el puerto 8000, así que la API no necesita CORS. Abre `http://localhost:5173`; `127.0.0.1:5173` no responde, porque Vite escucha en `localhost`. Pantallas:
-- `/`: elegir o crear una empresa (lleva a la última abierta);
+- `/`: sin haber entrado, la página de presentación; si no, elegir o crear una empresa (lleva a la última abierta);
+- `/entrar`: el formulario de entrada;
 - `/empresas/<id>`: panel general, con ventas netas, pedidos, unidades e importe medio por moneda, la variación frente al periodo anterior y atajos de periodo;
 - `/empresas/<id>`: además, la evolución de las ventas netas por día, semana o mes, y de qué cargas salen los datos;
 - `/empresas/<id>/importar`: importar un archivo. Primero se elige el archivo, y después uno de los perfiles que encajan con él o uno nuevo, desde una plantilla o asignando las columnas a mano y probándolo con el archivo antes de guardarlo. Un perfil ya creado se puede corregir: cómo leer el archivo, qué columna es cada dato y las opciones avanzadas (D70);
@@ -204,7 +208,7 @@ npm test           # tests de las pantallas, con la API simulada
 npm run build      # comprueba los tipos y compila
 npm run lint
 npm run e2e        # de punta a punta, en Chrome, con la API y el trabajador de verdad (unos 35 s)
-npm run demo:capturas  # importa Online Retail en una empresa de demostración y rehace docs/screenshots/ (entre 2 y 5 min)
+npm run demo:capturas  # importa Online Retail en una empresa de demostración y rehace docs/screenshots/ y las imágenes de la presentación (entre 2 y 5 min)
 ```
 
 `npm run e2e` arranca por su cuenta la API (puerto 8001), el trabajador y un Vite (puerto 5174) sobre `insightflow_test`, que reconstruye al empezar: necesita los contenedores levantados y el entorno virtual del backend, y no se ejecuta a la vez que `pytest`: un candado lo impide y el segundo en llegar se para con un mensaje. Los procesos de desarrollo (8000 y 5173) pueden seguir abiertos. Usa el Chrome instalado; sin Chrome, `$env:E2E_BROWSER_CHANNEL="msedge"`. Si una prueba falla, `npx playwright show-report e2e-report` enseña la traza y la captura.
@@ -292,7 +296,8 @@ frontend/                   # React + Vite + TypeScript (Etapa 4)
 ├── public/                 # iconos de la pestaña y del móvil, con el logo (T52)
 └── src/
     ├── app.css             #   sistema visual: tokens y piezas compartidas (T27)
-    ├── Root.tsx            #   aceptar una invitación y recuperar la contraseña, sin sesión; el resto, tras el login
+    ├── Root.tsx            #   la presentación, aceptar una invitación y recuperar la contraseña, sin sesión; el resto, tras el login
+    ├── landing/            #   la página de presentación, aparte de la aplicación (T53)
     ├── App.tsx             #   direcciones de la aplicación (T28)
     ├── api/                #   cliente de la API, tipos y esquema OpenAPI (generado desde el backend)
     ├── features/auth/      #   login, sesión, cambiar o recuperar la contraseña y borrar la cuenta

@@ -131,7 +131,7 @@ describe('página para aceptar una invitación', () => {
 
   it('el resto de la aplicación sigue pidiendo sesión', async () => {
     renderWithApi(<Root />, fakeFetch({ 'GET /auth/me': () => json(401, { detail: 'sin sesión' }) }),
-                  { route: '/' })
+                  { route: '/empresas/c1' })
 
     expect(await screen.findByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument()
   })

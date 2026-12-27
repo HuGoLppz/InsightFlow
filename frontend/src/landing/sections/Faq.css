@@ -1,0 +1,49 @@
+.faq details {
+  border-top: 1px solid var(--border-strong);
+}
+
+.faq details:last-child {
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.landing .faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 56px;
+  margin: 0;
+  padding: var(--space-4) 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  list-style: none;
+  cursor: pointer;
+}
+
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq summary svg {
+  flex-shrink: 0;
+  color: var(--ink-3);
+  transition: transform 160ms var(--ease);
+}
+
+.faq details[open] summary svg {
+  transform: rotate(180deg);
+}
+
+@media (hover: hover) {
+  .faq summary:hover {
+    color: var(--accent);
+  }
+}
+
+.faq p {
+  max-width: 62ch;
+  padding-bottom: var(--space-5);
+  color: var(--ink-2);
+}

@@ -1,7 +1,7 @@
 # Mejoras propuestas
 
-**Fecha:** 22 de diciembre de 2026
-**Estado:** decidida. Hechas: la 1, la 2, la 3, la 8, la 9 y la 11. Las demás, sin implementar. El usuario respondió a la decisión principal de cada mejora el 22/12/2026: 15 se harán y la 12 queda aplazada. Los números y detalles que solo aparecen en «Instrucciones» los propone el asistente y se pueden revisar.
+**Fecha:** 22 de diciembre de 2026. El apartado E, del 27 de diciembre
+**Estado:** decidida. Hechas: la 1, la 2, la 3, la 8, la 9, la 11 y la 16. Las demás, sin implementar. El usuario respondió a la decisión principal de cada mejora el 22/12/2026: 15 se harán y la 12 queda aplazada. **Las del apartado E (17 a 36) son propuestas del asistente: el usuario aún no las ha decidido.** Los números y detalles que solo aparecen en «Instrucciones» los propone el asistente y se pueden revisar.
 
 Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La especificación (`InsightFlow.md`) ya está cumplida, salvo publicar la demo; esto va más allá.
 
@@ -37,7 +37,27 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 | 13 | Importación automática | No subir el archivo a mano | L | — |
 | 14 | Verificación en dos pasos | Proteger las cuentas | M | — |
 | 15 | Registro de actividad | Saber quién hizo qué | M | — |
-| 16 | Tema oscuro | Comodidad | S | — |
+| 16 | Tema oscuro (**hecha**, T51; sin el botón para fijarlo) | Comodidad | S | — |
+| 17 | Tienda, canal y vendedor (*propuesta*) | Comparar tiendas, y la web con el mostrador | L | Que el archivo lo traiga |
+| 18 | Días y horas de venta (*propuesta*) | Decidir horarios y turnos | M | Que el archivo traiga la hora |
+| 19 | Resumen de varias empresas (*propuesta*) | Que una gestoría vea todos sus clientes juntos | M | — |
+| 20 | Plantillas para programas conocidos (*propuesta*) | Importar a la primera | M | Archivos de muestra |
+| 21 | Empresa de ejemplo y primeros pasos (*propuesta*) | Entender la aplicación sin tener un archivo a mano | S | — |
+| 22 | Registro abierto con periodo de prueba (*propuesta*) | Que alguien empiece sin pedir la cuenta | L | Publicar la aplicación; revisar D33 |
+| 23 | Notas en los gráficos (*propuesta*) | Recordar por qué subió o bajó un día | S | — |
+| 24 | Otros idiomas (*propuesta*) | Usarla fuera de España | L | — |
+| 25 | Informe por correo (*propuesta*) | Recibirlo sin entrar | M | La 7 y el correo |
+| 26 | Buscador (*propuesta*) | Encontrar un cliente, un producto o un pedido | S | — |
+| 27 | Cuadrar con tu programa (*propuesta*) | Fiarse de las cifras | M | — |
+| 28 | Productos que se están parando (*propuesta*) | Ver qué ha dejado de venderse | M | — |
+| 29 | Productos A, B y C (*propuesta*) | Saber qué productos sostienen el negocio | S | — |
+| 30 | Valor de un cliente con el tiempo (*propuesta*) | Saber cuánto vale conseguir uno | M | — |
+| 31 | Vistas guardadas (*propuesta*) | No repetir los mismos filtros | S | — |
+| 32 | Más periodos y comparación libre (*propuesta*) | Este mes, el pasado, o una campaña con otra | S | — |
+| 33 | Unir clientes o productos repetidos (*propuesta*) | Que el mismo no salga dos veces | L | — |
+| 34 | Llevarse todos los datos (*propuesta*) | Poder irse sin perder nada | M | — |
+| 35 | Ordenar las tablas por cualquier columna (*propuesta*) | Mirarlas como cada uno quiera | S | — |
+| 36 | Ayuda y contacto (*propuesta*) | Resolver dudas sin salir | S | — |
 
 **Orden:** primero 1, 2, 3 y 9 (elegido por el usuario). Después, como propuesta, 8, 11, 5 y 15, y luego el resto, sin la 12.
 
@@ -281,6 +301,8 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 
 ### 16. Tema oscuro
 
+**Hecha** el 24/12/2026 (T51, entrada 101 de `PROGRESS.md`), siguiendo al sistema. Falta el botón para fijarlo: ese día el usuario eligió hacerla sin él.
+
 **Qué:** colores oscuros para toda la aplicación.
 
 **Decisión (elegida por el usuario):** sigue el tema del sistema, con un botón para fijarlo.
@@ -291,6 +313,138 @@ Qué añadiría a InsightFlow para que sea más completa, y cómo hacerlo. La es
 3. La elección se guarda en `localStorage`. El informe (7) se imprime siempre en claro.
 
 **Hecho cuando:** los textos cumplen un contraste de 4,5:1 y hay capturas de los dos temas.
+
+---
+
+## E. Para que la usen más clases de usuario
+
+**Propuestas del 27/12/2026, sin decidir.** Las 25 a 36 salen de comparar InsightFlow con aplicaciones parecidas y leer a sus usuarios: ver [`MARKET_RESEARCH.md`](MARKET_RESEARCH.md). Al elegir una, primero se resuelve su decisión principal y se le da su número D.
+
+### 17. Tienda, canal y vendedor
+
+**Para quién:** cadenas con varias tiendas, negocios que venden en la web y en el mostrador, y equipos comerciales.
+
+**Qué:** tres datos opcionales más en cada venta. Con ellos se filtra cualquier análisis, como ya se hace con el país, y se comparan entre sí.
+
+**Decisión pendiente:** qué pasa si una empresa sube un archivo con tienda y otro sin ella.
+
+**Dónde toca:** el modelo canónico y los perfiles, los totales precalculados, el filtro de lugar (D67) y una pantalla para compararlos.
+
+### 18. Días y horas de venta
+
+**Para quién:** tiendas físicas y hostelería.
+
+**Qué:** una tabla de color con las ventas por día de la semana y hora, en la zona horaria de la empresa.
+
+**Decisión pendiente:** qué se muestra si el archivo solo trae la fecha. Propongo dejar solo los días de la semana y decir por qué.
+
+### 19. Resumen de varias empresas
+
+**Para quién:** gestorías, consultores y dueños de varios negocios.
+
+**Qué:** en «Elige una empresa», las ventas del mes de cada una, su variación y la fecha de su última carga. Nunca un total entre empresas, y cada moneda aparte (D24).
+
+**Decisión pendiente:** si lo ve cualquiera con varias empresas o solo quien es propietario de ellas.
+
+### 20. Plantillas para programas conocidos
+
+**Para quién:** quien no quiere asignar columnas la primera vez.
+
+**Qué:** perfiles ya hechos para lo que exportan los programas más usados, como Shopify, WooCommerce o PrestaShop. No son conectores: se sigue subiendo el archivo.
+
+**Decisión pendiente:** con cuáles se empieza. Hace falta un archivo de muestra de cada uno, sin datos reales de clientes.
+
+### 21. Empresa de ejemplo y primeros pasos
+
+**Para quién:** quien acaba de entrar y todavía no tiene su archivo.
+
+**Qué:** un botón que crea una empresa con ventas inventadas, marcada como ejemplo y fácil de borrar, y una lista de tres pasos hasta el primer panel propio.
+
+**Decisión pendiente:** si se borra sola al confirmar el primer archivo propio o la borra quien la creó.
+
+### 22. Registro abierto con periodo de prueba
+
+**Para quién:** quien llega a la página de presentación y quiere probarla sin escribir a nadie.
+
+**Qué:** crear la cuenta con el correo verificado y probarla durante un tiempo.
+
+**Decisión pendiente:** cambia D33, que lo descartó para que nadie se abra una cuenta y suba archivos en una demo pública. Necesita la aplicación publicada, límites por cuenta, y condiciones y privacidad revisadas por alguien que sepa.
+
+### 23. Notas en los gráficos
+
+**Para quién:** cualquiera que mire la evolución meses después.
+
+**Qué:** un texto corto en un día o un periodo («obras en la calle», «campaña de enero»), que se ve en los gráficos.
+
+**Decisión pendiente:** quién las escribe. Propongo el propietario, los administradores y los analistas.
+
+### 24. Otros idiomas
+
+**Para quién:** negocios de fuera de España.
+
+**Qué:** la aplicación en inglés, y el formato de números y fechas de cada idioma. Hoy los textos están escritos en cada pantalla, y los errores los redacta el backend.
+
+**Decisión pendiente:** si el idioma lo elige cada persona o cada empresa.
+
+### 25. Informe por correo
+
+**Qué:** el informe mensual (7), enviado cada semana o cada mes a quien se elija. **Decisión pendiente:** si puede recibirlo alguien que no es miembro de la empresa.
+
+### 26. Buscador
+
+**Qué:** un campo, siempre a mano, que encuentra un cliente, un producto o un número de pedido y abre su página. Hoy hay que recorrer las listas. **Decisión pendiente:** si el pedido tiene página propia; no la tiene.
+
+### 27. Cuadrar con tu programa
+
+**Qué:** se escribe el total que da el programa de la tienda para un periodo, y se ve la diferencia con las ventas netas repartida por motivos: devoluciones, impuestos, envíos, filas con error y cargas sin confirmar. **Decisión pendiente:** qué partidas se enseñan y qué se dice cuando queda algo sin explicar.
+
+### 28. Productos que se están parando
+
+**Qué:** lo mismo que los clientes que se pierden (D76), con productos: los que se vendían con regularidad y llevan mucho sin venderse. No dice cuánto género queda, porque el archivo no lo trae. **Decisión pendiente:** la regla y sus mínimos.
+
+### 29. Productos A, B y C
+
+**Qué:** qué productos reúnen el 80 % de las ventas netas, cuáles el 15 % siguiente y cuáles el resto. **Decisión pendiente:** los cortes. Propongo los habituales, 80 y 95 %.
+
+### 30. Valor de un cliente con el tiempo
+
+**Qué:** cuánto ha gastado de media un cliente 3, 6 y 12 meses después de su primera compra, por mes de llegada. Amplía la retención (D77). **Decisión pendiente:** si cuentan solo los grupos con los meses completos, como en D77.
+
+### 31. Vistas guardadas
+
+**Qué:** guardar con un nombre una pantalla con sus filtros («Francia, últimos 3 meses»). **Decisión pendiente:** si son de cada persona o de toda la empresa.
+
+### 32. Más periodos y comparación libre
+
+**Qué:** atajos para este mes, el mes pasado y este año, y comparar con dos fechas cualesquiera. **Decisión pendiente:** cómo se avisa si los dos periodos no duran lo mismo.
+
+### 33. Unir clientes o productos repetidos
+
+**Qué:** decir que dos códigos son el mismo, sin tocar los datos originales y pudiendo deshacerlo. **Decisión pendiente:** si la aplicación sugiere parecidos o solo une los que se le indiquen. Cambia los totales precalculados.
+
+### 34. Llevarse todos los datos
+
+**Qué:** el propietario descarga las ventas normalizadas, los perfiles y los archivos originales de su empresa. **Decisión pendiente:** cuánto tiempo se guarda la descarga preparada.
+
+### 35. Ordenar las tablas por cualquier columna
+
+**Qué:** pulsar la cabecera de una columna para ordenar. Hoy, «Productos» ordena por ventas o unidades, y «Clientes», por cuatro criterios. **Decisión pendiente:** ninguna. El orden lo da la API, porque las listas van por páginas.
+
+### 36. Ayuda y contacto
+
+**Qué:** una página con las dudas frecuentes y cómo escribir a quien lleva la aplicación. **Decisión pendiente:** a qué dirección; puede ser la de la presentación (T53).
+
+---
+
+**Orden propuesto, junto con las ya decididas:**
+
+1. **Rápidas y que se notan:** 26, 35, 32 y 21.
+2. **Lo que más piden los usuarios de otras:** 18, 7 con la 25, y 27.
+3. **Análisis que dan un motivo para volver:** 5, 29, 28, 10 y 30.
+4. **Las grandes:** 4, 17 y 13.
+5. **Al publicarla:** 20, 22, 14, 34 y 36.
+
+El resto (6, 15, 19, 23, 24, 31 y 33), cuando alguien lo pida. La 12 sigue aplazada.
 
 ---
 

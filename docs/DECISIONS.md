@@ -1349,3 +1349,16 @@ Sustituye al cuadrado azul con tres barras. El usuario la eligió entre cuatro p
 - **Entrada:** el panel de la marca lleva el logo en grande, en lugar de las barras.
 
 **Límite:** no se ha comprobado si se parece a una marca registrada. Conviene hacerlo antes de usarlo en público.
+
+### T53 · 2026-12-27 · Elegida por el usuario: una página de presentación en la dirección principal
+
+El usuario pidió una web para enseñar el producto a futuros clientes, con los colores y la letra de la aplicación, y fácil de rediseñar más adelante. Eligió que esté en la dirección principal y que su botón sea pedir una demo por correo.
+
+- **Direcciones:** en `/`, quien no ha entrado ve la presentación; quien ha entrado va a sus empresas, como antes. El formulario está en `/entrar`. En una dirección de la aplicación, sin sesión, el formulario sale ahí mismo, para volver a ella al entrar. Al cerrar la sesión se va a `/entrar`.
+- **No espera a la API:** la presentación sale aunque la API no responda. Solo espera quien ya abrió una empresa en ese navegador, para no verla pasar un instante antes de su panel.
+- **Contacto:** `VITE_CONTACT_EMAIL`, en `.env`. El botón abre un correo ya empezado, y la dirección se ve al final de la página. Sin ella, el botón es «Entrar». Se descartó un formulario: necesitaría un endpoint público, protegerlo del correo basura y guardar datos personales.
+- **Independiente:** está en `src/landing/`, con los textos en un archivo, cada sección en el suyo y las medidas en variables propias. Se carga aparte de la aplicación. La guía es `LANDING.md`.
+- **Las pantallas son las de verdad:** las captura `npm run demo:capturas` con Online Retail, en claro y en oscuro y para ordenador y móvil. Así siguen a la aplicación cuando cambia.
+- **Qué dice:** solo lo que la aplicación hace. Sin precios, opiniones ni clientes inventados.
+
+**Límite:** es una página que se dibuja en el navegador. Los buscadores que no ejecutan JavaScript, y las vistas previas al compartir el enlace, solo ven el título y la descripción de `index.html`. Si importa salir en buscadores, habrá que generarla al compilar.

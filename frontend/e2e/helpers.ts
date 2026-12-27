@@ -25,7 +25,7 @@ export const SHOP_FILE = path.resolve(
   import.meta.dirname, '..', '..', 'backend', 'sample-data', 'examples', 'tienda_online_cases.csv')
 
 export async function logIn(page: Page, user: SeedUser, password = seed.password) {
-  await page.goto('/')
+  await page.goto('/entrar')
   await page.getByLabel('Email').fill(user.email)
   await page.getByLabel('Contraseña').fill(password)
   await page.getByRole('button', { name: 'Entrar' }).click()

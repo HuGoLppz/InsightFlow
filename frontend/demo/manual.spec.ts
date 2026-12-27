@@ -83,7 +83,7 @@ test('capturas del manual de uso', async ({ page, browser }) => {
   mkdirSync(OUT, { recursive: true })
 
   // Entrar.
-  await page.goto('/')
+  await page.goto('/entrar')
   await page.getByLabel('Email').fill(user.email)
   await page.getByLabel('Contraseña').fill(seed.password)
   await middle(page, 'entrar', 480, 90, 490)

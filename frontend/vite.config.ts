@@ -4,6 +4,9 @@ import { defineConfig } from 'vitest/config'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  // El .env es el de la raíz, el mismo del backend. A la página solo llegan las variables que
+  // empiezan por VITE_; las demás, como las contraseñas, no salen de ahí.
+  envDir: '..',
   server: {
     // En desarrollo, el navegador solo habla con Vite: /api/... se reenvía a la API
     // (uvicorn en el puerto 8000). Así no hace falta CORS (tarea 4.1). Las pruebas

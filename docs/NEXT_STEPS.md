@@ -2,7 +2,7 @@
 
 Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qué decisiones hay que tomar antes de seguir. Se reescribe al cerrar cada sesión; el historial detallado está en [`PROGRESS.md`](PROGRESS.md).
 
-**Actualizado:** 24 de diciembre de 2026. Lo último, el logo nuevo, «Confluencia», en toda la aplicación (entrada 104, T52). Antes, el diseño en móvil, tablet y ordenador, y el modo oscuro (entrada 101, T51). Antes, los dieciocho errores de la tercera revisión del código (entrada 99, T50). Antes, los once de la segunda (entrada 98, T47 a T49). Antes, las devoluciones y descuentos (entrada 97, D78), la retención (entrada 96, D77), los clientes que se están perdiendo (entrada 95, D76), comparar con el año anterior (entradas 93 y 94, D74 y D75), la ficha de cliente (entrada 92, D73) y exportar a Excel y CSV (entrada 91, D72), las mejoras 11, 8, 9, 3, 2 y 1 de `IMPROVEMENTS.md`. Antes, el filtro por país y región y las mejoras aplazadas (entrada 88, D67 a D71), con su migración ya aplicada, y el documento de mejoras [`IMPROVEMENTS.md`](IMPROVEMENTS.md) (entrada 89). **Lo siguiente:** la mejora 5 (objetivos de ventas), según el orden propuesto en ese documento, cuando el usuario lo pida. Antes, los cinco fallos menores de la revisión del código (entrada 87, T45 y T46). Antes, la integración continua (entrada 86, T44). Antes, tres arreglos antes de publicar la demo: la cuenta compartida, las caídas de PostgreSQL y la consulta lenta tras una carga grande (entrada 85, D66, T42 y T43). Antes, los cuatro fallos críticos de una revisión del código (entrada 83, T39 a T41) y las cuatro migraciones aplicadas a la base de datos de trabajo (entrada 84). Antes, cuentas, correo, borrados, reglas avanzadas y copias de seguridad (entrada 82, D58 a D65). Antes, comparar productos, las categorías y las ventas por región (entrada 81, D54 a D57). Antes, la pantalla «Ajustes» de la empresa (entrada 80, D53) y la distribución y el orden de los clientes (entrada 79, D50 a D52), que completa `InsightFlow.md` §7.4. Antes se terminaron los analistas que importan (75 a 78), la gestión de miembros (69 a 74) y el asistente de importación (59 a 64). De la Etapa 6 solo queda publicar la demo, que necesita decisiones del usuario.
+**Actualizado:** 27 de diciembre de 2026. Lo último, la página de presentación en la dirección principal, con la entrada en `/entrar` (entrada 105, T53), y veinte mejoras propuestas sin decidir (`IMPROVEMENTS.md`, apartado E), doce de ellas tras mirar aplicaciones parecidas (entrada 106, `MARKET_RESEARCH.md`). Antes, el logo nuevo, «Confluencia», en toda la aplicación (entrada 104, T52). Antes, el diseño en móvil, tablet y ordenador, y el modo oscuro (entrada 101, T51). Antes, los dieciocho errores de la tercera revisión del código (entrada 99, T50). Antes, los once de la segunda (entrada 98, T47 a T49). Antes, las devoluciones y descuentos (entrada 97, D78), la retención (entrada 96, D77), los clientes que se están perdiendo (entrada 95, D76), comparar con el año anterior (entradas 93 y 94, D74 y D75), la ficha de cliente (entrada 92, D73) y exportar a Excel y CSV (entrada 91, D72), las mejoras 11, 8, 9, 3, 2 y 1 de `IMPROVEMENTS.md`. Antes, el filtro por país y región y las mejoras aplazadas (entrada 88, D67 a D71), con su migración ya aplicada, y el documento de mejoras [`IMPROVEMENTS.md`](IMPROVEMENTS.md) (entrada 89). **Lo siguiente:** la mejora 5 (objetivos de ventas), según el orden propuesto en ese documento, cuando el usuario lo pida. Antes, los cinco fallos menores de la revisión del código (entrada 87, T45 y T46). Antes, la integración continua (entrada 86, T44). Antes, tres arreglos antes de publicar la demo: la cuenta compartida, las caídas de PostgreSQL y la consulta lenta tras una carga grande (entrada 85, D66, T42 y T43). Antes, los cuatro fallos críticos de una revisión del código (entrada 83, T39 a T41) y las cuatro migraciones aplicadas a la base de datos de trabajo (entrada 84). Antes, cuentas, correo, borrados, reglas avanzadas y copias de seguridad (entrada 82, D58 a D65). Antes, comparar productos, las categorías y las ventas por región (entrada 81, D54 a D57). Antes, la pantalla «Ajustes» de la empresa (entrada 80, D53) y la distribución y el orden de los clientes (entrada 79, D50 a D52), que completa `InsightFlow.md` §7.4. Antes se terminaron los analistas que importan (75 a 78), la gestión de miembros (69 a 74) y el asistente de importación (59 a 64). De la Etapa 6 solo queda publicar la demo, que necesita decisiones del usuario.
 
 ---
 
@@ -48,6 +48,10 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   | Segunda revisión del código | 98 |
   | Tercera revisión del código | 99 |
   | Manual de uso y documentación del código, en PDF | 100 |
+  | Diseño en móvil, tablet y ordenador, y modo oscuro | 101 |
+  | Logo «Confluencia» | 103 y 104 |
+  | Página de presentación | 105 |
+  | Investigación de aplicaciones parecidas | 106 |
 - **Terminado:**
   - las etapas 0 a 5 y la etapa E de escalabilidad;
   - de la Etapa 6, todo salvo publicar la demo;
@@ -58,6 +62,7 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   - que los analistas importen, si el propietario lo permite (§5, D47 a D49).
 
   La aplicación se usa de principio a fin:
+  - la página de presentación, para quien no ha entrado (`LANDING.md`);
   - entrar, cambiar la contraseña y salir;
   - elegir o crear una empresa;
   - importar, revisar y confirmar un archivo, también de un origen nuevo, creando su perfil con el asistente;
@@ -69,13 +74,13 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
   - en «Miembros», invitar a alguien con un enlace, que esa persona acepta creando su cuenta o con la que ya tiene.
   - en «Ajustes», cambiar el nombre y la zona horaria de la empresa, borrar o archivar perfiles y borrar la empresa;
   - recuperar la contraseña con un enlace por correo, y borrar la propia cuenta.
-- **Tests**, los del backend en verde con la entrada 99 y los del frontend con la 104:
+- **Tests**, los del backend en verde con la entrada 99 y los del frontend con la 105:
   - **Backend:** 1749 (`pytest`, entre 5 y 10 min, con Ruff).
   - **Aceptación con Online Retail:** 15 (`pytest -m dataset`, unos 6 min).
-  - **Frontend:** 353 (`npm test`), con lint y build sin avisos.
-  - **Punta a punta:** 43 (`npm run e2e`, unos 2 min, en Chrome).
-  - **Recorrido de las capturas:** `npm run demo:capturas`, entre 2 y 5 min, y rehace `docs/screenshots/`. Rehechas en la entrada 104.
-- **Documentos:** D44 a D78 y T38 a T52 en `DECISIONS.md`; las tablas y el ajuste `analysts_can_import` en `DATA_MODEL.md`; `ARCHITECTURE.md`, `AGENTS.md` y el README al día.
+  - **Frontend:** 375 (`npm test`), con lint y build sin avisos.
+  - **Punta a punta:** 47 (`npm run e2e`, unos 2 min, en Chrome).
+  - **Recorrido de las capturas:** `npm run demo:capturas`, entre 2 y 5 min, y rehace `docs/screenshots/` y las imágenes de la presentación. Rehechas en la entrada 105.
+- **Documentos:** D44 a D78 y T38 a T53 en `DECISIONS.md`; las tablas y el ajuste `analysts_can_import` en `DATA_MODEL.md`; `ARCHITECTURE.md`, `AGENTS.md` y el README al día.
 - **Base de datos de trabajo:** migrada hasta `9c2e7b41d8a5`, la última, el 22/12/2026, con permiso del usuario (entrada 89). Hay una copia diaria a las 14:00 en `backups/` (D71). Las dos empresas tienen el ajuste de los analistas desactivado. Tiene:
   - un solo usuario, el de desarrollo (`dev@insightflow.local`), propietario de las dos empresas. Se creó de nuevo el 24/12/2026, tras borrar los anteriores (entrada 102);
   - la «Empresa de demostración» (`01a280d6-a74c-7564-a445-086b369fa273`), con Online Retail confirmado;
@@ -223,6 +228,8 @@ Lo que queda de la Etapa 6 lo decide el usuario (`AGENTS.md`, apartado 1):
 | # | Decisión | Comentario |
 |---|---|---|
 | 1 | ¿Publicar una demo en internet? Dónde y cómo | El 22/12/2026 el usuario dijo que de momento no. Hace falta alojar la API, el trabajador, PostgreSQL y el frontend; algunas opciones cuestan dinero. Recomendado: una sola máquina con Docker Compose, con Online Retail precargado, y los visitantes con el rol `reader`, que no importa ni revierte. Los datos se restauran cada noche. Antes: HTTPS (`COOKIE_SECURE=true`). Y poner el email de la cuenta compartida en `SHARED_ACCOUNT_EMAIL` (D66): así solo consulta, y nadie puede cerrarla a los demás. Ver `ARCHITECTURE.md`, apartado 7. |
+| 2 | ¿Qué correo recibe las peticiones de demo? | `VITE_CONTACT_EMAIL`, en `.env` (T53). Hasta que se ponga, el botón de la presentación es «Entrar». Quedará a la vista de cualquiera |
+| 3 | ¿Cuáles de las mejoras nuevas se hacen? | De la 17 a la 36 de `IMPROVEMENTS.md`, apartado E: las propone el asistente, con un orden, y ninguna está decidida |
 
 ---
 

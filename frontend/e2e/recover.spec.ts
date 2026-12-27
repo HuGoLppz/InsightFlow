@@ -15,7 +15,7 @@ test('quien olvida la contraseña elige otra con el enlace del correo', async ({
   await logIn(other, bruno)
   await expect(other.getByRole('heading', { name: 'Elige una empresa' })).toBeVisible()
 
-  await page.goto('/')
+  await page.goto('/entrar')
   await page.getByRole('link', { name: 'He olvidado mi contraseña' }).click()
   await page.getByLabel('Email').fill(bruno.email)
   await page.getByRole('button', { name: 'Enviar el enlace' }).click()
@@ -32,7 +32,7 @@ test('quien olvida la contraseña elige otra con el enlace del correo', async ({
   }
   await useLink(temporary)
   await expect(page.getByRole('heading', { name: 'Contraseña cambiada' })).toBeVisible()
-  await other.reload()
+  await other.goto('/entrar')   // con la sesión abierta, llevaría a sus empresas
   await expect(other.getByRole('heading', { name: 'Inicia sesión' })).toBeVisible()
   await other.context().close()
 

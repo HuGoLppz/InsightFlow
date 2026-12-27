@@ -1,0 +1,234 @@
+/**
+ * Todo lo que dice la página de presentación (T53): textos, preguntas, roles y dudas.
+ *
+ * Para cambiar un texto basta con este archivo. El diseño está en `landing.css` y en
+ * `sections/`, y el orden de las secciones, en `LandingPage.tsx`. Guía: docs/LANDING.md.
+ *
+ * Solo se escribe aquí lo que la aplicación hace de verdad: nada de clientes, cifras ni
+ * precios inventados. Si cambia una función, se revisa su texto.
+ */
+
+import type { ShotName } from './ProductShot'
+
+export const nav = [
+  { href: '#importar', label: 'Importar' },
+  { href: '#analisis', label: 'Análisis' },
+  { href: '#equipo', label: 'Equipo' },
+  { href: '#dudas', label: 'Dudas' },
+]
+
+export const hero = {
+  title: 'Qué vendes, a quién y dónde.',
+  lead: 'InsightFlow analiza las ventas de tu tienda, física u online, con el archivo CSV o Excel '
+    + 'que ya exporta tu programa. No hay que instalar nada ni cambiar de TPV.',
+  more: { href: '#analisis', label: 'Ver qué analiza' },
+  shotAlt: 'Panel general de InsightFlow: ventas netas, pedidos, unidades e importe medio de los '
+    + 'últimos tres meses, comparados con los tres anteriores, y las ventas de cada semana.',
+}
+
+export const demo = {
+  label: 'Pedir una demo',
+  subject: 'Demo de InsightFlow',
+  body: 'Hola:\n\nMe gustaría ver una demo de InsightFlow.\n\n'
+    + 'Mi negocio:\nEl programa del que exporto las ventas (TPV, tienda online…):\n',
+}
+
+/* --- Importar: las columnas de cada archivo y a qué campo van ------------------------- */
+
+/** Los campos de InsightFlow, siempre los mismos, y para qué sirve cada uno. */
+export const fields = [
+  { id: 'date', label: 'Fecha', use: 'Evolución por día, semana o mes' },
+  { id: 'amount', label: 'Importe', use: 'Ventas netas' },
+  { id: 'order', label: 'Pedido', use: 'Pedidos e importe medio' },
+  { id: 'product', label: 'Producto', use: 'Qué se vende más' },
+  { id: 'customer', label: 'Cliente', use: 'Quién vuelve y quién no' },
+  { id: 'country', label: 'País', use: 'Dónde vendes' },
+  { id: 'status', label: 'Estado', use: 'Devoluciones y anulaciones' },
+] as const
+export type FieldId = (typeof fields)[number]['id']
+
+/** Columnas de los tres archivos de ejemplo del proyecto, en el orden en que vienen. */
+export const sampleFiles: { id: string, label: string, columns: { name: string, to: FieldId[] }[] }[] = [
+  {
+    id: 'tpv',
+    label: 'TPV',
+    columns: [
+      { name: 'Ticket', to: ['order'] },
+      { name: 'Fecha', to: ['date'] },
+      { name: 'Artículo', to: ['product'] },
+      { name: 'Unidades', to: ['amount'] },
+      { name: 'PVP', to: ['amount'] },
+      { name: 'Descuento', to: ['amount'] },
+      { name: 'IVA %', to: ['amount'] },
+      { name: 'Estado', to: ['status'] },
+      { name: 'Cliente', to: ['customer'] },
+      { name: 'País', to: ['country'] },
+    ],
+  },
+  {
+    id: 'shop',
+    label: 'Tienda online',
+    columns: [
+      { name: 'Order ID', to: ['order'] },
+      { name: 'Date', to: ['date'] },
+      { name: 'Product', to: ['product'] },
+      { name: 'Qty', to: ['amount'] },
+      { name: 'Unit Price', to: ['amount'] },
+      { name: 'Customer', to: ['customer'] },
+      { name: 'Country', to: ['country'] },
+      { name: 'Status', to: ['status'] },
+    ],
+  },
+  {
+    id: 'invoices',
+    label: 'Facturas',
+    columns: [
+      // Una factura que empieza por «C» es una anulación: la misma columna da dos campos.
+      { name: 'InvoiceNo', to: ['order', 'status'] },
+      { name: 'Description', to: ['product'] },
+      { name: 'Quantity', to: ['amount'] },
+      { name: 'InvoiceDate', to: ['date'] },
+      { name: 'UnitPrice', to: ['amount'] },
+      { name: 'CustomerID', to: ['customer'] },
+      { name: 'Country', to: ['country'] },
+    ],
+  },
+]
+
+export const importing = {
+  title: 'Cada programa exporta a su manera. Los análisis son los mismos.',
+  lead: 'La primera vez dices qué es cada columna. InsightFlow lo guarda y la siguiente carga ya sabe leerla. '
+    + 'Cambia de archivo y mira a dónde va cada una.',
+  pickLabel: 'Archivo de ejemplo',
+  fromLabel: 'Columnas del archivo',
+  toLabel: 'En InsightFlow',
+  steps: [
+    { title: 'Subes el archivo', text: 'CSV o Excel. Si el libro tiene varias hojas, eliges cuál.' },
+    {
+      title: 'Revisas lo que ha leído',
+      text: 'Cuántas filas valen, cuáles tienen errores y por qué, y si alguna venta ya estaba en otra carga.',
+    },
+    {
+      title: 'Confirmas, y entonces cuenta',
+      text: 'Hasta ese momento no cambia ninguna cifra. Y una carga confirmada se puede revertir entera.',
+    },
+  ],
+}
+
+/* --- Análisis: una pregunta, su respuesta y la pantalla que la da --------------------- */
+
+export const analysis: {
+  title: string
+  lead: string
+  questions: { id: string, question: string, answer: string, shot: ShotName, alt: string }[]
+} = {
+  title: 'Preguntas que ya puedes contestar',
+  lead: 'Elige una y mira la pantalla que la responde.',
+  questions: [
+    {
+      id: 'perdidos',
+      question: '¿Qué clientes están dejando de comprar?',
+      answer: 'Compara cada cuánto venía cada cliente habitual con lo que lleva sin comprar. Si es más del '
+        + 'doble, sale en la lista, empezando por los que más gastaban.',
+      shot: 'perdidos',
+      alt: 'Lista de clientes que se están perdiendo: cada cuánto compraban, su última compra, los días que '
+        + 'llevan sin comprar y lo que gastaron en 12 meses.',
+    },
+    {
+      id: 'productos',
+      question: '¿Qué productos tiran de las ventas?',
+      answer: 'Los ordena por ventas netas o por unidades, y pone hasta cinco en el mismo gráfico para ver '
+        + 'cuál sube y cuál baja.',
+      shot: 'productos',
+      alt: 'Gráfico con las ventas netas de tres productos, mes a mes, durante un año.',
+    },
+    {
+      id: 'retencion',
+      question: '¿Cuántos vuelven tras la primera compra?',
+      answer: 'Agrupa a los clientes por el mes en que compraron por primera vez y sigue qué parte vuelve '
+        + 'en cada uno de los meses siguientes.',
+      shot: 'retencion',
+      alt: 'Tabla de retención: por cada mes de primera compra, el porcentaje de clientes que volvió a '
+        + 'comprar en los meses siguientes.',
+    },
+    {
+      id: 'devoluciones',
+      question: '¿Cuánto se devuelve y se anula?',
+      answer: 'Separa las devoluciones, las anulaciones y los descuentos, y dice en qué productos se '
+        + 'concentran.',
+      shot: 'devoluciones',
+      alt: 'Gráfico con el importe devuelto y anulado cada mes durante un año.',
+    },
+    {
+      id: 'paises',
+      question: '¿En qué países se vende más?',
+      answer: 'Ventas, pedidos y clientes de cada país y de cada región, con su evolución y sus productos.',
+      shot: 'paises',
+      alt: 'Tabla de países de más a menos ventas netas, con su peso en el total, sus pedidos y sus clientes.',
+    },
+  ],
+}
+
+/* --- Equipo: quién puede hacer qué (backend/app/services/access.py) -------------------- */
+
+export const team = {
+  title: 'Cada persona entra con su papel',
+  lead: 'Invitas con un enlace y eliges qué puede hacer cada una. Las ventas de una empresa solo las ven '
+    + 'sus miembros, y con la misma cuenta puedes llevar varias.',
+  roles: [
+    { name: 'Propietario', can: 'Lo decide todo: invita, cambia los papeles y puede borrar la empresa.' },
+    { name: 'Administrador', can: 'Importa, revierte cargas, prepara la lectura de cada archivo y cambia los ajustes.' },
+    { name: 'Analista', can: 'Consulta y descarga las tablas en Excel o CSV. Importa si el propietario lo permite.' },
+    { name: 'Lector', can: 'Consulta los análisis en pantalla, sin descargar nada.' },
+  ],
+}
+
+export const faq = {
+  title: 'Dudas frecuentes',
+  items: [
+    {
+      question: '¿Se conecta con mi TPV o con mi tienda online?',
+      answer: 'No directamente. Exportas las ventas desde tu programa y subes el archivo. A partir de la '
+        + 'segunda vez, InsightFlow ya sabe qué es cada columna.',
+    },
+    {
+      question: '¿Qué tiene que traer el archivo?',
+      answer: 'Una fecha y un importe, o la cantidad y el precio para calcularlo. Con el pedido, el cliente, el '
+        + 'producto y el país se abren los demás análisis. Si falta alguno, la aplicación dice cuál no '
+        + 'puede hacer y por qué.',
+    },
+    {
+      question: '¿Y si subo las mismas ventas dos veces?',
+      answer: 'Avisa si el archivo ya se importó, o si trae ventas que ya están en otra carga. Tú decides '
+        + 'antes de confirmar.',
+    },
+    {
+      question: '¿Suma ventas en monedas distintas?',
+      answer: 'No. Cada moneda se analiza por separado, para no dar un total que no existe.',
+    },
+    {
+      question: '¿Puedo borrar mis datos?',
+      answer: 'Sí. El propietario puede borrar la empresa cuando quiera. Hay siete días para recuperarla; '
+        + 'después se eliminan sus ventas y sus archivos.',
+    },
+    {
+      question: '¿Cómo consigo una cuenta?',
+      answer: 'Con la invitación de una empresa que ya use InsightFlow, o pidiéndola. No hay registro abierto.',
+    },
+  ],
+}
+
+export const closing = {
+  title: 'Míralo con tus propias ventas',
+  lead: 'Escríbenos y dinos con qué programa vendes.',
+  /** Mientras no hay correo de contacto (VITE_CONTACT_EMAIL). */
+  withoutContact: { title: '¿Ya tienes cuenta?', lead: 'Entra y sube tu primer archivo de ventas.' },
+}
+
+/** Online Retail pide citar la fuente (CC BY 4.0). */
+export const credit = {
+  before: 'Las pantallas usan datos públicos: ',
+  label: 'Online Retail, de D. Chen',
+  href: 'https://doi.org/10.24432/C5BW33',
+  after: ' (UCI, CC BY 4.0).',
+}

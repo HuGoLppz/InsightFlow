@@ -59,24 +59,6 @@
   margin-bottom: var(--space-4);
 }
 
-/* Lo primero que alcanza el tabulador: se ve solo al llegar a él. */
-.skip-link {
-  position: fixed;
-  top: var(--space-3);
-  left: var(--space-3);
-  z-index: 30;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius);
-  background: var(--accent-fill);
-  color: var(--on-fill);
-  font-weight: 600;
-  transform: translateY(-200%);
-}
-
-.skip-link:focus {
-  transform: none;
-}
-
 /* --- La marca y la empresa ------------------------------------------------------ */
 
 .company-box {
@@ -502,15 +484,4 @@ html:has(.sheet[open]) {
     transform: translateY(24px);
     opacity: 0;
   }
-}
-
-/* Mensajes a pantalla completa: cargando, error, empresa no encontrada. */
-.screen-message {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-3);
-  max-width: 560px;
-  margin: 15vh auto 0;
-  padding: 0 var(--space-6);
 }

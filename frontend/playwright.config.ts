@@ -62,7 +62,8 @@ export default defineConfig({
       command: `npm run dev -- --port ${APP_PORT} --strictPort --bypass-lock`,
       url: `http://localhost:${APP_PORT}`,
       reuseExistingServer: false,
-      env: { API_PROXY_TARGET: `http://127.0.0.1:${API_PORT}` },
+      // El correo de contacto de la presentación, inventado: así no depende del .env de cada equipo.
+      env: { API_PROXY_TARGET: `http://127.0.0.1:${API_PORT}`, VITE_CONTACT_EMAIL: 'hola@insightflow.example' },
       timeout: 60_000,
     },
   ],

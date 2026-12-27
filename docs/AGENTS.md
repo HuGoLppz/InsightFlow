@@ -8,11 +8,13 @@ Instrucciones para cualquier persona o agente (Claude u otro) que trabaje en Ins
 |---|---|
 | [`InsightFlow.md`](InsightFlow.md) | Qué se quiere construir, el alcance y el plan por etapas (§11) |
 | [`IMPROVEMENTS.md`](IMPROVEMENTS.md) | Mejoras decididas y sin hacer, con sus instrucciones |
+| [`MARKET_RESEARCH.md`](MARKET_RESEARCH.md) | Qué ofrecen las aplicaciones parecidas y de qué se quejan sus usuarios |
 | [`IMPORT_FORMAT.md`](IMPORT_FORMAT.md) | Modelo canónico y reglas de importación vigentes |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Vista de conjunto: piezas, flujo de una importación, aislamiento, pruebas y despliegue |
 | [`DATA_MODEL.md`](DATA_MODEL.md) | Tablas, restricciones y cómo cambiar el esquema |
 | [`DECISIONS.md`](DECISIONS.md) | Por qué se decidió cada regla: D de negocio, T técnicas |
 | [`PROGRESS.md`](PROGRESS.md) | Estado actual e historial de cada bloque de trabajo |
+| [`LANDING.md`](LANDING.md) | La página de presentación: cómo está hecha y cómo cambiarla |
 | [`manuals/`](manuals/) | Dos PDFs: el manual de uso y la documentación del código. **Solo se actualizan si el usuario lo pide** (apartado 2) |
 
 ---
@@ -67,7 +69,7 @@ Instrucciones para cualquier persona o agente (Claude u otro) que trabaje en Ins
   Los mensajes van en español: un título corto y una lista de qué cambia y por qué.
 - **Comprobar antes de dar algo por terminado:**
   - la suite habitual entera, no solo los tests nuevos; si se toca el frontend, también `npm test`, `npm run build` y `npm run lint`;
-  - las pruebas de punta a punta (`npm run e2e`), si se toca un recorrido que cubren: login, importación, panel, «Clientes» (también nuevos y recurrentes), «Países», «Productos», «Devoluciones», reversión, aislamiento, miembros e invitaciones, los analistas que importan, «Ajustes» (con perfiles y borrar la empresa) o recuperar la contraseña;
+  - las pruebas de punta a punta (`npm run e2e`), si se toca un recorrido que cubren: la página de presentación, login, importación, panel, «Clientes» (también nuevos y recurrentes), «Países», «Productos», «Devoluciones», reversión, aislamiento, miembros e invitaciones, los analistas que importan, «Ajustes» (con perfiles y borrar la empresa) o recuperar la contraseña;
   - la suite de aceptación, si se toca la importación o los indicadores;
   - `alembic check`, si se toca el esquema;
   - la API arrancada, si se toca un endpoint;
@@ -170,6 +172,7 @@ Desde `backend/`, con el entorno activado (`.\.venv\Scripts\Activate.ps1`) y los
 |---|---|
 | `src/api/` | Cliente de la API (`client.ts`), tipos (`types.ts`) y el esquema OpenAPI con los tipos generados (`openapi.json`, `schema.d.ts`: no se editan a mano). |
 | `src/features/<funcionalidad>/` | Pantallas y sus componentes, con sus tests (`*.test.tsx`) y su hoja de estilos (`*.css`) al lado. |
+| `src/landing/` | La página de presentación (T53). No depende de la aplicación, ni la aplicación de ella: ver `LANDING.md`. |
 | `src/components/` | Piezas compartidas entre funcionalidades: iconos (`icons.tsx`), el logo (`BrandMark`), ventanas (`ConfirmDialog`, `Sheet`), opciones (`SegmentedField`), tarjetas de ajustes (`SplitCard`) y el tipo de pantalla (`useScreen`). |
 | `src/app.css` | Sistema visual (T27 y T51): tokens de los dos esquemas, claro y oscuro, y piezas compartidas (`.brand`, `.btn`, `.input`, `.card`, `.table`, `.badge`, `.alert`). |
 | `src/App.tsx` | Direcciones de la aplicación (T28). |
@@ -198,6 +201,8 @@ Desde `backend/`, con el entorno activado (`.\.venv\Scripts\Activate.ps1`) y los
   - los filtros de un análisis van dentro de `FilterBar`;
   - lo que se pulsa mide al menos 44 px con el dedo;
   - los tests simulan una pantalla con `setScreen` (`src/test/screen.ts`); si no, es un ordenador.
+- **Página de presentación (T53):** solo dice lo que la aplicación hace. Si cambia una función, se revisa `src/landing/content.ts`; si cambia una pantalla de las que enseña, se rehacen sus imágenes con `npm run demo:capturas`.
+- **El formulario de entrada está en `/entrar`,** no en `/` (T53): ahí lo abren las pruebas de punta a punta.
 - **Pantalla nueva:** su ruta en `App.tsx` y, si es de una empresa, su sección en `features/layout/sections.tsx`, de donde salen la barra lateral, la de tablet y la del móvil. Los tests que necesitan una dirección la pasan a `renderWithApi(…, { route })`.
 - **Permisos (T29):** lo que el usuario no puede hacer no se muestra, con `canExport(company)`, `canImport`, `canRevert`, `canManageProfiles`, `canManageCompany`, `canDeleteCompany` o `canManageMembers` de `src/permissions.ts`. Consultan `company.permissions`, que la API calcula con el rol y los ajustes de la empresa (D19, D47): el frontend no repite la tabla. Un permiso nuevo se añade en `access.py` y, si hace falta mostrarlo, aquí.
 - **Gráficos (T30):** con Recharts, siempre con una tabla con los mismos datos. Los colores se ponen con clases que usan los tokens, no escritos en el código. El componente se carga con `lazy`, para no engordar el paquete principal.

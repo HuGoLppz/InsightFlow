@@ -5,6 +5,7 @@
  */
 
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 import { BrandMark } from '../../components/BrandMark'
 import './Auth.css'
 
@@ -19,7 +20,7 @@ export function AuthLayout({ titleId, note, children }: Props) {
   return (
     <div className="auth">
       <main className="auth-page">
-        <div className="brand auth-brand"><BrandMark /><span>InsightFlow</span></div>
+        <Link to="/" className="brand auth-brand"><BrandMark /><span>InsightFlow</span></Link>
         <section className="auth-card" aria-labelledby={titleId}>{children}</section>
         {note && <p className="muted small auth-note">{note}</p>}
       </main>

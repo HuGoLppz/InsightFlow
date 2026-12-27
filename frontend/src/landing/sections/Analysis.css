@@ -1,0 +1,90 @@
+/*
+ * Las preguntas y sus pantallas. En estrecho, cada respuesta sale debajo de su pregunta. En
+ * ancho, las preguntas quedan a la izquierda y la pantalla de la abierta ocupa la derecha.
+ */
+
+.lp-analysis {
+  padding-top: 0;
+}
+
+.questions {
+  position: relative;
+  margin: var(--space-8) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.question {
+  border-top: 1px solid var(--border-strong);
+}
+
+.question:last-child {
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.question button {
+  width: 100%;
+  min-height: 60px;
+  padding: var(--space-4) 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color 120ms var(--ease);
+}
+
+.question-open button {
+  color: var(--accent);
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .question:not(.question-open) button:hover {
+    color: var(--ink);
+  }
+}
+
+.question-answer {
+  padding-bottom: var(--space-6);
+}
+
+.question-answer p {
+  max-width: 60ch;
+  color: var(--ink-2);
+}
+
+.question .lp-shot {
+  margin-top: var(--space-5);
+  animation: fade-in 240ms var(--ease);
+}
+
+@media (min-width: 1000px) {
+  .questions {
+    --shot-width: 64%;
+    /* La imagen (860 × 492) está fuera del flujo: esto le guarda su alto */
+    min-height: calc((min(100vw - 2 * var(--lp-gutter), var(--lp-wrap))) * 0.64 * 492 / 860 + 2px);
+  }
+
+  .question {
+    width: calc(100% - var(--shot-width) - var(--space-10));
+  }
+
+  .question button {
+    min-height: 0;
+  }
+
+  .question-answer {
+    padding-bottom: var(--space-5);
+  }
+
+  .question .lp-shot {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: var(--shot-width);
+    margin: 0;
+  }
+}

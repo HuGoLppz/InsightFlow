@@ -17,7 +17,7 @@ import { endSession } from './session'
 function PublicCard({ title, children }: { title: string, children: ReactNode }) {
   return (
     <AuthLayout titleId="recover-title"
-                note={<Link to="/" className="touch-link">Volver a iniciar sesión</Link>}>
+                note={<Link to="/entrar" className="touch-link">Volver a iniciar sesión</Link>}>
       <h1 id="recover-title">{title}</h1>
       {children}
     </AuthLayout>

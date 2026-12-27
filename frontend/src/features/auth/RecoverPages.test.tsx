@@ -19,7 +19,7 @@ beforeEach(() => localStorage.clear())
 describe('pedir el enlace', () => {
   it('se llega desde el login y la respuesta no dice si la cuenta existe', async () => {
     const fetch = fakeFetch({ ...loggedOut, [FORGOT]: () => new Response(null, { status: 202 }) })
-    renderWithApi(<Root />, fetch)
+    renderWithApi(<Root />, fetch, { route: '/entrar' })
 
     await userEvent.click(await screen.findByRole('link', { name: 'He olvidado mi contraseña' }))
     await userEvent.type(screen.getByLabelText('Email'), 'ana@tienda.example')

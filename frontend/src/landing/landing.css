@@ -1,0 +1,266 @@
+/*
+ * La página de presentación (T53). Los colores, la letra, los radios y los botones son los
+ * de la aplicación (`app.css`), así que los dos modos, claro y oscuro, salen solos.
+ *
+ * Aquí están las medidas propias de la página, que es donde se cambia su aire general, y
+ * las piezas que comparten sus secciones. Lo de una sección está en su hoja, en `sections/`.
+ */
+
+.landing {
+  --lp-wrap: 1120px;
+  --lp-gutter: clamp(20px, 5vw, 48px);
+  --lp-section: clamp(72px, 9vw, 120px);  /* aire por encima y por debajo de cada sección */
+  --lp-header: 64px;
+
+  --lp-text-display: clamp(2.5rem, 1.5rem + 4.2vw, 4.375rem);
+  --lp-text-title: clamp(1.75rem, 1.35rem + 1.6vw, 2.625rem);
+  --lp-text-lead: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem);
+
+  background: var(--bg);
+}
+
+.landing section {
+  scroll-margin-top: var(--lp-header);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing) {
+    scroll-behavior: smooth;
+  }
+}
+
+.landing h1,
+.landing h2 {
+  font-weight: 680;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+
+.landing h1 {
+  font-size: var(--lp-text-display);
+  line-height: 1.04;
+}
+
+.landing h2 {
+  font-size: var(--lp-text-title);
+  line-height: 1.12;
+}
+
+.landing h3 {
+  font-size: var(--text-lg);
+  font-weight: 620;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+
+/* --- Piezas comunes -------------------------------------------------------------- */
+
+.lp-wrap {
+  width: 100%;
+  max-width: calc(var(--lp-wrap) + 2 * var(--lp-gutter));
+  margin: 0 auto;
+  padding-inline: max(var(--lp-gutter), env(safe-area-inset-left));
+}
+
+.lp-section {
+  padding-block: var(--lp-section);
+}
+
+.lp-section-surface {
+  background: var(--surface);
+  border-block: 1px solid var(--border);
+}
+
+.lp-lead {
+  max-width: 58ch;
+  color: var(--ink-2);
+  font-size: var(--lp-text-lead);
+  line-height: 1.55;
+}
+
+/* El título de una sección, su frase y, si lo hay, su control */
+.lp-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.lp-head h2 {
+  max-width: 24ch;
+}
+
+.lp-head .field {
+  margin-top: var(--space-4);
+}
+
+/* El título a un lado y el contenido al otro */
+.lp-columns {
+  display: grid;
+  gap: var(--space-10);
+}
+
+@media (min-width: 900px) {
+  .lp-columns {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 64px;
+  }
+}
+
+.lp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+
+.landing :is(.lp-actions, .lp-closing) .btn {
+  min-height: 48px;
+  padding-inline: var(--space-5);
+  font-size: 1rem;
+}
+
+.lp-shot {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.lp-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* --- Sobre el azul de la marca ------------------------------------------------------- */
+
+.lp-on-brand {
+  position: relative;
+  color: var(--on-fill);
+}
+
+.lp-on-brand :is(h1, h2) {
+  color: var(--on-fill);
+}
+
+.lp-on-brand .lp-lead {
+  color: rgb(255 255 255 / 0.86);
+}
+
+.lp-on-brand :focus-visible {
+  outline-color: var(--on-fill);
+}
+
+.lp-btn-solid {
+  background: var(--on-fill);
+  color: var(--brand-panel);
+}
+
+.lp-btn-line {
+  border-color: rgb(255 255 255 / 0.45);
+  color: var(--on-fill);
+}
+
+@media (hover: hover) {
+  .lp-btn-solid:hover {
+    background: rgb(255 255 255 / 0.9);
+  }
+
+  .lp-btn-line:hover {
+    background: rgb(255 255 255 / 0.1);
+  }
+}
+
+@media (max-width: 479px) {
+  .lp-actions .btn {
+    width: 100%;
+  }
+}
+
+/* --- Cabecera y pie -------------------------------------------------------------------- */
+
+.lp-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.lp-header .lp-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: var(--lp-header);
+}
+
+.lp-header nav {
+  display: none;
+  gap: var(--space-6);
+}
+
+.landing nav a {
+  color: var(--ink-2);
+  font-size: var(--text-md);
+  font-weight: 550;
+}
+
+@media (hover: hover) {
+  .landing nav a:hover {
+    color: var(--ink);
+  }
+}
+
+.lp-header-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+@media (max-width: 479px) {
+  /* Pedir la demo está justo debajo, en grande */
+  .lp-header .btn-primary {
+    display: none;
+  }
+}
+
+@media (min-width: 900px) {
+  .lp-header nav {
+    display: flex;
+  }
+}
+
+.lp-footer {
+  padding-block: var(--space-10) max(var(--space-10), env(safe-area-inset-bottom));
+  background: var(--surface);
+}
+
+.lp-footer .lp-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5) var(--space-8);
+}
+
+.lp-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+}
+
+.lp-footer p {
+  flex-basis: 100%;
+}
+
+@media (pointer: coarse) {
+  .lp-footer a {
+    display: inline-block;
+    padding-block: 12px;
+  }
+
+  .lp-footer p a {
+    margin-block: -12px;
+  }
+}
