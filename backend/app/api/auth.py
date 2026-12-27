@@ -7,19 +7,22 @@ navegador no la envía en un POST que viene de otra web (SameSite=Lax).
 import logging
 
 from cryptography.fernet import Fernet
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Response, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import SESSION_COOKIE, CurrentUser, MailerDep, SessionDep, SessionTokenDep
-from app.api.login_throttle import LoginThrottleDep
+from app.api.login_throttle import LoginThrottle, LoginThrottleDep, TooManySignups
 from app.core.config import get_settings
 from app.models import User
 from app.schemas.auth import (AccountDeletionIn, LoginCodeIn, LoginIn, PasswordChangeIn,
                               PasswordForgotIn, PasswordResetIn, RecoveryCodesOut, SecondStepOut,
+                              SignupConfirmIn, SignupIn, SignupStatusOut,
                               TwoFactorDisableIn, TwoFactorEnableIn, TwoFactorSetupIn,
                               TwoFactorSetupOut, UserOut)
-from app.services import accounts, auth, password_reset, totp, two_factor
-from app.services.mail import Mailer, MailError, password_reset_mail
+from app.schemas.trial import TrialOut
+from app.services import accounts, auth, password_reset, signup, totp, trial, two_factor
+from app.services.mail import (Mailer, MailError, already_registered_mail, password_reset_mail,
+                               signup_mail)
 
 router = APIRouter(prefix="/auth", tags=["sesión"])
 logger = logging.getLogger(__name__)
@@ -28,6 +31,8 @@ NO_MAIL = ("Esta instalación no puede enviar correos. Pide al administrador de 
            "te ponga otra contraseña.")
 NO_TWO_FACTOR = ("Esta instalación no ofrece la verificación en dos pasos. Pide al administrador de "
                  "InsightFlow que la prepare.")
+SIGNUP_CLOSED = ("El registro no está abierto en esta instalación: las cuentas las crea el "
+                 "administrador de InsightFlow.")
 # Lo que responde un login correcto: la sesión abierta o, con la verificación en dos pasos, el
 # resguardo para el segundo (D95).
 LOGIN_RESPONSES = {200: {"model": UserOut}, 202: {"model": SecondStepOut}}
@@ -76,8 +81,11 @@ def logged_in(session: Session, response: Response, result: auth.LoginResult) ->
 
 
 def user_out(session: Session, user: User) -> UserOut:
-    """El usuario con el estado de su verificación en dos pasos, que está en otra tabla."""
+    """El usuario con su periodo de prueba (D94) y el estado de su verificación en dos pasos,
+    que está en otra tabla."""
     out = UserOut.model_validate(user)
+    ends = trial.of(user.trial_ends_at)
+    out.trial = TrialOut.model_validate(ends) if ends else None
     state = two_factor.status(session, user)
     out.two_factor_available = get_settings().two_factor_key is not None and not out.shared
     out.two_factor_enabled, out.recovery_codes_left = state.enabled, state.recovery_codes_left
@@ -206,3 +214,63 @@ def reset_password(data: PasswordResetIn, session: SessionDep):
     """Pone la contraseña nueva con el enlace del correo, que deja de valer. Cierra todas
     las sesiones de la cuenta. Sin sesión: la protege el enlace, de un solo uso."""
     password_reset.reset(session, data.token, password=data.password)
+
+
+# --- Registro abierto (D94) -------------------------------------------------------------
+
+@router.get("/signup", response_model=SignupStatusOut)
+def signup_status():
+    """Si cualquiera puede crearse una cuenta. Sin sesión: lo pregunta la presentación."""
+    return SignupStatusOut(open=get_settings().signup_enabled)
+
+
+@router.post("/signup", status_code=status.HTTP_202_ACCEPTED, response_class=Response)
+def sign_up(data: SignupIn, request: Request, tasks: BackgroundTasks, session: SessionDep,
+            mailer: MailerDep):
+    """Pide una cuenta: envía un enlace para confirmarla. Sin sesión. Con el registro cerrado, 403.
+
+    Responde lo mismo tenga o no cuenta ese email, y trabaja después de responder: el tiempo
+    tampoco lo revela. Si la tiene, se le dice por correo. Con demasiadas desde la misma
+    dirección, 429.
+    """
+    _require_signup_open()
+    if mailer is None:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, NO_MAIL)
+    throttle: LoginThrottle = request.app.state.signup_throttle
+    address = request.client.host if request.client else ""
+    if not throttle.claim(address):
+        raise TooManySignups(throttle.retry_after(address))
+    if not auth.is_shared_account(get_settings(), data.email):       # D66.
+        tasks.add_task(_send_signup_link, session, mailer, data)
+    return Response(status_code=status.HTTP_202_ACCEPTED, background=tasks)
+
+
+def _send_signup_link(session: Session, mailer: Mailer, data: SignupIn) -> None:
+    asked = signup.request(session, email=data.email, display_name=data.display_name,
+                           password=data.password)
+    if asked is None:
+        return
+    try:
+        mailer.send(signup_mail(get_settings(), to=data.email, token=asked.token) if asked.token
+                    else already_registered_mail(get_settings(), to=data.email))
+    except MailError as exc:
+        logger.error("No se pudo enviar el correo para confirmar una cuenta: %s", exc)
+
+
+@router.post("/signup/confirm", response_model=UserOut, status_code=status.HTTP_201_CREATED)
+def confirm_signup(data: SignupConfirmIn, response: Response, session: SessionDep,
+                   throttle: LoginThrottleDep):
+    """Crea la cuenta con el enlace del correo y la contraseña que se eligió, y deja la sesión
+    iniciada. Empieza la prueba de 30 días. Sin sesión: la protege el enlace, de un solo uso."""
+    _require_signup_open()
+    try:
+        with throttle:
+            result = signup.confirm(session, data.token, password=data.password)
+    except auth.LoginFailed as exc:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, str(exc)) from None
+    return logged_in(session, response, result)
+
+
+def _require_signup_open() -> None:
+    if not get_settings().signup_enabled:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, SIGNUP_CLOSED)

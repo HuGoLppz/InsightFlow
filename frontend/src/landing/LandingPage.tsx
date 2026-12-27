@@ -16,22 +16,29 @@ import { Hero } from './sections/Hero'
 import { Importing } from './sections/Importing'
 import { Team } from './sections/Team'
 
+type Props = {
+  contactEmail?: string | null
+  /** Si cualquiera puede crearse una cuenta (D94). Lo pregunta Root. */
+  signupOpen?: boolean
+}
+
 /** A quién se le pide una demo. Se configura en `.env` y queda a la vista en la página. */
 const CONTACT_EMAIL: string | null = import.meta.env.VITE_CONTACT_EMAIL?.trim() || null
 
-export function LandingPage({ contactEmail = CONTACT_EMAIL }: { contactEmail?: string | null }) {
+export function LandingPage({ contactEmail = CONTACT_EMAIL, signupOpen = false }: Props) {
+  const contact = { contactEmail, signupOpen }
   return (
     <div className="landing">
       <a href="#contenido" className="skip-link">Saltar al contenido</a>
-      <Header contactEmail={contactEmail} />
+      <Header {...contact} />
       {/* El orden de la página: para mover, quitar o añadir una sección, se hace aquí. */}
       <main id="contenido">
-        <Hero contactEmail={contactEmail} />
+        <Hero {...contact} />
         <Importing />
         <Analysis />
         <Team />
-        <Faq />
-        <Closing contactEmail={contactEmail} />
+        <Faq signupOpen={signupOpen} />
+        <Closing {...contact} />
       </main>
       <Footer />
     </div>

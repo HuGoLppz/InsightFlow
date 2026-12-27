@@ -7,11 +7,11 @@ lo abre y lo acepta sin sesión: lo protege el propio enlace, de un solo uso.
 import logging
 import uuid
 
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, HTTPException, Request, Response, status
 
 from app.api.auth import LOGIN_RESPONSES, logged_in
 from app.api.deps import CompanyAccessDep, MailerDep, SessionDep
-from app.api.login_throttle import LoginThrottleDep
+from app.api.login_throttle import LoginThrottle, LoginThrottleDep
 from app.core.config import get_settings
 from app.models import Role
 from app.schemas.auth import SecondStepOut, UserOut
@@ -24,17 +24,29 @@ from app.services.mail import Mailer, MailError, invitation_mail
 router = APIRouter(tags=["invitaciones"])
 logger = logging.getLogger(__name__)
 
+# Con el registro abierto (D94), invitar es enviar correos a quien uno quiera desde nuestra
+# dirección. En las empresas en prueba, hasta aquí cada día y por persona que invita.
+TRIAL_INVITATIONS_PER_DAY = 20
+
 ROLE_NAMES = {Role.OWNER: "Propietario", Role.ADMIN: "Administrador", Role.ANALYST: "Analista",
               Role.READER: "Lector"}
 
 
 @router.post("/companies/{company_id}/invitations", response_model=InvitationCreatedOut,
              status_code=status.HTTP_201_CREATED)
-def post_invitation(data: InvitationCreate, access: CompanyAccessDep, session: SessionDep,
-                    mailer: MailerDep):
+def post_invitation(data: InvitationCreate, request: Request, access: CompanyAccessDep,
+                    session: SessionDep, mailer: MailerDep):
     """Invita a un email con un rol: se lo envía por correo, si hay correo configurado
     (D59), y devuelve el token del enlace, solo esta vez.
-    Invitar otra vez al mismo email sustituye el enlace anterior. Solo el propietario."""
+    Invitar otra vez al mismo email sustituye el enlace anterior. Solo el propietario.
+    En una empresa en prueba, demasiadas en un día responden 429 (D94)."""
+    if access.trial is not None:
+        throttle: LoginThrottle = request.app.state.trial_invitations
+        if not throttle.claim(str(access.user_id)):
+            raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
+                                f"Durante la prueba se pueden enviar {TRIAL_INVITATIONS_PER_DAY} "
+                                "invitaciones al día: espera a mañana para enviar más.",
+                                headers={"Retry-After": str(throttle.retry_after(str(access.user_id)))})
     created = invitations.create_invitation(session, access=access, email=data.email,
                                             role=data.role)
     company_name = companies.get_company(session, access=access).name

@@ -14,12 +14,15 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
+from datetime import datetime
 from enum import StrEnum
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Company, CompanyMembership, Role
+from app.services import trial
+from app.services.trial import Trial
 
 
 class Permission(StrEnum):
@@ -44,6 +47,12 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
     Role.READER: frozenset({Permission.VIEW}),
 }
 
+# D94: lo que queda al acabar la prueba, si el rol ya lo tenía. Ver y descargar, y lo que
+# protege los datos: quitar el acceso a alguien y borrar la empresa. Invitar no: lo frena
+# create_invitation.
+AFTER_TRIAL = frozenset({Permission.VIEW, Permission.EXPORT, Permission.MANAGE_MEMBERS,
+                         Permission.DELETE_COMPANY})
+
 _ACTIONS = {
     Permission.VIEW: "consultar los datos",
     Permission.EXPORT: "exportar los datos",
@@ -56,8 +65,9 @@ _ACTIONS = {
 }
 
 
-def permissions_for(role: Role, *, analysts_can_import: bool) -> frozenset[Permission]:
-    """Lo que puede hacer un rol en una empresa, con su ajuste de D47.
+def permissions_for(role: Role, *, analysts_can_import: bool,
+                    trial_ended: bool = False) -> frozenset[Permission]:
+    """Lo que puede hacer un rol en una empresa, con su ajuste de D47 y su prueba (D94).
 
     D48: con el ajuste, el analista importa, confirma y descarta con los perfiles que
     ya hay; no revierte ni gestiona perfiles.
@@ -65,7 +75,7 @@ def permissions_for(role: Role, *, analysts_can_import: bool) -> frozenset[Permi
     permissions = ROLE_PERMISSIONS[role]
     if role is Role.ANALYST and analysts_can_import:
         permissions |= {Permission.IMPORT}
-    return permissions
+    return permissions & AFTER_TRIAL if trial_ended else permissions
 
 
 class AccessDenied(Exception):
@@ -83,29 +93,45 @@ class CompanyAccess:
     role: Role
     # D47: el ajuste de la empresa, leído al dar el acceso.
     analysts_can_import: bool = False
+    # D94: la prueba de la empresa, si la tiene, al dar el acceso.
+    trial: Trial | None = None
+
+    @property
+    def trial_ended(self) -> bool:
+        return self.trial is not None and self.trial.ended
 
     @property
     def permissions(self) -> frozenset[Permission]:
-        return permissions_for(self.role, analysts_can_import=self.analysts_can_import)
+        return permissions_for(self.role, analysts_can_import=self.analysts_can_import,
+                               trial_ended=self.trial_ended)
 
     def require(self, permission: Permission) -> None:
         if permission not in self.permissions:
+            if permission in permissions_for(self.role, analysts_can_import=self.analysts_can_import):
+                self.require_trial(_ACTIONS[permission])
             raise AccessDenied(f"el rol «{self.role.value}» no permite {_ACTIONS[permission]} "
                                "en esta empresa")
 
+    def require_trial(self, action: str) -> None:
+        """Falla si la prueba de la empresa ha terminado (D94)."""
+        if self.trial_ended:
+            raise AccessDenied(f"el periodo de prueba de esta empresa ha terminado: ya no permite {action}")
 
-def require_access(session: Session, *, user_id: uuid.UUID, company_id: uuid.UUID) -> CompanyAccess:
+
+def require_access(session: Session, *, user_id: uuid.UUID, company_id: uuid.UUID,
+                   now: datetime | None = None) -> CompanyAccess:
     """Comprueba que el usuario es miembro de la empresa y devuelve su acceso.
 
     Una empresa ajena y una inexistente dan el mismo error: no se revela qué
     empresas existen.
     """
     row = session.execute(
-        select(CompanyMembership.role, Company.analysts_can_import)
+        select(CompanyMembership.role, Company.analysts_can_import, Company.trial_ends_at)
         .join(Company, Company.id == CompanyMembership.company_id)
         .where(CompanyMembership.user_id == user_id, CompanyMembership.company_id == company_id,
                Company.delete_after.is_(None))).first()     # D61: cerrada, para nadie existe.
     if row is None:
         raise AccessDenied("no tienes acceso a esta empresa")
     return CompanyAccess(company_id=company_id, user_id=user_id, role=row.role,
-                         analysts_can_import=row.analysts_can_import)
+                         analysts_can_import=row.analysts_can_import,
+                         trial=trial.of(row.trial_ends_at, now=now))

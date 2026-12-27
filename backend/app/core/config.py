@@ -76,6 +76,12 @@ class Settings(BaseSettings):
     # código de recuperación.
     two_factor_key: SecretStr | None = None
 
+    # Registro abierto (D94): que cualquiera se cree una cuenta de prueba desde la web. Necesita
+    # el correo configurado. Y cuántas se pueden pedir por hora desde una dirección IP, en cada
+    # proceso de la API (como LOGIN_MAX_FAILURES_PER_IP).
+    signup_enabled: bool = False
+    signup_max_per_ip: int = Field(10, ge=1)
+
     # Dirección de la web, para los enlaces de los correos (D59).
     app_url: str = "http://localhost:5173"
 
@@ -127,6 +133,9 @@ class Settings(BaseSettings):
                 raise ValueError("con SMTP_USER hace falta SMTP_PASSWORD")
             if self.smtp_user and self.smtp_security == "none":
                 raise ValueError("SMTP_SECURITY=none enviaría la contraseña del correo sin cifrar")
+        if self.signup_enabled and not (self.smtp_host or self.mail_dir):
+            raise ValueError("con SIGNUP_ENABLED=true hace falta el correo (SMTP_HOST y MAIL_FROM, o "
+                             "MAIL_DIR para probar): cada cuenta se confirma con un enlace que llega por él")
         return self
 
     @model_validator(mode="after")

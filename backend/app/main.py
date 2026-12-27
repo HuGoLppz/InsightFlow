@@ -76,6 +76,9 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     app.state.login_throttle = LoginThrottle(settings.login_max_failures_per_ip)
+    app.state.signup_throttle = LoginThrottle(settings.signup_max_per_ip, window_s=60 * 60)
+    app.state.trial_invitations = LoginThrottle(invitations.TRIAL_INVITATIONS_PER_DAY,
+                                                window_s=24 * 60 * 60)
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(companies.router)

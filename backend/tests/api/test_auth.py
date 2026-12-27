@@ -26,7 +26,7 @@ def test_login_opens_a_session_in_an_httponly_cookie(client, ana):
     assert response.status_code == 200
     assert response.json() == {"id": str(ana.id), "email": "ana@tienda.example", "display_name": "Ana",
                                "shared": False, "two_factor_available": False,
-                               "two_factor_enabled": False, "recovery_codes_left": 0}
+                               "two_factor_enabled": False, "recovery_codes_left": 0, "trial": None}
     cookie = response.headers["set-cookie"]
     assert cookie.startswith(f"{COOKIE}=")
     for flag in ("HttpOnly", "Path=/", "SameSite=lax"):

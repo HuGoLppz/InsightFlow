@@ -4,6 +4,8 @@
     clave EMAIL                               restablece la contraseña y cierra sus sesiones
     acceso EMAIL --empresa ID --rol ROL       da acceso a una empresa o cambia el rol
     quitar-dos-pasos EMAIL                    desactiva la verificación en dos pasos (D95)
+    ampliar EMAIL DÍAS | --sin-limite         alarga la prueba de una cuenta y de sus empresas,
+                                              o le quita la fecha de fin (D94)
 
 La contraseña se pide dos veces y nunca se pasa como argumento: quedaría en el
 historial de la terminal. Está separado del script para probarlo con la base de
@@ -20,7 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Company, Role, User
-from app.services import auth, two_factor
+from app.services import auth, trial, two_factor
 
 ROLES = [role.value for role in Role]
 
@@ -43,6 +45,8 @@ def run(argv: Sequence[str], session: Session, read_password: Callable[[str], st
         user = _user(session, args.email)
         auth.set_password(session, user, _ask(read_password))
         return f"Contraseña de {user.email} cambiada. Sus sesiones abiertas se han cerrado."
+    if args.command == "ampliar":
+        return _extend_trial(session, args)
     if args.command == "quitar-dos-pasos":
         user = _user(session, args.email)
         if not two_factor.remove(session, user):
@@ -70,6 +74,22 @@ def _create(session: Session, args, read_password) -> str:
         auth.grant(session, user, company, Role(args.rol))
         message += f" Tiene acceso a «{company.name}» como {args.rol}."
     return message
+
+
+def _extend_trial(session: Session, args) -> str:
+    if args.dias is not None and args.sin_limite:
+        raise UserAdminError("indica los días o --sin-limite, una de las dos cosas")
+    if args.dias is None and not args.sin_limite:
+        raise UserAdminError("indica cuántos días se amplía, o --sin-limite")
+    user = _user(session, args.email)
+    try:
+        if args.sin_limite:
+            trial.remove_limit(session, user)
+            return f"{user.email} y sus empresas quedan sin límite de tiempo."
+        ends_at = trial.extend(session, user, days=args.dias)
+    except ValueError as exc:
+        raise UserAdminError(str(exc)) from None
+    return f"La prueba de {user.email} y de sus empresas acaba ahora el {ends_at:%d/%m/%Y a las %H:%M} (UTC)."
 
 
 def _ask(read_password: Callable[[str], str]) -> str:
@@ -113,6 +133,10 @@ def _parser() -> argparse.ArgumentParser:
     two_steps = commands.add_parser(
         "quitar-dos-pasos", help="desactiva la verificación en dos pasos de quien ha perdido el móvil y los códigos")
     two_steps.add_argument("email")
+    extend = commands.add_parser("ampliar", help="alarga la prueba de una cuenta y de sus empresas")
+    extend.add_argument("email")
+    extend.add_argument("dias", nargs="?", type=int, help="días que se añaden")
+    extend.add_argument("--sin-limite", action="store_true", help="que no caduquen")
     access = commands.add_parser("acceso", help="da acceso a una empresa o cambia el rol")
     access.add_argument("email")
     access.add_argument("--empresa", required=True)

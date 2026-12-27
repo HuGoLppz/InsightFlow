@@ -95,3 +95,19 @@ def test_a_wrong_two_factor_key_stops_the_app_and_says_why(key):
     with pytest.raises(ValidationError, match="TWO_FACTOR_KEY no es una clave válida") as error:
         make_settings(two_factor_key=key)
     assert key not in str(error.value) and "secreto" not in str(error.value)
+
+
+# --- Registro abierto (D94) --------------------------------------------------------
+
+def test_the_signup_is_closed_by_default():
+    assert make_settings().signup_enabled is False
+
+
+def test_the_signup_needs_mail_or_the_app_does_not_start():
+    with pytest.raises(ValidationError, match="SIGNUP_ENABLED=true hace falta el correo"):
+        make_settings(signup_enabled=True)
+
+
+def test_with_mail_the_signup_can_be_opened(tmp_path):
+    assert make_settings(signup_enabled=True, mail_dir=tmp_path).signup_enabled
+    assert make_settings(signup_enabled=True, smtp_host="smtp.example", mail_from="a@b.example").signup_enabled

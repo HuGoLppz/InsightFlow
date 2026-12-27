@@ -120,13 +120,13 @@ def login(session: Session, *, email: str, password: str, now: datetime | None =
     now = now or _now()
     user = session.scalar(select(User).where(User.email == normalize_email(email)))
     if user is None or user.password_hash is None:
-        _verify(_DUMMY_HASH, password)
+        verify(_DUMMY_HASH, password)
         raise LoginFailed()
     password_hash = user.password_hash
     if lockout and not _claim_attempt(session, user, now):
-        _verify(_DUMMY_HASH, password)          # Ni se mira la contraseña ni se alarga la espera.
+        verify(_DUMMY_HASH, password)          # Ni se mira la contraseña ni se alarga la espera.
         raise LoginFailed()
-    if not _verify(password_hash, password):
+    if not verify(password_hash, password):
         raise LoginFailed()
 
     user.failed_logins, user.locked_until = 0, None
@@ -244,7 +244,7 @@ def check_password(session: Session, user: User, password: str, *,
     password_hash = user.password_hash
     if not _claim_attempt(session, user, now or _now()):
         raise TooManyAttempts()
-    if password_hash is None or not _verify(password_hash, password):
+    if password_hash is None or not verify(password_hash, password):
         raise WrongPassword()
     user.failed_logins, user.locked_until = 0, None
     session.commit()
@@ -286,7 +286,7 @@ def hash_password(password: str) -> str:
     return _hasher.hash(password)
 
 
-def _verify(password_hash: str, password: str) -> bool:
+def verify(password_hash: str, password: str) -> bool:
     try:
         return _hasher.verify(password_hash, password)
     except (VerificationError, InvalidHashError):

@@ -55,6 +55,11 @@ export function formatDateRange(from: string, to: string): string {
   return `${formatDate(from)}\u00a0–\u00a0${formatDate(to)}`
 }
 
+/** «quedan 12 días», «queda 1 día». */
+export function daysLeft(days: number): string {
+  return days === 1 ? 'queda 1 día' : `quedan ${days} días`
+}
+
 /** Fecha y hora en la zona horaria de la empresa: 01/12/2010, 09:26. */
 export function formatDateTime(iso: string, timeZone: string): string {
   return new Intl.DateTimeFormat(LOCALE, {

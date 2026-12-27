@@ -258,6 +258,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/signup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Signup Status
+         * @description Si cualquiera puede crearse una cuenta. Sin sesión: lo pregunta la presentación.
+         */
+        get: operations["signup_status_auth_signup_get"];
+        put?: never;
+        /**
+         * Sign Up
+         * @description Pide una cuenta: envía un enlace para confirmarla. Sin sesión. Con el registro cerrado, 403.
+         *
+         *     Responde lo mismo tenga o no cuenta ese email, y trabaja después de responder: el tiempo
+         *     tampoco lo revela. Si la tiene, se le dice por correo. Con demasiadas desde la misma
+         *     dirección, 429.
+         */
+        post: operations["sign_up_auth_signup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/signup/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Signup
+         * @description Crea la cuenta con el enlace del correo y la contraseña que se eligió, y deja la sesión
+         *     iniciada. Empieza la prueba de 30 días. Sin sesión: la protege el enlace, de un solo uso.
+         */
+        post: operations["confirm_signup_auth_signup_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies": {
         parameters: {
             query?: never;
@@ -448,6 +497,7 @@ export interface paths {
          * @description Invita a un email con un rol: se lo envía por correo, si hay correo configurado
          *     (D59), y devuelve el token del enlace, solo esta vez.
          *     Invitar otra vez al mismo email sustituye el enlace anterior. Solo el propietario.
+         *     En una empresa en prueba, demasiadas en un día responden 429 (D94).
          */
         post: operations["post_invitation_companies__company_id__invitations_post"];
         delete?: never;
@@ -2006,6 +2056,7 @@ export interface components {
             analysts_can_import: boolean;
             /** Permissions */
             permissions: components["schemas"]["Permission"][];
+            trial: components["schemas"]["TrialOut"] | null;
         };
         /** CompanyUpdate */
         CompanyUpdate: {
@@ -3550,6 +3601,27 @@ export interface components {
             /** Net Sales */
             net_sales: string;
         };
+        /** SignupConfirmIn */
+        SignupConfirmIn: {
+            /** Token */
+            token: string;
+            /** Password */
+            password: string;
+        };
+        /** SignupIn */
+        SignupIn: {
+            /** Email */
+            email: string;
+            /** Display Name */
+            display_name: string;
+            /** Password */
+            password: string;
+        };
+        /** SignupStatusOut */
+        SignupStatusOut: {
+            /** Open */
+            open: boolean;
+        };
         /** SpreadOut */
         SpreadOut: {
             /** Median */
@@ -3593,6 +3665,16 @@ export interface components {
             net_sales_share_pct: string;
             /** Cumulative Share Pct */
             cumulative_share_pct: string;
+        };
+        /** TrialOut */
+        TrialOut: {
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Days Left */
+            days_left: number;
         };
         /** TwoFactorDisableIn */
         TwoFactorDisableIn: {
@@ -3642,6 +3724,7 @@ export interface components {
              * @default 0
              */
             recovery_codes_left: number;
+            trial?: components["schemas"]["TrialOut"] | null;
             /**
              * Shared
              * @description Si es la cuenta compartida de la demo, que solo puede consultar (D66).
@@ -4012,6 +4095,90 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    signup_status_auth_signup_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignupStatusOut"];
+                };
+            };
+        };
+    };
+    sign_up_auth_signup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignupIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_signup_auth_signup_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignupConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
             };
             /** @description Validation Error */
             422: {

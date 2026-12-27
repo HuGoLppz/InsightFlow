@@ -17,7 +17,7 @@ import { ErrorMessage } from '../../components/ErrorMessage'
 import { SplitCard } from '../../components/SplitCard'
 import { formatDateTime } from '../../format'
 import { ROLE_LABELS } from '../../labels'
-import { canManageMembers } from '../../permissions'
+import { canManageMembers, trialEnded } from '../../permissions'
 import { SELECTED_COMPANY_KEY } from '../../selectedCompany'
 import { Invitations } from './Invitations'
 import './Members.css'
@@ -45,7 +45,7 @@ export function MembersPage({ company }: { company: Company }) {
           ? (
             <>
               <MemberList company={company} onDone={setDone} />
-              <AnalystsImport company={company} onDone={setDone} />
+              {!trialEnded(company) && <AnalystsImport company={company} onDone={setDone} />}
               <Invitations company={company} onDone={setDone} />
             </>
           )

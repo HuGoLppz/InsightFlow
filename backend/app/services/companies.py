@@ -1,22 +1,24 @@
 """Empresas de un usuario (InsightFlow.md §5).
 
-Crear una empresa no necesita ningún permiso: cualquier usuario puede crear la
-suya y queda como propietario. Todo lo demás sobre una empresa pasa por
-require_access (access.py).
+Crear una empresa no necesita ningún permiso: cualquier usuario puede crear la suya y queda como
+propietario, salvo que su periodo de prueba haya terminado (D94). Todo lo demás sobre una
+empresa pasa por require_access (access.py).
 """
 
 from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
+from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Company, CompanyMembership, Role
+from app.models import Company, CompanyMembership, Role, User
 from app.models.company import DEFAULT_TIMEZONE
-from app.services import saved_results
-from app.services.access import CompanyAccess, Permission, permissions_for
+from app.services import saved_results, trial
+from app.services.access import AccessDenied, CompanyAccess, Permission, permissions_for
+from app.services.trial import Trial
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,34 +28,40 @@ class UserCompany:
     timezone: str
     role: Role
     analysts_can_import: bool
+    trial: Trial | None         # D94. None: la empresa no caduca.
 
     @property
     def permissions(self) -> list[Permission]:
         """Lo que el usuario puede hacer en la empresa, en orden alfabético."""
-        return sorted(permissions_for(self.role, analysts_can_import=self.analysts_can_import))
+        return sorted(permissions_for(self.role, analysts_can_import=self.analysts_can_import,
+                                      trial_ended=self.trial is not None and self.trial.ended))
 
 
-def list_user_companies(session: Session, *, user_id: uuid.UUID) -> list[UserCompany]:
+def list_user_companies(session: Session, *, user_id: uuid.UUID,
+                        now: datetime | None = None) -> list[UserCompany]:
     """Las empresas de las que el usuario es miembro, con su rol, por nombre."""
     rows = session.execute(
-        select(Company.id, Company.name, Company.timezone, CompanyMembership.role,
-               Company.analysts_can_import)
+        select(Company, CompanyMembership.role)
         .join(CompanyMembership, CompanyMembership.company_id == Company.id)
         .where(CompanyMembership.user_id == user_id,
                Company.delete_after.is_(None))     # Las que se están borrando, aparte (D61).
         .order_by(Company.name, Company.id))
-    return [UserCompany(*row) for row in rows]
+    return [_user_company(company, role, now=now) for company, role in rows]
 
 
 def create_company(session: Session, *, user_id: uuid.UUID, name: str,
-                   timezone: str = DEFAULT_TIMEZONE) -> UserCompany:
-    """Crea una empresa con el usuario como propietario, en una sola transacción."""
-    company = Company(name=name, timezone=timezone)
+                   timezone: str = DEFAULT_TIMEZONE, now: datetime | None = None) -> UserCompany:
+    """Crea una empresa con el usuario como propietario, en una sola transacción. Hereda la
+    fecha en la que acaba su prueba, si está en una (D94)."""
+    trial_ends_at = session.scalar(select(User.trial_ends_at).where(User.id == user_id))
+    if trial.has_ended(trial_ends_at, now=now):
+        raise AccessDenied("tu periodo de prueba ha terminado: ya no puedes crear empresas")
+    company = Company(name=name, timezone=timezone, trial_ends_at=trial_ends_at)
     session.add(company)
     session.flush()
     session.add(CompanyMembership(company_id=company.id, user_id=user_id, role=Role.OWNER))
     session.commit()
-    return _user_company(company, Role.OWNER)
+    return _user_company(company, Role.OWNER, now=now)
 
 
 def get_company(session: Session, *, access: CompanyAccess) -> UserCompany:
@@ -83,6 +91,7 @@ def update_company(session: Session, *, access: CompanyAccess, name: str | None 
     return get_company(session, access=access)
 
 
-def _user_company(company: Company, role: Role) -> UserCompany:
+def _user_company(company: Company, role: Role, *, now: datetime | None = None) -> UserCompany:
     return UserCompany(id=company.id, name=company.name, timezone=company.timezone, role=role,
-                       analysts_can_import=company.analysts_can_import)
+                       analysts_can_import=company.analysts_can_import,
+                       trial=trial.of(company.trial_ends_at, now=now))

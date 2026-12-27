@@ -1,9 +1,9 @@
 import { Link } from 'react-router'
 import { BrandMark } from '../../components/BrandMark'
 import { nav } from '../content'
-import { MainAction } from '../MainAction'
+import { MainAction, type Contact } from '../MainAction'
 
-export function Header({ contactEmail }: { contactEmail: string | null }) {
+export function Header(contact: Contact) {
   return (
     <header className="lp-header">
       <div className="lp-wrap">
@@ -13,7 +13,7 @@ export function Header({ contactEmail }: { contactEmail: string | null }) {
         </nav>
         <div className="lp-header-actions">
           <Link to="/entrar" className="btn btn-secondary">Entrar</Link>
-          {contactEmail && <MainAction contactEmail={contactEmail} className="btn-primary" />}
+          {(contact.signupOpen || contact.contactEmail) && <MainAction {...contact} className="btn-primary" />}
         </div>
       </div>
     </header>

@@ -36,6 +36,8 @@ class Company(Base):
     analysts_can_import: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     # D61: con fecha, la empresa está cerrada y a partir de entonces se borra.
     delete_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # D94: cuándo pasa a solo consulta. La hereda de quien la crea; vacío, no caduca.
+    trial_ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = created_at()
 
     __table_args__ = (
@@ -56,6 +58,8 @@ class User(Base):
     # Intentos fallidos seguidos; al quinto, la cuenta espera 15 minutos (D33).
     failed_logins: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # D94: fin de la prueba de una cuenta creada desde la web. Vacío: no caduca.
+    trial_ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (
         # Se guarda normalizado: «Ana@x.com» y «ana@x.com» no pueden ser dos usuarios.
@@ -109,6 +113,24 @@ class PasswordReset(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))   # 1 hora (D60).
 
     __table_args__ = (
+        CheckConstraint("length(token_hash) = 64", name="token_hash_is_sha256"),
+    )
+
+
+class Signup(Base):
+    """Una cuenta pedida desde la web y sin confirmar (D94). Al confirmarla, se borra."""
+    __tablename__ = "signups"
+
+    email: Mapped[str] = mapped_column(Text, primary_key=True)
+    display_name: Mapped[str] = mapped_column(Text)
+    password_hash: Mapped[str] = mapped_column(Text)
+    token_hash: Mapped[str] = mapped_column(Text, unique=True)
+    created_at: Mapped[datetime] = created_at()
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))   # 3 días.
+
+    __table_args__ = (
+        CheckConstraint("email = lower(btrim(email)) AND position('@' in email) > 1",
+                        name="email_normalized"),
         CheckConstraint("length(token_hash) = 64", name="token_hash_is_sha256"),
     )
 

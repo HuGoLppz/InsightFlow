@@ -111,6 +111,12 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     forgotPassword: (email: string) => request<void>('POST', '/auth/password/forgot', { json: { email } }),
     resetPassword: (token: string, password: string) =>
       request<void>('POST', '/auth/password/reset', { json: { token, password } }),
+    // Registro abierto (D94): si lo está, pedir una cuenta y confirmarla con el enlace del correo.
+    signupStatus: () => request<{ open: boolean }>('GET', '/auth/signup'),
+    signUp: (displayName: string, email: string, password: string) =>
+      request<void>('POST', '/auth/signup', { json: { display_name: displayName, email, password } }),
+    confirmSignup: (token: string, password: string) =>
+      request<CurrentUser>('POST', '/auth/signup/confirm', { json: { token, password } }),
     deleteAccount: (password: string) => request<void>('POST', '/auth/account/delete', { json: { password } }),
 
     // Borrar una empresa y recuperarla durante el margen (D61): solo el propietario.

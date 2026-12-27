@@ -1,6 +1,6 @@
 /**
- * Las páginas de quien aún no ha entrado: iniciar sesión, recuperar la contraseña y
- * aceptar una invitación (T51). En el móvil, solo el formulario; donde sobra sitio, a su
+ * Las páginas de quien aún no ha entrado: iniciar sesión, crear una cuenta, recuperar la
+ * contraseña y aceptar una invitación (T51). En el móvil, solo el formulario; donde sobra sitio, a su
  * lado (o encima, en una tablet en vertical) va el panel de la marca.
  */
 

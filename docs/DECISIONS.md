@@ -802,6 +802,30 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Si ninguna venta trae el descuento en el precio, se dice que no hay dato, no que sea 0.
 - El descuento en el precio se enseña tal como se guardó (D11): si los precios del archivo incluyen impuestos, los lleva, aunque las ventas se cuenten sin ellos (D10). Se dice en pantalla. Por eso no se da como porcentaje de lo vendido.
 
+### D94 · 2026-12-27 · Elegida por el usuario: registro abierto, con 30 días de prueba
+
+**Decisión:** la instalación puede dejar que cualquiera se cree una cuenta desde la web. Cambia D33, que solo permitía las del script y, desde D44, las de una invitación. Viene apagado: se enciende con `SIGNUP_ENABLED=true` en `.env`, y sin correo configurado (D59) la aplicación no arranca.
+- **Crear la cuenta:** con nombre, correo y contraseña (D58). Se confirma con un enlace que llega al correo, sirve una vez y caduca a los 3 días. Entonces se borran los datos de quien no la confirmó.
+- **La prueba** dura 30 días desde que se confirma. Después, la empresa queda en solo consulta: se ve y se descarga, según el papel de cada uno, pero no se importa, ni se confirma, ni se crean perfiles ni empresas.
+- **La fecha está en la cuenta y la hereda cada empresa que crea.** Crear otra no empieza de cero, y vale también para sus invitados. Quien está en prueba no tiene límites en una empresa que no lo está.
+- **No caducan** las cuentas y empresas de siempre, ni las que crea un script.
+- **Ampliarla:** `scripts/users.py ampliar <correo> <días>`, o `--sin-limite` para quitarla.
+- **La respuesta es la misma** tenga o no cuenta ese correo. Si la tiene, se le dice solo a él, en un mensaje.
+
+**Motivo:** el 17/12/2026 se dejó sin registro para que nadie subiera archivos a una demo pública. Con un plazo, un correo confirmado y apagado por defecto, se puede probar la aplicación sin pedir permiso y sin quitar esa protección a quien no lo encienda.
+
+**Detalles del asistente, revisables:**
+- **Al confirmar se vuelve a pedir la contraseña.** Cualquiera puede poner el correo de otra persona y una contraseña suya. Si bastara con el enlace, esa persona estrenaría una cuenta de la que otro sabe la contraseña.
+- **El mensaje no lleva el nombre que se escribió:** sería una forma de enviar anuncios desde nuestra dirección.
+- **Al acabar, el propietario conserva dos cosas más:** quitar el acceso a alguien y borrar la empresa. Protegen sus datos. Invitar, no.
+- **Una cuenta creada con una invitación a una empresa en prueba acaba el mismo día que ella.** Si no, bastaría con invitarse a uno mismo con otro correo.
+- **Límites:** 10 cuentas por hora desde una dirección (`SIGNUP_MAX_PER_IP`), un mensaje cada 2 minutos al mismo correo, y 20 invitaciones al día por persona en las empresas en prueba.
+- **Ampliar** suma los días a los que quedan o, si ya había acabado, los cuenta desde hoy. Cambia también las empresas en prueba de las que esa cuenta es propietaria.
+
+**Límites conocidos:** otro correo, o borrar la cuenta y crearla otra vez, dan otros 30 días. No hay tope de empresas ni de espacio por cuenta. Los recuentos por dirección y de invitaciones están en la memoria de cada proceso, como en T40.
+
+**Antes de encenderlo** hacen falta unas condiciones de uso y una política de privacidad, HTTPS con `COOKIE_SECURE=true`, y `APP_URL` y el correo reales. El formulario aún no enlaza a esos textos, porque no existen.
+
 ### D95 · 2026-12-27 · Elegida por el usuario: verificación en dos pasos, opcional para cada usuario
 
 **Decisión:** quien quiera la activa desde el menú de su sesión, junto a «Cambiar contraseña». Desde entonces, al entrar escribe además un código de una aplicación del móvil, como Google Authenticator. Activarla y desactivarla pide la contraseña.

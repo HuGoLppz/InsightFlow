@@ -16,6 +16,7 @@ import { ErrorMessage } from '../../components/ErrorMessage'
 import { SplitCard } from '../../components/SplitCard'
 import { formatDateTime } from '../../format'
 import { ROLE_LABELS } from '../../labels'
+import { trialEnded } from '../../permissions'
 
 const ROLES: Role[] = ['reader', 'analyst', 'admin', 'owner']
 
@@ -59,6 +60,17 @@ export function Invitations({ company, onDone }: { company: Company, onDone: (te
     invite.mutate()
   }
 
+  // Al acabar la prueba (D94) no se invita, pero las pendientes se pueden revocar.
+  if (trialEnded(company)) {
+    return (
+      <SplitCard titleId="invite-title" title="Invitaciones"
+                 description="La prueba ha terminado: ya no se puede invitar a nadie. Las pendientes se pueden revocar.">
+        <PendingInvitations pending={pending} timezone={company.timezone}
+                            revoking={revoke.isPending} onRevoke={(i) => revoke.mutate(i)} />
+        <ErrorMessage error={revoke.error} />
+      </SplitCard>
+    )
+  }
   return (
     <SplitCard titleId="invite-title" title="Invitar a una persona"
                description={'Recibe un enlace por correo; también lo verás aquí. Al abrirlo, crea su cuenta o entra con la '

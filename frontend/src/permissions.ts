@@ -15,6 +15,11 @@ function has(company: Company, permission: Permission): boolean {
   return company.permissions.includes(permission)
 }
 
+/** Si acabó su periodo de prueba (D94): lo que falta no es por el rol. */
+export function trialEnded(company: Company): boolean {
+  return company.trial?.days_left === 0
+}
+
 /** Descargar las tablas en Excel o CSV: todos menos los lectores (D72). */
 export function canExport(company: Company): boolean {
   return has(company, 'export')

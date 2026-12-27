@@ -425,6 +425,103 @@
         }
       }
     },
+    "/auth/signup": {
+      "get": {
+        "tags": [
+          "sesión"
+        ],
+        "summary": "Signup Status",
+        "description": "Si cualquiera puede crearse una cuenta. Sin sesión: lo pregunta la presentación.",
+        "operationId": "signup_status_auth_signup_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignupStatusOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "sesión"
+        ],
+        "summary": "Sign Up",
+        "description": "Pide una cuenta: envía un enlace para confirmarla. Sin sesión. Con el registro cerrado, 403.\n\nResponde lo mismo tenga o no cuenta ese email, y trabaja después de responder: el tiempo\ntampoco lo revela. Si la tiene, se le dice por correo. Con demasiadas desde la misma\ndirección, 429.",
+        "operationId": "sign_up_auth_signup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/signup/confirm": {
+      "post": {
+        "tags": [
+          "sesión"
+        ],
+        "summary": "Confirm Signup",
+        "description": "Crea la cuenta con el enlace del correo y la contraseña que se eligió, y deja la sesión\niniciada. Empieza la prueba de 30 días. Sin sesión: la protege el enlace, de un solo uso.",
+        "operationId": "confirm_signup_auth_signup_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupConfirmIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/companies": {
       "get": {
         "tags": [
@@ -903,7 +1000,7 @@
           "invitaciones"
         ],
         "summary": "Post Invitation",
-        "description": "Invita a un email con un rol: se lo envía por correo, si hay correo configurado\n(D59), y devuelve el token del enlace, solo esta vez.\nInvitar otra vez al mismo email sustituye el enlace anterior. Solo el propietario.",
+        "description": "Invita a un email con un rol: se lo envía por correo, si hay correo configurado\n(D59), y devuelve el token del enlace, solo esta vez.\nInvitar otra vez al mismo email sustituye el enlace anterior. Solo el propietario.\nEn una empresa en prueba, demasiadas en un día responden 429 (D94).",
         "operationId": "post_invitation_companies__company_id__invitations_post",
         "parameters": [
           {
@@ -7211,6 +7308,16 @@
             },
             "type": "array",
             "title": "Permissions"
+          },
+          "trial": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrialOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -7220,7 +7327,8 @@
           "timezone",
           "role",
           "analysts_can_import",
-          "permissions"
+          "permissions",
+          "trial"
         ],
         "title": "CompanyOut"
       },
@@ -11588,6 +11696,63 @@
         ],
         "title": "SeriesPoint"
       },
+      "SignupConfirmIn": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token"
+          },
+          "password": {
+            "type": "string",
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "password"
+        ],
+        "title": "SignupConfirmIn"
+      },
+      "SignupIn": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "display_name": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Display Name"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 1024,
+            "minLength": 12,
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "display_name",
+          "password"
+        ],
+        "title": "SignupIn"
+      },
+      "SignupStatusOut": {
+        "properties": {
+          "open": {
+            "type": "boolean",
+            "title": "Open"
+          }
+        },
+        "type": "object",
+        "required": [
+          "open"
+        ],
+        "title": "SignupStatusOut"
+      },
       "SpreadOut": {
         "properties": {
           "median": {
@@ -11718,6 +11883,25 @@
         "title": "TenthOut",
         "description": "Una décima parte de los clientes, por sus ventas netas (D50)."
       },
+      "TrialOut": {
+        "properties": {
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          },
+          "days_left": {
+            "type": "integer",
+            "title": "Days Left"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ends_at",
+          "days_left"
+        ],
+        "title": "TrialOut"
+      },
       "TwoFactorDisableIn": {
         "properties": {
           "password": {
@@ -11804,6 +11988,16 @@
             "type": "integer",
             "title": "Recovery Codes Left",
             "default": 0
+          },
+          "trial": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrialOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "shared": {
             "type": "boolean",

@@ -40,6 +40,7 @@ Todas las tablas de negocio llevan `company_id`. Son las seis de `InsightFlow.md
 | `timezone` | `text` | No | Zona horaria IANA en la que se agrupan los indicadores por día, semana y mes (D24). Por defecto `Europe/Madrid`. La valida la API con `ZoneInfo`: PostgreSQL no puede comprobar un nombre de zona en un `CHECK` |
 | `analysts_can_import` | `boolean` | No | Si los analistas pueden importar con los perfiles que ya hay (D47, D48). Por defecto `false`. Solo lo cambia el propietario (D49) |
 | `delete_after` | `timestamptz` | Sí | Con valor, la empresa está cerrada y se borrará a partir de esa fecha (D61). Al recuperarla, vuelve a quedar vacío |
+| `trial_ends_at` | `timestamptz` | Sí | Cuándo pasa a solo consulta (D94). La hereda de la cuenta que la crea. Vacío, no caduca |
 | `created_at` | `timestamptz` | No | |
 
 ### `users`: usuarios de la aplicación
@@ -53,8 +54,22 @@ Todas las tablas de negocio llevan `company_id`. Son las seis de `InsightFlow.md
 | `password_hash` | `text` | Sí | Hash Argon2id (T33), nunca la contraseña. Vacío: la cuenta no puede entrar hasta que se le dé una |
 | `failed_logins` | `integer` | No | Intentos fallidos seguidos; vuelve a 0 al entrar o al empezar la espera. Por defecto 0 |
 | `locked_until` | `timestamptz` | Sí | Tras 5 fallos seguidos, la cuenta no admite intentos hasta esta hora: 15 minutos (D33) |
+| `trial_ends_at` | `timestamptz` | Sí | Fin de la prueba de una cuenta creada desde la web (D94), o con una invitación a una empresa en prueba. Vacío, no caduca |
 
-Las cuentas se crean con `backend/scripts/users.py`; no hay registro (D33).
+Las cuentas se crean con `backend/scripts/users.py`, con una invitación (D44) o, si el registro está abierto, desde la web (D94).
+
+### `signups`: cuentas pedidas y sin confirmar (D94)
+
+Al confirmarla se crea el usuario y se borra la fila. El trabajador borra las caducadas. No es de ninguna empresa, y el rol `insightflow_app` no tiene ningún permiso sobre ella.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `email` | `text` | No | Clave primaria: pedirla otra vez sustituye la anterior. En minúsculas y sin espacios (`CHECK`) |
+| `display_name` | `text` | No | |
+| `password_hash` | `text` | No | Hash Argon2id de la contraseña elegida. Vacío, como el nombre, si el correo ya tenía cuenta: la fila solo evita enviarle más de un mensaje cada 2 minutos |
+| `token_hash` | `text` | No | Único. SHA-256 del enlace (`CHECK`) |
+| `created_at` | `timestamptz` | No | Entre dos peticiones pasan al menos 2 minutos |
+| `expires_at` | `timestamptz` | No | 3 días después |
 
 ### `user_sessions`: sesiones iniciadas (D33, T33)
 
@@ -374,6 +389,8 @@ Las operaciones (`save_import`, `load_batch_issues` y `revert_batch`) no reciben
 | `manage_members` | Ver, cambiar de rol y quitar miembros; invitar, ver y revocar invitaciones (D45); cambiar `analysts_can_import` (D49) | `owner` |
 | `delete_company` | Borrar la empresa (D61) | `owner` |
 
+Cuando acaba la prueba de la empresa (D94), de los permisos del rol solo quedan `view`, `export`, `manage_members` (sin invitar) y `delete_company`.
+
 Ver y recuperar las empresas que se van a borrar ocurre fuera de ellas, porque ya nadie puede entrar: `company_deletion.py` filtra por el usuario y su rol de propietario.
 
 Así no se puede llamar al servicio con un `company_id` sin pasar por la comprobación (`InsightFlow.md` §5). La carga registra en `created_by` el usuario del acceso. En la API, el `user_id` sale de la sesión iniciada (D33): sin sesión, la petición responde 401 antes de llegar al servicio. Los tests de `tests/db/test_isolation.py` y `tests/db/test_access.py` comprueban el aislamiento y los permisos en el servicio, y `tests/api/test_isolation.py` en todos los endpoints de la API (tarea 3.7).
@@ -383,7 +400,6 @@ Así no se puede llamar al servicio con un `company_id` sin pasar por la comprob
 ## 5. Lo que no está, a propósito
 
 - **Tablas de documentos, clientes y productos:** `InsightFlow.md` §9 pide esperar a que un caso de uso lo justifique. Por ahora son columnas de texto en `sales_lines`. El análisis RFM de la Etapa 5 dirá si hace falta separarlas.
-- **Registro abierto:** las cuentas se crean con una invitación (D44) o con un script (D33).
 
 ---
 

@@ -2,7 +2,7 @@
 
 from .base import Base
 from .company import (Company, CompanyMembership, Invitation, LoginChallenge, PasswordReset,
-                      RecoveryCode, Role, TwoFactor, User, UserSession)
+                      RecoveryCode, Role, Signup, TwoFactor, User, UserSession)
 from .imports import (ACTIVE_BATCH_STATUSES, BatchStatus, ImportBatch, ImportIssue, ImportProfile,
                       SalesBucket, SalesDocument, SalesLine)
 from .results import AnalysisResult
@@ -25,6 +25,7 @@ __all__ = [
     "SalesBucket",
     "SalesDocument",
     "SalesLine",
+    "Signup",
     "TwoFactor",
     "User",
     "UserSession",

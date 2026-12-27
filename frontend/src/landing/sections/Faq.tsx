@@ -1,14 +1,15 @@
 import { ChevronDownIcon } from '../../components/icons'
-import { faq } from '../content'
+import { faq, signup } from '../content'
 import './Faq.css'
 
-export function Faq() {
+export function Faq({ signupOpen }: { signupOpen: boolean }) {
+  const items = signupOpen ? [...faq.items, ...signup.faq] : [...faq.items, faq.withoutSignup]
   return (
     <section id="dudas" className="lp-section" aria-labelledby="dudas-title">
       <div className="lp-wrap lp-columns">
         <h2 id="dudas-title">{faq.title}</h2>
         <div className="faq">
-          {faq.items.map(({ question, answer }) => (
+          {items.map(({ question, answer }) => (
             <details key={question}>
               <summary>{question}<ChevronDownIcon /></summary>
               <p>{answer}</p>

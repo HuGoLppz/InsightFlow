@@ -15,7 +15,7 @@ import type { Company, Comparison, Evolution, IndicatorSummary } from '../../api
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SegmentedField } from '../../components/SegmentedField'
 import { formatDateRange } from '../../format'
-import { canImport } from '../../permissions'
+import { canImport, trialEnded } from '../../permissions'
 import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
 import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
 import { FilterBar } from './FilterBar'
@@ -60,7 +60,7 @@ export function NoSales({ company }: { company: Company }) {
       </p>
       {canImport(company)
         ? <Link to={`/empresas/${company.id}/importar`} className="btn btn-primary">Importar un archivo</Link>
-        : <p className="muted">Tu rol no permite importar: pide a un administrador de la empresa que lo haga.</p>}
+        : !trialEnded(company) && <p className="muted">Tu rol no permite importar: pide a un administrador de la empresa que lo haga.</p>}
     </div>
   )
 }

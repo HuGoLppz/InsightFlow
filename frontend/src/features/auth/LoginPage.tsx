@@ -1,4 +1,4 @@
-/** Entrar con email y contraseña (D33). No hay registro: se entra con una invitación o las crea un script. */
+/** Entrar con email y contraseña (D33). Enlaza a crear una cuenta solo si el registro está abierto (D94). */
 
 import { useMutation } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
@@ -10,9 +10,11 @@ import { asSentence } from '../../format'
 import { AuthLayout } from './AuthLayout'
 import { SecondStepForm } from './SecondStepForm'
 import { needsSecondStep } from './session'
+import { useSignupOpen } from './signup'
 
 export function LoginPage({ onLoggedIn }: { onLoggedIn: (user: CurrentUser) => void }) {
   const api = useApi()
+  const signupOpen = useSignupOpen()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   // El resguardo de la contraseña, mientras falta el código (D95).
@@ -47,7 +49,9 @@ export function LoginPage({ onLoggedIn }: { onLoggedIn: (user: CurrentUser) => v
     )
   }
   return (
-    <AuthLayout titleId="login-title" note="¿No tienes cuenta? Las crea el administrador de InsightFlow.">
+    <AuthLayout titleId="login-title" note={signupOpen
+      ? <>¿No tienes cuenta? <Link to="/crear-cuenta" className="touch-link">Crea la tuya</Link></>
+      : '¿No tienes cuenta? Las crea el administrador de InsightFlow.'}>
       <h1 id="login-title">Inicia sesión</h1>
       <p className="muted">Entra con el email y la contraseña de tu cuenta.</p>
       {notice && <p role="status" className="notice">{asSentence(notice)}</p>}

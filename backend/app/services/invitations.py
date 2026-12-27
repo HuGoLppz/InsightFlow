@@ -78,6 +78,7 @@ def create_invitation(session: Session, *, access: CompanyAccess, email: str, ro
                       now: datetime | None = None) -> CreatedInvitation:
     """Invita a un email con un rol y devuelve el enlace. Solo el propietario."""
     access.require(Permission.MANAGE_MEMBERS)
+    access.require_trial("invitar a nadie")
     now = now or _now()
     email = auth.normalize_email(email)
     is_member = session.scalar(
@@ -133,13 +134,18 @@ def describe(session: Session, token: str, *, now: datetime | None = None) -> In
 
 def register(session: Session, token: str, *, display_name: str, password: str,
              now: datetime | None = None) -> auth.LoginResult:
-    """Crea la cuenta del email invitado, la une a la empresa y abre su sesión."""
+    """Crea la cuenta del email invitado, la une a la empresa y abre su sesión.
+
+    Si la empresa está en prueba, la cuenta acaba el mismo día (D94). Sin fecha, bastaría con
+    invitarse a uno mismo con otro correo para no caducar nunca."""
     now = now or _now()
     invitation = _valid(session, token, now, lock=True)
     if session.scalar(select(User.id).where(User.email == invitation.email)) is not None:
         raise Conflict(ACCOUNT_EXISTS)
     user = User(email=invitation.email, display_name=display_name.strip() or invitation.email,
-                password_hash=auth.hash_password(password))
+                password_hash=auth.hash_password(password),
+                trial_ends_at=session.scalar(select(Company.trial_ends_at)
+                                             .where(Company.id == invitation.company_id)))
     session.add(user)
     try:
         session.flush()

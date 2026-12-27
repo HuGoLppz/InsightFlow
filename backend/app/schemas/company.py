@@ -8,6 +8,7 @@ from pydantic import AfterValidator, BaseModel, StringConstraints
 
 from app.models import Role
 from app.models.company import DEFAULT_TIMEZONE
+from app.schemas.trial import TrialOut
 from app.services.access import Permission
 
 CompanyName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
@@ -46,3 +47,4 @@ class CompanyOut(BaseModel):
     analysts_can_import: bool
     # Lo que el usuario actual puede hacer en ella: el frontend no repite la tabla (T29).
     permissions: list[Permission]
+    trial: TrialOut | None      # D94. null: la empresa no está en prueba y no caduca.

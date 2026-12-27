@@ -37,7 +37,7 @@ import { CompanyLayout } from './features/layout/CompanyLayout'
 import { PanelPage } from './features/panel/PanelPage'
 import './features/layout/Layout.css'
 import { ROLE_LABELS } from './labels'
-import { canImport } from './permissions'
+import { canImport, trialEnded } from './permissions'
 import { SELECTED_COMPANY_KEY } from './selectedCompany'
 
 export { SELECTED_COMPANY_KEY }
@@ -132,7 +132,8 @@ function ImportRoute() {
       </header>
       {canImport(company)
         ? <ImportWizard key={key} company={company} />
-        : (
+        // Al acabar la prueba no es por el rol: lo explica el aviso de arriba (D94).
+        : !trialEnded(company) && (
           <p className="notice">
             Tu rol ({ROLE_LABELS[company.role]}) no permite importar archivos.{' '}
             {company.role === 'analyst'

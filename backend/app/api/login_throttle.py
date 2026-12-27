@@ -1,4 +1,4 @@
-"""Límite de intentos de login fallidos por dirección IP (T40).
+"""Límite de intentos por dirección IP: logins fallidos (T40) y cuentas nuevas (D94).
 
 Tras 5 fallos una cuenta espera (D33), pero eso no frena a quien prueba una
 contraseña en muchas cuentas. Aquí se cuentan los fallos de cada dirección, sea cual
@@ -25,11 +25,17 @@ WINDOW_S = 15 * 60
 
 
 class TooManyLogins(Exception):
+    what = "de inicio de sesión"
+
     def __init__(self, retry_after: int) -> None:
         minutes = math.ceil(retry_after / 60)
-        super().__init__("Demasiados intentos de inicio de sesión desde tu conexión. Espera "
+        super().__init__(f"Demasiados intentos {self.what} desde tu conexión. Espera "
                          f"{minutes} {'minuto' if minutes == 1 else 'minutos'} y vuelve a probar.")
         self.retry_after = retry_after
+
+
+class TooManySignups(TooManyLogins):
+    what = "de crear cuentas"
 
 
 class LoginThrottle:
