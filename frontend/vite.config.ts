@@ -1,9 +1,34 @@
 import react from '@vitejs/plugin-react'
+import { createHash } from 'node:crypto'
+import { readFile, writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
+import { stampVersion } from './src/pwa/version.ts'
+
+/** D117: la versión de `sw.js` sale de lo publicado, así que cada publicación trae la suya. */
+function serviceWorkerVersion(): Plugin {
+  let out = ''
+  return {
+    name: 'service-worker-version',
+    apply: 'build',
+    configResolved(config) { out = resolve(config.root, config.build.outDir) },
+    async closeBundle() {
+      const hash = createHash('sha256')
+      // index.html nombra lo compilado con su huella; los otros dos no la llevan.
+      for (const name of ['index.html', 'offline.html', 'icons/icon-192.png']) {
+        hash.update(await readFile(resolve(out, name)))
+      }
+      const file = resolve(out, 'sw.js')
+      const source = await readFile(file, 'utf8')
+      await writeFile(file, stampVersion(source, hash.digest('hex').slice(0, 12)))
+    },
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), serviceWorkerVersion()],
   // El .env es el de la raíz, el mismo del backend. A la página solo llegan las variables que
   // empiezan por VITE_; las demás, como las contraseñas, no salen de ahí.
   envDir: '..',

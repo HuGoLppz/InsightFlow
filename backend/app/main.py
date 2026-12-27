@@ -21,7 +21,7 @@ from app.api import (activity, alerts, api_keys, auth, benchmark, companies, com
                      health, imports, indicators, invitations, members, new_customers, notes, origins, product_insights,
                      products, profiles, reconciliation, report_mail, returns, rfm, sales_times, saved_views, search,
                      segments, targets, taxes)
-from app.api.limits import BodySizeLimitMiddleware
+from app.api.limits import BodySizeLimitMiddleware, NoStoreMiddleware
 from app.api.login_throttle import LoginThrottle, TooManyLogins
 from app.api.observability import RequestLogMiddleware
 from app.api.validation import validation_error_in_spanish
@@ -125,6 +125,7 @@ def create_app() -> FastAPI:
     # Peticiones mal formadas: los mensajes de Pydantic, en español (entrada 47).
     app.add_exception_handler(RequestValidationError, validation_error_in_spanish)
     app.add_middleware(BodySizeLimitMiddleware, max_bytes=MAX_FILE_BYTES + BODY_MARGIN_BYTES)
+    app.add_middleware(NoStoreMiddleware)
     app.add_middleware(RequestLogMiddleware)        # El último añadido es el más externo.
     return app
 

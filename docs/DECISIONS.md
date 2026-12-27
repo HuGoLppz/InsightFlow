@@ -1338,6 +1338,19 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - «Demostración» se reconoce por el nombre de la empresa o por la cuenta compartida: no hay una marca en la base de datos.
 - La ve cualquier miembro si la empresa participa, en «Ajustes». Activarla y dejarla quedan en el registro de actividad.
 
+### D117 · 2026-12-27 · Elegida por el usuario: instalable en el móvil
+
+**Decisión:** se instala como icono en el móvil. Sin conexión no enseña cifras, para no dejarlas guardadas en el teléfono.
+
+**Motivo:** abrirla como una aplicación más sin arriesgar los datos si se pierde el aparato.
+
+**Detalles del asistente, revisables:**
+- Manifiesto con el logo «Confluencia» en blanco sobre azul (192, 512 y uno adaptable). El color de la barra sigue al modo claro u oscuro; la pantalla de arranque usa el fondo claro, porque el manifiesto solo admite uno.
+- Service worker escrito a mano (`public/sw.js`), sin dependencias. Guarda «Sin conexión», su icono y los archivos compilados de `/assets/`. Nunca `/api` ni páginas: las páginas van siempre a la red.
+- El build escribe en `sw.js` una versión calculada de lo publicado: cada publicación instala el nuevo, que borra todo lo anterior. Solo se registra en la versión compilada.
+- La API responde con `Cache-Control: no-store`, así que el navegador tampoco guarda sus respuestas. Al cerrar sesión se vacían los datos en memoria, como antes.
+- Al publicar, el servidor debe entregar `sw.js` sin caché larga y con la raíz como ámbito.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

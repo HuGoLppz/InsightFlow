@@ -103,3 +103,13 @@ def test_seed_does_not_overwrite_a_password_changed_in_the_app(db):
     seed_dev_data(db, email="dev@example.com", password="clave-de-desarrollo")
 
     assert auth.login(db, email="dev@example.com", password="cambiada-despues").user == user
+
+
+def test_no_answer_of_the_api_is_kept_by_the_browser(client, dev_user, make_company, join, db):
+    # D117: llevan cifras; ni el navegador ni el camino las guardan.
+    company = make_company()
+    join(dev_user, company, Role.OWNER)
+    db.commit()
+
+    for path in (f"/companies/{company.id}", "/auth/me", "/companies/no-es-un-id"):
+        assert client.get(path).headers["cache-control"] == "no-store", path

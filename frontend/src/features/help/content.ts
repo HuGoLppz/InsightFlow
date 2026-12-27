@@ -105,6 +105,11 @@ export const helpGroups: HelpGroup[] = [
   {
     title: 'Cuenta y equipo',
     items: [
+      // D117
+      {
+        question: '¿Cómo la instalo en el móvil?',
+        answer: 'En Android, abre InsightFlow en Chrome, toca el menú de los tres puntos y elige «Instalar aplicación» o «Añadir a pantalla de inicio». En iPhone, ábrela en Safari, toca el botón de compartir y elige «Añadir a pantalla de inicio». Sin conexión no enseña cifras, porque no las guarda en el teléfono.',
+      },
       // D19 (permisos por rol), D45, D48, D49 y D72 (exportar)
       {
         question: '¿Quién puede ver e importar mis datos?',
