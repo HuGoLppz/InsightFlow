@@ -31,7 +31,7 @@ from app.services.access import CompanyAccess
 from app.services.analysis import (filled_series, lines_in_period, local_period_start,
                                    most_frequent_forms, share)
 from app.services.imports.canonical import LineType
-from app.services.indicators import NET_SALES_TYPES, Granularity
+from app.services.indicators import NET_SALES_TYPES, Granularity, week_start_of
 from app.services.places import NO_COUNTRY, Place, country_key, group_key, text_key
 
 DEFINITIONS = {
@@ -160,12 +160,13 @@ def country_evolution(session: Session, *, access: CompanyAccess, currency: str,
                       granularity: Granularity) -> list[tuple[date, Decimal]]:
     """Ventas netas de un país por día, semana o mes; los periodos sin ventas, con 0."""
     tz, lines = lines_in_period(session, access, date_from, date_to, Place(country))
-    start = local_period_start(granularity, tz)
+    start = local_period_start(granularity, tz, week_start_of(session, access))
     rows = session.execute(
         lines.where(SalesLine.line_type.in_(NET_SALES_TYPES), SalesLine.currency == currency)
         .with_only_columns(start, func.sum(SalesLine.amount))
         .group_by(start)).all()
-    return filled_series(rows, date_from, date_to, granularity)
+    return filled_series(rows, date_from, date_to, granularity,
+                         week_start_of(session, access))
 
 
 def regions(session: Session, *, access: CompanyAccess, date_from: date,
@@ -217,9 +218,10 @@ def region_evolution(session: Session, *, access: CompanyAccess, currency: str, 
                      granularity: Granularity) -> list[tuple[date, Decimal]]:
     """Ventas netas de una región de un país por día, semana o mes; sin ventas, 0."""
     tz, lines = lines_in_period(session, access, date_from, date_to, Place(country, region))
-    start = local_period_start(granularity, tz)
+    start = local_period_start(granularity, tz, week_start_of(session, access))
     rows = session.execute(
         lines.where(SalesLine.line_type.in_(NET_SALES_TYPES), SalesLine.currency == currency)
         .with_only_columns(start, func.sum(SalesLine.amount))
         .group_by(start)).all()
-    return filled_series(rows, date_from, date_to, granularity)
+    return filled_series(rows, date_from, date_to, granularity,
+                         week_start_of(session, access))

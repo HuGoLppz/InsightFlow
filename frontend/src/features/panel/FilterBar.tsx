@@ -11,7 +11,7 @@ import type { FormEvent, ReactNode } from 'react'
 import { ChevronDownIcon, FilterIcon } from '../../components/icons'
 import { useScreen } from '../../components/useScreen'
 import { formatDate } from '../../format'
-import { PRESETS } from './period'
+import { companyYear, PRESETS, yearLabel } from './period'
 import type { PeriodState } from './usePeriod'
 import './FilterBar.css'
 
@@ -43,7 +43,7 @@ export function FilterBar({ state, view, children, saved }: Props) {
             <div className="filter-more-body">
               <DateForm state={state} />
               {children}
-              <Hint coverage={state.coverage} />
+              <Hint state={state} />
             </div>
           </details>
         )
@@ -53,7 +53,7 @@ export function FilterBar({ state, view, children, saved }: Props) {
             {((datesFirst && view) || children) && (
               <div className="filter-row">{datesFirst && view}{children}</div>
             )}
-            <Hint coverage={state.coverage} />
+            <Hint state={state} />
           </>
         )}
       {saved}
@@ -102,9 +102,12 @@ function DateForm({ state }: { state: PeriodState }) {
   )
 }
 
-function Hint({ coverage }: { coverage: PeriodState['coverage'] }) {
+function Hint({ state: { coverage, selection, period, yearStart } }: { state: PeriodState }) {
+  // Un año que no empieza en enero no se sabe cuál es solo con «Este año» (D114).
+  const ownYear = yearStart !== 1 && 'preset' in selection && selection.preset === 'thisYear'
   return (
     <p className="muted filter-hint">
+      {ownYear && `Año ${yearLabel(companyYear(period.from, yearStart), yearStart)}: del ${formatDate(period.from)} al ${formatDate(period.to)}. `}
       Hay ventas confirmadas del {formatDate(coverage.first)} al {formatDate(coverage.last)}.
       Los atajos cuentan hasta el último día con ventas.
     </p>

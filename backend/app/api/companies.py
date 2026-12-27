@@ -55,5 +55,6 @@ def patch_company(data: CompanyUpdate, access: CompanyAccessDep, session: Sessio
     """Cambia el nombre o la zona horaria (propietario y administrador) y si los
     analistas pueden importar (solo el propietario, D49)."""
     return companies.update_company(session, access=access, name=data.name,
-                                    timezone=data.timezone,
+                                    timezone=data.timezone, week_start=data.week_start,
+                                    year_start_month=data.year_start_month,
                                     analysts_can_import=data.analysts_can_import)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { periodFromAddress, autoGranularity, isPartial, presetPeriod } from './period'
+import { periodFromAddress, autoGranularity, isPartial, presetPeriod, companyYear, yearLabel } from './period'
 
 // Online Retail: la primera venta es del 1/12/2010 y la última del 9/12/2011.
 const coverage = { first: '2010-12-01', last: '2011-12-09' }
@@ -74,5 +74,22 @@ describe('el periodo que llega en la dirección (D103)', () => {
     expect(periodFromAddress(new URLSearchParams('desde=2026-01-01&hasta=2026-01-31')))
       .toEqual({ from: '2026-01-01', to: '2026-01-31' })
     expect(periodFromAddress(new URLSearchParams('periodo=ayer&desde=2026-02-01&hasta=2026-01-31'))).toBeNull()
+  })
+})
+
+describe('el año propio de la empresa (D114)', () => {
+  const coverage = { first: '2025-01-10', last: '2027-02-15' }
+
+  it('«Este año» empieza el día 1 del mes elegido', () => {
+    expect(presetPeriod('thisYear', coverage, 4)).toEqual({ from: '2026-04-01', to: '2027-02-15' })
+    expect(presetPeriod('thisYear', coverage, 2)).toEqual({ from: '2027-02-01', to: '2027-02-15' })
+    expect(presetPeriod('thisYear', coverage)).toEqual({ from: '2027-01-01', to: '2027-02-15' })
+  })
+
+  it('un año que no empieza en enero se escribe «2026-27»', () => {
+    expect(yearLabel(2026, 1)).toBe('2026')
+    expect(yearLabel(2026, 4)).toBe('2026-27')
+    expect(yearLabel(2099, 4)).toBe('2099-00')
+    expect(companyYear('2027-02-15', 4)).toBe(2026)
   })
 })

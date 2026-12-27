@@ -4,7 +4,7 @@ import uuid
 from typing import Annotated
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import AfterValidator, BaseModel, StringConstraints
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
 from app.models import Role
 from app.models.company import DEFAULT_TIMEZONE
@@ -35,6 +35,9 @@ class CompanyCreate(BaseModel):
 class CompanyUpdate(BaseModel):
     name: CompanyName | None = None
     timezone: TimeZoneName | None = None
+    # D114: 0 = lunes; y el mes, de 1 a 12.
+    week_start: int | None = Field(default=None, ge=0, le=6)
+    year_start_month: int | None = Field(default=None, ge=1, le=12)
     # D47 a D49: solo el propietario.
     analysts_can_import: bool | None = None
 
@@ -43,6 +46,8 @@ class CompanyOut(BaseModel):
     id: uuid.UUID
     name: str
     timezone: str
+    week_start: int         # D114. 0 = lunes.
+    year_start_month: int
     role: Role  # El rol del usuario actual en esta empresa.
     analysts_can_import: bool
     # Lo que el usuario actual puede hacer en ella: el frontend no repite la tabla (T29).

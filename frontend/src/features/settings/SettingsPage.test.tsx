@@ -58,6 +58,20 @@ describe('pantalla «Ajustes»', () => {
     expect(save()).toBeDisabled()
   })
 
+  it('cambia el día en que empieza la semana y el mes en que empieza el año (D114)', async () => {
+    const fetch = fakeFetch(routes())
+    renderWithApi(<App />, fetch, { route })
+
+    await nameField()
+    await userEvent.selectOptions(screen.getByLabelText('La semana empieza en'), 'Domingo')
+    await userEvent.selectOptions(screen.getByLabelText('El año empieza en'), 'Abril')
+    await userEvent.click(save())
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Cambios guardados.')
+    expect(callsTo(fetch, PATCH)[0].json).toEqual({ week_start: 6, year_start_month: 4 })
+    expect(save()).toBeDisabled()
+  })
+
   it('cambia la zona horaria, y sus análisis se vuelven a pedir sin enseñar los de antes', async () => {
     // La segunda vez no responde: así se ve si queda algo guardado de la primera.
     let asked = 0

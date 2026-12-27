@@ -1158,6 +1158,20 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Con la prueba terminada (D94) se sigue pudiendo leer.
 - `tests/api/test_activity_routes.py` falla si una ruta que escribe no deja apunte ni dice por qué.
 
+### D114 · 2026-12-27 · Elegida por el usuario: semana y año de la empresa
+
+**Decisión:** en «Ajustes», el propietario y los administradores eligen en qué día empieza la semana (lunes si no se cambia) y en qué mes empieza el año (enero si no se cambia).
+
+**Motivo:** hay negocios cuya semana o cuyo año no coinciden con el calendario.
+
+**Detalles del asistente, revisables:**
+- La semana afecta a los gráficos por semana (también «Devoluciones», productos, categorías, países, tiendas, clientes nuevos y márgenes), al orden de los días en «Horarios» y al informe semanal por correo. Los totales precalculados son de tramos de 15 minutos, así que no hace falta rehacer nada.
+- El año afecta al atajo «Este año» (y a lo que se compare con él) y a los objetivos, que van por años de la empresa: se llaman por el año natural en que empiezan y, si no es enero, «2026-27». Los objetivos ya guardados siguen en sus meses.
+- No hay atajos de semana en el panel, así que no cambia ninguno. Los análisis por meses no cambian, ni ningún dato.
+- El rótulo de una semana dice del día que empieza al que acaba.
+- Cambiar la semana borra los resultados guardados (D68). Los dos cambios quedan en el registro de actividad.
+- El día que se cambia la semana, el siguiente informe semanal puede repetir algunos días del anterior.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

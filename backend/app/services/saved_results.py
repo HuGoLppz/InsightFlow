@@ -5,7 +5,8 @@ unos segundos). La primera consulta guarda su resultado y las siguientes iguales
 devuelven tal cual, sea cual sea el periodo o el filtro.
 
 Un resultado solo vale con los mismos datos y el mismo código. Lo dice su huella: las
-cargas confirmadas de la empresa (cuyas líneas no cambian nunca), su zona horaria y la
+cargas confirmadas de la empresa (cuyas líneas no cambian nunca), su zona horaria, el día en
+que empieza su semana (D114) y la
 versión del código de los análisis. Con otra huella, se calcula de nuevo.
 
 Además se borran al confirmar o revertir una carga y al cambiar la zona horaria: pueden
@@ -84,14 +85,14 @@ def _save(session: Session, company_id: uuid.UUID, key: str, fingerprint: str,
 
 
 def _fingerprint(session: Session, company_id: uuid.UUID) -> str:
-    timezone, batches = session.execute(
-        select(Company.timezone,
+    timezone, week_start, batches = session.execute(
+        select(Company.timezone, Company.week_start,
                select(func.string_agg(cast(ImportBatch.id, Text),
                                       aggregate_order_by(",", ImportBatch.id)))
                .where(ImportBatch.company_id == company_id,
                       ImportBatch.status == BatchStatus.CONFIRMED).scalar_subquery())
         .where(Company.id == company_id)).one()
-    return hashlib.sha256(f"{_code_version()}|{timezone}|{batches}".encode()).hexdigest()
+    return hashlib.sha256(f"{_code_version()}|{timezone}|{week_start}|{batches}".encode()).hexdigest()
 
 
 @lru_cache

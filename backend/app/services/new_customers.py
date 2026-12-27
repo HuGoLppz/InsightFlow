@@ -22,7 +22,7 @@ from app.models import SalesLine
 from app.services.access import CompanyAccess
 from app.services.analysis import lines_in_period, local_period_start, share
 from app.services.imports.canonical import LineType
-from app.services.indicators import NET_SALES_TYPES, Granularity, period_starts
+from app.services.indicators import NET_SALES_TYPES, Granularity, period_starts, week_start_of
 from app.services.places import EVERYWHERE, Place
 from app.services.sales import counted_sales_lines
 
@@ -155,7 +155,7 @@ def evolution(session: Session, *, access: CompanyAccess, currency: str, date_fr
               date_to: date, granularity: Granularity,
               place: Place = EVERYWHERE) -> list[EvolutionPoint]:
     tz, lines = lines_in_period(session, access, date_from, date_to, place)
-    period_start = local_period_start(granularity, tz).label("period_start")
+    period_start = local_period_start(granularity, tz, week_start_of(session, access)).label("period_start")
     active = (lines.where(SalesLine.currency == currency, SalesLine.line_type == LineType.SALE,
                           SalesLine.customer_ref.is_not(None))
               .with_only_columns(period_start, SalesLine.customer_ref)
@@ -171,4 +171,5 @@ def evolution(session: Session, *, access: CompanyAccess, currency: str, date_fr
 
     counts: dict[tuple[date, bool], int] = {(start, new): n for start, new, n in rows}
     return [EvolutionPoint(start, counts.get((start, True), 0), counts.get((start, False), 0))
-            for start in period_starts(date_from, date_to, granularity)]
+            for start in period_starts(date_from, date_to, granularity,
+                         week_start_of(session, access))]

@@ -35,7 +35,7 @@ def test_a_member_sees_the_company_and_their_role(client, dev_user, make_company
     response = client.get(f"/companies/{company.id}")
     assert response.status_code == 200
     assert response.json() == {"id": str(company.id), "name": "Tienda Centro",
-                               "timezone": "Europe/Madrid", "role": "analyst",
+                               "timezone": "Europe/Madrid", "week_start": 0, "year_start_month": 1, "role": "analyst",
                                "analysts_can_import": False, "permissions": ["export", "view", "write_notes"],
                                "trial": None, "is_example": False}
 

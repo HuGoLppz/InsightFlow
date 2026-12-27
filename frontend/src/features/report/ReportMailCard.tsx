@@ -12,6 +12,10 @@ const OPTIONS: { id: ReportFrequency | 'never', label: string }[] = [
   { id: 'monthly', label: 'Cada mes' },
 ]
 
+/** La semana de la empresa, según el día en que empieza (0 = lunes, D114). */
+const WEEKS = ['de lunes a domingo', 'de martes a lunes', 'de miércoles a martes', 'de jueves a miércoles',
+               'de viernes a jueves', 'de sábado a viernes', 'de domingo a sábado']
+
 export function ReportMailCard({ company }: { company: Company }) {
   const api = useApi()
   const queryClient = useQueryClient()
@@ -31,7 +35,7 @@ export function ReportMailCard({ company }: { company: Company }) {
       <SegmentedField label="Cada cuánto" options={OPTIONS} value={data.frequency ?? 'never'}
                       onChange={(next) => save.mutate(next === 'never' ? null : next)} />
       <ul className="muted small">
-        <li>El semanal resume la última semana completa, de lunes a domingo. El mensual, el último mes completo.</li>
+        <li>El semanal resume la última semana completa, {WEEKS[company.week_start]}. El mensual, el último mes completo.</li>
         <li>
           Los datos llegan por archivos: el correo sale cuando llegan hasta el final del periodo. Si no,
           3 días después (el mensual, 7) con lo que haya. Sin ventas en el periodo, no se manda.

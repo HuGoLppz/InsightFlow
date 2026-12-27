@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import (BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, Text,
+from sqlalchemy import (BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, SmallInteger, Text,
                         UniqueConstraint, false)
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -34,6 +34,9 @@ class Company(Base):
     # D47 y D48: si los analistas pueden importar con los perfiles que ya hay. Lo
     # cambia solo el propietario (D49).
     analysts_can_import: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # D114: el día en que empieza la semana (0 = lunes) y el mes en que empieza el año.
+    week_start: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
+    year_start_month: Mapped[int] = mapped_column(SmallInteger, default=1, server_default="1")
     # D61: con fecha, la empresa está cerrada y a partir de entonces se borra.
     delete_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # D94: cuándo pasa a solo consulta. La hereda de quien la crea; vacío, no caduca.
@@ -44,6 +47,8 @@ class Company(Base):
 
     __table_args__ = (
         CheckConstraint("btrim(name) <> ''", name="name_not_blank"),
+        CheckConstraint("week_start BETWEEN 0 AND 6", name="week_start_is_a_day"),
+        CheckConstraint("year_start_month BETWEEN 1 AND 12", name="year_start_is_a_month"),
     )
 
 

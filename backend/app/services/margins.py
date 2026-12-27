@@ -14,7 +14,7 @@ from datetime import date
 from decimal import ROUND_DOWN, Decimal
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import Date, and_, case, cast, func, literal, select
+from sqlalchemy import and_, case, func, literal, select
 from sqlalchemy.orm import Session
 
 from app.models import BatchStatus, ImportBatch, SalesBucket, SalesLine
@@ -115,7 +115,8 @@ def evolution(session: Session, *, access: CompanyAccess, date_from: date, date_
     tz = indicators._company_timezone(session, access)
     query, source, columns = _source(access, place, tz, date_from, date_to)
     moment = source.transaction_date if place else source.bucket_start
-    bucket = cast(func.date_trunc(granularity.value, func.timezone(tz.key, moment)), Date)
+    bucket = indicators.bucket_start(granularity, func.timezone(tz.key, moment),
+                                     indicators.week_start_of(session, access))
     rows = session.execute(query.with_only_columns(source.currency, bucket, *columns)
                            .group_by(source.currency, bucket)).all()
     return {(currency, start): margin_of(*figures) for currency, start, *figures in rows}

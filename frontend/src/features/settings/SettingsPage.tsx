@@ -1,5 +1,5 @@
 /**
- * Ajustes de una empresa: su nombre y su zona horaria (InsightFlow.md §5, D53), sus
+ * Ajustes de una empresa: su nombre, su zona horaria, su semana y su año (InsightFlow.md §5, D53, D114), sus
  * perfiles de importación (D63) y borrarla (D61).
  *
  * Los cambian el propietario y los administradores (permiso `manage_company`, D19).
@@ -14,6 +14,7 @@ import { ErrorMessage } from '../../components/ErrorMessage'
 import { SplitCard } from '../../components/SplitCard'
 import { ROLE_LABELS } from '../../labels'
 import { canDeleteCompany, canDownloadData, canViewActivity, canManageCompany, canManageProfiles, trialEnded } from '../../permissions'
+import { MONTHS } from '../targets/months'
 import { TargetsCard } from '../targets/TargetsCard'
 import { ActivityCard } from './ActivityCard'
 import { ApiKeysCard } from './ApiKeysCard'
@@ -22,6 +23,8 @@ import { DeleteCompanyCard } from './DeleteCompanyCard'
 import { DownloadDataCard } from './DownloadDataCard'
 import { ProfilesCard } from './ProfilesCard'
 import './Settings.css'
+
+const WEEKDAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 
 // Sugerencias al escribir; la que vale es la comprobación de la API.
 const TIMEZONES = Intl.supportedValuesOf('timeZone')
@@ -66,16 +69,21 @@ function CompanyForm({ company }: { company: Company }) {
   const queryClient = useQueryClient()
   const [name, setName] = useState(company.name)
   const [timezone, setTimezone] = useState(company.timezone)
+  const [weekStart, setWeekStart] = useState(company.week_start)
+  const [yearStart, setYearStart] = useState(company.year_start_month)
 
   const update = useMutation({
     mutationFn: (changes: CompanyUpdate) => api.updateCompany(company.id, changes),
     onSuccess: (updated) => {
-      if (updated.timezone !== company.timezone) {
-        // Los días cambian con la zona: lo calculado con la anterior ya no vale.
+      if (updated.timezone !== company.timezone || updated.week_start !== company.week_start
+          || updated.year_start_month !== company.year_start_month) {
+        // Los días, las semanas y los años cambian: lo calculado con la anterior ya no vale.
         queryClient.removeQueries({ predicate: ({ queryKey }) => queryKey[1] === company.id })
       }
       setName(updated.name)
       setTimezone(updated.timezone)
+      setWeekStart(updated.week_start)
+      setYearStart(updated.year_start_month)
       // La respuesta ya es la empresa cambiada: se ve al momento en la barra lateral.
       queryClient.setQueryData<Company[]>(['companies'], (companies) =>
         companies?.map((c) => (c.id === updated.id ? updated : c)))
@@ -87,6 +95,8 @@ function CompanyForm({ company }: { company: Company }) {
   const changes: CompanyUpdate = {
     ...(name.trim() !== company.name && { name }),
     ...(timezone.trim() !== company.timezone && { timezone: timezone.trim() }),
+    ...(weekStart !== company.week_start && { week_start: weekStart }),
+    ...(yearStart !== company.year_start_month && { year_start_month: yearStart }),
   }
   const changed = Object.keys(changes).length > 0
 
@@ -116,6 +126,28 @@ function CompanyForm({ company }: { company: Company }) {
             Los análisis agrupan las ventas por día, semana y mes en esta zona. Al cambiarla, las
             ventas cercanas a medianoche pueden pasar a otro día. Las ventas guardadas no cambian, y
             los perfiles de importación conservan su propia zona.
+          </span>
+        </div>
+        <div className="field">
+          <label htmlFor="settings-week">La semana empieza en</label>
+          <select id="settings-week" className="select" value={weekStart} aria-describedby="settings-week-hint"
+                  onChange={(e) => { setWeekStart(Number(e.target.value)); update.reset() }}>
+            {WEEKDAYS.map((day, index) => <option key={day} value={index}>{day}</option>)}
+          </select>
+          <span id="settings-week-hint" className="field-hint">
+            Cambia los gráficos por semana, «Horarios» y el informe semanal por correo. No cambia
+            ninguna venta.
+          </span>
+        </div>
+        <div className="field">
+          <label htmlFor="settings-year">El año empieza en</label>
+          <select id="settings-year" className="select" value={yearStart} aria-describedby="settings-year-hint"
+                  onChange={(e) => { setYearStart(Number(e.target.value)); update.reset() }}>
+            {MONTHS.map((month, index) => <option key={month} value={index + 1}>{month}</option>)}
+          </select>
+          <span id="settings-year-hint" className="field-hint">
+            Cambia el atajo «Este año» y los objetivos, que van por años. Si no empieza en enero, un
+            año se escribe así: 2026-27. No cambia ninguna venta ni los análisis por meses.
           </span>
         </div>
         <ErrorMessage error={update.error} />

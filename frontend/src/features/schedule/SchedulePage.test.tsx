@@ -83,3 +83,17 @@ describe('Horarios', () => {
     expect(await screen.findByText(/Las horas salen del/)).toHaveTextContent(/75,0 %/)
   })
 })
+
+describe('Horarios con otra semana (D114)', () => {
+  it('ordena los días desde el primero de la semana de la empresa', async () => {
+    renderWithApi(<SchedulePage company={{ ...company, week_start: 6 }} />, routes())
+
+    const table = await screen.findByRole('table', { name: /por día de la semana, en EUR/ })
+    expect(rowsOf(table).map((row) => row[0])).toEqual(
+      ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'])
+    const map = screen.getByRole('table', { name: /por día y hora, en EUR/ })
+    expect(within(map).getAllByRole('columnheader').map(plain)).toEqual(
+      ['Hora', 'Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá'])
+    expect(rowsOf(map)[0].slice(0, 3)).toEqual(['10 h', '0', '1,5k'])
+  })
+})

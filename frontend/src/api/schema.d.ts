@@ -2725,6 +2725,10 @@ export interface components {
             name: string;
             /** Timezone */
             timezone: string;
+            /** Week Start */
+            week_start: number;
+            /** Year Start Month */
+            year_start_month: number;
             role: components["schemas"]["Role"];
             /** Analysts Can Import */
             analysts_can_import: boolean;
@@ -2740,6 +2744,10 @@ export interface components {
             name?: string | null;
             /** Timezone */
             timezone?: string | null;
+            /** Week Start */
+            week_start?: number | null;
+            /** Year Start Month */
+            year_start_month?: number | null;
             /** Analysts Can Import */
             analysts_can_import?: boolean | null;
         };
@@ -4966,7 +4974,8 @@ export interface components {
         };
         /**
          * TargetsIn
-         * @description Los doce meses de un año, de enero a diciembre; vacío, ese mes no tiene objetivo.
+         * @description Los doce meses de un año de la empresa, desde el mes en que empieza (D114; enero por
+         *     defecto); vacío, ese mes no tiene objetivo.
          */
         TargetsIn: {
             /** Year */

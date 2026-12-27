@@ -50,7 +50,7 @@ export function autoGranularity(period: Period): Granularity {
 }
 
 /**
- * Si la semana (de lunes a domingo) o el mes que empieza en `start` se sale del
+ * Si la semana (desde el día que elija la empresa) o el mes que empieza en `start` se sale del
  * periodo: entonces su columna solo suma una parte de él.
  */
 export function isPartial(start: string, granularity: Granularity, period: Period): boolean {
@@ -68,7 +68,22 @@ function daysBetween(from: string, to: string): number {
   return Math.round((parse(to).getTime() - parse(from).getTime()) / 86_400_000)
 }
 
-export function presetPeriod(preset: Preset, coverage: { first: string, last: string }): Period {
+/**
+ * El año propio de la empresa (D114) se llama por el año natural en el que empieza; si no
+ * empieza en enero, «2026-27».
+ */
+export function yearLabel(year: number, startMonth: number): string {
+  return startMonth === 1 ? String(year) : `${year}-${String((year + 1) % 100).padStart(2, '0')}`
+}
+
+/** El año de la empresa en el que cae un día. */
+export function companyYear(isoDate: string, startMonth: number): number {
+  const year = Number(isoDate.slice(0, 4))
+  return Number(isoDate.slice(5, 7)) >= startMonth ? year : year - 1
+}
+
+/** `yearStart`: el mes en que empieza el año de la empresa (1, enero). */
+export function presetPeriod(preset: Preset, coverage: { first: string, last: string }, yearStart = 1): Period {
   const last = coverage.last
   switch (preset) {
     case 'last30': return { from: addDays(last, -29), to: last }
@@ -81,7 +96,10 @@ export function presetPeriod(preset: Preset, coverage: { first: string, last: st
       const end = addDays(`${last.slice(0, 7)}-01`, -1)
       return { from: `${end.slice(0, 7)}-01`, to: end }
     }
-    case 'thisYear': return { from: `${last.slice(0, 4)}-01-01`, to: last }
+    case 'thisYear': {
+      const start = `${companyYear(last, yearStart)}-${String(yearStart).padStart(2, '0')}-01`
+      return { from: start, to: last }
+    }
   }
 }
 

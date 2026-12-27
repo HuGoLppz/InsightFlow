@@ -16,11 +16,12 @@ from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.models import BatchStatus, ImportBatch, SalesBucket, SalesTarget
+from app.models import BatchStatus, Company, ImportBatch, SalesBucket, SalesTarget
 from app.services import activity
 from app.services.activity import Action
 from app.services import indicators
 from app.services.access import CompanyAccess, Permission
+from app.services.company_calendar import company_year, months_of_year, year_label
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,13 +60,17 @@ def month_end(month: date) -> date:
 
 
 def of_year(session: Session, *, access: CompanyAccess, year: int | None = None) -> YearTargets:
-    """Sin `year`, el del último día con ventas; sin ventas, el de hoy."""
+    """Un año es el de la empresa (D114). Sin `year`, el del último día con ventas; sin
+    ventas, el de hoy. Los objetivos van en el orden de sus meses."""
     access.require(Permission.VIEW)
+    start = _year_start(session, access)
     if year is None:
-        year = (indicators.coverage(session, access=access).last_day or date.today()).year
+        last_day = indicators.coverage(session, access=access).last_day or date.today()
+        year = company_year(last_day, start)
+    months = months_of_year(year, start)
     rows = session.scalars(select(SalesTarget).where(
         SalesTarget.company_id == access.company_id,
-        SalesTarget.month >= date(year, 1, 1), SalesTarget.month <= date(year, 12, 1))
+        SalesTarget.month >= months[0], SalesTarget.month <= months[-1])
         .order_by(SalesTarget.month, SalesTarget.currency)).all()
     sold = session.scalars(
         select(SalesBucket.currency).distinct()
@@ -80,10 +85,11 @@ def of_year(session: Session, *, access: CompanyAccess, year: int | None = None)
 
 def save_year(session: Session, *, access: CompanyAccess, year: int, currency: str,
               amounts: Sequence[Decimal | None]) -> None:
-    """Deja los doce meses de ese año y moneda como se dan: sin importe, sin objetivo."""
+    """Deja los doce meses de ese año de la empresa y esa moneda como se dan, desde el primero
+    de su año: sin importe, sin objetivo."""
     access.require(Permission.MANAGE_COMPANY)
-    for number, amount in enumerate(amounts, start=1):
-        month = date(year, number, 1)
+    start = _year_start(session, access)
+    for month, amount in zip(months_of_year(year, start), amounts, strict=True):
         if amount is None:
             session.execute(delete(SalesTarget).where(
                 SalesTarget.company_id == access.company_id, SalesTarget.month == month,
@@ -96,7 +102,7 @@ def save_year(session: Session, *, access: CompanyAccess, year: int, currency: s
                     index_elements=[SalesTarget.company_id, SalesTarget.month, SalesTarget.currency],
                     set_={"amount": amount}))
     activity.record(session, company_id=access.company_id, user_id=access.user_id,
-                    action=Action.TARGETS_UPDATED, detail=f"{year} {currency}")
+                    action=Action.TARGETS_UPDATED, detail=f"{year_label(year, start)} {currency}")
     session.commit()
 
 
@@ -118,6 +124,10 @@ def progress(session: Session, *, access: CompanyAccess, month: date | None = No
     return MonthProgress(month, last_day, [
         _progress(row.currency, row.amount, sales.get(row.currency, Decimal("0")))
         for row in targets])
+
+
+def _year_start(session: Session, access: CompanyAccess) -> int:
+    return session.get(Company, access.company_id).year_start_month
 
 
 def _progress(currency: str, target: Decimal, sold: Decimal) -> Progress:

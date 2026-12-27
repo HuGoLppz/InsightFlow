@@ -28,6 +28,8 @@ class UserCompany:
     id: uuid.UUID
     name: str
     timezone: str
+    week_start: int             # D114. 0 = lunes.
+    year_start_month: int
     role: Role
     analysts_can_import: bool
     trial: Trial | None         # D94. None: la empresa no caduca.
@@ -84,17 +86,20 @@ def get_company(session: Session, *, access: CompanyAccess) -> UserCompany:
 
 
 def update_company(session: Session, *, access: CompanyAccess, name: str | None = None,
-                   timezone: str | None = None,
+                   timezone: str | None = None, week_start: int | None = None,
+                   year_start_month: int | None = None,
                    analysts_can_import: bool | None = None) -> UserCompany:
-    """Cambia el nombre o la zona horaria (owner o admin) y si los analistas pueden
+    """Cambia el nombre, la zona horaria, la semana o el año (D114) (owner o admin) y si los analistas pueden
     importar (solo owner, D49). Si no puede todo lo que pide, no cambia nada."""
-    if name is not None or timezone is not None:
+    if any(value is not None for value in (name, timezone, week_start, year_start_month)):
         access.require(Permission.MANAGE_COMPANY)
     if analysts_can_import is not None:
         # D49: decide lo que pueden hacer las personas, como gestionar los miembros.
         access.require(Permission.MANAGE_MEMBERS)
     company = session.get(Company, access.company_id)
     changed = [field for field, value in (("name", name), ("timezone", timezone),
+                                          ("week_start", week_start),
+                                          ("year_start_month", year_start_month),
                                           ("analysts_can_import", analysts_can_import))
                if value is not None and value != getattr(company, field)]
     if name is not None:
@@ -102,6 +107,11 @@ def update_company(session: Session, *, access: CompanyAccess, name: str | None 
     if timezone is not None:
         company.timezone = timezone
         saved_results.forget(session, company.id)
+    if week_start is not None:
+        company.week_start = week_start
+        saved_results.forget(session, company.id)
+    if year_start_month is not None:
+        company.year_start_month = year_start_month
     if analysts_can_import is not None:
         company.analysts_can_import = analysts_can_import
     if changed:
@@ -113,6 +123,7 @@ def update_company(session: Session, *, access: CompanyAccess, name: str | None 
 
 def user_company(company: Company, role: Role, *, now: datetime | None = None) -> UserCompany:
     return UserCompany(id=company.id, name=company.name, timezone=company.timezone, role=role,
+                       week_start=company.week_start, year_start_month=company.year_start_month,
                        analysts_can_import=company.analysts_can_import,
                        trial=trial.of(company.trial_ends_at, now=now),
                        is_example=company.is_example)

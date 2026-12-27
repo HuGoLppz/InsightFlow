@@ -7,7 +7,8 @@ import type { Company, YearTargets } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SplitCard } from '../../components/SplitCard'
 import { parseAmount, writtenAmount } from './amounts'
-import { MONTHS } from './months'
+import { yearLabel } from '../panel/period'
+import { companyMonths } from './months'
 import './Targets.css'
 
 export function TargetsCard({ company }: { company: Company }) {
@@ -33,7 +34,7 @@ export function TargetsCard({ company }: { company: Company }) {
         <div className="field">
           <label htmlFor="target-year">Año</label>
           <select id="target-year" className="select" value={year ?? ''} onChange={(e) => setYear(Number(e.target.value))}>
-            {years.map((y) => <option key={y} value={y}>{y}</option>)}
+            {years.map((y) => <option key={y} value={y}>{yearLabel(y, company.year_start_month)}</option>)}
           </select>
         </div>
         <div className="field">
@@ -54,8 +55,9 @@ export function TargetsCard({ company }: { company: Company }) {
 function YearForm({ company, data, currency }: { company: Company, data: YearTargets, currency: string }) {
   const api = useApi()
   const queryClient = useQueryClient()
-  const [amounts, setAmounts] = useState(() => MONTHS.map((_, index) => {
-    const saved = data.targets.find((t) => t.month === index + 1 && t.currency === currency)
+  const months = companyMonths(data.year, company.year_start_month)
+  const [amounts, setAmounts] = useState(() => months.map(({ number }) => {
+    const saved = data.targets.find((t) => t.month === number && t.currency === currency)
     return saved ? writtenAmount(saved.amount) : ''
   }))
   const [problem, setProblem] = useState<Error | null>(null)
@@ -73,16 +75,16 @@ function YearForm({ company, data, currency }: { company: Company, data: YearTar
     const parsed = amounts.map(parseAmount)
     const wrong = parsed.indexOf(undefined)
     setProblem(wrong < 0 ? null
-      : new Error(`${MONTHS[wrong]}: escribe un importe mayor que 0, como 12000 o 12000,50.`))
+      : new Error(`${months[wrong].label}: escribe un importe mayor que 0, como 12000 o 12000,50.`))
     if (wrong < 0) save.mutate(parsed as (string | null)[])
   }
 
   return (
     <form onSubmit={submit} className="stack">
       <div className="target-months">
-        {MONTHS.map((month, index) => (
-          <div className="field" key={month}>
-            <label htmlFor={`target-${index}`}>{month}</label>
+        {months.map(({ number, label }, index) => (
+          <div className="field" key={number}>
+            <label htmlFor={`target-${index}`}>{label}</label>
             <input id={`target-${index}`} className="input num" inputMode="decimal" value={amounts[index]}
                    onChange={(e) => {
                      setAmounts(amounts.map((a, i) => (i === index ? e.target.value : a)))

@@ -11801,6 +11801,14 @@
             "type": "string",
             "title": "Timezone"
           },
+          "week_start": {
+            "type": "integer",
+            "title": "Week Start"
+          },
+          "year_start_month": {
+            "type": "integer",
+            "title": "Year Start Month"
+          },
           "role": {
             "$ref": "#/components/schemas/Role"
           },
@@ -11835,6 +11843,8 @@
           "id",
           "name",
           "timezone",
+          "week_start",
+          "year_start_month",
           "role",
           "analysts_can_import",
           "permissions",
@@ -11868,6 +11878,32 @@
               }
             ],
             "title": "Timezone"
+          },
+          "week_start": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 6.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Week Start"
+          },
+          "year_start_month": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 12.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year Start Month"
           },
           "analysts_can_import": {
             "anyOf": [
@@ -18324,7 +18360,7 @@
           "amounts"
         ],
         "title": "TargetsIn",
-        "description": "Los doce meses de un año, de enero a diciembre; vacío, ese mes no tiene objetivo."
+        "description": "Los doce meses de un año de la empresa, desde el mes en que empieza (D114; enero por\ndefecto); vacío, ese mes no tiene objetivo."
       },
       "TemplateFitOut": {
         "properties": {
