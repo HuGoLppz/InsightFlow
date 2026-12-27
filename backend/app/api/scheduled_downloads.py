@@ -4,6 +4,7 @@ import uuid
 
 from fastapi import APIRouter, HTTPException, status
 
+from app.i18n import N_, _
 from app.api.deps import CompanyAccessDep, CurrentUser, MailerDep, SessionDep
 from app.core.config import get_settings
 from app.schemas.scheduled_downloads import DownloadIn, DownloadOut, DownloadsOut
@@ -12,7 +13,7 @@ from app.services.access import Permission
 
 router = APIRouter(prefix="/companies/{company_id}/report-downloads", tags=["descargas programadas"])
 
-NO_MAIL = "Esta instalación no envía correos: pide a quien la mantiene que configure el correo."
+NO_MAIL = N_("Esta instalación no envía correos: pide a quien la mantiene que configure el correo.")
 
 
 @router.get("", response_model=DownloadsOut)
@@ -26,9 +27,9 @@ def put_download(view_id: uuid.UUID, data: DownloadIn, access: CompanyAccessDep,
                  user: CurrentUser, session: SessionDep, mailer: MailerDep):
     """Programa el Excel de un informe propio o compartido, o cambia cada cuánto."""
     if mailer is None:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, NO_MAIL)
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, _(NO_MAIL))
     if auth.is_shared_account(get_settings(), user.email):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "La cuenta compartida no recibe correos.")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, _("La cuenta compartida no recibe correos."))
     scheduled_downloads.save(session, access=access, view_id=view_id, frequency=data.frequency)
     return _out(session, access, user, mailer)
 
@@ -43,13 +44,13 @@ def delete_download(view_id: uuid.UUID, access: CompanyAccessDep, user: CurrentU
 def _out(session, access, user, mailer) -> DownloadsOut:
     reason = None
     if mailer is None:
-        reason = NO_MAIL
+        reason = _(NO_MAIL)
     elif auth.is_shared_account(get_settings(), user.email):
-        reason = "La cuenta compartida no recibe correos."
+        reason = _("La cuenta compartida no recibe correos.")
     elif Permission.EXPORT not in access.permissions:
-        reason = "Tu rol no permite descargar datos, así que tampoco recibirlos por correo."
+        reason = _("Tu rol no permite descargar datos, así que tampoco recibirlos por correo.")
     elif access.trial_ended:
-        reason = "El periodo de prueba de esta empresa ha terminado: ya no se programan descargas."
+        reason = _("El periodo de prueba de esta empresa ha terminado: ya no se programan descargas.")
     items = scheduled_downloads.listing(session, access=access)
     return DownloadsOut(available=reason is None, reason=reason, email=user.email,
                         max=scheduled_downloads.MAX_PER_PERSON,

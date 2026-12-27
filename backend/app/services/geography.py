@@ -26,6 +26,7 @@ from decimal import Decimal
 from sqlalchemy import case, func
 from sqlalchemy.orm import Session
 
+from app.i18n import texts
 from app.models import SalesLine
 from app.services.access import CompanyAccess
 from app.services.analysis import (filled_series, lines_in_period, local_period_start,
@@ -34,7 +35,7 @@ from app.services.imports.canonical import LineType
 from app.services.indicators import NET_SALES_TYPES, Granularity, week_start_of
 from app.services.places import NO_COUNTRY, Place, country_key, group_key, text_key
 
-DEFINITIONS = {
+DEFINITIONS = texts({
     "country": "Por código ISO cuando el archivo lo permite (EIRE e Ireland van juntos). Sin "
                "código ISO, cada texto original es su propio grupo; las líneas sin país, en "
                "«Sin país» (D36).",
@@ -45,9 +46,9 @@ DEFINITIONS = {
     "orders": "Documentos distintos con al menos una venta en el país. Sin dato si alguna venta "
               "del país no tiene número de documento.",
     "customers": "Clientes identificados con al menos una venta en el país.",
-}
+})
 
-REGION_DEFINITIONS = {
+REGION_DEFINITIONS = texts({
     "region": "La región que trae el archivo, dentro de su país: dos regiones con el mismo nombre "
               "en países distintos van aparte. No se distinguen mayúsculas ni espacios sobrantes; "
               "se muestra la forma más frecuente. Las líneas sin región, en «Sin región» de su "
@@ -59,7 +60,7 @@ REGION_DEFINITIONS = {
     "orders": "Documentos distintos con al menos una venta en la región. Sin dato si alguna venta "
               "de la región no tiene número de documento.",
     "customers": "Clientes identificados con al menos una venta en la región.",
-}
+})
 
 
 @dataclass(frozen=True, slots=True)

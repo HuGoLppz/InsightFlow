@@ -20,15 +20,16 @@ from datetime import datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.i18n import N_, _
 from app.models import Company, CompanyMembership, Role, User
 from app.services import activity
 from app.services.activity import Action
 from app.services.access import CompanyAccess, Permission
 from app.services.errors import Conflict, NotFound
 
-LAST_OWNER = ("la empresa se quedaría sin propietario: antes, haz propietario a otra persona "
+LAST_OWNER = N_("la empresa se quedaría sin propietario: antes, haz propietario a otra persona "
               "de la empresa")
-NOT_A_MEMBER = "esta persona no es miembro de la empresa"
+NOT_A_MEMBER = N_("esta persona no es miembro de la empresa")
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,7 +95,7 @@ def _lock_company(session: Session, company_id: uuid.UUID) -> None:
 def _membership(session: Session, company_id: uuid.UUID, user_id: uuid.UUID) -> CompanyMembership:
     membership = session.get(CompanyMembership, (company_id, user_id), populate_existing=True)
     if membership is None:
-        raise NotFound(NOT_A_MEMBER)
+        raise NotFound(_(NOT_A_MEMBER))
     return membership
 
 
@@ -104,7 +105,7 @@ def _keep_an_owner(session: Session, company_id: uuid.UUID) -> None:
         select(func.count()).select_from(CompanyMembership)
         .where(CompanyMembership.company_id == company_id, CompanyMembership.role == Role.OWNER))
     if owners <= 1:
-        raise Conflict(LAST_OWNER)
+        raise Conflict(_(LAST_OWNER))
 
 
 def _members_query(company_id: uuid.UUID):

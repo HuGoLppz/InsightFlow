@@ -19,6 +19,7 @@ from statistics import median
 
 from sqlalchemy.orm import Session
 
+from app.i18n import _, texts
 from app.services import alerts, indicators
 from app.services.access import CompanyAccess
 from app.services.indicators import Granularity
@@ -33,7 +34,7 @@ COVERED = Decimal("0.8")    # El margen abarca 8 de cada 10 errores pasados.
 
 _CENT, _TENTH = Decimal("0.01"), Decimal("0.1")
 
-DEFINITIONS = {
+DEFINITIONS = texts({
     "estimate": "Estimación, no una cifra real: las ventas netas del mismo mes del año anterior, "
                 "corregidas por el crecimiento reciente (los últimos 12 meses completos frente a "
                 "los 12 anteriores, entre −50 % y +50 %).",
@@ -42,7 +43,7 @@ DEFINITIONS = {
                 "dentro de un margen así.",
     "typical_error": "Error habitual: en la mitad de las pruebas con el pasado, la estimación se "
                      "desvió menos que este porcentaje.",
-}
+})
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,7 +104,7 @@ def project(values: Sequence[Decimal]) -> Projection:
     """La estimación a partir de meses completos seguidos, del más antiguo al más reciente."""
     n = len(values)
     if n < MIN_MONTHS:
-        raise ValueError(f"hacen falta {MIN_MONTHS} meses completos")
+        raise ValueError(_("hacen falta {months} meses completos", months=MIN_MONTHS))
     # Origen móvil: lo que habría estimado cada vez, solo con los meses de antes.
     pairs = [(estimate, values[origin + step])
              for origin in range(12, n)
@@ -124,14 +125,14 @@ def project(values: Sequence[Decimal]) -> Projection:
     notes = []
     before = sum(values[n - 24:n - 12])
     if before <= 0:
-        notes.append("Los 12 meses anteriores suman cero o menos: no se corrige por el "
-                     "crecimiento.")
+        notes.append(_("Los 12 meses anteriores suman cero o menos: no se corrige por el "
+                     "crecimiento."))
     elif not GROWTH_LIMITS[0] <= sum(values[n - 12:]) / before <= GROWTH_LIMITS[1]:
-        notes.append("El cambio reciente es muy brusco: se limita la corrección a entre −50 % y "
-                     "+50 %. Toma la estimación con cautela.")
+        notes.append(_("El cambio reciente es muy brusco: se limita la corrección a entre −50 % y "
+                     "+50 %. Toma la estimación con cautela."))
     if any(value <= 0 for value in values):
-        notes.append("Hay meses con ventas de cero o negativas: el error puede ser mayor, y un "
-                     "mes que el año anterior fue negativo se estima en 0.")
+        notes.append(_("Hay meses con ventas de cero o negativas: el error puede ser mayor, y un "
+                     "mes que el año anterior fue negativo se estima en 0."))
     return Projection(
         months,
         growth_pct=None if factor is None else ((factor - 1) * 100).quantize(_TENTH),
@@ -150,7 +151,7 @@ def forecast(session: Session, *, access: CompanyAccess,
         return []
     last_day = max(last for _, last in covered.values())
     result = []
-    for currency, (first_day, _) in sorted(covered.items()):
+    for currency, (first_day, _last) in sorted(covered.items()):
         month = alerts.last_complete_month(first_day, last_day)
         start = first_day if first_day.day == 1 else _add_months(first_day.replace(day=1), 1)
         if month is None or month < start:

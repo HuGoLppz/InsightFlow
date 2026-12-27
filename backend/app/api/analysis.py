@@ -8,6 +8,7 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel
 
+from app.i18n import _, render
 from app.api.deps import CompanyAccessDep, SessionDep
 from app.services import indicators, saved_results
 from app.services.indicators import Granularity
@@ -22,7 +23,7 @@ def or_422(compute):
     try:
         return compute()
     except ValueError as exc:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from None
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, render(str(exc))) from None
 
 
 def check_points(date_from: date, date_to: date, granularity: Granularity) -> None:
@@ -30,8 +31,8 @@ def check_points(date_from: date, date_to: date, granularity: Granularity) -> No
     or_422(lambda: indicators.check_period(date_from, date_to))
     if len(indicators.period_starts(date_from, date_to, granularity)) > MAX_POINTS:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
-                            f"el periodo tiene más de {MAX_POINTS} puntos con esta granularidad: "
-                            "agrupa por semana o por mes, o acorta el periodo")
+                            _("el periodo tiene más de {points} puntos con esta granularidad: "
+                              "agrupa por semana o por mes, o acorta el periodo", points=MAX_POINTS))
 
 
 def get_place(country: str | None = None, region: str | None = None, store: str | None = None,

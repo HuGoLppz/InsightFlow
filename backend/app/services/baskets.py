@@ -15,6 +15,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.i18n import texts
 from app.models import SalesLine
 from app.services.access import CompanyAccess
 from app.services.analysis import lines_in_period, share
@@ -25,14 +26,14 @@ from app.services.products import ranked_names
 MIN_ORDERS_TOGETHER = 20
 MAX_ITEMS = 10
 
-DEFINITIONS = {
+DEFINITIONS = texts({
     "orders": "Solo cuentan las ventas con número de pedido; no las anulaciones ni las "
-              f"devoluciones. Salen los productos que coinciden en {MIN_ORDERS_TOGETHER} pedidos "
+              "devoluciones. Salen los productos que coinciden en {min_orders} pedidos "
               "o más (D84).",
     "confidence": "De cada 100 pedidos con el producto elegido, cuántos llevan también el otro.",
     "lift": "Cuántas veces más van juntos de lo que saldría si no tuvieran nada que ver: 1 es lo "
             "esperable. Que vayan juntos no quiere decir que uno haga comprar el otro.",
-}
+}, min_orders=MIN_ORDERS_TOGETHER)
 
 
 @dataclass(frozen=True, slots=True)

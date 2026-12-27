@@ -17,6 +17,7 @@ from sqlalchemy import Text, cast, func, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.i18n import _, texts
 from app.models import CodeKind, DismissedMatch, MergedCode, SalesLine, User
 from app.services import activity, saved_results, search
 from app.services.access import CompanyAccess, Permission
@@ -27,11 +28,11 @@ from app.services.pagination import Direction, Page, sorted_page
 MAX_PER_KIND = 10_000
 
 # Sin el código: el de un cliente puede ser un dato personal, y un error acaba en los registros.
-_UNKNOWN = {CodeKind.CUSTOMER: "no hay ninguna venta confirmada de uno de los dos clientes",
-            CodeKind.PRODUCT: "no hay ninguna venta confirmada de uno de los dos productos"}
-_MERGED = {CodeKind.CUSTOMER: "ese cliente ya está unido a otro: sepáralo antes",
-           CodeKind.PRODUCT: "ese producto ya está unido a otro: sepáralo antes"}
-_SAME = {CodeKind.CUSTOMER: "ya son el mismo cliente", CodeKind.PRODUCT: "ya son el mismo producto"}
+_UNKNOWN = texts({CodeKind.CUSTOMER: "no hay ninguna venta confirmada de uno de los dos clientes",
+            CodeKind.PRODUCT: "no hay ninguna venta confirmada de uno de los dos productos"})
+_MERGED = texts({CodeKind.CUSTOMER: "ese cliente ya está unido a otro: sepáralo antes",
+           CodeKind.PRODUCT: "ese producto ya está unido a otro: sepáralo antes"})
+_SAME = texts({CodeKind.CUSTOMER: "ya son el mismo cliente", CodeKind.PRODUCT: "ya son el mismo producto"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -124,7 +125,8 @@ def merge(session: Session, *, access: CompanyAccess, kind: CodeKind, code: str,
         raise Conflict(_MERGED[kind])
     _require_sales(session, access, kind, code, main)
     if session.scalar(select(func.count()).select_from(_rows(access, kind).subquery())) >= MAX_PER_KIND:
-        raise Conflict(f"La empresa ya tiene {MAX_PER_KIND} códigos unidos: separa alguno para unir otro.")
+        raise Conflict(_("La empresa ya tiene {max} códigos unidos: separa alguno para unir otro.",
+                       max=MAX_PER_KIND))
     for row in session.scalars(_rows(access, kind).where(MergedCode.main_code == code)):
         row.main_code = target
     created = MergedCode(company_id=access.company_id, kind=kind, code=code, main_code=target,
@@ -146,7 +148,7 @@ def undo(session: Session, *, access: CompanyAccess, merge_id: uuid.UUID) -> Non
     undone = session.scalar(select(MergedCode).where(MergedCode.company_id == access.company_id,
                                                      MergedCode.id == merge_id))
     if undone is None:
-        raise NotFound("no existe esa unión en esta empresa")
+        raise NotFound(_("no existe esa unión en esta empresa"))
     joined: dict[str, list[MergedCode]] = {}
     for row in session.scalars(_rows(access, undone.kind)
                                .where(MergedCode.main_code == undone.main_code)):
@@ -166,7 +168,7 @@ def dismiss(session: Session, *, access: CompanyAccess, kind: CodeKind, code: st
     """Dos códigos parecidos que no son lo mismo: no se vuelven a sugerir."""
     access.require(Permission.MERGE_CODES)
     if code == other:
-        raise ValueError("elige dos códigos distintos")
+        raise ValueError(_("elige dos códigos distintos"))
     _require_sales(session, access, kind, code, other)
     first, second = sorted((code, other))
     session.execute(insert(DismissedMatch).values(

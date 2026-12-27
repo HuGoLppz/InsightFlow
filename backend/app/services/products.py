@@ -23,6 +23,7 @@ from enum import StrEnum
 from sqlalchemy import Select, case, func, literal, select
 from sqlalchemy.orm import Session
 
+from app.i18n import texts
 from app.models import CodeKind, SalesLine
 from app.services import margins, merges, product_abc
 from app.services.access import CompanyAccess
@@ -40,7 +41,7 @@ PRODUCT_TYPES = UNIT_TYPES
 MAX_COMPARED = 5
 
 
-DEFINITIONS = {
+DEFINITIONS = texts({
     "net_sales": "Ventas + anulaciones + devoluciones del producto. Sin descuentos, que no son "
                  "de ningún producto (D34): por eso la suma de los productos no es la del panel.",
     "units": "Unidades vendidas menos las anuladas y las devueltas. Sin dato si alguna de esas "
@@ -51,14 +52,14 @@ DEFINITIONS = {
                  "de ningún producto.",
     "without_product": "Ventas, anulaciones o devoluciones sin código de producto: tampoco "
                        "están en la lista.",
-}
+})
 
-COMPARISON_DEFINITIONS = {
+COMPARISON_DEFINITIONS = texts({
     "net_sales": DEFINITIONS["net_sales"],
     "units": DEFINITIONS["units"],
     "share": "Ventas netas del producto / ventas netas de todos los productos de la moneda × 100. "
              "Sin porcentaje si el total es 0 o negativo.",
-}
+})
 
 
 class ProductOrder(StrEnum):

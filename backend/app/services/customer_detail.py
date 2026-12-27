@@ -20,6 +20,7 @@ from enum import StrEnum
 from sqlalchemy import Date, Integer, Select, case, cast, func, select
 from sqlalchemy.orm import Session
 
+from app.i18n import _, texts
 from app.models import CodeKind, SalesLine
 from app.services import indicators, merges
 from app.services.access import CompanyAccess
@@ -32,7 +33,7 @@ from app.services.pagination import Direction, Page, sorted_page
 from app.services.places import EVERYWHERE, Place
 from app.services.sales import counted_sales_lines
 
-DEFINITIONS = {
+DEFINITIONS = texts({
     **{name: indicators.DEFINITIONS[name]
        for name in ("net_sales", "orders", "units", "average_order_value")},
     "last_purchase": "Día de la última venta del periodo. Las anulaciones y devoluciones no "
@@ -41,7 +42,7 @@ DEFINITIONS = {
                  "descuentos. Solo son pedidos los que tienen alguna venta.",
     "products": "Ventas + anulaciones + devoluciones de cada producto. Sin descuentos, que no "
                 "son de ningún producto (D34).",
-}
+})
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,7 +76,7 @@ def detail(session: Session, *, access: CompanyAccess, customer: str, currency: 
                SalesLine.line_type.in_(NET_SALES_TYPES))
         .with_only_columns(SalesLine.currency).distinct().order_by(SalesLine.currency)))
     if not currencies:
-        raise NotFound("este cliente no tiene ventas confirmadas en la empresa")
+        raise NotFound(_("este cliente no tiene ventas confirmadas en la empresa"))
 
     day = cast(func.timezone(tz.key, SalesLine.transaction_date), Date)
     first, last = session.execute(

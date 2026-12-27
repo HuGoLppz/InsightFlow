@@ -32,7 +32,7 @@ class StorageUnavailable(Exception):
     """El almacén no responde o rechaza la petición: el archivo puede estar bien (T50)."""
 
     def __init__(self, reason: object) -> None:
-        super().__init__(f"el almacén de archivos no responde: {reason}")
+        super().__init__(f"el almacén de archivos no responde: {reason}")  # i18n: no (interno: a los registros)
 
 
 class Storage(Protocol):
@@ -66,7 +66,7 @@ class LocalStorage:
         target = self._path(key)
         target.parent.mkdir(parents=True, exist_ok=True)
         if target.exists():
-            raise FileExistsError(f"ya existe {target}")
+            raise FileExistsError(f"ya existe {target}")  # i18n: no (interno: a los registros)
         shutil.copyfile(source, target)
 
     def keys(self, prefix: str) -> list[str]:
@@ -79,7 +79,7 @@ class LocalStorage:
     def local_copy(self, key: str) -> Iterator[Path]:
         path = self._path(key)
         if not path.is_file():
-            raise FileNotFoundError(f"no existe {path}")
+            raise FileNotFoundError(f"no existe {path}")  # i18n: no (interno: a los registros)
         yield path              # Ya está en el disco: no hace falta copiarlo.
 
     def delete_prefix(self, prefix: str) -> None:
@@ -105,7 +105,7 @@ class S3Storage:
         with _s3_errors():
             paginator = self.client.get_paginator("list_objects_v2")
             for page in paginator.paginate(Bucket=self.bucket, Prefix=prefix):
-                found += [item["Key"] for item in page.get("Contents", [])]
+                found += [item["Key"] for item in page.get("Contents", [])]  # i18n: no (interno: a los registros)
         return sorted(found)
 
     @contextmanager
@@ -122,11 +122,11 @@ class S3Storage:
         keys = self.keys(prefix)
         for start in range(0, len(keys), 1000):     # Como mucho 1.000 por petición.
             done = self.client.delete_objects(Bucket=self.bucket, Delete={
-                "Objects": [{"Key": key} for key in keys[start:start + 1000]], "Quiet": True})
+                "Objects": [{"Key": key} for key in keys[start:start + 1000]], "Quiet": True})  # i18n: no (interno: a los registros)
             # Responde 200 aunque no haya podido con alguna: lo dice dentro.
-            if failed := done.get("Errors"):
+            if failed := done.get("Errors"):  # i18n: no (interno: a los registros)
                 first = failed[0]
-                raise OSError(f"S3 no ha borrado {len(failed)} archivo(s); el primero, "
+                raise OSError(f"S3 no ha borrado {len(failed)} archivo(s); el primero, "  # i18n: no (interno: a los registros)
                               f"{self.where(first.get('Key', ''))}: {first.get('Code')}")
 
     def where(self, prefix: str) -> str:
@@ -142,9 +142,9 @@ def _s3_errors(missing: str = "") -> Iterator[None]:
     try:
         yield
     except (BotoCoreError, Boto3Error, ClientError) as exc:
-        code = exc.response.get("Error", {}).get("Code") if isinstance(exc, ClientError) else None
+        code = exc.response.get("Error", {}).get("Code") if isinstance(exc, ClientError) else None  # i18n: no (interno: a los registros)
         if missing and code in ("404", "NoSuchKey"):
-            raise FileNotFoundError(f"no existe {missing}") from None
+            raise FileNotFoundError(f"no existe {missing}") from None  # i18n: no (interno: a los registros)
         raise StorageUnavailable(exc) from exc
 
 

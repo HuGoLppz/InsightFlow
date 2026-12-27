@@ -21,6 +21,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import Select, and_, case, func, or_, select, tuple_
 from sqlalchemy.orm import Session, aliased
 
+from app.i18n import N_, _
 from app.models import BatchStatus, Company, ImportBatch, ImportIssue, SalesLine
 from app.services.access import CompanyAccess, Permission
 from app.services.analysis import lines_in_period
@@ -34,14 +35,15 @@ _OTHER = (LineType.FEE, LineType.FINANCIAL_ADJUSTMENT, LineType.OTHER)
 _ZERO = Decimal(0)
 
 REASONS = {
-    "returns": ("Devoluciones y anulaciones",
-                "InsightFlow las resta de las ventas y tu total no."),
-    "discounts": ("Descuentos", "InsightFlow los resta de las ventas y tu total no."),
-    "shipping": ("Envíos", "Tu total los suma. InsightFlow no los cuenta como venta de productos."),
-    "other": ("Comisiones, ajustes y otros conceptos",
-              "Tu total los suma. InsightFlow los deja fuera: entre ellos están las líneas sin "
-              "clasificar, como los pedidos pendientes."),
-    "tax": ("Impuestos", "Tu total los lleva. InsightFlow cuenta las ventas sin impuestos."),
+    "returns": (N_("Devoluciones y anulaciones"),
+                N_("InsightFlow las resta de las ventas y tu total no.")),
+    "discounts": (N_("Descuentos"), N_("InsightFlow los resta de las ventas y tu total no.")),
+    "shipping": (N_("Envíos"),
+                 N_("Tu total los suma. InsightFlow no los cuenta como venta de productos.")),
+    "other": (N_("Comisiones, ajustes y otros conceptos"),
+              N_("Tu total los suma. InsightFlow los deja fuera: entre ellos están las líneas sin "
+                 "clasificar, como los pedidos pendientes.")),
+    "tax": (N_("Impuestos"), N_("Tu total los lleva. InsightFlow cuenta las ventas sin impuestos.")),
 }
 
 
@@ -131,7 +133,7 @@ def compare(session: Session, *, access: CompanyAccess, currency: str, date_from
     tz, lines = period(date_from, date_to)
     sums = _sum(session, lines, options)
     reasons = []
-    for key, (label, explanation) in REASONS.items():
+    for key, (label, explanation) in ((k, (_(a), _(b))) for k, (a, b) in REASONS.items()):
         count, unknown = sums.lines.get(key, 0), sums.unknown.get(key, 0)
         amount = sums.amounts[key] if count else None
         if amount or unknown:
@@ -238,8 +240,8 @@ def _duplicates(session: Session, access: CompanyAccess, lines: Select,
                                              or_(in_file, in_another)), options)
     if not batches:
         return None
-    return Check("duplicates", "Posibles filas repetidas",
-                 "Están contadas. Si de verdad son la misma venta, las ventas bajarían en esta cifra.",
+    return Check("duplicates", _("Posibles filas repetidas"),
+                 _("Están contadas. Si de verdad son la misma venta, las ventas bajarían en esta cifra."),
                  sum(b.lines for b in batches), sum(b.amount for b in batches), batches)
 
 
@@ -273,8 +275,8 @@ def _pending_check(session: Session, pending: Select, options: Options) -> Check
     batches = _by_batch(session, pending, options)
     if not batches:
         return None
-    return Check("pending", "Cargas sin confirmar",
-                 "Tienen ventas de este periodo que todavía no cuentan. Si las confirmas, se suman.",
+    return Check("pending", _("Cargas sin confirmar"),
+                 _("Tienen ventas de este periodo que todavía no cuentan. Si las confirmas, se suman."),
                  sum(b.lines for b in batches), sum(b.amount for b in batches), batches)
 
 
@@ -291,9 +293,9 @@ def _errors(session: Session, access: CompanyAccess, lines: Select,
         .group_by(ImportBatch.id).order_by(ImportBatch.created_at, ImportBatch.id)).all()
     if not rows:
         return None
-    return Check("errors", "Filas con error que no entraron",
-                 "No se pudieron leer, así que no se sabe cuánto suman ni de qué día son. Son de "
-                 "archivos con ventas en este periodo.",
+    return Check("errors", _("Filas con error que no entraron"),
+                 _("No se pudieron leer, así que no se sabe cuánto suman ni de qué día son. Son de "
+                 "archivos con ventas en este periodo."),
                  sum(count for *_, count in rows), None,
                  [CheckBatch(batch_id, name, count, None) for batch_id, name, count in rows])
 
@@ -301,9 +303,9 @@ def _errors(session: Session, access: CompanyAccess, lines: Select,
 def _left_out(sums: _Sums) -> Check | None:
     if not sums.left_out_lines:
         return None
-    return Check("left_out", "Comisiones, ajustes y líneas sin clasificar",
-                 "Ni InsightFlow ni el total que describes los suman. Si tu programa sí, márcalo "
-                 "arriba.", sums.left_out_lines, sums.left_out)
+    return Check("left_out", _("Comisiones, ajustes y líneas sin clasificar"),
+                 _("Ni InsightFlow ni el total que describes los suman. Si tu programa sí, márcalo "
+                 "arriba."), sums.left_out_lines, sums.left_out)
 
 
 def _processing(session: Session, access: CompanyAccess) -> Check | None:
@@ -312,8 +314,8 @@ def _processing(session: Session, access: CompanyAccess) -> Check | None:
         ImportBatch.status.in_([BatchStatus.QUEUED, BatchStatus.PROCESSING])))
     if not count:
         return None
-    return Check("processing", "Archivos que aún se están leyendo",
-                 "Todavía no se sabe qué fechas traen. Vuelve a mirar cuando terminen.", count, None)
+    return Check("processing", _("Archivos que aún se están leyendo"),
+                 _("Todavía no se sabe qué fechas traen. Vuelve a mirar cuando terminen."), count, None)
 
 
 def _hints(session: Session, period, lines: Select, options: Options, sums: _Sums,
@@ -327,33 +329,38 @@ def _hints(session: Session, period, lines: Select, options: Options, sums: _Sum
         return value.quantize(cents) if value else None
 
     gap = unexplained.quantize(cents)
-    for day, name in ((date_from, "primer día"), (date_to, "último día")):
+    for day, message in (
+            (date_from, N_("La diferencia es justo lo vendido el {day}, el primer día del periodo: "
+                           "comprueba si tu programa lo incluye.")),
+            (date_to, N_("La diferencia es justo lo vendido el {day}, el último día del periodo: "
+                         "comprueba si tu programa lo incluye."))):
         if day_value(day) == -gap:
-            hints.append(f"La diferencia es justo lo vendido el {day:%d/%m/%Y}, el {name} del periodo: "
-                         "comprueba si tu programa lo incluye.")
+            hints.append(_(message, day=f"{day:%d/%m/%Y}"))
     for day in (date_from - timedelta(days=1), date_to + timedelta(days=1)):
         if day_value(day) == gap:
-            hints.append(f"La diferencia es justo lo vendido el {day:%d/%m/%Y}, fuera del periodo: "
-                         "puede que tu programa corte los días a otra hora.")
+            hints.append(_("La diferencia es justo lo vendido el {day}, fuera del periodo: "
+                           "puede que tu programa corte los días a otra hora.", day=f"{day:%d/%m/%Y}"))
     if abs(unexplained) < 1:
-        hints.append("Son céntimos: suele ser el redondeo de los impuestos, línea a línea o sobre el total.")
+        hints.append(_("Son céntimos: suele ser el redondeo de los impuestos, línea a línea o sobre el total."))
     first, last = session.execute(lines.with_only_columns(
         func.min(SalesLine.transaction_date), func.max(SalesLine.transaction_date))).one()
     if last is None:
-        hints.append("InsightFlow no tiene ventas confirmadas en esta moneda y periodo: falta "
-                     "importar o confirmar el archivo.")
+        hints.append(_("InsightFlow no tiene ventas confirmadas en esta moneda y periodo: falta "
+                     "importar o confirmar el archivo."))
     else:
-        hints.append(f"Las ventas que hay en este periodo van del {_local(first, zone):%d/%m/%Y} al "
-                     f"{_local(last, zone):%d/%m/%Y}. Si tu programa tiene ventas fuera de esas "
-                     "fechas, falta un archivo.")
+        hints.append(_("Las ventas que hay en este periodo van del {first} al {last}. Si tu programa "
+                       "tiene ventas fuera de esas fechas, falta un archivo.",
+                       first=f"{_local(first, zone):%d/%m/%Y}", last=f"{_local(last, zone):%d/%m/%Y}"))
     without_sale = _cancellations_without_sale(session, lines)
     if without_sale and options.after_returns:
-        hints.append(f"Las cargas de este periodo tienen {without_sale} anulaciones sin su venta. "
-                     "InsightFlow las resta; tu programa quizá ni las suma ni las resta.")
+        hints.append(_("Las cargas de este periodo tienen {count} anulaciones sin su venta. "
+                       "InsightFlow las resta; tu programa quizá ni las suma ni las resta.",
+                       count=without_sale))
     if sums.unknown_tax_mode and not options.includes_tax:
-        hints.append(f"En {sums.unknown_tax_mode} líneas no se sabe si el importe lleva impuestos: "
-                     "puede que InsightFlow los esté contando.")
-    hints.append(f"Los días se cuentan en la zona horaria {zone}. Comprueba que tu programa usa la misma.")
+        hints.append(_("En {count} líneas no se sabe si el importe lleva impuestos: "
+                       "puede que InsightFlow los esté contando.", count=sums.unknown_tax_mode))
+    hints.append(_("Los días se cuentan en la zona horaria {zone}. Comprueba que tu programa usa la misma.",
+                   zone=zone))
     return hints
 
 

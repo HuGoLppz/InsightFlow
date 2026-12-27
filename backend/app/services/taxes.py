@@ -22,6 +22,7 @@ from enum import StrEnum
 from sqlalchemy import Date, case, cast, func
 from sqlalchemy.orm import Session
 
+from app.i18n import texts
 from app.models import SalesLine
 from app.services.access import CompanyAccess
 from app.services.analysis import lines_in_period
@@ -31,7 +32,7 @@ from app.services.places import EVERYWHERE, NO_COUNTRY, Place, country_key
 
 _ZERO = Decimal("0")
 
-DEFINITIONS = {
+DEFINITIONS = texts({
     "base": "Ventas netas sin impuestos: ventas menos anulaciones, devoluciones y descuentos, como en "
             "el panel. Solo las líneas de las que se sabe el impuesto.",
     "tax": "El impuesto de esas mismas líneas, el que trae el archivo o el calculado al importarlo. El "
@@ -46,7 +47,7 @@ DEFINITIONS = {
                 "Los envíos se enseñan aparte porque también pueden llevar impuesto.",
     "rounding": "Se suma con todos los decimales guardados y se redondea al mostrarlo: sumar a mano las "
                 "cifras redondeadas puede dar algún céntimo de diferencia.",
-}
+})
 
 
 class TaxGranularity(StrEnum):

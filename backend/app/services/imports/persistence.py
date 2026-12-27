@@ -39,6 +39,7 @@ from sqlalchemy import delete, func, select, text, tuple_
 from sqlalchemy.orm import Session
 
 from app import i18n
+from app.i18n import N_, msg
 from app.models import (ACTIVE_BATCH_STATUSES, BatchStatus, Company, ImportBatch, ImportIssue,
                         ImportedLine)
 from app.services import activity
@@ -48,6 +49,7 @@ from app.services.access import CompanyAccess, Permission
 from app.services.errors import Conflict, NotFound
 from app.services.imports.canonical import CanonicalLine
 from app.services.imports.issues import Issue, Level
+from app.services.imports.parsing import thousands
 from app.services.imports.pipeline import ImportResult, ImportSummary, file_sha256, run_import
 from app.services.imports.profile import ImportProfile
 from app.services.pagination import InvalidCursor, Page, decode_cursor, encode_cursor
@@ -77,11 +79,11 @@ class FileAlreadyImported(ImportRejected):
         self.previous_batch_id = previous.id
         # En la hora de la empresa, como el resto de la aplicación. El identificador de
         # la carga va aparte (previous_batch_id): el frontend la enlaza (entrada 47).
-        when = previous.created_at.astimezone(ZoneInfo(timezone_name)).strftime(
-            "%d/%m/%Y a las %H:%M")
-        super().__init__(
-            f"Este archivo ya se importó el {when} como «{previous.source_filename}». "
-            f"Si quieres importarlo otra vez, confírmalo.")
+        when = previous.created_at.astimezone(ZoneInfo(timezone_name))
+        super().__init__(msg(
+            "Este archivo ya se importó el {day} a las {time} como «{file}». Si quieres importarlo "
+            "otra vez, confírmalo.", day=f"{when:%d/%m/%Y}", time=f"{when:%H:%M}",
+            file=previous.source_filename))
 
 
 class BatchNotFound(NotFound):
@@ -96,13 +98,13 @@ class BatchNotReady(Conflict):
 
 
 STATUS_LABELS = {
-    BatchStatus.QUEUED: "en cola",
-    BatchStatus.PROCESSING: "procesándose",
-    BatchStatus.PENDING_REVIEW: "pendiente de revisar",
-    BatchStatus.CONFIRMED: "confirmada",
-    BatchStatus.DISCARDED: "descartada",
-    BatchStatus.FAILED: "fallida",
-    BatchStatus.REVERTED: "revertida",
+    BatchStatus.QUEUED: N_("en cola"),
+    BatchStatus.PROCESSING: N_("procesándose"),
+    BatchStatus.PENDING_REVIEW: N_("pendiente de revisar"),
+    BatchStatus.CONFIRMED: N_("confirmada"),
+    BatchStatus.DISCARDED: N_("descartada"),
+    BatchStatus.FAILED: N_("fallida"),
+    BatchStatus.REVERTED: N_("revertida"),
 }
 
 
@@ -180,8 +182,8 @@ def check_file_size(path: Path, max_bytes: int) -> int:
     """D16: el tamaño se comprueba antes de leer el archivo."""
     size = path.stat().st_size
     if size > max_bytes:
-        raise ImportRejected(f"el archivo supera el tamaño máximo: {_megabytes(size)} "
-                             f"de {_megabytes(max_bytes)} permitidos")
+        raise ImportRejected(msg("el archivo supera el tamaño máximo: {size} de {max} permitidos",
+                                 size=_megabytes(size), max=_megabytes(max_bytes)))
     return size
 
 
@@ -203,11 +205,11 @@ def check_result(result: ImportResult, max_rows: int) -> None:
     """D16 y D17: demasiadas filas, o ninguna válida, impiden guardar las líneas."""
     rows = result.summary.rows_read
     if rows > max_rows:
-        raise ImportRejected(f"el archivo tiene {rows:,} filas; "
-                             f"el máximo es {max_rows:,}".replace(",", "."))
+        raise ImportRejected(msg("el archivo tiene {rows} filas; el máximo es {max}",
+                                 rows=thousands(rows), max=thousands(max_rows)))
     if not result.lines:
-        raise ImportRejected("el archivo no tiene ninguna fila válida: no se ha guardado nada. "
-                             "Revisa los errores del informe")
+        raise ImportRejected(msg("el archivo no tiene ninguna fila válida: no se ha guardado nada. "
+                                 "Revisa los errores del informe"))
 
 
 def new_batch(access: CompanyAccess, *, profile: ImportProfile, profile_id: uuid.UUID | None,
@@ -250,7 +252,7 @@ def open_original(storage: Storage, batch: ImportBatch) -> Iterator[Path]:
     found = [key for key in storage.keys(batch_prefix(batch))
              if key.rsplit("/", 1)[-1].startswith("original")]
     if not found:
-        raise FileNotFoundError(f"no está el archivo original de la carga {batch.id}")
+        raise FileNotFoundError(f"no está el archivo original de la carga {batch.id}")  # i18n: no (registros)
     with storage.local_copy(found[0]) as path:
         yield path
 
@@ -282,7 +284,7 @@ def locked_batch(session: Session, access: CompanyAccess, batch_id: uuid.UUID) -
         # Lo que dice la base de datos ahora, no lo que la sesión recuerda de antes.
         .execution_options(populate_existing=True)).first()
     if batch is None:
-        raise BatchNotFound(f"no existe la carga {batch_id} en esta empresa")
+        raise BatchNotFound(msg("no existe la carga {batch} en esta empresa", batch=str(batch_id)))
     return batch
 
 
@@ -400,7 +402,7 @@ def get_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUID) -
         .where(ImportBatch.id == batch_id, ImportBatch.company_id == access.company_id)
         .execution_options(populate_existing=True)).first()
     if batch is None:
-        raise BatchNotFound(f"no existe la carga {batch_id} en esta empresa")
+        raise BatchNotFound(msg("no existe la carga {batch} en esta empresa", batch=str(batch_id)))
     return batch
 
 
@@ -499,9 +501,9 @@ def revert_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUID
         batch = locked_batch(session, access, batch_id)
         if batch.status is not BatchStatus.REVERTED:
             if batch.status is not BatchStatus.CONFIRMED:
-                raise BatchNotReady(
-                    f"la carga está {STATUS_LABELS[batch.status]}: solo se revierte una carga "
-                    "confirmada. Si aún no lo está, descártala")
+                raise BatchNotReady(msg(
+                    "la carga está {status}: solo se revierte una carga confirmada. Si aún no lo "
+                    "está, descártala", status=msg(STATUS_LABELS[batch.status])))
             batch.status = BatchStatus.REVERTED
             batch.reverted_at = datetime.now(timezone.utc)
             activity.record(session, company_id=access.company_id, user_id=access.user_id,
@@ -534,4 +536,6 @@ def _to_json(value: Any) -> Any:
 
 
 def _megabytes(size: int) -> str:
-    return f"{size / (1024 * 1024):.1f} MB".replace(".", ",")
+    """Con un decimal. El separador y la unidad cambian con el idioma, así que van en el texto."""
+    units, tenth = f"{size / (1024 * 1024):.1f}".split(".")
+    return msg("{units},{tenth} MB", units=units, tenth=tenth)

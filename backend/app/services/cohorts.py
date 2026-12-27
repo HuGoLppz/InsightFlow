@@ -17,6 +17,7 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.i18n import texts
 from app.models import SalesLine
 from app.services import indicators
 from app.services.access import CompanyAccess
@@ -31,18 +32,18 @@ MIN_CUSTOMERS = 10
 MAX_COHORTS = 24
 MAX_MONTHS = 12
 
-DEFINITIONS = {
+DEFINITIONS = texts({
     "cohort": "Cada fila reúne a los clientes identificados cuya primera compra en esta moneda, "
               "en toda la historia confirmada, es de ese mes (D77).",
     "retention": "Qué porcentaje de ellos hizo alguna compra 1, 2, 3… meses después. Se mira cada "
                  "mes por separado: un cliente puede faltar uno y volver al siguiente. Las "
                  "devoluciones no son compras.",
-    "small": f"Los grupos de menos de {MIN_CUSTOMERS} clientes no llevan porcentajes: un solo "
+    "small": "Los grupos de menos de {min_customers} clientes no llevan porcentajes: un solo "
              "cliente los cambiaría demasiado.",
     "history": "Nadie sabe qué compró un cliente antes del primer día con datos: en los grupos que "
-               f"empiezan con menos de {SHORT_HISTORY_DAYS} días de historia, muchos ya eran "
+               "empiezan con menos de {history_days} días de historia, muchos ya eran "
                "clientes.",
-}
+}, min_customers=MIN_CUSTOMERS, history_days=SHORT_HISTORY_DAYS)
 
 
 @dataclass(frozen=True, slots=True)

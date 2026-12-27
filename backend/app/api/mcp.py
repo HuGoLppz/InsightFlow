@@ -21,11 +21,14 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import JSONResponse
 
+from app.i18n import _
+from app import i18n
 from app.api import assistant_tools
 from app.api.assistant_tools import Context
 from app.api.deps import SessionDep
 from app.core.config import get_settings
 from app.db.tenancy import enter_company
+from app.models import User
 from app.services import assistant_keys
 
 router = APIRouter(tags=["asistente de IA"])
@@ -72,23 +75,25 @@ def _check_origin(request: Request) -> None:
     origin = request.headers.get("origin")
     own = urlsplit(get_settings().app_url)
     if origin is not None and origin.lower() != f"{own.scheme}://{own.netloc}".lower():
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Origen no permitido.")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, _("Origen no permitido."))
 
 
 def get_assistant(request: Request, session: SessionDep) -> Context:
     _check_origin(request)
-    scheme, _, token = request.headers.get("authorization", "").partition(" ")
+    scheme, _space, token = request.headers.get("authorization", "").partition(" ")
     try:
         if scheme.lower() != "bearer":
             raise assistant_keys.InvalidAssistantKey()
         access, key = assistant_keys.authenticate(session, token.strip())
     except assistant_keys.InvalidAssistantKey as exc:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, str(exc),
-                            headers={"WWW-Authenticate": "Bearer"}) from None
+                            headers={"WWW-Authenticate": "Bearer"}) from None   # i18n: no
+    # D119: desde aquí se responde en el idioma de quien creó la clave.
+    i18n.adopt(session.get(User, access.user_id).language)
     throttle = request.app.state.assistant_throttle
     if not throttle.claim(str(key.id)):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
-                            "Demasiadas preguntas seguidas con esta clave. Espera un minuto.",
+                            _("Demasiadas preguntas seguidas con esta clave. Espera un minuto."),
                             headers={"Retry-After": str(throttle.retry_after(str(key.id)))})
     context = Context(session, access, include_customers=key.include_customers,
                       secret=key.token_hash)
@@ -101,7 +106,7 @@ async def get_body(request: Request) -> bytes:
     async for chunk in request.stream():
         body += chunk
         if len(body) > MAX_BODY_BYTES:
-            raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "La petición es demasiado grande.")
+            raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, _("La petición es demasiado grande."))
     return body
 
 
@@ -119,16 +124,16 @@ def _read(body: bytes) -> Message:
         data = json.loads(body)
         json.dumps(data, ensure_ascii=False).encode()       # Sin medios caracteres sueltos.
     except (ValueError, RecursionError):
-        raise RpcError(PARSE_ERROR, "La petición no es un JSON válido.") from None
+        raise RpcError(PARSE_ERROR, _("La petición no es un JSON válido.")) from None
     if not isinstance(data, dict) or data.get("jsonrpc") != "2.0" or not isinstance(
             data.get("method"), str):
-        raise RpcError(INVALID_REQUEST, "No es una petición JSON-RPC 2.0: va una por POST.")
+        raise RpcError(INVALID_REQUEST, _("No es una petición JSON-RPC 2.0: va una por POST."))
     request_id = data.get("id")
     if "id" in data and (isinstance(request_id, bool) or not isinstance(request_id, str | int)):
-        raise RpcError(INVALID_REQUEST, "El identificador tiene que ser un texto o un entero.")
+        raise RpcError(INVALID_REQUEST, _("El identificador tiene que ser un texto o un entero."))
     params = data.get("params", {})
     if not isinstance(params, dict):
-        raise RpcError(INVALID_PARAMS, "«params» tiene que ser un objeto.")
+        raise RpcError(INVALID_PARAMS, _("«params» tiene que ser un objeto."))
     return Message(request_id, data["method"], params)
 
 
@@ -140,7 +145,7 @@ def _is_current(message: Message, headers) -> bool:
 
 
 def _unsupported(asked: Any) -> RpcError:
-    return RpcError(UNSUPPORTED_VERSION, "Unsupported protocol version",
+    return RpcError(UNSUPPORTED_VERSION, "Unsupported protocol version",   # i18n: no (del protocolo)
                     data={"supported": [CURRENT, *WITH_HANDSHAKE], "requested": asked})
 
 
@@ -149,8 +154,8 @@ def _check_current(message: Message, headers) -> None:
     meta = message.params.get("_meta")
     version = meta.get(f"{_META}protocolVersion") if isinstance(meta, dict) else None
     if not isinstance(version, str) or not isinstance(meta.get(f"{_META}clientCapabilities"), dict):
-        raise RpcError(INVALID_PARAMS, f"Faltan {_META}protocolVersion o {_META}clientCapabilities "
-                                       "en «_meta».")
+        raise RpcError(INVALID_PARAMS, _("Faltan {meta}protocolVersion o {meta}clientCapabilities en "
+                                        "«_meta».", meta=_META))
     expected = {"MCP-Protocol-Version": version, "Mcp-Method": message.method}
     if message.method == "tools/call":
         expected["Mcp-Name"] = message.params.get("name")
@@ -178,17 +183,17 @@ def _initialize(message: Message) -> dict:
     asked = message.params.get("protocolVersion")
     return {"protocolVersion": asked if asked in WITH_HANDSHAKE else WITH_HANDSHAKE[0],
             "capabilities": CAPABILITIES, "serverInfo": SERVER,
-            "instructions": assistant_tools.INSTRUCTIONS}
+            "instructions": _(assistant_tools.INSTRUCTIONS)}
 
 
 def _call(context: Context, params: dict) -> dict:
     name, arguments = params.get("name"), params.get("arguments", {})
     if not isinstance(name, str) or not isinstance(arguments, dict):
-        raise RpcError(INVALID_PARAMS, "Faltan el nombre de la herramienta o sus argumentos.")
+        raise RpcError(INVALID_PARAMS, _("Faltan el nombre de la herramienta o sus argumentos."))
     found = next((tool for tool in assistant_tools.available(context) if tool.name == name), None)
     if found is None:
-        raise RpcError(INVALID_PARAMS, "Unknown tool: esa herramienta no existe o esta clave no la "
-                                       "incluye.")
+        raise RpcError(INVALID_PARAMS, _("Unknown tool: esa herramienta no existe o esta clave no la "
+                                       "incluye."))
     text, failed = assistant_tools.call(found, context, arguments)
     return {"content": [{"type": "text", "text": text}], "isError": failed}
 
@@ -202,12 +207,13 @@ def _answer(message: Message, context: Context, *, current: bool) -> dict:
         return _call(context, message.params)
     if current and method == "server/discover":
         return {"supportedVersions": [CURRENT, *WITH_HANDSHAKE], "capabilities": CAPABILITIES,
-                "instructions": assistant_tools.INSTRUCTIONS} | CACHE
+                "instructions": _(assistant_tools.INSTRUCTIONS)} | CACHE
     if not current and method == "initialize":
         return _initialize(message)
     if not current and method == "ping":
         return {}
-    raise RpcError(METHOD_NOT_FOUND, "Method not found", http=status.HTTP_404_NOT_FOUND)
+    raise RpcError(METHOD_NOT_FOUND, "Method not found",    # i18n: no (del protocolo)
+                   http=status.HTTP_404_NOT_FOUND)
 
 
 @router.post("/mcp", response_class=JSONResponse)

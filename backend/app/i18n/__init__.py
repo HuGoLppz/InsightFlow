@@ -137,11 +137,11 @@ def N_(text: str) -> str:
 class texts(Mapping[Any, str]):
     """Textos del módulo por su nombre: cada uno sale en el idioma de quien lo pide."""
 
-    def __init__(self, values: Mapping[Any, str]) -> None:
-        self._values = dict(values)
+    def __init__(self, values: Mapping[Any, str], **params: Any) -> None:
+        self._values, self._params = dict(values), params
 
     def __getitem__(self, name: Any) -> str:
-        return _(self._values[name])
+        return _(self._values[name], **self._params)
 
     def __iter__(self) -> Iterator:
         return iter(self._values)

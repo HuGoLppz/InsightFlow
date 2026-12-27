@@ -23,12 +23,12 @@ NAMES: dict[str, frozenset[str]] = {field: frozenset(names) for field, names in 
         "fecha", "date", "invoicedate", "fechafactura", "fechaventa", "fechapedido", "orderdate",
         "transactiondate", "fechaoperacion", "fechahora", "datetime", "saledate", "fechadocumento"},
     "transaction_time": {"hora", "time", "horaventa"},
-    "amount": {
+    "amount": {"montant", 
         "importe", "amount", "total", "importetotal", "importelinea", "totallinea", "linetotal",
         "totalamount"},
-    "quantity": {"cantidad", "unidades", "quantity", "qty", "uds", "units", "cant"},
-    "unit_price": {"precio", "preciounitario", "unitprice", "price", "pvp", "precioventa"},
-    "document_id": {
+    "quantity": {"quantite", "cantidad", "unidades", "quantity", "qty", "uds", "units", "cant"},
+    "unit_price": {"prixunitaire", "precio", "preciounitario", "unitprice", "price", "pvp", "precioventa"},
+    "document_id": {"commande", "numerocommande", 
         "factura", "ticket", "pedido", "invoice", "invoiceno", "invoicenumber", "invoiceid", "order",
         "orderid", "orderno", "ordernumber", "numfactura", "numerofactura", "nofactura", "nfactura",
         "numpedido", "numeropedido", "nopedido", "documento", "document", "documentid", "numticket",
@@ -37,61 +37,61 @@ NAMES: dict[str, frozenset[str]] = {field: frozenset(names) for field, names in 
     "customer_ref": {
         "cliente", "customer", "customerid", "idcliente", "codcliente", "codigocliente", "client",
         "clientid", "customercode", "nocliente", "numcliente"},
-    "product_ref": {
+    "product_ref": {"code", "codeproduit", 
         "codigo", "sku", "stockcode", "referencia", "ref", "productid", "productcode",
         "codigoproducto", "codproducto", "codigoarticulo", "codarticulo", "itemcode", "itemid"},
-    "product_name": {
+    "product_name": {"produit", "nomduproduit", 
         "descripcion", "description", "producto", "product", "articulo", "nombreproducto",
         "productname", "concepto", "nombrearticulo", "itemname", "item"},
-    "product_category": {
+    "product_category": {"categorie", 
         "categoria", "category", "productcategory", "categoriaproducto", "familia",
         "familiaproducto"},
-    "country": {"pais", "country", "countrycode", "codigopais"},
+    "country": {"pays", "pais", "country", "countrycode", "codigopais"},
     "region": {
         "region", "provincia", "province", "comunidadautonoma"},
-    "currency": {"moneda", "currency", "divisa", "currencycode"},
-    "status": {"estado", "status", "orderstatus", "estadopedido"},
-    "discount_amount": {"descuento", "discount", "dto", "importedescuento", "discountamount"},
-    "tax_amount": {
+    "currency": {"devise", "moneda", "currency", "divisa", "currencycode"},
+    "status": {"statut", "estado", "status", "orderstatus", "estadopedido"},
+    "discount_amount": {"remise", "descuento", "discount", "dto", "importedescuento", "discountamount"},
+    "tax_amount": {"taxe", "taxes", 
         "cuotaiva", "importeiva", "impuesto", "impuestos", "tax", "taxamount", "importeimpuesto"},
-    "tax_rate": {
+    "tax_rate": {"tauxdetaxe", 
         "ivapct", "tipoiva", "taxrate", "porcentajeiva", "pctiva", "ivaporcentaje", "tipoimpositivo",
         "vatrate", "taxpct"},
     # El de la línea o el de una unidad: el asistente lo pregunta siempre (D79).
-    "cost_amount": {
+    "cost_amount": {"cout", "coutunitaire", 
         "coste", "costo", "cost", "costetotal", "costototal", "totalcost", "costelinea",
         "costolinea", "linecost", "importecoste", "importecosto", "costamount", "costeunitario",
         "costounitario", "costeunidad", "costounidad", "costeporunidad", "costoporunidad",
         "unitcost", "costperunit", "costperitem", "costprice", "preciocoste", "preciocosto",
         "preciodecoste", "preciodecosto", "cogs"},
-    "store": {
+    "store": {"magasin", 
         "tienda", "store", "shop", "sucursal", "establecimiento", "puntodeventa", "puntoventa",
         "nombretienda", "codtienda", "codigotienda", "idtienda", "storename", "storeid",
         "storecode", "shopname", "branch"},
     "channel": {
         "canal", "channel", "canaldeventa", "canalventa", "canaldeventas", "canalventas",
         "saleschannel", "channelname"},
-    "seller": {
+    "seller": {"vendeur", 
         "vendedor", "vendedora", "seller", "salesperson", "salesrep", "salesman", "comercial",
         "dependiente", "empleado", "cajero", "nombrevendedor", "codvendedor", "codigovendedor",
         "idvendedor", "sellername", "sellerid", "cashier"},
     # «Vendor» no está: unos programas llaman así al proveedor y otros a la marca.
-    "supplier": {
+    "supplier": {"fournisseur", 
         "proveedor", "supplier", "nombreproveedor", "codproveedor", "codigoproveedor",
         "idproveedor", "suppliername", "suppliercode", "supplierid"},
-    "brand": {
+    "brand": {"marque", 
         "marca", "brand", "nombremarca", "codmarca", "codigomarca", "idmarca", "marcaproducto",
         "brandname", "productbrand"},
-    "payment_method": {
+    "payment_method": {"moyendepaiement", "modedepaiement", 
         "formadepago", "formapago", "metododepago", "metodopago", "mediodepago", "mediopago",
         "tipodepago", "tipopago", "paymentmethod", "paymenttype"},
-    "customer_email": {
+    "customer_email": {"emailduclient", "courrielduclient", 
         "email", "correo", "correoelectronico", "emailcliente", "correocliente",
         "correodelcliente", "customeremail", "clientemail", "emailaddress"},
 }.items()}
 
 _FIELD_OF_NAME = {name: field for field, names in NAMES.items() for name in names}
-assert len(_FIELD_OF_NAME) == sum(map(len, NAMES.values())), "un nombre no puede ser de dos campos"
+assert len(_FIELD_OF_NAME) == sum(map(len, NAMES.values())), "un nombre no puede ser de dos campos"  # i18n: no
 assert set(NAMES) <= MAPPABLE_FIELDS
 _NOT_ALPHANUMERIC = re.compile(r"[^0-9a-z]+")
 

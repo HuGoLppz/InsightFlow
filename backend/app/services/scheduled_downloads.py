@@ -20,6 +20,8 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
+from app import i18n
+from app.i18n import N_, _
 from app.core.config import Settings
 from app.models import (Company, CompanyMembership, ReportDownload, ReportFrequency, SavedView,
                         User, ViewScreen)
@@ -35,7 +37,7 @@ logger = logging.getLogger("insightflow.reports")
 
 MAX_PER_PERSON = 10
 MAX_ATTACHMENT = 5 * 1024 * 1024
-NOT_FOUND = "no existe ese informe en esta empresa"
+NOT_FOUND = N_("no existe ese informe en esta empresa")
 
 # Cómo se llama cada filtro en la dirección de la página y en el análisis.
 _PLACE = {"pais": "country", "region": "region", "tienda": "store", "canal": "channel",
@@ -66,7 +68,8 @@ def save(session: Session, *, access: CompanyAccess, view_id: uuid.UUID,
          frequency: ReportFrequency) -> None:
     """Programa o cambia la frecuencia de un informe propio o compartido."""
     access.require(Permission.EXPORT)
-    access.require_trial("programar descargas")
+    access.require_trial(_("el periodo de prueba de esta empresa ha terminado: ya no permite "
+                           "programar descargas"))
     name = _visible_name(session, access, view_id)
     # Con la pertenencia bloqueada, dos peticiones a la vez no pasan del límite.
     session.execute(select(CompanyMembership.user_id).where(
@@ -78,8 +81,8 @@ def save(session: Session, *, access: CompanyAccess, view_id: uuid.UUID,
             ReportDownload.company_id == access.company_id,
             ReportDownload.user_id == access.user_id))
         if count >= MAX_PER_PERSON:
-            raise Conflict(f"Ya recibes {MAX_PER_PERSON} informes por correo: deja de recibir "
-                           "alguno para añadir otro.")
+            raise Conflict(_("Ya recibes {max} informes por correo: deja de recibir "
+                         "alguno para añadir otro.", max=MAX_PER_PERSON))
         session.add(ReportDownload(view_id=view_id, user_id=access.user_id,
                                    company_id=access.company_id, frequency=frequency,
                                    token=secrets.token_urlsafe(32)))
@@ -97,7 +100,7 @@ def remove(session: Session, *, access: CompanyAccess, view_id: uuid.UUID) -> No
     access.require(Permission.VIEW)
     current = session.get(ReportDownload, (view_id, access.user_id))
     if current is None or current.company_id != access.company_id:
-        raise NotFound(NOT_FOUND)
+        raise NotFound(_(NOT_FOUND))
     name = session.scalar(select(SavedView.name).where(SavedView.id == view_id))
     session.delete(current)
     activity.record(session, company_id=access.company_id, user_id=access.user_id,
@@ -142,7 +145,7 @@ def _visible_name(session: Session, access: CompanyAccess, view_id: uuid.UUID) -
         SavedView.screen == ViewScreen.REPORT,
         or_(SavedView.user_id == access.user_id, SavedView.shared)))
     if name is None:
-        raise NotFound(NOT_FOUND)
+        raise NotFound(_(NOT_FOUND))
     return name
 
 
@@ -157,6 +160,7 @@ class _Pending:
     token: str
     sent_through: date | None
     email: str
+    language: str
     company: str
     timezone: str
     week_start: int
@@ -170,7 +174,7 @@ def send_due(session: Session, *, mailer: Mailer, settings: Settings, now: datet
     rows = session.execute(
         select(ReportDownload.view_id, ReportDownload.user_id, ReportDownload.company_id,
                ReportDownload.frequency, ReportDownload.token, ReportDownload.sent_through,
-               User.email, Company.name, Company.timezone, Company.week_start,
+               User.email, User.language, Company.name, Company.timezone, Company.week_start,
                Company.year_start_month, SavedView.name, SavedView.params)
         .join(User, User.id == ReportDownload.user_id)
         .join(Company, Company.id == ReportDownload.company_id)
@@ -200,7 +204,8 @@ def _send_one(session: Session, pending: _Pending, mailer: Mailer, settings: Set
                                 now=now)
         if Permission.EXPORT not in access.permissions:
             return False
-        mail = _mail(session, access, pending, settings, start, end, local.date())
+        with i18n.use(pending.language):        # El de quien lo recibe (D119).
+            mail = _mail(session, access, pending, settings, start, end, local.date())
     except AccessDenied as exc:
         logger.warning("No se puede preparar una descarga programada: %s", exc)
         return False
@@ -271,7 +276,7 @@ def _mail(session: Session, access: CompanyAccess, pending: _Pending, settings: 
                               date_to=end).current.by_currency:
         return None
     params = pending.params
-    sort, _, direction = params.get("orden", "").partition(".")
+    sort, _dot, direction = params.get("orden", "").partition(".")
     definition = custom_reports.Definition(
         tuple(params["agrupar"].split(",")), tuple(params["columnas"].split(",")), sort or None,
         direction or None, int(params["filas"]) if "filas" in params else None)
@@ -284,23 +289,26 @@ def _mail(session: Session, access: CompanyAccess, pending: _Pending, settings: 
     content = report_files.content(
         report, ExportFormat.XLSX, company=company, timezone=pending.timezone, name=name,
         place=place, now=datetime.now(ZoneInfo(pending.timezone)))
-    period = (report_mail._month(end) if pending.frequency is ReportFrequency.MONTHLY
-              else f"semana del {start:%d/%m/%Y} al {end:%d/%m/%Y}")
+    period = (i18n.month(end) if pending.frequency is ReportFrequency.MONTHLY
+              else _("semana del {start} al {end}", start=i18n.day(start), end=i18n.day(end)))
     site = settings.app_url.rstrip("/")
-    parts = [f"{company}: {name}",
-             f"El informe va del {date_from:%d/%m/%Y} al {date_to:%d/%m/%Y}."]
+    title = _("{company}: {name}", company=company, name=name)
+    parts = [title,
+             _("El informe va del {start} al {end}.", start=i18n.day(date_from), end=i18n.day(date_to))]
     if coverage.last_day < end:
-        parts.append(f"Datos hasta el {coverage.last_day:%d/%m/%Y}: el periodo está incompleto.")
+        parts.append(_("Datos hasta el {day}: el periodo está incompleto.",
+                       day=i18n.day(coverage.last_day)))
     attachments: tuple[Attachment, ...] = ()
     if len(content) > MAX_ATTACHMENT:
-        parts.append("El archivo pesa demasiado para ir en el correo: descárgalo desde la pantalla.")
+        parts.append(_("El archivo pesa demasiado para ir en el correo: descárgalo desde la pantalla."))
     else:
-        parts.append("El Excel va adjunto.")
+        parts.append(_("El Excel va adjunto."))
         attachments = (Attachment(
             report_files.filename(report, ExportFormat.XLSX, company=company, name=name), content,
             MEDIA_TYPES[ExportFormat.XLSX]),)
-    parts += [f"Ver el informe (hay que entrar en InsightFlow):\n{site}/empresas/"
-              f"{pending.company_id}/informes?vista={pending.view_id}",
-              f"Para dejar de recibir este correo:\n{site}/baja-informe#{pending.token}"]
-    return Mail(to=pending.email, subject=f"{company}: {name}, {period}",
+    parts += [_("Ver el informe (hay que entrar en InsightFlow):\n{link}",
+                link=f"{site}/empresas/{pending.company_id}/informes?vista={pending.view_id}"),
+              _("Para dejar de recibir este correo:\n{link}",
+                link=f"{site}/baja-informe#{pending.token}")]
+    return Mail(to=pending.email, subject=f"{title}, {period}",
                 text="\n\n".join(parts) + "\n", attachments=attachments)

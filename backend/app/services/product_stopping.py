@@ -16,6 +16,7 @@ from enum import StrEnum
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.i18n import texts
 from app.models import SalesLine
 from app.services import indicators, lapsing
 from app.services.access import CompanyAccess
@@ -25,16 +26,16 @@ from app.services.pagination import Direction, sorted_page
 from app.services.places import EVERYWHERE, Place
 from app.services.products import ranked_names
 
-DEFINITIONS = {
-    "stopping": f"Productos vendidos en {lapsing.MIN_PURCHASE_DAYS} días distintos o más que "
+DEFINITIONS = texts({
+    "stopping": "Productos vendidos en {purchase_days} días distintos o más que "
                 "llevan sin venderse más del doble de su intervalo habitual, al menos "
-                f"{lapsing.MIN_DAYS_WITHOUT} días y menos de 12 meses (D83).",
+                "{days_without} días y menos de 12 meses (D83).",
     "usual_interval": "La mediana de los días entre sus ventas. Varias ventas del mismo día "
                       "cuentan como una.",
     "days_without": "Días desde su última venta hasta el último día con ventas de la empresa. "
                     "Las anulaciones y devoluciones no son ventas.",
     "net_sales": "Sus ventas netas (D34) de los 12 meses que terminan el día de su última venta.",
-}
+}, purchase_days=lapsing.MIN_PURCHASE_DAYS, days_without=lapsing.MIN_DAYS_WITHOUT)
 
 
 class StoppingOrder(StrEnum):

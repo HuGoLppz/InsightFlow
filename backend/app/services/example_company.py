@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.i18n import _
 from app.models import BatchStatus, Company, CompanyMembership, ImportBatch, Role, User
 from app.models.company import DEFAULT_TIMEZONE
 from app.services import activity
@@ -27,7 +28,7 @@ from app.services.errors import Conflict
 from app.services.imports import queue
 from app.services.storage import Storage
 
-NAME = "Tienda de ejemplo"
+NAME = "Tienda de ejemplo"     # i18n: no (es un dato de la empresa de ejemplo)
 FILENAME = "ventas-de-ejemplo.csv"
 STOCK_FILENAME = "existencias-de-ejemplo.csv"
 # Una sin carga confirmada después de este rato se quedó a medias: el proceso se cortó.
@@ -38,8 +39,8 @@ logger = logging.getLogger(__name__)
 
 class NotAnExample(Conflict):
     def __init__(self) -> None:
-        super().__init__("Esta empresa no es de ejemplo: se borra desde sus ajustes, con tu "
-                         "contraseña.")
+        super().__init__(_("Esta empresa no es de ejemplo: se borra desde sus ajustes, con tu "
+                         "contraseña."))
 
 
 def create(session: Session, *, user_id: uuid.UUID, storage: Storage | Path,

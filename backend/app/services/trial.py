@@ -50,9 +50,9 @@ def extend(session: Session, user: User, *, days: int, now: datetime | None = No
 
     Se suman a los que le quedan o, si ya había acabado, se cuentan desde hoy."""
     if not 1 <= days <= MAX_EXTENSION_DAYS:
-        raise ValueError(f"los días tienen que estar entre 1 y {MAX_EXTENSION_DAYS}")
+        raise ValueError(f"los días tienen que estar entre 1 y {MAX_EXTENSION_DAYS}")   # i18n: no (scripts/users.py)
     if user.trial_ends_at is None:
-        raise ValueError(f"{user.email} no está en prueba: su cuenta no caduca")
+        raise ValueError(f"{user.email} no está en prueba: su cuenta no caduca")   # i18n: no (scripts/users.py)
     ends_at = max(user.trial_ends_at, now or _now()) + timedelta(days=days)
     user.trial_ends_at = ends_at
     session.execute(_trial_companies_of(user)
@@ -64,7 +64,7 @@ def extend(session: Session, user: User, *, days: int, now: datetime | None = No
 def remove_limit(session: Session, user: User) -> None:
     """La cuenta y las empresas en prueba de las que es propietaria dejan de caducar. Hace commit."""
     if user.trial_ends_at is None:
-        raise ValueError(f"{user.email} no está en prueba: su cuenta no caduca")
+        raise ValueError(f"{user.email} no está en prueba: su cuenta no caduca")   # i18n: no (scripts/users.py)
     user.trial_ends_at = None
     session.execute(_trial_companies_of(user).values(trial_ends_at=None))
     session.commit()

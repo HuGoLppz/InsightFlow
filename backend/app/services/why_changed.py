@@ -19,6 +19,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import and_, case, func, or_, select, tuple_
 from sqlalchemy.orm import Session
 
+from app.i18n import _, texts
 from app.models import SalesLine
 from app.services import indicators
 from app.services.access import CompanyAccess
@@ -32,7 +33,7 @@ from app.services.sales import counted_sales_lines
 TOP = 5
 _ZERO = Decimal("0")
 
-DEFINITIONS = {
+DEFINITIONS = texts({
     "split": "Ventas netas = pedidos × importe medio. El cambio se reparte entre los dos: la "
              "diferencia de pedidos por la media de los dos importes medios, y la diferencia de "
              "importe medio por la media de los dos números de pedidos. Juntas suman exactamente "
@@ -44,7 +45,7 @@ DEFINITIONS = {
              "pequeño.",
     "lists": "Cuánto han cambiado las ventas netas de cada uno. Los productos y las categorías "
              "no incluyen los descuentos (D34). «El resto» es lo que falta para llegar al total.",
-}
+})
 
 
 @dataclass(frozen=True, slots=True)
@@ -187,15 +188,15 @@ def _rounded(figures: Figures) -> Figures:
 
 def _split(current: Figures, previous: Figures, change: Decimal) -> tuple[Split | None, str | None]:
     if current.orders is None or previous.orders is None:
-        return None, ("Alguna venta no tiene número de documento: no se pueden contar los "
-                      "pedidos, así que no se puede repartir el cambio.")
+        return None, (_("Alguna venta no tiene número de documento: no se pueden contar los "
+                      "pedidos, así que no se puede repartir el cambio."))
     if not current.orders and not previous.orders:
-        return None, "No hay pedidos en ninguno de los dos periodos: no se puede repartir el cambio."
+        return None, _("No hay pedidos en ninguno de los dos periodos: no se puede repartir el cambio.")
     if not current.orders:
-        return None, "No hay pedidos en el periodo elegido: no se puede repartir el cambio."
+        return None, _("No hay pedidos en el periodo elegido: no se puede repartir el cambio.")
     if not previous.orders:
-        return None, ("No hay pedidos en el periodo con el que se compara: no se puede repartir "
-                      "el cambio.")
+        return None, (_("No hay pedidos en el periodo con el que se compara: no se puede repartir "
+                      "el cambio."))
     orders = _cents((current.orders - previous.orders)
                     * (current.average_order + previous.average_order) / 2)
     outside = _cents(current.outside_orders - previous.outside_orders)

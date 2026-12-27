@@ -18,6 +18,7 @@ from decimal import Decimal
 from sqlalchemy import Date, and_, cast, func, select
 from sqlalchemy.orm import Session
 
+from app.i18n import texts
 from app.models import SalesLine
 from app.services.access import CompanyAccess
 from app.services.analysis import lines_in_period, local_period_start, share
@@ -29,7 +30,7 @@ from app.services.sales import counted_sales_lines
 # Con menos días de historia antes del periodo se avisa (D37).
 SHORT_HISTORY_DAYS = 90
 
-DEFINITIONS = {
+DEFINITIONS = texts({
     "customers": "Clientes identificados con al menos una venta en el periodo, por moneda.",
     "new": "Nuevo: su primera venta en esta moneda, en toda la historia confirmada, es del "
            "periodo (D37).",
@@ -44,7 +45,7 @@ DEFINITIONS = {
     "evolution": "En cada día, semana o mes, de los clientes con alguna venta: nuevo es quien "
                  "hizo en él su primera venta; recurrente, quien ya había comprado antes de "
                  "que empezara.",
-}
+})
 
 
 @dataclass(frozen=True, slots=True)

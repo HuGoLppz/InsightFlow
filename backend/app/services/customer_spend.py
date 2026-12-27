@@ -16,6 +16,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.i18n import texts
 from app.models import SalesLine
 from app.services import indicators
 from app.services.access import CompanyAccess
@@ -28,19 +29,19 @@ from app.services.places import EVERYWHERE, Place
 
 HORIZONS = (3, 6, 12)
 
-DEFINITIONS = {
+DEFINITIONS = texts({
     "window": "«En 3 meses» es el mes natural de la primera compra y los 2 siguientes; «en 6», ese "
               "y los 5 siguientes; «en 12», ese y los 11. Son los mismos meses de «Cuántos "
               "clientes vuelven». El primero suele estar empezado cuando el cliente llega.",
     "who": "Ventas netas (D1) entre todos los clientes identificados del grupo, también los que no "
            "volvieron. Las devoluciones restan. La cifra de arriba junta todos los grupos que se "
            "pueden medir, y cada uno pesa según sus clientes.",
-    "complete": f"Solo los grupos de {MIN_CUSTOMERS} clientes o más y con todos sus meses "
+    "complete": "Solo los grupos de {min_customers} clientes o más y con todos sus meses "
                 "terminados. Lo que aún no se puede saber no se estima.",
     "history": "Nadie sabe qué compró un cliente antes del primer día con datos: en los grupos que "
-               f"empiezan con menos de {SHORT_HISTORY_DAYS} días de historia, muchos ya eran "
+               "empiezan con menos de {history_days} días de historia, muchos ya eran "
                "clientes y suelen gastar más que uno nuevo.",
-}
+}, min_customers=MIN_CUSTOMERS, history_days=SHORT_HISTORY_DAYS)
 
 
 @dataclass(frozen=True, slots=True)

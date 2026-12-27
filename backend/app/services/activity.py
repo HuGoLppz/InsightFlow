@@ -10,7 +10,7 @@ su apunte o diga por qué no.
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from enum import StrEnum
 
@@ -18,6 +18,7 @@ from sqlalchemy import delete, literal, select, text, tuple_
 from sqlalchemy.orm import Session
 from sqlalchemy.types import DateTime
 
+from app.i18n import _
 from app.models import ActivityLog, User
 from app.services.access import CompanyAccess, Permission
 from app.services.pagination import InvalidCursor, Page, decode_cursor, encode_cursor
@@ -104,7 +105,7 @@ def list_entries(session: Session, *, access: CompanyAccess, kind: str | None = 
              .limit(limit + 1))
     if kind is not None:
         if kind not in KINDS:
-            raise ValueError("ese tipo de actividad no existe")
+            raise ValueError(_("ese tipo de actividad no existe"))
         query = query.where(ActivityLog.action.startswith(f"{kind}.", autoescape=True))
     if after is not None:
         try:
@@ -114,6 +115,9 @@ def list_entries(session: Session, *, access: CompanyAccess, kind: str | None = 
             raise InvalidCursor() from None
         query = query.where(tuple_(ActivityLog.created_at, ActivityLog.id) < key)
     rows = [Entry(*row) for row in session.execute(query)]
+    # El sector se guardó en español; se enseña en el idioma de quien mira (D119).
+    rows = [replace(row, detail=_(row.detail)) if row.action == Action.BENCHMARK_JOINED else row
+            for row in rows]
     more, rows = len(rows) > limit, rows[:limit]
     cursor = encode_cursor("activity", [rows[-1].created_at.isoformat(), str(rows[-1].id)]) if more else None
     return Page(items=rows, next_cursor=cursor)

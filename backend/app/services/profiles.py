@@ -20,6 +20,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.i18n import _
 from app.models import ImportBatch
 from app.models import ImportProfile as ProfileRow
 from app.services import activity
@@ -37,27 +38,27 @@ _UNIQUE_NAME = "uq_import_profiles_company_id_name"
 
 class ProfileNotFound(NotFound):
     def __init__(self) -> None:
-        super().__init__("Perfil no encontrado")
+        super().__init__(_("Perfil no encontrado"))
 
 
 class ProfileNameTaken(Conflict):
     def __init__(self, name: str, *, archived: bool = False) -> None:
-        super().__init__(
-            f"Esta empresa ya tiene un perfil archivado llamado «{name}»: recupéralo en Ajustes "
+        super().__init__(_(
+            "Esta empresa ya tiene un perfil archivado llamado «{name}»: recupéralo en Ajustes "
             "o usa otro nombre" if archived
-            else f"Esta empresa ya tiene un perfil llamado «{name}»")
+            else "Esta empresa ya tiene un perfil llamado «{name}»", name=name))
 
 
 class ProfileInUse(Conflict):
     def __init__(self) -> None:
-        super().__init__("alguna carga usó este perfil, así que no se puede borrar: archívalo")
+        super().__init__(_("alguna carga usó este perfil, así que no se puede borrar: archívalo"))
 
 
 class ProfileInvalid(Conflict):
     """Se guardó antes de que se comprobara algo que hoy se exige."""
 
     def __init__(self) -> None:
-        super().__init__(INVALID_PROFILE)
+        super().__init__(_(INVALID_PROFILE))
 
 
 def parse_definition(row: ProfileRow) -> ImportProfile | None:
@@ -71,7 +72,7 @@ def parse_definition(row: ProfileRow) -> ImportProfile | None:
 
 class ProfileArchived(Conflict):
     def __init__(self) -> None:
-        super().__init__("este perfil está archivado: recupéralo antes de usarlo")
+        super().__init__(_("este perfil está archivado: recupéralo antes de usarlo"))
 
 
 @dataclass(frozen=True, slots=True)

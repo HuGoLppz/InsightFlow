@@ -23,6 +23,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import Date, Numeric, Select, cast, func, literal, literal_column, select
 from sqlalchemy.orm import Session
 
+from app.i18n import texts
 from app.models import Company, SalesLine
 from app.services import indicators
 from app.services.access import CompanyAccess
@@ -37,16 +38,16 @@ MIN_DAYS_WITHOUT = 30
 TIMES_USUAL = 2
 _TWELVE_MONTHS = literal_column("interval '12 months'")
 
-DEFINITIONS = {
-    "lapsing": f"Clientes que han comprado en {MIN_PURCHASE_DAYS} días distintos o más y llevan "
+DEFINITIONS = texts({
+    "lapsing": "Clientes que han comprado en {purchase_days} días distintos o más y llevan "
                "sin comprar más del doble de su intervalo habitual, al menos "
-               f"{MIN_DAYS_WITHOUT} días y menos de 12 meses (D76).",
+               "{days_without} días y menos de 12 meses (D76).",
     "usual_interval": "La mediana de los días entre sus compras. Varios pedidos del mismo día "
                       "cuentan como una sola compra.",
     "days_without": "Días desde su última compra hasta el último día con ventas de la empresa. "
                     "Las anulaciones y devoluciones no son compras.",
     "net_sales": "Sus ventas netas (D1) de los 12 meses que terminan el día de su última compra.",
-}
+}, purchase_days=MIN_PURCHASE_DAYS, days_without=MIN_DAYS_WITHOUT)
 
 
 @dataclass(frozen=True, slots=True)

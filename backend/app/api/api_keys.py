@@ -36,7 +36,7 @@ def get_uploader(company_id: uuid.UUID, request: Request, session: SessionDep) -
         access, key = api_keys.authenticate(session, token=token.strip(), company_id=company_id)
     except api_keys.InvalidApiKey as exc:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, str(exc),
-                            headers={"WWW-Authenticate": "Bearer"}) from None
+                            headers={"WWW-Authenticate": "Bearer"}) from None   # i18n: no
     uploader = Uploader(access, key_name=key.name, key_profile_id=key.profile_id)
     enter_company(session, company_id)      # Segunda barrera, como con una sesión (E11).
     return uploader

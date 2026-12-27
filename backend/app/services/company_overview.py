@@ -16,6 +16,7 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.i18n import _
 from app.db.tenancy import enter_company, leave_company
 from app.models import BatchStatus, ImportBatch, Role
 from app.services import alerts, companies, indicators
@@ -76,7 +77,7 @@ def _of_company(session: Session, access, company: companies.UserCompany) -> Ove
             compare_to=before)
         reason = summary.comparison_unavailable_reason
         changes = {block.currency: block.net_sales for block in summary.changes or []}
-        missing = Indicator.unavailable(reason or "no hay con qué comparar")
+        missing = Indicator.unavailable(reason or _("no hay con qué comparar"))
         blocks = [CurrencyMonth(block.currency, block.net_sales.value,
                                 changes.get(block.currency, missing), block.orders)
                   for block in summary.current.by_currency]

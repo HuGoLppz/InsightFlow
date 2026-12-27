@@ -17,6 +17,7 @@ from datetime import datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.i18n import _
 from app.core.config import get_settings
 from app.models import AssistantKey, CompanyMembership, Role, User
 from app.services import activity, auth
@@ -31,8 +32,8 @@ class InvalidAssistantKey(Exception):
     """La clave no existe, está revocada o ya no vale. Siempre lo mismo."""
 
     def __init__(self) -> None:
-        super().__init__("La clave no es válida. El propietario de la empresa puede crear otra en "
-                         "«Ajustes».")
+        super().__init__(_("La clave no es válida. El propietario de la empresa puede crear otra en "
+                         "«Ajustes»."))
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,7 +52,9 @@ def create(session: Session, *, access: CompanyAccess, name: str,
            include_customers: bool) -> tuple[KeyInfo, str]:
     """La clave nueva y, por única vez, su texto. Hace commit."""
     access.require(Permission.MANAGE_ASSISTANTS)
-    access.require_trial("crear claves de asistente")       # D94: anularlas sí se puede.
+    # D94: anularlas sí se puede.
+    access.require_trial(_("el periodo de prueba de esta empresa ha terminado: ya no permite crear "
+                           "claves de asistente"))
     token = PREFIX + secrets.token_urlsafe(32)
     key = AssistantKey(company_id=access.company_id, name=name, token_hash=auth.digest(token),
                        include_customers=include_customers, created_by=access.user_id)
@@ -90,7 +93,7 @@ def revoke(session: Session, *, access: CompanyAccess, key_id: uuid.UUID) -> Non
     key = session.scalar(select(AssistantKey).where(AssistantKey.id == key_id,
                                                     AssistantKey.company_id == access.company_id))
     if key is None:
-        raise NotFound("esta clave no existe")
+        raise NotFound(_("esta clave no existe"))
     if key.revoked_at is None:
         key.revoked_at = func.now()
         activity.record(session, company_id=access.company_id, user_id=access.user_id,

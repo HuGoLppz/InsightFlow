@@ -23,6 +23,7 @@ from pathlib import Path
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.i18n import _
 from app.models import Company, CompanyMembership, ImportBatch, ImportIssue, Role, ImportedLine, User
 from app.services import activity
 from app.services.activity import Action
@@ -46,7 +47,7 @@ class WrongName(Exception):
     """El nombre escrito para confirmar no es el de la empresa."""
 
     def __init__(self) -> None:
-        super().__init__("El nombre escrito no coincide con el de la empresa.")
+        super().__init__(_("El nombre escrito no coincide con el de la empresa."))
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,7 +94,7 @@ def cancel_deletion(session: Session, *, user_id: uuid.UUID, company_id: uuid.UU
         select(Company).where(Company.id == company_id, *_recoverable(user_id, now or _now()))
         .with_for_update().execution_options(populate_existing=True))
     if company is None:
-        raise NotFound("esta empresa no está pendiente de borrar o ya no se puede recuperar")
+        raise NotFound(_("esta empresa no está pendiente de borrar o ya no se puede recuperar"))
     company.delete_after = None
     activity.record(session, company_id=company.id, user_id=user_id,
                     action=Action.COMPANY_DELETION_CANCELLED, target=company.name)

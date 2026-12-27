@@ -17,6 +17,8 @@ from functools import lru_cache
 
 import pycountry
 
+from app import i18n
+
 # Abreviaturas frecuentes que no son códigos ISO.
 _ALIASES = {
     "UK": "GB",
@@ -35,14 +37,14 @@ def _normalize(label: str) -> str:
     return cleaned.upper()
 
 
-@lru_cache(maxsize=1)
-def _spanish() -> gettext.NullTranslations:
-    return gettext.translation("iso3166-1", pycountry.LOCALES_DIR, languages=["es"])
+@lru_cache
+def _names(language: str) -> gettext.NullTranslations:
+    return gettext.translation("iso3166-1", pycountry.LOCALES_DIR, languages=[language])
 
 
 @lru_cache(maxsize=1)
 def _index() -> dict[str, str]:
-    spanish = _spanish()
+    spanish = _names("es")
     candidates: dict[str, set[str]] = {}
 
     def add(label: str | None, code: str) -> None:
@@ -66,11 +68,14 @@ def _index() -> dict[str, str]:
 
 
 def country_name(code: str) -> str:
-    """El nombre en español de un código ISO 3166-1 alfa-2; si no existe, el propio código."""
+    """El nombre de un código ISO 3166-1 alfa-2 en el idioma de ahora (D119); si no existe, el
+    propio código."""
     country = pycountry.countries.get(alpha_2=code)
     if country is None:
         return code
-    return _spanish().gettext(getattr(country, "common_name", country.name))
+    name = getattr(country, "common_name", country.name)
+    language = i18n.language()
+    return name if language == "en" else _names(language).gettext(name)
 
 
 def lookup_country(label: str) -> str | None:

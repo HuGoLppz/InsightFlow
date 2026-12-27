@@ -139,15 +139,15 @@ class CompanyAccess:
                     self.role, analysts_can_import=self.analysts_can_import):
                 raise AccessDenied(_(EXAMPLE_MESSAGE))
             if permission in permissions_for(self.role, analysts_can_import=self.analysts_can_import):
-                self.require_trial(_ACTIONS[permission])
+                self.require_trial(_("el periodo de prueba de esta empresa ha terminado: ya no permite "
+                                     "{action}", action=_ACTIONS[permission]))
             raise AccessDenied(_("el rol «{role}» no permite {action} en esta empresa",
                                  role=self.role.value, action=_ACTIONS[permission]))
 
-    def require_trial(self, action: str) -> None:
-        """Falla si la prueba de la empresa ha terminado (D94)."""
+    def require_trial(self, message: str) -> None:
+        """Falla, con ese mensaje, si la prueba de la empresa ha terminado (D94)."""
         if self.trial_ended:
-            raise AccessDenied(_("el periodo de prueba de esta empresa ha terminado: ya no permite {action}",
-                                 action=action))
+            raise AccessDenied(message)
 
 
 def require_access(session: Session, *, user_id: uuid.UUID, company_id: uuid.UUID,
