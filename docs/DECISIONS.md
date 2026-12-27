@@ -1169,6 +1169,26 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Se guardan hasta 4 decimales del tipo: existen tipos como 5,5 % o 8,875 %.
 - La ven todos los papeles; la descargan los que pueden exportar (D72).
 
+### D107 · 2026-12-27 · Elegida por el usuario: listas de correos para Mailchimp y Klaviyo
+
+**Decisión:**
+- La importación puede leer una columna con el correo del cliente (`customer_email`). Es un **dato personal nuevo** y opcional.
+- De cada segmento, y de los clientes que se están perdiendo (D76), se descarga un CSV que Mailchimp o Klaviyo saben importar. Lo sube la persona: no hay conexión con esos servicios.
+- Solo lo descargan el propietario y los administradores.
+- La pantalla dice cuántos clientes no tienen correo y recuerda que hace falta su consentimiento para enviarles publicidad.
+
+**Motivo:** una lista de clientes que se pierden sirve de poco si no se les puede escribir. El correo se trata con más cuidado que los demás datos porque identifica a una persona fuera de la aplicación.
+
+**Detalles del asistente, revisables:**
+- **Dónde está el correo:** en las líneas de venta, en la prueba de un perfil (quien la hace ya tiene el archivo) y en la descarga de todos los datos del propietario (D96). **Dónde no:** en listas, fichas, buscador, incidencias, registros ni respuestas guardadas. Se borra con la carga y con la empresa.
+- **Si el archivo usa el correo como identificador del cliente,** como la plantilla de Shopify, se ve como cualquier identificador. Eso no cambia.
+- **Permiso propio,** `export_contacts`. Como las demás descargas, sigue al acabar la prueba (D94).
+- **Un correo por cliente:** el de su venta más reciente que lo traiga, en cualquier fecha, moneda o lugar. Si dos clientes comparten uno, sale una vez.
+- **El archivo lleva solo el correo:** `Email Address` para Mailchimp y `Email` para Klaviyo, con comas y en UTF-8. Ni nombres, ni gasto, ni identificadores: a otro servicio va lo mínimo. Las columnas salen de la ayuda oficial de cada uno; **no se ha probado con cuentas reales**.
+- **Un correo mal escrito** da una advertencia que no lo repite, y no se guarda. No se admiten acentos ni los que empiezan por un signo: casi no existen, y una hoja de cálculo podría leerlos como una fórmula.
+- **InsightFlow no guarda quién ha dado su consentimiento** ni quién se ha dado de baja: esa lista la lleva el servicio de correo.
+- La cuenta de correos solo se pide al abrir el apartado.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

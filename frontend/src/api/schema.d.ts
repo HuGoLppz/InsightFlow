@@ -1575,6 +1575,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/segments/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count Segment Contacts
+         * @description Cuántos clientes de un segmento tienen correo; sin `segment`, de todos los del RFM.
+         */
+        get: operations["count_segment_contacts_companies__company_id__segments_contacts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/segments/contacts/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Segment Contacts
+         * @description Sus correos, uno por cliente, en el CSV que importa Mailchimp o Klaviyo.
+         */
+        get: operations["export_segment_contacts_companies__company_id__segments_contacts_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/customers/lapsing/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count Lapsing Contacts
+         * @description Cuántos de los clientes que se están perdiendo tienen correo.
+         */
+        get: operations["count_lapsing_contacts_companies__company_id__customers_lapsing_contacts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/customers/lapsing/contacts/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Lapsing Contacts
+         * @description Sus correos, uno por cliente, en el CSV que importa Mailchimp o Klaviyo.
+         */
+        get: operations["export_lapsing_contacts_companies__company_id__customers_lapsing_contacts_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/new-customers": {
         parameters: {
             query?: never;
@@ -2688,6 +2768,22 @@ export interface components {
          * @enum {string}
          */
         Comparison: "previous" | "year" | "custom";
+        /**
+         * ContactFormat
+         * @enum {string}
+         */
+        ContactFormat: "mailchimp" | "klaviyo";
+        /** ContactsOut */
+        ContactsOut: {
+            /** Customers */
+            customers: number;
+            /** With Email */
+            with_email: number;
+            /** Without Email */
+            without_email: number;
+            /** Addresses */
+            addresses: number;
+        };
         /** CountriesOut */
         CountriesOut: {
             /** Timezone */
@@ -4007,7 +4103,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "view" | "export" | "import" | "revert" | "manage_profiles" | "manage_company" | "manage_members" | "delete_company" | "download_all";
+        Permission: "view" | "export" | "export_contacts" | "import" | "revert" | "manage_profiles" | "manage_company" | "manage_members" | "delete_company" | "download_all";
         /**
          * PreviewLineOut
          * @description Una línea como quedaría al importarla (IMPORT_FORMAT.md §1). Importes como texto.
@@ -8029,6 +8125,178 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TaxesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    count_segment_contacts_companies__company_id__segments_contacts_get: {
+        parameters: {
+            query: {
+                currency: string;
+                date_from: string;
+                date_to: string;
+                segment?: number | null;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_segment_contacts_companies__company_id__segments_contacts_export_get: {
+        parameters: {
+            query: {
+                format?: components["schemas"]["ContactFormat"];
+                currency: string;
+                date_from: string;
+                date_to: string;
+                segment?: number | null;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    count_lapsing_contacts_companies__company_id__customers_lapsing_contacts_get: {
+        parameters: {
+            query: {
+                currency: string;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_lapsing_contacts_companies__company_id__customers_lapsing_contacts_export_get: {
+        parameters: {
+            query: {
+                currency: string;
+                format?: components["schemas"]["ContactFormat"];
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
                 };
             };
             /** @description Validation Error */

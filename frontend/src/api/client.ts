@@ -12,7 +12,7 @@ import type {
   AbcGroup, ProductGroups, StoppingOrder, StoppingProducts, ProductsTogether, Comparison, CustomerOrder, Order, SearchResults, Direction, DocumentOrder, LapsingOrder, LapsingCustomers, CustomerDetail, CustomerDocumentPage, CustomerSegment,
   Countries, CountryEvolution, Dimension, Origins, OriginValues, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder, Retention,
   Returns, ReturnsEvolution, ReturnOrder, ProductReturnsPage, CategoryReturnsList,
-  ProductPage, ProductSummary, SalesTimes, Taxes, CustomerSpend, ProductComparison, Categories, CategoryComparison, Regions,
+  ProductPage, ProductSummary, SalesTimes, Taxes, Contacts, CustomerSpend, ProductComparison, Categories, CategoryComparison, Regions,
   LoginAnswer, RecoveryCodes, TwoFactorSetup,
   ApiKey, CreatedApiKey, Reconciliation, ReconciliationQuery, RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
   MonthProgress, YearTargets, ReportFrequency, ReportSubscription, UnsubscribeInfo,
@@ -46,6 +46,11 @@ const inScope = (scope: Scope) => ({ ...inPeriod(scope), ...inPlace(scope) })
 /** Las tablas que se exportan y sus parámetros propios (D72). */
 export type ExportTable = 'products' | 'categories' | 'countries' | 'regions' | 'origins' | 'segments/customers' | 'taxes'
 export type ExportFormat = 'csv' | 'xlsx'
+export type ContactFormat = 'mailchimp' | 'klaviyo'
+/** De qué clientes se quieren los correos (D107): un segmento, o los que se están perdiendo. */
+export type ContactList =
+  | { kind: 'segment', scope: Scope, currency: string, segment?: number }
+  | { kind: 'lapsing', place: PlaceQuery, currency: string }
 export type ExportQuery = { order?: Exclude<ProductOrder, 'name'> | 'net_sales' | 'orders' | 'last_purchase' | 'customer', segment?: number, dimension?: Dimension, granularity?: 'month' | 'quarter' }
 
 type Options = {
@@ -406,11 +411,31 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
                         format: ExportFormat, query: ExportQuery = {}) => {
       const response = await send('GET', `${company(companyId)}/${table}/export`, undefined,
                                   { ...inScope(scope), currency, format, ...query })
-      const filename = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1]
-      return { blob: await response.blob(), filename: filename ?? `datos.${format}` }
+      return asFile(response, `datos.${format}`)
+    },
+
+    // Los correos de una lista de clientes (D107): cuántos hay, y el archivo para Mailchimp o Klaviyo.
+    countContacts: (companyId: string, list: ContactList) =>
+      request<Contacts>('GET', `${company(companyId)}/${contactPath(list)}`, undefined, contactQuery(list)),
+    downloadContacts: async (companyId: string, list: ContactList, format: ContactFormat) => {
+      const response = await send('GET', `${company(companyId)}/${contactPath(list)}/export`, undefined,
+                                  { ...contactQuery(list), format })
+      return asFile(response, 'correos.csv')
     },
   }
 }
+
+async function asFile(response: Response, unnamed: string): Promise<{ blob: Blob, filename: string }> {
+  const filename = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1]
+  return { blob: await response.blob(), filename: filename ?? unnamed }
+}
+
+const contactPath = (list: ContactList) =>
+  list.kind === 'segment' ? 'segments/contacts' : 'customers/lapsing/contacts'
+
+const contactQuery = (list: ContactList) => list.kind === 'segment'
+  ? { ...inScope(list.scope), currency: list.currency, segment: list.segment }
+  : { ...inPlace(list.place), currency: list.currency }
 
 export type Api = ReturnType<typeof createApi>
 

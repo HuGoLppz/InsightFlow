@@ -9,6 +9,7 @@ import type { ExportFormat, ExportQuery, ExportTable, Scope } from '../api/clien
 import type { Company } from '../api/types'
 import { canExport } from '../permissions'
 import { ErrorMessage } from './ErrorMessage'
+import { saveFile } from './saveFile'
 import './ExportButtons.css'
 
 const FORMATS: { id: ExportFormat, label: string }[] = [
@@ -25,7 +26,7 @@ export function ExportButtons({ company, table, what, scope, currency, query }: 
   const api = useApi()
   const download = useMutation({
     mutationFn: (format: ExportFormat) => api.exportTable(company.id, table, scope, currency, format, query),
-    onSuccess: ({ blob, filename }) => save(blob, filename),
+    onSuccess: ({ blob, filename }) => saveFile(blob, filename),
   })
   if (!canExport(company)) return null
 
@@ -43,14 +44,4 @@ export function ExportButtons({ company, table, what, scope, currency, query }: 
       <ErrorMessage error={download.error} />
     </div>
   )
-}
-
-function save(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  link.click()
-  // Al momento, algunos navegadores aún no han empezado a leerlo.
-  setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }

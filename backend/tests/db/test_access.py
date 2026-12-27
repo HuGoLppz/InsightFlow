@@ -49,9 +49,10 @@ def test_an_unknown_company_gives_the_same_answer_as_a_foreign_one(db, make_comp
 EXPECTED = {
     Role.OWNER: {Permission.VIEW, Permission.EXPORT, Permission.IMPORT, Permission.REVERT, Permission.MANAGE_PROFILES,
                  Permission.MANAGE_COMPANY, Permission.MANAGE_MEMBERS, Permission.DELETE_COMPANY,
-                 Permission.DOWNLOAD_ALL},      # D96.
+                 Permission.DOWNLOAD_ALL,       # D96.
+                 Permission.EXPORT_CONTACTS},   # D107: correos de los clientes.
     Role.ADMIN: {Permission.VIEW, Permission.EXPORT, Permission.IMPORT, Permission.REVERT, Permission.MANAGE_PROFILES,
-                 Permission.MANAGE_COMPANY},
+                 Permission.MANAGE_COMPANY, Permission.EXPORT_CONTACTS},
     Role.ANALYST: {Permission.VIEW, Permission.EXPORT},     # D72: el lector no exporta.
     Role.READER: {Permission.VIEW},
 }

@@ -25,6 +25,11 @@ export function canExport(company: Company): boolean {
   return has(company, 'export')
 }
 
+/** Descargar los correos de los clientes: propietario y administradores (D107). */
+export function canExportContacts(company: Company): boolean {
+  return has(company, 'export_contacts')
+}
+
 /** Importar archivos, y confirmar o descartar cargas. */
 export function canImport(company: Company): boolean {
   return has(company, 'import')

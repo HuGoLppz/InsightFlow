@@ -15,6 +15,7 @@ import type { LapsingOrder, Company } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatAmount, formatDate, formatInteger, formatQuantity } from '../../format'
 import { placeOf, type Scope } from '../geography/usePlace'
+import { ContactDownload } from './ContactDownload'
 import { customerPath } from './customerLink'
 
 const PAGE_SIZE = 20
@@ -97,6 +98,8 @@ export function LapsingSection({ company, period, currency }: {
               </tbody>
             </table>
           </div>
+          <ContactDownload company={company} list={{ kind: 'lapsing', place, currency }}
+                           title="Correos de los clientes que se están perdiendo, para Mailchimp o Klaviyo" />
           {lapsing.hasNextPage && (
             <div>
               <button type="button" className="btn btn-secondary" disabled={lapsing.isFetchingNextPage}
