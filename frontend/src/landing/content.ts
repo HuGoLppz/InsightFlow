@@ -35,8 +35,10 @@ export const demo = options([{
 
 /* --- Importar: las columnas de cada archivo y a qué campo van ------------------------- */
 
+export type FieldId = 'date' | 'amount' | 'order' | 'product' | 'customer' | 'country' | 'status'
+
 /** Los campos de InsightFlow, siempre los mismos, y para qué sirve cada uno. */
-export const fields = options([
+export const fields = options<{ id: FieldId, label: string, use: string }, 'label' | 'use'>([
   { id: 'date', label: 'Fecha', use: 'Evolución por día, semana o mes' },
   { id: 'amount', label: 'Importe', use: 'Ventas netas' },
   { id: 'order', label: 'Pedido', use: 'Pedidos e importe medio' },
@@ -44,8 +46,7 @@ export const fields = options([
   { id: 'customer', label: 'Cliente', use: 'Quién vuelve y quién no' },
   { id: 'country', label: 'País', use: 'Dónde vendes' },
   { id: 'status', label: 'Estado', use: 'Devoluciones y anulaciones' },
-] as const, 'label')
-export type FieldId = (typeof fields)[number]['id']
+], 'label', 'use')
 
 /** Columnas de los tres archivos de ejemplo del proyecto, en el orden en que vienen. */
 export const sampleFiles: { id: string, label: string, columns: { name: string, to: FieldId[] }[] }[] = options([
@@ -116,14 +117,16 @@ export const importing = options([{
 
 /* --- Análisis: una pregunta, su respuesta y la pantalla que la da --------------------- */
 
+type Question = { id: string, question: string, answer: string, shot: ShotName, alt: string }
+
 export const analysis: {
   title: string
   lead: string
-  questions: { id: string, question: string, answer: string, shot: ShotName, alt: string }[]
+  questions: Question[]
 } = options([{
   title: 'Preguntas que ya puedes contestar',
   lead: 'Elige una y mira la pantalla que la responde.',
-  questions: options([
+  questions: options<Question, 'question' | 'answer' | 'alt'>([
     {
       id: 'perdidos',
       question: '¿Qué clientes están dejando de comprar?',
@@ -159,7 +162,7 @@ export const analysis: {
       shot: 'paises',
       alt: 'Tabla de países de más a menos ventas netas, con su peso en el total, sus pedidos y sus clientes.',
     },
-  ] as const, 'question', 'answer', 'alt'),
+  ], 'question', 'answer', 'alt'),
 }], 'title', 'lead')[0]
 
 /* --- Lo demás, en una frase o dos cada cosa -------------------------------------------- */
