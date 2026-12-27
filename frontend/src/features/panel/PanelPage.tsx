@@ -16,6 +16,7 @@ import { ErrorMessage } from '../../components/ErrorMessage'
 import { SegmentedField } from '../../components/SegmentedField'
 import { formatDateRange } from '../../format'
 import { canImport, trialEnded } from '../../permissions'
+import { TargetCard } from '../targets/TargetCard'
 import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
 import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
 import { CompareDates } from './CompareDates'
@@ -43,6 +44,7 @@ export function PanelPage({ company }: { company: Company }) {
         <h1>Panel general</h1>
         <p className="muted">Ventas confirmadas de {company.name}, por días de {company.timezone}.</p>
       </header>
+      <TargetCard company={company} />
       {coverage.isPending && <p className="muted">Cargando…</p>}
       {coverage.isError && <ErrorMessage error={coverage.error} />}
       {coverage.data && (coverage.data.first_day && coverage.data.last_day

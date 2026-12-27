@@ -914,6 +914,18 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 
 **Límite:** protege de quien tiene la contraseña, no de quien engaña a la persona para que escriba el código en una web falsa.
 
+### D89 · 2026-12-27 · Elegida por el usuario: objetivos de ventas por mes y moneda
+
+**Decisión:** el propietario y los administradores fijan, en «Ajustes», un objetivo de ventas netas (D1) por mes y moneda para toda la empresa. El panel enseña el mes en curso: cuánto se lleva, qué parte es del objetivo y cuánto falta. El mes en curso es el del último día con ventas, no el de hoy. Sin objetivo para ese mes no sale nada. No hay previsión: está aplazada.
+
+**Motivo:** los datos llegan por archivos, así que el mes de hoy puede no tener ni una venta. Un 0 % sería engañoso.
+
+**Detalles del asistente, revisables:**
+- Un mes en blanco borra su objetivo. Un objetivo de 0 no se admite.
+- La tarjeta del panel no sigue las fechas ni los filtros: es siempre el mes entero y toda la empresa, y lo dice.
+- El porcentaje se da con un decimal. Al pasar el objetivo se dice por cuánto.
+- Sus monedas son las de las ventas confirmadas; una empresa sin ventas puede fijarlos en euros.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

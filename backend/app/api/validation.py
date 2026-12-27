@@ -52,6 +52,7 @@ FIELD_LABELS = {
     "channel": "Canal",
     "seller": "Vendedor",
     "dimension": "Dimensión",
+    "month": "Mes", "year": "Año", "amounts": "Objetivos",
     "category": "Categoría",
     "product_ref": "Producto",
     "customer": "Cliente", "compare": "Comparación",

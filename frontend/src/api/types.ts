@@ -97,6 +97,10 @@ export type CurrencyNewReturning = Schemas['CurrencyNewReturningOut']
 export type CustomerGroup = Schemas['CustomerGroupOut']
 export type NewReturningEvolution = Schemas['NewReturningEvolutionOut']
 export type Retention = Schemas['RetentionOut']
+// Objetivos de ventas (D89).
+export type YearTargets = Schemas['YearTargetsOut']
+export type MonthProgress = Schemas['MonthProgressOut']
+export type TargetProgressItem = Schemas['TargetProgressOut']
 export type Returns = Schemas['ReturnsOut']
 export type CurrencyReturns = Schemas['CurrencyReturnsOut']
 /** Lo común a una moneda, un periodo, un producto y una categoría. */

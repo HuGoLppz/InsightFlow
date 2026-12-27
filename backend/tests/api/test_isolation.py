@@ -127,6 +127,10 @@ def call(client, method, path, *, company, profile, batch, member, invitation):
                            files={"file": ("ventas.csv", EXAMPLE_CSV, "text/csv")})
     if path.endswith("/deletion"):
         return client.post(url, json={"password": DEV_PASSWORD, "name": company.name})
+    if path.endswith("/targets") and method == "PUT":
+        return client.put(url, json={"year": 2026, "currency": "GBP", "amounts": ["5"] * 12})
+    if path.endswith("/targets"):
+        return client.get(url, params={"year": 2026})
     if method == "PATCH":
         return client.patch(url, json={"name": "Cambiada", "timezone": "Europe/London"})
     if method in ("POST", "PUT") and path.endswith("/profiles") or method == "PUT":
@@ -274,6 +278,9 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/returns/products"): None,
     ("GET", "/companies/{company_id}/returns/categories"): None,
     ("GET", "/companies/{company_id}/new-customers"): None,
+    ("GET", "/companies/{company_id}/targets"): None,
+    ("PUT", "/companies/{company_id}/targets"): None,
+    ("GET", "/companies/{company_id}/targets/progress"): None,
     ("GET", "/companies/{company_id}/cohorts"): None,
     ("GET", "/companies/{company_id}/search"): None,
     ("GET", "/companies/{company_id}/orders"): None,

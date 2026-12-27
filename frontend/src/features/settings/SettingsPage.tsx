@@ -14,6 +14,7 @@ import { ErrorMessage } from '../../components/ErrorMessage'
 import { SplitCard } from '../../components/SplitCard'
 import { ROLE_LABELS } from '../../labels'
 import { canDeleteCompany, canManageCompany, canManageProfiles, trialEnded } from '../../permissions'
+import { TargetsCard } from '../targets/TargetsCard'
 import { DeleteCompanyCard } from './DeleteCompanyCard'
 import { ProfilesCard } from './ProfilesCard'
 import './Settings.css'
@@ -38,6 +39,7 @@ export function SettingsPage({ company }: { company: Company }) {
               propietario o a un administrador que lo haga.
             </p>
           )}
+        {canManageCompany(company) && <TargetsCard key={`targets-${company.id}`} company={company} />}
         {canManageProfiles(company) && <ProfilesCard key={`profiles-${company.id}`} company={company} />}
         {canDeleteCompany(company) && <DeleteCompanyCard key={`delete-${company.id}`} company={company} />}
       </div>

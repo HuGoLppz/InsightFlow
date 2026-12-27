@@ -1707,6 +1707,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Year
+         * @description Los objetivos de un año (sin `year`, el de los últimos datos), por mes y moneda, y las
+         *     monedas en las que se pueden fijar.
+         */
+        get: operations["get_year_companies__company_id__targets_get"];
+        /**
+         * Put Year
+         * @description Guarda los doce meses de un año en una moneda. Propietario y administradores.
+         */
+        put: operations["put_year_companies__company_id__targets_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/targets/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Progress
+         * @description Cuánto se lleva del objetivo de un mes (cualquier día suyo). Sin `month`, el del último
+         *     día con ventas. Solo las monedas con objetivo.
+         */
+        get: operations["get_progress_companies__company_id__targets_progress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3074,6 +3120,24 @@ export interface components {
         MemberUpdate: {
             role: components["schemas"]["Role"];
         };
+        /** MonthProgressOut */
+        MonthProgressOut: {
+            /** Month */
+            month: string | null;
+            /** Last Day */
+            last_day: string | null;
+            /** Items */
+            items: components["schemas"]["TargetProgressOut"][];
+        };
+        /** MonthTargetOut */
+        MonthTargetOut: {
+            /** Month */
+            month: number;
+            /** Currency */
+            currency: string;
+            /** Amount */
+            amount: string;
+        };
         /** NewReturningEvolutionOut */
         NewReturningEvolutionOut: {
             /** Currency */
@@ -3953,6 +4017,33 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** TargetProgressOut */
+        TargetProgressOut: {
+            /** Currency */
+            currency: string;
+            /** Target */
+            target: string;
+            /** Net Sales */
+            net_sales: string;
+            /** Percent */
+            percent: string;
+            /** Remaining */
+            remaining: string;
+            /** Excess */
+            excess: string;
+        };
+        /**
+         * TargetsIn
+         * @description Los doce meses de un año, de enero a diciembre; vacío, ese mes no tiene objetivo.
+         */
+        TargetsIn: {
+            /** Year */
+            year: number;
+            /** Currency */
+            currency: string;
+            /** Amounts */
+            amounts: (number | string | null)[];
+        };
         /**
          * TenthOut
          * @description Una décima parte de los clientes, por sus ventas netas (D50).
@@ -4050,6 +4141,15 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** YearTargetsOut */
+        YearTargetsOut: {
+            /** Year */
+            year: number;
+            /** Currencies */
+            currencies: string[];
+            /** Targets */
+            targets: components["schemas"]["MonthTargetOut"][];
         };
     };
     responses: never;
@@ -7150,6 +7250,107 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_year_companies__company_id__targets_get: {
+        parameters: {
+            query?: {
+                year?: number | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YearTargetsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_year_companies__company_id__targets_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TargetsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YearTargetsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_progress_companies__company_id__targets_progress_get: {
+        parameters: {
+            query?: {
+                month?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthProgressOut"];
                 };
             };
             /** @description Validation Error */
