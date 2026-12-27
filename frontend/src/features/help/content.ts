@@ -42,7 +42,7 @@ export const helpGroups: HelpGroup[] = [
     items: [
       // D1 (ventas netas) y D10 (impuestos)
       {
-        question: '¿Qué son las ventas netas y llevan impuestos?',
+        question: '¿Qué son las ventas netas? ¿Llevan impuestos?',
         answer: 'Son tus ventas menos las anulaciones, las devoluciones y los descuentos. Los envíos, las comisiones y los ajustes se muestran aparte y no cuentan como ventas. Los importes se guardan sin impuestos cuando el archivo lo indica; si no lo dice, el resumen de la carga lo avisa.',
       },
       // D24, regla 7
@@ -58,7 +58,7 @@ export const helpGroups: HelpGroup[] = [
       // D79 (margen y cobertura)
       {
         question: '¿Por qué no veo el margen?',
-        answer: 'El margen solo sale si al menos la mitad de tus ventas netas del periodo trae el coste de cada producto. Las cargas ya importadas no tienen coste: para tenerlo, revierte la carga y vuelve a importar el archivo con un perfil que lo lea. Junto al margen siempre aparece qué parte de las ventas tiene coste.',
+        answer: 'El margen solo sale si al menos la mitad de tus ventas netas del periodo trae su coste. Las cargas ya importadas no tienen coste: para tenerlo, revierte la carga y vuelve a importar el archivo con un perfil que lo lea. Junto al margen siempre aparece qué parte de las ventas tiene coste.',
       },
       // D80 (tienda, canal y vendedor)
       {
@@ -73,7 +73,7 @@ export const helpGroups: HelpGroup[] = [
       // D31 y D32 (segmentos), D28 (RFM) y D30
       {
         question: '¿Qué son los segmentos de clientes?',
-        answer: 'Son cuatro grupos de clientes parecidos entre sí, según cuándo compraron, cuántas veces y cuánto gastaron. Los grupos no están bien separados: es una orientación, no una verdad cerrada. Hacen falta al menos 5 clientes para verlos.',
+        answer: 'Son cuatro grupos de clientes parecidos entre sí, según cuándo compraron, cuántas veces y cuánto gastaron. La línea entre un grupo y otro no es exacta: tómalos como una orientación. Hacen falta al menos 5 clientes para verlos.',
       },
       // D76 (clientes que se están perdiendo)
       {
@@ -83,7 +83,7 @@ export const helpGroups: HelpGroup[] = [
       // D28 y IMPORT_FORMAT.md §2.4
       {
         question: '¿Por qué algunas compras no aparecen en los análisis de clientes?',
-        answer: 'Un cliente se reconoce por el identificador que trae tu archivo, y InsightFlow no inventa ninguno. Las ventas sin ese identificador cuentan en el panel y en los productos, pero no entran en los análisis por cliente, como los segmentos.',
+        answer: 'Un cliente se reconoce por el identificador que trae tu archivo, e InsightFlow no inventa ninguno. Las ventas sin ese identificador cuentan en el panel y en los productos, pero no entran en los análisis por cliente, como los segmentos.',
       },
     ],
   },
