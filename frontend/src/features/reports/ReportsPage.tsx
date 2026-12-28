@@ -8,8 +8,10 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, ReportCatalog, SavedView } from '../../api/types'
+import { Loading } from '../../components/Loading'
+import { PageHeader } from '../../components/PageHeader'
 import { ErrorMessage } from '../../components/ErrorMessage'
-import { NoSales } from '../panel/PanelPage'
+import { NoSales } from '../panel/NoSales'
 import { fromAddress, templateAddress } from './definition'
 import { ReportView } from './ReportView'
 import '../panel/Panel.css'
@@ -31,14 +33,13 @@ export function ReportsPage({ company }: { company: Company }) {
 
   return (
     <div className="reports-page">
-      <header className="page-header">
-        <h1>{t('Informes a medida')}</h1>
-        <p className="muted no-print">
+      <PageHeader title={t('Informes a medida')}>
+        <p className="no-print">
           {t('Parte de un informe ya hecho y quita o pon columnas. Las cifras se calculan como en las demás pantallas, con las ventas confirmadas de {name}.',
              { name: company.name })}
         </p>
-      </header>
-      {(coverage.isPending || catalog.isPending) && <p className="muted">{t('Cargando…')}</p>}
+      </PageHeader>
+      {(coverage.isPending || catalog.isPending) && <Loading shape="page" />}
       <ErrorMessage error={coverage.error ?? catalog.error} />
       {coverage.data && catalog.data && (coverage.data.first_day && coverage.data.last_day
         // El enlace del correo (D113) solo dice qué informe: sus filtros se leen aquí.
@@ -56,7 +57,7 @@ function OpenSaved({ company, id }: { company: Company, id: string }) {
   const api = useApi()
   const views = useQuery({ queryKey: ['saved-views', company.id], queryFn: () => api.listSavedViews(company.id) })
   const view = views.data?.find((v) => v.id === id && v.screen === 'report')
-  if (views.isPending) return <p className="muted">{t('Cargando…')}</p>
+  if (views.isPending) return <Loading shape="page" />
   if (!view) {
     return (
       <>

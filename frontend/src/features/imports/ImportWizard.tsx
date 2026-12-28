@@ -48,7 +48,7 @@ export function ImportWizard({ company }: { company: Company }) {
           file={step.file}
           inspection={step.inspection}
           preselectedId={step.wantedId ?? preselectedId}
-          onUploaded={(batchId) => navigate(`/empresas/${company.id}/cargas/${batchId}`)}
+          onUploaded={(batchId) => navigate(`/empresas/${company.id}/datos/cargas/${batchId}`)}
           onChangeFile={() => setStep({ kind: 'file' })}
           onCorrect={(profileId, inspection) =>
             setStep({ kind: 'edit', file: step.file, inspection, profileId })}

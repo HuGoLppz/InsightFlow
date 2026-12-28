@@ -16,7 +16,7 @@ import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatAmount, formatDate, formatInteger } from '../../format'
 import { placeOf, type Scope } from '../geography/usePlace'
 import { ContactDownload } from './ContactDownload'
-import { customerPath } from './customerLink'
+import { useCustomerPath } from './customerLink'
 import { every } from './every'
 import { t, options, tn, txn } from '../../i18n'
 
@@ -34,6 +34,7 @@ const ORDERS = options<SortOption<LapsingOrder>, 'label' | 'noun'>([
 export function LapsingSection({ company, period, currency }: {
   company: Company, period: Scope, currency: string,
 }) {
+  const customerPath = useCustomerPath(company)
   const api = useApi()
   const id = `lapsing-${currency}`
   const sort = useSort('orden_perdidos', ORDERS, 'net_sales')
@@ -89,7 +90,7 @@ export function LapsingSection({ company, period, currency }: {
               <tbody>
                 {items.map((c) => (
                   <tr key={c.customer_ref}>
-                    <td className="cell-title"><Link to={customerPath(company, c.customer_ref, currency, period)}>{c.customer_ref}</Link></td>
+                    <td className="cell-title"><Link to={customerPath(c.customer_ref, currency)}>{c.customer_ref}</Link></td>
                     <td className="nowrap" data-label={t('Compraba')}>{every(c.usual_interval_days)}</td>
                     <td className="num" data-label={t('Días de compra')}>{formatInteger(c.purchase_days)}</td>
                     <td className="nowrap" data-label={t('Última compra')}>{formatDate(c.last_purchase)}</td>

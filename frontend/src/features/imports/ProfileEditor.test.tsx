@@ -61,9 +61,9 @@ function routes(extra = {}) {
 function renderWizard(fetch: FakeFetch) {
   return renderWithApi(
     <Routes>
-      <Route path="/empresas/:companyId/importar" element={<ImportWizard company={company} />} />
+      <Route path="/empresas/:companyId/datos/importar" element={<ImportWizard company={company} />} />
     </Routes>,
-    fetch, { route: '/empresas/c1/importar' })
+    fetch, { route: '/empresas/c1/datos/importar' })
 }
 
 async function openEditor() {

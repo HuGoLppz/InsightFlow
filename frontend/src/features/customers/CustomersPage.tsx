@@ -10,10 +10,12 @@
 
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link } from 'react-router'
 import { useApi } from '../../api/context'
+import { Loading } from '../../components/Loading'
 import { SortHeader, SortSelect } from '../../components/sortable'
 import { useSort, type SortOption } from '../../components/useSort'
+import type { CompareQuery } from '../../api/client'
 import type {
   Company, CurrencyNewReturning, CurrencyRfm, CustomerGroup, CustomerOrder, ScoreGroup, SegmentGroup, SegmentOverall, Segments,
 } from '../../api/types'
@@ -22,18 +24,18 @@ import { ExportButtons } from '../../components/ExportButtons'
 import {
   asSentence, formatAmount, formatDate, formatDateRange, formatInteger, formatPercent, formatQuantity, formatScore,
 } from '../../format'
-import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
+import { PlaceSummary } from '../geography/PlaceFilter'
 import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
-import { CompareField, ComparedCells, ComparedHeaders, ComparisonNote } from '../compare/CompareRows'
+import { ComparedCells, ComparedHeaders, ComparisonNote } from '../compare/CompareRows'
 import { CHANGE_SORT } from '../compare/sort'
-import { useRowComparison } from '../compare/useRowComparison'
+import { useComparison } from '../filters/useComparison'
+import { AnalysisPage } from '../panel/AnalysisPage'
 import { FilterBar } from '../panel/FilterBar'
 import { SavedViews } from '../saved/SavedViews'
-import { NoSales } from '../panel/PanelPage'
-import { autoGranularity, type Granularity, periodFromAddress } from '../panel/period'
+import { autoGranularity, type Granularity } from '../panel/period'
 import { usePeriod } from '../panel/usePeriod'
 import { ContactDownload } from './ContactDownload'
-import { customerPath } from './customerLink'
+import { useCustomerPath } from './customerLink'
 import { CustomerSpendSection } from './CustomerSpendSection'
 import { DistributionSection } from './DistributionSection'
 import { DecliningSection } from './DecliningSection'
@@ -72,36 +74,19 @@ const ORDERS = options<SortOption<CustomerOrder>, 'label' | 'noun'>([
 const EXPORT_ORDERS = ['net_sales', 'orders', 'last_purchase', 'customer', 'change'] as const
 
 export function CustomersPage({ company }: { company: Company }) {
-  const api = useApi()
-  const coverage = useQuery({
-    queryKey: ['coverage', company.id],
-    queryFn: () => api.getCoverage(company.id),
-  })
-
   return (
-    <>
-      <header className="page-header">
-        <h1>{t('Clientes')}</h1>
-        <p className="muted">
-          {t('RFM y segmentos de los clientes identificados de {name}, con sus ventas confirmadas.', { name: company.name })}
-        </p>
-      </header>
-      {coverage.isPending && <p className="muted">{t('Cargando…')}</p>}
-      {coverage.isError && <ErrorMessage error={coverage.error} />}
-      {coverage.data && (coverage.data.first_day && coverage.data.last_day
-        ? <CustomersBody company={company} first={coverage.data.first_day} last={coverage.data.last_day} />
-        : <NoSales company={company} />)}
-    </>
+    <AnalysisPage company={company} title={t('Clientes')}
+                  description={t('Tus clientes identificados: quién compra, quién vuelve y quién se está perdiendo, con las ventas confirmadas de {name}.', { name: company.name })}>
+      {(coverage) => <CustomersBody company={company} {...coverage} />}
+    </AnalysisPage>
   )
 }
 
 function CustomersBody({ company, first, last }: { company: Company, first: string, last: string }) {
   const api = useApi()
-  const [params] = useSearchParams()
-  // D28: el RFM abre con los 12 meses que terminan en la última venta; al volver de una
-  // ficha, con el periodo que había.
-  const periodState = usePeriod({ first, last }, periodFromAddress(params) ?? 'last12m')
+  const periodState = usePeriod({ first, last })
   const [place, setPlace] = usePlace()
+  const comparison = useComparison(periodState)
   const period: Scope = { ...periodState.period, ...place }
   const rfm = useQuery({
     queryKey: ['rfm', company.id, period],
@@ -118,10 +103,8 @@ function CustomersBody({ company, first, last }: { company: Company, first: stri
 
   return (
     <div className="stack panel">
-      <FilterBar state={periodState} saved={<SavedViews company={company} screen="customers" period={periodState} />}>
-        <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
-        <CompareField period={periodState.period} />
-      </FilterBar>
+      <FilterBar company={company} state={periodState} comparison={comparison} place={[place, setPlace]}
+                 saved={<SavedViews company={company} screen="customers" period={periodState} />} />
       <ErrorMessage error={rfm.error} />
       <ErrorMessage error={newReturning.error} />
       {rfm.data && (
@@ -145,7 +128,7 @@ function CustomersBody({ company, first, last }: { company: Company, first: stri
             </div>
           )}
           {blocks.map((block) => (
-            <CurrencyBlock key={block.currency} company={company} period={period} block={block}
+            <CurrencyBlock key={block.currency} company={company} period={period} compare={comparison.query} block={block}
                            tenure={newReturning.data?.by_currency.find((b) => b.currency === block.currency)} />
           ))}
         </div>
@@ -154,8 +137,8 @@ function CustomersBody({ company, first, last }: { company: Company, first: stri
   )
 }
 
-function CurrencyBlock({ company, period, block, tenure }: {
-  company: Company, period: Scope, block: CurrencyRfm, tenure: CurrencyNewReturning | undefined,
+function CurrencyBlock({ company, period, compare, block, tenure }: {
+  company: Company, period: Scope, compare: CompareQuery, block: CurrencyRfm, tenure: CurrencyNewReturning | undefined,
 }) {
   const api = useApi()
   const headingId = `customers-${block.currency}`
@@ -178,7 +161,7 @@ function CurrencyBlock({ company, period, block, tenure }: {
       {block.available && (
         <>
           <ErrorMessage error={segments.error} />
-          {segments.isPending && <p className="muted">{t('Calculando los segmentos…')}</p>}
+          {segments.isPending && <Loading shape="rows" text={t('Calculando los segmentos…')} />}
           {segments.data && <SegmentsView data={segments.data} currency={block.currency} />}
           <ScoreTable block={block} />
           <DistributionSection company={company} period={period} currency={block.currency} />
@@ -189,7 +172,7 @@ function CurrencyBlock({ company, period, block, tenure }: {
       <DecliningSection company={company} period={period} currency={block.currency} />
       <DroppedProductsSection company={company} period={period} currency={block.currency} />
       {block.available && (
-        <CustomerList company={company} period={period} currency={block.currency}
+        <CustomerList company={company} period={period} compare={compare} currency={block.currency}
                       segments={segments.data?.available ? segments.data.k ?? 0 : 0} />
       )}
     </section>
@@ -271,7 +254,7 @@ function NewReturningSection({ company, period, data }: {
       </div>
       <ErrorMessage error={evolution.error} />
       {evolution.data && (
-        <Suspense fallback={<div className="chart-placeholder muted">{t('Cargando el gráfico…')}</div>}>
+        <Suspense fallback={<Loading shape="chart" text={t('Cargando el gráfico…')} />}>
           <NewReturningChart evolution={evolution.data} period={period} />
         </Suspense>
       )}
@@ -473,14 +456,15 @@ function ScoreTable({ block }: { block: CurrencyRfm }) {
   )
 }
 
-function CustomerList({ company, period, currency, segments }: {
-  company: Company, period: Scope, currency: string, segments: number,
+function CustomerList({ company, period, compare, currency, segments }: {
+  company: Company, period: Scope, compare: CompareQuery, currency: string, segments: number,
 }) {
+  const customerPath = useCustomerPath(company)
   const api = useApi()
   const [chosenSegment, setSegment] = useState<number | null>(null)
   // Donde no hay segmentos no se ve el desplegable: el elegido antes no puede seguir filtrando.
   const segment = chosenSegment !== null && chosenSegment <= segments ? chosenSegment : null
-  const { query: compare, on: comparing } = useRowComparison()
+  const comparing = compare.compare !== undefined
   const sort = useSort<CustomerOrder>('orden', comparing ? [...ORDERS, CHANGE_SORT] : ORDERS, 'net_sales')
   const { order, direction } = sort
   const id = `customer-list-${currency}`
@@ -546,7 +530,7 @@ function CustomerList({ company, period, currency, segments }: {
           <tbody>
             {items.map((c) => (
               <tr key={c.customer_ref}>
-                <td className="cell-title"><Link to={customerPath(company, c.customer_ref, currency, period)}>{c.customer_ref}</Link></td>
+                <td className="cell-title"><Link to={customerPath(c.customer_ref, currency)}>{c.customer_ref}</Link></td>
                 <td className="nowrap" data-label={t('Última compra')}>{c.last_purchase === null ? '—' : formatDate(c.last_purchase)}</td>
                 <td className="num" data-label={t('Días')}>{c.recency_days === null ? '—' : formatInteger(c.recency_days)}</td>
                 <td className="num" data-label={t('Pedidos')}>{formatInteger(c.frequency)}</td>
@@ -564,7 +548,7 @@ function CustomerList({ company, period, currency, segments }: {
           </tbody>
         </table>
       </div>
-      {customers.isPending && <p className="muted">{t('Cargando clientes…')}</p>}
+      {customers.isPending && <Loading shape="rows" text={t('Cargando clientes…')} />}
       {customers.hasNextPage && (
         <div>
           <button type="button" className="btn btn-secondary" disabled={customers.isFetchingNextPage}

@@ -16,6 +16,7 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { ApiError } from '../../api/client'
 import { useApi } from '../../api/context'
 import type { CurrentUser, InvitationInfo } from '../../api/types'
+import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { asSentence, formatDateTime } from '../../format'
 import { ROLE_LABELS } from '../../labels'
@@ -39,7 +40,7 @@ export function InvitationPage() {
   return (
     <AuthLayout titleId="invitation-title">
       {token === '' && <Unusable>{t('Este enlace está incompleto: cópialo entero desde el mensaje que te enviaron.')}</Unusable>}
-      {token !== '' && info.isPending && <p className="muted">{t('Cargando la invitación…')}</p>}
+      {token !== '' && info.isPending && <Loading text={t('Cargando la invitación…')} />}
       {info.isError && (
         <Unusable>
           <ErrorMessage error={info.error} />

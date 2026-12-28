@@ -7,6 +7,8 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, OrderLoad } from '../../api/types'
+import { Loading } from '../../components/Loading'
+import { PageHeader } from '../../components/PageHeader'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatAmount, formatDate, formatQuantity } from '../../format'
 import { lineTypeLabel } from '../../labels'
@@ -25,12 +27,11 @@ export function OrderPage({ company }: { company: Company }) {
 
   return (
     <>
-      <header className="page-header">
-        <h1>{number ? t('Pedido {number}', { number }) : t('Pedido')}</h1>
-        <p className="muted">{t('De las ventas confirmadas de {company}.', { company: company.name })}</p>
-      </header>
+      <PageHeader title={number ? t('Pedido {number}', { number }) : t('Pedido')}>
+        <p>{t('De las ventas confirmadas de {company}.', { company: company.name })}</p>
+      </PageHeader>
       {!number && <p className="notice">{t('Falta el número de pedido. Búscalo en el buscador (Ctrl+K).')}</p>}
-      {number && order.isPending && <p className="muted">{t('Cargando…')}</p>}
+      {number && order.isPending && <Loading />}
       <ErrorMessage error={order.error} />
       {order.data && (
         <div className="stack panel">
@@ -68,7 +69,7 @@ function Load({ company, load }: { company: Company, load: OrderLoad }) {
         {' · '}
         {tx('Carga <a>{file}</a>', {
           file: load.file_name,
-          a: (text) => <Link className="touch-link" to={`/empresas/${company.id}/cargas/${load.batch_id}`}>{text}</Link>,
+          a: (text) => <Link className="touch-link" to={`/empresas/${company.id}/datos/cargas/${load.batch_id}`}>{text}</Link>,
         })}
       </p>
       <div className="table-wrap">
@@ -116,7 +117,7 @@ function Load({ company, load }: { company: Company, load: OrderLoad }) {
         ))}
       </dl>
       <p className="muted small">
-        {t('Las ventas netas suman ventas, anulaciones, devoluciones y descuentos, como en el panel.')}
+        {t('Las ventas netas suman ventas, anulaciones, devoluciones y descuentos, como en «Hoy».')}
       </p>
     </section>
   )

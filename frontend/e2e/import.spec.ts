@@ -36,7 +36,7 @@
 
 import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { ana, logInToCompany, TPV_FILE } from './helpers.ts'
+import { ana, chooseComparison, filterBy, logInToCompany, openScreen, TPV_FILE } from './helpers.ts'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -51,13 +51,7 @@ test.afterAll(async () => {
   await page.close()
 })
 
-/** Una sección, desde el menú de la barra lateral. */
-async function goTo(section: string) {
-  const link = page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: section, exact: true })
-  await link.click()
-  // La página anterior sigue en pantalla un momento: tocar entonces sus filtros anularía el cambio.
-  await expect(link).toHaveAttribute('aria-current', 'page')
-}
+const goTo = (screen: string) => openScreen(page, screen)
 
 test('sin cargas confirmadas, el panel está vacío', async () => {
   await expect(page.getByRole('heading', { name: 'Aún no hay ventas confirmadas' })).toBeVisible()
@@ -87,7 +81,7 @@ test('al confirmarla, el panel muestra sus cifras', async () => {
   await page.getByRole('button', { name: 'Confirmar la carga' }).click()
   await expect(page.getByText('Carga confirmada: sus líneas ya cuentan en los análisis.')).toBeVisible()
 
-  await goTo('Panel general')
+  await goTo('Hoy')
   const eur = page.getByRole('region', { name: 'Ventas en EUR' })
   const kpi = (name: string, value: string) =>
     expect(eur.getByRole('group', { name }).getByText(value, { exact: true })).toBeVisible()
@@ -96,17 +90,17 @@ test('al confirmarla, el panel muestra sus cifras', async () => {
   await kpi('Unidades vendidas', '3')
 
   // El archivo solo tiene unos días: con el año anterior no hay comparación, y se dice (D74).
-  await page.getByRole('button', { name: 'Mismo periodo del año anterior' }).click()
+  await chooseComparison(page, 'Mismo periodo del año anterior')
   await expect(page.getByText(/no cubren entero el mismo periodo del año anterior/)).toBeVisible()
   await expect(page).toHaveURL(/comparar=anual/)
-  await page.getByRole('button', { name: 'Periodo anterior' }).click()
+  await chooseComparison(page, 'Periodo anterior')
   await kpi('Ventas netas', '1.196,94')
   await kpi('Importe medio por pedido', '299,23')
 
   // Solo España (D67): 20,17, como en «Países».
-  await page.getByLabel('País', { exact: true }).selectOption({ label: 'España' })
+  await filterBy(page, 'País', 'España')
   await kpi('Ventas netas', '20,17')
-  await page.getByLabel('País', { exact: true }).selectOption({ label: 'Todos los países' })
+  await filterBy(page, 'País', 'Todos los países')
   await kpi('Ventas netas', '1.196,94')
 })
 
@@ -172,12 +166,12 @@ test('«Productos» de un país, y de todos por unidades', async () => {
   const products = table.locator('tbody').getByRole('button')      // Las cabeceras también lo son (T55).
 
   await page.getByRole('link', { name: 'Productos de España' }).click()
-  await expect(page.getByLabel('País', { exact: true })).toHaveValue('ES')
+  await expect(page.getByRole('button', { name: 'Quitar el filtro «España»' })).toBeVisible()
   await expect(products).toHaveText(['Taza', 'Camiseta básica'])
   await expect(page.getByRole('table', { name: /Productos en EUR/ }).getByRole('row', { name: /Camiseta/ }))
     .toContainText('9,42')
 
-  await page.getByLabel('País', { exact: true }).selectOption({ label: 'Todos los países' })
+  await filterBy(page, 'País', 'Todos los países')
   await expect(products).toHaveText(['Libro de arte', 'Taza', 'Camiseta básica'])
   const block = page.getByRole('region', { name: 'Productos en EUR' })
   await expect(block).toContainText(/3 productos con 1\.199,42\sEUR de ventas netas/)
@@ -222,7 +216,7 @@ test('«Devoluciones» separa lo devuelto y lo anulado, y cuadra con el panel (D
   await expect(page.getByText(/no traen categoría/)).toBeVisible()
 
   // Solo España: la devolución, y no la anulación, que es de Portugal.
-  await page.getByLabel('País', { exact: true }).selectOption({ label: 'España' })
+  await filterBy(page, 'País', 'España')
   await expect(tile('Anulaciones')).toContainText('0,00')
   await expect(tile('Devoluciones')).toContainText('10,25')
 
@@ -233,7 +227,7 @@ test('«Devoluciones» separa lo devuelto y lo anulado, y cuadra con el panel (D
 
 test('«Clientes» de un país solo cuenta sus compras', async () => {
   await goTo('Clientes')
-  await page.getByLabel('País', { exact: true }).selectOption({ label: 'España' })
+  await filterBy(page, 'País', 'España')
 
   // De C-001, solo su compra en España (19,67) y no la de Francia.
   const customers = page.getByRole('table', { name: 'Clientes en EUR, de más a menos ventas netas' })
@@ -249,7 +243,7 @@ test('la ficha de un cliente enseña toda su historia (D73)', async () => {
   await expect(page.getByRole('heading', { name: 'Cliente C-001' })).toBeVisible()
   await expect(page.getByRole('group', { name: 'Ventas netas' })).toContainText(/19,67\sEUR/)
   // Con todos los países, la misma cifra que en la lista: 1.206,69.
-  await page.getByLabel('País', { exact: true }).selectOption({ label: 'Todos los países' })
+  await filterBy(page, 'País', 'Todos los países')
   await expect(page.getByRole('group', { name: 'Ventas netas' })).toContainText(/1\.206,69\sEUR/)
   await expect(page.getByRole('region', { name: 'Segmento' })).toContainText('hacen falta al menos 5 clientes')
   const documents = page.getByRole('table', { name: /Pedidos y devoluciones/ })
@@ -278,7 +272,7 @@ test('al repetir el archivo avisa de las líneas repetidas, y descartarla no cam
 
   await goTo('Cargas')
   await expect(page.getByRole('row', { name: /repetido\.csv/ })).toContainText('Descartada')
-  await goTo('Panel general')
+  await goTo('Hoy')
   await expect(page.getByRole('region', { name: 'Ventas en EUR' }).getByRole('group', { name: 'Ventas netas' }))
     .toContainText('1.196,94')
 })
@@ -290,6 +284,6 @@ test('al revertirla, sus ventas dejan de contar en el panel', async () => {
   await page.getByRole('dialog').getByRole('button', { name: 'Revertir la carga' }).click()
   await expect(page.getByText('Carga revertida: sus líneas ya no cuentan en los análisis.')).toBeVisible()
 
-  await goTo('Panel general')
+  await goTo('Hoy')
   await expect(page.getByRole('heading', { name: 'Aún no hay ventas confirmadas' })).toBeVisible()
 })

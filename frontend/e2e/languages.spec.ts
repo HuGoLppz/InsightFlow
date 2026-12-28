@@ -9,8 +9,9 @@
 import { expect, test, type Page } from '@playwright/test'
 import { carla, dario, logIn, seed } from './helpers.ts'
 
-const SECTIONS = ['', '/avisos', '/productos', '/existencias', '/paises', '/tiendas', '/devoluciones', '/clientes',
-  '/horarios', '/informe', '/informes', '/impuestos', '/cargas', '/miembros', '/ajustes']
+const SECTIONS = ['', '/avisos', '/productos', '/productos/existencias', '/ventas/paises', '/ventas/tiendas',
+  '/ventas/devoluciones', '/clientes', '/ventas/horarios', '/informes/mes', '/informes', '/informes/impuestos',
+  '/datos/cargas', '/datos/cuadrar', '/ajustes/miembros', '/ajustes']
 
 /** El botón que crea la empresa de ejemplo. */
 const TRIES = [

@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useId } from 'react'
 import { useApi } from '../../api/context'
 import type { Company, CurrencyForecast, Forecast } from '../../api/types'
+import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatAmount, formatPercent } from '../../format'
 import type { Place } from '../geography/usePlace'
@@ -60,7 +61,7 @@ function ForecastCard({ item, definitions }: {
             </p>
           )}
           {item.notes.map((note) => <p key={note} className="notice">{note}</p>)}
-          <Suspense fallback={<div className="chart-placeholder muted">{t('Cargando el gráfico…')}</div>}>
+          <Suspense fallback={<Loading shape="chart" text={t('Cargando el gráfico…')} />}>
             <ForecastChart item={item} />
           </Suspense>
           <p className="muted small chart-note">

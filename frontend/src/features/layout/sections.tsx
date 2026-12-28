@@ -1,75 +1,99 @@
-/** Las secciones de una empresa que puede abrir quien ha entrado, por grupos. */
+/**
+ * Las secciones de una empresa (T57): cinco para mirar el negocio y tres de apoyo. Cada una
+ * puede tener varias pantallas, que salen en una segunda fila.
+ */
 
 import type { ReactNode } from 'react'
 import type { Company } from '../../api/types'
 import {
-  AlertsIcon, BatchesIcon, CountriesIcon, CustomersIcon, HelpIcon, ImportIcon, MembersIcon, PanelIcon, ProductsIcon, ReportIcon,
-  ReturnsIcon, ScheduleIcon, SettingsIcon, StockIcon, StoresIcon, TaxIcon,
+  BatchesIcon, CustomersIcon, HelpIcon, PanelIcon, ProductsIcon, ReportIcon, SettingsIcon, StoresIcon,
 } from '../../components/icons'
 import { canDeleteCompany, canImport, canManageCompany, canViewActivity } from '../../permissions'
 import { t } from '../../i18n'
 
+export type Page = { path: string, label: string }
+
 export type Section = {
-  /** Lo que va detrás de la dirección de la empresa; el panel es la propia empresa. */
-  path: string
+  id: 'today' | 'sales' | 'products' | 'customers' | 'reports' | 'data' | 'settings' | 'help'
   label: string
-  /** El nombre donde hay poco sitio: la columna de la tablet y la barra del móvil. */
-  short?: string
   icon: ReactNode
+  /** La primera es la que se abre desde el menú. */
+  pages: Page[]
+  /** Pantallas que son de la sección pero no salen en su segunda fila (una ficha, un pedido). */
+  inner?: string[]
 }
 
-export type SectionGroup = { title: string, sections: Section[] }
-
-/** Las que en el móvil están siempre a mano; el resto se abre en «Más». */
-const IN_BAR = ['', '/productos', '/clientes', '/devoluciones']
-
-/** `hasOrigins`: si alguna venta trae tienda, vendedor, marca…; sin ello no hay su sección (D80, D105). */
-export function sectionGroups(company: Company, hasOrigins = false): SectionGroup[] {
+/** `hasOrigins`: si alguna venta trae tienda, vendedor, marca…; sin ello no hay su pantalla (D80, D105). */
+export function mainSections(hasOrigins: boolean): Section[] {
   return [
     {
-      title: t('Análisis'),
-      sections: [
-        { path: '', label: t('Panel general'), short: t('Panel'), icon: <PanelIcon /> },
-        { path: '/avisos', label: t('Avisos'), icon: <AlertsIcon /> },
-        { path: '/productos', label: t('Productos'), icon: <ProductsIcon /> },
-        { path: '/existencias', label: t('Existencias'), icon: <StockIcon /> },
-        { path: '/paises', label: t('Países'), icon: <CountriesIcon /> },
-        ...(hasOrigins
-          ? [{ path: '/tiendas', label: t('Tiendas, marcas y pagos'), short: t('Tiendas'), icon: <StoresIcon /> }] : []),
-        { path: '/devoluciones', label: t('Devoluciones'), icon: <ReturnsIcon /> },
-        { path: '/clientes', label: t('Clientes'), icon: <CustomersIcon /> },
-        { path: '/horarios', label: t('Horarios'), icon: <ScheduleIcon /> },
-        { path: '/informe', label: t('Informe del mes'), short: t('Informe del mes@@corto'), icon: <ReportIcon /> },
-        { path: '/informes', label: t('Informes a medida'), short: t('A medida'), icon: <ReportIcon /> },
-        { path: '/impuestos', label: t('Impuestos'), icon: <TaxIcon /> },
+      id: 'today', label: t('Hoy'), icon: <PanelIcon />,
+      pages: [{ path: '', label: t('Resumen') }, { path: '/avisos', label: t('Avisos') }],
+    },
+    {
+      id: 'sales', label: t('Ventas'), icon: <StoresIcon />, inner: ['/ventas/tiendas', '/ventas/pedido'],
+      pages: [
+        ...(hasOrigins ? [{ path: '/ventas/tiendas', label: t('Tiendas, marcas y pagos') }] : []),
+        { path: '/ventas/paises', label: t('Países') },
+        { path: '/ventas/horarios', label: t('Horarios') },
+        { path: '/ventas/devoluciones', label: t('Devoluciones') },
       ],
     },
     {
-      title: t('Datos'),
-      sections: [
-        { path: '/cargas', label: t('Cargas'), icon: <BatchesIcon /> },
-        ...(canImport(company) ? [{ path: '/importar', label: t('Importar'), icon: <ImportIcon /> }] : []),
-      ],
+      id: 'products', label: t('Productos'), icon: <ProductsIcon />,
+      pages: [{ path: '/productos', label: t('Lo que se vende') }, { path: '/productos/existencias', label: t('Existencias') }],
     },
+    { id: 'customers', label: t('Clientes'), icon: <CustomersIcon />, inner: ['/clientes/ficha'],
+      pages: [{ path: '/clientes', label: t('Clientes') }] },
     {
-      title: t('Empresa'),
-      sections: [
-        // Todos: la lista solo la ve el propietario, pero salir de la empresa puede cualquiera.
-        { path: '/miembros', label: t('Miembros'), icon: <MembersIcon /> },
-        // Al acabar la prueba ya no se cambian, pero ahí está borrar la empresa (D94).
-        ...(canManageCompany(company) || canDeleteCompany(company) || canViewActivity(company) ? [{ path: '/ajustes', label: t('Ajustes'), icon: <SettingsIcon /> }] : []),
-        // Para todos los roles (D98). En el móvil sale en «Más», no en la barra.
-        { path: '/ayuda', label: t('Ayuda'), icon: <HelpIcon /> },
+      id: 'reports', label: t('Informes'), icon: <ReportIcon />,
+      pages: [
+        { path: '/informes/mes', label: t('Informe del mes') },
+        { path: '/informes', label: t('Informes a medida') },
+        { path: '/informes/impuestos', label: t('Impuestos') },
       ],
     },
   ]
 }
 
-/** Las mismas, repartidas entre la barra del móvil (en su orden) y «Más». */
-export function phoneSections(company: Company, hasOrigins = false): { bar: Section[], more: Section[] } {
-  const all = sectionGroups(company, hasOrigins).flatMap((group) => group.sections)
-  return {
-    bar: IN_BAR.flatMap((path) => all.filter((section) => section.path === path)),
-    more: all.filter((section) => !IN_BAR.includes(section.path)),
-  }
+export function supportSections(company: Company): Section[] {
+  // Al acabar la prueba ya no se cambian, pero ahí está borrar la empresa (D94).
+  const settings = canManageCompany(company) || canDeleteCompany(company) || canViewActivity(company)
+  return [
+    {
+      id: 'data', label: t('Datos'), icon: <BatchesIcon />, inner: ['/datos/importar'],
+      pages: [
+        ...(canImport(company) ? [{ path: '/datos/importar', label: t('Importar') }] : []),
+        { path: '/datos/cargas', label: t('Cargas') },
+        { path: '/datos/cuadrar', label: t('Cuadrar con tu programa') },
+      ],
+    },
+    {
+      id: 'settings', label: t('Ajustes'), icon: <SettingsIcon />, inner: ['/ajustes'],
+      pages: [
+        ...(settings ? [{ path: '/ajustes', label: t('Empresa') }] : []),
+        // Todos: la lista solo la ve el propietario, pero salir de la empresa puede cualquiera.
+        { path: '/ajustes/miembros', label: t('Miembros') },
+      ],
+    },
+    { id: 'help', label: t('Ayuda'), icon: <HelpIcon />, pages: [{ path: '/ayuda', label: t('Ayuda') }] },
+  ]
+}
+
+const holds = (section: Section, path: string) =>
+  [...section.pages.map((page) => page.path), ...(section.inner ?? [])]
+    .some((own) => path === own || (own !== '' && own !== '/informes' && path.startsWith(`${own}/`)))
+
+/** La sección de una pantalla. `path` va sin la dirección de la empresa. */
+export function sectionOf(sections: Section[], path: string): Section | undefined {
+  return sections.find((section) => holds(section, path))
+}
+
+/** Dónde está ahora lo que tenía otra dirección hasta T57. Los correos ya enviados y los marcadores siguen valiendo. */
+export const MOVED: Record<string, string> = {
+  informe: 'informes/mes', impuestos: 'informes/impuestos', existencias: 'productos/existencias',
+  paises: 'ventas/paises', tiendas: 'ventas/tiendas', horarios: 'ventas/horarios',
+  devoluciones: 'ventas/devoluciones', pedido: 'ventas/pedido', cuadrar: 'datos/cuadrar',
+  importar: 'datos/importar', cargas: 'datos/cargas', 'cargas/:batchId': 'datos/cargas/:batchId',
+  miembros: 'ajustes/miembros',
 }

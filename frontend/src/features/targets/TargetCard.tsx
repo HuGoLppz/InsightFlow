@@ -4,22 +4,16 @@
  */
 
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { useApi } from '../../api/context'
 import { formatDate } from '../../format'
 import type { Company, PlaceProgressItem } from '../../api/types'
 import { monthName } from './months'
 import { TargetProgress } from './TargetProgress'
+import { useTargetProgress } from './useTargetProgress'
 import './Targets.css'
 import { t } from '../../i18n'
 
 export function TargetCard({ company }: { company: Company }) {
-  const api = useApi()
-  const progress = useQuery({
-    queryKey: ['target-progress', company.id],
-    queryFn: () => api.getTargetProgress(company.id),
-  })
-  const data = progress.data
+  const { data } = useTargetProgress(company)
   if (!data?.month || data.items.length + data.places.length === 0) return null
   const stores = data.places.filter(({ scope }) => scope === 'store')
   const sellers = data.places.filter(({ scope }) => scope === 'seller')
@@ -28,13 +22,18 @@ export function TargetCard({ company }: { company: Company }) {
     <section className="card target-card" aria-labelledby="target-title">
       <h2 id="target-title" className="card-title">{t('Objetivo de {month}', { month: monthName(data.month) })}</h2>
       {data.items.length > 0 && <TargetProgress items={data.items} />}
-      <Places title={t('Por tienda')} items={stores} />
-      <Places title={t('Por vendedor')} items={sellers} />
+      {data.places.length > 0 && (
+        <details className="target-places-all" open={data.items.length === 0}>
+          <summary>{t('Ver cada tienda y cada vendedor')}</summary>
+          <Places title={t('Por tienda')} items={stores} />
+          <Places title={t('Por vendedor')} items={sellers} />
+        </details>
+      )}
       <p className="muted small">
         {data.last_day
-          ? t('Ventas netas del mes hasta el último día con datos ({date}). No cambian con las fechas ni los filtros del panel.',
+          ? t('Ventas netas del mes hasta el último día con datos ({date}). No cambian con las fechas ni los filtros de esta pantalla.',
               { date: formatDate(data.last_day) })
-          : t('Ventas netas del mes hasta el último día con datos. No cambian con las fechas ni los filtros del panel.')}
+          : t('Ventas netas del mes hasta el último día con datos. No cambian con las fechas ni los filtros de esta pantalla.')}
       </p>
     </section>
   )

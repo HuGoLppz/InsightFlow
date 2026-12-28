@@ -27,7 +27,7 @@ async function open(language: 'en' | 'fr') {
     fakeFetch({
       'GET /auth/me': () => json(200, { id: 'u1', email: 'ana@example.com', display_name: 'Ana', shared: false }),
     }),
-    { route: '/empresas/c1/cargas' })
+    { route: '/empresas/c1/datos/cargas' })
 }
 
 describe.each(['en', 'fr'] as const)('la navegación en %s', (language) => {

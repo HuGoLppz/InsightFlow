@@ -14,6 +14,7 @@ import type { Company } from '../../api/types'
 import { Route, Routes } from 'react-router'
 import type { FakeFetch } from '../../test/fakeApi'
 import { renderWithApi } from '../../test/render'
+import { pagesOf } from '../../test/navigation'
 import App from '../../App'
 import { BatchPage } from '../batches/BatchPage'
 import { ImportWizard } from './ImportWizard'
@@ -24,11 +25,11 @@ const POLL_MS = 5
 function renderWizard(fetch: FakeFetch, state?: unknown, who: Company = company) {
   return renderWithApi(
     <Routes>
-      <Route path="/empresas/:companyId/importar" element={<ImportWizard company={who} />} />
-      <Route path="/empresas/:companyId/cargas/:batchId"
+      <Route path="/empresas/:companyId/datos/importar" element={<ImportWizard company={who} />} />
+      <Route path="/empresas/:companyId/datos/cargas/:batchId"
              element={<BatchPage company={who} pollMs={POLL_MS} />} />
     </Routes>,
-    fetch, { route: '/empresas/c1/importar', state })
+    fetch, { route: '/empresas/c1/datos/importar', state })
 }
 const file = () => new File(['Fecha,Importe\n'], 'ventas.csv', { type: 'text/csv' })
 
@@ -346,7 +347,7 @@ describe('importar con el perfil elegido', () => {
     await chooseProfileAndUpload()
     expect(await screen.findByRole('alert')).toHaveTextContent('Este archivo ya se importó')
     expect(screen.getByRole('link', { name: 'Ver la carga anterior' }))
-      .toHaveAttribute('href', '/empresas/c1/cargas/b0')
+      .toHaveAttribute('href', '/empresas/c1/datos/cargas/b0')
     await userEvent.click(screen.getByRole('button', { name: 'Importarlo de todas formas' }))
 
     expect(await screen.findByText(/En cola/)).toBeInTheDocument()
@@ -382,13 +383,12 @@ describe('importar con el perfil elegido', () => {
 describe('volver a empezar (entrada 47)', () => {
   it('«Importar» en el menú vuelve al primer paso aunque ya se esté en el asistente', async () => {
     const fetch = fakeFetch({ ...withProfile, 'GET /companies': () => json(200, [company]) })
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/importar' })
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/datos/importar' })
 
     await chooseFile()
     expect(await screen.findByRole('radio', { name: /Online Retail/ })).toBeInTheDocument()
 
-    const menu = screen.getByRole('navigation', { name: 'Secciones' })
-    await userEvent.click(within(menu).getByRole('link', { name: 'Importar' }))
+    await userEvent.click(within(await pagesOf('Datos')).getByRole('link', { name: 'Importar' }))
 
     expect(await screen.findByLabelText('Archivo CSV o Excel')).toBeInTheDocument()
     expect(screen.queryByRole('radio', { name: /Online Retail/ })).not.toBeInTheDocument()

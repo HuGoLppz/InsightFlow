@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useApi } from '../../api/context'
 import type { ApiKey, Company } from '../../api/types'
+import { Loading } from '../../components/Loading'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { CopyField } from '../../components/CopyField'
 import { ErrorMessage } from '../../components/ErrorMessage'
@@ -50,7 +51,7 @@ export function ApiKeysCard({ company }: { company: Company }) {
     <SplitCard titleId="api-keys-title" title={t('Subida automática')}
                description={t('Una clave permite que un programa de tu equipo suba los archivos solo. Las cargas quedan pendientes de revisar. La clave no puede ver ni confirmar nada.')}>
       <div className="stack">
-        {keys.isPending && <p className="muted">{t('Cargando las claves…')}</p>}
+        {keys.isPending && <Loading text={t('Cargando las claves…')} />}
         <ErrorMessage error={keys.error} />
         {keys.data?.length === 0 && <p className="muted small">{t('Todavía no hay ninguna clave.')}</p>}
         {keys.data && keys.data.length > 0 && (

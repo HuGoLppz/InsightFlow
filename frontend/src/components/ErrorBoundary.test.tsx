@@ -26,19 +26,19 @@ describe('ErrorBoundary', () => {
     expect(screen.getByRole('link', { name: 'Ir al inicio' })).toHaveAttribute('href', '/')
   })
 
-  it('en una empresa deja la barra lateral, y al ir a otra sección se recupera', async () => {
+  it('en una empresa deja el menú, y al ir a otra sección se recupera', async () => {
     const fetch = fakeFetch({
       'GET /companies': () => json(200, [company]),
       // Un dato imposible: la pantalla «Devoluciones» falla al dibujarse.
       'GET /companies/c1/indicators/coverage': () => json(200, { timezone: 'x', first_day: 'ayer', last_day: 'hoy' }),
       'GET /companies/c1/imports': () => json(200, { items: [], next_cursor: null }),
     })
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/devoluciones' })
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/ventas/devoluciones' })
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Esta página no se puede mostrar')
-    await userEvent.click(screen.getByRole('link', { name: 'Cargas' }))
+    await userEvent.click(screen.getByRole('link', { name: 'Datos' }))
 
-    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Cargas')
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Importar un archivo de ventas')
     expect(screen.queryByText('Esta página no se puede mostrar')).not.toBeInTheDocument()
   })
 })

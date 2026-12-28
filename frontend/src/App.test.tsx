@@ -1,7 +1,8 @@
-/** Tarea 4.1 y estructura de la aplicación: empresas, direcciones y barra lateral. */
+/** Tarea 4.1 y estructura de la aplicación: empresas, direcciones y menú. */
 
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useLocation } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import App, { SELECTED_COMPANY_KEY } from './App'
 import type { Company } from './api/types'
@@ -10,6 +11,7 @@ import { company, otherCompany } from './test/fixtures'
 import './test/charts'
 import { refocusWindow, settled } from './test/focus'
 import { renderWithApi } from './test/render'
+import { openAccount, pagesOf, sections, support } from './test/navigation'
 
 const noSales = { timezone: 'Europe/Madrid', first_day: null, last_day: null }
 
@@ -23,8 +25,6 @@ const workspaceRoutes = {
   'GET /companies/c1/benchmark': () => json(200, { sector: null, sectors: [], month: null, by_currency: [] }),
   'GET /profile-templates': () => json(200, []),
 }
-
-const sidebar = () => screen.getByRole('navigation', { name: 'Secciones' })
 
 describe('selección de empresa', () => {
   it('lista las empresas del usuario con su rol', async () => {
@@ -43,8 +43,8 @@ describe('selección de empresa', () => {
 
     await userEvent.click(await screen.findByRole('link', { name: /Empresa de demostración/ }))
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Panel general' })).toBeInTheDocument()
-    expect(within(screen.getByRole('complementary')).getByText('Empresa de demostración')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Hoy' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Empresa de demostración' })).toBeInTheDocument()
     expect(localStorage.getItem(SELECTED_COMPANY_KEY)).toBe('c1')
   })
 
@@ -53,7 +53,7 @@ describe('selección de empresa', () => {
     const fetch = fakeFetch({ 'GET /companies': () => json(200, [company]), ...workspaceRoutes })
     renderWithApi(<App />, fetch)
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Panel general' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Hoy' })).toBeInTheDocument()
   })
 
   it('si la empresa recordada ya no está entre las suyas, pide elegir otra', async () => {
@@ -78,7 +78,7 @@ describe('selección de empresa', () => {
     const fetch = fakeFetch({ 'GET /companies': () => json(200, [company, otherCompany]), ...workspaceRoutes })
     renderWithApi(<App />, fetch)
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Cambiar de empresa' }))
+    await userEvent.click(within(await openAccount()).getByRole('button', { name: 'Cambiar de empresa' }))
 
     expect(await screen.findByRole('link', { name: /Tienda del barrio/ })).toBeInTheDocument()
     expect(localStorage.getItem(SELECTED_COMPANY_KEY)).toBeNull()
@@ -98,8 +98,8 @@ describe('selección de empresa', () => {
     expect(screen.getByLabelText(/Zona horaria/)).toHaveValue('Europe/Madrid')
     await userEvent.click(screen.getByRole('button', { name: 'Crear empresa' }))
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Panel general' })).toBeInTheDocument()
-    expect(within(screen.getByRole('complementary')).getByText('Nueva')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Hoy' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Nueva' })).toBeInTheDocument()
     expect(callsTo(fetch, 'POST /companies')[0].json).toEqual({ name: 'Nueva', timezone: 'Europe/Madrid' })
     expect(localStorage.getItem(SELECTED_COMPANY_KEY)).toBe('c3')
   })
@@ -149,19 +149,20 @@ describe('un fallo al refrescar en segundo plano', () => {
   })
 })
 
-describe('barra lateral', () => {
+describe('menú', () => {
   it('lleva al asistente de importación y marca la sección activa', async () => {
     localStorage.setItem(SELECTED_COMPANY_KEY, 'c1')
     const fetch = fakeFetch({ 'GET /companies': () => json(200, [company]), ...workspaceRoutes })
     renderWithApi(<App />, fetch)
 
-    await screen.findByRole('heading', { level: 1, name: 'Panel general' })
-    expect(within(sidebar()).getByRole('link', { name: 'Panel general' })).toHaveAttribute('aria-current', 'page')
-    await userEvent.click(within(sidebar()).getByRole('link', { name: 'Importar' }))
+    await screen.findByRole('heading', { level: 1, name: 'Hoy' })
+    expect(within(await sections()).getByRole('link', { name: 'Hoy' })).toHaveAttribute('aria-current', 'page')
+    await userEvent.click(within(await support()).getByRole('link', { name: 'Datos' }))
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Importar un archivo de ventas' })).toBeInTheDocument()
-    expect(within(sidebar()).getByRole('link', { name: 'Importar' })).toHaveAttribute('aria-current', 'page')
-    expect(within(sidebar()).getByRole('link', { name: 'Panel general' })).not.toHaveAttribute('aria-current')
+    expect(within(await support()).getByRole('link', { name: 'Datos' })).toHaveAttribute('aria-current', 'page')
+    expect(within(await pagesOf('Datos')).getByRole('link', { name: 'Importar' })).toHaveAttribute('aria-current', 'page')
+    expect(within(await sections()).getByRole('link', { name: 'Hoy' })).not.toHaveAttribute('aria-current')
   })
 
   it('lleva a la pantalla de clientes, también a quien solo puede consultar', async () => {
@@ -172,10 +173,31 @@ describe('barra lateral', () => {
     })
     renderWithApi(<App />, fetch)
 
-    await screen.findByRole('heading', { level: 1, name: 'Panel general' })
-    await userEvent.click(within(sidebar()).getByRole('link', { name: 'Clientes' }))
+    await screen.findByRole('heading', { level: 1, name: 'Hoy' })
+    await userEvent.click(within(await sections()).getByRole('link', { name: 'Clientes' }))
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Clientes' })).toBeInTheDocument()
-    expect(within(sidebar()).getByRole('link', { name: 'Clientes' })).toHaveAttribute('aria-current', 'page')
+    expect(within(await sections()).getByRole('link', { name: 'Clientes' })).toHaveAttribute('aria-current', 'page')
+  })
+})
+
+describe('direcciones de antes (T57)', () => {
+  it.each([
+    ['informe?mes=2026-11', '/informes/mes?mes=2026-11'],
+    ['existencias', '/productos/existencias'],
+    ['paises?desde=2026-01-01&hasta=2026-02-01', '/ventas/paises?desde=2026-01-01&hasta=2026-02-01'],
+    ['pedido?numero=7', '/ventas/pedido?numero=7'],
+    ['cargas/b1', '/datos/cargas/b1'],
+    ['miembros#invitar', '/ajustes/miembros#invitar'],
+    ['ventas', '/ventas/paises'],
+    ['datos', '/datos/importar'],
+  ])('«%s» lleva a «%s»', async (from, to) => {
+    function Address() {
+      const { pathname, search, hash } = useLocation()
+      return <output aria-label="dirección">{pathname}{search}{hash}</output>
+    }
+    const fetch = fakeFetch({ 'GET /companies': () => json(200, [company]), ...workspaceRoutes })
+    renderWithApi(<><App /><Address /></>, fetch, { route: `/empresas/c1/${from}` })
+    await waitFor(() => expect(screen.getByRole('status', { name: 'dirección' })).toHaveTextContent(`/empresas/c1${to}`))
   })
 })

@@ -8,19 +8,19 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState, type CSSProperties } from 'react'
-import { useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, CurrencyTimes, TimesSlot } from '../../api/types'
+import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SegmentedField } from '../../components/SegmentedField'
 import { formatAmount, formatDateRange, formatInteger, formatPercent, formatQuantity } from '../../format'
 import { Definitions } from '../geography/CountriesPage'
-import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
+import { PlaceSummary } from '../geography/PlaceFilter'
 import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
+import { AnalysisPage } from '../panel/AnalysisPage'
 import { FilterBar } from '../panel/FilterBar'
 import { SavedViews } from '../saved/SavedViews'
-import { NoSales } from '../panel/PanelPage'
-import { periodFromAddress } from '../panel/period'
+import {  } from '../panel/period'
 import { usePeriod } from '../panel/usePeriod'
 import { perLanguage, t, tn, options } from '../../i18n'
 import '../panel/Panel.css'
@@ -53,24 +53,11 @@ function cellText(value: number): string {
 const clock = (hour: number) => `${hour}:00`
 
 export function SchedulePage({ company }: { company: Company }) {
-  const api = useApi()
-  const coverage = useQuery({
-    queryKey: ['coverage', company.id],
-    queryFn: () => api.getCoverage(company.id),
-  })
-
   return (
-    <>
-      <header className="page-header">
-        <h1>{t('Horarios')}</h1>
-        <p className="muted">{t('Qué días y a qué horas vende más {name}, y cuándo casi nada.', { name: company.name })}</p>
-      </header>
-      {coverage.isPending && <p className="muted">{t('Cargando…')}</p>}
-      {coverage.isError && <ErrorMessage error={coverage.error} />}
-      {coverage.data && (coverage.data.first_day && coverage.data.last_day
-        ? <ScheduleBody company={company} first={coverage.data.first_day} last={coverage.data.last_day} />
-        : <NoSales company={company} />)}
-    </>
+    <AnalysisPage company={company} title={t('Horarios')}
+                  description={t('Qué días y a qué horas vende más {name}, y cuándo casi nada.', { name: company.name })}>
+      {(coverage) => <ScheduleBody company={company} {...coverage} />}
+    </AnalysisPage>
   )
 }
 
@@ -78,8 +65,7 @@ function ScheduleBody({ company, first, last }: { company: Company, first: strin
   const api = useApi()
   const [place, setPlace] = usePlace()
   const [chosen, setChosen] = useState<Metric>('net_sales')
-  const [params] = useSearchParams()
-  const periodState = usePeriod({ first, last }, periodFromAddress(params) ?? 'last12m')
+  const periodState = usePeriod({ first, last })
   const period: Scope = { ...periodState.period, ...place }
   const times = useQuery({
     queryKey: ['sales-times', company.id, period],
@@ -91,13 +77,12 @@ function ScheduleBody({ company, first, last }: { company: Company, first: strin
 
   return (
     <div className="stack panel">
-      <FilterBar state={periodState} saved={<SavedViews company={company} screen="schedule" period={periodState} />} view={(
+      <FilterBar company={company} state={periodState} place={[place, setPlace]}
+                 saved={<SavedViews company={company} screen="schedule" period={periodState} />} view={(
         <SegmentedField label={t('Ver')} options={METRICS} value={chosen} onChange={setChosen} />
-      )}>
-        <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
-      </FilterBar>
+      )} />
       <ErrorMessage error={times.error} />
-      {times.isPending && <p className="muted">{t('Cargando…')}</p>}
+      {times.isPending && <Loading shape="page" />}
       {data && (
         <div className="stack" aria-busy={times.isFetching}>
           <p className="period-summary">

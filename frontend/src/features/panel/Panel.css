@@ -240,7 +240,7 @@
 /* Recharts pone sus colores como atributos; estas reglas los cambian por los tokens. El de
    los ejes va en `chartFrame.ts`. */
 .chart .bar {
-  fill: var(--series-1);
+  fill: var(--series-main);
 }
 
 .chart .bar-partial {
@@ -299,7 +299,7 @@
   width: 10px;
   height: 10px;
   border-radius: 3px;
-  background: var(--series-1);
+  background: var(--series-main);
 }
 
 .swatch-partial {

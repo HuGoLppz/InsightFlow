@@ -25,7 +25,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { inflateRawSync } from 'node:zlib'
-import { carla, logInToCompany } from './helpers.ts'
+import { carla, filterBy, logInToCompany, openScreen } from './helpers.ts'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -56,11 +56,7 @@ test.afterAll(async () => {
   await page.close()
 })
 
-async function goTo(section: string) {
-  const link = page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: section, exact: true })
-  await link.click()
-  await expect(link).toHaveAttribute('aria-current', 'page')
-}
+const goTo = (screen: string) => openScreen(page, screen)
 
 const sales = () => page.getByRole('region', { name: 'Ventas en EUR' })
 const netSales = () => sales().getByRole('group', { name: 'Ventas netas' })
@@ -77,23 +73,22 @@ test('importa el archivo con coste, tienda y hora, y lo confirma', async () => {
 })
 
 test('el filtro de tienda cambia las ventas, y el margen sale con su cobertura (D79, D80)', async () => {
-  await goTo('Panel general')
+  await goTo('Hoy')
   const margin = sales().getByRole('group', { name: 'Margen en EUR' })
   await expect(netSales()).toContainText('108,00')
   await expect(margin).toContainText(/34,50\sEUR.*40,50\sEUR.*54,0\s%/)
   await expect(margin).toContainText(/El 69,4\s% de las ventas tiene coste/)
 
-  const store = page.getByLabel('Tienda', { exact: true })
-  await store.selectOption({ label: 'Centro' })
+  await filterBy(page, 'Tienda', 'Centro')
   await expect(netSales()).toContainText('95,00')
   await expect(margin).toContainText(/32,00\sEUR.*48,00\sEUR.*60,0\s%/)
   await expect(margin).toContainText(/El 84,2\s% de las ventas tiene coste/)
 
-  await store.selectOption({ label: 'Norte' })
+  await filterBy(page, 'Tienda', 'Norte')
   await expect(netSales()).toContainText('13,00')
   await expect(margin).toContainText('No se puede calcular')
 
-  await store.selectOption({ index: 0 })
+  await page.getByRole('button', { name: 'Quitar el filtro «Tienda: Norte»' }).click()
   await expect(netSales()).toContainText('108,00')
 })
 
@@ -113,7 +108,7 @@ test('«Horarios» reparte las ventas por día y por hora (D81)', async () => {
 })
 
 test('se busca un pedido por su número y se abre su página (D87)', async () => {
-  await page.getByRole('combobox', { name: 'Buscar clientes, productos y pedidos' }).fill('F-1')
+  await page.getByRole('combobox', { name: 'Buscar clientes, productos, pedidos y pantallas' }).fill('F-1')
   await page.getByRole('option', { name: 'F-1' }).click()
 
   await expect(page.getByRole('heading', { name: 'Pedido F-1' })).toBeVisible()
@@ -130,7 +125,7 @@ test('el objetivo del mes se ve en el panel (D89)', async () => {
   await card.getByRole('button', { name: 'Guardar los objetivos' }).click()
   await expect(card.getByText('Objetivos guardados.')).toBeVisible()
 
-  await goTo('Panel general')
+  await goTo('Hoy')
   // 108 de 200: el 54 %, y faltan 92.
   const target = page.getByRole('region', { name: 'Objetivo de marzo de 2026' })
   await expect(target).toContainText(/108,00\sEUR de 200,00\sEUR/)
@@ -151,7 +146,7 @@ test('el informe del mes trae sus cifras y su objetivo (D90)', async () => {
 })
 
 test('«Cuadrar» dice si el total coincide o cuánto queda sin explicar (D91)', async () => {
-  await page.goto(`/empresas/${carla.company.id}/cuadrar`)
+  await page.goto(`/empresas/${carla.company.id}/datos/cuadrar`)
   await page.getByLabel('Desde').fill('2026-03-01')
   await page.getByLabel('Hasta').fill('2026-03-31')
   // El archivo no lleva impuestos: el total del programa, tampoco.

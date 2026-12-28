@@ -8,7 +8,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { createHmac } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { dario, logIn, logInToCompany, openSessionMenu, seed, TPV_FILE } from './helpers.ts'
+import { dario, logIn, logInToCompany, openAccount, openScreen, seed, TPV_FILE } from './helpers.ts'
 
 function totp(base32: string, step: number): string {
   const bits = [...base32].map((c) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5, '0')).join('')
@@ -24,14 +24,14 @@ const currentStep = () => Math.floor(Date.now() / 30_000)
 /** Abre el diálogo desde el menú de quien ha entrado, que puede estar ya abierto. */
 async function openTwoFactor(page: Page) {
   const button = page.getByRole('button', { name: 'Verificación en dos pasos' })
-  if (!await button.isVisible()) await openSessionMenu(page, dario)
+  if (!await button.isVisible()) await openAccount(page, dario.company.name)
   await button.click()
   return page.getByRole('dialog', { name: 'Verificación en dos pasos' })
 }
 
 async function logOut(page: Page) {
   const button = page.getByRole('button', { name: 'Cerrar sesión' })
-  if (!await button.isVisible()) await openSessionMenu(page, dario)
+  if (!await button.isVisible()) await openAccount(page, dario.company.name)
   await button.click()
   await expect(page.getByLabel('Contraseña')).toBeVisible()
 }
@@ -58,7 +58,7 @@ test('activa la verificación en dos pasos, entra con el código y la desactiva 
   // Un código no vale dos veces: el del tramo siguiente al usado, que el servidor ya admite.
   await page.getByLabel('Código de 6 cifras').fill(totp(secret, Math.max(currentStep(), enabledWith + 1)))
   await page.getByRole('form', { name: 'Segundo paso' }).getByRole('button', { name: 'Entrar' }).click()
-  await page.getByRole('link', { name: /Tienda de acceso/ }).or(page.getByRole('heading', { name: 'Panel general' }))
+  await page.getByRole('link', { name: /Tienda de acceso/ }).or(page.getByRole('heading', { level: 1, name: 'Hoy' }))
     .first().click()
 
   dialog = await openTwoFactor(page)
@@ -73,8 +73,7 @@ test('activa la verificación en dos pasos, entra con el código y la desactiva 
 
 test('un programa sube un archivo con una clave y queda pendiente de revisar (D93)', async ({ page, playwright }) => {
   await logInToCompany(page, dario)
-  const goTo = (name: string) => page.getByRole('navigation', { name: 'Secciones' })
-    .getByRole('link', { name, exact: true }).click()
+  const goTo = (screen: string) => openScreen(page, screen)
 
   // La clave necesita un perfil: se crea el del TPV, sin importar nada.
   await goTo('Importar')

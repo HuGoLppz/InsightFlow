@@ -134,7 +134,7 @@ describe('informes a medida', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Guardar cambios' }))
     expect(await screen.findByText('Cambios guardados.')).toBeInTheDocument()
     expect(callsTo(fetch, `PATCH ${BASE}/saved-views/v1`)[0].json)
-      .toEqual({ params: { agrupar: 'store', columnas: 'net_sales', periodo: 'last12m' } })
+      .toEqual({ params: { agrupar: 'store', columnas: 'net_sales', periodo: 'thisMonth' } })
   })
 
   it('programa el Excel de un informe guardado y avisa si lleva clientes', async () => {

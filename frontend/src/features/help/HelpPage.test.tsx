@@ -8,6 +8,7 @@ import { Root } from '../../Root'
 import { fakeFetch, json } from '../../test/fakeApi'
 import { otherCompany } from '../../test/fixtures'
 import { renderWithApi } from '../../test/render'
+import { support } from '../../test/navigation'
 import { setScreen } from '../../test/screen'
 import { HelpPage } from './HelpPage'
 import { helpGroups } from './content'
@@ -80,14 +81,12 @@ describe('rutas', () => {
     expect(await screen.findByRole('link', { name: 'Ayuda y contacto' })).toHaveAttribute('href', '/ayuda')
   })
 
-  it('dentro de una empresa, «Ayuda» está en el grupo Empresa para cualquier rol', async () => {
+  it('dentro de una empresa, «Ayuda» está arriba para cualquier rol', async () => {
     renderWithApi(<App />, fakeFetch({
       'GET /companies': () => json(200, [otherCompany]),
       'GET /auth/me': () => json(200, { id: 'u1', email: 'lector@example.com', display_name: 'Lucía' }),
     }), { route: '/empresas/c2/ayuda' })
-    const nav = await screen.findByRole('navigation', { name: 'Secciones' })
-    const group = within(nav).getByRole('group', { name: 'Empresa' })
-    expect(within(group).getByRole('link', { name: 'Ayuda' })).toHaveAttribute('href', '/empresas/c2/ayuda')
+    expect(within(await support()).getByRole('link', { name: 'Ayuda' })).toHaveAttribute('href', '/empresas/c2/ayuda')
     expect(await screen.findByRole('heading', { name: 'Ayuda' })).toBeInTheDocument()
   })
 

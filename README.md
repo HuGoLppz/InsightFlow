@@ -210,13 +210,13 @@ npm run dev        # http://localhost:5173
 Vite reenvía las peticiones a `/api` hacia la API en el puerto 8000, así que la API no necesita CORS. Abre `http://localhost:5173`; `127.0.0.1:5173` no responde, porque Vite escucha en `localhost`. Pantallas:
 - `/`: sin haber entrado, la página de presentación; si no, elegir o crear una empresa (lleva a la última abierta);
 - `/entrar`: el formulario de entrada;
-- `/empresas/<id>`: panel general, con ventas netas, pedidos, unidades e importe medio por moneda, la variación frente al periodo anterior y atajos de periodo;
+- `/empresas/<id>`: «Hoy», con ventas netas, pedidos, unidades e importe medio por moneda, la variación frente al periodo anterior y el objetivo del mes;
 - `/empresas/<id>`: además, la evolución de las ventas netas por día, semana o mes, y de qué cargas salen los datos;
-- `/empresas/<id>/importar`: importar un archivo. Primero se elige el archivo, y después uno de los perfiles que encajan con él o uno nuevo, desde una plantilla o asignando las columnas a mano y probándolo con el archivo antes de guardarlo. Un perfil ya creado se puede corregir: cómo leer el archivo, qué columna es cada dato y las opciones avanzadas (D70);
-- `/empresas/<id>/cargas`: el historial de cargas. Cada carga tiene su página, con su resumen y sus incidencias, para confirmarla, descartarla o revertirla. Antes de confirmarla, avisa de las líneas que ya están en otra (D69);
+- `/empresas/<id>/datos/importar`: importar un archivo. Primero se elige el archivo, y después uno de los perfiles que encajan con él o uno nuevo, desde una plantilla o asignando las columnas a mano y probándolo con el archivo antes de guardarlo. Un perfil ya creado se puede corregir: cómo leer el archivo, qué columna es cada dato y las opciones avanzadas (D70);
+- `/empresas/<id>/datos/cargas`: el historial de cargas. Cada carga tiene su página, con su resumen y sus incidencias, para confirmarla, descartarla o revertirla. Antes de confirmarla, avisa de las líneas que ya están en otra (D69);
 - `/empresas/<id>/ajustes`: el nombre y la zona horaria de la empresa, y borrar o archivar sus perfiles, para el propietario y los administradores. El propietario también puede borrar la empresa;
-- `/empresas/<id>/horarios`, `/informe`, `/tiendas`, `/cuadrar` y `/pedido`: días y horas de venta, el mes en una o dos hojas para imprimir, tiendas, canales y vendedores comparados, la diferencia con otro programa y las líneas de un pedido;
-- `/empresas/<id>/avisos`, `/existencias`, `/informes` e `/impuestos`: avisos, existencias, informes a medida y resumen de impuestos;
+- `/empresas/<id>/ventas/horarios`, `/informes/mes`, `/ventas/tiendas`, `/datos/cuadrar` y `/ventas/pedido`: días y horas de venta, el mes en una o dos hojas para imprimir, tiendas, canales y vendedores comparados, la diferencia con otro programa y las líneas de un pedido;
+- `/empresas/<id>/avisos`, `/productos/existencias`, `/informes` e `/informes/impuestos`: avisos, existencias, informes a medida y resumen de impuestos;
 - `/ayuda`: dudas frecuentes y contacto, con sesión o sin ella;
 - `/crear-cuenta` y `/confirmar-cuenta#…`: solo con el registro abierto (D94);
 - `/olvide` y `/restablecer#…`: pedir el enlace y elegir otra contraseña, sin haber entrado.
@@ -373,14 +373,15 @@ frontend/                   # React + Vite + TypeScript (Etapa 4)
 ├── vite.config.ts          # proxy /api -> API en el puerto 8000, y configuración de los tests
 ├── public/                 # iconos de la pestaña y del móvil, con el logo (T52)
 └── src/
-    ├── app.css             #   sistema visual: tokens y piezas compartidas (T27)
+    ├── app.css             #   sistema visual: tokens y piezas compartidas (T27 y T58)
     ├── Root.tsx            #   la presentación, aceptar una invitación y recuperar la contraseña, sin sesión; el resto, tras el login
     ├── landing/            #   la página de presentación, aparte de la aplicación (T53)
     ├── App.tsx             #   direcciones de la aplicación (T28)
     ├── api/                #   cliente de la API, tipos y esquema OpenAPI (generado desde el backend)
     ├── features/auth/      #   login, sesión, cambiar o recuperar la contraseña y borrar la cuenta
     ├── features/companies/ #   elegir, crear o recuperar una empresa
-    ├── features/layout/    #   navegación: barra lateral, de iconos en tablet y abajo en el móvil (T51)
+    ├── features/layout/    #   navegación: cinco secciones arriba, y abajo en el móvil (T57)
+    ├── features/filters/   #   los filtros de la dirección, que pasan de una pantalla a otra (D125)
     ├── features/panel/     #   panel general: periodos, indicadores, evolución y procedencia
     ├── features/customers/ #   pantalla «Clientes»: cobertura, nuevos y recurrentes, segmentos, puntuaciones RFM y lista
     ├── features/products/  #   pantalla «Productos»: lista, evolución, comparación y categorías

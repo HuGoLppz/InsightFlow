@@ -10,7 +10,7 @@
  */
 
 import { expect, test, type Page } from '@playwright/test'
-import { ana, bruno, freshPage, invite, logInToCompany, seed, TPV_FILE } from './helpers.ts'
+import { ana, bruno, freshPage, invite, logInToCompany, openAccount, openScreen, seed, TPV_FILE } from './helpers.ts'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -22,7 +22,7 @@ let analyst: Page
 let batchUrl: string
 
 const importLink = (page: Page) =>
-  page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Importar' })
+  page.getByRole('navigation', { name: 'Pantallas de Datos' }).getByRole('link', { name: 'Importar' })
 
 test.beforeAll(async ({ browser }) => {
   owner = await freshPage(browser)
@@ -37,7 +37,9 @@ test.beforeAll(async ({ browser }) => {
   const form = analyst.getByRole('form', { name: 'Entrar con mi cuenta' })
   await form.getByLabel('Contraseña').fill(seed.password)
   await form.getByRole('button', { name: 'Entrar y aceptar' }).click()
-  await expect(analyst.getByText(`Analista · ${ana.company.timezone}`, { exact: true })).toBeVisible()
+  const account = await openAccount(analyst, ana.company.name)
+  await expect(account.getByText(`Analista · ${ana.company.timezone}`, { exact: true })).toBeVisible()
+  await analyst.keyboard.press('Escape')
 })
 
 test.afterAll(async () => {
@@ -46,6 +48,7 @@ test.afterAll(async () => {
 })
 
 test('de entrada, un analista no importa y se le dice quién puede permitirlo', async () => {
+  await openScreen(analyst, 'Cargas')
   await expect(importLink(analyst)).toHaveCount(0)
   await analyst.goto(`${company}/importar`)
   await expect(analyst.getByText('El propietario puede permitir que los analistas importen, en «Miembros».'))
@@ -63,7 +66,7 @@ test('la propietaria lo permite en «Miembros»', async () => {
 
 test('el analista importa con el perfil que ya hay, sin crear ni corregir perfiles', async () => {
   await analyst.goto(company)
-  await importLink(analyst).click()
+  await openScreen(analyst, 'Importar')
   await analyst.getByLabel('Archivo CSV o Excel').setInputFiles(TPV_FILE)
 
   await expect(analyst.getByRole('radio', { name: 'Ejemplo ficticio: TPV de tienda' })).toBeChecked()

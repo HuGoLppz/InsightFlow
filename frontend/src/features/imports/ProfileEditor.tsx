@@ -13,6 +13,7 @@ import { useState } from 'react'
 import { useApi } from '../../api/context'
 import type { InspectChoices } from '../../api/client'
 import type { Company, Inspection, Profile, ProfileDefinition } from '../../api/types'
+import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { AdvancedSection } from './AdvancedSection'
 import { advancedChanges, editProblems, readAdvanced, unusedPrefixes, type EditableDefinition } from './editAdvanced'
@@ -55,7 +56,7 @@ export function ProfileEditor({ company, file, inspection, profileId, onSaved, o
           {t('Volver a los perfiles')}
         </button>
       </div>
-      {profile.isPending && <p className="muted">{t('Cargando el perfil…')}</p>}
+      {profile.isPending && <Loading text={t('Cargando el perfil…')} />}
       <ErrorMessage error={profile.error} />
       {profile.data && (
         <EditorForm company={company} file={file} detected={inspection} profile={profile.data}

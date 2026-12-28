@@ -7,34 +7,16 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useApi } from '../../api/context'
 import type { Company } from '../../api/types'
-import { compareText, countryFromKey, formatCountry } from '../../format'
+import { compareText } from '../../format'
 import { DIMENSIONS, originName } from '../origins/dimensions'
 import { useOriginValues } from '../origins/useOriginValues'
 import type { Period } from '../panel/period'
 import type { Place } from './usePlace'
+import { countryName, regionName, usePlaceParts, useRegionNames } from './usePlaceParts'
 import './Analysis.css'
 import { t } from '../../i18n'
 
-const countryName = (key: string) => formatCountry(countryFromKey(key))
 const byName = (a: { name: string }, b: { name: string }) => compareText(a.name, b.name)
-
-/** Los nombres de las regiones de un país en el periodo, por su clave. */
-function useRegionNames(company: Company, period: Period, country: string | undefined): Map<string, string> {
-  const api = useApi()
-  const regions = useQuery({
-    queryKey: ['regions', company.id, period.from, period.to],
-    queryFn: () => api.listRegions(company.id, period),
-    enabled: country !== undefined,
-    placeholderData: keepPreviousData,
-  })
-  return new Map(regions.data?.by_currency.flatMap((block) => block.regions
-    .filter((r) => r.country_key === country)
-    .map((r) => [r.key, r.region ?? t('Sin región')] as const)) ?? [])
-}
-
-function regionName(key: string, names: Map<string, string>): string {
-  return names.get(key) ?? (key === 'none' ? t('Sin región') : key.replace(/^label:/, ''))
-}
 
 export function PlaceFilter({ company, period, value, onChange }: {
   company: Company, period: Period, value: Place, onChange: (place: Place) => void,
@@ -113,19 +95,7 @@ function OriginFilters({ company, value, onChange }: {
 
 /** « · Solo Madrid (España) · Tienda: Centro», junto al periodo; nada si no hay filtro. */
 export function PlaceSummary({ company, period, place }: { company: Company, period: Period, place: Place }) {
-  const regions = useRegionNames(company, period, place.region && place.country)
-  const found = useOriginValues(company).data?.dimensions ?? []
-  const parts: string[] = []
-  if (place.country) {
-    const country = countryName(place.country)
-    parts.push(place.region ? `${regionName(place.region, regions)} (${country})` : country)
-  }
-  for (const info of DIMENSIONS) {
-    const key = place[info.id]
-    if (!key) continue
-    const name = found.find((d) => d.dimension === info.id)?.values.find((v) => v.key === key)?.name
-    parts.push(`${info.label}: ${originName(info, key, name)}`)
-  }
+  const parts = usePlaceParts(company, period, place)
   if (parts.length === 0) return null
-  return <span className="muted"> · {t('Solo {list}', { list: parts.join(' · ') })}</span>
+  return <span className="muted"> · {t('Solo {list}', { list: parts.map(({ text }) => text).join(' · ') })}</span>
 }

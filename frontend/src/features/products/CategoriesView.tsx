@@ -6,15 +6,16 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useState } from 'react'
 import { useApi } from '../../api/context'
+import { Loading } from '../../components/Loading'
 import { SortHeader, SortSelect } from '../../components/sortable'
 import { sortRows, useSort, type SortOption } from '../../components/useSort'
+import type { CompareQuery } from '../../api/client'
 import type { CategorySales, Company, CurrencyCategories } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { ExportButtons } from '../../components/ExportButtons'
 import { formatAmount, formatDateRange, formatInteger, formatQuantity } from '../../format'
 import { ComparedCells, ComparedHeaders, ComparedLine, ComparisonNote } from '../compare/CompareRows'
 import { CHANGE_SORT } from '../compare/sort'
-import { useRowComparison } from '../compare/useRowComparison'
 import { Definitions } from '../geography/CountriesPage'
 import { PlaceSummary } from '../geography/PlaceFilter'
 import { ShareCell } from '../geography/ShareCell'
@@ -32,15 +33,14 @@ const ComparisonChart = lazy(() => import('./ComparisonChart').then((m) => ({ de
 const SHOWN = 50
 
 type Props = {
-  company: Company, period: Scope, granularity: Granularity,
+  company: Company, period: Scope, compare: CompareQuery, granularity: Granularity,
   onGranularity: (g: Granularity) => void,
 }
 
 const label = (category: CategorySales) => category.category ?? t('Sin categoría')
 
-export function CategoriesView({ company, period, granularity, onGranularity }: Props) {
+export function CategoriesView({ company, period, compare, granularity, onGranularity }: Props) {
   const api = useApi()
-  const { query: compare } = useRowComparison()
   const categories = useQuery({
     queryKey: ['categories', company.id, period, compare],
     queryFn: () => api.listCategories(company.id, period, compare),
@@ -49,7 +49,7 @@ export function CategoriesView({ company, period, granularity, onGranularity }: 
   const blocks = categories.data?.by_currency ?? []
   const anyCategory = blocks.some((block) => block.categories.some((c) => c.category !== null))
 
-  if (categories.isPending) return <p className="muted">{t('Cargando categorías…')}</p>
+  if (categories.isPending) return <Loading shape="rows" text={t('Cargando categorías…')} />
   return (
     <>
       <ErrorMessage error={categories.error} />
@@ -74,7 +74,7 @@ export function CategoriesView({ company, period, granularity, onGranularity }: 
             </div>
           )}
           {anyCategory && blocks.map((block) => (
-            <CurrencyBlock key={block.currency} company={company} period={period}
+            <CurrencyBlock key={block.currency} company={company} period={period} compare={compare}
                            block={block} granularity={granularity} onGranularity={onGranularity} />
           ))}
           {anyCategory && <Definitions definitions={categories.data.definitions} />}
@@ -94,7 +94,7 @@ const CATEGORY_ORDERS = options<SortOption<CategoryOrder>, 'label' | 'noun'>([
   { id: 'share', label: 'Peso', noun: 'peso', type: 'number' },
 ], 'label', 'noun')
 
-function CurrencyBlock({ company, period, block, granularity, onGranularity }: Props & {
+function CurrencyBlock({ company, period, compare, block, granularity, onGranularity }: Props & {
   block: CurrencyCategories,
 }) {
   const api = useApi()
@@ -102,7 +102,6 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
   const [shown, setShown] = useState(SHOWN)
   const withMargin = Boolean(block.margin)
   const withCompared = Boolean(block.compared)
-  const { query: compare } = useRowComparison()
   const sort = useSort<CategoryOrder>('orden_categorias', [
     ...CATEGORY_ORDERS, ...(withMargin ? [MARGIN_SORT] : []), ...(withCompared ? [CHANGE_SORT] : [])], 'net_sales')
   const sorted = sortRows(block.categories, sort, {
@@ -137,7 +136,7 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
       </p>
       <ComparedLine compared={block.compared} currency={block.currency} />
       <MarginLine margin={block.margin} currency={block.currency} />
-      <Suspense fallback={<div className="card chart-placeholder muted">{t('Cargando el gráfico…')}</div>}>
+      <Suspense fallback={<Loading shape="chart" text={t('Cargando el gráfico…')} />}>
         {comparing && (
           <ComparisonChart
             currency={block.currency} title={t('Comparación de las ventas netas')}

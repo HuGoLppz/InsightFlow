@@ -19,7 +19,7 @@
  */
 
 import { expect, test, type Page } from '@playwright/test'
-import { ana, logInToCompany, SHOP_FILE } from './helpers.ts'
+import { ana, logInToCompany, openScreen, SHOP_FILE } from './helpers.ts'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -34,12 +34,7 @@ test.afterAll(async () => {
   await page.close()
 })
 
-async function goTo(section: string) {
-  const link = page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: section, exact: true })
-  await link.click()
-  // La página anterior sigue en pantalla un momento: tocar entonces sus filtros anularía el cambio.
-  await expect(link).toHaveAttribute('aria-current', 'page')
-}
+const goTo = (screen: string) => openScreen(page, screen)
 
 const column = (name: string) => page.getByRole('combobox', { name, exact: true })
 
@@ -99,7 +94,7 @@ test('al confirmarla, el panel cuenta las ventas pero no el pedido pendiente', a
   await page.getByRole('button', { name: 'Confirmar la carga' }).click()
   await expect(page.getByText('Carga confirmada: sus líneas ya cuentan en los análisis.')).toBeVisible()
 
-  await goTo('Panel general')
+  await goTo('Hoy')
   const eur = page.getByRole('region', { name: 'Ventas en EUR' })
   const kpi = (name: string, value: string) =>
     expect(eur.getByRole('group', { name }).getByText(value, { exact: true })).toBeVisible()
@@ -149,7 +144,7 @@ test('al revertirla, el panel vuelve a estar vacío', async () => {
   await page.getByRole('dialog').getByRole('button', { name: 'Revertir la carga' }).click()
   await expect(page.getByText('Carga revertida: sus líneas ya no cuentan en los análisis.')).toBeVisible()
 
-  await goTo('Panel general')
+  await goTo('Hoy')
   await expect(page.getByRole('heading', { name: 'Aún no hay ventas confirmadas' })).toBeVisible()
 })
 

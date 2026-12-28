@@ -53,7 +53,7 @@ También quedan hechos los objetivos de la empresa, las tiendas y los vendedores
 
 ## 4. Qué enseñar, en orden
 
-1. **Panel general:** los objetivos del mes, por qué han cambiado las ventas y la estimación.
+1. **Hoy:** los objetivos del mes, por qué han cambiado las ventas y la estimación.
 2. **Importar los tres archivos de esta semana.** Cada uno encuentra solo su perfil. Al confirmarlos cambian el panel y los objetivos.
 3. **Importar el archivo con errores:** dice qué fila falla y por qué. **Descártalo**: repite ventas que ya están.
 4. **Avisos:** muchas devoluciones en el último mes completo. Es un pedido de abrigos defectuosos del cliente `M-035`. Lo calcula el trabajador, que tiene que estar en marcha.

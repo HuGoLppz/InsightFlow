@@ -11,15 +11,15 @@ import { options } from '../../i18n'
 export type Period = { from: string, to: string }
 export type Preset = 'last30' | 'last3m' | 'last12m' | 'all' | 'thisMonth' | 'lastMonth' | 'thisYear'
 
-/** Donde hay poco sitio, «Últimos» se oculta a la vista, pero no a un lector de pantalla. */
+/** Con `last`, «Últimos» delante. */
 export const PRESETS = options<{ id: Preset, last: boolean, label: string }, 'label'>([
+  { id: 'thisMonth', last: false, label: 'Este mes' },
+  { id: 'lastMonth', last: false, label: 'Mes pasado' },
   { id: 'last30', last: true, label: '30 días' },
   { id: 'last3m', last: true, label: '3 meses' },
   { id: 'last12m', last: true, label: '12 meses' },
-  { id: 'all', last: false, label: 'Todo' },
-  { id: 'thisMonth', last: false, label: 'Este mes' },
-  { id: 'lastMonth', last: false, label: 'Mes pasado' },
   { id: 'thisYear', last: false, label: 'Este año' },
+  { id: 'all', last: false, label: 'Todo' },
 ], 'label')
 
 /**
@@ -33,6 +33,21 @@ export function periodFromAddress(params: URLSearchParams): Preset | Period | nu
   const to = params.get('hasta') ?? ''
   const day = /^\d{4}-\d{2}-\d{2}$/
   return day.test(from) && day.test(to) && from <= to ? { from, to } : null
+}
+
+/** Los mismos días de un año antes; el 29 de febrero, el 28. */
+export function yearBefore({ from, to }: Period): Period {
+  return { from: addMonths(from, -12), to: addMonths(to, -12) }
+}
+
+/** El periodo que acaba el día de antes y dura lo mismo. */
+export function previousPeriod({ from, to }: Period): Period {
+  return { from: addDays(from, -(daysBetween(from, to) + 1)), to: addDays(from, -1) }
+}
+
+/** Los mismos días del mes anterior. */
+export function sameDaysMonthBefore({ from, to }: Period): Period {
+  return { from: addMonths(from, -1), to: addMonths(to, -1) }
 }
 
 export type Granularity = 'day' | 'week' | 'month'

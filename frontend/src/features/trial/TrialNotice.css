@@ -1,5 +1,12 @@
 /* El aviso de la prueba, encima de cada pantalla de la empresa (D94). */
 
 .trial-line {
-  margin: 0 0 var(--space-5);
+  margin: 0;
+  padding: var(--space-2) max(var(--page-x), calc((100% - var(--page-max)) / 2));
+  border-radius: 0;
+}
+
+p.trial-line:not(.notice) {
+  background: var(--shell);
+  color: var(--on-shell-2);
 }

@@ -1,36 +1,35 @@
 /**
- * Tarea 4.4: panel general (InsightFlow.md §7.1).
+ * «Hoy»: el resumen del periodo (InsightFlow.md §7.1).
  *
  * Todas las cifras salen de la API: aquí solo se eligen las fechas y se da
  * formato. Cada moneda va en su bloque, sin convertir ni sumar (D24); la
  * variación llega calculada (D26), frente al periodo anterior, al mismo del año
- * anterior (D74) o a otras fechas (D86), y el periodo inicial es el de D27.
+ * anterior (D74) o a otras fechas (D86). Lo que se ve al entrar es D125.
  */
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { lazy, Suspense, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { lazy, Suspense } from 'react'
 import { useApi } from '../../api/context'
-import type { Company, Comparison, Evolution, IndicatorSummary, WhyChanged } from '../../api/types'
+import type { Company, Evolution, IndicatorSummary, WhyChanged } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
+import { Loading } from '../../components/Loading'
 import { ExampleNotice } from '../example/ExampleNotice'
 import { FirstSteps } from '../example/FirstSteps'
 import { ForecastSection } from '../forecast/ForecastSection'
 import { MarginCard } from '../margins/Margin'
-import { SegmentedField } from '../../components/SegmentedField'
 import { formatDateRange } from '../../format'
-import { options, t, tn } from '../../i18n'
-import { canImport, trialEnded } from '../../permissions'
+import { t, tn } from '../../i18n'
 import { TargetCard } from '../targets/TargetCard'
-import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
+import { useTargetProgress } from '../targets/useTargetProgress'
+import { useComparison } from '../filters/useComparison'
+import { PlaceSummary } from '../geography/PlaceFilter'
 import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
-import { CompareDates } from './CompareDates'
+import { AnalysisPage } from './AnalysisPage'
 import { FilterBar } from './FilterBar'
 import { SavedViews } from '../saved/SavedViews'
 import { KpiTile, type KpiKind } from './KpiTile'
-import { autoGranularity, periodFromAddress, type Granularity } from './period'
-import { useComparison } from './useComparison'
-import { usePeriod } from './usePeriod'
+import type { Granularity } from './period'
+import { useGranularity, usePeriod } from './usePeriod'
 import { Provenance } from './Provenance'
 import { WhyChangedCard } from './WhyChanged'
 import './Panel.css'
@@ -39,66 +38,33 @@ import './Panel.css'
 const EvolutionChart = lazy(() => import('./EvolutionChart').then((m) => ({ default: m.EvolutionChart })))
 
 export function PanelPage({ company }: { company: Company }) {
-  const api = useApi()
-  const coverage = useQuery({
-    queryKey: ['coverage', company.id],
-    queryFn: () => api.getCoverage(company.id),
-  })
-
+  const target = useTargetProgress(company)
   return (
-    <>
-      <header className="page-header">
-        <h1>{t('Panel general')}</h1>
-        <p className="muted">{t('Ventas confirmadas de {name}, por días de {timezone}.', { name: company.name, timezone: company.timezone })}</p>
-      </header>
-      <ExampleNotice company={company} />
-      <TargetCard company={company} />
-      {coverage.isPending && <p className="muted">{t('Cargando…')}</p>}
-      {coverage.isError && <ErrorMessage error={coverage.error} />}
-      {coverage.data && (coverage.data.first_day && coverage.data.last_day
-        ? <PanelBody company={company} first={coverage.data.first_day} last={coverage.data.last_day} />
-        // En la de ejemplo no hay pasos que dar: solo le faltan sus ventas.
-        : company.is_example ? <NoSales company={company} /> : <FirstSteps company={company} />)}
-    </>
+    <AnalysisPage company={company} title={t('Hoy')}
+                  description={t('Ventas confirmadas de {name}, por días de {timezone}.', { name: company.name, timezone: company.timezone })}
+                  waiting={target.isPending && target.failureCount === 0}
+                  before={<><ExampleNotice company={company} /><TargetCard company={company} /></>}
+                  // En la de ejemplo no hay pasos que dar: solo le faltan sus ventas.
+                  noSales={company.is_example ? undefined : <FirstSteps company={company} />}>
+      {(coverage) => <PanelBody company={company} {...coverage} />}
+    </AnalysisPage>
   )
 }
-
-export function NoSales({ company }: { company: Company }) {
-  return (
-    <div className="card empty-state">
-      <h2>{t('Aún no hay ventas confirmadas')}</h2>
-      <p className="muted">
-        {t('Las cifras aparecen cuando se importa un archivo de ventas, se revisa la carga y se confirma.')}
-      </p>
-      {canImport(company)
-        ? <Link to={`/empresas/${company.id}/importar`} className="btn btn-primary">{t('Importar un archivo')}</Link>
-        : !trialEnded(company) && !company.is_example && <p className="muted">{t('Tu rol no permite importar: pide a un administrador de la empresa que lo haga.')}</p>}
-    </div>
-  )
-}
-
-const COMPARISONS = options<{ id: Comparison, label: string }, 'label'>([
-  { id: 'previous', label: 'Periodo anterior' },
-  { id: 'year', label: 'Mismo periodo del año anterior' },
-  { id: 'custom', label: 'Otras fechas' },
-], 'label')
 
 function PanelBody({ company, first, last }: { company: Company, first: string, last: string }) {
   const api = useApi()
-  // T30: sin elección del usuario, la agrupación depende de la duración del periodo.
-  const [chosenGranularity, setChosenGranularity] = useState<Granularity | null>(null)
-  const [params] = useSearchParams()
-  const periodState = usePeriod({ first, last }, periodFromAddress(params) ?? 'last30',
-                                () => setChosenGranularity(null))
+  const periodState = usePeriod({ first, last })
+  const [granularity, chooseGranularity] = useGranularity(periodState.period)
   const [place, setPlace] = usePlace()
-  const { comparison, other, choose } = useComparison()
+  const compared = useComparison(periodState)
+  const { comparison, other } = compared
+  const comparing = comparison !== 'none'
+  const compare = comparison === 'previous' || comparison === 'none' ? undefined : comparison
   const period: Scope = { ...periodState.period, ...place }
-  const granularity = chosenGranularity ?? autoGranularity(period)
 
   const summary = useQuery({
-    queryKey: ['indicators', company.id, period, comparison, other],
-    queryFn: () => api.getIndicators(company.id, period,
-                                     comparison === 'previous' ? undefined : comparison, other),
+    queryKey: ['indicators', company.id, period, compare, other],
+    queryFn: () => api.getIndicators(company.id, period, compare, other),
     // Al cambiar de periodo, las cifras anteriores siguen a la vista hasta que llegan las nuevas.
     placeholderData: keepPreviousData,
   })
@@ -110,44 +76,42 @@ function PanelBody({ company, first, last }: { company: Company, first: string, 
 
   // D108: solo hay algo que explicar cuando hay con qué comparar.
   const why = useQuery({
-    queryKey: ['why', company.id, period, comparison, other],
-    queryFn: () => api.getWhyChanged(company.id, period,
-                                     comparison === 'previous' ? undefined : comparison, other),
-    enabled: Boolean(summary.data?.previous),
+    queryKey: ['why', company.id, period, compare, other],
+    queryFn: () => api.getWhyChanged(company.id, period, compare, other),
+    enabled: comparing && Boolean(summary.data?.previous),
     placeholderData: keepPreviousData,
   })
 
-  // «Otras fechas» empieza por las que ya se comparaban, para cambiarlas desde ahí.
-  function comparedNow() {
-    const previous = summary.data?.previous
-    return previous ? { from: previous.date_from, to: previous.date_to } : periodState.period
-  }
-
   const chart = {
     evolution: evolution.data, loading: evolution.isFetching, error: evolution.error,
-    period, granularity, onGranularity: setChosenGranularity,
+    period, granularity, onGranularity: chooseGranularity,
   }
 
   return (
     <div className="stack panel">
-      <FilterBar state={periodState} saved={<SavedViews company={company} screen="panel" period={periodState} />}>
-        <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
-        <SegmentedField label={t('Comparar con')} options={COMPARISONS} value={comparison}
-                        onChange={(next) => choose(next, other ?? comparedNow())} />
-        {other && <CompareDates key={`${other.from}|${other.to}`} value={other}
-                                onApply={(dates) => choose('custom', dates)} />}
-      </FilterBar>
+      <FilterBar company={company} state={periodState} comparison={compared} place={[place, setPlace]}
+                 saved={<SavedViews company={company} screen="panel" period={periodState} />} />
       <ErrorMessage error={summary.error} />
       <ErrorMessage error={why.error} />
+      {summary.isPending && <Loading shape="page" />}
       {summary.data && (
-        <Summary company={company} data={summary.data} busy={summary.isFetching} chart={chart}
-                 why={summary.data.previous ? why.data : undefined} />
+        <Summary company={company} data={comparing ? summary.data : withoutComparison(summary.data)}
+                 busy={summary.isFetching} chart={chart}
+                 why={comparing && summary.data.previous ? why.data : undefined} />
       )}
       {/* D112: aparte de lo real y sin depender del periodo elegido. */}
       <ForecastSection company={company} place={place} />
       <Provenance company={company} period={period} />
     </div>
   )
+}
+
+/** La API compara siempre: si se ha elegido no comparar, no se enseña. */
+function withoutComparison(data: IndicatorSummary): IndicatorSummary {
+  return {
+    ...data, previous: null, changes: null, comparison_unavailable_reason: null, length_warning: null,
+    margins: data.margins?.map((margin) => ({ ...margin, previous: null })),
+  }
 }
 
 const KINDS: KpiKind[] = ['net_sales', 'orders', 'units', 'average_order_value']
@@ -210,7 +174,7 @@ function Summary({ company, data, busy, chart, why }: {
                           definition={data.definitions.margin} />
             )}
             {why && reasons && <WhyChangedCard why={reasons} definitions={why.definitions} />}
-            <Suspense fallback={<div className="card chart-placeholder muted">{t('Cargando el gráfico…')}</div>}>
+            <Suspense fallback={<Loading shape="chart" text={t('Cargando el gráfico…')} />}>
               <EvolutionChart
                 currency={current.currency}
                 series={chart.evolution?.series.find((s) => s.currency === current.currency)}

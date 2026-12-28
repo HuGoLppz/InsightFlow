@@ -6,6 +6,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useLocation } from 'react-router'
 import { useApi } from '../../api/context'
+import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { AuthLayout } from '../auth/AuthLayout'
 import { t, tx } from '../../i18n'
@@ -26,7 +27,7 @@ export function UnsubscribePage() {
                 note={<Link to="/entrar" className="touch-link">{t('Entrar en InsightFlow')}</Link>}>
       <h1 id="unsubscribe-title">{t('Informe por correo')}</h1>
       {token === '' && <p>{t('Este enlace está incompleto: cópialo entero desde el correo.')}</p>}
-      {info.isPending && token !== '' && <p className="muted">{t('Cargando…')}</p>}
+      {info.isPending && token !== '' && <Loading />}
       <ErrorMessage error={info.error ?? leave.error} />
       {leave.isSuccess
         ? <p role="status">{t('Hecho. Ya no recibirás este correo.')}</p>

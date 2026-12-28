@@ -7,6 +7,7 @@ import { callsTo, fakeFetch, json, type Call } from '../../test/fakeApi'
 import { company, countriesFor, regionsFor } from '../../test/fixtures'
 import '../../test/charts'
 import { renderWithApi } from '../../test/render'
+import { choosePeriod } from '../../test/filters'
 import { CustomerPage } from './CustomerPage'
 import { needWords, setLanguage } from '../../i18n'
 import { leftovers, settled } from '../../test/spanish'
@@ -85,7 +86,7 @@ describe('ficha de cliente', () => {
     renderWithApi(<CustomerPage company={company} />, fetch, { route: FROM_LIST })
     await screen.findByRole('heading', { name: 'Segmento 4' })
 
-    await userEvent.click(screen.getByRole('button', { name: 'Últimos 30 días' }))
+    await choosePeriod('Últimos 30 días')
 
     expect(await screen.findByText('01/06/2026 – 30/06/2026')).toBeInTheDocument()
     expect(callsTo(fetch, `${BASE}/products`).at(-1)!.url.searchParams.get('date_from')).toBe('2026-06-01')

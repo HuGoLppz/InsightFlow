@@ -2,20 +2,20 @@
  * Direcciones de la aplicación:
  *
  *   /                           elegir o crear una empresa (tarea 4.1)
- *   /empresas/:id               panel general (tarea 4.4)
- *   /empresas/:id/tiendas      ventas por tienda, vendedor, marca… (D80 y D105)
- *   /empresas/:id/existencias   lo que hay, lo parado y lo que se acaba (D102)
- *   /empresas/:id/informe       el informe mensual, para imprimir, con ?mes= (D90)
- *   /empresas/:id/informes      informes a medida: unos ya hechos y los guardados (D99)
- *   /empresas/:id/impuestos     resumen de impuestos para la gestoría (D101)
- *   /empresas/:id/devoluciones  devoluciones, anulaciones y descuentos (D78)
- *   /empresas/:id/clientes      RFM y segmentos de clientes (tarea 5.5)
- *   /empresas/:id/clientes/ficha  un cliente, con ?cliente=&moneda= (D73)
- *   /empresas/:id/cuadrar       comparar con el total del programa de la tienda (D91)
- *   /empresas/:id/importar      asistente de importación (tarea 4.2)
- *   /empresas/:id/cargas        historial de cargas (tarea 4.3)
- *   /empresas/:id/cargas/:carga una carga: revisarla, confirmarla, descartarla o revertirla
- *   /empresas/:id/miembros      miembros de la empresa y salir de ella (D45, D46)
+ *   /empresas/:id                      «Hoy» (tarea 4.4); /avisos, lo que merece una mirada (D111)
+ *   /empresas/:id/ventas/…             tiendas (D80 y D105), paises, horarios, devoluciones (D78)
+ *   /empresas/:id/ventas/pedido        un pedido, con ?numero= (D87)
+ *   /empresas/:id/productos            y /existencias: lo que hay, lo parado y lo que se acaba (D102)
+ *   /empresas/:id/clientes             y /ficha: un cliente, con ?cliente=&moneda= (D73)
+ *   /empresas/:id/informes             a medida: unos ya hechos y los guardados (D99)
+ *   /empresas/:id/informes/mes         el informe mensual, para imprimir, con ?mes= (D90)
+ *   /empresas/:id/informes/impuestos   resumen de impuestos para la gestoría (D101)
+ *   /empresas/:id/datos/importar       asistente de importación (tarea 4.2)
+ *   /empresas/:id/datos/cargas         historial de cargas, y /:carga para revisarla (tarea 4.3)
+ *   /empresas/:id/datos/cuadrar        comparar con el total del programa de la tienda (D91)
+ *   /empresas/:id/ajustes              y /miembros: quién entra, y salir de la empresa (D45, D46)
+ *
+ * Las direcciones de antes de T57 llevan a las nuevas: `MOVED`, en `layout/sections.tsx`.
  *
  * La última empresa abierta se recuerda en el navegador (localStorage), y «/»
  * lleva a ella. Solo es una comodidad: la API comprueba en cada petición que el
@@ -24,10 +24,12 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { Link, Navigate, Route, Routes, useLocation, useNavigate, useOutletContext } from 'react-router'
+import { generatePath, Link, Navigate, Route, Routes, useLocation, useNavigate, useOutletContext, useParams } from 'react-router'
 import { useApi } from './api/context'
 import type { Company } from './api/types'
 import { ErrorMessage } from './components/ErrorMessage'
+import { Loading } from './components/Loading'
+import { PageHeader } from './components/PageHeader'
 import { BatchHistory } from './features/batches/BatchHistory'
 import { BatchPage } from './features/batches/BatchPage'
 import { CompanyPicker } from './features/companies/CompanyPicker'
@@ -48,6 +50,8 @@ import { AlertsPage } from './features/alerts/AlertsPage'
 import { StockPage } from './features/stock/StockPage'
 import { ImportWizard } from './features/imports/ImportWizard'
 import { CompanyLayout } from './features/layout/CompanyLayout'
+import { MOVED } from './features/layout/sections'
+import { useOriginValues } from './features/origins/useOriginValues'
 import { PanelPage } from './features/panel/PanelPage'
 import './features/layout/Layout.css'
 import { TaxesPage } from './features/taxes/TaxesPage'
@@ -79,26 +83,29 @@ export default function App({ pollMs = 1500 }: Props) {
       <Route path="/" element={<ChooseCompany companies={companies.data} />} />
       <Route path="/empresas/:companyId" element={<CompanyLayout companies={companies.data} />}>
         <Route index element={<PanelRoute />} />
-        <Route path="informe" element={<ReportRoute />} />
-        <Route path="informes" element={<CustomReportsRoute />} />
-        <Route path="impuestos" element={<TaxesRoute />} />
-        <Route path="productos" element={<ProductsRoute />} />
-        <Route path="existencias" element={<StockRoute />} />
-        <Route path="paises" element={<CountriesRoute />} />
-        <Route path="tiendas" element={<OriginsRoute />} />
-        <Route path="devoluciones" element={<ReturnsRoute />} />
-        <Route path="clientes" element={<CustomersRoute />} />
-        <Route path="horarios" element={<ScheduleRoute />} />
         <Route path="avisos" element={<AlertsRoute />} />
+        <Route path="ventas" element={<SalesRoute />} />
+        <Route path="ventas/tiendas" element={<OriginsRoute />} />
+        <Route path="ventas/paises" element={<CountriesRoute />} />
+        <Route path="ventas/horarios" element={<ScheduleRoute />} />
+        <Route path="ventas/devoluciones" element={<ReturnsRoute />} />
+        <Route path="ventas/pedido" element={<OrderRoute />} />
+        <Route path="productos" element={<ProductsRoute />} />
+        <Route path="productos/existencias" element={<StockRoute />} />
+        <Route path="clientes" element={<CustomersRoute />} />
         <Route path="clientes/ficha" element={<CustomerRoute />} />
-        <Route path="cuadrar" element={<ReconciliationRoute />} />
-        <Route path="pedido" element={<OrderRoute />} />
-        <Route path="importar" element={<ImportRoute />} />
-        <Route path="cargas" element={<HistoryRoute />} />
-        <Route path="cargas/:batchId" element={<BatchRoute pollMs={pollMs} />} />
-        <Route path="miembros" element={<MembersRoute />} />
+        <Route path="informes" element={<CustomReportsRoute />} />
+        <Route path="informes/mes" element={<ReportRoute />} />
+        <Route path="informes/impuestos" element={<TaxesRoute />} />
+        <Route path="datos" element={<DataRoute />} />
+        <Route path="datos/importar" element={<ImportRoute />} />
+        <Route path="datos/cargas" element={<HistoryRoute />} />
+        <Route path="datos/cargas/:batchId" element={<BatchRoute pollMs={pollMs} />} />
+        <Route path="datos/cuadrar" element={<ReconciliationRoute />} />
         <Route path="ajustes" element={<SettingsRoute />} />
+        <Route path="ajustes/miembros" element={<MembersRoute />} />
         <Route path="ayuda" element={<HelpPage />} />
+        {Object.entries(MOVED).map(([from, to]) => <Route key={from} path={from} element={<Moved to={to} />} />)}
       </Route>
       <Route path="*" element={<NotFound />} />
     </Routes>
@@ -119,6 +126,25 @@ function ChooseCompany({ companies }: { companies: Company[] }) {
   if (remembered) return <Navigate to={`/empresas/${remembered.id}`} replace />
   return <CompanyPicker companies={companies}
                         onCreated={(company) => navigate(`/empresas/${company.id}`)} />
+}
+
+/** Una dirección de antes: a la nueva, con sus filtros y sin dejar la vieja en el historial. */
+function Moved({ to }: { to: string }) {
+  const { companyId, ...params } = useParams()
+  const { search, hash, state } = useLocation()
+  return <Navigate to={{ pathname: `/empresas/${companyId}/${generatePath(to, params)}`, search, hash }} state={state} replace />
+}
+
+/** «Ventas» y «Datos», a secas: su primera pantalla. */
+function SalesRoute() {
+  const values = useOriginValues(useOutletContext<Company>())
+  const { search } = useLocation()
+  if (values.isPending) return <Loading shape="page" />
+  return <Navigate to={{ pathname: values.data?.dimensions.length ? 'tiendas' : 'paises', search }} replace />
+}
+
+function DataRoute() {
+  return <Navigate to={canImport(useOutletContext<Company>()) ? 'importar' : 'cargas'} replace />
 }
 
 function PanelRoute() {
@@ -187,12 +213,9 @@ function ImportRoute() {
   const { key } = useLocation()
   return (
     <>
-      <header className="page-header">
-        <h1>{t('Importar un archivo de ventas')}</h1>
-        <p className="muted">
-          {t('Los datos no cuentan en el panel hasta que revisas la carga y la confirmas.')}
-        </p>
-      </header>
+      <PageHeader title={t('Importar un archivo de ventas')}>
+        <p>{t('Los datos no cuentan hasta que revisas la carga y la confirmas.')}</p>
+      </PageHeader>
       {company.is_example
         ? <p className="notice">{t('Es una empresa de ejemplo: crea la tuya para importar tus ventas.')}</p>
         : canImport(company)

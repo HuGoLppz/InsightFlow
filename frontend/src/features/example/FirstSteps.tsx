@@ -8,6 +8,7 @@ import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company } from '../../api/types'
+import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { canImport, trialEnded } from '../../permissions'
 import { useIsShared, useSession } from '../auth/session'
@@ -36,15 +37,15 @@ export function FirstSteps({ company }: { company: Company }) {
       <h2>{t('Aún no hay ventas confirmadas')}</h2>
       <p className="muted">{t('Las cifras aparecen al terminar estos pasos.')}</p>
       <ErrorMessage error={batches.error} />
-      {batches.isPending ? <p className="muted">{t('Cargando…')}</p> : (
+      {batches.isPending ? <Loading /> : (
         <ol aria-label={t('Primeros pasos')}>
           <Step number={1} title={t('Crea tu empresa')} done />
           <Step number={2} title={t('Importa tu archivo de ventas')} done={waiting !== undefined}>
-            {allowed && !waiting && <Link to={`${base}/importar`} className="btn btn-primary">{t('Importar un archivo')}</Link>}
+            {allowed && !waiting && <Link to={`${base}/datos/importar`} className="btn btn-primary">{t('Importar un archivo')}</Link>}
           </Step>
           <Step number={3} title={t('Revisa la carga y confírmala')}>
             {allowed && waiting && (
-              <Link to={`${base}/cargas/${waiting.id}`} className="btn btn-primary">
+              <Link to={`${base}/datos/cargas/${waiting.id}`} className="btn btn-primary">
                 {waiting.status === 'pending_review' ? t('Revisar la carga') : t('Ver cómo va la carga')}
               </Link>
             )}

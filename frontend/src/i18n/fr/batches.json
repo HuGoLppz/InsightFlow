@@ -1,5 +1,5 @@
 {
-  "Cada archivo importado es una carga. Solo cuentan en el panel las confirmadas.": "Chaque fichier importé est un import. Seuls ceux qui sont confirmés comptent dans le tableau de bord.",
+  "Cada archivo importado es una carga. Solo cuentan en tus cifras las confirmadas.": "Chaque fichier importé est un import. Seuls ceux qui sont confirmés comptent dans vos chiffres.",
   "Cargando cargas…": "Chargement des imports…",
   "Aún no hay cargas": "Aucun import pour l’instant",
   "Las cargas aparecen aquí al importar un archivo de ventas.": "Les imports apparaissent ici quand vous importez un fichier de ventes.",
@@ -29,11 +29,11 @@
   "Revertir la carga": "Annuler l’import",
   "Importar otro archivo": "Importer un autre fichier",
   "¿Revertir la carga?": "Annuler l’import ?",
-  "Las {n} líneas de «{file}» dejarán de contar en el panel al momento. Después se borrarán, junto con el archivo.": {
-    "one": "La {n} ligne de « {file} » cessera aussitôt de compter dans le tableau de bord. Elle sera ensuite supprimée, avec le fichier.",
-    "other": "Les {n} lignes de « {file} » cesseront aussitôt de compter dans le tableau de bord. Elles seront ensuite supprimées, avec le fichier."
+  "Las {n} líneas de «{file}» dejarán de contar en tus cifras al momento. Después se borrarán, junto con el archivo.": {
+    "one": "La {n} ligne de « {file} » cessera aussitôt de compter dans vos chiffres. Elle sera ensuite supprimée, avec le fichier.",
+    "other": "Les {n} lignes de « {file} » cesseront aussitôt de compter dans vos chiffres. Elles seront ensuite supprimées, avec le fichier."
   },
-  "Las líneas de «{file}» dejarán de contar en el panel al momento. Después se borrarán, junto con el archivo.": "Les lignes de « {file} » cesseront aussitôt de compter dans le tableau de bord. Elles seront ensuite supprimées, avec le fichier.",
+  "Las líneas de «{file}» dejarán de contar en tus cifras al momento. Después se borrarán, junto con el archivo.": "Les lignes de « {file} » cesseront aussitôt de compter dans vos chiffres. Elles seront ensuite supprimées, avec le fichier.",
   "Esto no se puede deshacer: para recuperarlas habría que importar el archivo otra vez.": "Cette action est irréversible : pour les récupérer, il faudrait importer le fichier à nouveau.",
   "Líneas que ya están en otra carga": "Lignes déjà présentes dans un autre import",
   "{n} de {total} líneas ya están en otra carga confirmada.": {

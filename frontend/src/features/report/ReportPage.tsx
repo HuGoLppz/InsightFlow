@@ -8,6 +8,8 @@ import { useIsFetching, useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company } from '../../api/types'
+import { Loading } from '../../components/Loading'
+import { PageHeader } from '../../components/PageHeader'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatAmount, formatDate, formatPercent } from '../../format'
 import { canImport } from '../../permissions'
@@ -27,16 +29,19 @@ export function ReportPage({ company }: { company: Company }) {
 
   return (
     <div className="report-page">
-      {coverage.isPending && <p className="muted">{t('Cargando…')}</p>}
+      <PageHeader title={t('Informe del mes')} className="no-print">
+        <p>{t('Las cifras de un mes en una hoja, para imprimirla o guardarla como PDF.')}</p>
+      </PageHeader>
+      {coverage.isPending && <Loading shape="page" />}
       {coverage.isError && <ErrorMessage error={coverage.error} />}
       {coverage.data && (first && last
         ? <Report company={company} first={first} last={last} />
         : (
           <div className="card empty-state">
-            <h1>{t('Informe del mes')}</h1>
-            <p className="muted">{t('Aún no hay ventas confirmadas: no hay nada que resumir.')}</p>
+            <h2>{t('Aún no hay ventas confirmadas')}</h2>
+            <p className="muted">{t('No hay nada que resumir hasta que se importe y se confirme un archivo de ventas.')}</p>
             {canImport(company) && (
-              <Link to={`/empresas/${company.id}/importar`} className="btn btn-primary">{t('Importar un archivo')}</Link>
+              <Link to={`/empresas/${company.id}/datos/importar`} className="btn btn-primary">{t('Importar un archivo')}</Link>
             )}
           </div>
         ))}
@@ -83,7 +88,7 @@ function Report({ company, first, last }: { company: Company, first: string, las
       <article className="report card">
         <header className="report-header">
           <p className="report-company">{company.name}</p>
-          <h1>{t('Informe de {month}', { month: monthName(period.from) })}</h1>
+          <h2 className="report-title">{t('Informe de {month}', { month: monthName(period.from) })}</h2>
           <p className="report-note">
             {t('Ventas confirmadas de todo el mes, por días de {timezone}.', { timezone: company.timezone })}
             {last < period.to && ` ${t('Mes incompleto: los datos llegan hasta el {date}.', { date: formatDate(last) })}`}

@@ -3,7 +3,6 @@
   "Ventas confirmadas de {name} por tienda, vendedor, marca y otros datos de tu archivo, y la evolución de cada uno.": "Ventes confirmées de {name} par magasin, vendeur, marque et d’autres données de votre fichier, et leur évolution.",
   "Tus ventas no traen tienda, vendedor, marca ni otros datos para compararlas": "Vos ventes n’ont ni magasin, ni vendeur, ni marque, ni autres données pour les comparer",
   "Si tu archivo los tiene, indica sus columnas al importarlo, en el perfil. Para las cargas ya hechas, revierte la carga y vuelve a importar el archivo.": "Si votre fichier les contient, indiquez leurs colonnes à l’import, dans le profil. Pour les imports déjà faits, annulez l’import et importez de nouveau le fichier.",
-  "Panel": "Accueil",
   "Panel de {name}": "Tableau de bord de {name}",
   "Clientes de {name}": "Clients de {name}",
   "Unidades": "Unités",

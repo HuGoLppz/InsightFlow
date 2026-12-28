@@ -9,6 +9,8 @@ import { useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
 import type { ExportFormat, StockFilters } from '../../api/client'
 import type { Company, Stock, StockItem, StockSnapshot } from '../../api/types'
+import { Loading } from '../../components/Loading'
+import { PageHeader } from '../../components/PageHeader'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SortHeader, SortSelect } from '../../components/sortable'
@@ -66,11 +68,10 @@ export function StockPage({ company }: { company: Company }) {
 
   return (
     <>
-      <header className="page-header">
-        <h1>{t('Existencias')}</h1>
-        <p className="muted">{t('Lo que hay en {name}, comparado con lo que se vende.', { name: company.name })}</p>
-      </header>
-      {stock.isPending && <p className="muted">{t('Cargando…')}</p>}
+      <PageHeader title={t('Existencias')}>
+        <p>{t('Lo que hay en {name}, comparado con lo que se vende.', { name: company.name })}</p>
+      </PageHeader>
+      {stock.isPending && <Loading shape="page" />}
       <ErrorMessage error={stock.error} />
       {data && (
         <div className="stack panel stock" aria-busy={stock.isFetching}>

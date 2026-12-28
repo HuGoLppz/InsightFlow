@@ -17,7 +17,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 ## Estado actual
 
-**Actualizado:** 28 de diciembre de 2026
+**Actualizado:** 29 de diciembre de 2026
 
 | Etapa (`InsightFlow.md` §11) | Estado |
 |---|---|
@@ -44,7 +44,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Comparar cada fila y qué deja de comprar cada cliente (añadido) | Terminado: las propuestas 3 y 4 de la tercera investigación (entrada 112); D120 y D121 |
 | Objetivos por tienda y vendedor, descuentos con motivo, y tallas y colores (añadido) | Terminado: las propuestas 5, 6 y 7 de la tercera investigación (entrada 115); D122 a D124 |
 | Datos para la demostración (añadido) | Terminado: «Lindera Moda», inventada, con tres perfiles y una persona de cada rol (entrada 116); guía en `DEMO.md` |
-| Rediseño de la aplicación (añadido) | En curso: cerrada la fase 0 de 6, con las decisiones y el aspecto elegido (entrada 118). Falta empezar por la base común; D125 a D129, T57 y T58 |
+| Rediseño de la aplicación (añadido) | En curso: hechas la fase 0, las decisiones y el aspecto (entrada 118), y la 1, la base común (entrada 119). La siguiente es «Hoy»; D125 a D130, T57 y T58 |
 | Exportar a Excel y CSV (mejora 1) | Terminado: las cinco tablas, para todos menos los lectores (entrada 91); D72 |
 | Retención por cohortes (mejora 8) | Terminado: sección «Cuántos clientes vuelven» en «Clientes» (entrada 96); D77 |
 | Devoluciones y descuentos (mejora 11) | Terminado: pantalla «Devoluciones», por producto, categoría y mes (entrada 97); D78 |
@@ -60,14 +60,14 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 3136, unos 25 min seguidos o 7 repartidos en cuatro, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 3158, unos 25 min seguidos o 7 repartidos en cuatro, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, entre 6 y 9 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 696, entre 1 y 2 min |
+| Tests del frontend (`npm test`, desde `frontend/`) | 729, entre 1 y 2 min |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 61, unos 5 min, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D129 de negocio (el D88 no se usó) y T1–T58 técnicas |
+| Decisiones registradas | D1–D130 de negocio (el D88 no se usó) y T1–T58 técnicas |
 | Tablas en la base de datos | 35, con 45 migraciones (la última, `f1b6c8d2a745`: motivo del descuento, modelo, talla y color) |
 | Endpoints de la API | 163, todos comprobados en `tests/api/test_isolation.py` |
 
@@ -104,6 +104,40 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 119 · 29/12/2026 · Rediseño, fase 1: la base común
+
+**Pedido por el usuario:** seguir con la fase 1 de [`REDESIGN_PROMPT.md`](REDESIGN_PROMPT.md).
+
+**Commit:** en la rama `rediseno`, con permiso del usuario. Sin subir.
+
+- **Aspecto «Frío y calor» (T58)** en toda la aplicación: colores en claro y en oscuro, letra Sofia Sans, cabecera de color petróleo y menos recuadros. La página de presentación conserva el suyo, en `landing-theme.css`.
+- **Menú de cinco secciones (T57),** con «Datos», «Ajustes» y «Ayuda» aparte. Las pantallas de una sección salen en una segunda fila. Las direcciones de antes redirigen.
+- **Filtros en una fila** que se queda arriba al bajar: 62 px, y 56 en el móvil. Los filtros puestos se quitan de uno en uno.
+- **El periodo, la comparación y el lugar** están en la dirección y pasan de una pantalla a otra (D125). Con qué se compara si no se elige nada está en D130.
+- **Buscador:** encuentra también pantallas y vistas guardadas.
+- **Cada pantalla** pone su título en la pestaña y recibe el foco. Lo que se carga ocupa ya su sitio.
+- **Backend:** las vistas guardadas admiten `comparar=nada` y `auto`. Ningún cálculo cambia.
+
+**Dependencia nueva:** `@fontsource-variable/sofia-sans`, la letra elegida en T58. Se sirve desde el proyecto, sin pedir nada a otro servidor. Inter sigue solo para la presentación.
+
+**Problemas encontrados**
+- La compilación fallaba por una regla de CSS mal cerrada que ni las pruebas ni el servidor de desarrollo detectan. Se corrigió: hay que compilar antes de cerrar una fase.
+- `test_every_analysis_has_something_to_show` fallaba según el día. La empresa de ejemplo tiene tres productos parados a propósito, pero algunos días otro que se vende poco lleva también un mes sin venderse. Ahora la prueba pide esos tres por su código.
+
+**Verificación**
+- 3.158 pruebas del servidor, en cuatro partes con bases de datos temporales (la de la empresa de ejemplo falló en esa pasada y, ya corregida, pasa con las otras 12 de su archivo); 729 del frontend; 61 de punta a punta; linter, traducciones y compilación.
+- 18 pantallas a 320, 390, 768, 1024, 1280 y 1440 px, en claro y en oscuro: sin desplazamiento lateral, un solo título por pantalla y texto a 4,5:1.
+- En inglés y francés, cinco pantallas a 320, 768 y 1440 px. El informe del mes, también impreso.
+- La página de presentación, igual píxel a píxel que antes en cinco capturas.
+
+**Sin comprobar:** los guiones que hacen las capturas del README y del manual (`frontend/demo/`) están adaptados al menú nuevo, pero no se han ejecutado, porque cambian archivos de `docs/`. Esas capturas y los dos PDFs siguen enseñando el aspecto anterior.
+
+**Pendiente para las fases siguientes**
+- «Hoy» conserva su contenido: la tabla de colores, «Qué mirar esta semana» y el ritmo del objetivo son de la fase 2. Hasta entonces, la primera cifra de ventas de la pantalla es la del objetivo.
+- Las variaciones siguen en verde y rojo: pasan a cálido y frío con las tablas de las fases 2 y 3.
+- Al cargar, el contenido aún se mueve algo más de 0,1 en «Clientes» a 768 px (0,107) y en «Informe del mes» en el móvil (0,128): fases 3 y 5.
+- El color de la barra del navegador en el móvil sigue siendo blanco: fase 6.
 
 ### 118 · 28/12/2026 · Rediseño, fase 0: decisiones y aspecto
 

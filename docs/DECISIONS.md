@@ -1607,6 +1607,20 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 
 **Motivo:** con el mismo nombre, la misma página decía 124,44 y 129,58.
 
+### D130 · 2026-12-28 · Propuesta del asistente, revisable: con qué se compara si no se elige nada
+
+**Decisión** (completa D125; cambia D74 y D120):
+
+- **De entrada se compara con los mismos días del año anterior.** Si los datos no llegan tan atrás, un periodo que empieza el día 1 y cabe en un mes se compara con los mismos días del mes anterior, y cualquier otro, con el periodo anterior.
+- **Las listas de productos, clientes, países y tiendas también comparan de entrada.** Antes había que pedirlo (D120). Los informes a medida siguen sin comparar si no se elige.
+- **«Nada» es una opción más.** Lo elegido va siempre en la dirección: `comparar=anterior`, `anual`, `fechas` o `nada`.
+- **Las vistas guardadas de antes se abren como se guardaron.** Las nuevas guardan `comparar=auto` si no se eligió comparación.
+- **Un producto abierto desde el buscador** enseña toda su historia, y ese periodo no pasa a las demás pantallas.
+
+**Motivo:** si los filtros pasan de una pantalla a otra, todas tienen que entender lo mismo por «sin elegir».
+
+**No cambia ningún cálculo:** la API ya comparaba así cuando se le pedía.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`
@@ -2219,6 +2233,8 @@ El usuario pidió una web para enseñar el producto a futuros clientes, con los 
 
 **Motivo:** con 16 secciones al mismo nivel no se sabía por dónde empezar, y «Ajustes» y «Ayuda» quedaban fuera de la vista. El reparto está en `REDESIGN_PROMPT.md`.
 
+**Direcciones** (detalle del asistente): lo que cuelga de una sección lleva su nombre delante, como `/ventas/paises`, `/productos/existencias`, `/informes/mes`, `/datos/cargas` o `/ajustes/miembros`. La lista de las que cambian está en `MOVED`, en `features/layout/sections.tsx`.
+
 ### T58 · 2026-12-28 · Elegida por el usuario: el aspecto «Frío y calor»
 
 **Decisión** (cambia T27 y T51 en letra, colores, formas y densidad): el usuario la eligió entre seis propuestas. Lo que se vende más que en el otro periodo se ve cálido, y lo que se vende menos, frío, como en un mapa del tiempo.
@@ -2240,5 +2256,8 @@ El texto llega a 4,5:1 sobre todos ellos.
 **Motivo:** el color dice algo, dónde sube y dónde baja la venta, en lugar de adornar. Se reconoce sin el logo y sirve igual en una tabla larga.
 
 **Detalles del asistente, revisables:** los saltos de color están en el 3 %, el 15 % y el 35 %. Son solo de aspecto y no cambian ninguna cifra.
+
+- **Gráficos:** una sola serie va en petróleo. Las que se comparan van en violeta, ocre, magenta, verde y malva, por ese orden: ninguna se confunde con el cálido y el frío, y se distinguen con daltonismo. Las tiendas usarán los mismos colores.
+- **La página de presentación conserva su aspecto** y la letra Inter, en `landing-theme.css`: el encargo pide no tocarla.
 
 **Límite:** la tabla necesita otro periodo con el que comparar, tiendas y categorías. Qué sale cuando falta algo está sin decidir. Ningún endpoint da hoy las categorías de todas las tiendas a la vez: hace falta uno.

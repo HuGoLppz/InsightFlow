@@ -7,6 +7,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useApi } from '../../api/context'
 import type { Company, CustomerSpend } from '../../api/types'
+import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatAmount, formatDate, formatInteger } from '../../format'
 import { placeOf, type Scope } from '../geography/usePlace'
@@ -38,7 +39,7 @@ export function CustomerSpendSection({ company, period, currency }: {
         </p>
       </div>
       <ErrorMessage error={spend.error} />
-      {spend.isPending && <p className="muted">{t('Calculando…')}</p>}
+      {spend.isPending && <Loading text={t('Calculando…')} />}
       {data && (data.cohorts.length === 0
         ? <div className="notice">{t('No hay compras con cliente identificado.')}</div>
         : <SpendFigures data={data} currency={currency} />)}

@@ -10,6 +10,8 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, CurrencyTaxes, PeriodTaxes } from '../../api/types'
+import { Loading } from '../../components/Loading'
+import { PageHeader } from '../../components/PageHeader'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { ExportButtons } from '../../components/ExportButtons'
 import { ChevronDownIcon, FilterIcon } from '../../components/icons'
@@ -18,7 +20,7 @@ import { useScreen } from '../../components/useScreen'
 import { formatAmount, formatCountry, formatDate, formatQuantity } from '../../format'
 import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
 import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
-import { NoSales } from '../panel/PanelPage'
+import { NoSales } from '../panel/NoSales'
 import { isPart, partDays, partName, PARTS, periodName, WHOLE_YEAR, yearsBetween, type TaxGranularity } from './taxPeriod'
 import '../panel/FilterBar.css'
 import '../report/Report.css'
@@ -35,14 +37,13 @@ export function TaxesPage({ company }: { company: Company }) {
 
   return (
     <div className="report-page">
-      <header className="page-header no-print">
-        <h1>{t('Impuestos')}</h1>
-        <p className="muted">
+      <PageHeader title={t('Impuestos')} className="no-print">
+        <p>
           {t('Un resumen de las ventas de {name} para tu gestoría. Es una ayuda, no una declaración de impuestos.',
              { name: company.name })}
         </p>
-      </header>
-      {coverage.isPending && <p className="muted">{t('Cargando…')}</p>}
+      </PageHeader>
+      {coverage.isPending && <Loading shape="page" />}
       {coverage.isError && <ErrorMessage error={coverage.error} />}
       {coverage.data && (first && last
         ? <Taxes company={company} first={first} last={last} />
@@ -111,9 +112,9 @@ function Taxes({ company, first, last }: { company: Company, first: string, last
         )}
         {phone
           ? (
-            <details className="filter-more tax-filters">
+            <details className="tax-filters">
               <summary><FilterIcon />{t('Más filtros')}<ChevronDownIcon /></summary>
-              <div className="filter-more-body">{placeFilter}</div>
+              <div className="tax-filters-body">{placeFilter}</div>
             </details>
           )
           : placeFilter}
@@ -205,7 +206,7 @@ function CurrencyBlock({ company, scope, block, granularity }: {
         <div><dt>{t('Base con impuesto indicado')}</dt><dd className="num">{formatAmount(block.base, currency)}</dd></div>
         <div><dt>{t('Ventas sin impuesto indicado')}</dt><dd className="num">{formatAmount(block.untaxed, currency)}</dd></div>
         <div className="tax-sum">
-          <dt>{t('Ventas netas, las mismas que en el panel')}</dt><dd className="num">{formatAmount(block.net_sales, currency)}</dd>
+          <dt>{t('Ventas netas, las mismas que en «Hoy»')}</dt><dd className="num">{formatAmount(block.net_sales, currency)}</dd>
         </div>
       </dl>
       <Shipping block={block} />

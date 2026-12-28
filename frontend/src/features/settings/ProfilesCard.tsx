@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useApi } from '../../api/context'
 import type { Company, ProfileSummary } from '../../api/types'
+import { Loading } from '../../components/Loading'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SplitCard } from '../../components/SplitCard'
@@ -41,7 +42,7 @@ export function ProfilesCard({ company }: { company: Company }) {
   return (
     <SplitCard titleId="profiles-title" title={t('Perfiles de importación')}
                description={t('Se crean y se corrigen al importar un archivo. Uno que ya se usó no se borra, se archiva: deja de ofrecerse y las cargas hechas con él no cambian.')}>
-      {profiles.isPending && <p className="muted">{t('Cargando los perfiles…')}</p>}
+      {profiles.isPending && <Loading shape="rows" text={t('Cargando los perfiles…')} />}
       <ErrorMessage error={profiles.error} />
       {profiles.data?.length === 0 && <p className="muted small">{t('La empresa aún no tiene perfiles.')}</p>}
       {profiles.data && profiles.data.length > 0 && (

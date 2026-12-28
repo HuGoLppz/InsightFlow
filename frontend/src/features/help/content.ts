@@ -21,7 +21,7 @@ export const helpGroups: HelpGroup[] = options([
       // D92
       {
         question: '¿Puedo probar la aplicación sin subir mis ventas?',
-        answer: 'Sí: en «Elige una empresa» o en el panel vacío, pulsa «Ver una empresa de ejemplo». Sus ventas son inventadas, no se puede importar en ella y la borras al momento cuando quieras.',
+        answer: 'Sí: en «Elige una empresa» o en «Hoy», si aún no hay ventas, pulsa «Ver una empresa de ejemplo». Sus ventas son inventadas, no se puede importar en ella y la borras al momento cuando quieras.',
       },
       // D16 (límites) y IMPORT_FORMAT.md §2.1
       {
@@ -71,7 +71,7 @@ export const helpGroups: HelpGroup[] = options([
       // D1, D20, D41 (lo que cuenta en cada cifra)
       {
         question: '¿Por qué mi total no coincide con el de mi programa?',
-        answer: 'Las ventas netas restan las devoluciones, las anulaciones y los descuentos, y dejan fuera los envíos, las comisiones y los ajustes. Solo cuentan las cargas confirmadas, y un pedido pendiente no es una venta. En el panel, «De dónde salen estos datos» tiene un enlace para cuadrar tu total y ver cada diferencia con su importe.',
+        answer: 'Las ventas netas restan las devoluciones, las anulaciones y los descuentos, y dejan fuera los envíos, las comisiones y los ajustes. Solo cuentan las cargas confirmadas, y un pedido pendiente no es una venta. En «Hoy», «De dónde salen estos datos» tiene un enlace para cuadrar tu total y ver cada diferencia con su importe.',
       },
       // D123
       {
@@ -111,7 +111,7 @@ export const helpGroups: HelpGroup[] = options([
       // D28 y IMPORT_FORMAT.md §2.4
       {
         question: '¿Por qué algunas compras no aparecen en los análisis de clientes?',
-        answer: 'Un cliente se reconoce por el identificador que trae tu archivo, e InsightFlow no inventa ninguno. Las ventas sin ese identificador cuentan en el panel y en los productos, pero no entran en los análisis por cliente, como los segmentos.',
+        answer: 'Un cliente se reconoce por el identificador que trae tu archivo, e InsightFlow no inventa ninguno. Las ventas sin ese identificador cuentan en «Hoy» y en los productos, pero no entran en los análisis por cliente, como los segmentos.',
       },
     ], 'question', 'answer'),
   },

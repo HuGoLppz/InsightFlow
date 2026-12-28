@@ -42,7 +42,7 @@ describe('primeros pasos en el panel vacío', () => {
     expect(create).toHaveTextContent(/Crea tu empresa.*Hecho/)
     expect(upload).toHaveTextContent('Importa tu archivo de ventas')
     expect(within(upload).getByRole('link', { name: 'Importar un archivo' }))
-      .toHaveAttribute('href', '/empresas/c1/importar')
+      .toHaveAttribute('href', '/empresas/c1/datos/importar')
     expect(review).toHaveTextContent('Revisa la carga y confírmala')
     expect(within(review).queryByRole('link')).not.toBeInTheDocument()
   })
@@ -53,7 +53,7 @@ describe('primeros pasos en el panel vacío', () => {
     const [, upload, review] = await steps()
     expect(upload).toHaveTextContent('Hecho')
     expect(within(review).getByRole('link', { name: 'Revisar la carga' }))
-      .toHaveAttribute('href', '/empresas/c1/cargas/b7')
+      .toHaveAttribute('href', '/empresas/c1/datos/cargas/b7')
   })
 
   it('una carga fallida o descartada no cuenta', async () => {

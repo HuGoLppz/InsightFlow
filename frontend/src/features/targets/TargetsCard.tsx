@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react'
 import { useApi } from '../../api/context'
 import type { TargetOwner } from '../../api/client'
 import type { Company, TargetScope, YearTargets } from '../../api/types'
+import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SplitCard } from '../../components/SplitCard'
 import { formatAmount } from '../../format'
@@ -35,7 +36,7 @@ export function TargetsCard({ company }: { company: Company }) {
 
   return (
     <SplitCard titleId="targets-title" title={t('Objetivos de ventas')}
-               description={t('Ventas netas que quieres alcanzar cada mes, para toda la empresa o para cada tienda y vendedor. El panel enseña cuánto se lleva del mes en curso: el del último día con ventas. Un mes en blanco no tiene objetivo.')}>
+               description={t('Ventas netas que quieres alcanzar cada mes, para toda la empresa o para cada tienda y vendedor. «Hoy» enseña cuánto se lleva del mes en curso: el del último día con ventas. Un mes en blanco no tiene objetivo.')}>
       {(targets.data?.places.length ?? 0) > 0 && (
         <div className="field">
           <label htmlFor="target-owner">{t('Objetivo de')}</label>
@@ -79,7 +80,7 @@ export function TargetsCard({ company }: { company: Company }) {
             <Totals data={targets.data} currency={currency} />
           </>
         )
-        : !targets.isError && <p className="muted">{t('Cargando…')}</p>}
+        : !targets.isError && <Loading />}
     </SplitCard>
   )
 }

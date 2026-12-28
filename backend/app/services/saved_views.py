@@ -35,7 +35,8 @@ _FORMS = {
     # D27 y D86: un periodo relativo se guarda por su nombre y sigue siéndolo al abrirlo.
     "periodo": r"last30|last3m|last12m|all|thisMonth|lastMonth|thisYear",
     "desde": _DAY, "hasta": _DAY,
-    "comparar": r"anterior|anual|fechas", "comparar_desde": _DAY, "comparar_hasta": _DAY,
+    # D130: «nada» es no comparar, y «auto», lo que la página elige sin que nadie diga nada.
+    "comparar": r"anterior|anual|fechas|nada|auto", "comparar_desde": _DAY, "comparar_hasta": _DAY,
     "pais": None, "region": None, "tienda": None, "canal": None, "vendedor": None,
     "proveedor": None, "marca": None, "pago": None,
     "producto": None, "nombre": None,

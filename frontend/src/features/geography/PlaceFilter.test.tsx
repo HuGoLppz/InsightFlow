@@ -1,6 +1,6 @@
 /** Filtro por país y región (InsightFlow.md §7.3, D67) en el panel, «Clientes» y «Productos». */
 
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useLocation } from 'react-router'
 import { describe, expect, it } from 'vitest'
@@ -8,6 +8,7 @@ import { callsTo, fakeFetch, json, type Call } from '../../test/fakeApi'
 import { company, countriesFor, regionsFor } from '../../test/fixtures'
 import '../../test/charts'
 import { renderWithApi } from '../../test/render'
+import { openFilters } from '../../test/filters'
 import { CustomersPage } from '../customers/CustomersPage'
 import { PanelPage } from '../panel/PanelPage'
 import { ProductsPage } from '../products/ProductsPage'
@@ -55,6 +56,7 @@ describe.each(Object.keys(pages) as (keyof typeof pages)[])('filtro por lugar en
     const fetch = routes()
     renderWithApi(<><Page company={company} /><Address /></>, fetch)
 
+    await openFilters()
     await screen.findByRole('option', { name: 'España' })
     expect(screen.queryByLabelText('Región')).not.toBeInTheDocument()
     await userEvent.selectOptions(screen.getByLabelText('País'), 'España')
@@ -72,6 +74,7 @@ describe.each(Object.keys(pages) as (keyof typeof pages)[])('filtro por lugar en
   it('al cambiar de país quita la región, y sin regiones no la ofrece', async () => {
     const fetch = routes()
     renderWithApi(<Page company={company} />, fetch, { route: '/?pais=ES&region=label:madrid' })
+    await openFilters()
     await screen.findByRole('option', { name: 'Francia' })
     expect(screen.getByLabelText('Región')).toHaveDisplayValue('Madrid')
 
@@ -81,5 +84,15 @@ describe.each(Object.keys(pages) as (keyof typeof pages)[])('filtro por lugar en
       await waitFor(() => expect(placeOf(fetch, path)).toEqual(['FR', null]))
     }
     expect(screen.queryByLabelText('Región')).not.toBeInTheDocument()
+  })
+
+  it('cada filtro puesto tiene su botón para quitarlo, que quita solo ese', async () => {
+    renderWithApi(<><Page company={company} /><Address /></>, routes(), { route: '/?pais=ES&region=label:madrid' })
+    const chips = await screen.findByRole('list', { name: 'Filtros puestos' })
+    await userEvent.click(await within(chips).findByRole('button', { name: 'Quitar el filtro «Madrid (España)»' }))
+    expect(screen.getByLabelText('dirección')).toHaveTextContent(/^\?pais=ES$/)
+    await userEvent.click(await screen.findByRole('button', { name: 'Quitar el filtro «España»' }))
+    expect(screen.getByLabelText('dirección')).toBeEmptyDOMElement()
+    expect(screen.queryByRole('list', { name: 'Filtros puestos' })).not.toBeInTheDocument()
   })
 })

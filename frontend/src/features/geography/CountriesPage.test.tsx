@@ -58,13 +58,13 @@ function routes(extra: Record<string, (call: Call) => Response | Promise<Respons
 const table = () => screen.findByRole('table', { name: /Países con ventas en GBP/ })
 
 describe('pantalla de países', () => {
-  it('abre con los 12 meses que terminan en la última venta y lista los países de más a menos ventas', async () => {
+  it('abre con el mes de la última venta (D125) y lista los países de más a menos ventas', async () => {
     const fetch = fakeFetch(routes())
     renderWithApi(<CountriesPage company={company} />, fetch)
 
     const rows = within(await table()).getAllByRole('row').slice(1)
     const asked = callsTo(fetch, 'GET /companies/c1/countries')[0].url.searchParams
-    expect([asked.get('date_from'), asked.get('date_to')]).toEqual(['2010-12-10', '2011-12-09'])
+    expect([asked.get('date_from'), asked.get('date_to')]).toEqual(['2011-12-01', '2011-12-09'])
     expect(rows.map((r) => within(r).getAllByRole('cell')[0].textContent)).toEqual([
       expect.stringContaining('Reino Unido'), expect.stringContaining('Irlanda'),
       expect.stringContaining('Channel Islands'), expect.stringContaining('Sin país'),

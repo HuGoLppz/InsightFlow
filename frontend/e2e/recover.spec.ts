@@ -5,7 +5,7 @@
  */
 
 import { expect, test } from '@playwright/test'
-import { bruno, freshPage, lastMailTo, logIn, openSessionMenu, seed } from './helpers.ts'
+import { bruno, freshPage, lastMailTo, logIn, openAccount, seed } from './helpers.ts'
 
 const temporary = 'otra-clave-para-las-pruebas'
 
@@ -43,9 +43,9 @@ test('quien olvida la contraseña elige otra con el enlace del correo', async ({
   // Entra con la nueva y vuelve a poner la de siempre desde la aplicación.
   await logIn(page, bruno, temporary)
   await page.getByRole('link', { name: /Otra tienda/ }).click()
-  await openSessionMenu(page, bruno)
+  await openAccount(page, bruno.company.name)
   await page.getByRole('button', { name: 'Cambiar contraseña' }).click()
-  const dialog = page.getByRole('dialog')
+  const dialog = page.getByRole('dialog', { name: 'Cambiar la contraseña' })
   await dialog.getByLabel('Contraseña actual').fill(temporary)
   await dialog.getByLabel('Contraseña nueva', { exact: true }).fill(seed.password)
   await dialog.getByLabel('Repite la contraseña nueva').fill(seed.password)
@@ -58,7 +58,7 @@ test('una empresa borrada se cierra al momento y se puede recuperar', async ({ p
   await logIn(page, bruno)
   await page.getByLabel('Nombre', { exact: true }).fill(name)
   await page.getByRole('button', { name: 'Crear empresa' }).click()
-  await expect(page.getByRole('heading', { name: 'Panel general' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Hoy' })).toBeVisible()
   const address = page.url()
 
   const remove = async (password: string) => {
@@ -81,7 +81,7 @@ test('una empresa borrada se cierra al momento y se puede recuperar', async ({ p
   await page.goto('/')
   await pending.getByRole('button', { name: `Recuperar ${name}` }).click()
   await page.getByRole('link', { name: new RegExp(name) }).click()
-  await expect(page.getByRole('heading', { name: 'Panel general' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Hoy' })).toBeVisible()
 
   // Se vuelve a borrar, para no dejarla a las pruebas siguientes.
   await page.getByRole('link', { name: 'Ajustes' }).click()

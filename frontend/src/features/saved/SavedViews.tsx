@@ -4,51 +4,47 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, SavedView, ViewScreen } from '../../api/types'
+import { BookmarkIcon } from '../../components/icons'
+import { Loading } from '../../components/Loading'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { Sheet } from '../../components/Sheet'
 import { trialEnded } from '../../permissions'
 import { useIsShared } from '../auth/session'
 import type { PeriodState } from '../panel/usePeriod'
-import { SCREENS } from './screens'
+import { filtersOf, SCREENS, viewAddress } from './screens'
 import './SavedViews.css'
 import { t } from '../../i18n'
 
 type Props = { company: Company, screen: ViewScreen, period: PeriodState }
 
+/** Un solo botón: dentro están las guardadas y «Guardar vista». */
 export function SavedViews({ company, screen, period }: Props) {
   const shared = useIsShared()
   const canSave = !shared && !trialEnded(company)
   const [open, setOpen] = useState<'save' | 'list' | null>(null)
   return (
-    <div className="saved-views-buttons">
-      {canSave && (
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen('save')}>
-          {screen === 'report' ? t('Guardar como nuevo') : t('Guardar vista')}
-        </button>
-      )}
-      <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen('list')}>{t('Vistas guardadas')}</button>
+    <>
+      <button type="button" className="filter-button saved-views-button" aria-haspopup="dialog" onClick={() => setOpen('list')}>
+        <BookmarkIcon />
+        <span>{screen === 'report' ? t('Guardar y abrir') : t('Vistas guardadas')}</span>
+      </button>
       {open === 'save' && <SaveSheet company={company} screen={screen} period={period} onClose={() => setOpen(null)} />}
-      {open === 'list' && <ListSheet company={company} canChange={canSave} onClose={() => setOpen(null)} />}
-    </div>
+      {open === 'list' && (
+        <ListSheet company={company} canChange={canSave} onClose={() => setOpen(null)}>
+          {canSave && (
+            <button type="button" className="btn btn-secondary saved-views-save" onClick={() => setOpen('save')}>
+              {screen === 'report' ? t('Guardar como nuevo') : t('Guardar vista')}
+            </button>
+          )}
+        </ListSheet>
+      )}
+    </>
   )
-}
-
-/** Los filtros que hay puestos, como irán en la dirección al abrir la vista. */
-function filtersOf(screen: ViewScreen, period: PeriodState, address: URLSearchParams): Record<string, string> {
-  const params: Record<string, string> = {}
-  for (const name of SCREENS[screen].params) {
-    const value = address.get(name)
-    if (value) params[name] = value
-  }
-  const { selection } = period
-  if ('preset' in selection) params.periodo = selection.preset
-  else Object.assign(params, { desde: selection.custom.from, hasta: selection.custom.to })
-  return params
 }
 
 const warning = () => t('La verán todas las personas de la empresa. Si sales de la empresa, se borra, también si está compartida.')
@@ -108,7 +104,9 @@ function SaveSheet({ company, screen, period, onClose }: Props & { onClose: () =
   )
 }
 
-function ListSheet({ company, canChange, onClose }: { company: Company, canChange: boolean, onClose: () => void }) {
+function ListSheet({ company, canChange, onClose, children }: {
+  company: Company, canChange: boolean, onClose: () => void, children: ReactNode,
+}) {
   const api = useApi()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -134,13 +132,13 @@ function ListSheet({ company, canChange, onClose }: { company: Company, canChang
 
   function show(view: SavedView) {
     onClose()
-    navigate(`/empresas/${company.id}${SCREENS[view.screen].path}?${new URLSearchParams(view.params)}`,
-             { state: { view: Date.now() } })
+    navigate(viewAddress(company, view), { state: { view: Date.now() } })
   }
 
   return (
     <Sheet title={t('Vistas guardadas')} onClose={onClose}>
-      {views.isPending && <p className="muted">{t('Cargando…')}</p>}
+      {children}
+      {views.isPending && <Loading />}
       <ErrorMessage error={views.error} />
       {views.data?.length === 0 && (
         <p className="muted">{t('Todavía no hay ninguna. Pon los filtros que quieras y pulsa «Guardar vista».')}</p>

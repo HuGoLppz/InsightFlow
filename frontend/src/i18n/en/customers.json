@@ -76,7 +76,6 @@
   "M (valor)": "M (value)",
   "puntuación de valor": "value score",
   "número de segmento": "segment number",
-  "RFM y segmentos de los clientes identificados de {name}, con sus ventas confirmadas.": "RFM and segments of the identified customers of {name}, with their confirmed sales.",
   "La recencia se cuenta hasta el {date}.": "Recency is counted up to {date}.",
   "Todo se calcula solo con las compras que cumplen el filtro: un cliente que también compra fuera puede tener aquí otras puntuaciones y otro segmento.": "Everything is calculated only from the purchases that match the filter: a customer who also buys elsewhere may have different scores and another segment here.",
   "Hay ventas en {n} monedas. Cada una tiene su propio RFM y sus propios segmentos: los importes de monedas distintas no se convierten ni se suman.": {
@@ -265,5 +264,6 @@
   "productos que han dejado de pedir en {currency}": "products they have stopped ordering in {currency}",
   "Productos que han dejado de pedir en {currency}, {order}": "Products they have stopped ordering in {currency}, {order}",
   "Lo pedía": "Used to order it",
-  "Ver más productos que han dejado de pedir": "See more products they have stopped ordering"
+  "Ver más productos que han dejado de pedir": "See more products they have stopped ordering",
+  "Tus clientes identificados: quién compra, quién vuelve y quién se está perdiendo, con las ventas confirmadas de {name}.": "Your identified customers: who buys, who comes back and who you are losing, from the confirmed sales of {name}."
 }

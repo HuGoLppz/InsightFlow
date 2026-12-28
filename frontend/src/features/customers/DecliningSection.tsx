@@ -16,7 +16,7 @@ import { useSort, type SortOption } from '../../components/useSort'
 import { formatAmount, formatDate, formatDateRange, formatPercentChange } from '../../format'
 import { Change } from '../compare/Change'
 import { placeOf, type Scope } from '../geography/usePlace'
-import { customerPath } from './customerLink'
+import { useCustomerPath } from './customerLink'
 import { options, t, txn } from '../../i18n'
 
 const PAGE_SIZE = 20
@@ -33,6 +33,7 @@ const ORDERS = options<SortOption<DecliningOrder>, 'label' | 'noun'>([
 export function DecliningSection({ company, period, currency }: {
   company: Company, period: Scope, currency: string,
 }) {
+  const customerPath = useCustomerPath(company)
   const api = useApi()
   const id = `declining-${currency}`
   const sort = useSort('orden_menos', ORDERS, 'change')
@@ -92,7 +93,7 @@ export function DecliningSection({ company, period, currency }: {
               <tbody>
                 {items.map((c) => (
                   <tr key={c.customer_ref}>
-                    <td className="cell-title"><Link to={customerPath(company, c.customer_ref, currency, period)}>{c.customer_ref}</Link></td>
+                    <td className="cell-title"><Link to={customerPath(c.customer_ref, currency)}>{c.customer_ref}</Link></td>
                     <td className="nowrap" data-label={t('Última compra')}>{formatDate(c.last_purchase)}</td>
                     <td className="num" data-label={t('Hace un año')}>{formatAmount(c.previous)}</td>
                     <td className="num" data-label={t('Ahora')}>{formatAmount(c.net_sales)}</td>

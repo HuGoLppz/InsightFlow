@@ -8,9 +8,10 @@
  */
 
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { lazy, Suspense, useId, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useId, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
+import { Loading } from '../../components/Loading'
 import { SortHeader, SortSelect } from '../../components/sortable'
 import { sortRows, useSort, type Sort, type SortOption } from '../../components/useSort'
 import type { Company, CurrencyReturns, ReturnFigures, ReturnOrder } from '../../api/types'
@@ -18,13 +19,13 @@ import { ErrorMessage } from '../../components/ErrorMessage'
 import { SegmentedField } from '../../components/SegmentedField'
 import { formatAmount, formatDateRange, formatPercent } from '../../format'
 import { Definitions } from '../geography/CountriesPage'
-import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
+import { PlaceSummary } from '../geography/PlaceFilter'
 import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
+import { AnalysisPage } from '../panel/AnalysisPage'
 import { FilterBar } from '../panel/FilterBar'
 import { SavedViews } from '../saved/SavedViews'
-import { NoSales } from '../panel/PanelPage'
-import { autoGranularity, GRANULARITIES, type Granularity, periodFromAddress } from '../panel/period'
-import { usePeriod } from '../panel/usePeriod'
+import { GRANULARITIES, type Granularity } from '../panel/period'
+import { useGranularity, usePeriod } from '../panel/usePeriod'
 import { Promotions } from './Promotions'
 import '../panel/Panel.css'
 import '../customers/Customers.css'
@@ -51,26 +52,11 @@ const ORDERS = options<SortOption<ReturnOrder>, 'label' | 'noun'>([
 ], 'label', 'noun')
 
 export function ReturnsPage({ company }: { company: Company }) {
-  const api = useApi()
-  const coverage = useQuery({
-    queryKey: ['coverage', company.id],
-    queryFn: () => api.getCoverage(company.id),
-  })
-
   return (
-    <>
-      <header className="page-header">
-        <h1>{t('Devoluciones')}</h1>
-        <p className="muted">
-          {t('Cuánto se devuelve, se anula y se descuenta de las ventas confirmadas de {name}.', { name: company.name })}
-        </p>
-      </header>
-      {coverage.isPending && <p className="muted">{t('Cargando…')}</p>}
-      {coverage.isError && <ErrorMessage error={coverage.error} />}
-      {coverage.data && (coverage.data.first_day && coverage.data.last_day
-        ? <ReturnsBody company={company} first={coverage.data.first_day} last={coverage.data.last_day} />
-        : <NoSales company={company} />)}
-    </>
+    <AnalysisPage company={company} title={t('Devoluciones')}
+                  description={t('Cuánto se devuelve, se anula y se descuenta de las ventas confirmadas de {name}.', { name: company.name })}>
+      {(coverage) => <ReturnsBody company={company} {...coverage} />}
+    </AnalysisPage>
   )
 }
 
@@ -79,9 +65,8 @@ function ReturnsBody({ company, first, last }: { company: Company, first: string
   const [params, setParams] = useSearchParams()
   const [place, setPlace] = usePlace()
   const view = VIEWS.find(({ id }) => id === params.get('ver'))?.id ?? 'productos'
-  const [chosenGranularity, setChosenGranularity] = useState<Granularity | null>(null)
-  const periodState = usePeriod({ first, last }, periodFromAddress(params) ?? 'last12m',
-                                () => setChosenGranularity(null))
+  const periodState = usePeriod({ first, last })
+  const [granularity, chooseGranularity] = useGranularity(periodState.period)
   const period: Scope = { ...periodState.period, ...place }
   const summary = useQuery({
     queryKey: ['returns', company.id, period],
@@ -101,13 +86,12 @@ function ReturnsBody({ company, first, last }: { company: Company, first: string
 
   return (
     <div className="stack panel">
-      <FilterBar state={periodState} saved={<SavedViews company={company} screen="returns" period={periodState} />} view={(
+      <FilterBar company={company} state={periodState} place={[place, setPlace]}
+                 saved={<SavedViews company={company} screen="returns" period={periodState} />} view={(
         <SegmentedField label={t('Ver por')} options={VIEWS} value={view} onChange={show} />
-      )}>
-        <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
-      </FilterBar>
+      )} />
       <ErrorMessage error={summary.error} />
-      {summary.isPending && <p className="muted">{t('Cargando…')}</p>}
+      {summary.isPending && <Loading shape="page" />}
       {summary.data && (
         <div className="stack customers" aria-busy={summary.isFetching}>
           <p className="period-summary">
@@ -125,8 +109,8 @@ function ReturnsBody({ company, first, last }: { company: Company, first: string
           {blocks.map((block) => (
             <CurrencyBlock key={block.currency} company={company} period={period} block={block}
                            view={view}
-                           granularity={chosenGranularity ?? autoGranularity(period)}
-                           onGranularity={setChosenGranularity} />
+                           granularity={granularity}
+                           onGranularity={chooseGranularity} />
           ))}
           <Definitions definitions={summary.data.definitions} />
         </div>
@@ -231,7 +215,7 @@ function Evolution({ company, period, block, granularity, onGranularity }: Block
       </div>
       <ErrorMessage error={evolution.error} />
       {evolution.data && (
-        <Suspense fallback={<div className="chart-placeholder muted">{t('Cargando el gráfico…')}</div>}>
+        <Suspense fallback={<Loading shape="chart" text={t('Cargando el gráfico…')} />}>
           <ReturnsChart evolution={evolution.data} period={period}
                         granularity={evolution.data.granularity as Granularity} />
         </Suspense>
@@ -260,7 +244,7 @@ function Products({ company, period, block }: BlockProps) {
   return (
     <>
       <ErrorMessage error={products.error} />
-      {products.isPending && <p className="muted">{t('Cargando productos…')}</p>}
+      {products.isPending && <Loading shape="rows" text={t('Cargando productos…')} />}
       {products.isSuccess && items.length === 0 && (
         <div className="notice">{t('Ningún producto tiene devoluciones, anulaciones ni descuentos en el precio.')}</div>
       )}
@@ -309,7 +293,7 @@ function Categories({ company, period, block }: BlockProps) {
   return (
     <>
       <ErrorMessage error={categories.error} />
-      {categories.isPending && <p className="muted">{t('Cargando categorías…')}</p>}
+      {categories.isPending && <Loading shape="rows" text={t('Cargando categorías…')} />}
       {categories.data && !anyCategory && (
         <div className="notice">
           {t('Las ventas de este periodo no traen categoría. Si el archivo de origen la tiene, indica su columna en el perfil al importar.')}

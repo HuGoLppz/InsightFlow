@@ -10,6 +10,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useApi } from '../../api/context'
 import type { Company, CompanyUpdate } from '../../api/types'
+import { PageHeader } from '../../components/PageHeader'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SplitCard } from '../../components/SplitCard'
 import { ROLE_LABELS } from '../../labels'
@@ -39,10 +40,9 @@ const TIMEZONES = Intl.supportedValuesOf('timeZone')
 export function SettingsPage({ company }: { company: Company }) {
   return (
     <>
-      <header className="page-header">
-        <h1>{t('Ajustes')}</h1>
-        <p className="muted">{t('Los datos de {company}.', { company: company.name })}</p>
-      </header>
+      <PageHeader title={t('Ajustes')}>
+        <p>{t('Los datos de {company}.', { company: company.name })}</p>
+      </PageHeader>
       <div className="stack">
         <SettingsIndex company={company} />
         {canManageCompany(company)
@@ -116,7 +116,7 @@ function CompanyForm({ company }: { company: Company }) {
       setTimezone(updated.timezone)
       setWeekStart(updated.week_start)
       setYearStart(updated.year_start_month)
-      // La respuesta ya es la empresa cambiada: se ve al momento en la barra lateral.
+      // La respuesta ya es la empresa cambiada: se ve al momento en la cabecera.
       queryClient.setQueryData<Company[]>(['companies'], (companies) =>
         companies?.map((c) => (c.id === updated.id ? updated : c)))
       void queryClient.invalidateQueries({ queryKey: ['companies'] })

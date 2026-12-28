@@ -7,6 +7,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useApi } from '../../api/context'
 import type { Company, CurrencyPromotions } from '../../api/types'
+import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SortHeader, SortSelect } from '../../components/sortable'
 import { sortRows, useSort, type SortOption } from '../../components/useSort'
@@ -41,7 +42,7 @@ export function Promotions({ company, period, currency }: { company: Company, pe
   return (
     <>
       <ErrorMessage error={promotions.error} />
-      {promotions.isPending && <p className="muted">{t('Cargando promociones…')}</p>}
+      {promotions.isPending && <Loading shape="rows" text={t('Cargando promociones…')} />}
       {promotions.data && !block && <div className="notice">{t('Ninguna venta de este periodo lleva descuento ni promoción.')}</div>}
       {promotions.data && block && (
         <>

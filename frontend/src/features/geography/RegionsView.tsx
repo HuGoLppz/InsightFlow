@@ -7,15 +7,17 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router'
 import { useApi } from '../../api/context'
+import { Loading } from '../../components/Loading'
 import { SortHeader, SortSelect } from '../../components/sortable'
 import { sortRows, useSort, type SortOption } from '../../components/useSort'
+import type { CompareQuery } from '../../api/client'
 import type { Company, CurrencyRegions, RegionSales } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { ExportButtons } from '../../components/ExportButtons'
 import { formatAmount, formatCountry, formatDateRange, formatInteger } from '../../format'
 import { ComparedCells, ComparedHeaders, ComparedLine, ComparisonNote } from '../compare/CompareRows'
 import { CHANGE_SORT } from '../compare/sort'
-import { useRowComparison } from '../compare/useRowComparison'
+import { useScreenLink } from '../filters/kept'
 import type { Granularity, Period } from '../panel/period'
 import { Definitions } from './CountriesPage'
 import { ShareCell } from './ShareCell'
@@ -26,15 +28,14 @@ const EvolutionChart = lazy(() => import('../panel/EvolutionChart').then((m) => 
 const SHOWN = 50
 
 type Props = {
-  company: Company, period: Period, granularity: Granularity, onGranularity: (g: Granularity) => void,
+  company: Company, period: Period, compare: CompareQuery, granularity: Granularity, onGranularity: (g: Granularity) => void,
 }
 
 const id = (region: RegionSales) => JSON.stringify([region.country_key, region.key])
 const name = (region: RegionSales) => `${region.region ?? t('Sin región')} (${formatCountry(region)})`
 
-export function RegionsView({ company, period, granularity, onGranularity }: Props) {
+export function RegionsView({ company, period, compare, granularity, onGranularity }: Props) {
   const api = useApi()
-  const { query: compare } = useRowComparison()
   const regions = useQuery({
     queryKey: ['regions', company.id, period.from, period.to, compare],
     queryFn: () => api.listRegions(company.id, period, compare),
@@ -43,7 +44,7 @@ export function RegionsView({ company, period, granularity, onGranularity }: Pro
   const blocks = regions.data?.by_currency ?? []
   const anyRegion = blocks.some((block) => block.regions.some((r) => r.region !== null))
 
-  if (regions.isPending) return <p className="muted">{t('Cargando regiones…')}</p>
+  if (regions.isPending) return <Loading shape="rows" text={t('Cargando regiones…')} />
   return (
     <>
       <ErrorMessage error={regions.error} />
@@ -67,7 +68,7 @@ export function RegionsView({ company, period, granularity, onGranularity }: Pro
             </div>
           )}
           {anyRegion && blocks.map((block) => (
-            <CurrencyBlock key={block.currency} company={company} period={period} block={block}
+            <CurrencyBlock key={block.currency} company={company} period={period} compare={compare} block={block}
                            granularity={granularity} onGranularity={onGranularity} />
           ))}
           {anyRegion && <Definitions definitions={regions.data.definitions} />}
@@ -88,9 +89,9 @@ const REGION_ORDERS = options<SortOption<RegionOrder>, 'label' | 'noun'>([
   { id: 'customers', label: 'Clientes', noun: 'clientes', type: 'number' },
 ], 'label', 'noun')
 
-function CurrencyBlock({ company, period, block, granularity, onGranularity }: Props & { block: CurrencyRegions }) {
+function CurrencyBlock({ company, period, compare, block, granularity, onGranularity }: Props & { block: CurrencyRegions }) {
+  const link = useScreenLink(company)
   const api = useApi()
-  const { query: compare } = useRowComparison()
   const withCompared = Boolean(block.compared)
   const [chosen, setChosen] = useState<string | null>(null)
   const [shown, setShown] = useState(SHOWN)
@@ -119,7 +120,7 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
       <h2 id={headingId}>{t('Ventas por región en {currency}', { currency: block.currency })}</h2>
       <p className="muted small">{t('{amount} de ventas netas.', { amount: formatAmount(block.net_sales, block.currency) })}</p>
       <ComparedLine compared={block.compared} currency={block.currency} />
-      <Suspense fallback={<div className="card chart-placeholder muted">{t('Cargando el gráfico…')}</div>}>
+      <Suspense fallback={<Loading shape="chart" text={t('Cargando el gráfico…')} />}>
         <EvolutionChart
           currency={block.currency} title={t('Evolución de las ventas netas: {name}', { name: name(selected) })}
           series={evolutionShown} period={period}
@@ -161,7 +162,7 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
                 <td className="num" data-label={t('Pedidos')}>{r.orders === null ? '—' : formatInteger(r.orders)}</td>
                 <td className="num" data-label={t('Clientes')}>{formatInteger(r.customers)}</td>
                 <td>
-                  <Link to={`/empresas/${company.id}/productos?${new URLSearchParams({ pais: r.country_key, region: r.key })}`}
+                  <Link to={link('/productos', { pais: r.country_key, region: r.key })}
                         aria-label={t('Productos de {name}', { name: name(r) })}>
                     {t('Productos')}
                   </Link>

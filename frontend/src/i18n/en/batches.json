@@ -1,5 +1,5 @@
 {
-  "Cada archivo importado es una carga. Solo cuentan en el panel las confirmadas.": "Each file you import is an import. Only confirmed ones count in the dashboard.",
+  "Cada archivo importado es una carga. Solo cuentan en tus cifras las confirmadas.": "Each file you import is an import. Only confirmed ones count in your figures.",
   "Cargando cargas…": "Loading imports…",
   "Aún no hay cargas": "No imports yet",
   "Las cargas aparecen aquí al importar un archivo de ventas.": "Imports appear here when you import a sales file.",
@@ -29,11 +29,11 @@
   "Revertir la carga": "Revert import",
   "Importar otro archivo": "Import another file",
   "¿Revertir la carga?": "Revert the import?",
-  "Las {n} líneas de «{file}» dejarán de contar en el panel al momento. Después se borrarán, junto con el archivo.": {
-    "one": "The {n} line of “{file}” will stop counting in the dashboard at once. Then it will be deleted, together with the file.",
-    "other": "The {n} lines of “{file}” will stop counting in the dashboard at once. Then they will be deleted, together with the file."
+  "Las {n} líneas de «{file}» dejarán de contar en tus cifras al momento. Después se borrarán, junto con el archivo.": {
+    "one": "The {n} line of “{file}” will stop counting in your figures at once. Then it will be deleted, together with the file.",
+    "other": "The {n} lines of “{file}” will stop counting in your figures at once. Then they will be deleted, together with the file."
   },
-  "Las líneas de «{file}» dejarán de contar en el panel al momento. Después se borrarán, junto con el archivo.": "The lines of “{file}” will stop counting in the dashboard at once. Then they will be deleted, together with the file.",
+  "Las líneas de «{file}» dejarán de contar en tus cifras al momento. Después se borrarán, junto con el archivo.": "The lines of “{file}” will stop counting in your figures at once. Then they will be deleted, together with the file.",
   "Esto no se puede deshacer: para recuperarlas habría que importar el archivo otra vez.": "This cannot be undone: to get them back you would have to import the file again.",
   "Líneas que ya están en otra carga": "Lines already in another import",
   "{n} de {total} líneas ya están en otra carga confirmada.": {

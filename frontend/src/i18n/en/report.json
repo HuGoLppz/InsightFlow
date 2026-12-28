@@ -17,7 +17,6 @@
   "Lo recibirás en {email}.": "You will receive it at {email}.",
   "Ya no lo recibirás.": "You will no longer receive it.",
   "Informe del mes": "Monthly report",
-  "Aún no hay ventas confirmadas: no hay nada que resumir.": "There are no confirmed sales yet: there is nothing to sum up.",
   "Mes del informe": "Report month",
   "En la ventana de impresión, elige «Guardar como PDF» para tener el archivo.": "In the print window, choose “Save as PDF” to get the file.",
   "Informe de {month}": "Report for {month}",
@@ -78,5 +77,8 @@
   "Ventas en {currency}": "Sales in {currency}",
   "Importe medio por pedido": "Average order value",
   "Imprimir o guardar como PDF": "Print or save as PDF",
-  "Producto": "Product"
+  "Producto": "Product",
+  "Aún no hay ventas confirmadas": "No confirmed sales yet",
+  "Las cifras de un mes en una hoja, para imprimirla o guardarla como PDF.": "One month’s figures on a single sheet, to print or save as a PDF.",
+  "No hay nada que resumir hasta que se importe y se confirme un archivo de ventas.": "There is nothing to summarise until a sales file is imported and confirmed."
 }

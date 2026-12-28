@@ -204,7 +204,7 @@ function UploadForm({ company, file, fits, initialId, onUploaded, onCorrect }: {
                   onClick={() => upload.mutate(true)}>
             {t('Importarlo de todas formas')}
           </button>
-          <Link to={`/empresas/${company.id}/cargas/${previousBatchId}`}>{t('Ver la carga anterior')}</Link>
+          <Link to={`/empresas/${company.id}/datos/cargas/${previousBatchId}`}>{t('Ver la carga anterior')}</Link>
         </div>
       )}
     </form>

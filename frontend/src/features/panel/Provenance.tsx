@@ -70,7 +70,7 @@ export function Provenance({ company, period }: { company: Company, period: Peri
             return (
               <li key={batch.id} className="source">
                 <div className="source-main">
-                  <Link to={`/empresas/${company.id}/cargas/${batch.id}`} className="batch-link touch-link">
+                  <Link to={`/empresas/${company.id}/datos/cargas/${batch.id}`} className="batch-link touch-link">
                     {batch.source_filename}
                   </Link>
                   <span className="muted small">
@@ -91,7 +91,7 @@ export function Provenance({ company, period }: { company: Company, period: Peri
       )}
       <p className="small">
         {t('¿No coincide con la cifra de tu programa?')}{' '}
-        <Link to={`/empresas/${company.id}/cuadrar?desde=${period.from}&hasta=${period.to}`} className="touch-link">
+        <Link to={`/empresas/${company.id}/datos/cuadrar?desde=${period.from}&hasta=${period.to}`} className="touch-link">
           {t('Cuadrar con tu programa')}
         </Link>
       </p>
@@ -99,7 +99,7 @@ export function Provenance({ company, period }: { company: Company, period: Peri
         <p className="notice">
           {txn('Hay {n} carga pendiente de revisar: no cuentan hasta que se confirman. <a>Ver las cargas</a>',
                'Hay {n} cargas pendientes de revisar: no cuentan hasta que se confirman. <a>Ver las cargas</a>',
-               { n: pending, a: (text) => <Link to={`/empresas/${company.id}/cargas`}>{text}</Link> })}
+               { n: pending, a: (text) => <Link to={`/empresas/${company.id}/datos/cargas`}>{text}</Link> })}
         </p>
       )}
     </section>

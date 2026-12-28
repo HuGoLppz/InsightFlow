@@ -113,3 +113,7 @@ export function FilterIcon() {
 export function SearchIcon() {
   return <Icon><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></Icon>
 }
+
+export function BookmarkIcon() {
+  return <Icon><path d="M7 4h10v16l-5-4-5 4z" /></Icon>
+}

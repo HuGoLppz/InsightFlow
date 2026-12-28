@@ -8,6 +8,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, Reconciliation, ReconciliationQuery } from '../../api/types'
+import { PageHeader } from '../../components/PageHeader'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatAmount, formatDate } from '../../format'
 import { parseTotal } from './parseTotal'
@@ -69,12 +70,11 @@ export function ReconciliationPage({ company }: { company: Company }) {
 
   return (
     <>
-      <header className="page-header">
-        <h1>{t('Cuadrar con tu programa')}</h1>
-        <p className="muted">
+      <PageHeader title={t('Cuadrar con tu programa')}>
+        <p>
           {t('Escribe el total que da el programa de tu tienda y verás por qué no coincide con las ventas netas de InsightFlow. Lo que escribas no se guarda.')}
         </p>
-      </header>
+      </PageHeader>
       <div className="stack">
         <form className="card stack" onSubmit={submit}>
           <div className="reconciliation-fields">
@@ -117,7 +117,7 @@ export function ReconciliationPage({ company }: { company: Company }) {
           {sales.isSuccess && currencies.length === 0 && (
             <p className="notice">
               {tx('No hay ventas confirmadas entre esas fechas. <a>Ver las cargas</a>',
-                  { a: (text) => <Link to={`/empresas/${company.id}/cargas`}>{text}</Link> })}
+                  { a: (text) => <Link to={`/empresas/${company.id}/datos/cargas`}>{text}</Link> })}
             </p>
           )}
           <div>
@@ -138,11 +138,11 @@ function Result({ company, data }: { company: Company, data: Reconciliation }) {
   const lines = (count: number) => tn('{n} línea', '{n} líneas', { n: count })
   const base = `/empresas/${company.id}`
   const where = {
-    returns: { to: `${base}/devoluciones`, text: t('Ver en «Devoluciones»') },
-    discounts: { to: `${base}/devoluciones`, text: t('Ver los descuentos') },
-    shipping: { to: `${base}/cargas`, text: t('Ver en las cargas') },
-    other: { to: `${base}/cargas`, text: t('Ver en las cargas') },
-    tax: { to: `${base}/cargas`, text: t('Ver las cargas') },
+    returns: { to: `${base}/ventas/devoluciones`, text: t('Ver en «Devoluciones»') },
+    discounts: { to: `${base}/ventas/devoluciones`, text: t('Ver los descuentos') },
+    shipping: { to: `${base}/datos/cargas`, text: t('Ver en las cargas') },
+    other: { to: `${base}/datos/cargas`, text: t('Ver en las cargas') },
+    tax: { to: `${base}/datos/cargas`, text: t('Ver las cargas') },
   }
   return (
     <>
@@ -212,11 +212,11 @@ function Result({ company, data }: { company: Company, data: Reconciliation }) {
                 </span>
                 <span className="muted small">{check.explanation}</span>
                 {check.batches.map((batch) => (
-                  <Link key={batch.batch_id} to={`${base}/cargas/${batch.batch_id}`} className="small touch-link">
+                  <Link key={batch.batch_id} to={`${base}/datos/cargas/${batch.batch_id}`} className="small touch-link">
                     {batch.source_filename}
                   </Link>
                 ))}
-                {check.key === 'processing' && <Link to={`${base}/cargas`} className="small touch-link">{t('Ver las cargas')}</Link>}
+                {check.key === 'processing' && <Link to={`${base}/datos/cargas`} className="small touch-link">{t('Ver las cargas')}</Link>}
               </li>
             ))}
           </ul>

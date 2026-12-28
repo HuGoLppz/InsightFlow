@@ -68,6 +68,15 @@ def test_the_comparison_of_a_list_or_a_report_is_kept(client, company, screen, p
     assert created.json()["params"] == params | definition
 
 
+@pytest.mark.parametrize("value", ["nada", "auto"])
+def test_not_comparing_and_the_usual_comparison_are_kept(client, company, value):
+    """D130: sin elegir nada se compara; por eso «no comparar» se guarda dicho."""
+    created = save(client, company, params={"comparar": value})
+
+    assert created.status_code == 201, created.text
+    assert created.json()["params"] == {"comparar": value}
+
+
 @pytest.mark.parametrize("data", [
     {"screen": "https://example.com"}, {"screen": "ajustes"},
     {"params": {"url": "https://example.com"}},

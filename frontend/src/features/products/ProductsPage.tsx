@@ -13,27 +13,29 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-qu
 import { lazy, Suspense, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
+import { Loading } from '../../components/Loading'
 import { SortHeader, SortSelect } from '../../components/sortable'
 import { useSort, type SortOption } from '../../components/useSort'
+import type { CompareQuery } from '../../api/client'
 import type { AbcGroup, Company, CurrencyProducts, ProductOrder, ProductSales } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { ExportButtons } from '../../components/ExportButtons'
 import { SegmentedField } from '../../components/SegmentedField'
 import { formatAmount, formatDateRange, formatInteger, formatQuantity } from '../../format'
 import { Definitions } from '../geography/CountriesPage'
-import { CompareField, ComparedCells, ComparedHeaders, ComparedLine, ComparisonNote } from '../compare/CompareRows'
+import { ComparedCells, ComparedHeaders, ComparedLine, ComparisonNote } from '../compare/CompareRows'
 import { CHANGE_SORT } from '../compare/sort'
-import { useRowComparison } from '../compare/useRowComparison'
-import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
+import { useComparison } from '../filters/useComparison'
+import { PlaceSummary } from '../geography/PlaceFilter'
 import { ShareCell } from '../geography/ShareCell'
 import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
+import { AnalysisPage } from '../panel/AnalysisPage'
 import { FilterBar } from '../panel/FilterBar'
 import { SavedViews } from '../saved/SavedViews'
 import { MarginCells, MarginHeaders, MarginLine } from '../margins/Margin'
 import { MARGIN_SORT } from '../margins/sort'
-import { NoSales } from '../panel/PanelPage'
-import { autoGranularity, type Granularity, periodFromAddress } from '../panel/period'
-import { usePeriod } from '../panel/usePeriod'
+import { type Granularity } from '../panel/period'
+import { useGranularity, usePeriod } from '../panel/usePeriod'
 import { CategoriesView } from './CategoriesView'
 import { CompareCell, CompareStatus } from './CompareControls'
 import { ModelsView } from './ModelsView'
@@ -69,24 +71,11 @@ const ORDERS = options<SortOption<ProductOrder>, 'label' | 'noun'>([
 ], 'label', 'noun')
 
 export function ProductsPage({ company }: { company: Company }) {
-  const api = useApi()
-  const coverage = useQuery({
-    queryKey: ['coverage', company.id],
-    queryFn: () => api.getCoverage(company.id),
-  })
-
   return (
-    <>
-      <header className="page-header">
-        <h1>{t('Productos')}</h1>
-        <p className="muted">{t('Ventas confirmadas de {name} por producto, por categoría o por modelo.', { name: company.name })}</p>
-      </header>
-      {coverage.isPending && <p className="muted">{t('Cargando…')}</p>}
-      {coverage.isError && <ErrorMessage error={coverage.error} />}
-      {coverage.data && (coverage.data.first_day && coverage.data.last_day
-        ? <ProductsBody company={company} first={coverage.data.first_day} last={coverage.data.last_day} />
-        : <NoSales company={company} />)}
-    </>
+    <AnalysisPage company={company} title={t('Productos')}
+                  description={t('Ventas confirmadas de {name} por producto, por categoría o por modelo.', { name: company.name })}>
+      {(coverage) => <ProductsBody company={company} {...coverage} />}
+    </AnalysisPage>
   )
 }
 
@@ -94,13 +83,12 @@ function ProductsBody({ company, first, last }: { company: Company, first: strin
   const [params, setParams] = useSearchParams()
   const [place, setPlace] = usePlace()
   const view = VIEWS.find(({ id }) => id === params.get('ver'))?.id ?? 'productos'
-  const [chosenGranularity, setChosenGranularity] = useState<Granularity | null>(null)
-  // Un producto que llega del buscador se abre con toda su historia: puede llevar meses sin venderse.
   const found = params.get('producto')
-  const periodState = usePeriod({ first, last }, periodFromAddress(params) ?? (found ? 'all' : 'last12m'),
-                                () => setChosenGranularity(null))
+  const periodState = usePeriod({ first, last })
+  const [granularity, chooseGranularity] = useGranularity(periodState.period)
+  const comparison = useComparison(periodState)
+  const compare = comparison.query
   const period: Scope = { ...periodState.period, ...place }
-  const granularity = chosenGranularity ?? autoGranularity(period)
 
   function setParam(name: string, value: string | undefined) {
     setParams((old) => {
@@ -113,32 +101,29 @@ function ProductsBody({ company, first, last }: { company: Company, first: strin
 
   return (
     <div className="stack panel">
-      <FilterBar state={periodState} saved={<SavedViews company={company} screen="products" period={periodState} />} view={(
+      <FilterBar company={company} state={periodState} comparison={comparison} place={[place, setPlace]}
+                 saved={<SavedViews company={company} screen="products" period={periodState} />} view={(
         <SegmentedField label={t('Ver por')} options={VIEWS} value={view}
                         onChange={(id) => setParam('ver', id === 'productos' ? undefined : id)} />
-      )}>
-        <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
-        <CompareField period={periodState.period} />
-      </FilterBar>
-      {view === 'modelos' && <ModelsView company={company} period={period} />}
+      )} />
+      {view === 'modelos' && <ModelsView company={company} period={period} compare={compare} />}
       {view === 'categorias' && (
-        <CategoriesView company={company} period={period} granularity={granularity}
-                        onGranularity={setChosenGranularity} />
+        <CategoriesView company={company} period={period} compare={compare} granularity={granularity}
+                        onGranularity={chooseGranularity} />
       )}
       {view === 'productos' && (
-        <ProductsView key={found ?? ''} company={company} period={period}
-                        granularity={granularity} onGranularity={setChosenGranularity} />
+        <ProductsView key={found ?? ''} company={company} period={period} compare={compare}
+                        granularity={granularity} onGranularity={chooseGranularity} />
       )}
     </div>
   )
 }
 
-function ProductsView({ company, period, granularity, onGranularity }: {
-  company: Company, period: Scope,
+function ProductsView({ company, period, compare, granularity, onGranularity }: {
+  company: Company, period: Scope, compare: CompareQuery,
   granularity: Granularity, onGranularity: (g: Granularity) => void,
 }) {
   const api = useApi()
-  const { query: compare } = useRowComparison()
   const summary = useQuery({
     queryKey: ['product-summary', company.id, period, compare],
     queryFn: () => api.getProductSummary(company.id, period, compare),
@@ -165,7 +150,7 @@ function ProductsView({ company, period, granularity, onGranularity }: {
             </div>
           )}
           {blocks.map((block) => (
-            <CurrencyBlock key={block.currency} company={company} period={period} block={block}
+            <CurrencyBlock key={block.currency} company={company} period={period} compare={compare} block={block}
                            granularity={granularity}
                            onGranularity={onGranularity} />
           ))}
@@ -176,8 +161,8 @@ function ProductsView({ company, period, granularity, onGranularity }: {
   )
 }
 
-function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
-  company: Company, period: Scope, block: CurrencyProducts,
+function CurrencyBlock({ company, period, compare, block, granularity, onGranularity }: {
+  company: Company, period: Scope, compare: CompareQuery, block: CurrencyProducts,
   granularity: Granularity, onGranularity: (g: Granularity) => void,
 }) {
   const api = useApi()
@@ -185,7 +170,6 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
   const withMargin = Boolean(block.margin)
   // Sin poder comparar (faltan datos de entonces) tampoco hay columnas (D120).
   const withCompared = Boolean(block.compared)
-  const { query: compare } = useRowComparison()
   const sort = useSort<ProductOrder>('orden', [...ORDERS, ...(withMargin ? [MARGIN_SORT] : []),
                                                ...(withCompared ? [CHANGE_SORT] : [])], 'net_sales')
   const { order, direction } = sort
@@ -246,7 +230,7 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
                              compared={compared} granularity={granularity} onGranularity={onGranularity} />
         )}
         {selected && !comparing && (
-          <Suspense fallback={<div className="card chart-placeholder muted">{t('Cargando el gráfico…')}</div>}>
+          <Suspense fallback={<Loading shape="chart" text={t('Cargando el gráfico…')} />}>
             <EvolutionChart
               currency={block.currency} title={t('Evolución de las ventas netas: {name}', { name: label(selected) })}
               series={shown} period={period} granularity={shown?.granularity as Granularity ?? granularity}
@@ -303,7 +287,7 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
           </tbody>
         </table>
       </div>
-      {products.isPending && <p className="muted">{t('Cargando productos…')}</p>}
+      {products.isPending && <Loading shape="rows" text={t('Cargando productos…')} />}
       {products.hasNextPage && (
         <div>
           <button type="button" className="btn btn-secondary" disabled={products.isFetchingNextPage}
@@ -335,7 +319,7 @@ function ProductComparison({ company, period, currency, compared, granularity, o
 
   return (
     <>
-      <Suspense fallback={<div className="card chart-placeholder muted">{t('Cargando el gráfico…')}</div>}>
+      <Suspense fallback={<Loading shape="chart" text={t('Cargando el gráfico…')} />}>
         <ComparisonChart
           currency={currency} title={t('Comparación de las ventas netas')}
           series={products.map((p) => ({ key: p.product_ref, slot: slots.get(p.product_ref)!, label: label(p),

@@ -76,7 +76,7 @@ describe('la pantalla', () => {
     expect(byPeriod).not.toHaveTextContent('abril de 2026')
     expect(screen.getByRole('table', { name: 'Ventas sin impuesto indicado en EUR' }))
       .toHaveTextContent('abril de 2026Francia50,00')
-    expect(screen.getByText(/las mismas que en el panel/).parentElement).toHaveTextContent('165,00')
+    expect(screen.getByText(/las mismas que en «Hoy»/).parentElement).toHaveTextContent('165,00')
     expect(screen.getByText(/de envíos/)).toHaveTextContent('No se sabe el impuesto de todos ellos')
     expect(screen.getAllByText(/no una declaración/).length).toBeGreaterThan(0)
     expect(screen.getByText(/Los datos llegan hasta el 20\/05\/2026/)).toBeInTheDocument()

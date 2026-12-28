@@ -62,6 +62,20 @@ export function formatDateRange(from: string, to: string): string {
   return `${formatDate(from)}\u00a0–\u00a0${formatDate(to)}`
 }
 
+/**
+ * Un periodo en palabras, para títulos y botones: «1–20 de diciembre». El año solo se dice si no
+ * es el de ahora, o si son dos.
+ */
+export function formatPeriod({ from, to }: { from: string, to: string }): string {
+  const [start, end] = [from, to].map((day) => new Date(`${day}T00:00:00Z`))
+  const thisYear = String(new Date().getFullYear())
+  const format = new Intl.DateTimeFormat(locale(), {
+    day: 'numeric', month: from.slice(0, 7) === to.slice(0, 7) ? 'long' : 'short', timeZone: 'UTC',
+    ...(from.startsWith(thisYear) && to.startsWith(thisYear) ? {} : { year: 'numeric' }),
+  })
+  return format.formatRange(start, end)
+}
+
 /** «quedan 12 días», «queda 1 día». */
 export function daysLeft(days: number): string {
   return tn('queda {n} día', 'quedan {n} días', { n: days })

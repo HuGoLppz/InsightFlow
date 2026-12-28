@@ -1,6 +1,6 @@
 /* Pantalla «Devoluciones» (D78): dos colores, uno para cada cosa, con su leyenda. */
 .chart .bar-returned {
-  fill: var(--series-1);
+  fill: var(--series-main);
 }
 
 .chart .bar-cancelled {
@@ -8,7 +8,7 @@
 }
 
 .swatch-returned {
-  background: var(--series-1);
+  background: var(--series-main);
 }
 
 .swatch-cancelled {

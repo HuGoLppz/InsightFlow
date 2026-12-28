@@ -20,8 +20,8 @@ async function open(route: string) {
   await needWords('app')
   renderWithApi(
     <Routes>
-      <Route path="/empresas/:companyId/cargas" element={<BatchHistory company={company} />} />
-      <Route path="/empresas/:companyId/cargas/:batchId" element={<BatchPage company={company} />} />
+      <Route path="/empresas/:companyId/datos/cargas" element={<BatchHistory company={company} />} />
+      <Route path="/empresas/:companyId/datos/cargas/:batchId" element={<BatchPage company={company} />} />
     </Routes>,
     fakeFetch({
       'GET /companies/c1/imports': () => json(200, {
@@ -38,7 +38,7 @@ async function open(route: string) {
 describe.each(['en', 'fr'] as const)('las cargas en %s', (language) => {
   it('el historial no deja textos en español', async () => {
     await setLanguage(language)
-    await open('/empresas/c1/cargas')
+    await open('/empresas/c1/datos/cargas')
     await screen.findByRole('link', { name: 'marzo.csv' })
 
     expect(spanishLeft(document.body, DATA)).toEqual([])
@@ -46,7 +46,7 @@ describe.each(['en', 'fr'] as const)('las cargas en %s', (language) => {
 
   it('ni la revisión de una carga', async () => {
     await setLanguage(language)
-    await open('/empresas/c1/cargas/b1')
+    await open('/empresas/c1/datos/cargas/b1')
     await screen.findByRole('heading', { level: 1 })
     await screen.findAllByRole('button')
 

@@ -23,7 +23,7 @@
   "Suma": "Sum",
   "Base con impuesto indicado": "Base with tax stated",
   "Ventas sin impuesto indicado": "Sales with no tax stated",
-  "Ventas netas, las mismas que en el panel": "Net sales, the same as on the dashboard",
+  "Ventas netas, las mismas que en «Hoy»": "Net sales, the same as in “Today”",
   "Por mes, país y tipo": "By month, country and rate",
   "Por trimestre, país y tipo": "By quarter, country and rate",
   "Impuestos por periodo, país y tipo en {currency}": "Tax by period, country and rate in {currency}",

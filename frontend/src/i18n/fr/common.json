@@ -1,7 +1,6 @@
 {
   "Cargando empresas…": "Chargement des entreprises…",
   "Importar un archivo de ventas": "Importer un fichier de ventes",
-  "Los datos no cuentan en el panel hasta que revisas la carga y la confirmas.": "Les données ne comptent pas dans le tableau de bord tant que vous n'avez pas vérifié et confirmé l'import.",
   "Es una empresa de ejemplo: crea la tuya para importar tus ventas.": "C'est une entreprise d'exemple : créez la vôtre pour importer vos ventes.",
   "Tu rol ({role}) no permite importar archivos.": "Votre rôle ({role}) ne permet pas d'importer des fichiers.",
   "El propietario puede permitir que los analistas importen, en «Miembros».": "Le propriétaire peut autoriser les analystes à importer, dans « Membres ».",
@@ -69,5 +68,7 @@
   "Comisiones": "Commissions",
   "Ajustes@@tipo de línea": "Ajustements",
   "Movimientos de inventario": "Mouvements de stock",
-  "Otras": "Autres"
+  "Otras": "Autres",
+  "Los datos no cuentan hasta que revisas la carga y la confirmas.": "Les données ne comptent pas tant que vous n’avez pas vérifié et confirmé l’import.",
+  "Hecho": "Terminé"
 }

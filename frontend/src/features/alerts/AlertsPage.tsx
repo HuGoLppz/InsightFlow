@@ -8,6 +8,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Alert, Company } from '../../api/types'
+import { Loading } from '../../components/Loading'
+import { PageHeader } from '../../components/PageHeader'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatAmount, formatDate, formatPercent } from '../../format'
 import { canImport } from '../../permissions'
@@ -21,10 +23,9 @@ import './Alerts.css'
 export function AlertsPage({ company }: { company: Company }) {
   return (
     <>
-      <header className="page-header">
-        <h1>{t('Avisos')}</h1>
-        <p className="muted">{t('Lo que merece una mirada en {company}.', { company: company.name })}</p>
-      </header>
+      <PageHeader title={t('Avisos')}>
+        <p>{t('Lo que merece una mirada en {company}.', { company: company.name })}</p>
+      </PageHeader>
       {/* Con `key`, al cambiar de empresa no queda lo marcado como nuevo en la anterior. */}
       <AlertList key={company.id} company={company} />
     </>
@@ -55,7 +56,7 @@ function AlertList({ company }: { company: Company }) {
   return (
     <div className="stack">
       <ErrorMessage error={alerts.error ?? read.error} />
-      {alerts.isPending && <p className="muted">{t('Cargando…')}</p>}
+      {alerts.isPending && <Loading />}
       {items?.length === 0 && <p className="notice">{t('No hay ningún aviso.')}</p>}
       {items && items.length > 0 && (
         <ul className="alert-list" aria-label={t('Avisos')}>
@@ -97,7 +98,7 @@ function describe(company: Company, alert: Alert) {
       title: tn('Hace {n} día que no hay ventas nuevas', 'Hace {n} días que no hay ventas nuevas', { n: alert.days ?? 0 }),
       text: t('La última venta es del {date}. Importa un archivo más reciente para seguir al día.',
               { date: formatDate(alert.period) }),
-      to: canImport(company) ? `${base}/importar` : `${base}/cargas`,
+      to: canImport(company) ? `${base}/datos/importar` : `${base}/datos/cargas`,
       action: canImport(company) ? t('Importar un archivo') : t('Ver las cargas'),
     }
   }
@@ -115,7 +116,7 @@ function describe(company: Company, alert: Alert) {
         before: money(alert.reference),
       }),
       to: `${base}?${range}&comparar=fechas&comparar_desde=${end.slice(0, 7)}-01&comparar_hasta=${end}`,
-      action: t('Ver ese mes en el panel'),
+      action: t('Ver ese mes'),
     }
   }
   return {
@@ -123,7 +124,7 @@ function describe(company: Company, alert: Alert) {
     text: tn('Fueron {returns}, cuando lo habitual son {usual} al mes (la media del mes anterior).',
              'Fueron {returns}, cuando lo habitual son {usual} al mes (la media de los {n} meses anteriores).',
              { returns: money(alert.value), usual: money(alert.reference), n: alert.months ?? 0 }),
-    to: `${base}/devoluciones?${range}`,
+    to: `${base}/ventas/devoluciones?${range}`,
     action: t('Ver las devoluciones de ese mes'),
   }
 }

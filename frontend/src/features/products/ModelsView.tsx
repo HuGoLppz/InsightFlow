@@ -6,7 +6,9 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import { useApi } from '../../api/context'
+import type { CompareQuery } from '../../api/client'
 import type { Company, CurrencyModels, ModelDetail, ModelSales } from '../../api/types'
+import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { ExportButtons } from '../../components/ExportButtons'
 import { SortHeader, SortSelect } from '../../components/sortable'
@@ -15,7 +17,6 @@ import { formatAmount, formatDate, formatDateRange, formatInteger, formatQuantit
 import { options, t, tn } from '../../i18n'
 import { ComparedCells, ComparedHeaders, ComparedLine, ComparisonNote } from '../compare/CompareRows'
 import { CHANGE_SORT } from '../compare/sort'
-import { useRowComparison } from '../compare/useRowComparison'
 import { Definitions } from '../geography/CountriesPage'
 import { PlaceSummary } from '../geography/PlaceFilter'
 import { ShareCell } from '../geography/ShareCell'
@@ -27,9 +28,8 @@ const SHOWN = 50
 
 const label = (model: ModelSales) => model.model ?? t('Sin modelo')
 
-export function ModelsView({ company, period }: { company: Company, period: Scope }) {
+export function ModelsView({ company, period, compare }: { company: Company, period: Scope, compare: CompareQuery }) {
   const api = useApi()
-  const { query: compare } = useRowComparison()
   const models = useQuery({
     queryKey: ['models', company.id, period, compare],
     queryFn: () => api.listModels(company.id, period, compare),
@@ -38,7 +38,7 @@ export function ModelsView({ company, period }: { company: Company, period: Scop
   const blocks = models.data?.by_currency ?? []
   const anyModel = blocks.some((block) => block.models.some((m) => m.model !== null))
 
-  if (models.isPending) return <p className="muted">{t('Cargando modelos…')}</p>
+  if (models.isPending) return <Loading shape="rows" text={t('Cargando modelos…')} />
   return (
     <>
       <ErrorMessage error={models.error} />
@@ -63,7 +63,7 @@ export function ModelsView({ company, period }: { company: Company, period: Scop
             </div>
           )}
           {anyModel && blocks.map((block) => (
-            <CurrencyBlock key={block.currency} company={company} period={period} block={block} />
+            <CurrencyBlock key={block.currency} company={company} period={period} compare={compare} block={block} />
           ))}
           {anyModel && <Definitions definitions={models.data.definitions} />}
         </div>
@@ -82,11 +82,12 @@ const MODEL_ORDERS = options<SortOption<ModelOrder>, 'label' | 'noun'>([
   { id: 'share', label: 'Peso', noun: 'peso', type: 'number' },
 ], 'label', 'noun')
 
-function CurrencyBlock({ company, period, block }: { company: Company, period: Scope, block: CurrencyModels }) {
+function CurrencyBlock({ company, period, compare, block }: {
+  company: Company, period: Scope, compare: CompareQuery, block: CurrencyModels,
+}) {
   const { currency } = block
   const [chosen, setChosen] = useState<string | null>(null)
   const [shown, setShown] = useState(SHOWN)
-  const { query: compare } = useRowComparison()
   const withMargin = Boolean(block.margin)
   const withCompared = Boolean(block.compared)
   const sort = useSort<ModelOrder>('orden_categorias', [
@@ -175,7 +176,7 @@ function Variants({ company, period, currency, model }: {
     <section aria-labelledby={id} className="card stack-sm" aria-busy={detail.isFetching}>
       <h3 id={id} className="card-title">{t('Tallas y colores: {name}', { name: label(model) })}</h3>
       <ErrorMessage error={detail.error} />
-      {detail.isPending && <p className="muted">{t('Cargando…')}</p>}
+      {detail.isPending && <Loading />}
       {detail.data?.key === model.key && <VariantsTable detail={detail.data} />}
     </section>
   )

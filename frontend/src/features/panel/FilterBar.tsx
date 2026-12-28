@@ -1,89 +1,191 @@
 /**
- * Los filtros de una pantalla de análisis, en una sola barra: el periodo (los atajos de D27,
- * contados hasta el último día con ventas, y dos fechas para uno a medida) y los propios de
- * la pantalla.
- *
- * En un móvil, los atajos y `view` («Ver por») quedan a la vista y el resto se pliega (T51):
- * si no, los filtros ocupan la primera pantalla entera y las cifras empiezan en la segunda.
+ * Los filtros de una pantalla de análisis, en una sola fila que se queda arriba al bajar: el
+ * periodo, con qué se compara y «+ Filtro», con lo que está filtrado a la vista y con su botón
+ * para quitarlo. En un móvil, la comparación va con el periodo y lo filtrado, dentro de «Filtros».
  */
 
-import type { FormEvent, ReactNode } from 'react'
-import { ChevronDownIcon, FilterIcon } from '../../components/icons'
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { Link } from 'react-router'
+import type { Company } from '../../api/types'
+import { CloseIcon, FilterIcon } from '../../components/icons'
+import { Popover } from '../../components/Popover'
 import { useScreen } from '../../components/useScreen'
-import { formatDate } from '../../format'
-import { companyYear, PRESETS, yearLabel } from './period'
+import { formatDate, formatPeriod } from '../../format'
+import { options, t } from '../../i18n'
+import type { Compared, ComparisonState } from '../filters/useComparison'
+import { PlaceFilter } from '../geography/PlaceFilter'
+import type { Place } from '../geography/usePlace'
+import { usePlaceParts } from '../geography/usePlaceParts'
+import { CompareDates } from './CompareDates'
+import { companyYear, PRESETS, yearLabel, type Period } from './period'
 import type { PeriodState } from './usePeriod'
 import './FilterBar.css'
-import { t } from '../../i18n'
+
+type PlaceState = [Place, (place: Place) => void]
 
 type Props = {
+  company: Company
   state: PeriodState
-  /** Lo que cambia la pantalla entera y no se pliega nunca. */
+  /** Sin ella, la pantalla no compara; sin `place`, no filtra por lugar. */
+  comparison?: ComparisonState
+  place?: PlaceState
+  /** Lo que cambia la pantalla entera («Ver por»): va debajo de la barra, siempre a la vista. */
   view?: ReactNode
-  /** Los demás filtros: el lugar, con qué se compara, el orden… */
-  children?: ReactNode
-  /** Guardar lo elegido y abrir lo guardado (D103); a la vista también en un móvil. */
+  /** Abrir lo guardado y guardar lo elegido (D103). */
   saved?: ReactNode
 }
 
-export function FilterBar({ state, view, children, saved }: Props) {
-  const screen = useScreen()
-  const phone = screen === 'phone'
-  // En un ordenador, las fechas caben al lado de los atajos; donde no, va «Ver por».
-  const datesFirst = screen === 'desktop'
+export function FilterBar({ company, state, comparison, place, view, saved }: Props) {
+  const phone = useScreen() === 'phone'
   return (
-    <section className="card filter-bar" aria-label={t('Filtros')}>
-      <div className="filter-row">
-        <Presets state={state} />
-        {datesFirst ? <DateForm state={state} /> : view}
-      </div>
-      {phone
-        ? (
-          <details className="filter-more">
-            <summary><FilterIcon />{t('Fechas y más filtros')}<ChevronDownIcon /></summary>
-            <div className="filter-more-body">
-              <DateForm state={state} />
-              {children}
-              <Hint state={state} />
-            </div>
-          </details>
-        )
-        : (
-          <>
-            {!datesFirst && <DateForm state={state} />}
-            {((datesFirst && view) || children) && (
-              <div className="filter-row">{datesFirst && view}{children}</div>
-            )}
-            <Hint state={state} />
-          </>
-        )}
-      {saved}
-    </section>
+    <>
+      <section className="filter-bar" aria-label={t('Filtros')}>
+        <PeriodMenu state={state} comparison={phone ? comparison : undefined} />
+        {!phone && comparison && <CompareMenu state={comparison} usualNote={usualNote(comparison)} />}
+        {place && <PlaceMenu company={company} period={state.period} place={place} phone={phone} />}
+        <span className="filter-end">
+          {saved}
+          {!phone && (
+            <Link to={`/empresas/${company.id}/datos/cargas`} className="filter-data">
+              {t('Datos hasta el {date}', { date: formatDate(state.coverage.last) })}
+            </Link>
+          )}
+        </span>
+      </section>
+      {view && <div className="view-row">{view}</div>}
+    </>
   )
 }
 
-function Presets({ state }: { state: PeriodState }) {
-  const { selection } = state
+const results = () => t('Ver resultados')
+
+function PeriodMenu({ state, comparison }: { state: PeriodState, comparison: ComparisonState | undefined }) {
+  const { selection, period } = state
   return (
-    <div className="segmented period-presets" role="group" aria-label={t('Atajos de periodo')}>
-      {PRESETS.map((preset) => (
-        <button key={preset.id} type="button" className="segmented-item"
-                aria-pressed={'preset' in selection && selection.preset === preset.id}
-                onClick={() => state.choosePreset(preset.id)}>
-          {preset.last && <><span className="preset-last">{t('Últimos')}</span>{' '}</>}{preset.label}
+    <Popover title={t('Periodo')} doneLabel={results()} className="filter-button filter-period"
+             label={<span><span className="visually-hidden">{t('Periodo:')} </span>{formatPeriod(period)}</span>}>
+      {(close) => (
+        <div className="stack-sm">
+          <Choices label={t('Atajos de periodo')} value={'preset' in selection ? selection.preset : null}
+                   options={PRESETS.map(({ id, last, label }) => ({ id, label: last ? `${t('Últimos')} ${label}` : label }))}
+                   onChoose={(id) => { state.choosePreset(id); close() }} />
+          {/* Con `key`, al elegir un atajo las fechas pasan a ser las suyas. */}
+          <DateForm key={`${period.from}|${period.to}`} value={period}
+                    onApply={(dates) => { state.chooseDates(dates); close() }} />
+          <Hint state={state} />
+          {comparison && (
+            <>
+              <h3>{t('Comparar con')}</h3>
+              <CompareChoices state={comparison} close={close} />
+              {usualNote(comparison)}
+            </>
+          )}
+        </div>
+      )}
+    </Popover>
+  )
+}
+
+const COMPARISONS = options<{ id: Compared, label: string }, 'label'>([
+  { id: 'year', label: 'Mismo periodo del año anterior' },
+  { id: 'previous', label: 'Periodo anterior' },
+  { id: 'custom', label: 'Otras fechas' },
+  { id: 'none', label: 'Nada' },
+], 'label')
+
+function comparedText({ comparison, other }: ComparisonState): string {
+  if (comparison === 'year') return t('Frente al año anterior')
+  if (comparison === 'previous') return t('Frente al periodo anterior')
+  return other ? t('Frente a {period}', { period: formatPeriod(other) }) : t('Sin comparar')
+}
+
+/** Si la comparación de siempre no es la del año anterior, por qué. */
+function usualNote({ usual, comparison }: ComparisonState): ReactNode {
+  if (!usual || comparison === 'year' || comparison === 'none') return null
+  return (
+    <p className="muted small">
+      {comparison === 'custom'
+        ? t('No hay ventas de hace un año: se compara con los mismos días del mes anterior.')
+        : t('No hay ventas de hace un año: se compara con el periodo anterior.')}
+    </p>
+  )
+}
+
+function CompareMenu({ state, usualNote }: { state: ComparisonState, usualNote: ReactNode }) {
+  return (
+    <Popover title={t('Comparar con')} label={<span>{comparedText(state)}</span>}>
+      {(close) => <div className="stack-sm"><CompareChoices state={state} close={close} />{usualNote}</div>}
+    </Popover>
+  )
+}
+
+function CompareChoices({ state, close }: { state: ComparisonState, close: () => void }) {
+  const { comparison, other, choose } = state
+  return (
+    <>
+      <Choices label={t('Comparar con')} options={COMPARISONS} value={comparison}
+               // «Otras fechas» sigue abierto, para escribirlas.
+               onChoose={(id) => { choose(id); if (id !== 'custom') close() }} />
+      {other && <CompareDates key={`${other.from}|${other.to}`} value={other}
+                              onApply={(dates) => { choose('custom', dates); close() }} />}
+    </>
+  )
+}
+
+function PlaceMenu({ company, period, place: [place, choose], phone }: {
+  company: Company, period: Period, place: PlaceState, phone: boolean,
+}) {
+  const parts = usePlaceParts(company, period, place)
+  const chips = parts.length > 0 && (
+    <ul className="filter-chips" aria-label={t('Filtros puestos')}>
+      {parts.map(({ id, text, without }) => (
+        <li key={id}>
+          <button type="button" className="filter-chip" aria-label={t('Quitar el filtro «{name}»', { name: text })}
+                  onClick={() => choose(without)}>
+            <span>{text}</span><CloseIcon />
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+  return (
+    <>
+      <Popover title={t('Filtrar')} doneLabel={results()}
+               label={<><FilterIcon /><span>{phone
+                 ? parts.length > 0 ? t('Filtros ({n})', { n: parts.length }) : t('Filtros') : t('Añadir filtro')}</span></>}>
+        <div className="stack-sm filter-fields">
+          {phone && chips}
+          <PlaceFilter company={company} period={period} value={place} onChange={choose} />
+        </div>
+      </Popover>
+      {!phone && chips}
+    </>
+  )
+}
+
+/** Una lista de opciones de las que se elige una. */
+function Choices<Id extends string>({ label, options, value, onChoose }: {
+  label: string, options: readonly { id: Id, label: string }[], value: Id | null, onChoose: (id: Id) => void,
+}) {
+  return (
+    <div className="choices" role="group" aria-label={label}>
+      {options.map((option) => (
+        <button key={option.id} type="button" className="choice" aria-pressed={option.id === value}
+                onClick={() => onChoose(option.id)}>
+          {option.label}
         </button>
       ))}
     </div>
   )
 }
 
-function DateForm({ state }: { state: PeriodState }) {
-  const { draft, setDraft } = state
-  const draftValid = Boolean(draft.from && draft.to) && draft.from <= draft.to
+function DateForm({ value, onApply }: { value: Period, onApply: (dates: Period) => void }) {
+  const [draft, setDraft] = useState(value)
+  const valid = Boolean(draft.from && draft.to) && draft.from <= draft.to
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    state.applyDraft()
+    onApply(draft)
   }
 
   return (
@@ -98,7 +200,7 @@ function DateForm({ state }: { state: PeriodState }) {
         <input id="period-to" type="date" className="input" value={draft.to}
                onChange={(e) => setDraft({ ...draft, to: e.target.value })} />
       </div>
-      <button type="submit" className="btn btn-secondary" disabled={!draftValid}>{t('Ver periodo')}</button>
+      <button type="submit" className="btn btn-secondary" disabled={!valid}>{t('Ver periodo')}</button>
     </form>
   )
 }
@@ -107,7 +209,7 @@ function Hint({ state: { coverage, selection, period, yearStart } }: { state: Pe
   // Un año que no empieza en enero no se sabe cuál es solo con «Este año» (D114).
   const ownYear = yearStart !== 1 && 'preset' in selection && selection.preset === 'thisYear'
   return (
-    <p className="muted filter-hint">
+    <p className="muted small">
       {ownYear && <>{t('Año {year}: del {from} al {to}.', {
         year: yearLabel(companyYear(period.from, yearStart), yearStart),
         from: formatDate(period.from), to: formatDate(period.to),

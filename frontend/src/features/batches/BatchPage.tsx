@@ -2,6 +2,8 @@
 
 import { Link, useParams } from 'react-router'
 import type { Company } from '../../api/types'
+import { Loading } from '../../components/Loading'
+import { PageHeader } from '../../components/PageHeader'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatDateTime } from '../../format'
 import { BatchReview } from './BatchReview'
@@ -21,17 +23,16 @@ export function BatchPage({ company, pollMs = 1500 }: Props) {
 
   return (
     <>
-      <header className="page-header">
-        <Link to={`/empresas/${company.id}/cargas`} className="back-link">{t('← Cargas')}</Link>
-        <h1>{batch.data?.source_filename ?? t('Carga')}</h1>
+      <PageHeader title={batch.data?.source_filename ?? t('Carga')}
+                  back={<Link to={`/empresas/${company.id}/datos/cargas`} className="back-link">{t('← Cargas')}</Link>}>
         {batch.data && (
-          <p className="muted">
-              {t('Subida el {date}', { date: formatDateTime(batch.data.created_at, company.timezone) })}
-              {batch.data.uploaded_with_key && <>{' '}{t('· llegó sola, por la clave «{key}»', { key: batch.data.uploaded_with_key })}</>}
-            </p>
+          <p>
+            {t('Subida el {date}', { date: formatDateTime(batch.data.created_at, company.timezone) })}
+            {batch.data.uploaded_with_key && <>{' '}{t('· llegó sola, por la clave «{key}»', { key: batch.data.uploaded_with_key })}</>}
+          </p>
         )}
-      </header>
-      {batch.isPending && <p className="muted">{t('Cargando la carga…')}</p>}
+      </PageHeader>
+      {batch.isPending && <Loading shape="page" text={t('Cargando la carga…')} />}
       <ErrorMessage error={batch.error} />
       {batch.data && <BatchReview company={company} batch={batch.data} />}
     </>

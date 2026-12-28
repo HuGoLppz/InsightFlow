@@ -62,7 +62,7 @@ describe('el informe mensual', () => {
     const fetch = fakeFetch(reportRoutes)
     renderWithApi(<ReportPage company={company} />, fetch)
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Informe de noviembre de 2026' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 2, name: 'Informe de noviembre de 2026' })).toBeInTheDocument()
     const figures = await screen.findByRole('table', { name: 'Cifras del mes en EUR' })
     const sales = within(figures).getByRole('row', { name: /Ventas netas/ })
     expect(sales).toHaveTextContent('150,00 EUR')
@@ -95,9 +95,9 @@ describe('el informe mensual', () => {
     const fetch = fakeFetch(reportRoutes)
     renderWithApi(<ReportPage company={company} />, fetch, { route: '/?mes=2026-10' })
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Informe de octubre de 2026' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 2, name: 'Informe de octubre de 2026' })).toBeInTheDocument()
     await userEvent.selectOptions(screen.getByLabelText('Mes del informe'), '2026-12')
-    expect(screen.getByRole('heading', { level: 1, name: 'Informe de diciembre de 2026' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Informe de diciembre de 2026' })).toBeInTheDocument()
     expect(screen.getByText(/Mes incompleto/)).toHaveTextContent('10/12/2026')
   })
 })

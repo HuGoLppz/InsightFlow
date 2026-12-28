@@ -9,6 +9,7 @@ import { SELECTED_COMPANY_KEY } from '../../selectedCompany'
 import { callsTo, fakeFetch, json, type Call } from '../../test/fakeApi'
 import { company } from '../../test/fixtures'
 import { renderWithApi } from '../../test/render'
+import { openAccount } from '../../test/navigation'
 
 const LOGIN = 'POST /auth/login'
 const CODE = 'POST /auth/login/code'
@@ -125,8 +126,7 @@ describe('en el menú de la sesión', () => {
 
   async function open() {
     localStorage.setItem(SELECTED_COMPANY_KEY, 'c1')
-    const sidebar = await screen.findByRole('complementary')
-    await userEvent.click(within(sidebar).getByRole('button', { name: 'Verificación en dos pasos' }))
+    await userEvent.click(within(await openAccount()).getByRole('button', { name: 'Verificación en dos pasos' }))
     return screen.getByRole('dialog', { name: 'Verificación en dos pasos' })
   }
 
@@ -160,8 +160,8 @@ describe('en el menú de la sesión', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Copiar los códigos' }))
     expect(await navigator.clipboard.readText()).toBe(codes.join('\n'))
     await userEvent.click(within(dialog).getByRole('button', { name: 'Ya los he guardado' }))
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent('Verificación en dos pasos activada')
+    expect(screen.queryByRole('dialog', { name: 'Verificación en dos pasos' })).not.toBeInTheDocument()
+    expect(screen.getByText(/^Verificación en dos pasos activada/)).toHaveAttribute('role', 'status')
   })
 
   it('con un código equivocado no se activa y se puede repetir', async () => {
@@ -198,8 +198,7 @@ describe('en el menú de la sesión', () => {
     ['es la cuenta compartida (D66)', { ...ana, two_factor_available: false, shared: true }],
   ])('no aparece si %s', async (_, user) => {
     show({}, user)
-    const sidebar = await screen.findByRole('complementary')
-    expect(within(sidebar).queryByRole('button', { name: 'Verificación en dos pasos' })).not.toBeInTheDocument()
+    expect(within(await openAccount()).queryByRole('button', { name: 'Verificación en dos pasos' })).not.toBeInTheDocument()
   })
 
   it('aparece si la tiene activada aunque la instalación ya no la ofrezca: hay que poder quitarla', async () => {

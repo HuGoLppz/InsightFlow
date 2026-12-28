@@ -12,6 +12,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState, type FormEvent } from 'react'
 import { useApi } from '../../api/context'
 import type { Company, CreatedInvitation, Invitation, Role } from '../../api/types'
+import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SplitCard } from '../../components/SplitCard'
 import { formatDateTime } from '../../format'
@@ -161,7 +162,7 @@ function PendingInvitations({ pending, timezone, revoking, onRevoke }: {
   revoking: boolean
   onRevoke: (invitation: Invitation) => void
 }) {
-  if (pending.isPending) return <p className="muted">{t('Cargando invitaciones…')}</p>
+  if (pending.isPending) return <Loading text={t('Cargando invitaciones…')} />
   if (pending.isError) return <ErrorMessage error={pending.error} />
   if (pending.data.length === 0) return <p className="muted small">{t('No hay invitaciones pendientes.')}</p>
 

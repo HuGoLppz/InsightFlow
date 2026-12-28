@@ -4,6 +4,8 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company } from '../../api/types'
+import { Loading } from '../../components/Loading'
+import { PageHeader } from '../../components/PageHeader'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatDate, formatDateTime, formatInteger } from '../../format'
 import { BATCH_STATUS_LABELS } from '../../labels'
@@ -27,14 +29,13 @@ export function BatchHistory({ company }: { company: Company }) {
 
   return (
     <>
-      <header className="page-header">
-        <h1>{t('Cargas')}</h1>
-        <p className="muted">
-          {t('Cada archivo importado es una carga. Solo cuentan en el panel las confirmadas.')}
+      <PageHeader title={t('Cargas')}>
+        <p>
+          {t('Cada archivo importado es una carga. Solo cuentan en tus cifras las confirmadas.')}
         </p>
-      </header>
+      </PageHeader>
 
-      {batches.isPending && <p className="muted">{t('Cargando cargas…')}</p>}
+      {batches.isPending && <Loading shape="rows" text={t('Cargando cargas…')} />}
       <ErrorMessage error={batches.error} />
 
       {batches.isSuccess && items.length === 0 && (
@@ -42,7 +43,7 @@ export function BatchHistory({ company }: { company: Company }) {
           <h2>{t('Aún no hay cargas')}</h2>
           <p className="muted">{t('Las cargas aparecen aquí al importar un archivo de ventas.')}</p>
           {canImport(company) && (
-            <Link to={`/empresas/${company.id}/importar`} className="btn btn-primary">{t('Importar un archivo')}</Link>
+            <Link to={`/empresas/${company.id}/datos/importar`} className="btn btn-primary">{t('Importar un archivo')}</Link>
           )}
         </div>
       )}
@@ -67,7 +68,7 @@ export function BatchHistory({ company }: { company: Company }) {
                   return (
                     <tr key={batch.id}>
                       <td className="cell-title">
-                        <Link to={`/empresas/${company.id}/cargas/${batch.id}`} className="batch-link">
+                        <Link to={`/empresas/${company.id}/datos/cargas/${batch.id}`} className="batch-link">
                           {batch.source_filename}
                         </Link>
                         {batch.uploaded_with_key && (

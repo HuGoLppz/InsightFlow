@@ -8,10 +8,10 @@ import { callsTo, fakeFetch, json } from '../../test/fakeApi'
 import { company } from '../../test/fixtures'
 import { renderWithApi } from '../../test/render'
 import { usePeriod } from '../panel/usePeriod'
-import { periodFromAddress } from '../panel/period'
 import { DIMENSIONS } from '../origins/dimensions'
 import { SavedViews } from './SavedViews'
-import { SCREENS } from './screens'
+import { SCREENS, viewAddress } from './screens'
+import type { SavedView } from '../../api/types'
 
 const URL_ = '/companies/c1/saved-views'
 const view = {
@@ -19,10 +19,9 @@ const view = {
   shared: true, mine: false, owner_name: 'Ana', can_delete: false,
 }
 
-function Screen({ route = '' }: { route?: string }) {
+function Screen() {
   const { search, pathname } = useLocation()
-  const period = usePeriod({ first: '2026-01-01', last: '2026-03-31' },
-                           periodFromAddress(new URLSearchParams(route || search)) ?? 'last30')
+  const period = usePeriod({ first: '2026-01-01', last: '2026-03-31' })
   return (
     <>
       <SavedViews company={company} screen="panel" period={period} />
@@ -33,9 +32,10 @@ function Screen({ route = '' }: { route?: string }) {
 
 describe('vistas guardadas', () => {
   it('guarda los filtros de la pantalla, sin lo que no conoce, con el periodo relativo', async () => {
-    const fetch = fakeFetch({ [`POST ${URL_}`]: () => json(201, { ...view, name: 'Mía' }) })
+    const fetch = fakeFetch({ [`GET ${URL_}`]: () => json(200, []), [`POST ${URL_}`]: () => json(201, { ...view, name: 'Mía' }) })
     renderWithApi(<Screen />, fetch, { route: '/?pais=FR&comparar=anual&otra=https://example.com' })
 
+    await userEvent.click(screen.getByRole('button', { name: 'Vistas guardadas' }))
     await userEvent.click(screen.getByRole('button', { name: 'Guardar vista' }))
     await userEvent.type(screen.getByLabelText('Nombre'), 'Mía')
     expect(screen.queryByText(/Si sales de la empresa/)).not.toBeInTheDocument()
@@ -46,7 +46,7 @@ describe('vistas guardadas', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Vista «Mía» guardada')
     expect(callsTo(fetch, `POST ${URL_}`)[0].json).toEqual({
       name: 'Mía', shared: true, screen: 'panel',
-      params: { pais: 'FR', comparar: 'anual', periodo: 'last30' },
+      params: { pais: 'FR', comparar: 'anual', periodo: 'thisMonth' },
     })
   })
 
@@ -77,6 +77,16 @@ describe('vistas guardadas', () => {
 
     await waitFor(() => expect(callsTo(fetch, `DELETE ${URL_}/v1`)).toHaveLength(1))
   })
+})
+
+it.each([
+  ['products', { pais: 'FR', comparar: 'auto' }, '/productos?pais=FR'],
+  ['products', { pais: 'FR' }, '/productos?pais=FR&comparar=nada'],
+  ['panel', { pais: 'FR' }, '?pais=FR&comparar=anterior'],
+  ['schedule', { pais: 'FR' }, '/ventas/horarios?pais=FR'],
+  ['report', { agrupar: 'store' }, '/informes?agrupar=store'],
+] as const)('una vista de «%s» con %j abre %s: sin decirlo, compara como cuando se guardó (D130)', (screen, params, address) => {
+  expect(viewAddress(company, { ...view, screen, params } as unknown as SavedView)).toBe(`/empresas/c1${address}`)
 })
 
 it.each(DIMENSIONS.map(({ param }) => param))('ninguna pantalla pierde el filtro «%s» al guardarse', (param) => {

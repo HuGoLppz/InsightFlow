@@ -6,8 +6,13 @@
 import { expect, test, type Page } from '@playwright/test'
 import { ana, logInToCompany } from './helpers.ts'
 
-const SECTIONS = ['Panel', 'Productos', 'Clientes', 'Devoluciones']
-const MORE = ['Avisos', 'Existencias', 'Países', 'Horarios', 'Informe del mes', 'Informes a medida', 'Impuestos', 'Cargas', 'Importar', 'Miembros', 'Ajustes', 'Ayuda']
+const BAR = ['Hoy', 'Ventas', 'Productos', 'Clientes']
+/** Las de «Más», con el título de cada una. */
+const MORE = [
+  ['Informe del mes', 'Informe del mes'], ['Informes a medida', 'Informes a medida'], ['Impuestos', 'Impuestos'],
+  ['Importar', 'Importar un archivo de ventas'], ['Cargas', 'Cargas'], ['Cuadrar con tu programa', 'Cuadrar con tu programa'],
+  ['Empresa', 'Ajustes'], ['Miembros', 'Miembros'], ['Ayuda', 'Ayuda'],
+]
 
 /** Lo que sobra a la derecha: con 0, la página no se desplaza de lado. */
 function overflow(page: Page) {
@@ -20,17 +25,18 @@ test.describe('en un móvil', () => {
   test('se llega a todas las secciones con la barra de abajo y «Más», y ninguna se sale', async ({ page }) => {
     await logInToCompany(page, ana)
     const bar = page.getByRole('navigation', { name: 'Secciones' })
-    for (const section of SECTIONS) {
+    for (const section of BAR) {
       await bar.getByRole('link', { name: section }).click()
-      await expect(page.getByRole('heading', { level: 1 })).toContainText(section)
+      // Esta empresa no tiene tiendas en sus ventas: «Ventas» empieza por «Países».
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(section === 'Ventas' ? 'Países' : section)
       expect(await overflow(page), section).toBeLessThanOrEqual(0)
     }
-    for (const section of MORE) {
+    for (const [section, title] of MORE) {
       await bar.getByRole('button', { name: 'Más' }).click()
       const sheet = page.getByRole('dialog', { name: 'Más' })
-      await sheet.getByRole('link', { name: section }).click()
+      await sheet.getByRole('link', { name: section, exact: true }).click()
       await expect(sheet).toHaveCount(0)
-      await expect(page.getByRole('heading', { level: 1 })).toContainText(section)
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(title)
       expect(await overflow(page), section).toBeLessThanOrEqual(0)
     }
   })
@@ -43,12 +49,12 @@ test.describe('en un móvil', () => {
   })
 })
 
-test('en una tablet, todas las secciones están en la barra lateral', async ({ page }) => {
+test('en una tablet, las cinco secciones están arriba y lo demás, en «Más»', async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 })
   await logInToCompany(page, ana)
-  const rail = page.getByRole('navigation', { name: 'Secciones' })
-  await expect(rail.getByRole('link')).toHaveCount(SECTIONS.length + MORE.length)
-  await rail.getByRole('link', { name: 'Ajustes' }).click()
+  await expect(page.getByRole('navigation', { name: 'Secciones' }).getByRole('link')).toHaveCount(5)
+  await page.getByRole('button', { name: 'Más', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Más' }).getByRole('link', { name: 'Empresa', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Ajustes' })).toBeVisible()
   expect(await overflow(page)).toBeLessThanOrEqual(0)
 })

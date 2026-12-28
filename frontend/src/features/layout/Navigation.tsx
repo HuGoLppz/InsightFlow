@@ -1,124 +1,166 @@
 /**
- * La navegación de una empresa, con una forma por tipo de pantalla (T51):
+ * La navegación de una empresa, con una forma por tipo de pantalla (T57):
  *
- *   ordenador  barra lateral con la empresa, las secciones y la sesión
- *   tablet     columna estrecha con las secciones; la empresa y la sesión, en «Cuenta»
- *   móvil      barra inferior con cuatro secciones; el resto, la empresa y la sesión, en «Más»
+ *   ordenador  arriba: las cinco secciones, el buscador y las tres de apoyo
+ *   tablet     arriba: las cinco secciones y «Más»
+ *   móvil      abajo: cuatro secciones y «Más»
+ *
+ * Las pantallas de la sección abierta van en una segunda fila, en las tres.
  */
 
-import { useEffect, useId, useRef, useState } from 'react'
-import { Link, NavLink, useLocation } from 'react-router'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Link, useLocation } from 'react-router'
 import type { Company } from '../../api/types'
 import { BrandMark } from '../../components/BrandMark'
 import { ChevronDownIcon, MoreIcon, SearchIcon } from '../../components/icons'
+import { Popover } from '../../components/Popover'
 import { Sheet } from '../../components/Sheet'
+import { t } from '../../i18n'
 import { ROLE_LABELS } from '../../labels'
+import { AlertCount } from '../alerts/AlertCount'
 import { SessionMenu } from '../auth/SessionMenu'
+import { ExampleTag } from '../example/ExampleTag'
+import { useScreenLink } from '../filters/kept'
 import { SearchBox } from '../search/SearchBox'
 import { SearchButton } from '../search/SearchButton'
 import { useSearchShortcut } from '../search/useSearchShortcut'
-import { AlertCount } from '../alerts/AlertCount'
-import { useOriginValues } from '../origins/useOriginValues'
-import { phoneSections, sectionGroups, type Section } from './sections'
-import { ExampleTag } from '../example/ExampleTag'
-import { t } from '../../i18n'
+import { sectionOf, type Section } from './sections'
 
 type Props = {
   company: Company
-  /** La dirección de la empresa, de la que cuelgan sus secciones. */
-  base: string
+  main: Section[]
+  support: Section[]
+  /** La pantalla abierta, sin la dirección de la empresa. */
+  path: string
   onChangeCompany: () => void
 }
 
-export function Sidebar({ company, base, onChangeCompany }: Props) {
+export function DesktopNav({ company, main, support, path, onChangeCompany }: Props) {
   const search = useRef<HTMLInputElement>(null)
   useSearchShortcut(() => { search.current?.focus(); search.current?.select() })
-  const hasOrigins = useHasOrigins(company)
   return (
-    <aside className="sidebar">
-      <Brand base={base} />
-      <CompanyBox company={company} onChangeCompany={onChangeCompany} />
-      <SearchBox key={company.id} company={company} inputRef={search} />
-      <nav aria-label={t('Secciones')} className="sidebar-nav">
-        {sectionGroups(company, hasOrigins).map((group) => (
-          <SectionGroupList key={group.title} title={group.title} sections={group.sections} base={base} company={company} />
-        ))}
-      </nav>
-      <SessionMenu collapsible />
-    </aside>
+    <header className="shell shell-top">
+      <Brand company={company} />
+      <CompanyMenu company={company} onChangeCompany={onChangeCompany} />
+      <SectionNav company={company} sections={main} path={path} />
+      <div className="shell-search"><SearchBox key={company.id} company={company} inputRef={search} /></div>
+      <SectionNav company={company} sections={support} path={path} label={t('Datos y ajustes')} className="shell-support" />
+    </header>
   )
 }
 
-function SectionGroupList({ title, sections, base, company }: { title: string, sections: Section[], base: string, company: Company }) {
-  const id = useId()
+export function TabletNav({ company, main, support, path, onChangeCompany }: Props) {
   return (
-    <div role="group" aria-labelledby={id} className="nav-group">
-      <span id={id} className="nav-group-title">{title}</span>
-      {sections.map((section) => <SectionLink key={section.path} section={section} base={base} company={company} />)}
-    </div>
+    <header className="shell shell-top">
+      <Brand company={company} mark />
+      <SectionNav company={company} sections={main} path={path} />
+      <SearchButton company={company} className="shell-icon"><SearchIcon /></SearchButton>
+      <MoreButton company={company} sections={support} path={path} className="shell-link" onChangeCompany={onChangeCompany}>
+        <span>{t('Más')}</span><ChevronDownIcon />
+      </MoreButton>
+    </header>
   )
 }
 
-export function Rail({ company, base, onChangeCompany }: Props) {
-  const [open, setOpen] = useSheet()
-  const hasOrigins = useHasOrigins(company)
+export function PhoneNav({ company, main, support, path, onChangeCompany }: Props) {
+  const [reports] = main.filter((section) => section.id === 'reports')
+  const more = { company, sections: [reports, ...support], path, onChangeCompany }
   return (
     <>
-      <aside className="rail">
-        <Link to={base} className="rail-brand" aria-label={t('InsightFlow, panel general')}><BrandMark /></Link>
-        <SearchButton company={company} className="tab">
-          <SearchIcon /><span>{t('Buscar')}</span>
-        </SearchButton>
-        <nav aria-label={t('Secciones')} className="rail-nav">
-          {sectionGroups(company, hasOrigins).flatMap((group) => group.sections).map((section) => (
-            <SectionLink key={section.path} section={section} base={base} company={company} short />
-          ))}
-        </nav>
-        <button type="button" className="tab" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
-          <CompanyInitial name={company.name} />
-          <span>{t('Cuenta')}</span>
-        </button>
-      </aside>
-      {open && (
-        <Sheet title={t('Cuenta')} onClose={() => setOpen(false)}>
-          <CompanyBox company={company} onChangeCompany={onChangeCompany} />
-          <SessionMenu />
-        </Sheet>
-      )}
-    </>
-  )
-}
-
-export function PhoneBar({ company, base, onChangeCompany }: Props) {
-  const [open, setOpen] = useSheet()
-  const { pathname } = useLocation()
-  const { bar, more } = phoneSections(company, useHasOrigins(company))
-  const inMore = more.some((section) => pathname.startsWith(base + section.path))
-  return (
-    <>
-      <header className="topbar">
-        <Brand base={base} />
-        <SearchButton company={company} className="topbar-search">
-          <SearchIcon />
-        </SearchButton>
-        <button type="button" className="topbar-company" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <header className="shell topbar">
+        <Brand company={company} mark />
+        <MoreButton {...more} className="topbar-company">
           {company.is_example
             ? <span className="example-name"><span>{company.name}</span><ExampleTag company={company} /></span>
             : <span>{company.name}</span>}
           <ChevronDownIcon />
-        </button>
+        </MoreButton>
+        <SearchButton company={company} className="shell-icon"><SearchIcon /></SearchButton>
       </header>
       <nav aria-label={t('Secciones')} className="tabbar">
-        {bar.map((section) => <SectionLink key={section.path} section={section} base={base} company={company} short />)}
-        <button type="button" className="tab" aria-haspopup="dialog" aria-expanded={open}
-                aria-current={inMore || undefined} onClick={() => setOpen(true)}>
-          <MoreIcon /><span>{t('Más')}</span><AlertCount company={company} />
-        </button>
+        {main.filter((section) => section !== reports).map((section) => (
+          <SectionLink key={section.id} company={company} section={section} path={path} className="tab" icon />
+        ))}
+        <MoreButton {...more} className="tab" marked><MoreIcon /><span>{t('Más')}</span></MoreButton>
       </nav>
+    </>
+  )
+}
+
+/** Las pantallas de la sección abierta, si tiene más de una. */
+export function SubNav({ company, main, support, path }: Omit<Props, 'onChangeCompany'>) {
+  const link = useScreenLink(company)
+  const section = sectionOf([...main, ...support], path)
+  if (!section || section.pages.length < 2) return null
+  return (
+    <nav className="shell subnav" aria-label={t('Pantallas de {name}', { name: section.label })}>
+      <div className="subnav-inner">
+        {section.pages.map((page) => (
+          <Link key={page.path} to={link(page.path)} className="subnav-link"
+                aria-current={page.path === path ? 'page' : path.startsWith(`${page.path}/`) && page.path === '/datos/cargas' ? 'true' : undefined}>
+            {page.label}
+            {page.path === '/avisos' && <AlertCount company={company} />}
+          </Link>
+        ))}
+      </div>
+    </nav>
+  )
+}
+
+function SectionNav({ company, sections, path, label, className = '' }: {
+  company: Company, sections: Section[], path: string, label?: string, className?: string,
+}) {
+  return (
+    <nav aria-label={label ?? t('Secciones')} className={`shell-nav ${className}`.trim()}>
+      {sections.map((section) => (
+        <SectionLink key={section.id} company={company} section={section} path={path} className="shell-link" />
+      ))}
+    </nav>
+  )
+}
+
+function SectionLink({ company, section, path, className, icon = false }: {
+  company: Company, section: Section, path: string, className: string, icon?: boolean,
+}) {
+  const link = useScreenLink(company)
+  const [first] = section.pages
+  const open = sectionOf([section], path) !== undefined
+  return (
+    // «page» si es esa misma pantalla; «true» si es otra de la sección.
+    <Link to={link(first.path)} className={className} aria-current={first.path === path ? 'page' : open || undefined}>
+      {icon && section.icon}<span>{section.label}</span>
+      {section.id === 'today' && <AlertCount company={company} />}
+    </Link>
+  )
+}
+
+/** «Más»: las secciones que no caben a la vista, la empresa y la sesión. */
+function MoreButton({ company, sections, path, className, marked = false, onChangeCompany, children }: {
+  company: Company, sections: Section[], path: string, className: string, marked?: boolean,
+  onChangeCompany: () => void, children: ReactNode,
+}) {
+  const [open, setOpen] = useSheet()
+  const link = useScreenLink(company)
+  const inside = sectionOf(sections, path) !== undefined
+  return (
+    <>
+      <button type="button" className={className} aria-haspopup="dialog" aria-expanded={open}
+              aria-current={(marked && inside) || undefined} onClick={() => setOpen(true)}>
+        {children}
+      </button>
       {open && (
         <Sheet title={t('Más')} onClose={() => setOpen(false)}>
           <nav aria-label={t('Más secciones')} className="sheet-nav">
-            {more.map((section) => <SectionLink key={section.path} section={section} base={base} company={company} />)}
+            {sections.map((section) => (
+              <div key={section.id} role="group" aria-label={section.label} className="sheet-group">
+                {section.pages.length > 1 && <strong>{section.label}</strong>}
+                {section.pages.map((page) => (
+                  <Link key={page.path} to={link(page.path)} className="nav-link" aria-current={page.path === path ? 'page' : undefined}>
+                    {page.label}
+                  </Link>
+                ))}
+              </div>
+            ))}
           </nav>
           <CompanyBox company={company} onChangeCompany={onChangeCompany} />
           <SessionMenu />
@@ -126,10 +168,6 @@ export function PhoneBar({ company, base, onChangeCompany }: Props) {
       )}
     </>
   )
-}
-
-function useHasOrigins(company: Company): boolean {
-  return (useOriginValues(company).data?.dimensions.length ?? 0) > 0
 }
 
 /** Si el panel está abierto. Al ir a otra página, se cierra. */
@@ -141,34 +179,30 @@ function useSheet() {
   return state
 }
 
-function SectionLink({ section, base, company, short = false }: { section: Section, base: string, company: Company, short?: boolean }) {
-  const text = (short && section.short) || section.label
+function Brand({ company, mark = false }: { company: Company, mark?: boolean }) {
+  const link = useScreenLink(company)
   return (
-    <NavLink to={base + section.path} end={section.path === ''} className={short ? 'tab' : 'nav-link'}
-             aria-label={text === section.label ? undefined : section.label}>
-      {section.icon}<span>{text}</span>
-      {section.path === '/avisos' && <AlertCount company={company} />}
-    </NavLink>
-  )
-}
-
-function Brand({ base }: { base: string }) {
-  return (
-    <Link to={base} className="brand" aria-label={t('InsightFlow, panel general')}>
+    <Link to={link('')} className="brand" aria-label={t('InsightFlow, ir a «Hoy»')}>
       <BrandMark />
-      <span>InsightFlow</span>
+      {!mark && <span>InsightFlow</span>}
     </Link>
   )
 }
 
-function CompanyInitial({ name }: { name: string }) {
-  return <span className="company-initial" aria-hidden="true">{name.trim().charAt(0).toUpperCase()}</span>
+/** La empresa y la sesión, en un ordenador. */
+function CompanyMenu({ company, onChangeCompany }: { company: Company, onChangeCompany: () => void }) {
+  return (
+    <Popover title={t('Empresa y cuenta')} className="shell-company"
+             label={<><span>{company.name}</span><ExampleTag company={company} /></>}>
+      <CompanyBox company={company} onChangeCompany={onChangeCompany} />
+      <SessionMenu />
+    </Popover>
+  )
 }
 
 function CompanyBox({ company, onChangeCompany }: { company: Company, onChangeCompany: () => void }) {
   return (
     <div className="company-box">
-      <CompanyInitial name={company.name} />
       <div className="company-box-text">
         <strong>{company.name}</strong>
         <ExampleTag company={company} />

@@ -62,7 +62,7 @@ describe('Tiendas, marcas y pagos (D80 y D105)', () => {
 
   it('compara las marcas, con las ventas sin marca aparte y el filtro en los enlaces (D105)', async () => {
     const fetch = api([...STORES, BRANDS])
-    renderWithApi(<OriginsPage company={COMPANY} />, fetch, { route: '/empresas/c1/tiendas?ver=marca' })
+    renderWithApi(<OriginsPage company={COMPANY} />, fetch, { route: '/empresas/c1/ventas/tiendas?ver=marca' })
 
     const table = await screen.findByRole('table', { name: /Ventas por marca en EUR/ })
     expect(callsTo(fetch, `GET ${BASE}/origins`).at(-1)!.url.searchParams.get('dimension')).toBe('brand')

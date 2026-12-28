@@ -7,6 +7,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
+import { choosePeriod, openAccount, openScreen } from '../e2e/helpers.ts'
 import { captureLanding } from './portada.ts'
 
 const seed = JSON.parse(readFileSync(path.join(import.meta.dirname, 'seed.json'), 'utf-8'))
@@ -33,11 +34,6 @@ async function capture(page: Page, name: string, maxHeight?: number) {
   })
 }
 
-function goTo(page: Page, section: string) {
-  return page.getByRole('navigation', { name: 'Secciones' })
-    .getByRole('link', { name: section, exact: true }).click()
-}
-
 test('capturas de la demostración', async ({ page, browser }) => {
   test.skip(!existsSync(ONLINE_RETAIL),
             'Falta backend/sample-data/raw/Online Retail.xlsx: ver backend/sample-data/README.md')
@@ -48,11 +44,11 @@ test('capturas de la demostración', async ({ page, browser }) => {
   await capture(page, 'login')
   await page.getByRole('button', { name: 'Entrar' }).click()
   await page.getByRole('link', { name: /Tienda de regalos/ }).click()
-  await expect(page.getByRole('heading', { name: 'Panel general' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Hoy' })).toBeVisible()
 
   // El asistente creando un perfil para un archivo de otra estructura, ya probado.
   // No se guarda: solo es la captura.
-  await goTo(page, 'Importar')
+  await openScreen(page, 'Importar')
   await page.getByLabel('Archivo CSV o Excel').setInputFiles(SHOP)
   await page.getByRole('button', { name: 'Crear un perfil nuevo' }).click()
   await page.getByRole('textbox', { name: 'Nombre del perfil' }).fill('Tienda online')
@@ -63,12 +59,11 @@ test('capturas de la demostración', async ({ page, browser }) => {
   await page.getByRole('checkbox', { name: /He revisado las columnas sugeridas/ }).check()
   await page.getByRole('button', { name: 'Probar con el archivo' }).click()
   await expect(page.getByRole('region', { name: 'Prueba con el archivo' })).toBeVisible()
-  // La barra lateral es fija: con la página desplazada saldría a media altura.
   await page.evaluate('window.scrollTo(0, 0)')
   await capture(page, 'asistente')
 
   // Importar Online Retail y revisarlo.
-  await goTo(page, 'Importar')
+  await openScreen(page, 'Importar')
   await page.getByLabel('Archivo CSV o Excel').setInputFiles(ONLINE_RETAIL)
   await page.getByRole('button', { name: /Crear el perfil «Online Retail/ }).click()
   await expect(page.getByRole('radio', { name: /Online Retail/ })).toBeChecked({ timeout: 60_000 })
@@ -80,15 +75,15 @@ test('capturas de la demostración', async ({ page, browser }) => {
   await expect(page.getByText('Confirmada', { exact: true }).first()).toBeVisible()
 
   // El panel, los últimos 12 meses por meses.
-  await goTo(page, 'Panel general')
-  await page.getByRole('button', { name: 'Últimos 12 meses' }).click()
+  await openScreen(page, 'Hoy')
+  await choosePeriod(page, 'Últimos 12 meses')
   await page.getByRole('button', { name: 'Mes', exact: true }).click()
   await expect(page.getByText('Ventas netas', { exact: true }).first()).toBeVisible()
   await capture(page, 'panel')
 
   // Clientes: RFM y segmentos del mismo periodo.
-  await goTo(page, 'Clientes')
-  await page.getByRole('button', { name: 'Últimos 12 meses' }).click()
+  await openScreen(page, 'Clientes')
+  await choosePeriod(page, 'Últimos 12 meses')
   await expect(page.getByRole('heading', { name: 'Segmentos' }).first()).toBeVisible({ timeout: 60_000 })
   await expect(page.getByText('Calculando los segmentos…')).toHaveCount(0, { timeout: 60_000 })
   await expect(page.getByRole('region', { name: 'Clientes nuevos y recurrentes' }).getByRole('img')
@@ -117,11 +112,11 @@ test('capturas de la demostración', async ({ page, browser }) => {
   await expect(page.getByRole('table', { name: /Pedidos y devoluciones/ }).getByRole('row').nth(1)).toBeVisible()
   await capture(page, 'cliente', 1900)
 
-  // Países y productos: abren con los últimos 12 meses.
-  await goTo(page, 'Países')
+  // Países y productos: siguen los últimos 12 meses, que pasan de una pantalla a otra (D125).
+  await openScreen(page, 'Países')
   await expect(page.getByRole('heading', { name: /Evolución de las ventas netas: Reino Unido/ })).toBeVisible()
   await capture(page, 'paises', 1900)
-  await goTo(page, 'Productos')
+  await openScreen(page, 'Productos')
   await expect(page.getByRole('button', { name: /Ver la evolución de/ }).first()).toBeVisible()
   await capture(page, 'productos', 1900)
   // Los cinco primeros, comparados: el gráfico y sus totales, sin la lista.
@@ -132,17 +127,17 @@ test('capturas de la demostración', async ({ page, browser }) => {
   await capture(page, 'comparacion', 1350)
 
   // Devoluciones y descuentos (D78): hasta los primeros productos de la lista.
-  await goTo(page, 'Devoluciones')
+  await openScreen(page, 'Devoluciones')
   await expect(page.getByRole('table', { name: /Productos con devoluciones/ }).getByRole('row').nth(9))
     .toBeVisible({ timeout: 60_000 })
   await expect(page.locator('.bar-cancelled path').first()).toBeVisible()
   await capture(page, 'devoluciones', 1500)
 
-  await goTo(page, 'Cargas')
+  await openScreen(page, 'Cargas')
   await capture(page, 'cargas')
 
   // Miembros: una invitación recién creada, con su enlace, y pendiente. El email es inventado.
-  await goTo(page, 'Miembros')
+  await openScreen(page, 'Miembros')
   const invite = page.getByRole('form', { name: 'Invitar a una persona' })
   await invite.getByLabel('Email').fill('lucia@tienda-de-regalos.example')
   await invite.getByLabel('Rol').selectOption({ label: 'Analista' })
@@ -151,7 +146,7 @@ test('capturas de la demostración', async ({ page, browser }) => {
   await capture(page, 'miembros')
 
   // Los otros tamaños y el modo oscuro (T51).
-  await goTo(page, 'Panel general')
+  await openScreen(page, 'Hoy')
   await page.setViewportSize({ width: 768, height: 1024 })
   await expect(page.getByText('Ventas netas', { exact: true }).first()).toBeVisible()
   await capture(page, 'tablet', 1024)
@@ -172,18 +167,17 @@ test('capturas de la demostración', async ({ page, browser }) => {
 async function captureExample(page: Page) {
   await page.emulateMedia({ colorScheme: 'light' })
   await page.setViewportSize({ width: 1280, height: 800 })
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Cambiar de empresa' }).or(page.getByRole('link', { name: 'Cambiar de empresa' })).click()
+  await (await openAccount(page, 'Tienda de regalos')).getByRole('button', { name: 'Cambiar de empresa' }).click()
   await page.getByRole('button', { name: /empresa de ejemplo/i }).click()
   await expect(page.getByRole('group', { name: 'Margen en EUR' })).toBeVisible()
   await capture(page, 'ejemplo', 1350)
-  await goTo(page, 'Tiendas, marcas y pagos')
+  await openScreen(page, 'Tiendas, marcas y pagos')
   await expect(page.getByRole('table', { name: /Ventas por tienda en EUR/ })).toBeVisible()
   await capture(page, 'tiendas')
-  await goTo(page, 'Horarios')
+  await openScreen(page, 'Horarios')
   await expect(page.getByRole('table', { name: /por día y hora/ })).toBeVisible()
   await capture(page, 'horarios', 1900)
-  await goTo(page, 'Informe del mes')
+  await openScreen(page, 'Informe del mes')
   await expect(page.getByRole('table', { name: /Mejores productos en EUR/ })).toBeVisible()
   await capture(page, 'informe')
 }

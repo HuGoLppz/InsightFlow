@@ -28,7 +28,7 @@ const api = () => fakeFetch({
   'GET /companies/c1/reconciliation': () => json(200, answer),
 })
 
-const route = '/empresas/c1/cuadrar?desde=2026-03-01&hasta=2026-03-31'
+const route = '/empresas/c1/datos/cuadrar?desde=2026-03-01&hasta=2026-03-31'
 
 describe('cuadrar con tu programa', () => {
   it('envía el total y lo que incluye, y enseña la cuenta con lo que no se explica', async () => {
@@ -43,7 +43,7 @@ describe('cuadrar con tu programa', () => {
     const result = await screen.findByRole('region', { name: /Del 01\/03\/2026/ })
     expect(within(result).getByText('Sin explicar').nextSibling).toHaveTextContent('290,00')
     expect(within(result).getByRole('status')).toHaveTextContent('dice más')
-    expect(screen.getByRole('link', { name: 'ventas.csv' })).toHaveAttribute('href', '/empresas/c1/cargas/b1')
+    expect(screen.getByRole('link', { name: 'ventas.csv' })).toHaveAttribute('href', '/empresas/c1/datos/cargas/b1')
     const sent = callsTo(fetch, 'GET /companies/c1/reconciliation')[0].url.searchParams
     expect(sent.get('total')).toBe('1500.00')
     expect(sent.get('includes_shipping')).toBe('true')

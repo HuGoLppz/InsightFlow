@@ -5,6 +5,7 @@
  */
 
 import { useId, useMemo, useState } from 'react'
+import { PageHeader } from '../../components/PageHeader'
 import { ChevronDownIcon } from '../../components/icons'
 import { helpGroups } from './content'
 import { filterHelp } from './helpSearch'
@@ -31,10 +32,9 @@ export function HelpPage({ contactEmail = CONTACT_EMAIL }: Props) {
 
   return (
     <div className="help">
-      <header className="page-header">
-        <h1>{t('Ayuda')}</h1>
-        <p className="muted">{t('Las dudas más frecuentes, por temas.')}</p>
-      </header>
+      <PageHeader title={t('Ayuda')}>
+        <p>{t('Las dudas más frecuentes, por temas.')}</p>
+      </PageHeader>
 
       <div className="field help-search">
         <label htmlFor={`${id}-search`}>{t('Buscar en las dudas')}</label>

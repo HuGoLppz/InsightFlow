@@ -7,9 +7,11 @@
  */
 
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
+import { Loading } from '../../components/Loading'
+import { PageHeader } from '../../components/PageHeader'
 import { SortHeader, SortSelect } from '../../components/sortable'
 import { useSort, type SortOption } from '../../components/useSort'
 import type { Company, CustomerDetail , DocumentOrder, ProductOrder } from '../../api/types'
@@ -17,16 +19,16 @@ import { ErrorMessage } from '../../components/ErrorMessage'
 import { SegmentedField } from '../../components/SegmentedField'
 import { formatAmount, formatDate, formatDateRange, formatInteger, formatQuantity } from '../../format'
 import { Definitions } from '../geography/CountriesPage'
-import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
+import { PlaceSummary } from '../geography/PlaceFilter'
 import { usePlace, type Scope } from '../geography/usePlace'
 import { DroppedProductsSection } from './DroppedProductsSection'
 import { MergedCodes } from '../merges/MergedCodes'
 import { KpiTile, type KpiKind } from '../panel/KpiTile'
 import { FilterBar } from '../panel/FilterBar'
-import { NoSales } from '../panel/PanelPage'
-import { autoGranularity, presetPeriod, type Granularity } from '../panel/period'
-import { usePeriod } from '../panel/usePeriod'
-import { customersPath, periodInAddress } from './customerLink'
+import { NoSales } from '../panel/NoSales'
+import { type Granularity } from '../panel/period'
+import { useGranularity, useOwnPeriod, usePeriod } from '../panel/usePeriod'
+import { customersPath } from './customerLink'
 import '../batches/Batches.css'
 import '../panel/Panel.css'
 import '../geography/Analysis.css'
@@ -52,7 +54,7 @@ export function CustomerPage({ company }: { company: Company }) {
   if (!customer || !currency) {
     return (
       <>
-        <header className="page-header"><h1>{t('Ficha de cliente')}</h1></header>
+        <PageHeader title={t('Ficha de cliente')} />
         <p className="notice">
           {tx('Falta el cliente. Elígelo en la lista de <a>Clientes</a>.',
               { a: (text) => <Link to={`/empresas/${company.id}/clientes`}>{text}</Link> })}
@@ -62,7 +64,7 @@ export function CustomerPage({ company }: { company: Company }) {
   }
   return (
     <>
-      {coverage.isPending && <p className="muted">{t('Cargando…')}</p>}
+      {coverage.isPending && <><PageHeader title={t('Cliente {ref}', { ref: customer })} /><Loading shape="page" /></>}
       {coverage.isError && <ErrorMessage error={coverage.error} />}
       {coverage.data && (first && last
         ? <CustomerBody key={customer} company={company} customer={customer} currency={currency}
@@ -78,13 +80,11 @@ function CustomerBody({ company, customer, currency, first, last }: {
   const api = useApi()
   const [params, setParams] = useSearchParams()
   const [place, setPlace] = usePlace()
-  const [chosenGranularity, setChosenGranularity] = useState<Granularity | null>(null)
-  const periodState = usePeriod({ first, last }, 'all', () => setChosenGranularity(null))
+  const periodState = useOwnPeriod({ first, last }, 'all')
+  const [granularity, chooseGranularity] = useGranularity(periodState.period)
   const period: Scope = { ...periodState.period, ...place }
-  const granularity = chosenGranularity ?? autoGranularity(period)
-  // Sin periodo en la dirección, el de «Clientes» al abrirla (D28).
-  const listPeriod = periodInAddress(params) ?? presetPeriod('last12m', { first, last })
-  const listScope: Scope = { ...listPeriod, ...place }
+  // Sin periodo en la dirección, el de «Clientes» al abrirla (D125).
+  const listScope: Scope = { ...usePeriod({ first, last }).period, ...place }
   const detail = useQuery({
     queryKey: ['customer', company.id, customer, currency, period, granularity],
     queryFn: () => api.getCustomer(company.id, period, currency, customer, granularity),
@@ -104,22 +104,19 @@ function CustomerBody({ company, customer, currency, first, last }: {
 
   return (
     <>
-      <header className="page-header">
-        <Link to={customersPath(company, listScope)} className="back-link">← {t('Clientes')}</Link>
-        <h1 className="customer-title">{t('Cliente {ref}', { ref: shown })}</h1>
-        <p className="muted">{t('Sus ventas confirmadas en {name}.', { name: company.name })}</p>
+      <PageHeader title={t('Cliente {ref}', { ref: shown })} className="customer-title"
+                  back={<Link to={customersPath(company, params)} className="back-link">← {t('Clientes')}</Link>}>
+        <p>{t('Sus ventas confirmadas en {name}.', { name: company.name })}</p>
         <MergedCodes company={company} kind="customer" code={customer} />
-      </header>
+      </PageHeader>
       <div className="stack panel">
-        <FilterBar state={periodState}>
-          <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
-          {data && data.currencies.length > 1 && (
-            <SegmentedField label={t('Moneda')} options={data.currencies.map((code) => ({ id: code, label: code }))}
-                            value={currency} onChange={setCurrency} />
-          )}
-        </FilterBar>
+        <FilterBar company={company} state={periodState} place={[place, setPlace]}
+                   view={data && data.currencies.length > 1 && (
+          <SegmentedField label={t('Moneda')} options={data.currencies.map((code) => ({ id: code, label: code }))}
+                          value={currency} onChange={setCurrency} />
+        )} />
         <ErrorMessage error={detail.error} />
-        {!data && detail.isPending && <p className="muted">{t('Cargando la ficha…')}</p>}
+        {!data && detail.isPending && <Loading shape="page" text={t('Cargando la ficha…')} />}
         {data && !detail.isError && (
           <div className="stack panel-summary" aria-busy={detail.isFetching}>
             <p className="period-summary">
@@ -136,10 +133,10 @@ function CustomerBody({ company, customer, currency, first, last }: {
             </div>
             <Purchases detail={data} />
             <SegmentCard company={company} customer={customer} currency={currency} scope={listScope} />
-            <Suspense fallback={<div className="card chart-placeholder muted">{t('Cargando el gráfico…')}</div>}>
+            <Suspense fallback={<Loading shape="chart" text={t('Cargando el gráfico…')} />}>
               <EvolutionChart
                 currency={data.currency} series={data} period={{ from: data.date_from, to: data.date_to }}
-                granularity={data.granularity as Granularity} onGranularity={setChosenGranularity}
+                granularity={data.granularity as Granularity} onGranularity={chooseGranularity}
                 definition={undefined} loading={detail.isFetching} error={null} />
             </Suspense>
             <ProductTable company={company} customer={customer} currency={currency} period={period} />
@@ -182,7 +179,7 @@ function SegmentCard({ company, customer, currency, scope }: {
     <section className="card customer-segment" aria-labelledby="customer-segment-title">
       <h2 id="customer-segment-title">{row?.segment ? t('Segmento {number}', { number: row.segment }) : t('Segmento')}</h2>
       <ErrorMessage error={segment.error} />
-      {segment.isPending && <p className="muted">{t('Calculando el segmento…')}</p>}
+      {segment.isPending && <Loading text={t('Calculando el segmento…')} />}
       {row && (
         <p>
           {tx('Puntuaciones de 1 a 5: recencia <b>{r}</b>, frecuencia <b>{f}</b> y valor <b>{m}</b>.',

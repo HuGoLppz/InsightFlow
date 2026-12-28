@@ -19,19 +19,20 @@
   "Sin producto": "No product",
   "Ventas netas": "Net sales",
   "Envíos y otros conceptos": "Shipping and other items",
-  "Las ventas netas suman ventas, anulaciones, devoluciones y descuentos, como en el panel.": "Net sales add up sales, cancellations, returns and discounts, as in the dashboard.",
+  "Las ventas netas suman ventas, anulaciones, devoluciones y descuentos, como en «Hoy».": "Net sales add up sales, cancellations, returns and discounts, as in “Today”.",
   "Buscando…": "Searching…",
   "Nada coincide con «{term}».": "Nothing matches “{term}”.",
   "{n} resultados": {
     "one": "{n} result",
     "other": "{n} results"
   },
-  "Buscar clientes, productos y pedidos": "Search customers, products and orders",
   "Buscar (Ctrl+K)": "Search (Ctrl+K)",
   "Resultados": "Results",
   "Pedidos": "Orders",
   "En {n} cargas": {
     "one": "In {n} import",
     "other": "In {n} imports"
-  }
+  },
+  "Buscar clientes, productos, pedidos y pantallas": "Search customers, products, orders and screens",
+  "Pantallas": "Screens"
 }

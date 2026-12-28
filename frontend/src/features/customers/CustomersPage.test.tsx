@@ -7,6 +7,7 @@ import { callsTo, fakeFetch, json, later, type Call } from '../../test/fakeApi'
 import { company, countriesFor, regionsFor } from '../../test/fixtures'
 import '../../test/charts'
 import { renderWithApi } from '../../test/render'
+import { choosePeriod, openPeriod } from '../../test/filters'
 import { CustomersPage } from './CustomersPage'
 import { needWords, setLanguage } from '../../i18n'
 import { leftovers, settled } from '../../test/spanish'
@@ -233,16 +234,16 @@ function routes(extra: Record<string, (call: Call) => Response | Promise<Respons
 const segmentCard = (n: number) => screen.getByRole('group', { name: `Segmento ${n}` })
 
 describe('pantalla de clientes', () => {
-  it('abre con los 12 meses que terminan en la última venta (D28)', async () => {
+  it('abre con el mes de la última venta (D125)', async () => {
     const fetch = fakeFetch(routes())
     renderWithApi(<CustomersPage company={company} />, fetch)
 
     await screen.findByRole('group', { name: 'Segmento 1' })
     const asked = callsTo(fetch, 'GET /companies/c1/rfm')[0].url.searchParams
-    expect([asked.get('date_from'), asked.get('date_to')]).toEqual(['2010-12-10', '2011-12-09'])
-    expect(screen.getByRole('button', { name: 'Últimos 12 meses' })).toHaveAttribute('aria-pressed', 'true')
+    expect([asked.get('date_from'), asked.get('date_to')]).toEqual(['2011-12-01', '2011-12-09'])
+    expect(within(await openPeriod()).getByRole('button', { name: 'Este mes' })).toHaveAttribute('aria-pressed', 'true')
     const segments = callsTo(fetch, 'GET /companies/c1/segments')[0].url.searchParams
-    expect([segments.get('currency'), segments.get('date_from')]).toEqual(['GBP', '2010-12-10'])
+    expect([segments.get('currency'), segments.get('date_from')]).toEqual(['GBP', '2011-12-01'])
   })
 
   it('da la cobertura de los identificadores de cliente (D29)', async () => {
@@ -435,7 +436,7 @@ describe('pantalla de clientes', () => {
       '?country=ES&currency=GBP&order=net_sales&direction=desc&cursor=k1&limit=20'])
 
     // No depende del periodo: al cambiarlo no se vuelve a pedir.
-    await userEvent.click(screen.getByRole('button', { name: 'Últimos 30 días' }))
+    await choosePeriod('Últimos 30 días')
     await screen.findByText(/10\/11\/2011 – 09\/12\/2011/)
     expect(callsTo(fetch, 'GET /companies/c1/customers/lapsing')).toHaveLength(2)
   })
@@ -494,6 +495,12 @@ describe('pantalla de clientes', () => {
     expect([asked.get('compare'), asked.get('order'), asked.get('direction')]).toEqual(['year', 'change', 'asc'])
   })
 
+  it('un periodo relativo va a la ficha tal cual, sin pasar a fechas fijas (D125)', async () => {
+    renderWithApi(<CustomersPage company={company} />, fakeFetch(routes()), { route: '/?periodo=last3m&pais=GB' })
+    expect(await screen.findByRole('link', { name: '12347' })).toHaveAttribute('href',
+      '/empresas/c1/clientes/ficha?periodo=last3m&pais=GB&cliente=12347&moneda=GBP')
+  })
+
   it('cada cliente enlaza con su ficha, con el periodo de la lista (D73)', async () => {
     renderWithApi(<CustomersPage company={company} />, fakeFetch(routes()),
                   { route: '/?desde=2011-01-01&hasta=2011-06-30' })
@@ -527,7 +534,7 @@ describe('pantalla de clientes', () => {
 
   it('enseña cuántos vuelven, cuánto tardan y qué compran (D100)', async () => {
     const fetch = fakeFetch(routes())
-    renderWithApi(<CustomersPage company={company} />, fetch)
+    renderWithApi(<CustomersPage company={company} />, fetch, { route: '/?periodo=last12m' })
 
     const section = (await screen.findAllByRole('region', { name: 'De la primera a la segunda compra' }))[0]
     const totals = await within(section).findByRole('list', { name: /que vuelven/ })
@@ -566,7 +573,7 @@ describe('pantalla de clientes', () => {
 
     it('reparte el valor en 10 grupos y dice cuánto reúne el primero', async () => {
       const fetch = fakeFetch(routes())
-      renderWithApi(<CustomersPage company={company} />, fetch)
+      renderWithApi(<CustomersPage company={company} />, fetch, { route: '/?periodo=last12m' })
 
       const table = await screen.findByRole('table', { name: /^Valor: clientes en 10 grupos/ })
       expect(cells(table, '1')).toEqual(['425', '3.500,10 – 278.571,62', '4.865.000,50', '61,0 %', '61,0 %'])
@@ -635,7 +642,7 @@ describe('pantalla de clientes', () => {
     await waitFor(() => expect(callsTo(fetch, 'GET /companies/c1/segments/customers').at(-1)!
       .url.searchParams.get('segment')).toBe('3'))
 
-    await userEvent.click(screen.getByRole('button', { name: 'Últimos 3 meses' }))
+    await choosePeriod('Últimos 3 meses')
 
     await screen.findByText(/hacen falta al menos 5 clientes/)
     await waitFor(() => expect(callsTo(fetch, 'GET /companies/c1/segments/customers').at(-1)!
@@ -699,7 +706,7 @@ describe('pantalla de clientes', () => {
     renderWithApi(<CustomersPage company={company} />, fetch)
 
     await screen.findByRole('group', { name: 'Segmento 1' })
-    await userEvent.click(screen.getByRole('button', { name: 'Últimos 3 meses' }))
+    await choosePeriod('Últimos 3 meses')
 
     await waitFor(() => expect(callsTo(fetch, 'GET /companies/c1/segments').at(-1)!
       .url.searchParams.get('date_from')).toBe('2011-09-10'))
@@ -721,7 +728,7 @@ describe('pantalla de clientes', () => {
 
     it('separa los nuevos de los recurrentes, con sus ventas netas', async () => {
       const fetch = fakeFetch(routes())
-      renderWithApi(<CustomersPage company={company} />, fetch)
+      renderWithApi(<CustomersPage company={company} />, fetch, { route: '/?periodo=last12m' })
 
       const nuevos = within(await section()).getByRole('group', { name: 'Nuevos' })
       expect(plain(nuevos.textContent)).toContain('3.763')
@@ -767,7 +774,7 @@ describe('pantalla de clientes', () => {
 
     it('enseña la evolución por meses y cambia de agrupación', async () => {
       const fetch = fakeFetch(routes())
-      renderWithApi(<CustomersPage company={company} />, fetch)
+      renderWithApi(<CustomersPage company={company} />, fetch, { route: '/?periodo=last12m' })
 
       const table = await within(await section()).findByRole('table', { name: /Clientes nuevos y recurrentes por periodo/ })
       expect(plain(table.textContent)).toContain('324')
@@ -786,7 +793,7 @@ describe('pantalla de clientes', () => {
       renderWithApi(<CustomersPage company={company} />, fakeFetch(routes({
         'GET /companies/c1/new-customers/evolution': (call) => (call.url.searchParams.get('granularity') === 'day'
           ? answer.wait(() => newReturningEvolution(call)) : newReturningEvolution(call)),
-      })))
+      })), { route: '/?periodo=last12m' })
       const table = await within(await section()).findByRole('table', { name: /Clientes nuevos y recurrentes por periodo/ })
       expect(within(table).getByRole('row', { name: /^noviembre de 2011/ })).toBeInTheDocument()
 

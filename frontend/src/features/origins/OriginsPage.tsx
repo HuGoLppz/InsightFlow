@@ -8,8 +8,10 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
+import type { CompareQuery } from '../../api/client'
 import type { Company, CurrencyOrigins, Dimension, OriginSales } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
+import { Loading } from '../../components/Loading'
 import { ExportButtons } from '../../components/ExportButtons'
 import { SegmentedField } from '../../components/SegmentedField'
 import { SortHeader, SortSelect } from '../../components/sortable'
@@ -19,14 +21,15 @@ import { Definitions } from '../geography/CountriesPage'
 import { ShareCell } from '../geography/ShareCell'
 import { MarginCells, MarginHeaders, MarginLine } from '../margins/Margin'
 import { MARGIN_SORT } from '../margins/sort'
-import { CompareField, ComparedCells, ComparedHeaders, ComparedLine, ComparisonNote } from '../compare/CompareRows'
+import { ComparedCells, ComparedHeaders, ComparedLine, ComparisonNote } from '../compare/CompareRows'
 import { CHANGE_SORT } from '../compare/sort'
-import { useRowComparison } from '../compare/useRowComparison'
+import { useScreenLink } from '../filters/kept'
+import { useComparison } from '../filters/useComparison'
+import { AnalysisPage } from '../panel/AnalysisPage'
 import { FilterBar } from '../panel/FilterBar'
 import { SavedViews } from '../saved/SavedViews'
-import { NoSales } from '../panel/PanelPage'
-import { autoGranularity, type Granularity, type Period, periodFromAddress } from '../panel/period'
-import { usePeriod } from '../panel/usePeriod'
+import { type Granularity, type Period } from '../panel/period'
+import { useGranularity, usePeriod } from '../panel/usePeriod'
 import { DIMENSIONS, originName, type DimensionInfo } from './dimensions'
 import { useOriginValues } from './useOriginValues'
 import '../panel/Panel.css'
@@ -37,34 +40,18 @@ import { t, options, tn } from '../../i18n'
 const EvolutionChart = lazy(() => import('../panel/EvolutionChart').then((m) => ({ default: m.EvolutionChart })))
 
 export function OriginsPage({ company }: { company: Company }) {
-  const api = useApi()
-  const coverage = useQuery({
-    queryKey: ['coverage', company.id],
-    queryFn: () => api.getCoverage(company.id),
-  })
   const values = useOriginValues(company)
+  // Solo se puede ver por lo que traen las ventas de la empresa.
   const found = values.data?.dimensions.map((d) => d.dimension) ?? []
   const available = DIMENSIONS.filter((d) => found.includes(d.id))
-  const error = coverage.error ?? values.error
-
   return (
-    <>
-      <header className="page-header">
-        <h1>{t('Tiendas, marcas y pagos')}</h1>
-        <p className="muted">
-          {t('Ventas confirmadas de {name} por tienda, vendedor, marca y otros datos de tu archivo, y la evolución de cada uno.',
-             { name: company.name })}
-        </p>
-      </header>
-      {(coverage.isPending || values.isPending) && <p className="muted">{t('Cargando…')}</p>}
-      <ErrorMessage error={error} />
-      {coverage.data && values.data && (coverage.data.first_day && coverage.data.last_day
-        ? (available.length > 0
-          ? <OriginsBody company={company} first={coverage.data.first_day} last={coverage.data.last_day}
-                         available={available} />
-          : <NoOrigins />)
-        : <NoSales company={company} />)}
-    </>
+    <AnalysisPage company={company} title={t('Tiendas, marcas y pagos')} waiting={values.isPending}
+                  description={t('Ventas confirmadas de {name} por tienda, vendedor, marca y otros datos de tu archivo, y la evolución de cada uno.',
+                                 { name: company.name })}
+                  before={<ErrorMessage error={values.error} />}>
+      {(coverage) => (available.length > 0
+        ? <OriginsBody company={company} {...coverage} available={available} /> : values.data && <NoOrigins />)}
+    </AnalysisPage>
   )
 }
 
@@ -85,12 +72,11 @@ function OriginsBody({ company, first, last, available }: {
   const api = useApi()
   const [params, setParams] = useSearchParams()
   const info = available.find((d) => d.param === params.get('ver')) ?? available[0]
-  const [chosenGranularity, setChosenGranularity] = useState<Granularity | null>(null)
-  const periodState = usePeriod({ first, last }, periodFromAddress(params) ?? 'last12m',
-                                () => setChosenGranularity(null))
+  const periodState = usePeriod({ first, last })
+  const [granularity, chooseGranularity] = useGranularity(periodState.period)
   const { period } = periodState
-  const granularity = chosenGranularity ?? autoGranularity(period)
-  const { query: compare } = useRowComparison()
+  const comparison = useComparison(periodState)
+  const compare = comparison.query
   const origins = useQuery({
     queryKey: ['origins', company.id, info.id, period.from, period.to, compare],
     queryFn: () => api.listOrigins(company.id, period, info.id, compare),
@@ -102,7 +88,8 @@ function OriginsBody({ company, first, last, available }: {
 
   return (
     <div className="stack panel">
-      <FilterBar state={periodState} saved={<SavedViews company={company} screen="origins" period={periodState} />} view={available.length > 1 && (
+      <FilterBar company={company} state={periodState} comparison={comparison}
+                 saved={<SavedViews company={company} screen="origins" period={periodState} />} view={available.length > 1 && (
         <SegmentedField label={t('Ver por')} options={available.map((d) => ({ id: d.param, label: d.plural }))}
                         value={info.param} onChange={(id) => setParams((old) => {
                           const next = new URLSearchParams(old)
@@ -110,9 +97,7 @@ function OriginsBody({ company, first, last, available }: {
                           next.set('ver', id)
                           return next
                         })} />
-      )}>
-        <CompareField period={period} />
-      </FilterBar>
+      )} />
       <ErrorMessage error={origins.error} />
       {data && (
         <div className="stack" aria-busy={origins.isFetching}>
@@ -129,8 +114,8 @@ function OriginsBody({ company, first, last, available }: {
             </div>
           )}
           {blocks.map((block) => (
-            <CurrencyBlock key={`${info.id}-${block.currency}`} company={company} info={info} period={period}
-                           block={block} granularity={granularity} onGranularity={setChosenGranularity} />
+            <CurrencyBlock key={`${info.id}-${block.currency}`} company={company} info={info} period={period} compare={compare}
+                           block={block} granularity={granularity} onGranularity={chooseGranularity} />
           ))}
           <Definitions definitions={data.definitions} />
         </div>
@@ -139,12 +124,11 @@ function OriginsBody({ company, first, last, available }: {
   )
 }
 
-function CurrencyBlock({ company, info, period, block, granularity, onGranularity }: {
-  company: Company, info: DimensionInfo, period: Period, block: CurrencyOrigins,
+function CurrencyBlock({ company, info, period, compare, block, granularity, onGranularity }: {
+  company: Company, info: DimensionInfo, period: Period, compare: CompareQuery, block: CurrencyOrigins,
   granularity: Granularity, onGranularity: (g: Granularity) => void,
 }) {
   const api = useApi()
-  const { query: compare } = useRowComparison()
   const [chosen, setChosen] = useState<string | null>(null)
   const selected = block.origins.find((o) => o.key === chosen) ?? block.origins[0]
   // La evolución es la del panel, limitada a este valor.
@@ -167,7 +151,7 @@ function CurrencyBlock({ company, info, period, block, granularity, onGranularit
       <ComparedLine compared={block.compared} currency={block.currency} />
       <MarginLine margin={block.margin} currency={block.currency} />
       {selected && (
-        <Suspense fallback={<div className="card chart-placeholder muted">{t('Cargando el gráfico…')}</div>}>
+        <Suspense fallback={<Loading shape="chart" text={t('Cargando el gráfico…')} />}>
           <EvolutionChart
             currency={block.currency} title={t('Evolución de las ventas netas: {name}', { name: name(selected) })}
             series={evolution.data?.series.find((s) => s.currency === block.currency)} period={period}
@@ -186,7 +170,7 @@ function CurrencyBlock({ company, info, period, block, granularity, onGranularit
 type Order = 'name' | 'net_sales' | 'share' | 'orders' | 'units' | 'average' | 'customers' | 'margin' | 'change'
 
 const LINKS = options([
-  { label: 'Panel', path: '', of: (name: string) => t('Panel de {name}', { name }) },
+  { label: 'Hoy', path: '', of: (name: string) => t('Panel de {name}', { name }) },
   { label: 'Productos', path: '/productos', of: (name: string) => t('Productos de {name}', { name }) },
   { label: 'Clientes', path: '/clientes', of: (name: string) => t('Clientes de {name}', { name }) },
 ], 'label')
@@ -195,6 +179,7 @@ function OriginTable({ company, info, block, selected, onSelect }: {
   company: Company, info: DimensionInfo, block: CurrencyOrigins, selected: string | undefined,
   onSelect: (key: string) => void,
 }) {
+  const address = useScreenLink(company)
   const withMargin = Boolean(block.margin)
   const withCompared = Boolean(block.compared)
   const orders: SortOption<Order>[] = [
@@ -236,7 +221,6 @@ function OriginTable({ company, info, block, selected, onSelect }: {
         <tbody>
           {rows.map((o) => {
             const name = originName(info, o.key, o.name)
-            const filter = new URLSearchParams({ [info.param]: o.key })
             return (
               <tr key={o.key} className={o.key === selected ? 'row-selected' : undefined}>
                 <td className="cell-title">
@@ -246,7 +230,7 @@ function OriginTable({ company, info, block, selected, onSelect }: {
                   </button>
                   <span className="origin-links">
                     {LINKS.map((link) => (
-                      <Link key={link.path} to={`/empresas/${company.id}${link.path}?${filter}`}
+                      <Link key={link.path} to={address(link.path, { [info.param]: o.key })}
                             aria-label={link.of(name)}>
                         {link.label}
                       </Link>

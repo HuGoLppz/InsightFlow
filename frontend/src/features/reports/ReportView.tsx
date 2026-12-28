@@ -6,19 +6,20 @@ import { Link, useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
 import type { ExportFormat, ReportQuery } from '../../api/client'
 import type { Company, CurrencyReport, ReportCatalog } from '../../api/types'
+import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { ArrowDownIcon, ArrowUpIcon } from '../../components/icons'
 import { saveFile } from '../../components/saveFile'
 import { formatDateRange, formatInteger } from '../../format'
 import { canExport, trialEnded } from '../../permissions'
 import { useIsShared } from '../auth/session'
-import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
+import { PlaceSummary } from '../geography/PlaceFilter'
 import { usePlace } from '../geography/usePlace'
 import { Change } from '../compare/Change'
-import { CompareField, ComparisonNote } from '../compare/CompareRows'
-import { useRowComparison } from '../compare/useRowComparison'
+import { ComparisonNote } from '../compare/CompareRows'
+import { useComparison } from '../filters/useComparison'
 import { FilterBar } from '../panel/FilterBar'
-import { periodFromAddress } from '../panel/period'
+import {  } from '../panel/period'
 import { usePeriod } from '../panel/usePeriod'
 import { SavedViews } from '../saved/SavedViews'
 import { SCREENS } from '../saved/screens'
@@ -39,13 +40,15 @@ export function ReportView({ company, catalog, definition, first, last }: {
 }) {
   const api = useApi()
   const [params, setParams] = useSearchParams()
-  const periodState = usePeriod({ first, last }, periodFromAddress(params) ?? 'last12m')
+  const periodState = usePeriod({ first, last })
   const { period } = periodState
   const [place, setPlace] = usePlace()
   const [offset, setOffset] = useState(0)
   const [printing, setPrinting] = useState(false)
   const scope = { ...period, ...place }
-  const { query: compare } = useRowComparison()
+  // Un informe a medida lleva su propia comparación, y sin elegirla no compara (D120).
+  const comparison = useComparison(periodState, 'none')
+  const compare = comparison.query
   const asked = { ...toQuery(definition), ...compare }
   const key = JSON.stringify([company.id, scope, asked])
   // Con otro periodo, filtro o columnas se vuelve a la primera página.
@@ -90,10 +93,8 @@ export function ReportView({ company, catalog, definition, first, last }: {
       <p className="no-print"><Link className="touch-link" to={`/empresas/${company.id}/informes`}>{t('← Todos los informes')}</Link></p>
       <h2 className="reports-title">{title}</h2>
       <div className="no-print stack">
-        <FilterBar state={periodState} saved={<SavedViews company={company} screen="report" period={periodState} />}>
-          <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
-          <CompareField period={period} />
-        </FilterBar>
+        <FilterBar company={company} state={periodState} comparison={comparison} place={[place, setPlace]}
+                   saved={<SavedViews company={company} screen="report" period={periodState} />} />
         <Columns catalog={catalog} definition={definition} onChange={change} />
         {name.view?.mine && <SaveChanges company={company} viewId={name.view.id} period={periodState.selection} />}
         {name.view ? <ReportMail company={company} view={name.view} /> : (
@@ -101,7 +102,7 @@ export function ReportView({ company, catalog, definition, first, last }: {
         )}
       </div>
       <ErrorMessage error={report.error} />
-      {report.isPending && <p className="muted">{t('Calculando…')}</p>}
+      {report.isPending && <Loading shape="page" text={t('Calculando…')} />}
       {report.data && !report.error && (
         <div className="stack" aria-busy={report.isFetching}>
           <p className="period-summary">
@@ -311,7 +312,7 @@ function Block({ catalog, definition, block, offset, pageSize, onOffset, onSort 
     <section aria-labelledby={headingId} className="currency-block">
       <h3 id={headingId}>{caption}</h3>
       {block.chart && (
-        <Suspense fallback={<div className="card chart-placeholder muted">{t('Cargando el gráfico…')}</div>}>
+        <Suspense fallback={<Loading shape="chart" text={t('Cargando el gráfico…')} />}>
           <ReportChart chart={block.chart} group={groups[0]} label={figureOf(block.chart.figure).label}
                        kind={figureOf(block.chart.figure).kind} currency={block.currency} />
         </Suspense>

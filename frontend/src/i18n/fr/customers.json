@@ -76,7 +76,6 @@
   "M (valor)": "M (valeur)",
   "puntuación de valor": "note de valeur",
   "número de segmento": "numéro de segment",
-  "RFM y segmentos de los clientes identificados de {name}, con sus ventas confirmadas.": "RFM et segments des clients identifiés de {name}, avec leurs ventes confirmées.",
   "La recencia se cuenta hasta el {date}.": "La récence est calculée jusqu’au {date}.",
   "Todo se calcula solo con las compras que cumplen el filtro: un cliente que también compra fuera puede tener aquí otras puntuaciones y otro segmento.": "Tout est calculé à partir des seuls achats qui respectent le filtre : un client qui achète aussi ailleurs peut avoir ici d’autres notes et un autre segment.",
   "Hay ventas en {n} monedas. Cada una tiene su propio RFM y sus propios segmentos: los importes de monedas distintas no se convierten ni se suman.": {
@@ -265,5 +264,6 @@
   "productos que han dejado de pedir en {currency}": "produits qu’ils ne commandent plus en {currency}",
   "Productos que han dejado de pedir en {currency}, {order}": "Produits qu’ils ne commandent plus en {currency}, {order}",
   "Lo pedía": "Le commandait",
-  "Ver más productos que han dejado de pedir": "Voir plus de produits qu’ils ne commandent plus"
+  "Ver más productos que han dejado de pedir": "Voir plus de produits qu’ils ne commandent plus",
+  "Tus clientes identificados: quién compra, quién vuelve y quién se está perdiendo, con las ventas confirmadas de {name}.": "Vos clients identifiés : qui achète, qui revient et qui vous êtes en train de perdre, d’après les ventes confirmées de {name}."
 }

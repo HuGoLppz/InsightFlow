@@ -8,6 +8,7 @@ import type { Company } from '../../api/types'
 import { callsTo, fakeFetch, json, type Call } from '../../test/fakeApi'
 import { company, importingAnalyst } from '../../test/fixtures'
 import { renderWithApi } from '../../test/render'
+import { openAccount, sections, support } from '../../test/navigation'
 
 /** Una API que guarda los cambios de la empresa, como la de verdad. */
 function routes(initial: Company = company, extra: Record<string, (call: Call) => Response | Promise<Response>> = {}) {
@@ -34,7 +35,6 @@ const route = '/empresas/c1/ajustes'
 const nameField = () => screen.findByLabelText('Nombre')
 const zoneField = () => screen.getByLabelText('Zona horaria (nombre IANA)')
 const save = () => screen.getByRole('button', { name: 'Guardar los cambios' })
-const sidebar = () => screen.getByRole('complementary')
 
 describe('pantalla «Ajustes»', () => {
   it('enseña los datos de la empresa y no deja guardar sin cambios', async () => {
@@ -43,7 +43,7 @@ describe('pantalla «Ajustes»', () => {
     expect(await nameField()).toHaveValue('Empresa de demostración')
     expect(zoneField()).toHaveValue('Europe/Madrid')
     expect(save()).toBeDisabled()
-    expect(within(sidebar()).getByRole('link', { name: 'Ajustes' })).toHaveAttribute('aria-current', 'page')
+    expect(within(await support()).getByRole('link', { name: 'Ajustes' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('tiene un índice que lleva a cada apartado', async () => {
@@ -57,7 +57,7 @@ describe('pantalla «Ajustes»', () => {
     for (const link of links) expect(document.getElementById(link.getAttribute('href')!.slice(1))).not.toBeNull()
   })
 
-  it('cambia el nombre, enviando solo eso, y se ve al momento en la barra lateral', async () => {
+  it('cambia el nombre, enviando solo eso, y se ve al momento en la cabecera', async () => {
     const fetch = fakeFetch(routes())
     renderWithApi(<App />, fetch, { route })
 
@@ -67,7 +67,7 @@ describe('pantalla «Ajustes»', () => {
 
     expect(await screen.findByRole('status')).toHaveTextContent('Cambios guardados.')
     expect(callsTo(fetch, PATCH)[0].json).toEqual({ name: 'Tienda nueva' })
-    expect(within(sidebar()).getByText('Tienda nueva')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tienda nueva' })).toBeInTheDocument()
     expect(save()).toBeDisabled()
   })
 
@@ -96,15 +96,15 @@ describe('pantalla «Ajustes»', () => {
     renderWithApi(<App />, fetch, { route: '/empresas/c1/clientes' })
     await screen.findByRole('heading', { name: 'Aún no hay ventas confirmadas' })
 
-    await userEvent.click(within(sidebar()).getByRole('link', { name: 'Ajustes' }))
+    await userEvent.click(within(await support()).getByRole('link', { name: 'Ajustes' }))
     await userEvent.clear(zoneField())
     await userEvent.type(zoneField(), 'Atlantic/Canary')
     await userEvent.click(save())
     await screen.findByText('Cambios guardados.')
     expect(callsTo(fetch, PATCH)[0].json).toEqual({ timezone: 'Atlantic/Canary' })
-    expect(within(sidebar()).getByText('Propietario · Atlantic/Canary')).toBeInTheDocument()
+    expect(within(await openAccount()).getByText('Propietario · Atlantic/Canary')).toBeInTheDocument()
 
-    await userEvent.click(within(sidebar()).getByRole('link', { name: 'Clientes' }))
+    await userEvent.click(within(await sections()).getByRole('link', { name: 'Clientes' }))
     expect(await screen.findByText('Cargando…')).toBeInTheDocument()
     expect(asked).toBe(2)
   })
@@ -136,6 +136,8 @@ describe('pantalla «Ajustes»', () => {
 
     expect(await screen.findByText(/Tu rol \(Analista\) no permite cambiar los datos de la empresa/)).toBeInTheDocument()
     expect(screen.queryByLabelText('Nombre')).not.toBeInTheDocument()
-    expect(within(sidebar()).queryByRole('link', { name: 'Ajustes' })).not.toBeInTheDocument()
+    // «Ajustes» le lleva a los miembros, que es lo que sí puede ver.
+    expect(within(await support()).getByRole('link', { name: 'Ajustes' })).toHaveAttribute('href', '/empresas/c1/ajustes/miembros')
+    expect(screen.queryByRole('link', { name: 'Empresa' })).not.toBeInTheDocument()
   })
 })

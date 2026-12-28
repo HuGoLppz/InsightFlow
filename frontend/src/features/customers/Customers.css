@@ -132,7 +132,7 @@
   height: 100%;
   min-width: 4px;
   border-radius: 999px;
-  background: var(--series-1);
+  background: var(--series-main);
 }
 
 .segment-measures {
@@ -208,7 +208,7 @@
 }
 
 .chart .bar-new {
-  fill: var(--series-1);
+  fill: var(--series-main);
 }
 
 .chart .bar-returning {
@@ -222,7 +222,7 @@
 }
 
 .swatch-new {
-  background: var(--series-1);
+  background: var(--series-main);
 }
 
 .swatch-returning {
@@ -321,7 +321,7 @@
 
 /* También con el ratón encima de la fila: su color es un dato. */
 .table.retention tbody .retention-cell {
-  background: color-mix(in srgb, var(--accent) var(--tint), var(--surface));
+  background: color-mix(in srgb, var(--series-main) var(--tint), var(--surface));
 }
 
 .retention .unfinished {

@@ -11,21 +11,24 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
+import { Loading } from '../../components/Loading'
 import { SortHeader, SortSelect } from '../../components/sortable'
 import { sortRows, useSort, type SortOption } from '../../components/useSort'
+import type { CompareQuery } from '../../api/client'
 import type { Company, CountrySales, CurrencyCountries } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { ExportButtons } from '../../components/ExportButtons'
 import { SegmentedField } from '../../components/SegmentedField'
 import { formatAmount, formatCountry, formatDateRange, formatInteger } from '../../format'
-import { CompareField, ComparedCells, ComparedHeaders, ComparedLine, ComparisonNote } from '../compare/CompareRows'
+import { ComparedCells, ComparedHeaders, ComparedLine, ComparisonNote } from '../compare/CompareRows'
 import { CHANGE_SORT } from '../compare/sort'
-import { useRowComparison } from '../compare/useRowComparison'
+import { useScreenLink } from '../filters/kept'
+import { useComparison } from '../filters/useComparison'
+import { AnalysisPage } from '../panel/AnalysisPage'
 import { FilterBar } from '../panel/FilterBar'
 import { SavedViews } from '../saved/SavedViews'
-import { NoSales } from '../panel/PanelPage'
-import { autoGranularity, type Granularity, type Period, periodFromAddress } from '../panel/period'
-import { usePeriod } from '../panel/usePeriod'
+import { type Granularity, type Period } from '../panel/period'
+import { useGranularity, usePeriod } from '../panel/usePeriod'
 import { RegionsView } from './RegionsView'
 import { ShareCell } from './ShareCell'
 import '../panel/Panel.css'
@@ -36,24 +39,11 @@ import { t, options, tn } from '../../i18n'
 const EvolutionChart = lazy(() => import('../panel/EvolutionChart').then((m) => ({ default: m.EvolutionChart })))
 
 export function CountriesPage({ company }: { company: Company }) {
-  const api = useApi()
-  const coverage = useQuery({
-    queryKey: ['coverage', company.id],
-    queryFn: () => api.getCoverage(company.id),
-  })
-
   return (
-    <>
-      <header className="page-header">
-        <h1>{t('Países')}</h1>
-        <p className="muted">{t('Ventas confirmadas de {name} por país o por región, y la evolución de cada uno.', { name: company.name })}</p>
-      </header>
-      {coverage.isPending && <p className="muted">{t('Cargando…')}</p>}
-      {coverage.isError && <ErrorMessage error={coverage.error} />}
-      {coverage.data && (coverage.data.first_day && coverage.data.last_day
-        ? <CountriesBody company={company} first={coverage.data.first_day} last={coverage.data.last_day} />
-        : <NoSales company={company} />)}
-    </>
+    <AnalysisPage company={company} title={t('Países')}
+                  description={t('Ventas confirmadas de {name} por país o por región, y la evolución de cada uno.', { name: company.name })}>
+      {(coverage) => <CountriesBody company={company} {...coverage} />}
+    </AnalysisPage>
   )
 }
 
@@ -62,15 +52,16 @@ const VIEWS = options([{ id: 'paises' as const, label: 'Países' }, { id: 'regio
 function CountriesBody({ company, first, last }: { company: Company, first: string, last: string }) {
   const [params, setParams] = useSearchParams()
   const byRegion = params.get('ver') === 'regiones'
-  const [chosenGranularity, setChosenGranularity] = useState<Granularity | null>(null)
-  const periodState = usePeriod({ first, last }, periodFromAddress(params) ?? 'last12m',
-                                () => setChosenGranularity(null))
+  const periodState = usePeriod({ first, last })
+  const [granularity, chooseGranularity] = useGranularity(periodState.period)
   const { period } = periodState
-  const granularity = chosenGranularity ?? autoGranularity(period)
+  const comparison = useComparison(periodState)
+  const compare = comparison.query
 
   return (
     <div className="stack panel">
-      <FilterBar state={periodState} saved={<SavedViews company={company} screen="countries" period={periodState} />} view={(
+      <FilterBar company={company} state={periodState} comparison={comparison}
+                 saved={<SavedViews company={company} screen="countries" period={periodState} />} view={(
         <SegmentedField label={t('Ver por')} options={VIEWS} value={byRegion ? 'regiones' : 'paises'}
                         onChange={(id) => setParams((old) => {
                           // El orden es de cada vista; el periodo y la comparación, de las dos.
@@ -80,23 +71,20 @@ function CountriesBody({ company, first, last }: { company: Company, first: stri
                           else next.delete('ver')
                           return next
                         })} />
-      )}>
-        <CompareField period={period} />
-      </FilterBar>
+      )} />
       {byRegion
-        ? <RegionsView company={company} period={period} granularity={granularity}
-                       onGranularity={setChosenGranularity} />
-        : <CountriesView company={company} period={period} granularity={granularity}
-                         onGranularity={setChosenGranularity} />}
+        ? <RegionsView company={company} period={period} compare={compare} granularity={granularity}
+                       onGranularity={chooseGranularity} />
+        : <CountriesView company={company} period={period} compare={compare} granularity={granularity}
+                         onGranularity={chooseGranularity} />}
     </div>
   )
 }
 
-function CountriesView({ company, period, granularity, onGranularity }: {
-  company: Company, period: Period, granularity: Granularity, onGranularity: (g: Granularity) => void,
+function CountriesView({ company, period, compare, granularity, onGranularity }: {
+  company: Company, period: Period, compare: CompareQuery, granularity: Granularity, onGranularity: (g: Granularity) => void,
 }) {
   const api = useApi()
-  const { query: compare } = useRowComparison()
   const countries = useQuery({
     queryKey: ['countries', company.id, period.from, period.to, compare],
     queryFn: () => api.listCountries(company.id, period, compare),
@@ -122,7 +110,7 @@ function CountriesView({ company, period, granularity, onGranularity }: {
             </div>
           )}
           {blocks.map((block) => (
-            <CurrencyBlock key={block.currency} company={company} period={period} block={block}
+            <CurrencyBlock key={block.currency} company={company} period={period} compare={compare} block={block}
                            granularity={granularity} onGranularity={onGranularity} />
           ))}
           <Definitions definitions={countries.data.definitions} />
@@ -132,12 +120,11 @@ function CountriesView({ company, period, granularity, onGranularity }: {
   )
 }
 
-function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
-  company: Company, period: Period, block: CurrencyCountries,
+function CurrencyBlock({ company, period, compare, block, granularity, onGranularity }: {
+  company: Company, period: Period, compare: CompareQuery, block: CurrencyCountries,
   granularity: Granularity, onGranularity: (g: Granularity) => void,
 }) {
   const api = useApi()
-  const { query: compare } = useRowComparison()
   const [chosen, setChosen] = useState<string | null>(null)
   // Si el país elegido no tiene ventas en el periodo nuevo, se vuelve al primero.
   const selected = block.countries.find((c) => c.key === chosen) ?? block.countries[0]
@@ -160,7 +147,7 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
       </p>
       <ComparedLine compared={block.compared} currency={block.currency} />
       {selected && (
-        <Suspense fallback={<div className="card chart-placeholder muted">{t('Cargando el gráfico…')}</div>}>
+        <Suspense fallback={<Loading shape="chart" text={t('Cargando el gráfico…')} />}>
           <EvolutionChart
             currency={block.currency} title={t('Evolución de las ventas netas: {name}', { name: formatCountry(selected) })}
             series={shown} period={period} granularity={shown?.granularity as Granularity ?? granularity}
@@ -226,7 +213,7 @@ function CountryRow({ company, country, currency, selected, onSelect }: {
   company: Company, country: CountrySales, currency: string, selected: boolean, onSelect: (key: string) => void,
 }) {
   const name = formatCountry(country)
-  const products = new URLSearchParams({ pais: country.key })
+  const products = useScreenLink(company)('/productos', { pais: country.key })
   return (
     <tr className={selected ? 'row-selected' : undefined}>
       <td className="cell-title">
@@ -244,7 +231,7 @@ function CountryRow({ company, country, currency, selected, onSelect }: {
       <td className="num" data-label={t('Pedidos')}>{country.orders === null ? '—' : formatInteger(country.orders)}</td>
       <td className="num" data-label={t('Clientes')}>{formatInteger(country.customers)}</td>
       <td>
-        <Link to={`/empresas/${company.id}/productos?${products}`} aria-label={t('Productos de {name}', { name })}>
+        <Link to={products} aria-label={t('Productos de {name}', { name })}>
           {t('Productos')}
         </Link>
       </td>

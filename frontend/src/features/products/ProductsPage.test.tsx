@@ -7,6 +7,7 @@ import { callsTo, fakeFetch, json, later, type Call } from '../../test/fakeApi'
 import { company } from '../../test/fixtures'
 import '../../test/charts'
 import { renderWithApi } from '../../test/render'
+import { chooseComparison, openFilters, openPeriod } from '../../test/filters'
 import { ProductsPage } from './ProductsPage'
 import { needWords, setLanguage } from '../../i18n'
 import { leftovers, settled } from '../../test/spanish'
@@ -115,7 +116,7 @@ const lastCall = (fetch: ReturnType<typeof routes>, route: string) =>
   callsTo(fetch, `GET /companies/c1/products${route}`).at(-1)!.url.searchParams
 
 describe('pantalla de productos', () => {
-  it('compara cada producto con otro periodo solo si se pide (D120)', async () => {
+  it('compara cada producto con el año anterior, y se puede quitar (D120, D130)', async () => {
     const compared = { previous: '5000.00', change: '-5000.00', change_pct: '-100' }
     const comparison = { date_from: '2009-12-10', date_to: '2010-12-09', unavailable_reason: null, length_warning: null }
     const fetch = routes(CATEGORIES, {
@@ -128,17 +129,16 @@ describe('pantalla de productos', () => {
         ? [{ ...FIRST_PAGE[0], net_sales: '0', compared }] : FIRST_PAGE }),
     })
     renderWithApi(<ProductsPage company={company} />, fetch)
-    const before = await table()
-    expect(within(before).queryByRole('columnheader', { name: 'Antes' })).not.toBeInTheDocument()
-    expect(lastCall(fetch, '').get('compare')).toBeNull()
-
-    await userEvent.click(screen.getByRole('button', { name: 'Mismo periodo del año anterior' }))
     await screen.findByText(/Comparado con 10\/12\/2009 – 09\/12\/2010/)
     const after = await table()
     await waitFor(() => expect(plain(within(after).getByRole('row', { name: /REGENCY/ }).textContent)).toMatch(/0,005\.000,00Baja−5\.000,00/))
     await userEvent.click(within(after).getByRole('button', { name: /Diferencia/ }))
     await waitFor(() => expect([lastCall(fetch, '').get('order'), lastCall(fetch, '').get('direction'), lastCall(fetch, '').get('compare')])
       .toEqual(['change', 'asc', 'year']))
+
+    await chooseComparison('Nada')
+    await waitFor(() => expect(lastCall(fetch, '').get('compare')).toBeNull())
+    expect(within(await table()).queryByRole('columnheader', { name: 'Antes' })).not.toBeInTheDocument()
   })
 
   it('si no se puede comparar, dice por qué y no pone columnas (D120)', async () => {
@@ -150,14 +150,14 @@ describe('pantalla de productos', () => {
     expect(within(await table()).queryByRole('columnheader', { name: 'Antes' })).not.toBeInTheDocument()
   })
 
-  it('abre con los 12 meses que terminan en la última venta, por ventas netas', async () => {
+  it('abre con el mes de la última venta (D125), por ventas netas', async () => {
     const fetch = routes()
     renderWithApi(<ProductsPage company={company} />, fetch)
 
     const rows = within(await table()).getAllByRole('row').slice(1)
     const asked = lastCall(fetch, '')
     expect([asked.get('date_from'), asked.get('date_to'), asked.get('order'), asked.get('currency')])
-      .toEqual(['2010-12-10', '2011-12-09', 'net_sales', 'GBP'])
+      .toEqual(['2011-12-01', '2011-12-09', 'net_sales', 'GBP'])
     expect(plain(rows[0].textContent)).toContain('REGENCY CAKESTAND 3 TIER')
     expect(plain(rows[0].textContent)).toContain('164.762,19')
     expect(plain(rows[0].textContent)).toContain('13.032')
@@ -192,6 +192,7 @@ describe('pantalla de productos', () => {
     renderWithApi(<ProductsPage company={company} />, fetch, { route: '/?pais=FR' })
     await table()
 
+    await openFilters()
     expect(screen.getByLabelText('País')).toHaveDisplayValue('Francia')
     expect(lastCall(fetch, '').get('country')).toBe('FR')
     expect(lastCall(fetch, '/summary').get('country')).toBe('FR')
@@ -272,7 +273,7 @@ describe('comparar productos (D54)', () => {
 
   it('con dos elegidos, los pone en un mismo gráfico y da sus totales', async () => {
     const fetch = routes()
-    renderWithApi(<ProductsPage company={company} />, fetch, { route: '/?pais=FR' })
+    renderWithApi(<ProductsPage company={company} />, fetch, { route: '/?pais=FR&periodo=last12m' })
     await table()
 
     await userEvent.click(box('Manual'))
@@ -367,11 +368,11 @@ describe('productos por categorías (D55)', () => {
   it('desde el buscador abre con ese producto elegido y toda la historia, aunque no esté en la primera página (D87)', async () => {
     const fetch = routes()
     renderWithApi(<ProductsPage company={company} />, fetch,
-                  { route: '/?producto=99999&moneda=GBP&nombre=PARAGUAS' })
+                  { route: '/?periodo=all&producto=99999&moneda=GBP&nombre=PARAGUAS' })
 
     expect(await screen.findByRole('heading', { name: 'Evolución de las ventas netas: PARAGUAS' })).toBeInTheDocument()
     expect(lastCall(fetch, '/evolution').get('product_ref')).toBe('99999')
-    expect(screen.getByRole('button', { name: 'Todo', pressed: true })).toBeInTheDocument()
+    expect(within(await openPeriod()).getByRole('button', { name: 'Todo', pressed: true })).toBeInTheDocument()
   })
 })
 

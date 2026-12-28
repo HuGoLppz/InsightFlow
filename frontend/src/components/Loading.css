@@ -1,0 +1,51 @@
+/* El hueco de lo que se está cargando (`Loading`). */
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.loading > [aria-hidden] {
+  display: block;
+  border-radius: var(--radius);
+  background: var(--level);
+  /* Lo que llega enseguida no llega a parpadear. */
+  animation: loading-in 300ms var(--ease) 150ms backwards;
+}
+
+.loading .loading-bar {
+  height: 38px;
+  width: min(420px, 100%);
+}
+
+.loading .loading-line {
+  height: 18px;
+  width: min(360px, 80%);
+}
+
+.loading .loading-figures {
+  height: 148px;
+}
+
+.loading .loading-block {
+  height: 320px;
+}
+
+.loading .loading-row {
+  height: 28px;
+}
+
+.loading-rows {
+  gap: var(--space-3);
+}
+
+.loading-lines {
+  gap: 10px;
+}
+
+@keyframes loading-in {
+  from {
+    opacity: 0;
+  }
+}

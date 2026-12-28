@@ -1,7 +1,6 @@
 {
   "Cargando empresas…": "Loading companies…",
   "Importar un archivo de ventas": "Import a sales file",
-  "Los datos no cuentan en el panel hasta que revisas la carga y la confirmas.": "The data do not count in the dashboard until you review the import and confirm it.",
   "Es una empresa de ejemplo: crea la tuya para importar tus ventas.": "This is an example company: create your own to import your sales.",
   "Tu rol ({role}) no permite importar archivos.": "Your role ({role}) does not allow importing files.",
   "El propietario puede permitir que los analistas importen, en «Miembros».": "The owner can allow analysts to import, in “Members”.",
@@ -69,5 +68,7 @@
   "Comisiones": "Fees",
   "Ajustes@@tipo de línea": "Adjustments",
   "Movimientos de inventario": "Inventory movements",
-  "Otras": "Other"
+  "Otras": "Other",
+  "Los datos no cuentan hasta que revisas la carga y la confirmas.": "The data does not count until you review the import and confirm it.",
+  "Hecho": "Done"
 }

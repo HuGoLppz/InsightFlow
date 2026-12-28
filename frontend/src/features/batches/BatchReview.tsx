@@ -134,7 +134,7 @@ export function BatchReview({ company, batch }: Props) {
               </button>
             )}
             {allowed && canImportAnother && (
-              <Link to={`/empresas/${company.id}/importar`} state={{ profileId: batch.profile_id }}
+              <Link to={`/empresas/${company.id}/datos/importar`} state={{ profileId: batch.profile_id }}
                     className="btn btn-secondary">
                 {t('Importar otro archivo')}
               </Link>
@@ -155,10 +155,10 @@ export function BatchReview({ company, batch }: Props) {
         >
           <p>
             {summary
-              ? tn('Las {n} líneas de «{file}» dejarán de contar en el panel al momento. Después se borrarán, junto con el archivo.',
-                   'Las {n} líneas de «{file}» dejarán de contar en el panel al momento. Después se borrarán, junto con el archivo.',
+              ? tn('Las {n} líneas de «{file}» dejarán de contar en tus cifras al momento. Después se borrarán, junto con el archivo.',
+                   'Las {n} líneas de «{file}» dejarán de contar en tus cifras al momento. Después se borrarán, junto con el archivo.',
                    { n: summary.rows_imported, file: batch.source_filename })
-              : t('Las líneas de «{file}» dejarán de contar en el panel al momento. Después se borrarán, junto con el archivo.',
+              : t('Las líneas de «{file}» dejarán de contar en tus cifras al momento. Después se borrarán, junto con el archivo.',
                   { file: batch.source_filename })}
           </p>
           <p>{t('Esto no se puede deshacer: para recuperarlas habría que importar el archivo otra vez.')}</p>
@@ -193,7 +193,7 @@ function OverlapWarning({ company, overlaps, imported }: {
       <ul>
         {overlaps.batches.map((b) => (
           <li key={b.batch_id}>
-            <Link to={`/empresas/${company.id}/cargas/${b.batch_id}`}>{b.source_filename}</Link>
+            <Link to={`/empresas/${company.id}/datos/cargas/${b.batch_id}`}>{b.source_filename}</Link>
             {b.first_day === b.last_day
               ? tn(': {n} línea, del {day}', ': {n} líneas, del {day}', { n: b.lines, day: formatDate(b.first_day) })
               : tn(': {n} línea, entre el {first} y el {last}', ': {n} líneas, entre el {first} y el {last}',

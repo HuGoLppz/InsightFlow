@@ -17,7 +17,6 @@
   "Lo recibirás en {email}.": "Vous le recevrez à {email}.",
   "Ya no lo recibirás.": "Vous ne le recevrez plus.",
   "Informe del mes": "Rapport du mois",
-  "Aún no hay ventas confirmadas: no hay nada que resumir.": "Pas encore de ventes confirmées : il n’y a rien à résumer.",
   "Mes del informe": "Mois du rapport",
   "En la ventana de impresión, elige «Guardar como PDF» para tener el archivo.": "Dans la fenêtre d’impression, choisissez « Enregistrer en PDF » pour obtenir le fichier.",
   "Informe de {month}": "Rapport de {month}",
@@ -78,5 +77,8 @@
   "Ventas en {currency}": "Ventes en {currency}",
   "Importe medio por pedido": "Panier moyen",
   "Imprimir o guardar como PDF": "Imprimer ou enregistrer en PDF",
-  "Producto": "Produit"
+  "Producto": "Produit",
+  "Aún no hay ventas confirmadas": "Aucune vente confirmée pour l’instant",
+  "Las cifras de un mes en una hoja, para imprimirla o guardarla como PDF.": "Les chiffres d’un mois sur une feuille, à imprimer ou à enregistrer en PDF.",
+  "No hay nada que resumir hasta que se importe y se confirme un archivo de ventas.": "Il n’y a rien à résumer tant qu’un fichier de ventes n’est pas importé et confirmé."
 }

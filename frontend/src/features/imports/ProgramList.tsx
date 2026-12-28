@@ -11,6 +11,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useApi } from '../../api/context'
 import type { Company, Inspection, ProfileTemplate } from '../../api/types'
+import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { labels, t } from '../../i18n'
 
@@ -42,7 +43,7 @@ export function ProgramList({ company, fits, available, pending, onCreate }: Pro
   return (
     <section aria-labelledby="profile-templates" className="stack templates">
       <h3 id="profile-templates">{t('¿De qué programa viene?')}</h3>
-      {templates.isPending && <p className="muted">{t('Cargando las plantillas…')}</p>}
+      {templates.isPending && <Loading text={t('Cargando las plantillas…')} />}
       {templates.isSuccess && offered.length === 0
         && <p className="muted">{t('La empresa ya tiene un perfil de cada plantilla incluida.')}</p>}
       {offered.some((o) => o.template.guide?.untested) && (

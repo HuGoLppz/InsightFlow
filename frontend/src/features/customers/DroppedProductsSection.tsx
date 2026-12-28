@@ -15,7 +15,7 @@ import { SortHeader, SortSelect } from '../../components/sortable'
 import { useSort, type SortOption } from '../../components/useSort'
 import { formatAmount, formatDate, formatInteger } from '../../format'
 import { placeOf, type Scope } from '../geography/usePlace'
-import { customerPath } from './customerLink'
+import { useCustomerPath } from './customerLink'
 import { every } from './every'
 import { options, t, tn, txn } from '../../i18n'
 
@@ -39,6 +39,7 @@ export function DroppedProductsSection({ company, customer, period, currency }: 
   customer?: string,
   period: Scope, currency: string,
 }) {
+  const customerPath = useCustomerPath(company)
   const api = useApi()
   const id = `dropped-${currency}`
   const sort = useSort<DroppedOrder>('orden_dejados', customer === undefined ? [...ORDERS, ...BY_CUSTOMER] : ORDERS, 'net_sales')
@@ -109,7 +110,7 @@ export function DroppedProductsSection({ company, customer, period, currency }: 
                     </td>
                     {customer === undefined && (
                       <td data-label={t('Cliente')}>
-                        <Link to={customerPath(company, p.customer_ref, currency, period)}>{p.customer_ref}</Link>
+                        <Link to={customerPath(p.customer_ref, currency)}>{p.customer_ref}</Link>
                       </td>
                     )}
                     <td className="nowrap" data-label={t('Lo pedía')}>{every(p.usual_interval_days)}</td>

@@ -27,7 +27,7 @@ describe('página de un pedido', () => {
     expect(text(order)).toContain('10/03/2026')
     expect(within(order).getByRole('link', { name: '12400' })).toHaveAttribute('href',
       '/empresas/c1/clientes/ficha?cliente=12400&moneda=EUR')
-    expect(within(order).getByRole('link', { name: 'b1.csv' })).toHaveAttribute('href', '/empresas/c1/cargas/b1')
+    expect(within(order).getByRole('link', { name: 'b1.csv' })).toHaveAttribute('href', '/empresas/c1/datos/cargas/b1')
     expect(text(within(order).getByRole('table'))).toContain('Taza')
     expect(text(order)).toContain('Ventas netas30,00 EUR')
     expect(text(order)).toContain('Envíos y otros conceptos4,50 EUR')

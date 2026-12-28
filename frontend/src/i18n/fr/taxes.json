@@ -23,7 +23,7 @@
   "Suma": "Somme",
   "Base con impuesto indicado": "Base avec taxe indiquée",
   "Ventas sin impuesto indicado": "Ventes sans taxe indiquée",
-  "Ventas netas, las mismas que en el panel": "Ventes nettes, les mêmes qu’au tableau de bord",
+  "Ventas netas, las mismas que en «Hoy»": "Ventes nettes, les mêmes que dans « Aujourd’hui »",
   "Por mes, país y tipo": "Par mois, pays et taux",
   "Por trimestre, país y tipo": "Par trimestre, pays et taux",
   "Impuestos por periodo, país y tipo en {currency}": "Taxes par période, pays et taux en {currency}",

@@ -7,6 +7,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useApi } from '../../api/context'
 import type { Company, CustomerDistribution, DistributionBand } from '../../api/types'
+import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatAmount, formatInteger, formatPercent } from '../../format'
 import type { Scope } from '../geography/usePlace'
@@ -34,7 +35,7 @@ export function DistributionSection({ company, period, currency }: {
         </p>
       </div>
       <ErrorMessage error={distribution.error} />
-      {distribution.isPending && <p className="muted">{t('Calculando la distribución…')}</p>}
+      {distribution.isPending && <Loading shape="chart" text={t('Calculando la distribución…')} />}
       {data && !data.available && <div className="notice">{t('No hay distribución: {reason}.', { reason: data.reason ?? '' })}</div>}
       {data?.available && (
         <>

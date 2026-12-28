@@ -12,6 +12,8 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, Member, Role } from '../../api/types'
+import { Loading } from '../../components/Loading'
+import { PageHeader } from '../../components/PageHeader'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SplitCard } from '../../components/SplitCard'
@@ -34,10 +36,9 @@ export function MembersPage({ company }: { company: Company }) {
 
   return (
     <>
-      <header className="page-header">
-        <h1>{t('Miembros')}</h1>
-        <p className="muted">{t('Quién tiene acceso a {company} y con qué rol.', { company: company.name })}</p>
-      </header>
+      <PageHeader title={t('Miembros')}>
+        <p>{t('Quién tiene acceso a {company} y con qué rol.', { company: company.name })}</p>
+      </PageHeader>
 
       <div className="stack">
         {done && <p role="status" className="notice">{done}</p>}
@@ -134,7 +135,7 @@ function MemberList({ company, onDone }: { company: Company, onDone: (text: stri
     },
   })
 
-  if (members.isPending) return <p className="muted">{t('Cargando miembros…')}</p>
+  if (members.isPending) return <Loading shape="rows" text={t('Cargando miembros…')} />
   if (members.isError) return <ErrorMessage error={members.error} />
 
   return (

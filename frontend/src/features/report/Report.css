@@ -122,7 +122,7 @@
 }
 
 .report-bars rect {
-  fill: var(--series-1);
+  fill: var(--series-main);
 }
 
 .report-bars line {
@@ -155,7 +155,7 @@
     --ink: #111827;
     --ink-2: #3f4753;
     --ink-3: #566070;
-    --series-1: #1d4ed8;
+    --series-main: #2c5d67;
   }
 
   /* Solo el informe: ni menú, ni avisos, ni controles. */
@@ -211,4 +211,9 @@
   border: 0;
   border-radius: 0;
   background: none;
+}
+
+.report .report-title {
+  margin: 0;
+  font-size: var(--text-xl);
 }
