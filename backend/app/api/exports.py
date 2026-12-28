@@ -16,7 +16,7 @@ from app.api.analysis import CompareDep, PlaceDep, or_422
 from app.api.deps import CompanyAccessDep, SessionDep
 from app.models import Company
 from app.services import (categories, compare as comparing, export, geography, margins, origins, products, segmentation,
-                          taxes)
+                          taxes, variants)
 from app.services.access import Permission
 from app.services.export import MAX_ROWS, Column, ExportFormat, Kind, Table
 from app.services.imports.countries import country_name
@@ -153,6 +153,23 @@ def export_categories(ask: ExportDep, place: PlaceDep):
                       for c in (block.categories if block else [])])
     return ask.respond(build, definitions=categories.DEFINITIONS | costs.definitions,
                        place=place)
+
+
+@router.get("/models/export", response_class=Response, responses=_FILES)
+def export_models(ask: ExportDep, place: PlaceDep):
+    """Los modelos de una moneda, de más a menos ventas netas (D124)."""
+    costs = _Costs(ask)
+
+    def build() -> Table:
+        block = ask.block(variants.models(ask.session, **ask.period, place=place,
+                                          compare=ask.compare).by_currency)
+        return Table(_("modelos"), [Column(_("Modelo"), Kind.TEXT), Column(_("Productos"), Kind.NUMBER),
+                                    _units_column(), _net_sales_column(), *ask.compared_columns,
+                                    Column(_("Peso (%)"), Kind.NUMBER), *costs.columns, _currency_column()],
+                     [(m.category or _("Sin modelo"), m.products, m.units, m.net_sales,
+                       *ask.compared_cells(m.compared), m.share_pct, *costs.cells(m.margin), ask.currency)
+                      for m in (block.categories if block else [])])
+    return ask.respond(build, definitions=variants.DEFINITIONS | costs.definitions, place=place)
 
 
 @router.get("/countries/export", response_class=Response, responses=_FILES)

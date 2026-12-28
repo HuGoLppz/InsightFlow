@@ -9,7 +9,8 @@
     "customer_ref": "Customer",
     "quantity": "Items sold",
     "amount": "Net Sales",
-    "payment_method": "Payment method"
+    "payment_method": "Payment method",
+    "discount_reason": "Coupon(s)"
   },
   "timezone": "Europe/Madrid",
   "currency": "EUR",

@@ -1,7 +1,5 @@
 {
   "Objetivo de {month}": "Objectif de {month}",
-  "Ventas netas del mes hasta el último día con datos ({date}). Son de toda la empresa: no cambian con las fechas ni los filtros del panel.": "Ventes nettes du mois jusqu’au dernier jour avec des données ({date}). Elles couvrent toute l’entreprise : elles ne changent pas avec les dates ni les filtres du tableau de bord.",
-  "Ventas netas del mes hasta el último día con datos. Son de toda la empresa: no cambian con las fechas ni los filtros del panel.": "Ventes nettes du mois jusqu’au dernier jour avec des données. Elles couvrent toute l’entreprise : elles ne changent pas avec les dates ni les filtres du tableau de bord.",
   "<b>{sold}</b> de {target}": "<b>{sold}</b> sur {target}",
   "Objetivo en {currency}": "Objectif en {currency}",
   "{percent} del objetivo.": "{percent} de l’objectif.",
@@ -9,7 +7,6 @@
   "Objetivo superado en {amount}.": "Objectif dépassé de {amount}.",
   "Objetivo alcanzado.": "Objectif atteint.",
   "Objetivos de ventas": "Objectifs de ventes",
-  "Ventas netas que quieres alcanzar cada mes, para toda la empresa. El panel enseña cuánto se lleva del mes en curso: el del último día con ventas. Un mes en blanco no tiene objetivo.": "Les ventes nettes que vous voulez atteindre chaque mois, pour toute l’entreprise. Le tableau de bord montre où en est le mois en cours, celui du dernier jour avec des ventes. Un mois vide n’a pas d’objectif.",
   "Año": "Année",
   "Moneda": "Devise",
   "{month}: escribe un importe mayor que 0, como 12000 o 12000,50.": "{month} : saisissez un montant supérieur à 0, par exemple 12000 ou 12000,50.",
@@ -26,5 +23,20 @@
   "Septiembre": "Septembre",
   "Octubre": "Octobre",
   "Noviembre": "Novembre",
-  "Diciembre": "Décembre"
+  "Diciembre": "Décembre",
+  "Por tienda": "Par magasin",
+  "Por vendedor": "Par vendeur",
+  "Ventas netas del mes hasta el último día con datos ({date}). No cambian con las fechas ni los filtros del panel.": "Ventes nettes du mois jusqu’au dernier jour avec des données ({date}). Elles ne changent pas avec les dates ni les filtres du tableau de bord.",
+  "Ventas netas del mes hasta el último día con datos. No cambian con las fechas ni los filtros del panel.": "Ventes nettes du mois jusqu’au dernier jour avec des données. Elles ne changent pas avec les dates ni les filtres du tableau de bord.",
+  "Ver los {n}": "Voir les {n}",
+  "Objetivo de {name} en {currency}": "Objectif de {name} en {currency}",
+  "Ventas netas que quieres alcanzar cada mes, para toda la empresa o para cada tienda y vendedor. El panel enseña cuánto se lleva del mes en curso: el del último día con ventas. Un mes en blanco no tiene objetivo.": "Ventes nettes que vous voulez atteindre chaque mois, pour toute l’entreprise ou pour chaque magasin et vendeur. Le tableau de bord montre où en est le mois en cours : celui du dernier jour avec des ventes. Un mois vide n’a pas d’objectif.",
+  "Objetivo de": "Objectif de",
+  "Toda la empresa": "Toute l’entreprise",
+  "{name} (con objetivo)": "{name} (avec objectif)",
+  "La empresa no tiene objetivos este año en {currency}.": "L’entreprise n’a pas d’objectifs cette année en {currency}.",
+  "Los objetivos de la empresa suman {amount} en el año.": "Les objectifs de l’entreprise totalisent {amount} sur l’année.",
+  "Los de las tiendas suman {amount}.": "Ceux des magasins totalisent {amount}.",
+  "Los de los vendedores suman {amount}.": "Ceux des vendeurs totalisent {amount}.",
+  "Son independientes: cambiar uno no cambia los demás.": "Ils sont indépendants : en changer un ne change pas les autres."
 }

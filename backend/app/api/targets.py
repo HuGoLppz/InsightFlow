@@ -7,6 +7,7 @@ from fastapi import APIRouter, Query
 
 from app.api.analysis import or_422
 from app.api.deps import CompanyAccessDep, SessionDep
+from app.models import TargetScope
 from app.schemas.targets import MonthProgressOut, TargetsIn, YearTargetsOut
 from app.services import targets
 
@@ -16,18 +17,21 @@ Year = Annotated[int, Query(ge=2, le=9998)]
 
 
 @router.get("", response_model=YearTargetsOut)
-def get_year(access: CompanyAccessDep, session: SessionDep, year: Year | None = None):
+def get_year(access: CompanyAccessDep, session: SessionDep, year: Year | None = None,
+             scope: TargetScope = TargetScope.COMPANY, key: str | None = None):
     """Los objetivos de un año (sin `year`, el de los últimos datos), por mes y moneda, y las
-    monedas en las que se pueden fijar."""
-    return targets.of_year(session, access=access, year=year)
+    monedas en las que se pueden fijar. Los de la empresa o, con `scope` y `key`, los de una
+    tienda o un vendedor (D122)."""
+    return or_422(lambda: targets.of_year(session, access=access, year=year, scope=scope, key=key))
 
 
 @router.put("", response_model=YearTargetsOut)
 def put_year(data: TargetsIn, access: CompanyAccessDep, session: SessionDep):
     """Guarda los doce meses de un año en una moneda. Propietario y administradores."""
-    targets.save_year(session, access=access, year=data.year, currency=data.currency,
-                      amounts=data.amounts)
-    return targets.of_year(session, access=access, year=data.year)
+    or_422(lambda: targets.save_year(
+        session, access=access, year=data.year, currency=data.currency, amounts=data.amounts,
+        scope=data.scope, key=data.key))
+    return targets.of_year(session, access=access, year=data.year, scope=data.scope, key=data.key)
 
 
 @router.get("/progress", response_model=MonthProgressOut)

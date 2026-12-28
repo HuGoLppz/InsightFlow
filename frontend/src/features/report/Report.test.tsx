@@ -41,7 +41,7 @@ const reportRoutes = {
       returning: { customers: 1, share_pct: '50', net_sales: '110.0000', net_sales_share_pct: '73.3' } }] }),
   'GET /companies/c1/segments': () => json(200, { currency: 'EUR', available: false, reason: 'hacen falta más clientes', k: null,
     customers: null, silhouette: null, stability: null, overall: null, groups: [], limitations: [], definitions: {} }),
-  'GET /companies/c1/targets/progress': () => json(200, { month: '2026-11-01', last_day: '2026-12-10', items: [
+  'GET /companies/c1/targets/progress': () => json(200, { month: '2026-11-01', last_day: '2026-12-10', places: [], items: [
     { currency: 'EUR', target: '200.00', net_sales: '150.0000', percent: '75.0', remaining: '50.0000', excess: '0' }] }),
   'GET /companies/c1/report-subscription': () => json(200, { available: false, frequency: null, email: 'olga@example.com' }),
 }

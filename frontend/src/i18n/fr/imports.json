@@ -240,5 +240,10 @@
   "Para indicar las devoluciones con un estado, asigna la columna de estado.": "Pour indiquer les retours par un statut, associez la colonne du statut.",
   "Hay columnas que no están en este archivo: elige otra o déjalas sin asignar.": "Certaines colonnes ne sont pas dans ce fichier : choisissez-en d’autres ou laissez-les non associées.",
   "Falta la columna de la fecha.": "Il manque la colonne de la date.",
-  "Falta la columna del importe, o las de cantidad y precio unitario.": "Il manque la colonne du montant, ou celles de la quantité et du prix unitaire."
+  "Falta la columna del importe, o las de cantidad y precio unitario.": "Il manque la colonne du montant, ou celles de la quantité et du prix unitaire.",
+  "Promoción": "Promotion",
+  "Modelo": "Modèle",
+  "Talla": "Taille",
+  "Color": "Couleur",
+  "Cupón o promoción": "Coupon ou promotion"
 }

@@ -27,7 +27,8 @@ CURRENCY = "EUR"
 
 _COLUMNS = ("Pedido", "Fecha", "Código", "Producto", "Categoría", "Cantidad", "Precio",
             "Descuento", "Coste", "Moneda", "Cliente", "País", "Región", "Tienda", "Canal",
-            "Vendedor", "Proveedor", "Marca", "Forma de pago", "IVA %")
+            "Vendedor", "Proveedor", "Marca", "Forma de pago", "IVA %", "Promoción", "Modelo", "Talla",
+            "Color")
 
 
 def profile(timezone: str) -> ImportProfile:
@@ -41,7 +42,9 @@ def profile(timezone: str) -> ImportProfile:
                  "cost_amount": "Coste", "currency": "Moneda", "customer_ref": "Cliente",
                  "country": "País", "region": "Región", "store": "Tienda", "channel": "Canal",
                  "seller": "Vendedor", "supplier": "Proveedor", "brand": "Marca",
-                 "payment_method": "Forma de pago", "tax_rate": "IVA %"},
+                 "payment_method": "Forma de pago", "tax_rate": "IVA %",
+                 "discount_reason": "Promoción", "product_model": "Modelo", "product_size": "Talla",
+                 "product_color": "Color"},
         timezone=timezone, date_format="%Y-%m-%d %H:%M", tax_mode="excluded",
         discount_applied=False, cost_basis="line",
         classification_rules=(
@@ -110,6 +113,15 @@ _TAX_RATES = {"España": ("21", "10"), "Francia": ("20", "5.5"), "Portugal": ("2
 _BY_REF = {p.ref: p for p in _PRODUCTS}
 # Parejas que se compran juntas (D84): quien lleva el primero, a menudo lleva el segundo.
 _PAIRS = {"CAF-01": ("ACC-01", 0.35), "TE-01": ("MEN-01", 0.30)}
+
+# Los que se venden en varias tallas o colores (D124), y cuánto se vende cada uno: (talla, color, peso).
+_VARIANTS = {
+    "MEN-02": ("Taza Arena", (("250 ml", "Arena", 40), ("250 ml", "Verde", 24), ("350 ml", "Arena", 22),
+                              ("350 ml", "Verde", 10), ("350 ml", "Azul", 4))),
+    "MEN-04": ("Termo de viaje", (("500 ml", "Negro", 60), ("500 ml", "Blanco", 30),
+                                  ("500 ml", "Rojo", 10)))}
+# Por qué se descuenta (D123), y cuánto se usa cada una; lo que no la dice, sin motivo.
+_REASONS = (("BIENVENIDA10", 45), ("Rebajas", 30), ("CLUBCAFE", 15), ("", 10))
 
 # País, región y cuántos clientes de la venta online viven allí.
 _PLACES = (("España", "Comunidad de Madrid", 30), ("España", "Cataluña", 18),
@@ -181,6 +193,10 @@ def _customers(rng: Random, days: int) -> list[_Customer]:
     return customers
 
 
+def _variant_ref(ref: str, number: int) -> str:
+    return f"{ref}-{number}"
+
+
 def _basket(rng: Random, size: int, days_left: int) -> list[_Product]:
     on_sale = [p for p in _PRODUCTS if p.stopped is None or days_left >= p.stopped]
     chosen: list[_Product] = []
@@ -200,6 +216,7 @@ def build_csv(end: date) -> str:
     rng = Random(SEED)
     # Aparte: así lo demás sale igual que antes de tener forma de pago.
     payments = Random(SEED + 1)
+    extras = Random(SEED + 2)
     start = first_day(end)
     days = (end - start).days + 1
     # Cada pedido: (día, cliente o None, tienda o None, lugar, productos distintos como mucho).
@@ -248,11 +265,18 @@ def build_csv(end: date) -> str:
                 cost = (price * quantity * Decimal(product.cost_ratio)).quantize(Decimal("0.01"))
 
             supplier, brand, reduced = _FAMILIES[product.category]
-            product_data = [supplier, brand, payment, _TAX_RATES[place[0]][reduced]]
+            reason = "" if discount is None else extras.choices(
+                [r for r, _ in _REASONS], weights=[w for _, w in _REASONS])[0]
+            ref, variant = product.ref, ("", "", "")
+            if ref in _VARIANTS:
+                model, options = _VARIANTS[ref]
+                chosen = extras.choices(range(len(options)), weights=[o[2] for o in options])[0]
+                ref, variant = _variant_ref(ref, chosen + 1), (model, *options[chosen][:2])
+            product_data = [supplier, brand, payment, _TAX_RATES[place[0]][reduced], reason, *variant]
 
             def line(document: str, at: datetime, sign: int) -> tuple:
                 return (at, len(lines), [
-                    document, at.strftime("%Y-%m-%d %H:%M"), product.ref, product.name,
+                    document, at.strftime("%Y-%m-%d %H:%M"), ref, product.name,
                     product.category, sign * quantity, price,
                     "" if discount is None else discount, "" if cost is None else cost,
                     CURRENCY, customer, *place, *origin, *product_data])
@@ -296,5 +320,11 @@ def build_stock_csv() -> str:
         if product.cost_ratio and position % 4:
             unit = (Decimal(product.price) * Decimal(product.cost_ratio)).quantize(Decimal("0.01"))
             cost = str(unit).replace(".", ",")
+        if product.ref in _VARIANTS:            # Una fila por talla y color; de la última, ninguna.
+            count = len(_VARIANTS[product.ref][1])
+            for number in range(1, count + 1):
+                writer.writerow((_variant_ref(product.ref, number), product.name,
+                                 0 if number == count else quantity // number, cost))
+            continue
         writer.writerow((product.ref, product.name, quantity, cost))
     return output.getvalue()

@@ -182,6 +182,11 @@ class ImportedLine(Base):
     supplier: Mapped[str | None] = mapped_column(Text)
     brand: Mapped[str | None] = mapped_column(Text)
     payment_method: Mapped[str | None] = mapped_column(Text)
+    # El cupón o la promoción (D123); el modelo, la talla y el color del producto (D124).
+    discount_reason: Mapped[str | None] = mapped_column(Text)
+    product_model: Mapped[str | None] = mapped_column(Text)
+    product_size: Mapped[str | None] = mapped_column(Text)
+    product_color: Mapped[str | None] = mapped_column(Text)
     # Dato personal (D107): solo sale en las listas de correo y en la descarga de todos los datos.
     customer_email: Mapped[str | None] = mapped_column(Text)
     status: Mapped[LineStatus | None] = mapped_column(text_enum(LineStatus, "status"))

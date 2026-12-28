@@ -11,12 +11,24 @@ from sqlalchemy.orm import Mapped, mapped_column
 from .base import Base, created_at, text_enum
 
 
+class TargetScope(StrEnum):
+    """De quién es un objetivo (D122). Menos la empresa, el valor es el de su `Dimension`."""
+    COMPANY = "company"
+    STORE = "store"
+    SELLER = "seller"
+
+
 class SalesTarget(Base):
-    """Objetivo de ventas netas de un mes en una moneda, para toda la empresa (D89)."""
+    """Objetivo de ventas netas de un mes en una moneda (D89), de toda la empresa o de una de
+    sus tiendas o vendedores (D122)."""
     __tablename__ = "sales_targets"
 
     company_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("companies.id", ondelete="CASCADE"), primary_key=True)
+    scope: Mapped[TargetScope] = mapped_column(text_enum(TargetScope, "scope"), primary_key=True,
+                                               default=TargetScope.COMPANY)
+    # Su texto agrupado (`places.text_key`); vacío, el de la empresa.
+    place_key: Mapped[str] = mapped_column(Text, primary_key=True, default="")
     month: Mapped[date] = mapped_column(Date, primary_key=True)         # Su primer día.
     currency: Mapped[str] = mapped_column(Text, primary_key=True)
     amount: Mapped[Decimal] = mapped_column(Numeric(18, 2))
@@ -26,6 +38,7 @@ class SalesTarget(Base):
         CheckConstraint("extract(day FROM month) = 1", name="month_is_first_day"),
         CheckConstraint("currency ~ '^[A-Z]{3}$'", name="currency_code"),
         CheckConstraint("amount > 0", name="amount_positive"),
+        CheckConstraint("(scope = 'company') = (place_key = '')", name="place_of_scope"),
     )
 
 

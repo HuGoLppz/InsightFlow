@@ -223,5 +223,21 @@
   "{figure} (variación %)": "{figure} (change %)",
   "Comparado con": "Compared with",
   "Sin comparación: {reason}": "No comparison: {reason}",
-  "Aviso": "Notice"
+  "Aviso": "Notice",
+  "El modelo que trae cada línea del archivo, sin distinguir mayúsculas ni espacios sobrantes; se muestra la forma más frecuente. No se deduce del nombre del producto: las ventas sin ese dato van en «Sin modelo».": "The model on each line of the file, ignoring upper case and extra spaces; the most frequent form is shown. It is not worked out from the product name: sales without it go in “No model”.",
+  "Ventas + anulaciones + devoluciones del modelo. Sin descuentos, que no son de ningún producto: por eso la suma de los modelos no es la del panel.": "Sales + cancellations + returns of the model. Without discounts, which do not belong to any product: that is why the sum of the models is not that of the dashboard.",
+  "Códigos de producto distintos con alguna línea en el modelo.": "Different product codes with at least one line in the model.",
+  "Ventas netas del modelo / suma de los modelos de la moneda × 100. Sin porcentaje si el total es 0 o negativo.": "Net sales of the model / sum of the models in the currency × 100. No percentage if the total is 0 or negative.",
+  "La talla y el color que trae cada línea del archivo, sin distinguir mayúsculas ni espacios sobrantes.": "The size and colour on each line of the file, ignoring upper case and extra spaces.",
+  "Ventas + anulaciones + devoluciones de esa talla y color en el periodo, sin descuentos.": "Sales + cancellations + returns of that size and colour in the period, without discounts.",
+  "Ventas netas de esa talla y color / ventas netas del modelo × 100.": "Net sales of that size and colour / net sales of the model × 100.",
+  "Las unidades de la última foto de existencias, sumando los códigos de esa talla y color; de los filtros, solo cuenta la tienda. Sin dato si sus códigos no están en la foto o si el mismo código se vende en varias tallas o colores: entonces solo se puede saber el total del modelo. Lo que no se ha vendido nunca no sale.": "Units in the latest stock snapshot, adding the codes of that size and colour; of the filters, only the store counts. No figure if its codes are not in the snapshot or if the same code is sold in several sizes or colours: then only the total of the model is known. What has never been sold is not shown.",
+  "el modelo no es válido: usa una clave de la lista de modelos": "the model is not valid: use a key from the list of models",
+  "El cupón o la promoción que dice cada línea del archivo, sin distinguir mayúsculas ni espacios sobrantes; se muestra la forma más frecuente. Varios códigos juntos en la misma celda cuentan como una promoción propia. Los descuentos sin ese dato van en «Sin motivo».": "The coupon or promotion on each line of the file, ignoring upper case and extra spaces; the most frequent form is shown. Several codes together in the same cell count as a promotion of their own. Discounts without it go in “No reason given”.",
+  "Pedidos distintos en los que se usó, aunque no descontara nada. Sin dato si alguna de sus líneas no tiene número de pedido.": "Different orders in which it was used, even if it took nothing off. No figure if any of its lines has no order number.",
+  "Descuentos que las ventas ya llevan restados en el precio. Van como vienen en el archivo, con impuestos si sus precios los incluyen. No se suman a los otros.": "Discounts already taken off the price of the sales. They are shown as in the file, with tax if its prices include it. They are not added to the others.",
+  "Ventas netas de los pedidos enteros en los que se usó, con lo que se devolvió con el mismo número de pedido en el periodo. Un pedido con dos promociones cuenta en las dos: las filas no se pueden sumar. No dice cuánto se habría vendido sin ella.": "Net sales of the whole orders in which it was used, less what was returned with the same order number in the period. An order with two promotions counts in both: the rows cannot be added up. It does not say how much would have been sold without it.",
+  "Esas ventas netas entre los pedidos.": "Those net sales divided by the orders.",
+  "no hay ninguna tienda ni vendedor así en las ventas de la empresa": "there is no such store or salesperson in the company’s sales",
+  "el objetivo tiene que ser de una tienda o un vendedor de la lista": "the target has to be for a store or salesperson in the list"
 }

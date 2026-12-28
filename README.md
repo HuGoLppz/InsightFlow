@@ -30,15 +30,15 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 | Filtro por país y región (`InsightFlow.md` §7.3) | Terminado: en el panel, «Clientes» y «Productos» (D67) |
 | Exportar a Excel y CSV | Terminado: productos, categorías, países, regiones y clientes, para todos menos los lectores (D72) |
 | Cuántos clientes vuelven | Terminado: qué parte vuelve a comprar en los 12 meses siguientes a su primera compra (D77) |
-| Devoluciones y descuentos | Terminado: pantalla «Devoluciones», con lo devuelto, lo anulado y lo descontado, por producto, categoría y periodo (D78) |
+| Devoluciones y descuentos | Terminado: pantalla «Devoluciones», con lo devuelto, lo anulado y lo descontado, por producto, categoría y periodo (D78), y qué vendió cada cupón o promoción (D123) |
 | Clientes que se están perdiendo | Terminado: quién compraba con regularidad y ha dejado de hacerlo, y por qué está en la lista (D76) |
 | Comparar con otro periodo | Terminado: en el panel (D74), y fila a fila en las listas y los informes a medida (D120) |
 | Clientes que compran menos y productos que han dejado de pedir | Terminado: en «Clientes» y en la ficha de cada uno (D121) |
 | Ficha de cliente | Terminado: sus cifras, segmento, evolución, productos y pedidos, con toda su historia (D73) |
 | Márgenes, tiendas, canales y vendedores | Terminado: si el archivo los trae. El margen, con la parte de las ventas que cubre (D79, D80) |
-| Más sobre los productos | Terminado: cuáles sostienen el negocio, cuáles se están parando y cuáles se compran juntos (D82 a D84) |
+| Más sobre los productos | Terminado: cuáles sostienen el negocio, cuáles se están parando y cuáles se compran juntos (D82 a D84), y ventas y existencias por modelo, talla y color (D124) |
 | Horarios, y gasto de un cliente a 3, 6 y 12 meses | Terminado (D81, D85) |
-| Objetivos, informe mensual y por correo, y cuadrar con otro programa | Terminado (D89 a D91) |
+| Objetivos, informe mensual y por correo, y cuadrar con otro programa | Terminado (D89 a D91); los objetivos, también por tienda y vendedor (D122) |
 | Uso diario | Terminado: buscador, tablas que se ordenan por cualquier columna, más periodos y comparar con otras fechas, y ayuda (D86, D87, D98 y T55) |
 | Entrada y salida de datos | Terminado: plantillas para Shopify, WooCommerce y PrestaShop, subir archivos con una clave y descargar todos los datos (D93, D96, D97). Las plantillas no se han probado con archivos reales |
 | Para quien empieza | Terminado: empresa de ejemplo con ventas inventadas y lista de primeros pasos (D92) |

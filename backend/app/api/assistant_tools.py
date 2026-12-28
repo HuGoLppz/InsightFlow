@@ -519,6 +519,25 @@ class Places(_Args):
     limit: Rows = DEFAULT_ROWS
 
 
+class Models(PeriodRows):
+    currency: Currency = None
+    model: Text | None = Field(None, description=N_("La «key» de un modelo de esta respuesta: da sus tallas y colores."))
+
+
+@_tool(N_("Modelos, tallas y colores"),
+       N_("Ventas netas, unidades y peso de cada modelo, por moneda; con «model», las de cada talla y "
+       "color de ese modelo y sus existencias."))
+def product_models(context: Context, args: Models) -> dict:
+    asked = {"place": args.place} | args.dates
+    if args.model is None:
+        return _with_notices(context, _cut_blocks(_ask(context, products.list_models, **asked),
+                                                  "models", args.limit), args)
+    currency = _currency(context, args.currency)
+    data = _ask(context, products.get_model, model=args.model, currency=currency, **asked)
+    return _with_notices(context, data | {"variants": _cut(data["variants"], args.limit)}, args,
+                         currency=currency)
+
+
 @_tool(N_("Países y regiones"), 
        N_("Ventas netas, peso, pedidos y número de clientes de cada país o región, por moneda. En una "
        "región, «country_key» es la de su país."))
@@ -543,14 +562,15 @@ def sales_by(context: Context, args: Origins) -> dict:
 
 
 class Returned(PeriodAndCurrency):
-    by: Literal["product", "category"] = "product"
+    by: Literal["product", "category", "promotion"] = "product"
     order: ReturnOrder = Field(ReturnOrder.AMOUNT, description=N_("Solo por productos."))
     limit: Rows = DEFAULT_ROWS
 
 
 @_tool(N_("Devoluciones, anulaciones y descuentos"), 
        N_("Cuánto se devuelve, se anula y se descuenta en un periodo, su tasa, y qué productos o "
-       "categorías lo concentran."))
+       "categorías lo concentran. Con «by» = «promotion», cada cupón o promoción y las ventas de los "
+       "pedidos en los que se usó."))
 def product_returns(context: Context, args: Returned) -> dict:
     currency = _currency(context, args.currency)
     asked = {"place": args.place} | args.dates
@@ -558,6 +578,11 @@ def product_returns(context: Context, args: Returned) -> dict:
     if args.by == "product":
         listed = _first_rows(context, returns_service.products, ProductReturnsOut, args.limit,
                              currency=currency, order=args.order, **asked)
+    elif args.by == "promotion":
+        found = _ask(context, returns.list_promotions, **asked)
+        block = _of_currency(found, currency)
+        listed = block and block | {"promotions": _cut(block["promotions"], args.limit)}
+        totals["definitions"] |= found["definitions"]
     else:
         listed = _cut(_ask(context, returns.list_categories, currency=currency, **asked)["categories"],
                       args.limit)

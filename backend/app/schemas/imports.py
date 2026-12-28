@@ -214,6 +214,10 @@ class PreviewLineOut(BaseModel):
     supplier: str | None          # D105.
     brand: str | None
     payment_method: str | None    # D106.
+    discount_reason: str | None   # D123.
+    product_model: str | None     # D124.
+    product_size: str | None
+    product_color: str | None
     tax_rate: Decimal | None      # Porcentaje (D101).
     customer_email: str | None    # Quien prueba el perfil ya tiene el archivo delante (D107).
 

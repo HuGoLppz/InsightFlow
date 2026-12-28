@@ -52,7 +52,6 @@
   "Ventas netas, peso, pedidos, unidades, importe medio, número de clientes y margen de cada uno, por moneda.": "Net sales, share, orders, units, average order value, number of customers and margin of each, by currency.",
   "Solo por productos.": "Only by product.",
   "Devoluciones, anulaciones y descuentos": "Returns, cancellations and discounts",
-  "Cuánto se devuelve, se anula y se descuenta en un periodo, su tasa, y qué productos o categorías lo concentran.": "How much is returned, cancelled and discounted in a period, the rate, and which products or categories account for most.",
   "Días y horas de venta": "Days and times of sale",
   "Ventas netas y pedidos por día de la semana (0 es lunes) y hora, con su media por día.": "Net sales and orders by day of the week (0 is Monday) and hour, with the daily average.",
   "Segmentos de clientes": "Customer segments",
@@ -96,5 +95,9 @@
   "Faltan el nombre de la herramienta o sus argumentos.": "The tool name or its arguments are missing.",
   "Unknown tool: esa herramienta no existe o esta clave no la incluye.": "Unknown tool: that tool does not exist or this key does not include it.",
   "La clave no es válida. El propietario de la empresa puede crear otra en «Ajustes».": "The key is not valid. The company owner can create another in “Settings”.",
-  "el periodo de prueba de esta empresa ha terminado: ya no permite crear claves de asistente": "this company’s trial has ended: creating assistant keys is no longer allowed"
+  "el periodo de prueba de esta empresa ha terminado: ya no permite crear claves de asistente": "this company’s trial has ended: creating assistant keys is no longer allowed",
+  "La «key» de un modelo de esta respuesta: da sus tallas y colores.": "The “key” of a model in this answer: gives its sizes and colours.",
+  "Modelos, tallas y colores": "Models, sizes and colours",
+  "Ventas netas, unidades y peso de cada modelo, por moneda; con «model», las de cada talla y color de ese modelo y sus existencias.": "Net sales, units and share of each model, by currency; with “model”, those of each size and colour of that model and their stock.",
+  "Cuánto se devuelve, se anula y se descuenta en un periodo, su tasa, y qué productos o categorías lo concentran. Con «by» = «promotion», cada cupón o promoción y las ventas de los pedidos en los que se usó.": "How much is returned, cancelled and discounted in a period, its rate, and which products or categories account for most of it. With “by” = “promotion”, each coupon or promotion and the sales of the orders in which it was used."
 }

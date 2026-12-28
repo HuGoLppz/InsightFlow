@@ -44,5 +44,23 @@
     "one": "{n} vente",
     "other": "{n} ventes"
   },
-  "— Sin tasa: con menos de 10 ventas no dice nada.": "— Pas de taux : avec moins de 10 ventes, il ne veut rien dire."
+  "— Sin tasa: con menos de 10 ventas no dice nada.": "— Pas de taux : avec moins de 10 ventes, il ne veut rien dire.",
+  "Ventas de sus pedidos": "Ventes de ses commandes",
+  "ventas de sus pedidos": "ventes de ses commandes",
+  "promoción": "promotion",
+  "Descontado aparte": "Remisé à part",
+  "descontado aparte": "remisé à part",
+  "Cargando promociones…": "Chargement des promotions…",
+  "Ninguna venta de este periodo lleva descuento ni promoción.": "Aucune vente de cette période n’a de remise ni de promotion.",
+  "Los descuentos de este periodo no dicen de qué cupón o promoción son. Si el archivo de origen lo tiene, indica su columna en el perfil al importar; para las cargas ya hechas, revierte la carga y vuelve a importar el archivo.": "Les remises de cette période ne disent pas de quel coupon ou de quelle promotion elles viennent. Si le fichier d’origine l’indique, précisez sa colonne dans le profil lors de l’import ; pour les imports déjà faits, annulez l’import et importez de nouveau le fichier.",
+  "{n} pedidos llevaron alguna promoción, con {net} de ventas netas.": {
+    "one": "{n} commande a eu une promotion, avec {net} de ventes nettes.",
+    "other": "{n} commandes ont eu une promotion, avec {net} de ventes nettes."
+  },
+  "Cada fila cuenta el pedido entero: uno con dos promociones está en las dos, así que las filas no se pueden sumar.": "Chaque ligne compte la commande entière : une commande avec deux promotions figure dans les deux, les lignes ne peuvent donc pas être additionnées.",
+  "promociones en {currency}": "promotions en {currency}",
+  "Promociones en {currency}, {order}": "Promotions en {currency}, {order}",
+  "Sin motivo": "Sans motif",
+  "Ver más promociones": "Voir plus de promotions",
+  "Promociones": "Promotions"
 }

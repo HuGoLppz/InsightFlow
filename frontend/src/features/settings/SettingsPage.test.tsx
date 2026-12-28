@@ -17,7 +17,7 @@ function routes(initial: Company = company, extra: Record<string, (call: Call) =
     'GET /auth/me': () => json(200, { id: 'u1', email: 'olga@example.com', display_name: 'Olga' }),
     'GET /companies/c1/profiles': () => json(200, []),
     // La tarjeta de los objetivos (D89), que tiene sus propios tests.
-    'GET /companies/c1/targets': () => json(200, { year: 2026, currencies: [], targets: [] }),
+    'GET /companies/c1/targets': () => json(200, { year: 2026, currencies: [], targets: [], places: [], totals: [] }),
     'GET /companies/c1/api-keys': () => json(200, []),
     'GET /companies/c1/assistant-keys': () => json(200, []),
     'GET /companies/c1/benchmark': () => json(200, { sector: null, sectors: [], month: null, by_currency: [] }),

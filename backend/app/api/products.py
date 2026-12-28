@@ -1,4 +1,4 @@
-"""Endpoints del análisis de productos y categorías (InsightFlow.md §7.2, D34, D35, D54 y D55)."""
+"""Endpoints del análisis de productos y categorías (InsightFlow.md §7.2, D34, D35, D54, D55 y D124)."""
 
 from dataclasses import asdict
 from datetime import date
@@ -11,10 +11,10 @@ from app.api.analysis import CompareDep, PlaceDep, SavedDep, check_points
 from app.api.deps import CompanyAccessDep, SessionDep
 from app.schemas.geography import SeriesPoint
 from app.schemas.products import (CategoriesOut, CategoryComparisonOut, ComparedCategoryOut,
-                                  ComparedProductOut, ProductComparisonOut, ProductEvolutionOut,
-                                  ProductPage, ProductSummaryOut)
+                                  ComparedProductOut, ModelDetailOut, ModelsOut, ProductComparisonOut,
+                                  ProductEvolutionOut, ProductPage, ProductSummaryOut)
 from app.models import CodeKind
-from app.services import categories, margins, merges, products
+from app.services import categories, margins, merges, products, variants
 from app.services.indicators import Granularity
 from app.services.pagination import Direction
 from app.services.product_abc import AbcGroup
@@ -22,6 +22,7 @@ from app.services.products import MAX_COMPARED, ProductOrder
 
 router = APIRouter(prefix="/companies/{company_id}/products", tags=["productos"])
 categories_router = APIRouter(prefix="/companies/{company_id}/categories", tags=["categorías"])
+models_router = APIRouter(prefix="/companies/{company_id}/models", tags=["modelos"])
 
 
 @router.get("", response_model=ProductPage)
@@ -135,3 +136,31 @@ def get_category_comparison(
 
 def _points(series: list[tuple[date, Decimal]]) -> list[SeriesPoint]:
     return [SeriesPoint(period_start=start, net_sales=amount) for start, amount in series]
+
+
+@models_router.get("", response_model=ModelsOut)
+def list_models(date_from: date, date_to: date, access: CompanyAccessDep, session: SessionDep,
+                place: PlaceDep, saved: SavedDep, compare: CompareDep = None):
+    """Ventas netas, unidades y códigos de cada modelo del periodo, por moneda, de más a menos
+    ventas."""
+    def build() -> ModelsOut:
+        result = variants.models(session, access=access, date_from=date_from, date_to=date_to,
+                                 place=place, compare=compare)
+        found = asdict(result)
+        for block in found["by_currency"]:
+            block["models"] = [row | {"model": row["category"]} for row in block.pop("categories")]
+        return ModelsOut(**found, definitions=variants.DEFINITIONS | margins.definitions(
+            any(block.margin for block in result.by_currency)))
+    return saved.respond(build)
+
+
+@models_router.get("/detail", response_model=ModelDetailOut)
+def get_model(model: str, currency: str, date_from: date, date_to: date, access: CompanyAccessDep,
+              session: SessionDep, place: PlaceDep, saved: SavedDep):
+    """Las tallas y los colores de un modelo (su `key` en la lista), con sus existencias."""
+    def build() -> ModelDetailOut:
+        found = variants.detail(session, access=access, currency=currency, key=model,
+                                date_from=date_from, date_to=date_to, place=place)
+        return ModelDetailOut(**asdict(found), definitions=variants.VARIANT_DEFINITIONS
+                              | margins.definitions(any(v.margin for v in found.variants)))
+    return saved.respond(build)

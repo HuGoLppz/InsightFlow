@@ -42,7 +42,6 @@
   "A": "A",
   "B": "B",
   "C": "C",
-  "Ventas confirmadas de {name} por producto o por categoría, con la evolución de cada uno.": "Ventes confirmées de {name} par produit ou par catégorie, et leur évolution.",
   "Productos en {currency}": "Produits en {currency}",
   "{n} productos con {amount} de ventas netas.": {
     "one": "{n} produit pour {amount} de ventes nettes.",
@@ -102,5 +101,25 @@
   "{n} líneas de venta sin número de pedido no cuentan aquí.": {
     "one": "{n} ligne de vente sans numéro de commande n’est pas comptée ici.",
     "other": "{n} lignes de vente sans numéro de commande ne sont pas comptées ici."
-  }
+  },
+  "Sin modelo": "Sans modèle",
+  "Cargando modelos…": "Chargement des modèles…",
+  "Las ventas de este periodo no traen modelo. Si el archivo de origen tiene una columna con el modelo, y otras con la talla o el color, indícalas en el perfil al importar; para las cargas ya hechas, revierte la carga y vuelve a importar el archivo.": "Les ventes de cette période n’ont pas de modèle. Si le fichier d’origine a une colonne avec le modèle, et d’autres avec la taille ou la couleur, indiquez-les dans le profil lors de l’import ; pour les imports déjà faits, annulez l’import et importez de nouveau le fichier.",
+  "modelo": "modèle",
+  "Modelos en {currency}": "Modèles en {currency}",
+  "modelos en {currency}": "modèles en {currency}",
+  "Modelos en {currency}, {order}": "Modèles en {currency}, {order}",
+  "Ver las tallas y colores de {name}": "Voir les tailles et couleurs de {name}",
+  "Ver más modelos": "Voir plus de modèles",
+  "Tallas y colores: {name}": "Tailles et couleurs : {name}",
+  "Sus ventas no traen talla ni color. Indica sus columnas en el perfil al importar.": "Ses ventes n’ont ni taille ni couleur. Indiquez leurs colonnes dans le profil lors de l’import.",
+  "Sus códigos no están en la foto de existencias del {date}.": "Ses codes ne figurent pas dans le relevé de stock du {date}.",
+  "Había {quantity} unidades del modelo el {date}, el día de la última foto de existencias.": "Il y avait {quantity} unités du modèle le {date}, jour du dernier relevé de stock.",
+  "Tallas y colores de {name}, de más a menos ventas netas": "Tailles et couleurs de {name}, des ventes nettes les plus élevées aux plus faibles",
+  "Sin talla": "Sans taille",
+  "Sin color": "Sans couleur",
+  "Ver más tallas y colores": "Voir plus de tailles et de couleurs",
+  "— Sin existencias conocidas: su código no está en la foto, o es el mismo para varias tallas o colores.": "— Stock inconnu : son code ne figure pas dans le relevé, ou il est le même pour plusieurs tailles ou couleurs.",
+  "Modelos": "Modèles",
+  "Ventas confirmadas de {name} por producto, por categoría o por modelo.": "Ventes confirmées de {name} par produit, par catégorie ou par modèle."
 }

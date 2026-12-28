@@ -37,6 +37,7 @@ GROUPED = {
     "products_stopping": {},
     "products_bought_together": ALL | {"product_ref": "P1"},
     "categories": ALL,
+    "product_models": ALL,
     "countries": ALL | {"by": "region"},
     "sales_by": ALL | {"by": "seller"},
     "product_returns": ALL,

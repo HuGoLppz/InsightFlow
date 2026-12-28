@@ -98,5 +98,7 @@
   "Filas": "Rows",
   "Desde qué fila": "Starting row",
   "Filas por página": "Rows per page",
-  "Incluir clientes": "Include customers"
+  "Incluir clientes": "Include customers",
+  "De quién es el objetivo": "Whose target it is",
+  "Tienda o vendedor": "Store or salesperson"
 }

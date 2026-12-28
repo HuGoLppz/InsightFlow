@@ -1,6 +1,7 @@
 /**
  * Pantalla «Devoluciones» (IMPROVEMENTS.md, mejora 11; D78): cuánto se devuelve, se anula y se
- * descuenta, por periodo y por producto o, con `?ver=categorias`, por categoría.
+ * descuenta, por periodo y por producto o, con `?ver=categorias`, por categoría; con
+ * `?ver=promociones`, por cupón o promoción (D123).
  *
  * Por moneda (D24). Las devoluciones y las anulaciones van siempre por separado. Todas las
  * cifras, también la tasa, llegan de la API.
@@ -24,6 +25,7 @@ import { SavedViews } from '../saved/SavedViews'
 import { NoSales } from '../panel/PanelPage'
 import { autoGranularity, GRANULARITIES, type Granularity, periodFromAddress } from '../panel/period'
 import { usePeriod } from '../panel/usePeriod'
+import { Promotions } from './Promotions'
 import '../panel/Panel.css'
 import '../customers/Customers.css'
 import '../geography/Analysis.css'
@@ -34,7 +36,9 @@ const ReturnsChart = lazy(() => import('./ReturnsChart').then((m) => ({ default:
 
 const PAGE_SIZE = 50
 
-const VIEWS = options([{ id: 'productos' as const, label: 'Productos' }, { id: 'categorias' as const, label: 'Categorías' }], 'label')
+const VIEWS = options([{ id: 'productos' as const, label: 'Productos' }, { id: 'categorias' as const, label: 'Categorías' },
+                       { id: 'promociones' as const, label: 'Promociones' }], 'label')
+type View = (typeof VIEWS)[number]['id']
 
 const ORDERS = options<SortOption<ReturnOrder>, 'label' | 'noun'>([
   { id: 'amount', label: 'Devuelto y anulado', noun: 'importe devuelto y anulado', type: 'number' },
@@ -74,7 +78,7 @@ function ReturnsBody({ company, first, last }: { company: Company, first: string
   const api = useApi()
   const [params, setParams] = useSearchParams()
   const [place, setPlace] = usePlace()
-  const byCategory = params.get('ver') === 'categorias'
+  const view = VIEWS.find(({ id }) => id === params.get('ver'))?.id ?? 'productos'
   const [chosenGranularity, setChosenGranularity] = useState<Granularity | null>(null)
   const periodState = usePeriod({ first, last }, periodFromAddress(params) ?? 'last12m',
                                 () => setChosenGranularity(null))
@@ -86,10 +90,10 @@ function ReturnsBody({ company, first, last }: { company: Company, first: string
   })
   const blocks = summary.data?.by_currency ?? []
 
-  function showCategories(show: boolean) {
+  function show(id: View) {
     setParams((old) => {
       const next = new URLSearchParams(old)
-      if (show) next.set('ver', 'categorias')
+      if (id !== 'productos') next.set('ver', id)
       else next.delete('ver')
       return next
     })
@@ -98,8 +102,7 @@ function ReturnsBody({ company, first, last }: { company: Company, first: string
   return (
     <div className="stack panel">
       <FilterBar state={periodState} saved={<SavedViews company={company} screen="returns" period={periodState} />} view={(
-        <SegmentedField label={t('Ver por')} options={VIEWS} value={byCategory ? 'categorias' : 'productos'}
-                        onChange={(id) => showCategories(id === 'categorias')} />
+        <SegmentedField label={t('Ver por')} options={VIEWS} value={view} onChange={show} />
       )}>
         <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
       </FilterBar>
@@ -121,7 +124,7 @@ function ReturnsBody({ company, first, last }: { company: Company, first: string
           )}
           {blocks.map((block) => (
             <CurrencyBlock key={block.currency} company={company} period={period} block={block}
-                           byCategory={byCategory}
+                           view={view}
                            granularity={chosenGranularity ?? autoGranularity(period)}
                            onGranularity={setChosenGranularity} />
           ))}
@@ -134,8 +137,8 @@ function ReturnsBody({ company, first, last }: { company: Company, first: string
 
 type BlockProps = { company: Company, period: Scope, block: CurrencyReturns }
 
-function CurrencyBlock({ company, period, block, byCategory, granularity, onGranularity }: BlockProps & {
-  byCategory: boolean, granularity: Granularity, onGranularity: (g: Granularity) => void,
+function CurrencyBlock({ company, period, block, view, granularity, onGranularity }: BlockProps & {
+  view: View, granularity: Granularity, onGranularity: (g: Granularity) => void,
 }) {
   const { currency } = block
   const id = `returns-${currency}`
@@ -172,9 +175,9 @@ function CurrencyBlock({ company, period, block, byCategory, granularity, onGran
       </p>
       <Evolution company={company} period={period} block={block} granularity={granularity}
                  onGranularity={onGranularity} />
-      {byCategory
-        ? <Categories company={company} period={period} block={block} />
-        : <Products company={company} period={period} block={block} />}
+      {view === 'productos' && <Products company={company} period={period} block={block} />}
+      {view === 'categorias' && <Categories company={company} period={period} block={block} />}
+      {view === 'promociones' && <Promotions company={company} period={period} currency={currency} />}
     </section>
   )
 }

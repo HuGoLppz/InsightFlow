@@ -52,7 +52,6 @@
   "Ventas netas, peso, pedidos, unidades, importe medio, número de clientes y margen de cada uno, por moneda.": "Ventes nettes, part, commandes, unités, panier moyen, nombre de clients et marge de chacun, par devise.",
   "Solo por productos.": "Seulement par produit.",
   "Devoluciones, anulaciones y descuentos": "Retours, annulations et remises",
-  "Cuánto se devuelve, se anula y se descuenta en un periodo, su tasa, y qué productos o categorías lo concentran.": "Ce qui est retourné, annulé et remisé sur une période, le taux, et les produits ou catégories qui le concentrent.",
   "Días y horas de venta": "Jours et heures de vente",
   "Ventas netas y pedidos por día de la semana (0 es lunes) y hora, con su media por día.": "Ventes nettes et commandes par jour de la semaine (0 = lundi) et heure, avec la moyenne par jour.",
   "Segmentos de clientes": "Segments de clients",
@@ -96,5 +95,9 @@
   "Faltan el nombre de la herramienta o sus argumentos.": "Il manque le nom de l’outil ou ses arguments.",
   "Unknown tool: esa herramienta no existe o esta clave no la incluye.": "Unknown tool: cet outil n’existe pas ou cette clé ne l’inclut pas.",
   "La clave no es válida. El propietario de la empresa puede crear otra en «Ajustes».": "La clé n’est pas valide. Le propriétaire de l’entreprise peut en créer une autre dans « Paramètres ».",
-  "el periodo de prueba de esta empresa ha terminado: ya no permite crear claves de asistente": "la période d’essai de cette entreprise est terminée : il n’est plus possible de créer des clés d’assistant"
+  "el periodo de prueba de esta empresa ha terminado: ya no permite crear claves de asistente": "la période d’essai de cette entreprise est terminée : il n’est plus possible de créer des clés d’assistant",
+  "La «key» de un modelo de esta respuesta: da sus tallas y colores.": "La « key » d’un modèle de cette réponse : donne ses tailles et couleurs.",
+  "Modelos, tallas y colores": "Modèles, tailles et couleurs",
+  "Ventas netas, unidades y peso de cada modelo, por moneda; con «model», las de cada talla y color de ese modelo y sus existencias.": "Ventes nettes, unités et poids de chaque modèle, par devise ; avec « model », ceux de chaque taille et couleur de ce modèle et leur stock.",
+  "Cuánto se devuelve, se anula y se descuenta en un periodo, su tasa, y qué productos o categorías lo concentran. Con «by» = «promotion», cada cupón o promoción y las ventas de los pedidos en los que se usó.": "Combien est rendu, annulé et remisé sur une période, son taux, et quels produits ou catégories le concentrent. Avec « by » = « promotion », chaque coupon ou promotion et les ventes des commandes où il a été utilisé."
 }

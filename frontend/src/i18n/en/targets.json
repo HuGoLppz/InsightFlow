@@ -1,7 +1,5 @@
 {
   "Objetivo de {month}": "Target for {month}",
-  "Ventas netas del mes hasta el último día con datos ({date}). Son de toda la empresa: no cambian con las fechas ni los filtros del panel.": "Net sales for the month up to the last day with data ({date}). They cover the whole company: they don’t change with the dashboard’s dates or filters.",
-  "Ventas netas del mes hasta el último día con datos. Son de toda la empresa: no cambian con las fechas ni los filtros del panel.": "Net sales for the month up to the last day with data. They cover the whole company: they don’t change with the dashboard’s dates or filters.",
   "<b>{sold}</b> de {target}": "<b>{sold}</b> of {target}",
   "Objetivo en {currency}": "Target in {currency}",
   "{percent} del objetivo.": "{percent} of the target.",
@@ -9,7 +7,6 @@
   "Objetivo superado en {amount}.": "Target beaten by {amount}.",
   "Objetivo alcanzado.": "Target reached.",
   "Objetivos de ventas": "Sales targets",
-  "Ventas netas que quieres alcanzar cada mes, para toda la empresa. El panel enseña cuánto se lleva del mes en curso: el del último día con ventas. Un mes en blanco no tiene objetivo.": "The net sales you want to reach each month, for the whole company. The dashboard shows how far the current month has got: the month of the last day with sales. A blank month has no target.",
   "Año": "Year",
   "Moneda": "Currency",
   "{month}: escribe un importe mayor que 0, como 12000 o 12000,50.": "{month}: enter an amount greater than 0, such as 12000 or 12000,50.",
@@ -26,5 +23,20 @@
   "Septiembre": "September",
   "Octubre": "October",
   "Noviembre": "November",
-  "Diciembre": "December"
+  "Diciembre": "December",
+  "Por tienda": "By store",
+  "Por vendedor": "By salesperson",
+  "Ventas netas del mes hasta el último día con datos ({date}). No cambian con las fechas ni los filtros del panel.": "Net sales of the month up to the last day with data ({date}). They do not change with the dates or filters of the dashboard.",
+  "Ventas netas del mes hasta el último día con datos. No cambian con las fechas ni los filtros del panel.": "Net sales of the month up to the last day with data. They do not change with the dates or filters of the dashboard.",
+  "Ver los {n}": "See all {n}",
+  "Objetivo de {name} en {currency}": "Target of {name} in {currency}",
+  "Ventas netas que quieres alcanzar cada mes, para toda la empresa o para cada tienda y vendedor. El panel enseña cuánto se lleva del mes en curso: el del último día con ventas. Un mes en blanco no tiene objetivo.": "Net sales you want to reach each month, for the whole company or for each store and salesperson. The dashboard shows how much of the current month has been reached: that of the last day with sales. A blank month has no target.",
+  "Objetivo de": "Target for",
+  "Toda la empresa": "The whole company",
+  "{name} (con objetivo)": "{name} (has a target)",
+  "La empresa no tiene objetivos este año en {currency}.": "The company has no targets this year in {currency}.",
+  "Los objetivos de la empresa suman {amount} en el año.": "The company’s targets add up to {amount} over the year.",
+  "Los de las tiendas suman {amount}.": "Those of the stores add up to {amount}.",
+  "Los de los vendedores suman {amount}.": "Those of the salespeople add up to {amount}.",
+  "Son independientes: cambiar uno no cambia los demás.": "They are independent: changing one does not change the others."
 }

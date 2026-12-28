@@ -17,7 +17,7 @@ import type {
   LoginAnswer, RecoveryCodes, TwoFactorSetup,
   CodeKind, DismissalIn, Merge, MergeGroup, MergeIn, MergePage, MergeSuggestions,
   ActivityPage, AlertList, CompanyOverview, ChartNote, ChartNoteIn, SavedView, SavedViewIn, ApiKey, CreatedApiKey, AssistantKey, CreatedAssistantKey, Reconciliation, ReconciliationQuery, RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
-  MonthProgress, YearTargets, ReportFrequency, ReportSubscription, UnsubscribeInfo, Forecast, Benchmark,
+  MonthProgress, YearTargets, TargetScope, Models, ModelDetail, Promotions, ReportFrequency, ReportSubscription, UnsubscribeInfo, Forecast, Benchmark,
   ProductStock, Stock, StockInspection, StockPreview, StockSnapshot, CustomReport, ReportCatalog, ReportDownloads,
 } from './types'
 
@@ -66,7 +66,10 @@ export type StockOptions = {
 }
 
 /** Las tablas que se exportan y sus parámetros propios (D72). */
-export type ExportTable = 'products' | 'categories' | 'countries' | 'regions' | 'origins' | 'segments/customers' | 'taxes'
+/** De quién es un objetivo, si no es de la empresa. */
+export type TargetOwner = { scope: TargetScope, key: string }
+
+export type ExportTable = 'products' | 'categories' | 'models' | 'countries' | 'regions' | 'origins' | 'segments/customers' | 'taxes'
 export type ExportFormat = 'csv' | 'xlsx'
 export type ContactFormat = 'mailchimp' | 'klaviyo'
 /** De qué clientes se quieren los correos (D107): un segmento, o los que se están perdiendo. */
@@ -280,10 +283,11 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       request<Batch>('POST', `${batch(companyId, batchId)}/revert`),
 
     // Objetivos de ventas (D89). Sin `month`, el del último día con ventas.
-    getTargets: (companyId: string, year?: number) =>
-      request<YearTargets>('GET', `${company(companyId)}/targets`, undefined, { year }),
-    saveTargets: (companyId: string, year: number, currency: string, amounts: (string | null)[]) =>
-      request<YearTargets>('PUT', `${company(companyId)}/targets`, { json: { year, currency, amounts } }),
+    // Los de la empresa o, con `of`, los de una tienda o un vendedor (D122).
+    getTargets: (companyId: string, year?: number, of?: TargetOwner) =>
+      request<YearTargets>('GET', `${company(companyId)}/targets`, undefined, { year, ...of }),
+    saveTargets: (companyId: string, year: number, currency: string, amounts: (string | null)[], of?: TargetOwner) =>
+      request<YearTargets>('PUT', `${company(companyId)}/targets`, { json: { year, currency, amounts, ...of } }),
     getTargetProgress: (companyId: string, month?: string) =>
       request<MonthProgress>('GET', `${company(companyId)}/targets/progress`, undefined, { month }),
 
@@ -495,6 +499,13 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       request<CategoryComparison>('GET', `${company(companyId)}/categories/comparison`, undefined,
                                   { ...inScope(scope), currency,
                                     category: categories, granularity }),
+    listModels: (companyId: string, scope: Scope, compare: CompareQuery = {}) =>
+      request<Models>('GET', `${company(companyId)}/models`, undefined, { ...inScope(scope), ...compare }),
+    getModel: (companyId: string, scope: Scope, currency: string, model: string) =>
+      request<ModelDetail>('GET', `${company(companyId)}/models/detail`, undefined,
+                           { ...inScope(scope), currency, model }),
+    listPromotions: (companyId: string, scope: Scope) =>
+      request<Promotions>('GET', `${company(companyId)}/returns/promotions`, undefined, inScope(scope)),
     // Una región son dos claves: la de su país y la suya (D56).
     listRegions: (companyId: string, period: Period, compare: CompareQuery = {}) =>
       request<Regions>('GET', `${company(companyId)}/regions`, undefined,

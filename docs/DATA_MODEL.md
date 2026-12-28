@@ -237,7 +237,7 @@ Nombre, SHA-256 de la clave (`token_hash`, único), si incluye a los clientes (`
 | `currency` | `text` | No | Tres letras mayúsculas (ISO 4217) |
 | `country_code` | `text` | Sí | Dos letras mayúsculas (ISO 3166-1) |
 | `status` | `varchar` | Sí | Valores de `IMPORT_FORMAT.md` §1.1 |
-| `external_line_id`, `document_id`, `customer_ref`, `product_ref`, `product_name`, `product_category`, `country_label`, `region`, `store`, `channel`, `seller`, `supplier`, `brand`, `payment_method`, `status_label` | `text` | Sí | Tal como se describen en `IMPORT_FORMAT.md` §1.1 |
+| `external_line_id`, `document_id`, `customer_ref`, `product_ref`, `product_name`, `product_category`, `country_label`, `region`, `store`, `channel`, `seller`, `supplier`, `brand`, `payment_method`, `discount_reason`, `product_model`, `product_size`, `product_color`, `status_label` | `text` | Sí | Tal como se describen en `IMPORT_FORMAT.md` §1.1 |
 | `customer_email` | `text` | Sí | Correo del cliente, en minúsculas (D107). Dato personal: no está en `search_entries` ni en las incidencias, y se borra con su carga |
 
 ### `sales_buckets` y `sales_documents`: totales precalculados (tarea E2)
@@ -266,9 +266,9 @@ La respuesta de cada análisis ya calculado, para no repetirlo. Es una caché: v
 - **Huella:** las cargas confirmadas, la zona horaria y el código que lo calcula. Si no coincide con la actual, el resultado no se usa.
 - **Limpieza:** se borran los de la empresa al confirmar o revertir una carga y al cambiar la zona horaria; como mucho quedan 500 por empresa. Las copias de seguridad no los incluyen.
 
-### `sales_targets`: objetivos de ventas (D89)
+### `sales_targets`: objetivos de ventas (D89, D122)
 
-Una fila por empresa, mes y moneda: `month` (el primer día del mes), `currency` (tres letras) y `amount` (`numeric(18,2)`, mayor que 0). Clave primaria: (`company_id`, `month`, `currency`). Un mes sin fila no tiene objetivo. Las ventas con las que se compara no se guardan: salen de `sales_buckets`.
+Una fila por empresa, de quién es, mes y moneda: `scope` (`company`, `store` o `seller`), `place_key` (la clave de la tienda o el vendedor; vacía en los de la empresa, `CHECK`), `month` (el primer día del mes), `currency` (tres letras) y `amount` (`numeric(18,2)`, mayor que 0). Clave primaria: (`company_id`, `scope`, `place_key`, `month`, `currency`). Un mes sin fila no tiene objetivo. Las ventas con las que se compara no se guardan: las de la empresa salen de `sales_buckets`; las de una tienda o un vendedor, de las líneas.
 
 ### `report_subscriptions`: quién recibe el informe por correo (D90)
 

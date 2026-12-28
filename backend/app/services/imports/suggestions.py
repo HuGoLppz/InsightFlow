@@ -85,6 +85,20 @@ NAMES: dict[str, frozenset[str]] = {field: frozenset(names) for field, names in 
     "payment_method": {"moyendepaiement", "modedepaiement", 
         "formadepago", "formapago", "metododepago", "metodopago", "mediodepago", "mediopago",
         "tipodepago", "tipopago", "paymentmethod", "paymenttype"},
+    # «Descuento» y «Motivo» no están: el primero es un importe, y el segundo puede ser el de una
+    # devolución.
+    "discount_reason": {"codepromo", "codedereduction", "motifdelaremise",
+        "cupon", "codigocupon", "codcupon", "coupon", "coupons", "couponcode", "discountcode",
+        "codigodescuento", "codigodedescuento", "motivodescuento", "motivodeldescuento",
+        "promocion", "nombrepromocion", "codigopromocion", "codigopromocional", "promotion",
+        "promocode", "promotioncode", "promotionname", "voucher", "vouchercode", "discountreason"},
+    # Ni «Estilo» ni «Medida»: no dicen siempre lo mismo.
+    "product_model": {"modele",
+        "modelo", "model", "productmodel", "modeloproducto", "codmodelo", "codigomodelo",
+        "referenciamodelo", "refmodelo", "stylecode", "modelcode", "modelname", "nombremodelo"},
+    "product_size": {"taille", "talla", "size", "productsize", "tallaproducto"},
+    "product_color": {"couleur", "color", "colour", "productcolor", "productcolour",
+        "colorproducto", "nombrecolor"},
     "customer_email": {"emailduclient", "courrielduclient", 
         "email", "correo", "correoelectronico", "emailcliente", "correocliente",
         "correodelcliente", "customeremail", "clientemail", "emailaddress"},

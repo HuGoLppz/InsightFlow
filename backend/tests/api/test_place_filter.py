@@ -19,6 +19,7 @@ PATHS = [("indicators", {}), ("indicators/evolution", {}), ("rfm", {}), ("rfm/cu
          ("products/summary", {}), ("products/evolution", EUR | {"product_ref": "A"}),
          ("products/comparison", EUR | {"product_ref": "A"}), ("categories", {}),
          ("categories/comparison", EUR | {"category": "none"}), ("returns", {}),
+         ("models", {}), ("models/detail", EUR | {"model": "label:taza"}),
          ("returns/evolution", EUR), ("cohorts", EUR), ("origins", {"dimension": "channel"})]
 ORIGINS = [{"store": "label:centro"}, {"channel": "label:web"}, {"seller": "label:ana"},
            {"supplier": "label:loza"}, {"brand": "label:arena"},
@@ -38,11 +39,11 @@ def company(db, dev_user, make_company, join, make_batch, make_line):
                                                   ("40.00", None, "FR")], start=2):
         make_line(batch, row=row, transaction_date=datetime(2026, 3, 10, 12, tzinfo=timezone.utc),
                   amount=Decimal(amount), document_id=f"F-{row}", customer_ref=f"C{row}",
-                  product_ref="A", quantity=Decimal(1), currency="EUR", country_code=code,
+                  product_ref="A", product_model="Taza", quantity=Decimal(1), currency="EUR", country_code=code,
                   region=region)
     # Lo único con tienda, canal, vendedor, proveedor, marca y pago: la segunda compra de C2.
     make_line(batch, row=5, transaction_date=datetime(2026, 3, 11, 12, tzinfo=timezone.utc),
-              amount=Decimal("5.00"), document_id="F-5", customer_ref="C2", product_ref="A",
+              amount=Decimal("5.00"), document_id="F-5", customer_ref="C2", product_ref="A", product_model="Taza",
               quantity=Decimal(1), currency="EUR", country_code="ES", region="Madrid",
               store="Centro", channel="Web", seller="Ana", supplier="Loza", brand="Arena",
               payment_method="Tarjeta")

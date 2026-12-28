@@ -126,7 +126,7 @@ Todos aceptan `country` y `region` (D67, `app/services/places.py`). Con filtro, 
 
 ### Devoluciones y descuentos
 
-`…/returns`, con `evolution`, `products` y `categories` (D78, `app/services/returns.py`). Las cuatro cuentan igual, con las mismas expresiones de SQL, sobre las líneas confirmadas. La tasa se calcula en la consulta, porque la lista se ordena por ella. El nombre de cada producto sale de la misma función que en «Productos» (`products.ranked_names`, D35).
+`…/returns`, con `evolution`, `products` y `categories` (D78, `app/services/returns.py`), y `promotions` (D123, `promotions.py`). Las cuatro primeras cuentan igual, con las mismas expresiones de SQL, sobre las líneas confirmadas. La tasa se calcula en la consulta, porque la lista se ordena por ella. El nombre de cada producto sale de la misma función que en «Productos» (`products.ranked_names`, D35).
 
 ### Códigos unidos (D118)
 
@@ -202,7 +202,7 @@ Cada tabla tiene su `…/export` (D72, `app/api/exports.py`): pide las filas al 
 
 ### Productos y países
 
-Las ventas por producto (D34, D35), categoría (D55), país (D36) y región (D56) se calculan al pedirlas desde las líneas confirmadas (`app/services/analysis.py`, `products.py`, `categories.py` y `geography.py`), no desde los totales precalculados: estos no guardan ni el producto, ni la categoría, ni el país, ni la región. Con Online Retail, un año entero tarda de 0,1 a 1,3 s. Los productos no incluyen los descuentos y los países sí, así que los países suman las ventas netas del panel y los productos no: la pantalla dice cuánto queda fuera.
+Las ventas por producto (D34, D35), categoría (D55), modelo (D124, `variants.py`), país (D36) y región (D56) se calculan al pedirlas desde las líneas confirmadas (`app/services/analysis.py`, `products.py`, `categories.py` y `geography.py`), no desde los totales precalculados: estos no guardan ni el producto, ni la categoría, ni el país, ni la región. Con Online Retail, un año entero tarda de 0,1 a 1,3 s. Los productos no incluyen los descuentos y los países sí, así que los países suman las ventas netas del panel y los productos no: la pantalla dice cuánto queda fuera.
 
 ### Clientes nuevos y recurrentes
 

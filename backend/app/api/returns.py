@@ -9,9 +9,9 @@ from fastapi import APIRouter, Query
 from app.api.analysis import PlaceDep, SavedDep, check_points
 from app.api.deps import CompanyAccessDep, SessionDep
 from app.schemas.returns import (CategoryReturnsList, CategoryReturnsOut, ProductReturnsOut,
-                                 ProductReturnsPage, ReturnsEvolutionOut, ReturnsOut,
+                                 ProductReturnsPage, PromotionsOut, ReturnsEvolutionOut, ReturnsOut,
                                  ReturnsPointOut)
-from app.services import returns
+from app.services import margins, promotions, returns
 from app.services.indicators import Granularity
 from app.services.pagination import Direction
 from app.services.returns import ReturnOrder
@@ -73,4 +73,18 @@ def list_categories(currency: str, date_from: date, date_to: date, access: Compa
                                    date_to=date_to, place=place)
         return CategoryReturnsList(
             currency=currency, categories=[CategoryReturnsOut.model_validate(i) for i in items])
+    return saved.respond(build)
+
+
+@router.get("/promotions", response_model=PromotionsOut)
+def list_promotions(date_from: date, date_to: date, access: CompanyAccessDep, session: SessionDep,
+                    place: PlaceDep, saved: SavedDep):
+    """Cada cupón o promoción, por moneda: en cuántos pedidos se usó, cuánto se descontó y las
+    ventas netas de esos pedidos enteros. Un pedido con dos cuenta en las dos: no se suman."""
+    def build() -> PromotionsOut:
+        result = promotions.summary(session, access=access, date_from=date_from, date_to=date_to,
+                                    place=place)
+        with_margin = any(p.margin for block in result.by_currency for p in block.promotions)
+        return PromotionsOut(**asdict(result), definitions=promotions.DEFINITIONS
+                             | margins.definitions(with_margin))
     return saved.respond(build)

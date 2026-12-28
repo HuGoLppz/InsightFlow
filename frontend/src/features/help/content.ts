@@ -73,6 +73,16 @@ export const helpGroups: HelpGroup[] = options([
         question: '¿Por qué mi total no coincide con el de mi programa?',
         answer: 'Las ventas netas restan las devoluciones, las anulaciones y los descuentos, y dejan fuera los envíos, las comisiones y los ajustes. Solo cuentan las cargas confirmadas, y un pedido pendiente no es una venta. En el panel, «De dónde salen estos datos» tiene un enlace para cuadrar tu total y ver cada diferencia con su importe.',
       },
+      // D123
+      {
+        question: '¿Por qué no se pueden sumar las filas de «Promociones»?',
+        answer: 'Cada fila cuenta las ventas netas de los pedidos enteros en los que se usó ese cupón o promoción. Un pedido con dos está en las dos filas. Encima de la tabla tienes el total, con cada pedido contado una vez. No dice cuánto habrías vendido sin la promoción.',
+      },
+      // D124
+      {
+        question: '¿Cómo veo las ventas por talla y color?',
+        answer: 'En «Productos», elige «Modelos» y abre uno. Tu archivo tiene que traer el modelo en una columna, y la talla o el color en otras: InsightFlow no los saca del nombre del producto. Para las cargas ya hechas, revierte la carga y vuelve a importar el archivo indicando esas columnas.',
+      },
       // D79 (margen y cobertura)
       {
         question: '¿Por qué no veo el margen?',

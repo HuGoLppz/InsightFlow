@@ -6,6 +6,8 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, computed_field
 
+from app.schemas.margins import MarginOut
+
 
 class ReturnFigures(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -70,3 +72,30 @@ class CategoryReturnsOut(ReturnFigures):
 class CategoryReturnsList(BaseModel):
     currency: str
     categories: list[CategoryReturnsOut]
+
+
+class PromotionOut(BaseModel):
+    """Un cupón o una promoción, con los pedidos enteros en los que se usó (D123)."""
+    key: str                            # «label:<texto>», o «none» para lo descontado sin motivo.
+    name: str | None
+    orders: int | None                  # Sin dato si alguna línea no tiene número de pedido.
+    discounts: Decimal                  # En su propia línea.
+    price_discounts: Decimal | None     # Ya restados en el precio: no se suman a los otros.
+    net_sales: Decimal
+    average_order_value: Decimal | None
+    margin: MarginOut | None = None
+
+
+class CurrencyPromotionsOut(BaseModel):
+    currency: str
+    promoted_orders: int                # Con alguna promoción, contados una sola vez.
+    promoted_net_sales: Decimal
+    promotions: list[PromotionOut]
+
+
+class PromotionsOut(BaseModel):
+    timezone: str
+    date_from: date
+    date_to: date
+    by_currency: list[CurrencyPromotionsOut]
+    definitions: dict[str, str]

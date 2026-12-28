@@ -1530,6 +1530,49 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Los productos van sin descuentos (D34), y por sus ventas netas de los 12 meses hasta la última vez que los pidió.
 - No se sabe por qué lo dejó: puede que se agotara o que ya no se venda. El filtro por lugar cuenta (D67); el periodo, no.
 
+### D122 · 2026-12-28 · Elegida por el usuario: objetivos por tienda y vendedor
+
+**Decisión** (propuesta 7 de `MARKET_RESEARCH_3.md`; amplía D89): además del de toda la empresa, se puede fijar un objetivo de cada mes y moneda a cada tienda y a cada vendedor.
+- **Son independientes.** Cada uno se fija por separado y se pueden poner solo a algunos. «Ajustes» dice cuánto suman en el año los de las tiendas y los de los vendedores frente al de la empresa, y no cambia ninguno.
+
+**Motivo:** calcular el de la empresa como la suma obligaría a poner objetivo a todas las tiendas.
+
+**Detalles del asistente, revisables:**
+- Lo demás, como en D89: ventas netas, el mes del último día con ventas de la empresa, en blanco no hay objetivo, y solo lo cambian el propietario y los administradores.
+- Una tienda o un vendedor es su texto en el archivo, sin distinguir mayúsculas ni espacios (D80). «Sin tienda» y «Sin vendedor» no pueden tener objetivo.
+- Si se revierten sus cargas, el objetivo se conserva y se puede cambiar o borrar.
+- El panel los enseña debajo del de la empresa, primero los que van más lejos de llegar. El informe del mes y el correo siguen llevando solo el de la empresa.
+
+### D123 · 2026-12-28 · Elegida por el usuario: descuentos con motivo
+
+**Decisión** (propuesta 6 de `MARKET_RESEARCH_3.md`): el perfil puede leer el cupón o la promoción de cada línea (`discount_reason`). «Devoluciones» gana la vista «Promociones»: en cuántos pedidos se usó cada una, cuánto se descontó y qué vendieron.
+- **Lo que dejó es el pedido entero:** las ventas netas de todos los pedidos en los que se usó. Un pedido con dos promociones cuenta en las dos, así que las filas no se suman, y la pantalla lo dice.
+
+**Motivo:** un cupón se aplica al pedido. Contando solo sus líneas, el que viene en su propia línea saldría sin ventas.
+
+**Detalles del asistente, revisables:**
+- Los descuentos en su propia línea y los que ya van restados en el precio salen en columnas distintas y no se suman (D78).
+- El motivo se guarda como venía y se agrupa sin distinguir mayúsculas ni espacios (D55). Los descuentos sin motivo van en «Sin motivo».
+- **Varios códigos en una misma celda cuentan como una promoción propia** («VERANO10, ENVIO»): el archivo no dice cuánto descontó cada uno.
+- Un código sin descuento, como uno de envío gratis, también cuenta como usado.
+- Un pedido son sus líneas del periodo con el mismo número. Una devolución solo resta si lleva ese número. De las líneas sin número de pedido se cuenta solo la línea, y entonces no se da el número de pedidos.
+- No dice cuánto se habría vendido sin la promoción: no se puede saber.
+- El motivo se puede completar hacia abajo dentro del pedido (D97).
+
+### D124 · 2026-12-28 · Elegida por el usuario: modelos, tallas y colores
+
+**Decisión** (propuesta 5 de `MARKET_RESEARCH_3.md`): el perfil puede leer tres datos opcionales más: el modelo (`product_model`), la talla (`product_size`) y el color (`product_color`).
+- **Solo de columnas:** nunca se deducen del nombre del producto. Sin modelo no se agrupa.
+- **Vista aparte:** en «Productos», «Ver por» gana «Modelos». Al abrir uno salen sus tallas y colores, con ventas y existencias. La lista de productos no cambia, ni sus grupos A, B y C.
+
+**Motivo:** «Camiseta - M / Rojo» no siempre se parte por el mismo sitio, y un nombre con guion acabaría en un modelo que no existe.
+
+**Detalles del asistente, revisables:**
+- Los tres se agrupan sin distinguir mayúsculas ni espacios (D55), con «Sin modelo», «Sin talla» y «Sin color». Las cifras son las de los productos: sin descuentos (D34).
+- Las existencias son las de la última foto (D102), por código. Un código es del modelo, la talla y el color con los que se ha vendido.
+- Una talla con existencias y sin ventas en el periodo también sale, con 0. Una que no se ha vendido nunca no sale: el archivo de existencias no dice de qué modelo es.
+- Si un mismo código se vende en varias tallas o colores, sus existencias no se pueden repartir: salen solo en el total del modelo. Si se vende en varios modelos, no salen.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

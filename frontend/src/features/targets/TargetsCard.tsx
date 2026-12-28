@@ -3,9 +3,11 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useApi } from '../../api/context'
-import type { Company, YearTargets } from '../../api/types'
+import type { TargetOwner } from '../../api/client'
+import type { Company, TargetScope, YearTargets } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SplitCard } from '../../components/SplitCard'
+import { formatAmount } from '../../format'
 import { parseAmount, writtenAmount } from './amounts'
 import { yearLabel } from '../panel/period'
 import { companyMonths } from './months'
@@ -17,10 +19,13 @@ export function TargetsCard({ company }: { company: Company }) {
   // Sin elegir, el año de los datos, que puede no ser el de hoy: lo dice la API.
   const [chosenYear, setYear] = useState<number | null>(null)
   const [chosenCurrency, setCurrency] = useState<string | null>(null)
+  // De quién: vacío, de la empresa; si no, «store|<clave>» o «seller|<clave>» (D122).
+  const [owner, setOwner] = useState('')
+  const of = ownerOf(owner)
 
   const targets = useQuery({
-    queryKey: ['targets', company.id, chosenYear],
-    queryFn: () => api.getTargets(company.id, chosenYear ?? undefined),
+    queryKey: ['targets', company.id, chosenYear, owner],
+    queryFn: () => api.getTargets(company.id, chosenYear ?? undefined, of),
     placeholderData: keepPreviousData,
   })
   const year = chosenYear ?? targets.data?.year
@@ -30,7 +35,27 @@ export function TargetsCard({ company }: { company: Company }) {
 
   return (
     <SplitCard titleId="targets-title" title={t('Objetivos de ventas')}
-               description={t('Ventas netas que quieres alcanzar cada mes, para toda la empresa. El panel enseña cuánto se lleva del mes en curso: el del último día con ventas. Un mes en blanco no tiene objetivo.')}>
+               description={t('Ventas netas que quieres alcanzar cada mes, para toda la empresa o para cada tienda y vendedor. El panel enseña cuánto se lleva del mes en curso: el del último día con ventas. Un mes en blanco no tiene objetivo.')}>
+      {(targets.data?.places.length ?? 0) > 0 && (
+        <div className="field">
+          <label htmlFor="target-owner">{t('Objetivo de')}</label>
+          <select id="target-owner" className="select" value={owner} onChange={(e) => setOwner(e.target.value)}>
+            <option value="">{t('Toda la empresa')}</option>
+            {([['store', t('Tiendas')], ['seller', t('Vendedores')]] as const).map(([scope, title]) => {
+              const places = targets.data!.places.filter((place) => place.scope === scope)
+              return places.length > 0 && (
+                <optgroup key={scope} label={title}>
+                  {places.map((place) => (
+                    <option key={place.key} value={`${scope}|${place.key}`}>
+                      {place.has_targets ? t('{name} (con objetivo)', { name: place.name }) : place.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )
+            })}
+          </select>
+        </div>
+      )}
       <div className="target-choice">
         <div className="field">
           <label htmlFor="target-year">{t('Año')}</label>
@@ -46,14 +71,46 @@ export function TargetsCard({ company }: { company: Company }) {
         </div>
       </div>
       <ErrorMessage error={targets.error} />
-      {targets.data && targets.data.year === year
-        ? <YearForm key={`${year}|${currency}`} company={company} data={targets.data} currency={currency} />
+      {targets.data && targets.data.year === year && !targets.isPlaceholderData
+        ? (
+          <>
+            <YearForm key={`${year}|${currency}|${owner}`} company={company} data={targets.data} currency={currency}
+                      owner={owner} />
+            <Totals data={targets.data} currency={currency} />
+          </>
+        )
         : !targets.isError && <p className="muted">{t('Cargando…')}</p>}
     </SplitCard>
   )
 }
 
-function YearForm({ company, data, currency }: { company: Company, data: YearTargets, currency: string }) {
+function ownerOf(owner: string): TargetOwner | undefined {
+  const cut = owner.indexOf('|')
+  return cut < 0 ? undefined : { scope: owner.slice(0, cut) as TargetScope, key: owner.slice(cut + 1) }
+}
+
+/** Cuánto suman en el año los de las tiendas y los de los vendedores: son independientes del de la empresa. */
+function Totals({ data, currency }: { data: YearTargets, currency: string }) {
+  const totals = data.totals.find((row) => row.currency === currency)
+  if (!totals || (totals.stores === null && totals.sellers === null)) return null
+  const amount = (value: string) => formatAmount(value, currency)
+  return (
+    <div className="muted small">
+      <p>
+        {totals.company === null
+          ? t('La empresa no tiene objetivos este año en {currency}.', { currency })
+          : t('Los objetivos de la empresa suman {amount} en el año.', { amount: amount(totals.company) })}
+        {totals.stores !== null && <>{' '}{t('Los de las tiendas suman {amount}.', { amount: amount(totals.stores) })}</>}
+        {totals.sellers !== null && <>{' '}{t('Los de los vendedores suman {amount}.', { amount: amount(totals.sellers) })}</>}
+      </p>
+      <p>{t('Son independientes: cambiar uno no cambia los demás.')}</p>
+    </div>
+  )
+}
+
+function YearForm({ company, data, currency, owner }: {
+  company: Company, data: YearTargets, currency: string, owner: string,
+}) {
   const api = useApi()
   const queryClient = useQueryClient()
   const months = companyMonths(data.year, company.year_start_month)
@@ -63,9 +120,9 @@ function YearForm({ company, data, currency }: { company: Company, data: YearTar
   }))
   const [problem, setProblem] = useState<Error | null>(null)
   const save = useMutation({
-    mutationFn: (parsed: (string | null)[]) => api.saveTargets(company.id, data.year, currency, parsed),
+    mutationFn: (parsed: (string | null)[]) => api.saveTargets(company.id, data.year, currency, parsed, ownerOf(owner)),
     onSuccess: (saved) => {
-      queryClient.setQueryData(['targets', company.id, data.year], saved)
+      queryClient.setQueryData(['targets', company.id, data.year, owner], saved)
       void queryClient.invalidateQueries({ queryKey: ['targets', company.id] })
       void queryClient.invalidateQueries({ queryKey: ['target-progress', company.id] })
     },

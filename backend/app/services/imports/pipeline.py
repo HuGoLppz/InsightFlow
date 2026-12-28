@@ -267,6 +267,10 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
     supplier = read("supplier", parse_text)
     brand = read("brand", parse_text)
     payment_method = read("payment_method", parse_text)
+    discount_reason = read("discount_reason", parse_text)
+    product_model = read("product_model", parse_text)
+    product_size = read("product_size", parse_text)
+    product_color = read("product_color", parse_text)
     status_label = read("status", parse_text)
     quantity = read("quantity", parse_decimal, dec, thousands)
     unit_price = read("unit_price", parse_decimal, dec, thousands)
@@ -473,6 +477,10 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
         supplier=supplier,
         brand=brand,
         payment_method=payment_method,
+        discount_reason=discount_reason,
+        product_model=product_model,
+        product_size=product_size,
+        product_color=product_color,
         tax_rate=known_rate,
         customer_email=customer_email,
     )
@@ -556,6 +564,7 @@ def _order_line(main: CanonicalLine, name: str, value: Decimal, row_values: dict
         country_code=main.country_code, country_label=main.country_label, region=main.region,
         status=main.status, status_label=main.status_label, store=main.store,
         channel=main.channel, seller=main.seller, payment_method=main.payment_method,
+        discount_reason=main.discount_reason,
         tax_rate=_kept_rate(rate), customer_email=main.customer_email)
 
 

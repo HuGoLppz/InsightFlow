@@ -45,6 +45,8 @@ Cada registro representa **una línea** de un documento de venta (pedido, ticket
 | `store`, `channel`, `seller` | texto | Sí | Tienda, canal de venta y vendedor, tal como venían, sin espacios sobrantes (D80). Un dato que falta no es una incidencia. |
 | `supplier`, `brand` | texto | Sí | Proveedor y marca del producto, tal como venían, sin espacios sobrantes (D105). Un dato que falta no es una incidencia. |
 | `payment_method` | texto | Sí | Forma de pago, tal como venía (D106). Un pedido pagado de varias formas no se divide: cada línea lleva la que diga el archivo. |
+| `discount_reason` | texto | Sí | Cupón o promoción, tal como venía, sin espacios sobrantes (D123). Varios códigos en una celda cuentan como uno distinto. Que falte no es una incidencia. |
+| `product_model`, `product_size`, `product_color` | texto | Sí | Modelo, talla y color, cada uno de su columna (D124). Nunca se sacan del nombre del producto. Que falten no es una incidencia. |
 | `customer_email` | texto | Sí | Correo del cliente, en minúsculas (D107). Es un **dato personal**: reglas en §2.4. |
 | `status` | `completed`, `pending`, `cancelled`, `returned`, `refunded` | Sí | Estado normalizado. Cada perfil traduce a estos valores los de su origen. |
 | `status_label` | texto | Sí | Estado tal como venía en el origen, por ejemplo `Devuelto`. |
@@ -53,7 +55,7 @@ Cada registro representa **una línea** de un documento de venta (pedido, ticket
 | `tax_rate` | `NUMERIC(7,4)` | Sí | Tipo de impuesto, en porcentaje (`21`), tal como lo trae el archivo o lo dice el perfil (D101). **Nunca se deduce** de los importes. Nulo si no se sabe. Reglas en §1.4. |
 | `cost_amount` | `NUMERIC(18,4)` | Sí | Coste total de la línea, **sin impuestos y con el signo de la línea** (D79). Nulo si no se conoce. Cálculo en §1.5. |
 
-Respecto a `docs/InsightFlow.md` §6.4, este modelo añade `source_row_number`, `external_line_id`, `line_type`, `status_label`, `product_category`, `region`, `store`, `channel`, `seller`, `supplier`, `brand`, `payment_method`, `customer_email`, `tax_rate` y `cost_amount`, y divide `country` en `country_code` y `country_label`. Los campos `company_id` e `import_batch_id` se añadirán en la Etapa 2, al guardar en base de datos.
+Respecto a `docs/InsightFlow.md` §6.4, este modelo añade `source_row_number`, `external_line_id`, `line_type`, `status_label`, `product_category`, `region`, `store`, `channel`, `seller`, `supplier`, `brand`, `payment_method`, `discount_reason`, `product_model`, `product_size`, `product_color`, `customer_email`, `tax_rate` y `cost_amount`, y divide `country` en `country_code` y `country_label`. Los campos `company_id` e `import_batch_id` se añadirán en la Etapa 2, al guardar en base de datos.
 
 **Decisión D7. Precisión numérica.**
 - Online Retail tiene 4 precios con 3 decimales (`0.001`), así que dos decimales no bastan.
@@ -238,7 +240,7 @@ Una línea que no cumple ninguna queda como `other`, con aviso. El ejemplo es `b
 
 ### 2.11. Exportaciones de tiendas online (D97)
 
-**Completar los datos del pedido (`fill_down`).** Algunas exportaciones traen una fila por artículo y los datos del pedido solo en la primera. El perfil lista los campos que las filas siguientes toman de ella: `transaction_date`, `transaction_time`, `currency`, `status`, `cancelled_at`, `customer_ref`, `country`, `region`, `store`, `channel`, `seller`, `payment_method` y `customer_email`. Nunca importes ni cantidades. Solo se rellenan celdas vacías, en filas **seguidas** con el mismo `document_id`. Sin `fill_down` (lo habitual) nada cambia.
+**Completar los datos del pedido (`fill_down`).** Algunas exportaciones traen una fila por artículo y los datos del pedido solo en la primera. El perfil lista los campos que las filas siguientes toman de ella: `transaction_date`, `transaction_time`, `currency`, `status`, `cancelled_at`, `customer_ref`, `country`, `region`, `store`, `channel`, `seller`, `payment_method`, `discount_reason` y `customer_email`. Nunca importes ni cantidades. Solo se rellenan celdas vacías, en filas **seguidas** con el mismo `document_id`. Sin `fill_down` (lo habitual) nada cambia.
 
 **Anulado por su fecha (`cancelled_at`).** Una columna que, si tiene algo, marca la línea como anulada, diga lo que diga su estado.
 
@@ -264,11 +266,13 @@ Las dos opciones exigen la columna del pedido (`document_id`).
 
 De los campos de la versión 1.4, cada plantilla lee los que su exportación trae según esa documentación:
 
-| Plantilla | Marca | Forma de pago | Correo |
-|---|---|---|---|
-| Shopify | `Vendor` | `Payment Method` | `Email` |
-| WooCommerce | — | `Payment method` | — |
-| PrestaShop | — | `Payment` (o `Pago`) | — |
+| Plantilla | Marca | Forma de pago | Correo | Cupón o promoción (D123) |
+|---|---|---|---|---|
+| Shopify | `Vendor` | `Payment Method` | `Email` | `Discount Code` |
+| WooCommerce | — | `Payment method` | — | `Coupon(s)` |
+| PrestaShop | — | `Payment` (o `Pago`) | — | — |
+
+Ninguna lee modelo, talla ni color: si el archivo los trae en columnas propias, se indican en el asistente.
 
 `Vendor` va a la marca y no al proveedor: es como Shopify llama a quien fabrica o vende el producto, y suele ser la marca. Se puede cambiar en el asistente.
 

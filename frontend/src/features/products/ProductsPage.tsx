@@ -1,7 +1,7 @@
 /**
  * Pantalla «Productos» (InsightFlow.md §7.2, D34 y D35), con el filtro por país
  * y región de §7.3. En la lista se eligen de 2 a 5 productos para compararlos (D54); con
- * `?ver=categorias`, la pantalla va por categorías (D55).
+ * `?ver=categorias`, la pantalla va por categorías (D55); con `?ver=modelos`, por modelos (D124).
  *
  * Por moneda (D24): lo que suman los productos y lo que la lista no incluye
  * (descuentos y ventas sin código), la evolución del producto elegido y la lista,
@@ -36,6 +36,7 @@ import { autoGranularity, type Granularity, periodFromAddress } from '../panel/p
 import { usePeriod } from '../panel/usePeriod'
 import { CategoriesView } from './CategoriesView'
 import { CompareCell, CompareStatus } from './CompareControls'
+import { ModelsView } from './ModelsView'
 import { ProductGroups } from './ProductGroups'
 import { ProductsIndex } from './ProductsIndex'
 import { StoppingSection } from './StoppingSection'
@@ -55,7 +56,8 @@ const ComparisonChart = lazy(() => import('./ComparisonChart').then((m) => ({ de
 
 const PAGE_SIZE = 50
 
-const VIEWS = options([{ id: 'productos' as const, label: 'Productos' }, { id: 'categorias' as const, label: 'Categorías' }], 'label')
+const VIEWS = options([{ id: 'productos' as const, label: 'Productos' }, { id: 'categorias' as const, label: 'Categorías' },
+                       { id: 'modelos' as const, label: 'Modelos' }], 'label')
 
 const GROUPS = options([{ id: 'all' as const, label: 'Todos' }, { id: 'a' as const, label: 'A' },
                         { id: 'b' as const, label: 'B' }, { id: 'c' as const, label: 'C' }], 'label')
@@ -77,7 +79,7 @@ export function ProductsPage({ company }: { company: Company }) {
     <>
       <header className="page-header">
         <h1>{t('Productos')}</h1>
-        <p className="muted">{t('Ventas confirmadas de {name} por producto o por categoría, con la evolución de cada uno.', { name: company.name })}</p>
+        <p className="muted">{t('Ventas confirmadas de {name} por producto, por categoría o por modelo.', { name: company.name })}</p>
       </header>
       {coverage.isPending && <p className="muted">{t('Cargando…')}</p>}
       {coverage.isError && <ErrorMessage error={coverage.error} />}
@@ -91,7 +93,7 @@ export function ProductsPage({ company }: { company: Company }) {
 function ProductsBody({ company, first, last }: { company: Company, first: string, last: string }) {
   const [params, setParams] = useSearchParams()
   const [place, setPlace] = usePlace()
-  const byCategory = params.get('ver') === 'categorias'
+  const view = VIEWS.find(({ id }) => id === params.get('ver'))?.id ?? 'productos'
   const [chosenGranularity, setChosenGranularity] = useState<Granularity | null>(null)
   // Un producto que llega del buscador se abre con toda su historia: puede llevar meses sin venderse.
   const found = params.get('producto')
@@ -112,17 +114,21 @@ function ProductsBody({ company, first, last }: { company: Company, first: strin
   return (
     <div className="stack panel">
       <FilterBar state={periodState} saved={<SavedViews company={company} screen="products" period={periodState} />} view={(
-        <SegmentedField label={t('Ver por')} options={VIEWS} value={byCategory ? 'categorias' : 'productos'}
-                        onChange={(id) => setParam('ver', id === 'categorias' ? id : undefined)} />
+        <SegmentedField label={t('Ver por')} options={VIEWS} value={view}
+                        onChange={(id) => setParam('ver', id === 'productos' ? undefined : id)} />
       )}>
         <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
         <CompareField period={periodState.period} />
       </FilterBar>
-      {byCategory
-        ? <CategoriesView company={company} period={period} granularity={granularity}
-                          onGranularity={setChosenGranularity} />
-        : <ProductsView key={found ?? ''} company={company} period={period}
-                        granularity={granularity} onGranularity={setChosenGranularity} />}
+      {view === 'modelos' && <ModelsView company={company} period={period} />}
+      {view === 'categorias' && (
+        <CategoriesView company={company} period={period} granularity={granularity}
+                        onGranularity={setChosenGranularity} />
+      )}
+      {view === 'productos' && (
+        <ProductsView key={found ?? ''} company={company} period={period}
+                        granularity={granularity} onGranularity={setChosenGranularity} />
+      )}
     </div>
   )
 }

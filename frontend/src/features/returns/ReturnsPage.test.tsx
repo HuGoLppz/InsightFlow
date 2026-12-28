@@ -192,4 +192,22 @@ describe('en otros idiomas', () => {
       await setLanguage('es')
     }
   })
+
+  it('por promociones, cada una con sus pedidos enteros, y dice que no se suman (D123)', async () => {
+    const promotion = (key: string, name: string | null, orders: number | null, price: string | null, net: string) => ({
+      key, name, orders, discounts: '10.00', price_discounts: price, net_sales: net, average_order_value: '80.00', margin: null })
+    const base = routes()
+    const extra = fakeFetch({ 'GET /companies/c1/returns/promotions': () => json(200, {
+      timezone: 'Europe/Madrid', date_from: '2010-12-10', date_to: '2011-12-09', definitions: { orders: 'Aunque no descontara nada.' },
+      by_currency: [{ currency: 'EUR', promoted_orders: 2, promoted_net_sales: '160.00', promotions: [
+        promotion('label:verano10', 'VERANO10', 2, '5.00', '160.00'), promotion('none', null, null, null, '900.00')] }] }) })
+    const fetch: typeof base = Object.assign(((input: RequestInfo | URL, init?: RequestInit) =>
+      (String(input).includes('/returns/promotions') ? extra : base)(input, init)) as typeof base, base)
+    renderWithApi(<ReturnsPage company={company} />, fetch, { route: '/?ver=promociones' })
+
+    const table = await screen.findByRole('table', { name: /^Promociones en EUR/ })
+    expect(rowsOf(table).map((row) => row.slice(0, 5))).toEqual([
+      ['Sin motivo', '—', '10,00', '—', '900,00'], ['VERANO10', '2', '10,00', '5,00', '160,00']])
+    expect(screen.getByText(/las filas no se pueden sumar/)).toHaveTextContent('2 pedidos llevaron alguna promoción')
+  })
 })

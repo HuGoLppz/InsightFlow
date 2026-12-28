@@ -44,5 +44,23 @@
     "one": "{n} sale",
     "other": "{n} sales"
   },
-  "— Sin tasa: con menos de 10 ventas no dice nada.": "— No rate: with fewer than 10 sales it means nothing."
+  "— Sin tasa: con menos de 10 ventas no dice nada.": "— No rate: with fewer than 10 sales it means nothing.",
+  "Ventas de sus pedidos": "Sales of its orders",
+  "ventas de sus pedidos": "sales of its orders",
+  "promoción": "promotion",
+  "Descontado aparte": "Discounted separately",
+  "descontado aparte": "discounted separately",
+  "Cargando promociones…": "Loading promotions…",
+  "Ninguna venta de este periodo lleva descuento ni promoción.": "No sale in this period has a discount or a promotion.",
+  "Los descuentos de este periodo no dicen de qué cupón o promoción son. Si el archivo de origen lo tiene, indica su columna en el perfil al importar; para las cargas ya hechas, revierte la carga y vuelve a importar el archivo.": "The discounts in this period do not say which coupon or promotion they come from. If the source file has it, set its column in the profile when importing; for imports already made, undo the import and import the file again.",
+  "{n} pedidos llevaron alguna promoción, con {net} de ventas netas.": {
+    "one": "{n} order had a promotion, with {net} in net sales.",
+    "other": "{n} orders had a promotion, with {net} in net sales."
+  },
+  "Cada fila cuenta el pedido entero: uno con dos promociones está en las dos, así que las filas no se pueden sumar.": "Each row counts the whole order: one with two promotions is in both, so the rows cannot be added up.",
+  "promociones en {currency}": "promotions in {currency}",
+  "Promociones en {currency}, {order}": "Promotions in {currency}, {order}",
+  "Sin motivo": "No reason given",
+  "Ver más promociones": "See more promotions",
+  "Promociones": "Promotions"
 }

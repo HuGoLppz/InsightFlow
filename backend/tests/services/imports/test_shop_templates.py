@@ -255,3 +255,27 @@ def test_an_ambiguous_date_is_asked_and_never_guessed(tmp_path):
     assert found.fits
     assert found.questions.date_formats == ["%d/%m/%Y", "%m/%d/%Y"]
     assert found.questions.statuses == ["Frozen"]
+
+
+# --- El cupón (D123) ---------------------------------------------------------------
+
+def test_the_shopify_code_reaches_every_line_of_its_order(tmp_path):
+    header, first, *rest = SHOPIFY.read_text(encoding="utf-8").splitlines()
+    path = tmp_path / "shopify.csv"
+    path.write_text("\n".join([header + ",Discount Code", first + ",VERANO10",
+                                *(row + "," for row in rest)]) + "\n", encoding="utf-8")
+    result = run_import(path, adapted(path, "shopify"))
+
+    # Shopify lo escribe solo en la primera fila; el descuento del pedido va en su propia línea.
+    assert {(l.document_id, l.discount_reason) for l in result.lines} == {
+        ("#1001", "VERANO10"), *((f"#100{n}", None) for n in range(2, 6))}
+    assert [l.discount_reason for l in result.lines if l.line_type == LineType.DISCOUNT] == ["VERANO10"]
+
+
+def test_the_woocommerce_coupons_are_read(tmp_path):
+    path = tmp_path / "woo.csv"
+    path.write_text(WOO.read_text(encoding="utf-8").replace('Manta",3,,', 'Manta",3,"VERANO10, ENVIO",'),
+                    encoding="utf-8")
+    result = run_import(path, adapted(path, "woocommerce"))
+    assert [(l.document_id, l.discount_reason) for l in result.lines if l.discount_reason] == [
+        ("2001", "VERANO10, ENVIO")]

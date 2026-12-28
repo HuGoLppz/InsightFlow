@@ -42,6 +42,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Manual de uso y documentación del código, en PDF (añadido) | Terminado: los dos PDFs de `docs/manuals/`, que solo se actualizan si el usuario lo pide (entradas 100, 108 y 110). Recogen hasta la entrada 110 |
 | Las 21 mejoras de la segunda investigación (añadido) | Terminado (entrada 110); D99 a D119 y T56. Faltan las pruebas con servicios de verdad |
 | Comparar cada fila y qué deja de comprar cada cliente (añadido) | Terminado: las propuestas 3 y 4 de la tercera investigación (entrada 112); D120 y D121 |
+| Objetivos por tienda y vendedor, descuentos con motivo, y tallas y colores (añadido) | Terminado: las propuestas 5, 6 y 7 de la tercera investigación (entrada 115); D122 a D124 |
 | Exportar a Excel y CSV (mejora 1) | Terminado: las cinco tablas, para todos menos los lectores (entrada 91); D72 |
 | Retención por cohortes (mejora 8) | Terminado: sección «Cuántos clientes vuelven» en «Clientes» (entrada 96); D77 |
 | Devoluciones y descuentos (mejora 11) | Terminado: pantalla «Devoluciones», por producto, categoría y mes (entrada 97); D78 |
@@ -57,20 +58,20 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 3079, unos 25 min seguidos o 7 repartidos en cuatro, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 3136, unos 25 min seguidos o 7 repartidos en cuatro, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, entre 6 y 9 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 691, entre 1 y 2 min |
+| Tests del frontend (`npm test`, desde `frontend/`) | 696, entre 1 y 2 min |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 61, unos 5 min, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D121 de negocio (el D88 no se usó) y T1–T56 técnicas |
-| Tablas en la base de datos | 35, con 43 migraciones (la última, `e4c2a7f95b18`: idioma de cada persona) |
-| Endpoints de la API | 159, todos comprobados en `tests/api/test_isolation.py` |
+| Decisiones registradas | D1–D124 de negocio (el D88 no se usó) y T1–T56 técnicas |
+| Tablas en la base de datos | 35, con 45 migraciones (la última, `f1b6c8d2a745`: motivo del descuento, modelo, talla y color) |
+| Endpoints de la API | 163, todos comprobados en `tests/api/test_isolation.py` |
 
 **Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir para cerrar la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45; el análisis de productos y países, en las entradas 51 a 55.
 
-**Rama de trabajo:** `master`, subida a GitHub (`origin/master`) hasta la entrada 113, el 28/12/2026, con permiso del usuario. El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
+**Rama de trabajo:** `master`, subida a GitHub (`origin/master`) hasta la entrada 115, el 28/12/2026, con permiso del usuario. El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
 
 **Escalabilidad (etapa E, entre la 3 y la 4).** El 16/12/2026 se revisó qué problemas tendría el código al crecer (entrada 21) y el usuario pidió resolverlos todos antes de empezar la interfaz. El plan de la Etapa 3 está en las entradas 14 a 20 del historial.
 
@@ -101,6 +102,39 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 115 · 28/12/2026 · Objetivos por tienda y vendedor, descuentos con motivo, y tallas y colores
+
+**Pedido por el usuario:** hacer las propuestas 5, 6 y 7 de `MARKET_RESEARCH_3.md`. Eligió las cuatro reglas principales; los detalles «del asistente, revisables» están en D122 a D124.
+
+**Commit:** el de esta entrada.
+
+- **Objetivos (D122):** en «Ajustes» se elige de quién es cada objetivo, y se dice cuánto suman los de las tiendas y los vendedores en el año. En el panel salen debajo del de la empresa, primero a quien más le falta.
+- **Promociones (D123):** columna «Cupón o promoción» en los perfiles, que ya leen las plantillas de Shopify y WooCommerce, y vista «Promociones» en «Devoluciones».
+- **Modelos (D124):** columnas de modelo, talla y color, y vista «Modelos» en «Productos», con las existencias de cada talla y color, y su descarga.
+- También en el asistente de IA, la descarga de todos los datos, la empresa de ejemplo (dos modelos y tres promociones) y la ayuda, en los tres idiomas.
+- **Dos migraciones:** `a7d3e1f94c26` y `f1b6c8d2a745`. No se han aplicado a la base de trabajo.
+
+**Problema:** las promociones tardaban 12,6 s con 541.909 líneas, porque PostgreSQL unía los pedidos fila a fila. Ahora se calculan en una pasada con una ventana.
+
+**Tiempos** en una copia de la base de trabajo, con las columnas nuevas rellenadas para la prueba: promociones, 1,1 s; modelos, 0,9 s (1,1 s comparados); un modelo, 0,3 s.
+
+**Verificación:** toda la suite, la del archivo Online Retail completo, la del frontend y la de punta a punta, con la empresa de ejemplo recorriendo lo nuevo. Las migraciones, sobre la copia. El total de una promoción, igual con una consulta aparte. Las pantallas, de 320 a 1280 px sin salirse; miradas en claro y oscuro.
+
+**Pendiente:** el cupón de Shopify y WooCommerce no se ha probado con un archivo real. Los dos PDFs no recogen esto.
+
+### 114 · 28/12/2026 · Los dos PDFs, con la comparación por filas y lo que se deja de comprar
+
+**Pedido por el usuario:** actualizar los dos PDFs con D120 y D121.
+
+**Commit:** el de esta entrada.
+
+**Qué se hizo**
+- **Manual de uso** (36 páginas): apartados nuevos «Comparar cada fila con otro periodo», «Clientes que compran menos» y «Productos que han dejado de pedir», y la comparación en «Informes a medida».
+- **Documentación del código** (203 páginas), desde `cd4049c`: las reglas de D120 y D121, `features/compare` y el borrado sin interbloqueo.
+- Capturas rehechas, con tres nuevas. «Compran menos» sale de la empresa con 28 meses inventados: la de ejemplo tiene 14 y no llega.
+
+**Verificación:** miradas todas las páginas del manual y, de la documentación, las primeras que cambian. Índices, enlaces e imágenes, comprobados al generar. No cambia el código de la aplicación, así que no se ha repetido la suite.
 
 ### 113 · 28/12/2026 · Borrar la empresa de ejemplo ya no da error 500
 

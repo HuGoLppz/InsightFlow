@@ -11,7 +11,7 @@
 
 ## Propuestas, de más a menos importante
 
-**Hechas:** la 3 (D120) y la 4 (D121), el 28/12/2026.
+**Hechas:** la 3 (D120), la 4 (D121), la 5 (D124), la 6 (D123) y la 7 (D122), el 28/12/2026.
 
 El orden es una valoración propia: demanda vista, encaje con la aplicación y lo que desbloquea para las demás. **S** es pequeño, **M** mediano y **L** grande.
 

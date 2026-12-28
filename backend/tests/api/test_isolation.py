@@ -277,12 +277,14 @@ def call(client, method, path, *, company, profile, batch, member, invitation, k
         return client.get(url, params=PERIOD | {"currency": "GBP", "product_ref": ["85123A"]})
     if path.endswith("/categories/comparison"):
         return client.get(url, params=PERIOD | {"currency": "GBP", "category": ["none"]})
+    if path.endswith("/models/detail"):
+        return client.get(url, params=PERIOD | {"currency": "GBP", "model": "label:x"})
     if path.endswith("/regions/evolution"):
         return client.get(url, params=PERIOD | {"currency": "GBP", "country": "GB",
                                                 "region": "none"})
     if path.endswith("/origins"):
         return client.get(url, params=PERIOD | {"dimension": "store"})
-    if path.endswith(("/indicators", "/indicators/why", "/rfm", "/countries", "/regions", "/categories")):
+    if path.endswith(("/indicators", "/indicators/why", "/rfm", "/countries", "/regions", "/categories", "/models", "/returns/promotions")):
         return client.get(url, params=PERIOD)
     if path.endswith(("/rfm/customers", "/rfm/distribution")) or "/segments" in path:
         return client.get(url, params=PERIOD | {"currency": "GBP"})     # La moneda de B.
@@ -386,7 +388,9 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/products/stopping"): None,
     ("GET", "/companies/{company_id}/products/groups"): None,
     ("GET", "/companies/{company_id}/categories"): None,
+    ("GET", "/companies/{company_id}/models"): None,
     ("GET", "/companies/{company_id}/categories/comparison"): None,
+    ("GET", "/companies/{company_id}/models/detail"): None,
     ("GET", "/companies/{company_id}/regions"): None,
     ("GET", "/companies/{company_id}/origins"): None,
     ("GET", "/companies/{company_id}/origins/values"): None,
@@ -394,6 +398,7 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/origins/export"): None,
     ("GET", "/companies/{company_id}/products/export"): None,
     ("GET", "/companies/{company_id}/categories/export"): None,
+    ("GET", "/companies/{company_id}/models/export"): None,
     ("GET", "/companies/{company_id}/countries/export"): None,
     ("GET", "/companies/{company_id}/regions/export"): None,
     ("GET", "/companies/{company_id}/segments/customers/export"): None,
@@ -414,6 +419,7 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/returns/evolution"): None,
     ("GET", "/companies/{company_id}/returns/products"): None,
     ("GET", "/companies/{company_id}/returns/categories"): None,
+    ("GET", "/companies/{company_id}/returns/promotions"): None,
     ("GET", "/companies/{company_id}/new-customers"): None,
     ("GET", "/companies/{company_id}/targets"): None,
     ("GET", "/companies/{company_id}/report-subscription"): None,
@@ -512,7 +518,9 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/products/stopping"),
     ("GET", "/companies/{company_id}/products/groups"),
     ("GET", "/companies/{company_id}/categories"),
+    ("GET", "/companies/{company_id}/models"),
     ("GET", "/companies/{company_id}/categories/comparison"),
+    ("GET", "/companies/{company_id}/models/detail"),
     ("GET", "/companies/{company_id}/regions"),
     ("GET", "/companies/{company_id}/origins"),
     ("GET", "/companies/{company_id}/origins/values"),
@@ -520,6 +528,7 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/origins/export"),
     ("GET", "/companies/{company_id}/products/export"),
     ("GET", "/companies/{company_id}/categories/export"),
+    ("GET", "/companies/{company_id}/models/export"),
     ("GET", "/companies/{company_id}/countries/export"),
     ("GET", "/companies/{company_id}/regions/export"),
     ("GET", "/companies/{company_id}/segments/customers/export"),
@@ -539,6 +548,7 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/returns/evolution"),
     ("GET", "/companies/{company_id}/returns/products"),
     ("GET", "/companies/{company_id}/returns/categories"),
+    ("GET", "/companies/{company_id}/returns/promotions"),
     ("GET", "/companies/{company_id}/new-customers"),
     ("GET", "/companies/{company_id}/cohorts"),
     ("GET", "/companies/{company_id}/cohorts/spend"),

@@ -104,6 +104,7 @@ def create_app() -> FastAPI:
     app.include_router(origins.router)
     app.include_router(products.router)
     app.include_router(products.categories_router)
+    app.include_router(products.models_router)
     app.include_router(product_insights.router)
     app.include_router(returns.router)
     app.include_router(taxes.router)

@@ -77,18 +77,25 @@ class CategorySummary:
 def categories(session: Session, *, access: CompanyAccess, date_from: date, date_to: date,
                place: Place = EVERYWHERE, compare: Compare | None = None) -> CategorySummary:
     """Ventas netas, unidades y productos de cada categoría del periodo, por moneda."""
+    return by_text(session, SalesLine.product_category, access=access, date_from=date_from,
+                   date_to=date_to, place=place, compare=compare)
+
+
+def by_text(session: Session, column, *, access: CompanyAccess, date_from: date, date_to: date,
+            place: Place = EVERYWHERE, compare: Compare | None = None) -> CategorySummary:
+    """Lo mismo por cualquier texto del producto: su categoría o su modelo (D124)."""
     return with_other_period(
         session, access, compare, date_from, date_to,
-        lambda start, end: _categories(session, access, start, end, place),
+        lambda start, end: _categories(session, access, start, end, place, column),
         rows="categories", key=lambda c: c.key,
         empty_row={"products": 0, "units": Decimal("0"), "share_pct": None},
         empty_block={"discounts": Decimal("0")})
 
 
 def _categories(session: Session, access: CompanyAccess, date_from: date, date_to: date,
-                place: Place) -> CategorySummary:
+                place: Place, column) -> CategorySummary:
     tz, lines = lines_in_period(session, access, date_from, date_to, place)
-    category = text_key(SalesLine.product_category)
+    category = text_key(column)
     product_lines = lines.where(SalesLine.line_type.in_(PRODUCT_TYPES))
     without_quantity = func.count().filter(SalesLine.quantity.is_(None))
     rows = session.execute(product_lines.with_only_columns(
@@ -100,10 +107,9 @@ def _categories(session: Session, access: CompanyAccess, date_from: date, date_t
         .group_by(SalesLine.currency, category)).all()
     with_margin = margins.has_costs(session, access)
     forms = most_frequent_forms(session.execute(
-        product_lines.where(SalesLine.product_category.is_not(None))
-        .with_only_columns(category, SalesLine.product_category, func.count(),
-                           func.max(SalesLine.transaction_date))
-        .group_by(category, SalesLine.product_category)).all())
+        product_lines.where(column.is_not(None))
+        .with_only_columns(category, column, func.count(), func.max(SalesLine.transaction_date))
+        .group_by(category, column)).all())
     discounts = dict(session.execute(
         lines.where(SalesLine.line_type == LineType.DISCOUNT)
         .with_only_columns(SalesLine.currency, func.sum(SalesLine.amount))

@@ -15,6 +15,7 @@
     "unit_price": "Lineitem price",
     "discount_amount": "Lineitem discount",
     "order_discount": "Discount Amount",
+    "discount_reason": "Discount Code",
     "order_shipping": "Shipping",
     "order_refund": "Refunded Amount",
     "country": "Shipping Country",
@@ -40,6 +41,7 @@
     "channel",
     "seller",
     "payment_method",
+    "discount_reason",
     "customer_email"
   ],
   "status_values": {

@@ -118,6 +118,64 @@ class CategoriesOut(BaseModel):
     comparison: OtherPeriodOut | None = None
 
 
+class ModelSalesOut(BaseModel):
+    """Un modelo, con sus tallas y colores juntos (D124)."""
+    key: str                        # «label:<texto>», o «none» para las líneas sin modelo.
+    model: str | None               # La forma más frecuente del texto (D55).
+    products: int
+    net_sales: Decimal
+    units: Decimal | None
+    share_pct: Decimal | None
+    margin: MarginOut | None = None
+    compared: ComparedOut | None = None
+
+
+class CurrencyModelsOut(BaseModel):
+    currency: str
+    net_sales: Decimal              # Suma de los modelos: sin descuentos (D34).
+    discounts: Decimal
+    models: list[ModelSalesOut]
+    margin: MarginOut | None = None
+    compared: ComparedOut | None = None
+
+
+class ModelsOut(BaseModel):
+    timezone: str
+    date_from: date
+    date_to: date
+    by_currency: list[CurrencyModelsOut]
+    definitions: dict[str, str]
+    comparison: OtherPeriodOut | None = None
+
+
+class VariantSalesOut(BaseModel):
+    size_key: str
+    size: str | None                # Nulo sin ese dato.
+    color_key: str
+    color: str | None
+    products: int
+    net_sales: Decimal
+    units: Decimal | None
+    share_pct: Decimal | None
+    stock: Decimal | None           # Nulo si no se puede saber.
+    margin: MarginOut | None = None
+
+
+class ModelDetailOut(BaseModel):
+    timezone: str
+    date_from: date
+    date_to: date
+    currency: str
+    key: str
+    model: str
+    net_sales: Decimal
+    units: Decimal | None
+    stock_date: date | None         # Nulo si no hay ninguna foto de existencias.
+    stock: Decimal | None
+    variants: list[VariantSalesOut]
+    definitions: dict[str, str]
+
+
 class ComparedCategoryOut(BaseModel):
     key: str
     points: list[SeriesPoint]

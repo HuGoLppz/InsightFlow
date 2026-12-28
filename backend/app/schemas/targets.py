@@ -6,6 +6,8 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.models import TargetScope
+
 Currency = Annotated[str, Field(pattern=r"^[A-Z]{3}$")]
 Amount = Annotated[Decimal, Field(gt=0, max_digits=14, decimal_places=2)]
 
@@ -15,6 +17,8 @@ class TargetsIn(BaseModel):
     defecto); vacío, ese mes no tiene objetivo."""
     year: int = Field(ge=2, le=9998)
     currency: Currency
+    scope: TargetScope = TargetScope.COMPANY
+    key: str | None = None      # De la tienda o el vendedor (D122); la empresa no lleva.
     amounts: list[Amount | None] = Field(min_length=12, max_length=12)
 
 
@@ -26,12 +30,34 @@ class MonthTargetOut(BaseModel):
     amount: Decimal
 
 
+class TargetPlaceOut(BaseModel):
+    """Una tienda o un vendedor que puede tener objetivos, o que ya los tiene (D122)."""
+    model_config = ConfigDict(from_attributes=True)
+
+    scope: TargetScope
+    key: str
+    name: str
+    has_targets: bool           # Alguno, de cualquier año.
+
+
+class TargetTotalsOut(BaseModel):
+    """Lo que suman los objetivos del año en una moneda; sin ninguno, vacío."""
+    model_config = ConfigDict(from_attributes=True)
+
+    currency: str
+    company: Decimal | None
+    stores: Decimal | None
+    sellers: Decimal | None
+
+
 class YearTargetsOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     year: int
     currencies: list[str]
-    targets: list[MonthTargetOut]
+    targets: list[MonthTargetOut]       # Los de quien se pide.
+    places: list[TargetPlaceOut]
+    totals: list[TargetTotalsOut]
 
 
 class TargetProgressOut(BaseModel):
@@ -45,9 +71,16 @@ class TargetProgressOut(BaseModel):
     excess: Decimal
 
 
+class PlaceProgressOut(TargetProgressOut):
+    scope: TargetScope
+    key: str
+    name: str
+
+
 class MonthProgressOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     month: date | None
     last_day: date | None
-    items: list[TargetProgressOut]
+    items: list[TargetProgressOut]      # Los de la empresa.
+    places: list[PlaceProgressOut]      # Los de sus tiendas y vendedores (D122).

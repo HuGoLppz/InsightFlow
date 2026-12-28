@@ -32,6 +32,10 @@ const NAMES: Record<string, string> = labels({
   channel: 'Canal de venta',
   seller: 'Vendedor',
   payment_method: 'Forma de pago',
+  discount_reason: 'Cupón o promoción',
+  product_model: 'Modelo',
+  product_size: 'Talla',
+  product_color: 'Color',
   order_discount: 'Descuento del pedido',
   order_shipping: 'Envío del pedido',
   order_refund: 'Reembolso del pedido',
@@ -44,11 +48,11 @@ export type FieldGroup = { title: string, fields: string[] }
 export const FIELD_GROUPS: FieldGroup[] = options([
   {
     title: 'Fecha e importe',
-    fields: ['transaction_date', 'transaction_time', 'amount', 'quantity', 'unit_price', 'discount_amount', 'tax_amount', 'tax_rate', 'currency', 'cost_amount'],
+    fields: ['transaction_date', 'transaction_time', 'amount', 'quantity', 'unit_price', 'discount_amount', 'discount_reason', 'tax_amount', 'tax_rate', 'currency', 'cost_amount'],
   },
   {
     title: 'Pedido, cliente y producto',
-    fields: ['document_id', 'external_line_id', 'customer_ref', 'customer_email', 'product_ref', 'product_name', 'product_category', 'supplier', 'brand', 'country', 'region', 'status'],
+    fields: ['document_id', 'external_line_id', 'customer_ref', 'customer_email', 'product_ref', 'product_name', 'product_category', 'product_model', 'product_size', 'product_color', 'supplier', 'brand', 'country', 'region', 'status'],
   },
   {
     title: 'Tienda, canal, vendedor y pago',

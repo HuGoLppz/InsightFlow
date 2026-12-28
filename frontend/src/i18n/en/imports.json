@@ -240,5 +240,10 @@
   "Para indicar las devoluciones con un estado, asigna la columna de estado.": "To show returns with a status, assign the status column.",
   "Hay columnas que no están en este archivo: elige otra o déjalas sin asignar.": "Some columns are not in this file: choose others or leave them unassigned.",
   "Falta la columna de la fecha.": "The date column is missing.",
-  "Falta la columna del importe, o las de cantidad y precio unitario.": "The amount column is missing, or those for quantity and unit price."
+  "Falta la columna del importe, o las de cantidad y precio unitario.": "The amount column is missing, or those for quantity and unit price.",
+  "Promoción": "Promotion",
+  "Modelo": "Model",
+  "Talla": "Size",
+  "Color": "Colour",
+  "Cupón o promoción": "Coupon or promotion"
 }

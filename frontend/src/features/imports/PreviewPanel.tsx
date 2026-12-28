@@ -11,10 +11,11 @@ import { labels, t, tn } from '../../i18n'
 
 const SHOWN_LINES = 10
 const SHOWN_ISSUES = 10
-// Solo salen si alguna de las líneas los trae (D80, D105 a D107).
+// Solo salen si alguna de las líneas los trae (D80, D105 a D107, D123 y D124).
 const EXTRA_TEXTS = labels({
   store: 'Tienda', channel: 'Canal', seller: 'Vendedor', supplier: 'Proveedor', brand: 'Marca',
-  payment_method: 'Forma de pago', customer_email: 'Correo',
+  payment_method: 'Forma de pago', discount_reason: 'Promoción', product_model: 'Modelo', product_size: 'Talla',
+  product_color: 'Color', customer_email: 'Correo',
 })
 
 export function PreviewPanel({ preview, timeZone }: { preview: Preview, timeZone: string }) {

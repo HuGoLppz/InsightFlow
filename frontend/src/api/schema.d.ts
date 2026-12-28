@@ -1559,6 +1559,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Models
+         * @description Ventas netas, unidades y códigos de cada modelo del periodo, por moneda, de más a menos
+         *     ventas.
+         */
+        get: operations["list_models_companies__company_id__models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/models/detail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Model
+         * @description Las tallas y los colores de un modelo (su `key` en la lista), con sus existencias.
+         */
+        get: operations["get_model_companies__company_id__models_detail_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/products/groups": {
         parameters: {
             query?: never;
@@ -1692,6 +1733,27 @@ export interface paths {
          * @description Las mismas cifras de cada categoría, de más a menos devuelto y anulado.
          */
         get: operations["list_categories_companies__company_id__returns_categories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/returns/promotions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Promotions
+         * @description Cada cupón o promoción, por moneda: en cuántos pedidos se usó, cuánto se descontó y las
+         *     ventas netas de esos pedidos enteros. Un pedido con dos cuenta en las dos: no se suman.
+         */
+        get: operations["list_promotions_companies__company_id__returns_promotions_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2086,6 +2148,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/models/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Models
+         * @description Los modelos de una moneda, de más a menos ventas netas (D124).
+         */
+        get: operations["export_models_companies__company_id__models_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/countries/export": {
         parameters: {
             query?: never;
@@ -2259,7 +2341,8 @@ export interface paths {
         /**
          * Get Year
          * @description Los objetivos de un año (sin `year`, el de los últimos datos), por mes y moneda, y las
-         *     monedas en las que se pueden fijar.
+         *     monedas en las que se pueden fijar. Los de la empresa o, con `scope` y `key`, los de una
+         *     tienda o un vendedor (D122).
          */
         get: operations["get_year_companies__company_id__targets_get"];
         /**
@@ -3937,6 +4020,19 @@ export interface components {
             current: components["schemas"]["MarginOut"];
             previous: components["schemas"]["MarginOut"] | null;
         };
+        /** CurrencyModelsOut */
+        CurrencyModelsOut: {
+            /** Currency */
+            currency: string;
+            /** Net Sales */
+            net_sales: string;
+            /** Discounts */
+            discounts: string;
+            /** Models */
+            models: components["schemas"]["ModelSalesOut"][];
+            margin?: components["schemas"]["MarginOut"] | null;
+            compared?: components["schemas"]["ComparedOut"] | null;
+        };
         /** CurrencyNewReturningOut */
         CurrencyNewReturningOut: {
             /** Currency */
@@ -3980,6 +4076,17 @@ export interface components {
             net_sales_without_product: string;
             margin?: components["schemas"]["MarginOut"] | null;
             compared?: components["schemas"]["ComparedOut"] | null;
+        };
+        /** CurrencyPromotionsOut */
+        CurrencyPromotionsOut: {
+            /** Currency */
+            currency: string;
+            /** Promoted Orders */
+            promoted_orders: number;
+            /** Promoted Net Sales */
+            promoted_net_sales: string;
+            /** Promotions */
+            promotions: components["schemas"]["PromotionOut"][];
         };
         /** CurrencyRegionsOut */
         CurrencyRegionsOut: {
@@ -5152,6 +5259,83 @@ export interface components {
             /** Quarter */
             quarter: number | null;
         };
+        /** ModelDetailOut */
+        ModelDetailOut: {
+            /** Timezone */
+            timezone: string;
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Currency */
+            currency: string;
+            /** Key */
+            key: string;
+            /** Model */
+            model: string;
+            /** Net Sales */
+            net_sales: string;
+            /** Units */
+            units: string | null;
+            /** Stock Date */
+            stock_date: string | null;
+            /** Stock */
+            stock: string | null;
+            /** Variants */
+            variants: components["schemas"]["VariantSalesOut"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * ModelSalesOut
+         * @description Un modelo, con sus tallas y colores juntos (D124).
+         */
+        ModelSalesOut: {
+            /** Key */
+            key: string;
+            /** Model */
+            model: string | null;
+            /** Products */
+            products: number;
+            /** Net Sales */
+            net_sales: string;
+            /** Units */
+            units: string | null;
+            /** Share Pct */
+            share_pct: string | null;
+            margin?: components["schemas"]["MarginOut"] | null;
+            compared?: components["schemas"]["ComparedOut"] | null;
+        };
+        /** ModelsOut */
+        ModelsOut: {
+            /** Timezone */
+            timezone: string;
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** By Currency */
+            by_currency: components["schemas"]["CurrencyModelsOut"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+            comparison?: components["schemas"]["OtherPeriodOut"] | null;
+        };
         /** MonthEstimateOut */
         MonthEstimateOut: {
             /**
@@ -5174,6 +5358,8 @@ export interface components {
             last_day: string | null;
             /** Items */
             items: components["schemas"]["TargetProgressOut"][];
+            /** Places */
+            places: components["schemas"]["PlaceProgressOut"][];
         };
         /** MonthTargetOut */
         MonthTargetOut: {
@@ -5525,6 +5711,26 @@ export interface components {
          * @enum {string}
          */
         Permission: "view" | "export" | "export_contacts" | "import" | "revert" | "manage_profiles" | "manage_company" | "manage_members" | "delete_company" | "download_all" | "write_notes" | "view_activity" | "merge_codes" | "manage_assistants";
+        /** PlaceProgressOut */
+        PlaceProgressOut: {
+            /** Currency */
+            currency: string;
+            /** Target */
+            target: string;
+            /** Net Sales */
+            net_sales: string;
+            /** Percent */
+            percent: string;
+            /** Remaining */
+            remaining: string;
+            /** Excess */
+            excess: string;
+            scope: components["schemas"]["TargetScope"];
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+        };
         /**
          * PreviewLineOut
          * @description Una línea como quedaría al importarla (IMPORT_FORMAT.md §1). Importes como texto.
@@ -5585,6 +5791,14 @@ export interface components {
             brand: string | null;
             /** Payment Method */
             payment_method: string | null;
+            /** Discount Reason */
+            discount_reason: string | null;
+            /** Product Model */
+            product_model: string | null;
+            /** Product Size */
+            product_size: string | null;
+            /** Product Color */
+            product_color: string | null;
             /** Tax Rate */
             tax_rate: string | null;
             /** Customer Email */
@@ -5847,6 +6061,48 @@ export interface components {
             key: string;
             definition: components["schemas"]["ImportProfile-Output"];
             guide: components["schemas"]["TemplateGuideOut"] | null;
+        };
+        /**
+         * PromotionOut
+         * @description Un cupón o una promoción, con los pedidos enteros en los que se usó (D123).
+         */
+        PromotionOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string | null;
+            /** Orders */
+            orders: number | null;
+            /** Discounts */
+            discounts: string;
+            /** Price Discounts */
+            price_discounts: string | null;
+            /** Net Sales */
+            net_sales: string;
+            /** Average Order Value */
+            average_order_value: string | null;
+            margin?: components["schemas"]["MarginOut"] | null;
+        };
+        /** PromotionsOut */
+        PromotionsOut: {
+            /** Timezone */
+            timezone: string;
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** By Currency */
+            by_currency: components["schemas"]["CurrencyPromotionsOut"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
         };
         /** RateTaxesOut */
         RateTaxesOut: {
@@ -6840,6 +7096,19 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /**
+         * TargetPlaceOut
+         * @description Una tienda o un vendedor que puede tener objetivos, o que ya los tiene (D122).
+         */
+        TargetPlaceOut: {
+            scope: components["schemas"]["TargetScope"];
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Has Targets */
+            has_targets: boolean;
+        };
         /** TargetProgressOut */
         TargetProgressOut: {
             /** Currency */
@@ -6856,6 +7125,26 @@ export interface components {
             excess: string;
         };
         /**
+         * TargetScope
+         * @description De quién es un objetivo (D122). Menos la empresa, el valor es el de su `Dimension`.
+         * @enum {string}
+         */
+        TargetScope: "company" | "store" | "seller";
+        /**
+         * TargetTotalsOut
+         * @description Lo que suman los objetivos del año en una moneda; sin ninguno, vacío.
+         */
+        TargetTotalsOut: {
+            /** Currency */
+            currency: string;
+            /** Company */
+            company: string | null;
+            /** Stores */
+            stores: string | null;
+            /** Sellers */
+            sellers: string | null;
+        };
+        /**
          * TargetsIn
          * @description Los doce meses de un año de la empresa, desde el mes en que empieza (D114; enero por
          *     defecto); vacío, ese mes no tiene objetivo.
@@ -6865,6 +7154,10 @@ export interface components {
             year: number;
             /** Currency */
             currency: string;
+            /** @default company */
+            scope: components["schemas"]["TargetScope"];
+            /** Key */
+            key?: string | null;
             /** Amounts */
             amounts: (number | string | null)[];
         };
@@ -7131,6 +7424,28 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** VariantSalesOut */
+        VariantSalesOut: {
+            /** Size Key */
+            size_key: string;
+            /** Size */
+            size: string | null;
+            /** Color Key */
+            color_key: string;
+            /** Color */
+            color: string | null;
+            /** Products */
+            products: number;
+            /** Net Sales */
+            net_sales: string;
+            /** Units */
+            units: string | null;
+            /** Share Pct */
+            share_pct: string | null;
+            /** Stock */
+            stock: string | null;
+            margin?: components["schemas"]["MarginOut"] | null;
+        };
         /**
          * ViewScreen
          * @description Las pantallas que se pueden guardar. La dirección la arma el frontend desde aquí.
@@ -7215,6 +7530,10 @@ export interface components {
             currencies: string[];
             /** Targets */
             targets: components["schemas"]["MonthTargetOut"][];
+            /** Places */
+            places: components["schemas"]["TargetPlaceOut"][];
+            /** Totals */
+            totals: components["schemas"]["TargetTotalsOut"][];
         };
     };
     responses: never;
@@ -10023,6 +10342,95 @@ export interface operations {
             };
         };
     };
+    list_models_companies__company_id__models_get: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+                compare?: components["schemas"]["Comparison"] | null;
+                compare_from?: string | null;
+                compare_to?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_model_companies__company_id__models_detail_get: {
+        parameters: {
+            query: {
+                model: string;
+                currency: string;
+                date_from: string;
+                date_to: string;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_groups_companies__company_id__products_groups_get: {
         parameters: {
             query: {
@@ -10318,6 +10726,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CategoryReturnsList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_promotions_companies__company_id__returns_promotions_get: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionsOut"];
                 };
             };
             /** @description Validation Error */
@@ -11175,6 +11625,54 @@ export interface operations {
             };
         };
     };
+    export_models_companies__company_id__models_export_get: {
+        parameters: {
+            query: {
+                currency: string;
+                date_from: string;
+                date_to: string;
+                format?: components["schemas"]["ExportFormat"];
+                compare?: components["schemas"]["Comparison"] | null;
+                compare_from?: string | null;
+                compare_to?: string | null;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     export_countries_companies__company_id__countries_export_get: {
         parameters: {
             query: {
@@ -11504,6 +12002,8 @@ export interface operations {
         parameters: {
             query?: {
                 year?: number | null;
+                scope?: components["schemas"]["TargetScope"];
+                key?: string | null;
             };
             header?: never;
             path: {

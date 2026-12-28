@@ -64,6 +64,10 @@ MAPPABLE_FIELDS = frozenset({
     "supplier",
     "brand",
     "payment_method",
+    "discount_reason",
+    "product_model",
+    "product_size",
+    "product_color",
     "customer_email",
     "cancelled_at",
     "order_discount",
@@ -82,7 +86,8 @@ ORDER_AMOUNTS: tuple[tuple[str, int, LineType], ...] = (
 # Lo que se puede completar hacia abajo dentro de un pedido (D97): nunca importes ni cantidades.
 FILLABLE_FIELDS = frozenset({
     "transaction_date", "transaction_time", "currency", "status", "cancelled_at", "customer_ref",
-    "country", "region", "store", "channel", "seller", "payment_method", "customer_email",
+    "country", "region", "store", "channel", "seller", "payment_method", "discount_reason",
+    "customer_email",
 })
 
 
@@ -125,6 +130,11 @@ class CanonicalLine:
     supplier: str | None = None
     brand: str | None = None
     payment_method: str | None = None
+    # El cupón o la promoción (D123), y qué variante de un modelo es el producto (D124).
+    discount_reason: str | None = None
+    product_model: str | None = None
+    product_size: str | None = None
+    product_color: str | None = None
     # El porcentaje que dice el archivo o el perfil (21 = 21 %); nunca se deduce (D101).
     tax_rate: Decimal | None = None
     # Dato personal (D107): no sale en listas, búsquedas, incidencias ni registros.

@@ -42,7 +42,6 @@
   "A": "A",
   "B": "B",
   "C": "C",
-  "Ventas confirmadas de {name} por producto o por categoría, con la evolución de cada uno.": "Confirmed sales of {name} by product or by category, and how each has developed.",
   "Productos en {currency}": "Products in {currency}",
   "{n} productos con {amount} de ventas netas.": {
     "one": "{n} product with {amount} of net sales.",
@@ -102,5 +101,25 @@
   "{n} líneas de venta sin número de pedido no cuentan aquí.": {
     "one": "{n} sales line with no order number doesn’t count here.",
     "other": "{n} sales lines with no order number don’t count here."
-  }
+  },
+  "Sin modelo": "No model",
+  "Cargando modelos…": "Loading models…",
+  "Las ventas de este periodo no traen modelo. Si el archivo de origen tiene una columna con el modelo, y otras con la talla o el color, indícalas en el perfil al importar; para las cargas ya hechas, revierte la carga y vuelve a importar el archivo.": "Sales in this period have no model. If the source file has a column with the model, and others with the size or colour, set them in the profile when importing; for imports already made, undo the import and import the file again.",
+  "modelo": "model",
+  "Modelos en {currency}": "Models in {currency}",
+  "modelos en {currency}": "models in {currency}",
+  "Modelos en {currency}, {order}": "Models in {currency}, {order}",
+  "Ver las tallas y colores de {name}": "See the sizes and colours of {name}",
+  "Ver más modelos": "See more models",
+  "Tallas y colores: {name}": "Sizes and colours: {name}",
+  "Sus ventas no traen talla ni color. Indica sus columnas en el perfil al importar.": "Its sales have no size or colour. Set their columns in the profile when importing.",
+  "Sus códigos no están en la foto de existencias del {date}.": "Its codes are not in the stock snapshot of {date}.",
+  "Había {quantity} unidades del modelo el {date}, el día de la última foto de existencias.": "There were {quantity} units of the model on {date}, the day of the latest stock snapshot.",
+  "Tallas y colores de {name}, de más a menos ventas netas": "Sizes and colours of {name}, from most to least net sales",
+  "Sin talla": "No size",
+  "Sin color": "No colour",
+  "Ver más tallas y colores": "See more sizes and colours",
+  "— Sin existencias conocidas: su código no está en la foto, o es el mismo para varias tallas o colores.": "— Stock unknown: its code is not in the snapshot, or is the same for several sizes or colours.",
+  "Modelos": "Models",
+  "Ventas confirmadas de {name} por producto, por categoría o por modelo.": "Confirmed sales of {name} by product, category or model."
 }

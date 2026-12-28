@@ -150,6 +150,26 @@ def _snapshots(session: Session, access: CompanyAccess, limit: int = KEEP) -> li
     return [Snapshot(*row) for row in rows]
 
 
+def current_quantities(session: Session, *, access: CompanyAccess, store: str | None = None,
+                       ) -> tuple[date | None, dict[str, Decimal]]:
+    """El día de la última foto y las unidades de cada código, con los unidos juntos (D118); con
+    `store`, solo las de esa tienda."""
+    access.require(Permission.VIEW)
+    current = _snapshots(session, access, limit=1)
+    if not current:
+        return None, {}
+    query = select(StockItem.product_ref, StockItem.quantity).where(
+        StockItem.company_id == access.company_id, StockItem.snapshot_id == current[0].id)
+    if store is not None:
+        query = query.where(StockItem.store_key == store)
+    mains = merges.all_mains(session, access, CodeKind.PRODUCT)
+    found: dict[str, Decimal] = {}
+    for ref, quantity in session.execute(query):
+        main = mains.get(ref, ref)
+        found[main] = found.get(main, Decimal("0")) + quantity
+    return current[0].snapshot_date, found
+
+
 def list_snapshots(session: Session, *, access: CompanyAccess) -> list[Snapshot]:
     access.require(Permission.VIEW)
     return _snapshots(session, access)

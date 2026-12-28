@@ -42,7 +42,7 @@ _FORMS = {
     "moneda": r"[A-Z]{3}",
     "ver": r"[a-z_]+",
     "agrupar": r"[a-z_]+(,[a-z_]+)?", "columnas": r"[a-z_]+(,[a-z_]+)*", "filas": r"\d{1,5}",
-    "orden": _ORDER, "orden_categorias": _ORDER,
+    "orden": _ORDER, "orden_categorias": _ORDER, "orden_promociones": _ORDER,
 }
 _COMMON = {"periodo", "desde", "hasta", "pais", "region", "tienda", "canal", "vendedor",
            "proveedor", "marca", "pago"}
@@ -53,7 +53,7 @@ SCREEN_PARAMS: dict[ViewScreen, frozenset[str]] = {
         ViewScreen.PRODUCTS: {"ver", "orden", "producto", "nombre", "moneda"} | _COMPARE,
         ViewScreen.COUNTRIES: {"ver", "orden"} | _COMPARE,
         ViewScreen.ORIGINS: {"ver", "orden"} | _COMPARE,
-        ViewScreen.RETURNS: {"ver", "orden", "orden_categorias"},
+        ViewScreen.RETURNS: {"ver", "orden", "orden_categorias", "orden_promociones"},
         ViewScreen.CUSTOMERS: {"orden"} | _COMPARE,
         ViewScreen.SCHEDULE: set(),
         ViewScreen.REPORT: {"agrupar", "columnas", "orden", "filas"} | _COMPARE,
