@@ -207,28 +207,49 @@ def permission(method: str, path: str) -> str:
     """El permiso que exige cada endpoint. Lo comprueba el servicio (app/services/access.py)."""
     if path in PUBLIC:
         return "público"
+    if path == "/mcp":
+        return "clave de asistente"
     if not path.startswith("/companies/{company_id}"):
         return "sesión"
     rest = path.removeprefix("/companies/{company_id}")
+    reading = method == "GET"
     if rest in ("/deletion", "/example"):
         return "delete_company"
     if rest == "":
-        return "view" if method == "GET" else "manage_company"
+        return "view" if reading else "manage_company"
     if rest == "/membership":
         return "ser miembro"
     if rest.startswith(("/members", "/invitations")):
         return "manage_members"
     if rest == "/data-download":
         return "download_all"
-    if rest.startswith("/api-keys") or rest == "/targets" and method != "GET":
+    if rest.startswith("/api-keys") or rest == "/targets" and not reading:
         return "manage_company"
+    if rest.startswith("/assistant-keys"):
+        return "manage_assistants"
+    if rest == "/benchmark" and not reading:
+        return "manage_members"
+    if "/contacts" in rest:
+        return "export_contacts"
+    if rest == "/activity":
+        return "view_activity"
+    if rest.startswith("/merges") and rest != "/merges/group":
+        return "merge_codes"
+    if rest.startswith("/notes") and not reading:
+        return "write_notes"
+    if rest.startswith("/report-downloads") and method == "PUT":
+        return "export"
+    if rest.startswith("/stock/snapshots") and method == "DELETE":
+        return "revert"
+    if rest.startswith("/stock") and method == "POST":
+        return "import"
     if rest.startswith("/profiles"):
-        return "view" if method == "GET" else "manage_profiles"
+        return "view" if reading else "manage_profiles"
     if rest.endswith("/export"):
         return "export"
     if rest.endswith("/revert"):
         return "revert"
-    if rest.startswith("/imports") and method != "GET":
+    if rest.startswith("/imports") and not reading:
         return "import"
     return "view"
 
@@ -404,7 +425,7 @@ def main() -> None:
         "table_count": str(table_count),
         "migraciones": migrations(),
         "configuracion": configuration(),
-        "backend_raiz": modules(python_files("app") + python_files("app/core") + python_files("app/db"), python_module),
+        "backend_raiz": modules(python_files("app") + python_files("app/core") + python_files("app/db") + python_files("app/i18n"), python_module),
         "backend_api": modules(python_files("app/api"), python_module),
         "backend_esquemas": modules(python_files("app/schemas"), python_module),
         "backend_modelos": modules(python_files("app/models"), python_module),
@@ -414,6 +435,8 @@ def main() -> None:
         + modules(sorted((BACKEND / "scripts").glob("*.ps1")), powershell_module),
         "frontend_base": modules(frontend_files("."), typescript_module),
         "frontend_api": modules(frontend_files("api"), typescript_module),
+        "frontend_i18n": modules(frontend_files("i18n"), typescript_module),
+        "frontend_pwa": modules(frontend_files("pwa"), typescript_module),
         "frontend_landing": modules(frontend_files("landing", recursive=True), typescript_module),
         "frontend_componentes": modules(frontend_files("components"), typescript_module),
         "frontend_pruebas": modules(frontend_files("test"), typescript_module),
