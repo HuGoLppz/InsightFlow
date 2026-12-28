@@ -10,6 +10,10 @@ Archivos pequeños e **inventados**, versionados en Git. Son los casos de prueba
 - `tienda_costes_cases.csv`: ventas de una tienda ficticia con el coste de cada unidad (D79): uno vacío, uno que no es un número, un regalo, un vale y dos devoluciones, una de ellas con el coste ya en negativo. También trae tienda, canal y vendedor (D80), con la misma tienda escrita de tres formas y ventas sin tienda. Su perfil, solo para los tests, es `backend/tests/fixtures/tienda_costes_profile.json`.
 - `tienda_impuestos_cases.csv`: ventas de una tienda ficticia con proveedor, marca, forma de pago, tipo de impuesto y correo del cliente (D101 y D105 a D107). Hay ventas sin cada dato, un correo mal escrito y un cliente con dos correos. Los correos son inventados, de `example.com`. Su perfil, solo para los tests, es `backend/tests/fixtures/tienda_impuestos_profile.json`.
 
+## `demo/` (fuera de Git)
+
+Las ventas inventadas de «Lindera Moda», para una demostración. Las escribe `python scripts/seed_demo.py`, con sus perfiles; qué hay en cada archivo está en [`docs/DEMO.md`](../../docs/DEMO.md).
+
 ## `raw/` (fuera de Git)
 
 Archivos reales descargados. **No se suben al repositorio**: `.gitignore` excluye toda la carpeta.

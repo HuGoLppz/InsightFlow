@@ -122,6 +122,7 @@ Datos: Chen, D. (2015). *Online Retail* [Conjunto de datos]. UCI Machine Learnin
 - [Documentación del código](<docs/manuals/InsightFlow - Documentacion del codigo.pdf>) (PDF): arquitectura, cálculos, tablas, endpoints y cada módulo, con índice alfabético. Es una foto del commit que dice su portada: solo se actualiza cuando se pide.
 - [`docs/InsightFlow.md`](docs/InsightFlow.md): visión del producto, alcance y plan por etapas.
 - [`docs/IMPORT_FORMAT.md`](docs/IMPORT_FORMAT.md): modelo canónico, reglas de importación y perfiles de Online Retail y del TPV de ejemplo.
+- [`docs/DEMO.md`](docs/DEMO.md): los datos inventados para una demostración y qué enseñar con ellos.
 - [`docs/IMPROVEMENTS.md`](docs/IMPROVEMENTS.md): las mejoras previstas y cómo hacerlas.
 - [`docs/MARKET_RESEARCH.md`](docs/MARKET_RESEARCH.md): qué ofrecen las aplicaciones parecidas y qué dicen sus usuarios.
 - [`docs/MARKET_RESEARCH_2.md`](docs/MARKET_RESEARCH_2.md): qué más se podría añadir, de más a menos importante. Ya está hecho.
@@ -282,6 +283,8 @@ npm run demo:capturas  # importa Online Retail en una empresa de demostración y
 Si la base de datos no está levantada, las pruebas marcadas como `db` fallan con un mensaje que lo indica. Usan siempre `insightflow_test`, nunca la base de datos de trabajo.
 
 ## Scripts
+
+Para una demostración, `python scripts/seed_demo.py --cargar` (desde `backend/`) crea «Lindera Moda (demo)», una marca de ropa inventada con 30 meses de ventas, sus perfiles y una persona de cada rol. Qué enseñar, en [`docs/DEMO.md`](docs/DEMO.md).
 
 Desde `backend/`, con el entorno activado:
 

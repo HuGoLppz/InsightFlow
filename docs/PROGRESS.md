@@ -43,6 +43,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Las 21 mejoras de la segunda investigación (añadido) | Terminado (entrada 110); D99 a D119 y T56. Faltan las pruebas con servicios de verdad |
 | Comparar cada fila y qué deja de comprar cada cliente (añadido) | Terminado: las propuestas 3 y 4 de la tercera investigación (entrada 112); D120 y D121 |
 | Objetivos por tienda y vendedor, descuentos con motivo, y tallas y colores (añadido) | Terminado: las propuestas 5, 6 y 7 de la tercera investigación (entrada 115); D122 a D124 |
+| Datos para la demostración (añadido) | Terminado: «Lindera Moda», inventada, con tres perfiles y una persona de cada rol (entrada 116); guía en `DEMO.md` |
 | Exportar a Excel y CSV (mejora 1) | Terminado: las cinco tablas, para todos menos los lectores (entrada 91); D72 |
 | Retención por cohortes (mejora 8) | Terminado: sección «Cuántos clientes vuelven» en «Clientes» (entrada 96); D77 |
 | Devoluciones y descuentos (mejora 11) | Terminado: pantalla «Devoluciones», por producto, categoría y mes (entrada 97); D78 |
@@ -102,6 +103,24 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 116 · 28/12/2026 · Datos completos para una demostración
+
+**Pedido por el usuario:** una red de datos completa para una demo, con todos los perfiles necesarios. El asistente entendió «perfiles» en los dos sentidos, los de importación y las personas, e hizo ambos.
+
+**Commit:** el de esta entrada.
+
+- **«Lindera Moda»** (`demo_data.py`): marca de ropa inventada, con 30 meses de ventas hasta ayer en tres tiendas, web y mayorista. Semilla fija.
+- **Tres perfiles** para tres formatos distintos: TPV, tienda online y facturas en Excel. Más las existencias.
+- **`scripts/seed_demo.py --cargar`** (`demo_seed.py`) crea la empresa por los servicios de la aplicación: cuatro personas, una de cada rol, histórico confirmado, existencias, objetivos, notas, vistas y un cliente unido. Si falla a medias, borra lo que había creado.
+- **Para importar en directo:** los siete últimos días y un archivo con cuatro errores.
+- **Guía** de qué enseñar y en qué orden: [`DEMO.md`](DEMO.md).
+
+**Por qué no se amplió la empresa de ejemplo (D92):** la crea cualquier usuario desde la aplicación y tiene que ser ligera. Con 14 meses no llega a la previsión por temporada ni a «compran menos».
+
+**Verificación:** 20 pruebas nuevas. Cargada en una base de datos temporal, recorridas 14 pantallas en el navegador e importados allí los archivos de la semana y el de los errores. Lo que afirma la guía se comprobó con consultas. Suite del servidor completa, en cuatro partes: 3.156 pasan. Las 15 de Online Retail y las del frontend no se han repetido: no cambia nada de lo que comprueban.
+
+**En la base de datos de trabajo,** a petición del usuario: copia de seguridad, las dos migraciones de la entrada 115 y la demo cargada. Las cuatro cuentas entran. Su contraseña, generada al azar, está solo en `credenciales-demo.txt`, que Git ignora.
 
 ### 115 · 28/12/2026 · Objetivos por tienda y vendedor, descuentos con motivo, y tallas y colores
 

@@ -10,9 +10,13 @@ __pycache__/
 
 # Configuración y secretos
 .env
+# Las cuentas de la demostración (docs/DEMO.md).
+/credenciales-demo.txt
 
 # Datos (los archivos reales nunca van a Git)
 **/sample-data/raw/
+# La genera scripts/seed_demo.py.
+**/sample-data/demo/
 *.xlsx
 *.csv
 !**/sample-data/examples/*.csv

@@ -40,6 +40,8 @@ IGNORED = {
     "app/services/backup.py": "copias de seguridad, por línea de órdenes",
     "app/services/dev_seed.py": "datos de desarrollo",
     "app/services/e2e_seed.py": "datos de las pruebas",
+    "app/services/demo_data.py": "la marca inventada de la demostración: son datos",
+    "app/services/demo_seed.py": "scripts/seed_demo.py",
     "app/services/user_admin.py": "scripts/users.py",
     "app/services/example_data.py": "la tienda inventada de la empresa de ejemplo: son datos",
     "app/services/imports/report.py": "scripts/run_import.py",

@@ -10,10 +10,11 @@ Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qu
 
 - **Rama:** `master`. Cada push se pide al usuario. Qué está subido y con qué pruebas, en la última entrada de [`PROGRESS.md`](PROGRESS.md), que tiene el historial completo.
 - **Terminado:** las etapas 0 a 5 y la de escalabilidad; de la Etapa 6, todo salvo publicar la demo; y las 49 mejoras de [`IMPROVEMENTS.md`](IMPROVEMENTS.md). Qué hace la aplicación, en el README.
-- **Base de datos de trabajo:** las 21 traen migraciones nuevas. Antes de usar la aplicación, copia de seguridad y `alembic upgrade head` (`alembic current` dice por dónde va). Hay una copia diaria a las 14:00 en `backups/` (D71). Las dos empresas tienen el ajuste de los analistas desactivado. Tiene:
-  - un solo usuario, el de desarrollo (`dev@insightflow.local`), propietario de las dos empresas. Se creó de nuevo el 24/12/2026, tras borrar los anteriores (entrada 102);
+- **Base de datos de trabajo:** al día (`f1b6c8d2a745`) desde el 28/12/2026. Si hay migraciones nuevas: antes de usar la aplicación, copia de seguridad y `alembic upgrade head` (`alembic current` dice por dónde va). Hay una copia diaria a las 14:00 en `backups/` (D71). Las dos empresas tienen el ajuste de los analistas desactivado. Tiene:
+  - el usuario de desarrollo (`dev@insightflow.local`), propietario de todas las empresas, y las cuatro cuentas de la demostración. Se creó de nuevo el 24/12/2026, tras borrar los anteriores (entrada 102);
   - la «Empresa de demostración» (`01a280d6-a74c-7564-a445-086b369fa273`), con Online Retail confirmado;
   - otra empresa, «Prueba», que no se creó en estas sesiones. No se toca sin preguntar.
+- **Datos para una demostración:** «Lindera Moda», inventada. Se crea con `python scripts/seed_demo.py --cargar`; guía en [`DEMO.md`](DEMO.md). Cargada en la base de trabajo el 28/12/2026, con ventas hasta el 27; la contraseña de sus cuentas está en `credenciales-demo.txt`, que Git ignora.
 - **Contraseña del usuario de desarrollo:** `DEV_USER_PASSWORD` sigue sin estar en `.env`. Si el login no la acepta, ver «Antes de nada», en el apartado 2.
 
 ### Cómo retomar en una sesión nueva
