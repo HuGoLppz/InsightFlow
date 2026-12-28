@@ -221,7 +221,7 @@ docker-compose.yml, .env.example, .github/workflows/pruebas.yml</pre>
   <p><code>data_export.py</code> escribe el ZIP mientras se descarga, sin guardarlo en el servidor: ventas confirmadas, perfiles, originales y un texto que lo explica. Solo el propietario; una descarga a la vez por empresa y dos por proceso (D96).</p>
 
   <h3>Borrar una empresa</h3>
-  <p><code>company_deletion.py</code> pide la contraseña y el nombre exacto y pone <code>delete_after</code> a 7 días. Desde entonces <code>require_access</code> la trata como inexistente. Un propietario puede recuperarla en ese plazo. Después, el trabajador borra sus líneas por bloques, sus archivos y, al final, la empresa.</p>
+  <p><code>company_deletion.py</code> pide la contraseña y el nombre exacto y pone <code>delete_after</code> a 7 días. Desde entonces <code>require_access</code> la trata como inexistente. Un propietario puede recuperarla en ese plazo. Solo un proceso borra cada empresa a la vez: la API y el trabajador podían bloquearse entre sí. Después, el trabajador borra sus líneas por bloques, sus archivos y, al final, la empresa.</p>
 </section>
 
 <section class="chapter">
@@ -388,6 +388,17 @@ docker-compose.yml, .env.example, .github/workflows/pruebas.yml</pre>
   <h3>Clientes que se están perdiendo</h3>
   <p><code>services/lapsing.py</code> · D76</p>
   <p>Al menos 3 días de compra; llevan sin comprar más del doble de su intervalo mediano, 30 días o más y menos de 12 meses. Se cuenta hasta el último día con ventas. Van ordenados por lo que gastaron en 12 meses.</p>
+  <h3>Clientes que compran menos y productos que han dejado de pedir</h3>
+  <p><code>services/buying_less.py</code> · D121</p>
+  <ul>
+    <li><strong>Compran menos:</strong> ventas netas de los últimos 3 meses un 30 % o más por debajo de las de los mismos del año anterior. Hacen falta 15 meses de datos.</li>
+    <li><strong>Productos dejados:</strong> la regla de D76 para cada cliente y producto, con <code>lapsing.stopped</code>, y solo si el cliente compró otra cosa después.</li>
+    <li>Quien cumple D76 está en su lista y no sale en estas. El filtro por lugar cuenta; el periodo, no.</li>
+    <li>Las partes de la consulta van como <code>MATERIALIZED</code>: sin eso, PostgreSQL las repetía por cada fila y un solo cliente tardaba 21 s con Online Retail.</li>
+  </ul>
+  <h3>Comparar cada fila con otro periodo</h3>
+  <p><code>services/compare.py</code> · D120</p>
+  <p>Listas de productos, categorías, clientes, países, regiones y procedencias, e informes a medida, con <code>compare=previous|year|custom</code>. Usa las reglas del panel (D26, D74, D75 y D86). Une los dos periodos, así que lo que solo está en el otro sale con 0 y las diferencias suman la del total. La variación en % exige una cifra anterior mayor que 0; la de un porcentaje va en puntos. En los informes por fechas, el año anterior se empareja por fecha, y las semanas y los demás casos, por orden.</p>
   <h3>RFM</h3>
   <p><code>services/rfm.py</code> · D28, D29</p>
   <ul>
@@ -628,6 +639,7 @@ docker-compose.yml, .env.example, .github/workflows/pruebas.yml</pre>
   <h3>Asistente de importación: features/imports</h3>{{features_imports}}
   <h3>Cargas: features/batches</h3>{{features_batches}}
   <h3>Productos: features/products</h3>{{features_products}}
+  <h3>Comparar filas: features/compare</h3>{{features_compare}}
   <h3>Países y filtro por lugar: features/geography</h3>{{features_geography}}
   <h3>Tiendas, marcas y pagos: features/origins</h3>{{features_origins}}
   <h3>Devoluciones: features/returns</h3>{{features_returns}}

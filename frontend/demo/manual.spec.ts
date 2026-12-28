@@ -178,6 +178,11 @@ test('capturas del manual de uso', async ({ page, browser }, testInfo) => {
   }).toPass({ timeout: 90_000 })
   await part(page, page.getByRole('main'), 'avisos', 700)
 
+  // Clientes que compran menos: hacen falta 15 meses, y la empresa de ejemplo tiene 14.
+  await goTo(page, 'Clientes')
+  await expect(page.getByRole('table', { name: /^Clientes que compran menos en EUR/ })).toBeVisible({ timeout: 60_000 })
+  await part(page, page.getByRole('region', { name: 'Clientes que compran menos' }), 'compran-menos', 470)
+
   // Unir repetidos.
   await goTo(page, 'Ajustes')
   await page.getByRole('button', { name: 'Buscar repetidos' }).click()
@@ -255,6 +260,22 @@ async function captureExample(page: Page) {
   await expect(page.getByRole('table', { name: 'Productos comparados en EUR' }).getByRole('row')).toHaveCount(4)
   await part(page, page.locator('.currency-block').first(), 'comparacion', 840, page.locator('.chart-card').first())
 
+  // Cada fila, frente al periodo anterior.
+  await page.getByRole('button', { name: 'Quitar la selección' }).click()
+  await page.getByRole('button', { name: 'Últimos 3 meses' }).or(page.getByRole('button', { name: '3 meses' })).first().click()
+  await page.getByRole('group', { name: 'Comparar con' }).getByText('Periodo anterior', { exact: true }).click()
+  const compared = page.getByRole('table', { name: /Productos en EUR/ })
+  await expect(compared.getByRole('columnheader', { name: 'Antes' })).toBeVisible()
+  await settle(page)
+  await page.evaluate('window.scrollTo(0, 0)')
+  // Hasta «Diferencia»: las columnas del margen no caben y saldrían cortadas.
+  const table = (await compared.boundingBox())!
+  const lastColumn = (await compared.getByRole('columnheader', { name: 'Diferencia' }).boundingBox())!
+  await page.screenshot({
+    path: path.join(OUT, 'comparar-filas.png'), fullPage: true,
+    clip: { x: table.x, y: table.y, width: lastColumn.x + lastColumn.width - table.x, height: 440 },
+  })
+
   await goTo(page, 'Existencias')
   await expect(page.getByRole('heading', { name: 'Parados' })).toBeVisible({ timeout: 60_000 })
   await capture(page, 'existencias', 1200)
@@ -279,6 +300,8 @@ async function captureExample(page: Page) {
   await part(page, page.getByRole('region', { name: 'Cuánto gasta un cliente con el tiempo' }), 'gasto', 560)
   await part(page, page.getByRole('region', { name: 'Distribución de valor y actividad' }), 'distribucion', 560)
   await part(page, page.getByRole('region', { name: 'Clientes que se están perdiendo' }), 'perdidos', 470)
+  await expect(page.getByRole('table', { name: /^Productos que han dejado de pedir en EUR/ })).toBeVisible()
+  await part(page, page.getByRole('region', { name: 'Productos que han dejado de pedir' }), 'dejados', 470)
   await page.getByRole('table', { name: /^Clientes en EUR/ }).getByRole('link').first().click()
   await expect(page.getByRole('heading', { name: /^Segmento \d/ })).toBeVisible({ timeout: 60_000 })
   await expect(page.getByRole('table', { name: /Pedidos y devoluciones/ }).getByRole('row').nth(1)).toBeVisible()
