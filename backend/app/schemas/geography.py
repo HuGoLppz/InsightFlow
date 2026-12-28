@@ -5,6 +5,8 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict
 
+from app.schemas.compare import ComparedOut, OtherPeriodOut
+
 
 class CountrySalesOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -18,6 +20,7 @@ class CountrySalesOut(BaseModel):
     share_pct: Decimal | None       # Sin porcentaje si el total es 0 o negativo.
     orders: int | None              # Sin dato si alguna venta no tiene documento.
     customers: int
+    compared: ComparedOut | None = None      # Solo si se pide comparar (D120).
 
 
 class CurrencyCountriesOut(BaseModel):
@@ -26,6 +29,7 @@ class CurrencyCountriesOut(BaseModel):
     currency: str
     net_sales: Decimal
     countries: list[CountrySalesOut]
+    compared: ComparedOut | None = None      # Solo si se pide comparar (D120).
 
 
 class CountriesOut(BaseModel):
@@ -36,6 +40,7 @@ class CountriesOut(BaseModel):
     date_to: date
     by_currency: list[CurrencyCountriesOut]
     definitions: dict[str, str]
+    comparison: OtherPeriodOut | None = None
 
 
 class SeriesPoint(BaseModel):
@@ -64,6 +69,7 @@ class RegionSalesOut(BaseModel):
     share_pct: Decimal | None
     orders: int | None
     customers: int
+    compared: ComparedOut | None = None      # Solo si se pide comparar (D120).
 
 
 class CurrencyRegionsOut(BaseModel):
@@ -72,6 +78,7 @@ class CurrencyRegionsOut(BaseModel):
     currency: str
     net_sales: Decimal
     regions: list[RegionSalesOut]
+    compared: ComparedOut | None = None      # Solo si se pide comparar (D120).
 
 
 class RegionsOut(BaseModel):
@@ -82,6 +89,7 @@ class RegionsOut(BaseModel):
     date_to: date
     by_currency: list[CurrencyRegionsOut]
     definitions: dict[str, str]
+    comparison: OtherPeriodOut | None = None
 
 
 class RegionEvolutionOut(BaseModel):

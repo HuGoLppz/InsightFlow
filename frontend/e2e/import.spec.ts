@@ -137,6 +137,12 @@ test('«Clientes» muestra los clientes de la carga', async () => {
   await expect(page.getByRole('region', { name: 'Clientes que se están perdiendo' }))
     .toContainText('Ningún cliente cumple la regla')
 
+  // D121: sin datos de hace un año no se sabe quién compra menos, y nadie repite producto.
+  await expect(page.getByRole('region', { name: 'Clientes que compran menos' }))
+    .toContainText('Todavía no se puede saber: los datos empiezan el 14/06/2025')
+  await expect(page.getByRole('region', { name: 'Productos que han dejado de pedir' }))
+    .toContainText('Ningún cliente que siga comprando ha dejado de pedir un producto habitual')
+
   // D77: los datos son de un solo mes, así que aún no se sabe cuántos vuelven.
   await expect(page.getByRole('region', { name: 'Cuántos clientes vuelven' }))
     .toContainText('hacen falta datos de más de un mes')

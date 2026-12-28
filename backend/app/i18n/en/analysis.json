@@ -208,5 +208,20 @@
   "Alguna venta no tiene número de documento: no se pueden contar los pedidos, así que no se puede repartir el cambio.": "Some sales have no document number: orders cannot be counted, so the change cannot be split.",
   "No hay pedidos en ninguno de los dos periodos: no se puede repartir el cambio.": "There are no orders in either period: the change cannot be split.",
   "No hay pedidos en el periodo elegido: no se puede repartir el cambio.": "There are no orders in the chosen period: the change cannot be split.",
-  "No hay pedidos en el periodo con el que se compara: no se puede repartir el cambio.": "There are no orders in the comparison period: the change cannot be split."
+  "No hay pedidos en el periodo con el que se compara: no se puede repartir el cambio.": "There are no orders in the comparison period: the change cannot be split.",
+  "Clientes con alguna compra en los últimos {months} meses y unas ventas netas al menos un {drop} % menores que en los mismos {months} meses del año anterior. Los que llevan demasiado sin comprar nada están en «Clientes que se están perdiendo».": "Customers with at least one purchase in the last {months} months and net sales at least {drop}% lower than in the same {months} months of the previous year. Those who have gone too long without buying anything are in “Customers who are slipping away”.",
+  "Los {months} meses acaban el último día con ventas de la empresa.": "The {months} months end on the company’s last day with sales.",
+  "Ventas netas de estos {months} meses menos las de los mismos del año anterior.": "Net sales of these {months} months minus those of the same months of the previous year.",
+  "Productos que un cliente compró en {purchase_days} días distintos o más y lleva sin comprar más del doble de su intervalo habitual, al menos {days_without} días y menos de 12 meses, aunque después ha comprado otras cosas. Los clientes que llevan demasiado sin comprar nada están en «Clientes que se están perdiendo».": "Products a customer bought on {purchase_days} or more different days and has not bought for more than twice the usual interval, at least {days_without} days and less than 12 months, although they have bought other things since. Customers who have gone too long without buying anything are in “Customers who are slipping away”.",
+  "La mediana de los días entre las compras de ese producto por ese cliente. Varios pedidos del mismo día cuentan como una sola compra.": "The median number of days between that customer’s purchases of that product. Several orders on the same day count as one purchase.",
+  "Días desde que lo compró por última vez hasta el último día con ventas de la empresa. Las anulaciones y devoluciones no son compras.": "Days from the last time they bought it to the company’s last day with sales. Cancellations and returns are not purchases.",
+  "Las ventas netas de ese producto a ese cliente en los 12 meses que terminan el día de su última compra. Sin descuentos, que no son de ningún producto.": "Net sales of that product to that customer in the 12 months ending on the day of the last purchase. Without discounts, which belong to no product.",
+  "No se sabe por qué lo dejó: puede que se agotara o que ya no se venda.": "We cannot tell why they stopped: it may have run out or no longer be on sale.",
+  "Se compara con el periodo del {start} al {end}.": "Compared with the period from {start} to {end}.",
+  "{figure} (antes)": "{figure} (before)",
+  "{figure} (diferencia)": "{figure} (difference)",
+  "{figure} (variación %)": "{figure} (change %)",
+  "Comparado con": "Compared with",
+  "Sin comparación: {reason}": "No comparison: {reason}",
+  "Aviso": "Notice"
 }

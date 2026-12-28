@@ -9,6 +9,9 @@ import { labels } from '../../i18n'
 
 const COMMON = ['pais', 'region', ...DIMENSIONS.map(({ param }) => param)]
 
+/** Con qué se compara: en el panel (D74), en las listas y en los informes (D120). */
+const COMPARE = ['comparar', 'comparar_desde', 'comparar_hasta']
+
 const TITLES = labels({
   panel: 'Panel general',
   products: 'Productos',
@@ -21,12 +24,12 @@ const TITLES = labels({
 })
 
 export const SCREENS: Record<ViewScreen, { path: string, label: string, params: string[] }> = {
-  panel: { path: '', get label() { return TITLES.panel }, params: [...COMMON, 'comparar', 'comparar_desde', 'comparar_hasta'] },
-  products: { path: '/productos', get label() { return TITLES.products }, params: [...COMMON, 'ver', 'orden', 'producto', 'nombre', 'moneda'] },
-  countries: { path: '/paises', get label() { return TITLES.countries }, params: [...COMMON, 'ver', 'orden'] },
-  origins: { path: '/tiendas', get label() { return TITLES.origins }, params: [...COMMON, 'ver', 'orden'] },
+  panel: { path: '', get label() { return TITLES.panel }, params: [...COMMON, ...COMPARE] },
+  products: { path: '/productos', get label() { return TITLES.products }, params: [...COMMON, ...COMPARE, 'ver', 'orden', 'producto', 'nombre', 'moneda'] },
+  countries: { path: '/paises', get label() { return TITLES.countries }, params: [...COMMON, ...COMPARE, 'ver', 'orden'] },
+  origins: { path: '/tiendas', get label() { return TITLES.origins }, params: [...COMMON, ...COMPARE, 'ver', 'orden'] },
   returns: { path: '/devoluciones', get label() { return TITLES.returns }, params: [...COMMON, 'ver', 'orden', 'orden_categorias'] },
-  customers: { path: '/clientes', get label() { return TITLES.customers }, params: [...COMMON, 'orden'] },
+  customers: { path: '/clientes', get label() { return TITLES.customers }, params: [...COMMON, ...COMPARE, 'orden'] },
   schedule: { path: '/horarios', get label() { return TITLES.schedule }, params: [...COMMON] },
-  report: { path: '/informes', get label() { return TITLES.report }, params: [...COMMON, 'agrupar', 'columnas', 'orden', 'filas'] },
+  report: { path: '/informes', get label() { return TITLES.report }, params: [...COMMON, ...COMPARE, 'agrupar', 'columnas', 'orden', 'filas'] },
 }

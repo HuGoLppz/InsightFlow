@@ -37,6 +37,8 @@ from sqlalchemy.orm import Session
 from app.i18n import _, number, texts
 from app.services import rfm, saved_results
 from app.services.access import CompanyAccess
+from app.services.compare import Compare, Compared, compared
+from app.services.indicators import OtherPeriod
 from app.services.pagination import Direction, InvalidCursor, Page, decode_cursor, encode_cursor
 from app.services.places import EVERYWHERE, Place
 from app.services.rfm import CurrencyRfm, CustomerRfm
@@ -246,14 +248,15 @@ class SegmentsResult:
 @dataclass(frozen=True, slots=True)
 class SegmentedCustomer:
     customer_ref: str
-    last_purchase: date
-    recency_days: int
+    last_purchase: date | None      # Hasta las puntuaciones, None si no entra en el RFM: al
+    recency_days: int | None        # comparar también sale quien solo compró en el otro periodo.
     frequency: int
     monetary: Decimal
-    r_score: int
-    f_score: int
-    m_score: int
+    r_score: int | None
+    f_score: int | None
+    m_score: int | None
     segment: int | None     # None si no hay segmentos: pocos clientes, o casi iguales.
+    compared: Compared | None = None        # Con otro periodo, si se pide (D120).
 
 
 class CustomerOrder(StrEnum):
@@ -267,6 +270,7 @@ class CustomerOrder(StrEnum):
     F = "f"
     M = "m"
     SEGMENT = "segment"
+    CHANGE = "change"                   # La diferencia con el otro periodo (D120).
 
 
 # La cifra de cada orden; las puntuaciones altas, primero. Sin elegir sentido, todas de más a
@@ -274,13 +278,14 @@ class CustomerOrder(StrEnum):
 _SORT_VALUES = {
     CustomerOrder.NET_SALES: lambda c: c.monetary,
     CustomerOrder.ORDERS: lambda c: c.frequency,
-    CustomerOrder.LAST_PURCHASE: lambda c: -c.recency_days,
+    CustomerOrder.LAST_PURCHASE: lambda c: None if c.recency_days is None else -c.recency_days,
     CustomerOrder.CUSTOMER: lambda c: c.customer_ref,
     CustomerOrder.RECENCY: lambda c: c.recency_days,
     CustomerOrder.R: lambda c: c.r_score,
     CustomerOrder.F: lambda c: c.f_score,
     CustomerOrder.M: lambda c: c.m_score,
     CustomerOrder.SEGMENT: lambda c: getattr(c, "segment", None),
+    CustomerOrder.CHANGE: lambda c: c.compared.change,
 }
 _ASCENDING = (CustomerOrder.CUSTOMER, CustomerOrder.RECENCY, CustomerOrder.SEGMENT)
 
@@ -346,16 +351,23 @@ def segment_customers(session: Session, *, access: CompanyAccess, currency: str,
                       date_from: date, date_to: date, segment: int | None = None,
                       order: CustomerOrder = CustomerOrder.NET_SALES, limit: int = 100,
                       after: str | None = None, place: Place = EVERYWHERE,
-                      direction: Direction | None = None) -> Page[SegmentedCustomer]:
+                      direction: Direction | None = None,
+                      compare: Compare | None = None) -> Page[SegmentedCustomer]:
     """Los clientes del RFM con su segmento, en el orden pedido (D52) y por páginas.
 
     Con `segment`, solo los de ese segmento. Sin segmentos (menos de 5 clientes, o casi
     iguales), los clientes llevan el segmento vacío. Vacía si el RFM no está disponible.
+    Con `compare`, cada uno lleva sus ventas netas del otro periodo y, si no se pide un segmento,
+    se añaden los que compraron en él y ahora no entran en el RFM (D120).
     """
     if segment is not None and not 1 <= segment <= GROUPS:
         raise ValueError(_("el segmento tiene que estar entre 1 y {groups}", groups=GROUPS))
+    other = compare.period(session, access, date_from, date_to) if compare else None
+    comparing = other is not None and other.date_from is not None
+    if order is CustomerOrder.CHANGE and not comparing:
+        order = CustomerOrder.NET_SALES
     direction = _direction(order, direction)
-    kind = f"segment-customers:{currency}:{segment or 'all'}:{order.value}:{direction.value}"
+    kind = f"segment-customers:{currency}:{segment or 'all'}:{order.value}:{direction.value}:{compare}"
     customers = load_customers(session, access=access, currency=currency, date_from=date_from,
                                date_to=date_to, place=place)
     described = _described(session, access, currency, date_from, date_to, place) if customers else ""
@@ -365,6 +377,9 @@ def segment_customers(session: Session, *, access: CompanyAccess, currency: str,
                                 assignments.get(c.customer_ref))
               for c in customers
               if segment is None or assignments.get(c.customer_ref) == segment]
+    if comparing and customers:
+        chosen = _with_other_period(session, access, currency, (date_from, date_to), other, place,
+                                    chosen, {c.customer_ref for c in customers}, segment is None)
     chosen = _sorted_customers(chosen, order, direction)
     if after is not None:
         chosen = _after(chosen, after, kind, order, direction)
@@ -374,6 +389,26 @@ def segment_customers(session: Session, *, access: CompanyAccess, currency: str,
     value = _SORT_VALUES[order](items[-1])
     return Page(items=items, next_cursor=encode_cursor(
         kind, [None if value is None else str(value), items[-1].customer_ref]))
+
+
+def _with_other_period(session: Session, access: CompanyAccess, currency: str,
+                       period: tuple[date, date], other: OtherPeriod, place: Place,
+                       chosen: list[SegmentedCustomer], in_rfm: set[str],
+                       everyone: bool) -> list[SegmentedCustomer]:
+    before = rfm.net_sales_by_customer(session, access=access, currency=currency, place=place,
+                                       date_from=other.date_from, date_to=other.date_to)
+    zero = Decimal("0")
+    result = [replace(c, compared=compared(c.monetary, before.get(c.customer_ref, (zero, 0))[0]))
+              for c in chosen]
+    gone = before.keys() - in_rfm if everyone else ()
+    if gone:
+        now = rfm.net_sales_by_customer(session, access=access, currency=currency, place=place,
+                                        date_from=period[0], date_to=period[1])
+        for ref in gone:
+            net, orders = now.get(ref, (zero, 0))
+            result.append(SegmentedCustomer(ref, None, None, orders, net, None, None, None, None,
+                                            compared(net, before[ref][0])))
+    return result
 
 
 def customer_segment(session: Session, *, access: CompanyAccess, customer: str, currency: str,

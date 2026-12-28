@@ -1924,6 +1924,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/customers/declining": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Declining
+         * @description Los clientes que siguen comprando, pero al menos un 30 % menos en los últimos 3 meses que en
+         *     los mismos del año anterior (D121). Sin elegir orden, primero la mayor caída. Por páginas.
+         */
+        get: operations["list_declining_companies__company_id__customers_declining_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/customers/dropped-products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Dropped Products
+         * @description Los productos que un cliente compraba con regularidad y ha dejado de pedir, aunque siga
+         *     comprando otros (D121): los de todos, o los de `customer`. Por páginas.
+         */
+        get: operations["list_dropped_products_companies__company_id__customers_dropped_products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/customers/detail": {
         parameters: {
             query?: never;
@@ -3425,6 +3467,7 @@ export interface components {
             definitions: {
                 [key: string]: string;
             };
+            comparison?: components["schemas"]["OtherPeriodOut"] | null;
         };
         /** CategoryComparisonOut */
         CategoryComparisonOut: {
@@ -3485,6 +3528,7 @@ export interface components {
             /** Share Pct */
             share_pct: string | null;
             margin?: components["schemas"]["MarginOut"] | null;
+            compared?: components["schemas"]["ComparedOut"] | null;
         };
         /**
          * ClassificationRule
@@ -3695,6 +3739,15 @@ export interface components {
             /** Points */
             points: components["schemas"]["SeriesPoint"][];
         };
+        /** ComparedOut */
+        ComparedOut: {
+            /** Previous */
+            previous: string;
+            /** Change */
+            change: string;
+            /** Change Pct */
+            change_pct: string | null;
+        };
         /** ComparedProductOut */
         ComparedProductOut: {
             /** Product Ref */
@@ -3753,6 +3806,7 @@ export interface components {
             definitions: {
                 [key: string]: string;
             };
+            comparison?: components["schemas"]["OtherPeriodOut"] | null;
         };
         /** CountryEvolutionOut */
         CountryEvolutionOut: {
@@ -3781,6 +3835,7 @@ export interface components {
             orders: number | null;
             /** Customers */
             customers: number;
+            compared?: components["schemas"]["ComparedOut"] | null;
         };
         /** CountryTaxesOut */
         CountryTaxesOut: {
@@ -3822,6 +3877,7 @@ export interface components {
             /** Categories */
             categories: components["schemas"]["CategorySalesOut"][];
             margin?: components["schemas"]["MarginOut"] | null;
+            compared?: components["schemas"]["ComparedOut"] | null;
         };
         /** CurrencyComparisonOut */
         CurrencyComparisonOut: {
@@ -3838,6 +3894,7 @@ export interface components {
             net_sales: string;
             /** Countries */
             countries: components["schemas"]["CountrySalesOut"][];
+            compared?: components["schemas"]["ComparedOut"] | null;
         };
         /** CurrencyForecastOut */
         CurrencyForecastOut: {
@@ -3905,6 +3962,7 @@ export interface components {
             /** Origins */
             origins: components["schemas"]["OriginSalesOut"][];
             margin?: components["schemas"]["MarginOut"] | null;
+            compared?: components["schemas"]["ComparedOut"] | null;
         };
         /** CurrencyProductsOut */
         CurrencyProductsOut: {
@@ -3921,6 +3979,7 @@ export interface components {
             /** Net Sales Without Product */
             net_sales_without_product: string;
             margin?: components["schemas"]["MarginOut"] | null;
+            compared?: components["schemas"]["ComparedOut"] | null;
         };
         /** CurrencyRegionsOut */
         CurrencyRegionsOut: {
@@ -3930,6 +3989,7 @@ export interface components {
             net_sales: string;
             /** Regions */
             regions: components["schemas"]["RegionSalesOut"][];
+            compared?: components["schemas"]["ComparedOut"] | null;
         };
         /** CurrencyReportOut */
         CurrencyReportOut: {
@@ -3941,6 +4001,18 @@ export interface components {
             total: {
                 [key: string]: string | null;
             };
+            /** Total Previous */
+            total_previous?: {
+                [key: string]: string | null;
+            } | null;
+            /** Total Change */
+            total_change?: {
+                [key: string]: string | null;
+            } | null;
+            /** Total Change Pct */
+            total_change_pct?: {
+                [key: string]: string | null;
+            } | null;
             /** Total Rows */
             total_rows: number;
             /** Shown Rows */
@@ -4169,7 +4241,7 @@ export interface components {
          * @description Orden de la lista de clientes (D52, T55). Los empates van por identificador.
          * @enum {string}
          */
-        CustomerOrder: "net_sales" | "orders" | "last_purchase" | "customer" | "recency" | "r" | "f" | "m" | "segment";
+        CustomerOrder: "net_sales" | "orders" | "last_purchase" | "customer" | "recency" | "r" | "f" | "m" | "segment" | "change";
         /** CustomerRfmOut */
         CustomerRfmOut: {
             /** Customer Ref */
@@ -4215,6 +4287,55 @@ export interface components {
             summary: components["schemas"]["SpendTotalOut"][];
             /** Cohorts */
             cohorts: components["schemas"]["SpendCohortOut"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * DecliningCustomerOut
+         * @description Un cliente que compra menos que hace un año (D121).
+         */
+        DecliningCustomerOut: {
+            /** Customer Ref */
+            customer_ref: string;
+            /** Net Sales */
+            net_sales: string;
+            /** Previous */
+            previous: string;
+            /** Change */
+            change: string;
+            /** Change Pct */
+            change_pct: string;
+            /**
+             * Last Purchase
+             * Format: date
+             */
+            last_purchase: string;
+        };
+        /**
+         * DecliningOrder
+         * @enum {string}
+         */
+        DecliningOrder: "change" | "change_pct" | "customer" | "net_sales" | "previous" | "last_purchase";
+        /** DecliningPageOut */
+        DecliningPageOut: {
+            /** Date From */
+            date_from: string | null;
+            /** Date To */
+            date_to: string | null;
+            /** Previous From */
+            previous_from: string | null;
+            /** Previous To */
+            previous_to: string | null;
+            /** Unavailable Reason */
+            unavailable_reason: string | null;
+            /** Total */
+            total: number;
+            /** Items */
+            items: components["schemas"]["DecliningCustomerOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Definitions */
             definitions: {
                 [key: string]: string;
@@ -4279,6 +4400,51 @@ export interface components {
             max: number;
             /** Items */
             items: components["schemas"]["DownloadOut"][];
+        };
+        /**
+         * DroppedOrder
+         * @enum {string}
+         */
+        DroppedOrder: "net_sales" | "customer" | "name" | "usual_interval" | "purchase_days" | "last_purchase" | "days_without";
+        /** DroppedPageOut */
+        DroppedPageOut: {
+            /** Last Day */
+            last_day: string | null;
+            /** Total */
+            total: number;
+            /** Items */
+            items: components["schemas"]["DroppedProductOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * DroppedProductOut
+         * @description Un producto que un cliente ha dejado de pedir (D121).
+         */
+        DroppedProductOut: {
+            /** Customer Ref */
+            customer_ref: string;
+            /** Product Ref */
+            product_ref: string;
+            /** Product Name */
+            product_name: string | null;
+            /** Purchase Days */
+            purchase_days: number;
+            /** Usual Interval Days */
+            usual_interval_days: string;
+            /**
+             * Last Purchase
+             * Format: date
+             */
+            last_purchase: string;
+            /** Days Without */
+            days_without: number;
+            /** Net Sales */
+            net_sales: string;
         };
         /** EvolutionOut */
         EvolutionOut: {
@@ -5190,6 +5356,7 @@ export interface components {
             /** Customers */
             customers: number;
             margin?: components["schemas"]["MarginOut"] | null;
+            compared?: components["schemas"]["ComparedOut"] | null;
         };
         /** OriginValueOut */
         OriginValueOut: {
@@ -5224,6 +5391,18 @@ export interface components {
             definitions: {
                 [key: string]: string;
             };
+            comparison?: components["schemas"]["OtherPeriodOut"] | null;
+        };
+        /** OtherPeriodOut */
+        OtherPeriodOut: {
+            /** Date From */
+            date_from: string | null;
+            /** Date To */
+            date_to: string | null;
+            /** Unavailable Reason */
+            unavailable_reason: string | null;
+            /** Length Warning */
+            length_warning: string | null;
         };
         /**
          * OverallOut
@@ -5505,7 +5684,7 @@ export interface components {
          * ProductOrder
          * @enum {string}
          */
-        ProductOrder: "net_sales" | "units" | "name" | "margin";
+        ProductOrder: "net_sales" | "units" | "name" | "margin" | "change";
         /** ProductPage */
         ProductPage: {
             /** Items */
@@ -5559,6 +5738,7 @@ export interface components {
             /** Abc Group */
             abc_group?: string | null;
             margin?: components["schemas"]["MarginOut"] | null;
+            compared?: components["schemas"]["ComparedOut"] | null;
         };
         /** ProductSummaryOut */
         ProductSummaryOut: {
@@ -5584,6 +5764,7 @@ export interface components {
             definitions: {
                 [key: string]: string;
             };
+            comparison?: components["schemas"]["OtherPeriodOut"] | null;
         };
         /** ProfileFitOut */
         ProfileFitOut: {
@@ -5821,6 +6002,7 @@ export interface components {
             orders: number | null;
             /** Customers */
             customers: number;
+            compared?: components["schemas"]["ComparedOut"] | null;
         };
         /** RegionsOut */
         RegionsOut: {
@@ -5842,6 +6024,7 @@ export interface components {
             definitions: {
                 [key: string]: string;
             };
+            comparison?: components["schemas"]["OtherPeriodOut"] | null;
         };
         /** ReportCatalogOut */
         ReportCatalogOut: {
@@ -5866,6 +6049,8 @@ export interface components {
             label: string;
             /** Code */
             code: string | null;
+            /** Compared With */
+            compared_with?: string | null;
         };
         /** ReportChartOut */
         ReportChartOut: {
@@ -5917,6 +6102,7 @@ export interface components {
             date_to: string;
             /** Page Size */
             page_size: number;
+            comparison?: components["schemas"]["OtherPeriodOut"] | null;
             /** By Currency */
             by_currency: components["schemas"]["CurrencyReportOut"][];
         };
@@ -5938,6 +6124,18 @@ export interface components {
             values: {
                 [key: string]: string | null;
             };
+            /** Previous */
+            previous?: {
+                [key: string]: string | null;
+            } | null;
+            /** Change */
+            change?: {
+                [key: string]: string | null;
+            } | null;
+            /** Change Pct */
+            change_pct?: {
+                [key: string]: string | null;
+            } | null;
         };
         /** ReportTemplateOut */
         ReportTemplateOut: {
@@ -6228,25 +6426,23 @@ export interface components {
         SegmentedCustomerOut: {
             /** Customer Ref */
             customer_ref: string;
-            /**
-             * Last Purchase
-             * Format: date
-             */
-            last_purchase: string;
+            /** Last Purchase */
+            last_purchase: string | null;
             /** Recency Days */
-            recency_days: number;
+            recency_days: number | null;
             /** Frequency */
             frequency: number;
             /** Monetary */
             monetary: string;
             /** R Score */
-            r_score: number;
+            r_score: number | null;
             /** F Score */
-            f_score: number;
+            f_score: number | null;
             /** M Score */
-            m_score: number;
+            m_score: number | null;
             /** Segment */
             segment: number | null;
+            compared?: components["schemas"]["ComparedOut"] | null;
         };
         /** SegmentedCustomerPage */
         SegmentedCustomerPage: {
@@ -6254,6 +6450,7 @@ export interface components {
             items: components["schemas"]["SegmentedCustomerOut"][];
             /** Next Cursor */
             next_cursor: string | null;
+            comparison?: components["schemas"]["OtherPeriodOut"] | null;
         };
         /** SegmentsOut */
         SegmentsOut: {
@@ -9292,6 +9489,9 @@ export interface operations {
                 supplier?: string | null;
                 brand?: string | null;
                 payment_method?: string | null;
+                compare?: components["schemas"]["Comparison"] | null;
+                compare_from?: string | null;
+                compare_to?: string | null;
             };
             header?: never;
             path: {
@@ -9326,6 +9526,9 @@ export interface operations {
             query: {
                 date_from: string;
                 date_to: string;
+                compare?: components["schemas"]["Comparison"] | null;
+                compare_from?: string | null;
+                compare_to?: string | null;
             };
             header?: never;
             path: {
@@ -9397,6 +9600,9 @@ export interface operations {
             query: {
                 date_from: string;
                 date_to: string;
+                compare?: components["schemas"]["Comparison"] | null;
+                compare_from?: string | null;
+                compare_to?: string | null;
             };
             header?: never;
             path: {
@@ -9478,6 +9684,9 @@ export interface operations {
                 supplier?: string | null;
                 brand?: string | null;
                 payment_method?: string | null;
+                compare?: components["schemas"]["Comparison"] | null;
+                compare_from?: string | null;
+                compare_to?: string | null;
             };
             header?: never;
             path: {
@@ -9557,6 +9766,9 @@ export interface operations {
                 supplier?: string | null;
                 brand?: string | null;
                 payment_method?: string | null;
+                compare?: components["schemas"]["Comparison"] | null;
+                compare_from?: string | null;
+                compare_to?: string | null;
             };
             header?: never;
             path: {
@@ -9599,6 +9811,9 @@ export interface operations {
                 supplier?: string | null;
                 brand?: string | null;
                 payment_method?: string | null;
+                compare?: components["schemas"]["Comparison"] | null;
+                compare_from?: string | null;
+                compare_to?: string | null;
             };
             header?: never;
             path: {
@@ -9731,6 +9946,9 @@ export interface operations {
                 supplier?: string | null;
                 brand?: string | null;
                 payment_method?: string | null;
+                compare?: components["schemas"]["Comparison"] | null;
+                compare_from?: string | null;
+                compare_to?: string | null;
             };
             header?: never;
             path: {
@@ -10584,6 +10802,97 @@ export interface operations {
             };
         };
     };
+    list_declining_companies__company_id__customers_declining_get: {
+        parameters: {
+            query: {
+                currency: string;
+                limit?: number;
+                cursor?: string | null;
+                order?: components["schemas"]["DecliningOrder"];
+                direction?: components["schemas"]["Direction"] | null;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecliningPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_dropped_products_companies__company_id__customers_dropped_products_get: {
+        parameters: {
+            query: {
+                currency: string;
+                customer?: string | null;
+                limit?: number;
+                cursor?: string | null;
+                order?: components["schemas"]["DroppedOrder"];
+                direction?: components["schemas"]["Direction"] | null;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DroppedPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_detail_companies__company_id__customers_detail_get: {
         parameters: {
             query: {
@@ -10777,6 +11086,9 @@ export interface operations {
                 date_from: string;
                 date_to: string;
                 format?: components["schemas"]["ExportFormat"];
+                compare?: components["schemas"]["Comparison"] | null;
+                compare_from?: string | null;
+                compare_to?: string | null;
                 country?: string | null;
                 region?: string | null;
                 store?: string | null;
@@ -10822,6 +11134,9 @@ export interface operations {
                 date_from: string;
                 date_to: string;
                 format?: components["schemas"]["ExportFormat"];
+                compare?: components["schemas"]["Comparison"] | null;
+                compare_from?: string | null;
+                compare_to?: string | null;
                 country?: string | null;
                 region?: string | null;
                 store?: string | null;
@@ -10867,6 +11182,9 @@ export interface operations {
                 date_from: string;
                 date_to: string;
                 format?: components["schemas"]["ExportFormat"];
+                compare?: components["schemas"]["Comparison"] | null;
+                compare_from?: string | null;
+                compare_to?: string | null;
             };
             header?: never;
             path: {
@@ -10904,6 +11222,9 @@ export interface operations {
                 date_from: string;
                 date_to: string;
                 format?: components["schemas"]["ExportFormat"];
+                compare?: components["schemas"]["Comparison"] | null;
+                compare_from?: string | null;
+                compare_to?: string | null;
             };
             header?: never;
             path: {
@@ -10942,6 +11263,9 @@ export interface operations {
                 date_from: string;
                 date_to: string;
                 format?: components["schemas"]["ExportFormat"];
+                compare?: components["schemas"]["Comparison"] | null;
+                compare_from?: string | null;
+                compare_to?: string | null;
                 country?: string | null;
                 region?: string | null;
                 store?: string | null;
@@ -10988,6 +11312,9 @@ export interface operations {
                 date_from: string;
                 date_to: string;
                 format?: components["schemas"]["ExportFormat"];
+                compare?: components["schemas"]["Comparison"] | null;
+                compare_from?: string | null;
+                compare_to?: string | null;
                 country?: string | null;
                 region?: string | null;
                 store?: string | null;
@@ -11035,6 +11362,9 @@ export interface operations {
                 date_from: string;
                 date_to: string;
                 format?: components["schemas"]["ExportFormat"];
+                compare?: components["schemas"]["Comparison"] | null;
+                compare_from?: string | null;
+                compare_to?: string | null;
                 country?: string | null;
                 region?: string | null;
                 store?: string | null;
@@ -11454,6 +11784,9 @@ export interface operations {
                 supplier?: string | null;
                 brand?: string | null;
                 payment_method?: string | null;
+                compare?: components["schemas"]["Comparison"] | null;
+                compare_from?: string | null;
+                compare_to?: string | null;
             };
             header?: never;
             path: {
@@ -11503,6 +11836,9 @@ export interface operations {
                 supplier?: string | null;
                 brand?: string | null;
                 payment_method?: string | null;
+                compare?: components["schemas"]["Comparison"] | null;
+                compare_from?: string | null;
+                compare_to?: string | null;
             };
             header?: never;
             path: {

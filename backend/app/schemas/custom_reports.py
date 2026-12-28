@@ -4,6 +4,8 @@ from datetime import date
 
 from pydantic import BaseModel
 
+from app.schemas.compare import OtherPeriodOut
+
 
 class ReportOptionOut(BaseModel):
     id: str
@@ -42,11 +44,16 @@ class ReportCellOut(BaseModel):
     key: str | None
     label: str
     code: str | None
+    compared_with: str | None = None    # Un día o un mes: con cuál del otro periodo (D120).
 
 
 class ReportRowOut(BaseModel):
     groups: list[ReportCellOut]
     values: dict[str, str | None]
+    # Solo si se compara con otro periodo (D120): cada cifra de entonces y cuánto ha cambiado.
+    previous: dict[str, str | None] | None = None
+    change: dict[str, str | None] | None = None
+    change_pct: dict[str, str | None] | None = None
 
 
 class ReportPointOut(BaseModel):
@@ -63,6 +70,9 @@ class CurrencyReportOut(BaseModel):
     currency: str
     rows: list[ReportRowOut]
     total: dict[str, str | None]
+    total_previous: dict[str, str | None] | None = None
+    total_change: dict[str, str | None] | None = None
+    total_change_pct: dict[str, str | None] | None = None
     total_rows: int
     shown_rows: int
     chart: ReportChartOut | None
@@ -73,4 +83,5 @@ class ReportOut(BaseModel):
     date_from: date
     date_to: date
     page_size: int
+    comparison: OtherPeriodOut | None = None
     by_currency: list[CurrencyReportOut]

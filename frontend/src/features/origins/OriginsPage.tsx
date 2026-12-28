@@ -19,6 +19,9 @@ import { Definitions } from '../geography/CountriesPage'
 import { ShareCell } from '../geography/ShareCell'
 import { MarginCells, MarginHeaders, MarginLine } from '../margins/Margin'
 import { MARGIN_SORT } from '../margins/sort'
+import { CompareField, ComparedCells, ComparedHeaders, ComparedLine, ComparisonNote } from '../compare/CompareRows'
+import { CHANGE_SORT } from '../compare/sort'
+import { useRowComparison } from '../compare/useRowComparison'
 import { FilterBar } from '../panel/FilterBar'
 import { SavedViews } from '../saved/SavedViews'
 import { NoSales } from '../panel/PanelPage'
@@ -87,9 +90,10 @@ function OriginsBody({ company, first, last, available }: {
                                 () => setChosenGranularity(null))
   const { period } = periodState
   const granularity = chosenGranularity ?? autoGranularity(period)
+  const { query: compare } = useRowComparison()
   const origins = useQuery({
-    queryKey: ['origins', company.id, info.id, period.from, period.to],
-    queryFn: () => api.listOrigins(company.id, period, info.id),
+    queryKey: ['origins', company.id, info.id, period.from, period.to, compare],
+    queryFn: () => api.listOrigins(company.id, period, info.id, compare),
     placeholderData: keepPreviousData,
   })
   // Al cambiar de pestaña, `data` es un momento la de la anterior: no va bajo este nombre.
@@ -100,14 +104,22 @@ function OriginsBody({ company, first, last, available }: {
     <div className="stack panel">
       <FilterBar state={periodState} saved={<SavedViews company={company} screen="origins" period={periodState} />} view={available.length > 1 && (
         <SegmentedField label={t('Ver por')} options={available.map((d) => ({ id: d.param, label: d.plural }))}
-                        value={info.param} onChange={(id) => setParams({ ver: id })} />
-      )} />
+                        value={info.param} onChange={(id) => setParams((old) => {
+                          const next = new URLSearchParams(old)
+                          next.delete('orden')
+                          next.set('ver', id)
+                          return next
+                        })} />
+      )}>
+        <CompareField period={period} />
+      </FilterBar>
       <ErrorMessage error={origins.error} />
       {data && (
         <div className="stack" aria-busy={origins.isFetching}>
           <p className="period-summary">
             <strong>{formatDateRange(data.date_from, data.date_to)}</strong>
           </p>
+          <ComparisonNote comparison={data.comparison} />
           {blocks.length === 0 && <div className="notice">{t('No hay ventas confirmadas en este periodo.')}</div>}
           {blocks.length > 1 && (
             <div className="notice">
@@ -132,6 +144,7 @@ function CurrencyBlock({ company, info, period, block, granularity, onGranularit
   granularity: Granularity, onGranularity: (g: Granularity) => void,
 }) {
   const api = useApi()
+  const { query: compare } = useRowComparison()
   const [chosen, setChosen] = useState<string | null>(null)
   const selected = block.origins.find((o) => o.key === chosen) ?? block.origins[0]
   // La evolución es la del panel, limitada a este valor.
@@ -151,6 +164,7 @@ function CurrencyBlock({ company, info, period, block, granularity, onGranularit
         {info.count(count)} ·
         {' '}{t('{amount} de ventas netas.', { amount: formatAmount(block.net_sales, block.currency) })}
       </p>
+      <ComparedLine compared={block.compared} currency={block.currency} />
       <MarginLine margin={block.margin} currency={block.currency} />
       {selected && (
         <Suspense fallback={<div className="card chart-placeholder muted">{t('Cargando el gráfico…')}</div>}>
@@ -163,13 +177,13 @@ function CurrencyBlock({ company, info, period, block, granularity, onGranularit
         </Suspense>
       )}
       <ExportButtons company={company} table="origins" what={info.listIn(block.currency)}
-                     scope={period} currency={block.currency} query={{ dimension: info.id as Dimension }} />
+                     scope={period} currency={block.currency} query={{ dimension: info.id as Dimension, ...compare }} />
       <OriginTable company={company} info={info} block={block} selected={selected?.key} onSelect={setChosen} />
     </section>
   )
 }
 
-type Order = 'name' | 'net_sales' | 'share' | 'orders' | 'units' | 'average' | 'customers' | 'margin'
+type Order = 'name' | 'net_sales' | 'share' | 'orders' | 'units' | 'average' | 'customers' | 'margin' | 'change'
 
 const LINKS = options([
   { label: 'Panel', path: '', of: (name: string) => t('Panel de {name}', { name }) },
@@ -182,6 +196,7 @@ function OriginTable({ company, info, block, selected, onSelect }: {
   onSelect: (key: string) => void,
 }) {
   const withMargin = Boolean(block.margin)
+  const withCompared = Boolean(block.compared)
   const orders: SortOption<Order>[] = [
     { id: 'net_sales', label: t('Ventas netas'), noun: t('ventas netas'), type: 'number' },
     { id: 'name', label: info.label, noun: info.with, type: 'text' },
@@ -191,11 +206,13 @@ function OriginTable({ company, info, block, selected, onSelect }: {
     { id: 'average', label: t('Importe medio'), noun: t('importe medio'), type: 'number' },
     { id: 'customers', label: t('Clientes'), noun: t('clientes'), type: 'number' },
   ]
-  const sort = useSort<Order>('orden', withMargin ? [...orders, MARGIN_SORT] : orders, 'net_sales')
+  const sort = useSort<Order>('orden', [...orders, ...(withMargin ? [MARGIN_SORT] : []),
+                                        ...(withCompared ? [CHANGE_SORT] : [])], 'net_sales')
   const rows = sortRows(block.origins, sort, {
     name: (o) => originName(info, o.key, o.name), net_sales: (o) => o.net_sales, share: (o) => o.share_pct,
     orders: (o) => o.orders, units: (o) => o.units, average: (o) => o.average_order_value,
     customers: (o) => o.customers, margin: (o) => o.margin?.margin ?? null,
+    change: (o) => o.compared?.change ?? null,
   })
 
   return (
@@ -207,6 +224,7 @@ function OriginTable({ company, info, block, selected, onSelect }: {
           <tr>
             <SortHeader sort={sort} id="name">{info.label}</SortHeader>
             <SortHeader sort={sort} id="net_sales" className="num">{t('Ventas netas')}</SortHeader>
+            {withCompared && <ComparedHeaders sort={sort} />}
             <SortHeader sort={sort} id="share">{t('Peso')}</SortHeader>
             <SortHeader sort={sort} id="orders" className="num">{t('Pedidos')}</SortHeader>
             <SortHeader sort={sort} id="units" className="num">{t('Unidades')}</SortHeader>
@@ -236,6 +254,7 @@ function OriginTable({ company, info, block, selected, onSelect }: {
                   </span>
                 </td>
                 <td className="num cell-main" data-unit={block.currency}>{formatAmount(o.net_sales)}</td>
+                {withCompared && <ComparedCells compared={o.compared} />}
                 <td data-label={t('Peso')}><ShareCell share={o.share_pct} /></td>
                 <td className="num" data-label={t('Pedidos')}>{o.orders === null ? '—' : formatInteger(o.orders)}</td>
                 <td className="num" data-label={t('Unidades')}>{o.units === null ? '—' : formatQuantity(o.units)}</td>

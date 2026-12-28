@@ -57,6 +57,52 @@ class LapsingCustomerOut(BaseModel):
     net_sales: Decimal              # De los 12 meses hasta su última compra.
 
 
+class DecliningCustomerOut(BaseModel):
+    """Un cliente que compra menos que hace un año (D121)."""
+    model_config = ConfigDict(from_attributes=True)
+
+    customer_ref: str
+    net_sales: Decimal              # De los últimos 3 meses.
+    previous: Decimal               # De los mismos 3 meses del año anterior.
+    change: Decimal
+    change_pct: Decimal
+    last_purchase: date
+
+
+class DecliningPageOut(BaseModel):
+    date_from: date | None
+    date_to: date | None
+    previous_from: date | None
+    previous_to: date | None
+    unavailable_reason: str | None  # Por qué no se puede comparar con el año anterior.
+    total: int
+    items: list[DecliningCustomerOut]
+    next_cursor: str | None
+    definitions: dict[str, str]
+
+
+class DroppedProductOut(BaseModel):
+    """Un producto que un cliente ha dejado de pedir (D121)."""
+    model_config = ConfigDict(from_attributes=True)
+
+    customer_ref: str
+    product_ref: str
+    product_name: str | None
+    purchase_days: int
+    usual_interval_days: Decimal
+    last_purchase: date
+    days_without: int
+    net_sales: Decimal              # De los 12 meses hasta su última compra.
+
+
+class DroppedPageOut(BaseModel):
+    last_day: date | None
+    total: int
+    items: list[DroppedProductOut]
+    next_cursor: str | None
+    definitions: dict[str, str]
+
+
 class LapsingPageOut(BaseModel):
     last_day: date | None
     total: int

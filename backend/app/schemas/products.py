@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict
 
+from app.schemas.compare import ComparedOut, OtherPeriodOut
 from app.schemas.geography import SeriesPoint
 from app.schemas.margins import MarginOut
 
@@ -19,6 +20,7 @@ class CurrencyProductsOut(BaseModel):
     lines_without_product: int
     net_sales_without_product: Decimal
     margin: MarginOut | None = None      # Null si la empresa no tiene ningún coste (D79).
+    compared: ComparedOut | None = None      # Solo si se pide comparar (D120).
 
 
 class ProductSummaryOut(BaseModel):
@@ -31,6 +33,7 @@ class ProductSummaryOut(BaseModel):
     region: str | None
     by_currency: list[CurrencyProductsOut]
     definitions: dict[str, str]
+    comparison: OtherPeriodOut | None = None
 
 
 class ProductSalesOut(BaseModel):
@@ -43,6 +46,7 @@ class ProductSalesOut(BaseModel):
     units: Decimal | None           # Sin dato si alguna línea no tiene cantidad.
     abc_group: str | None = None    # «a», «b» o «c» (D82); None si no entra en el reparto.
     margin: MarginOut | None = None
+    compared: ComparedOut | None = None      # Solo si se pide comparar (D120).
 
 
 class ProductPage(BaseModel):
@@ -87,6 +91,7 @@ class CategorySalesOut(BaseModel):
     units: Decimal | None
     share_pct: Decimal | None
     margin: MarginOut | None = None
+    compared: ComparedOut | None = None      # Solo si se pide comparar (D120).
 
 
 class CurrencyCategoriesOut(BaseModel):
@@ -97,6 +102,7 @@ class CurrencyCategoriesOut(BaseModel):
     discounts: Decimal
     categories: list[CategorySalesOut]
     margin: MarginOut | None = None
+    compared: ComparedOut | None = None      # Solo si se pide comparar (D120).
 
 
 class CategoriesOut(BaseModel):
@@ -109,6 +115,7 @@ class CategoriesOut(BaseModel):
     region: str | None
     by_currency: list[CurrencyCategoriesOut]
     definitions: dict[str, str]
+    comparison: OtherPeriodOut | None = None
 
 
 class ComparedCategoryOut(BaseModel):

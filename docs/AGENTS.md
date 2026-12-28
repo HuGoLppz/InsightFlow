@@ -9,7 +9,8 @@ Instrucciones para cualquier persona o agente (Claude u otro) que trabaje en Ins
 | [`InsightFlow.md`](InsightFlow.md) | Qué se quiere construir, el alcance y el plan por etapas (§11) |
 | [`IMPROVEMENTS.md`](IMPROVEMENTS.md) | Las mejoras, con lo que eligió el usuario |
 | [`MARKET_RESEARCH.md`](MARKET_RESEARCH.md) | Qué ofrecen las aplicaciones parecidas y de qué se quejan sus usuarios |
-| [`MARKET_RESEARCH_2.md`](MARKET_RESEARCH_2.md) | Qué más se podría añadir, de más a menos importante, con sus fuentes |
+| [`MARKET_RESEARCH_2.md`](MARKET_RESEARCH_2.md) | Qué más se podría añadir, de más a menos importante, con sus fuentes. Ya está hecho |
+| [`MARKET_RESEARCH_3.md`](MARKET_RESEARCH_3.md) | Lo que falta después de esas mejoras, sin decidir |
 | [`IMPORT_FORMAT.md`](IMPORT_FORMAT.md) | Modelo canónico y reglas de importación vigentes |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Vista de conjunto: piezas, flujo de una importación, aislamiento, pruebas y despliegue |
 | [`DATA_MODEL.md`](DATA_MODEL.md) | Tablas, restricciones y cómo cambiar el esquema |

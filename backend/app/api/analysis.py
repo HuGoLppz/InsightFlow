@@ -11,7 +11,8 @@ from pydantic import BaseModel
 from app.i18n import _, render
 from app.api.deps import CompanyAccessDep, SessionDep
 from app.services import indicators, saved_results
-from app.services.indicators import Granularity
+from app.services.compare import Compare
+from app.services.indicators import Comparison, Granularity
 from app.services.places import Place
 
 # Un gráfico con más puntos no se lee; además limita el coste de la consulta.
@@ -47,6 +48,16 @@ def get_place(country: str | None = None, region: str | None = None, store: str 
 
 
 PlaceDep = Annotated[Place, Depends(get_place)]
+
+
+def get_compare(compare: Comparison | None = None, compare_from: date | None = None,
+                compare_to: date | None = None) -> Compare | None:
+    """`compare`: con qué se compara cada fila (D120): `previous`, el periodo anterior; `year`, las
+    mismas fechas del año anterior; `custom`, las de `compare_from` a `compare_to`. Sin él, con nada."""
+    return None if compare is None else Compare(compare, compare_from, compare_to)
+
+
+CompareDep = Annotated[Compare | None, Depends(get_compare)]
 
 
 class SavedResponses:

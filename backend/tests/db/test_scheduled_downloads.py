@@ -197,3 +197,26 @@ def test_the_worker_sends_them_too(db, world, mailer):
 def test_the_saved_period_is_counted_up_to_the_end_of_the_sent_one(params, anchor, expected):
     # El año de la empresa de la prueba empieza en abril.
     assert scheduled_downloads.resolve_period(params, anchor, date(2020, 5, 4), 4) == expected
+
+
+def test_the_excel_compares_with_the_other_period_of_each_mail(db, world, mailer):
+    """D120: «el periodo anterior» se cuenta desde el que se envía, no desde el día en que se guardó."""
+    company, _, ana = world
+    params = PARAMS | {"periodo": "lastMonth", "comparar": "fechas", "comparar_desde": "2026-10-01",
+                       "comparar_hasta": "2026-10-31"}
+    schedule(db, company, ana, report(db, company, ana, params=params))
+
+    assert send(db, mailer) == 1
+    header, row, total = sheet(mailer.sent[0])
+    assert header[:5] == ("Mes", "Comparado con", "Ventas netas", "Ventas netas (antes)",
+                          "Ventas netas (diferencia)")
+    assert row[:5] == ("noviembre de 2026", "octubre de 2026", 150, 100, 50)
+    assert total[2:5] == (150, 100, 50)
+    assert "Se compara con el periodo del 01/10/2026 al 31/10/2026." in mailer.sent[0].text
+
+
+def test_the_saved_comparison_follows_the_period():
+    compare = scheduled_downloads._compare
+    assert compare({"comparar": "anterior"}).kind == "previous"
+    assert compare({"comparar": "anual"}).kind == "year"
+    assert compare({}) is None and compare({"comparar": "fechas"}) is None

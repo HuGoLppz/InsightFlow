@@ -39,5 +39,8 @@
   "Todavía no hay ninguno. Abre uno ya hecho, cámbialo y guárdalo con un nombre.": "There are none yet. Open a ready-made one, change it and save it with a name.",
   "Tuyo, compartido con la empresa": "Yours, shared with the company",
   "Solo lo ves tú": "Only you can see it",
-  "Compartido por {name}": "Shared by {name}"
+  "Compartido por {name}": "Shared by {name}",
+  "Diferencia: {figure}": "Difference: {figure}",
+  "comparado con {what}": "compared with {what}",
+  "{n} puntos": "{n} points"
 }

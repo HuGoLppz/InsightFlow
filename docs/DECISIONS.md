@@ -1497,6 +1497,39 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - **No están** los pronósticos, los impuestos, la conciliación ni la comparación con otras tiendas.
 - **ChatGPT en la web no se puede conectar todavía:** su documentación (27/12/2026) solo admite OAuth o ninguna clave. Su aplicación de ordenador y Codex, sí. Los pasos, en `AI_ASSISTANT.md`.
 
+### D120 · 2026-12-28 · Elegida por el usuario: comparar cada fila con otro periodo
+
+**Decisión** (propuesta 3 de `MARKET_RESEARCH_3.md`):
+- **Dónde:** en las listas de productos, categorías, clientes, países, regiones y tiendas (y canales, vendedores, proveedores, marcas y pagos), y en los informes a medida. También en sus descargas y en los correos programados.
+- **Qué se ve:** en cada fila, la cifra del otro periodo y la diferencia. En las listas, de las ventas netas; en los informes, de todas las columnas menos la última venta.
+- **Lo que se vendió en el otro periodo y nada en este sale con 0.** Así las diferencias de las filas suman la del total.
+
+**Motivo:** el panel decía cuánto habían cambiado las ventas, pero las listas no decían de quién. Esconder lo que ya no se vende escondería las peores caídas.
+
+**Detalles del asistente, revisables:**
+- **Sin elegirlo no se compara:** las listas y los informes de siempre no cambian. Se elige entre el periodo anterior, el mismo del año anterior y otras fechas, con las reglas del panel (D26, D74, D75 y D86): si los datos no cubren entero el otro periodo, no hay comparación y se dice por qué.
+- **La variación en %** solo sale si la cifra anterior es mayor que 0. La de un porcentaje se da en puntos.
+- **Se puede ordenar por la diferencia,** para ver primero lo que más cae.
+- **Clientes:** la lista solo lleva a los que entran en el RFM (D28). Al comparar se añaden los que compraron en el otro periodo y ahora no entran, sin puntuaciones ni segmento y con sus ventas netas de ahora, que son 0 o negativas. Con un segmento elegido no se añade a nadie.
+- **Informes por fechas:** con el año anterior, cada día, mes, trimestre o año va con el suyo; en los demás casos, y siempre por semanas, el primero con el primero, el segundo con el segundo… Cada fila dice con cuál se compara. Lo que sobre del otro periodo sale en su propia fila.
+- Cada producto o texto se llama como en el periodo elegido; si solo está en el otro, como en ese.
+- Ni la ficha de un cliente, ni las devoluciones, ni las respuestas del asistente comparan fila a fila.
+
+### D121 · 2026-12-28 · Elegida por el usuario: qué deja de comprar cada cliente
+
+**Decisión** (propuesta 4 de `MARKET_RESEARCH_3.md`). Dos listas en «Clientes», y la segunda también en la ficha de cada uno:
+- **Compran menos:** los clientes cuyas ventas netas de los **últimos 3 meses** son al menos un **30 % menores** que las de los mismos 3 meses del año anterior. Hacen falta 15 meses de datos.
+- **Productos que han dejado de pedir:** un cliente y un producto, con la regla de D76. Lo compró en **3 días distintos o más** y lleva sin comprarlo **más del doble de su intervalo habitual**, al menos **30 días y menos de 12 meses**.
+
+**Motivo:** D76 solo ve a quien se va del todo. Quien sigue comprando pero cada vez menos, o deja un producto, no salía en ninguna parte. Comparar con el año anterior quita el efecto de la temporada.
+
+**Detalles del asistente, revisables:**
+- **Las dos son de clientes que siguen comprando.** Quien cumple D76 está en su lista y no se repite en estas.
+- «Compran menos» pide alguna venta en los últimos 3 meses y unas ventas netas mayores que 0 en los del año anterior. Los 3 meses acaban el último día con ventas de la empresa. Va primero quien más dinero ha dejado de gastar.
+- Un producto solo cuenta como dejado si el cliente ha vuelto a comprar otra cosa después.
+- Los productos van sin descuentos (D34), y por sus ventas netas de los 12 meses hasta la última vez que los pidió.
+- No se sabe por qué lo dejó: puede que se agotara o que ya no se venda. El filtro por lugar cuenta (D67); el periodo, no.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

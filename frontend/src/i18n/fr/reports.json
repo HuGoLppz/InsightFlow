@@ -39,5 +39,8 @@
   "Todavía no hay ninguno. Abre uno ya hecho, cámbialo y guárdalo con un nombre.": "Il n’y en a pas encore. Ouvrez un rapport tout prêt, modifiez-le et enregistrez-le sous un nom.",
   "Tuyo, compartido con la empresa": "À vous, partagé avec l’entreprise",
   "Solo lo ves tú": "Visible par vous seul",
-  "Compartido por {name}": "Partagé par {name}"
+  "Compartido por {name}": "Partagé par {name}",
+  "Diferencia: {figure}": "Différence : {figure}",
+  "comparado con {what}": "comparé à {what}",
+  "{n} puntos": "{n} points"
 }

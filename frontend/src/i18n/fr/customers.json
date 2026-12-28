@@ -228,5 +228,42 @@
   "Porcentaje": "Pourcentage",
   "Vuelven:": "Revenus :",
   "Porcentaje:": "Pourcentage :",
-  "Qué compran en su segunda compra, clientes en {currency}": "Ce qu’ils achètent au deuxième achat, clients en {currency}"
+  "Qué compran en su segunda compra, clientes en {currency}": "Ce qu’ils achètent au deuxième achat, clients en {currency}",
+  "Variación (%)": "Variation (%)",
+  "variación en porcentaje": "variation en pourcentage",
+  "ventas netas de ahora": "ventes nettes actuelles",
+  "Hace un año": "Il y a un an",
+  "ventas netas de hace un año": "ventes nettes d’il y a un an",
+  "Clientes que compran menos": "Clients qui achètent moins",
+  "{now}, comparado con {before}. No depende del periodo elegido arriba.": "{now}, comparé à {before}. Ne dépend pas de la période choisie ci-dessus.",
+  "Todavía no se puede saber: {reason}.": "On ne peut pas encore le savoir : {reason}.",
+  "<b>{n}</b> clientes siguen comprando, pero mucho menos que hace un año.": {
+    "one": "<b>{n}</b> client achète encore, mais beaucoup moins qu’il y a un an.",
+    "other": "<b>{n}</b> clients achètent encore, mais beaucoup moins qu’il y a un an."
+  },
+  "clientes que compran menos en {currency}": "clients qui achètent moins en {currency}",
+  "Clientes que compran menos en {currency}, {order}": "Clients qui achètent moins en {currency}, {order}",
+  "Diferencia ({currency})": "Différence ({currency})",
+  "Ver más clientes que compran menos": "Voir plus de clients qui achètent moins",
+  "Lo pedía cada": "Le commandait tous les",
+  "Última vez": "Dernière fois",
+  "última vez": "dernière fois",
+  "Lleva sin pedirlo": "Temps sans le commander",
+  "días sin pedirlo": "jours sans le commander",
+  "Productos que han dejado de pedir": "Produits qu’ils ne commandent plus",
+  "Con toda la historia hasta el {date}, el último día con ventas. No depende del periodo elegido arriba.": "Avec tout l’historique jusqu’au {date}, le dernier jour de vente. Ne dépend pas de la période choisie ci-dessus.",
+  "Ningún cliente que siga comprando ha dejado de pedir un producto habitual.": "Aucun client encore actif n’a cessé de commander un produit habituel.",
+  "No ha dejado de pedir ningún producto habitual, o lleva demasiado sin comprar nada.": "Il n’a cessé de commander aucun produit habituel, ou n’achète plus rien depuis trop longtemps.",
+  "<b>{n}</b> casos de un cliente que pedía un producto con regularidad y ya no lo pide, aunque sigue comprando otros.": {
+    "one": "<b>{n}</b> produit qu’un client commandait régulièrement et ne commande plus, alors qu’il en achète encore d’autres.",
+    "other": "<b>{n}</b> cas d’un client qui commandait régulièrement un produit et ne le commande plus, alors qu’il en achète encore d’autres."
+  },
+  "<b>{n}</b> productos que pedía con regularidad y ya no pide, aunque sigue comprando otros.": {
+    "one": "<b>{n}</b> produit qu’il commandait régulièrement et ne commande plus, alors qu’il en achète encore d’autres.",
+    "other": "<b>{n}</b> produits qu’il commandait régulièrement et ne commande plus, alors qu’il en achète encore d’autres."
+  },
+  "productos que han dejado de pedir en {currency}": "produits qu’ils ne commandent plus en {currency}",
+  "Productos que han dejado de pedir en {currency}, {order}": "Produits qu’ils ne commandent plus en {currency}, {order}",
+  "Lo pedía": "Le commandait",
+  "Ver más productos que han dejado de pedir": "Voir plus de produits qu’ils ne commandent plus"
 }

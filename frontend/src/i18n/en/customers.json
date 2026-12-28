@@ -228,5 +228,42 @@
   "Porcentaje": "Percentage",
   "Vuelven:": "Came back:",
   "Porcentaje:": "Percentage:",
-  "Qué compran en su segunda compra, clientes en {currency}": "What they buy in their second purchase, customers in {currency}"
+  "Qué compran en su segunda compra, clientes en {currency}": "What they buy in their second purchase, customers in {currency}",
+  "Variación (%)": "Change (%)",
+  "variación en porcentaje": "percentage change",
+  "ventas netas de ahora": "net sales now",
+  "Hace un año": "A year ago",
+  "ventas netas de hace un año": "net sales a year ago",
+  "Clientes que compran menos": "Customers who are buying less",
+  "{now}, comparado con {before}. No depende del periodo elegido arriba.": "{now}, compared with {before}. It does not depend on the period chosen above.",
+  "Todavía no se puede saber: {reason}.": "It is too soon to tell: {reason}.",
+  "<b>{n}</b> clientes siguen comprando, pero mucho menos que hace un año.": {
+    "one": "<b>{n}</b> customer is still buying, but much less than a year ago.",
+    "other": "<b>{n}</b> customers are still buying, but much less than a year ago."
+  },
+  "clientes que compran menos en {currency}": "customers buying less in {currency}",
+  "Clientes que compran menos en {currency}, {order}": "Customers who are buying less in {currency}, {order}",
+  "Diferencia ({currency})": "Difference ({currency})",
+  "Ver más clientes que compran menos": "See more customers who are buying less",
+  "Lo pedía cada": "Used to order it every",
+  "Última vez": "Last time",
+  "última vez": "last time",
+  "Lleva sin pedirlo": "Time without ordering it",
+  "días sin pedirlo": "days without ordering it",
+  "Productos que han dejado de pedir": "Products they have stopped ordering",
+  "Con toda la historia hasta el {date}, el último día con ventas. No depende del periodo elegido arriba.": "Using the whole history up to {date}, the last day with sales. It does not depend on the period chosen above.",
+  "Ningún cliente que siga comprando ha dejado de pedir un producto habitual.": "No customer who is still buying has stopped ordering a usual product.",
+  "No ha dejado de pedir ningún producto habitual, o lleva demasiado sin comprar nada.": "They have not stopped ordering any usual product, or they have gone too long without buying anything.",
+  "<b>{n}</b> casos de un cliente que pedía un producto con regularidad y ya no lo pide, aunque sigue comprando otros.": {
+    "one": "<b>{n}</b> product that a customer ordered regularly and no longer orders, although they still buy others.",
+    "other": "<b>{n}</b> cases of a customer who ordered a product regularly and no longer does, although they still buy others."
+  },
+  "<b>{n}</b> productos que pedía con regularidad y ya no pide, aunque sigue comprando otros.": {
+    "one": "<b>{n}</b> product they ordered regularly and no longer order, although they still buy others.",
+    "other": "<b>{n}</b> products they ordered regularly and no longer order, although they still buy others."
+  },
+  "productos que han dejado de pedir en {currency}": "products they have stopped ordering in {currency}",
+  "Productos que han dejado de pedir en {currency}, {order}": "Products they have stopped ordering in {currency}, {order}",
+  "Lo pedía": "Used to order it",
+  "Ver más productos que han dejado de pedir": "See more products they have stopped ordering"
 }

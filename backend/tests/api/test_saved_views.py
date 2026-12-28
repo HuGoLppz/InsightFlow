@@ -55,6 +55,19 @@ def test_every_filter_is_kept_on_every_screen(client, company, screen, name):
     assert created.json()["params"] == {name: "label:uno"}
 
 
+@pytest.mark.parametrize("screen", ["products", "countries", "origins", "customers", "report"])
+@pytest.mark.parametrize("params", [
+    {"comparar": "anterior"}, {"comparar": "anual"},
+    {"comparar": "fechas", "comparar_desde": "2026-01-01", "comparar_hasta": "2026-01-31"}])
+def test_the_comparison_of_a_list_or_a_report_is_kept(client, company, screen, params):
+    """D120: en las listas y en los informes también se guarda con qué se compara."""
+    definition = {"agrupar": "product", "columnas": "net_sales"} if screen == "report" else {}
+    created = save(client, company, screen=screen, params=params | definition)
+
+    assert created.status_code == 201, created.text
+    assert created.json()["params"] == params | definition
+
+
 @pytest.mark.parametrize("data", [
     {"screen": "https://example.com"}, {"screen": "ajustes"},
     {"params": {"url": "https://example.com"}},

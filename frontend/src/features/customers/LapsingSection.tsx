@@ -13,10 +13,11 @@ import { SortHeader, SortSelect } from '../../components/sortable'
 import { useSort, type SortOption } from '../../components/useSort'
 import type { LapsingOrder, Company } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
-import { formatAmount, formatDate, formatInteger, formatQuantity } from '../../format'
+import { formatAmount, formatDate, formatInteger } from '../../format'
 import { placeOf, type Scope } from '../geography/usePlace'
 import { ContactDownload } from './ContactDownload'
 import { customerPath } from './customerLink'
+import { every } from './every'
 import { t, options, tn, txn } from '../../i18n'
 
 const PAGE_SIZE = 20
@@ -120,8 +121,4 @@ export function LapsingSection({ company, period, currency }: {
       )}
     </section>
   )
-}
-
-function every(interval: string): string {
-  return Number(interval) === 1 ? t('cada día') : t('cada {days} días', { days: formatQuantity(interval) })
 }

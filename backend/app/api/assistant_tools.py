@@ -417,7 +417,9 @@ def why_sales_changed(context: Context, args: Compared) -> dict:
 
 
 class ProductList(PeriodAndCurrency):
-    order: ProductOrder = ProductOrder.NET_SALES
+    # Sin «change»: el asistente no compara cada fila con otro periodo (D120).
+    order: Literal[ProductOrder.NET_SALES, ProductOrder.UNITS, ProductOrder.NAME,
+                   ProductOrder.MARGIN] = ProductOrder.NET_SALES
     abc_group: AbcGroup | None = Field(None, description=N_("Solo los de un grupo: a, b o c."))
     limit: Rows = DEFAULT_ROWS
 

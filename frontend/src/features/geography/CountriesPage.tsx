@@ -18,6 +18,9 @@ import { ErrorMessage } from '../../components/ErrorMessage'
 import { ExportButtons } from '../../components/ExportButtons'
 import { SegmentedField } from '../../components/SegmentedField'
 import { formatAmount, formatCountry, formatDateRange, formatInteger } from '../../format'
+import { CompareField, ComparedCells, ComparedHeaders, ComparedLine, ComparisonNote } from '../compare/CompareRows'
+import { CHANGE_SORT } from '../compare/sort'
+import { useRowComparison } from '../compare/useRowComparison'
 import { FilterBar } from '../panel/FilterBar'
 import { SavedViews } from '../saved/SavedViews'
 import { NoSales } from '../panel/PanelPage'
@@ -69,8 +72,17 @@ function CountriesBody({ company, first, last }: { company: Company, first: stri
     <div className="stack panel">
       <FilterBar state={periodState} saved={<SavedViews company={company} screen="countries" period={periodState} />} view={(
         <SegmentedField label={t('Ver por')} options={VIEWS} value={byRegion ? 'regiones' : 'paises'}
-                        onChange={(id) => setParams(id === 'regiones' ? { ver: id } : {})} />
-      )} />
+                        onChange={(id) => setParams((old) => {
+                          // El orden es de cada vista; el periodo y la comparación, de las dos.
+                          const next = new URLSearchParams(old)
+                          next.delete('orden')
+                          if (id === 'regiones') next.set('ver', id)
+                          else next.delete('ver')
+                          return next
+                        })} />
+      )}>
+        <CompareField period={period} />
+      </FilterBar>
       {byRegion
         ? <RegionsView company={company} period={period} granularity={granularity}
                        onGranularity={setChosenGranularity} />
@@ -84,9 +96,10 @@ function CountriesView({ company, period, granularity, onGranularity }: {
   company: Company, period: Period, granularity: Granularity, onGranularity: (g: Granularity) => void,
 }) {
   const api = useApi()
+  const { query: compare } = useRowComparison()
   const countries = useQuery({
-    queryKey: ['countries', company.id, period.from, period.to],
-    queryFn: () => api.listCountries(company.id, period),
+    queryKey: ['countries', company.id, period.from, period.to, compare],
+    queryFn: () => api.listCountries(company.id, period, compare),
     placeholderData: keepPreviousData,
   })
   const blocks = countries.data?.by_currency ?? []
@@ -99,6 +112,7 @@ function CountriesView({ company, period, granularity, onGranularity }: {
           <p className="period-summary">
             <strong>{formatDateRange(countries.data.date_from, countries.data.date_to)}</strong>
           </p>
+          <ComparisonNote comparison={countries.data.comparison} />
           {blocks.length === 0 && <div className="notice">{t('No hay ventas confirmadas en este periodo.')}</div>}
           {blocks.length > 1 && (
             <div className="notice">
@@ -123,6 +137,7 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
   granularity: Granularity, onGranularity: (g: Granularity) => void,
 }) {
   const api = useApi()
+  const { query: compare } = useRowComparison()
   const [chosen, setChosen] = useState<string | null>(null)
   // Si el país elegido no tiene ventas en el periodo nuevo, se vuelve al primero.
   const selected = block.countries.find((c) => c.key === chosen) ?? block.countries[0]
@@ -143,6 +158,7 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
         {tn('{n} país', '{n} países', { n: block.countries.length })} ·
         {' '}{t('{amount} de ventas netas.', { amount: formatAmount(block.net_sales, block.currency) })}
       </p>
+      <ComparedLine compared={block.compared} currency={block.currency} />
       {selected && (
         <Suspense fallback={<div className="card chart-placeholder muted">{t('Cargando el gráfico…')}</div>}>
           <EvolutionChart
@@ -153,13 +169,15 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
         </Suspense>
       )}
       <ExportButtons company={company} table="countries" what={t('países en {currency}', { currency: block.currency })}
-                     scope={period} currency={block.currency} />
+                     scope={period} currency={block.currency} query={compare} />
       <CountryTable company={company} block={block} selected={selected?.key} onSelect={setChosen} />
     </section>
   )
 }
 
-const COUNTRY_ORDERS = options<SortOption<'name' | 'net_sales' | 'share' | 'orders' | 'customers'>, 'label' | 'noun'>([
+type CountryOrder = 'name' | 'net_sales' | 'share' | 'orders' | 'customers' | 'change'
+
+const COUNTRY_ORDERS = options<SortOption<CountryOrder>, 'label' | 'noun'>([
   { id: 'net_sales', label: 'Ventas netas', noun: 'ventas netas', type: 'number' },
   { id: 'name', label: 'País', noun: 'país', type: 'text' },
   { id: 'share', label: 'Peso', noun: 'peso', type: 'number' },
@@ -170,10 +188,12 @@ const COUNTRY_ORDERS = options<SortOption<'name' | 'net_sales' | 'share' | 'orde
 function CountryTable({ company, block, selected, onSelect }: {
   company: Company, block: CurrencyCountries, selected: string | undefined, onSelect: (key: string) => void,
 }) {
-  const sort = useSort('orden', COUNTRY_ORDERS, 'net_sales')
+  const withCompared = Boolean(block.compared)
+  const sort = useSort<CountryOrder>('orden', withCompared ? [...COUNTRY_ORDERS, CHANGE_SORT] : COUNTRY_ORDERS, 'net_sales')
   const countries = sortRows(block.countries, sort, {
     name: (c) => formatCountry(c), net_sales: (c) => c.net_sales, share: (c) => c.share_pct,
     orders: (c) => c.orders, customers: (c) => c.customers,
+    change: (c) => c.compared?.change ?? null,
   })
   return (
     <div className="table-wrap">
@@ -184,6 +204,7 @@ function CountryTable({ company, block, selected, onSelect }: {
           <tr>
             <SortHeader sort={sort} id="name">{t('País')}</SortHeader>
             <SortHeader sort={sort} id="net_sales" className="num">{t('Ventas netas')}</SortHeader>
+            {withCompared && <ComparedHeaders sort={sort} />}
             <SortHeader sort={sort} id="share">{t('Peso')}</SortHeader>
             <SortHeader sort={sort} id="orders" className="num">{t('Pedidos')}</SortHeader>
             <SortHeader sort={sort} id="customers" className="num">{t('Clientes')}</SortHeader>
@@ -218,6 +239,7 @@ function CountryRow({ company, country, currency, selected, onSelect }: {
         )}
       </td>
       <td className="num cell-main" data-unit={currency}>{formatAmount(country.net_sales)}</td>
+      {country.compared && <ComparedCells compared={country.compared} />}
       <td data-label={t('Peso')}><ShareCell share={country.share_pct} /></td>
       <td className="num" data-label={t('Pedidos')}>{country.orders === null ? '—' : formatInteger(country.orders)}</td>
       <td className="num" data-label={t('Clientes')}>{formatInteger(country.customers)}</td>

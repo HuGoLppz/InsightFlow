@@ -21,8 +21,9 @@ from app.models import SalesLine
 from app.services import margins
 from app.services.access import CompanyAccess
 from app.services.analysis import lines_in_period, most_frequent_forms, share
+from app.services.compare import Compare, Compared, with_other_period
 from app.services.imports.canonical import LineType
-from app.services.indicators import Granularity, week_start_of
+from app.services.indicators import Granularity, OtherPeriod, week_start_of
 from app.services.places import EVERYWHERE, Place, group_key, group_text, text_key
 from app.services.products import PRODUCT_TYPES, compared_series
 
@@ -49,6 +50,7 @@ class CategorySales:
     units: Decimal | None
     share_pct: Decimal | None
     margin: margins.Margin | None = None
+    compared: Compared | None = None        # Con otro periodo, si se pide (D120).
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,6 +60,7 @@ class CurrencyCategories:
     discounts: Decimal
     categories: list[CategorySales]
     margin: margins.Margin | None = None
+    compared: Compared | None = None        # Con otro periodo, si se pide (D120).
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,11 +71,22 @@ class CategorySummary:
     country: str | None
     region: str | None
     by_currency: list[CurrencyCategories]
+    comparison: OtherPeriod | None = None
 
 
 def categories(session: Session, *, access: CompanyAccess, date_from: date, date_to: date,
-               place: Place = EVERYWHERE) -> CategorySummary:
+               place: Place = EVERYWHERE, compare: Compare | None = None) -> CategorySummary:
     """Ventas netas, unidades y productos de cada categoría del periodo, por moneda."""
+    return with_other_period(
+        session, access, compare, date_from, date_to,
+        lambda start, end: _categories(session, access, start, end, place),
+        rows="categories", key=lambda c: c.key,
+        empty_row={"products": 0, "units": Decimal("0"), "share_pct": None},
+        empty_block={"discounts": Decimal("0")})
+
+
+def _categories(session: Session, access: CompanyAccess, date_from: date, date_to: date,
+                place: Place) -> CategorySummary:
     tz, lines = lines_in_period(session, access, date_from, date_to, place)
     category = text_key(SalesLine.product_category)
     product_lines = lines.where(SalesLine.line_type.in_(PRODUCT_TYPES))

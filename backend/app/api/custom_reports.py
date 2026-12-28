@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, Query, Response
 
 from app.i18n import N_, _
-from app.api.analysis import PlaceDep, SavedDep, or_422
+from app.api.analysis import CompareDep, PlaceDep, SavedDep, or_422
 from app.api.deps import CompanyAccessDep, SessionDep
 from app.models import Company
 from app.schemas.custom_reports import ReportCatalogOut, ReportOut
@@ -58,14 +58,15 @@ def get_catalog(access: CompanyAccessDep, session: SessionDep):
 
 @router.get("/run", response_model=ReportOut)
 def run_report(access: CompanyAccessDep, session: SessionDep, saved: SavedDep,
-               definition: DefinitionDep, place: PlaceDep, date_from: date, date_to: date,
+               definition: DefinitionDep, place: PlaceDep, compare: CompareDep, date_from: date,
+               date_to: date,
                offset: Annotated[int, Query(ge=0)] = 0,
                page_size: Annotated[int, Query(ge=1, le=1000)] = custom_reports.PAGE_SIZE):
     """El informe, por páginas de filas en cada moneda (50, o hasta 1000 para imprimirlo)."""
     def build() -> ReportOut:
         report = custom_reports.run(session, access=access, definition=definition,
                                     date_from=date_from, date_to=date_to, place=place,
-                                    offset=offset, page_size=page_size)
+                                    offset=offset, page_size=page_size, compare=compare)
         return report_files.to_schema(report, page_size)
     return saved.respond(build)
 
@@ -75,7 +76,7 @@ DEFAULT_NAME = N_("Informe")
 
 @router.get("/export", response_class=Response, responses=_FILES)
 def export_report(access: CompanyAccessDep, session: SessionDep, definition: DefinitionDep,
-                  place: PlaceDep, date_from: date, date_to: date,
+                  place: PlaceDep, compare: CompareDep, date_from: date, date_to: date,
                   format: ExportFormat = ExportFormat.CSV,
                   name: Annotated[str, Query(max_length=60)] = DEFAULT_NAME):
     """Todas las filas del informe, con su total, en CSV o Excel (D72)."""
@@ -84,7 +85,7 @@ def export_report(access: CompanyAccessDep, session: SessionDep, definition: Def
         name = _(name)
     report = or_422(lambda: custom_reports.run(
         session, access=access, definition=definition, date_from=date_from, date_to=date_to,
-        place=place, page_size=None))
+        place=place, page_size=None, compare=compare))
     company = session.get(Company, access.company_id)
     content = report_files.content(report, format, company=company.name, timezone=company.timezone,
                                    name=name, place=place,

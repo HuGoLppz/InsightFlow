@@ -271,6 +271,17 @@ def customers(session: Session, *, access: CompanyAccess, currency: str, date_fr
 
 # --- Consultas ------------------------------------------------------------------
 
+def net_sales_by_customer(session: Session, *, access: CompanyAccess, currency: str,
+                          date_from: date, date_to: date,
+                          place: Place = EVERYWHERE) -> dict[str, tuple[Decimal, int]]:
+    """Ventas netas y pedidos de cada cliente identificado, entre o no en el RFM (D120)."""
+    tz, lines = _lines(session, access, date_from, date_to, place, currency=currency)
+    measures = _measures(lines, date_to, tz).subquery("measures")
+    return {ref: (net, orders) for ref, net, orders in session.execute(
+        select(measures.c.customer_ref, measures.c.monetary, measures.c.frequency)
+        .where(measures.c.customer_ref.is_not(None)))}
+
+
 def _lines(session: Session, access: CompanyAccess, date_from: date, date_to: date,
            place: Place, *, currency: str | None = None):
     """Las líneas de ventas netas (D1) confirmadas del periodo, como subconsulta."""

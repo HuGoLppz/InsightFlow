@@ -52,6 +52,14 @@ def filled_series(rows, date_from: date, date_to: date,
             for start in period_starts(date_from, date_to, granularity, week_start)]
 
 
+def months_before(day: date, months: int) -> date:
+    """El mismo día unos meses antes; si ese mes es más corto, su último día (como en pantalla)."""
+    total = day.year * 12 + day.month - 1 - months
+    year, month = total // 12, total % 12 + 1
+    last = (date(year + month // 12, month % 12 + 1, 1) - timedelta(days=1)).day
+    return date(year, month, min(day.day, last))
+
+
 def share(part: Decimal, whole: Decimal) -> Decimal | None:
     """Porcentaje con un decimal; None si el total es 0 o negativo (no tendría sentido)."""
     if whole <= 0:

@@ -8,6 +8,8 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict
 
+from app.schemas.compare import ComparedOut, OtherPeriodOut
+
 
 class SpreadOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -65,16 +67,18 @@ class SegmentedCustomerOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     customer_ref: str
-    last_purchase: date
-    recency_days: int
+    last_purchase: date | None  # Vacías, como las puntuaciones, si solo compró en el otro periodo.
+    recency_days: int | None
     frequency: int
     monetary: Decimal
-    r_score: int
-    f_score: int
-    m_score: int
+    r_score: int | None
+    f_score: int | None
+    m_score: int | None
     segment: int | None         # Vacío si no hay segmentos.
+    compared: ComparedOut | None = None      # Solo si se pide comparar (D120).
 
 
 class SegmentedCustomerPage(BaseModel):
     items: list[SegmentedCustomerOut]
     next_cursor: str | None
+    comparison: OtherPeriodOut | None = None

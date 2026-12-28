@@ -12,10 +12,10 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, Query, Response
 
 from app.i18n import N_, _, day, percent
-from app.api.analysis import PlaceDep, or_422
+from app.api.analysis import CompareDep, PlaceDep, or_422
 from app.api.deps import CompanyAccessDep, SessionDep
 from app.models import Company
-from app.services import (categories, export, geography, margins, origins, products, segmentation,
+from app.services import (categories, compare as comparing, export, geography, margins, origins, products, segmentation,
                           taxes)
 from app.services.access import Permission
 from app.services.export import MAX_ROWS, Column, ExportFormat, Kind, Table
@@ -48,8 +48,8 @@ def _country_columns() -> list[Column]:
     return [Column(_("País"), Kind.TEXT), Column(_("Código ISO"), Kind.TEXT)]
 
 
-def _sales_columns() -> list[Column]:
-    return [_net_sales_column(), Column(_("Peso (%)"), Kind.NUMBER), Column(_("Pedidos"), Kind.NUMBER),
+def _sales_columns(ask: "Export") -> list[Column]:
+    return [_net_sales_column(), *ask.compared_columns, Column(_("Peso (%)"), Kind.NUMBER), Column(_("Pedidos"), Kind.NUMBER),
             Column(_("Clientes"), Kind.NUMBER)]
 
 _CUSTOMER_ORDERS = {CustomerOrder.NET_SALES: N_("De más a menos ventas netas"),
@@ -62,15 +62,28 @@ class Export:
     """Lo común a todas: el permiso, el formato y qué se pide."""
 
     def __init__(self, access: CompanyAccessDep, session: SessionDep, currency: str,
-                 date_from: date, date_to: date,
+                 date_from: date, date_to: date, compare: CompareDep = None,
                  format: ExportFormat = ExportFormat.CSV) -> None:
         access.require(Permission.EXPORT)
         self.access, self.session, self.currency, self.format = access, session, currency, format
         self.date_from, self.date_to = date_from, date_to
+        self.compare = compare
+        self.other = or_422(lambda: compare.period(session, access, date_from, date_to)) if compare else None
 
     @property
     def period(self) -> dict:
         return {"access": self.access, "date_from": self.date_from, "date_to": self.date_to}
+
+    @property
+    def compared_columns(self) -> list[Column]:
+        """Las ventas netas del otro periodo (D120), si se pide y lo cubren los datos."""
+        if self.other is None or self.other.date_from is None:
+            return []
+        return comparing.columns(_("Ventas netas"), Kind.AMOUNT)
+
+    def compared_cells(self, compared) -> tuple:
+        return () if compared is None else (compared.previous, compared.change,
+                                            comparing.rounded(compared.change_pct))
 
     def block(self, by_currency: list):
         """Lo de la moneda pedida, o None si no tiene ventas."""
@@ -91,6 +104,7 @@ class Export:
                 (_("Lugar"), _place_name(place)),
                 *_origin_names(place),
                 (_("Moneda"), self.currency),
+                *(comparing.described(self.other) if self.other else []),
                 *(notes or []),
                 (_("Exportado"), f"{day(now)} {now:%H:%M}"),
                 *((_("Cómo se calcula"), text) for text in (definitions or {}).values())])
@@ -111,10 +125,11 @@ def export_products(ask: ExportDep, place: PlaceDep,
     order = ProductOrder(order)
     def build() -> Table:
         items = _whole(products.ranking(ask.session, **ask.period, currency=ask.currency,
-                                        order=order, place=place, limit=MAX_ROWS))
+                                        order=order, place=place, limit=MAX_ROWS,
+                                        compare=ask.compare))
         return Table(_("productos"), [Column(_("Código"), Kind.TEXT), Column(_("Producto"), Kind.TEXT),
-                                   _units_column(), _net_sales_column(), *costs.columns, _currency_column()],
-                     [(p.product_ref, p.product_name, p.units, p.net_sales, *costs.cells(p.margin),
+                                   _units_column(), _net_sales_column(), *ask.compared_columns, *costs.columns, _currency_column()],
+                     [(p.product_ref, p.product_name, p.units, p.net_sales, *ask.compared_cells(p.compared), *costs.cells(p.margin),
                        ask.currency) for p in items])
     by = {ProductOrder.UNITS: N_("De más a menos unidades"),
           ProductOrder.MARGIN: N_("De más a menos margen")}.get(order, N_("De más a menos ventas netas"))
@@ -129,10 +144,11 @@ def export_categories(ask: ExportDep, place: PlaceDep):
     costs = _Costs(ask)
 
     def build() -> Table:
-        block = ask.block(categories.categories(ask.session, **ask.period, place=place).by_currency)
+        block = ask.block(categories.categories(ask.session, **ask.period, place=place,
+                                                     compare=ask.compare).by_currency)
         return Table(_("categorias"), [Column(_("Categoría"), Kind.TEXT), Column(_("Productos"), Kind.NUMBER),
-                                    _units_column(), _net_sales_column(), Column(_("Peso (%)"), Kind.NUMBER), *costs.columns, _currency_column()],
-                     [(c.category or _("Sin categoría"), c.products, c.units, c.net_sales, c.share_pct,
+                                    _units_column(), _net_sales_column(), *ask.compared_columns, Column(_("Peso (%)"), Kind.NUMBER), *costs.columns, _currency_column()],
+                     [(c.category or _("Sin categoría"), c.products, c.units, c.net_sales, *ask.compared_cells(c.compared), c.share_pct,
                        *costs.cells(c.margin), ask.currency)
                       for c in (block.categories if block else [])])
     return ask.respond(build, definitions=categories.DEFINITIONS | costs.definitions,
@@ -143,9 +159,9 @@ def export_categories(ask: ExportDep, place: PlaceDep):
 def export_countries(ask: ExportDep):
     """Los países de una moneda, de más a menos ventas netas."""
     def build() -> Table:
-        block = ask.block(geography.countries(ask.session, **ask.period).by_currency)
-        return Table(_("paises"), [*_country_columns(), *_sales_columns(), _currency_column()],
-                     [(_country(c), c.country_code, c.net_sales, c.share_pct, c.orders, c.customers,
+        block = ask.block(geography.countries(ask.session, **ask.period, compare=ask.compare).by_currency)
+        return Table(_("paises"), [*_country_columns(), *_sales_columns(ask), _currency_column()],
+                     [(_country(c), c.country_code, c.net_sales, *ask.compared_cells(c.compared), c.share_pct, c.orders, c.customers,
                        ask.currency) for c in (block.countries if block else [])])
     return ask.respond(build, definitions=geography.DEFINITIONS)
 
@@ -154,9 +170,9 @@ def export_countries(ask: ExportDep):
 def export_regions(ask: ExportDep):
     """Las regiones de una moneda, con su país, de más a menos ventas netas."""
     def build() -> Table:
-        block = ask.block(geography.regions(ask.session, **ask.period).by_currency)
-        return Table(_("regiones"), [Column(_("Región"), Kind.TEXT), *_country_columns(), *_sales_columns(), _currency_column()],
-                     [(r.region or _("Sin región"), _country(r), r.country_code, r.net_sales,
+        block = ask.block(geography.regions(ask.session, **ask.period, compare=ask.compare).by_currency)
+        return Table(_("regiones"), [Column(_("Región"), Kind.TEXT), *_country_columns(), *_sales_columns(ask), _currency_column()],
+                     [(r.region or _("Sin región"), _country(r), r.country_code, r.net_sales, *ask.compared_cells(r.compared),
                        r.share_pct, r.orders, r.customers, ask.currency)
                       for r in (block.regions if block else [])])
     return ask.respond(build, definitions=geography.REGION_DEFINITIONS)
@@ -212,12 +228,12 @@ def export_origins(ask: ExportDep, place: PlaceDep, dimension: Dimension):
 
     def build() -> Table:
         block = ask.block(origins.summary(ask.session, **ask.period, dimension=dimension,
-                                          place=place).by_currency)
+                                          place=place, compare=ask.compare).by_currency)
         return Table(_(_PLURALS[dimension]),
-                     [Column(dimension.label, Kind.TEXT), _net_sales_column(), Column(_("Peso (%)"), Kind.NUMBER),
+                     [Column(dimension.label, Kind.TEXT), _net_sales_column(), *ask.compared_columns, Column(_("Peso (%)"), Kind.NUMBER),
                       Column(_("Pedidos"), Kind.NUMBER), _units_column(), Column(_("Importe medio"), Kind.AMOUNT),
                       Column(_("Clientes"), Kind.NUMBER), *costs.columns, _currency_column()],
-                     [(o.name or dimension.missing, o.net_sales, o.share_pct, o.orders, o.units,
+                     [(o.name or dimension.missing, o.net_sales, *ask.compared_cells(o.compared), o.share_pct, o.orders, o.units,
                        o.average_order_value, o.customers, *costs.cells(o.margin), ask.currency)
                       for o in (block.origins if block else [])])
     return ask.respond(build, definitions=origins.definitions(dimension) | costs.definitions,
@@ -233,14 +249,14 @@ def export_customers(ask: ExportDep, place: PlaceDep,
     def build() -> Table:
         items = _whole(segmentation.segment_customers(
             ask.session, **ask.period, currency=ask.currency, segment=segment, order=order,
-            place=place, limit=MAX_ROWS))
+            place=place, limit=MAX_ROWS, compare=ask.compare))
         scores = [Column(name, Kind.NUMBER) for name in ("R", "F", "M", _("Segmento"))]
         return Table(_("clientes") if segment is None
                      else _("clientes-segmento-{segment}", segment=segment),
                      [Column(_("Cliente"), Kind.TEXT), Column(_("Última compra"), Kind.DATE),
                       Column(_("Días desde la última compra"), Kind.NUMBER),
-                      Column(_("Pedidos"), Kind.NUMBER), _net_sales_column(), *scores, _currency_column()],
-                     [(c.customer_ref, c.last_purchase, c.recency_days, c.frequency, c.monetary,
+                      Column(_("Pedidos"), Kind.NUMBER), _net_sales_column(), *ask.compared_columns, *scores, _currency_column()],
+                     [(c.customer_ref, c.last_purchase, c.recency_days, c.frequency, c.monetary, *ask.compared_cells(c.compared),
                        c.r_score, c.f_score, c.m_score, c.segment, ask.currency) for c in items])
     return ask.respond(build, definitions=segmentation.DEFINITIONS, place=place, notes=[
         (_("Orden"), _(_CUSTOMER_ORDERS[order])),

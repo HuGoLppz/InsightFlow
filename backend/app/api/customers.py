@@ -1,5 +1,6 @@
-"""La ficha de un cliente (D73) y los que se están perdiendo (D76). El identificador va como parámetro: puede llevar «/»."""
+"""La ficha de un cliente (D73), los que se están perdiendo (D76) y lo que dejan de comprar los demás (D121). El identificador va como parámetro: puede llevar «/»."""
 
+from dataclasses import asdict
 from datetime import date
 from typing import Annotated
 
@@ -8,12 +9,14 @@ from fastapi import APIRouter, Depends, Query
 from app.api.analysis import PlaceDep, SavedDep, check_points
 from app.api.deps import CompanyAccessDep, SessionDep
 from app.schemas.customers import (CustomerDetailOut, CustomerDocumentOut, CustomerDocumentPage,
-                                   CustomerSegmentOut, LapsingCustomerOut, LapsingPageOut)
+                                   CustomerSegmentOut, DecliningPageOut, DroppedPageOut,
+                                   LapsingCustomerOut, LapsingPageOut)
 from app.schemas.geography import SeriesPoint
 from app.schemas.indicators import CurrencyIndicatorsOut
 from app.schemas.products import ProductPage
 from app.models import CodeKind
-from app.services import customer_detail, lapsing, merges, products, segmentation
+from app.services import buying_less, customer_detail, lapsing, merges, products, segmentation
+from app.services.buying_less import DecliningOrder, DroppedOrder
 from app.services.customer_detail import DocumentOrder
 from app.services.indicators import Granularity
 from app.services.lapsing import LapsingOrder
@@ -55,6 +58,38 @@ def list_lapsing(currency: str, access: CompanyAccessDep, place: PlaceDep, sessi
             last_day=page.last_day, total=page.total, next_cursor=page.next_cursor,
             items=[LapsingCustomerOut.model_validate(item) for item in page.items],
             definitions=lapsing.DEFINITIONS)
+    return saved.respond(build)
+
+
+@router.get("/declining", response_model=DecliningPageOut)
+def list_declining(currency: str, access: CompanyAccessDep, place: PlaceDep, session: SessionDep,
+                   saved: SavedDep, limit: PageLimit = 20, cursor: str | None = None,
+                   order: DecliningOrder = DecliningOrder.CHANGE,
+                   direction: Direction | None = None):
+    """Los clientes que siguen comprando, pero al menos un 30 % menos en los últimos 3 meses que en
+    los mismos del año anterior (D121). Sin elegir orden, primero la mayor caída. Por páginas."""
+    def build() -> DecliningPageOut:
+        page = buying_less.declining(session, access=access, currency=currency, place=place,
+                                     limit=limit, after=cursor, order=order, direction=direction)
+        return DecliningPageOut(**asdict(page), definitions=buying_less.DECLINING_DEFINITIONS)
+    return saved.respond(build)
+
+
+@router.get("/dropped-products", response_model=DroppedPageOut)
+def list_dropped_products(currency: str, access: CompanyAccessDep, place: PlaceDep,
+                          session: SessionDep, saved: SavedDep,
+                          customer: Annotated[str | None, Query(min_length=1)] = None,
+                          limit: PageLimit = 20, cursor: str | None = None,
+                          order: DroppedOrder = DroppedOrder.NET_SALES,
+                          direction: Direction | None = None):
+    """Los productos que un cliente compraba con regularidad y ha dejado de pedir, aunque siga
+    comprando otros (D121): los de todos, o los de `customer`. Por páginas."""
+    def build() -> DroppedPageOut:
+        who = customer and merges.main_code(session, access, CodeKind.CUSTOMER, customer)     # D118.
+        page = buying_less.dropped_products(
+            session, access=access, currency=currency, customer=who, place=place, limit=limit,
+            after=cursor, order=order, direction=direction)
+        return DroppedPageOut(**asdict(page), definitions=buying_less.DROPPED_DEFINITIONS)
     return saved.respond(build)
 
 

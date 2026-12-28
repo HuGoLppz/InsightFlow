@@ -77,6 +77,8 @@ ANALYSES = {
     "/customers/products": (ALL | EUR | {"customer": "C-05"}, True),
     "/customers/segment": (ALL | EUR | {"customer": "C-05"}, True),
     "/customers/lapsing": (EUR, True),
+    "/customers/declining": (EUR, False),
+    "/customers/dropped-products": (EUR, True),
     "/customers/lapsing/contacts": (EUR, True),
     "/customers/lapsing/contacts/export": (EUR | {"format": "mailchimp"}, True),
     "/returns": (ALL | EUR, False),

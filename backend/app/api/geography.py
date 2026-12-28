@@ -5,7 +5,7 @@ from datetime import date
 
 from fastapi import APIRouter
 
-from app.api.analysis import SavedDep, check_points
+from app.api.analysis import CompareDep, SavedDep, check_points
 from app.api.deps import CompanyAccessDep, SessionDep
 from app.schemas.geography import (CountriesOut, CountryEvolutionOut, RegionEvolutionOut,
                                    RegionsOut, SeriesPoint)
@@ -18,11 +18,12 @@ regions_router = APIRouter(prefix="/companies/{company_id}/regions", tags=["regi
 
 @router.get("", response_model=CountriesOut)
 def list_countries(date_from: date, date_to: date, access: CompanyAccessDep, session: SessionDep,
-                   saved: SavedDep):
+                   saved: SavedDep, compare: CompareDep = None):
     """Ventas netas, peso, pedidos y clientes de cada país del periodo, por moneda, de más a
     menos ventas."""
     def build() -> CountriesOut:
-        result = geography.countries(session, access=access, date_from=date_from, date_to=date_to)
+        result = geography.countries(session, access=access, date_from=date_from, date_to=date_to,
+                                     compare=compare)
         return CountriesOut(**asdict(result), definitions=geography.DEFINITIONS)
     return saved.respond(build)
 
@@ -46,11 +47,12 @@ def get_evolution(currency: str, country: str, date_from: date, date_to: date,
 
 @regions_router.get("", response_model=RegionsOut)
 def list_regions(date_from: date, date_to: date, access: CompanyAccessDep, session: SessionDep,
-                 saved: SavedDep):
+                 saved: SavedDep, compare: CompareDep = None):
     """Ventas netas, peso, pedidos y clientes de cada región del periodo, por moneda, de más a
     menos ventas."""
     def build() -> RegionsOut:
-        result = geography.regions(session, access=access, date_from=date_from, date_to=date_to)
+        result = geography.regions(session, access=access, date_from=date_from, date_to=date_to,
+                                   compare=compare)
         return RegionsOut(**asdict(result), definitions=geography.REGION_DEFINITIONS)
     return saved.respond(build)
 

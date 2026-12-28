@@ -19,6 +19,7 @@ import { formatAmount, formatDate, formatDateRange, formatInteger, formatQuantit
 import { Definitions } from '../geography/CountriesPage'
 import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
 import { usePlace, type Scope } from '../geography/usePlace'
+import { DroppedProductsSection } from './DroppedProductsSection'
 import { MergedCodes } from '../merges/MergedCodes'
 import { KpiTile, type KpiKind } from '../panel/KpiTile'
 import { FilterBar } from '../panel/FilterBar'
@@ -142,6 +143,7 @@ function CustomerBody({ company, customer, currency, first, last }: {
                 definition={undefined} loading={detail.isFetching} error={null} />
             </Suspense>
             <ProductTable company={company} customer={customer} currency={currency} period={period} />
+            <DroppedProductsSection company={company} customer={shown} currency={currency} period={period} />
             <DocumentTable company={company} customer={customer} currency={currency} period={period} />
             <Definitions definitions={data.definitions} />
           </div>

@@ -29,8 +29,9 @@ from app.services import margins, merges, product_abc
 from app.services.access import CompanyAccess
 from app.services.analysis import (filled_series, lines_in_period, local_period_start,
                                    most_frequent_forms, share)
+from app.services.compare import Compare, Compared, compared, with_other_period
 from app.services.imports.canonical import LineType
-from app.services.indicators import UNIT_TYPES, Granularity, week_start_of
+from app.services.indicators import UNIT_TYPES, Granularity, OtherPeriod, week_start_of
 from app.services.pagination import Direction, Page, sorted_page
 from app.services.places import EVERYWHERE, Place
 
@@ -67,6 +68,7 @@ class ProductOrder(StrEnum):
     UNITS = "units"
     NAME = "name"
     MARGIN = "margin"
+    CHANGE = "change"               # La diferencia con el otro periodo (D120).
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,6 +80,7 @@ class ProductSales:
     units: Decimal | None
     abc_group: str | None = None    # D82; en la ficha de un cliente, nunca.
     margin: margins.Margin | None = None
+    compared: Compared | None = None        # Con otro periodo, si se pide (D120).
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,6 +92,7 @@ class CurrencyProducts:
     lines_without_product: int
     net_sales_without_product: Decimal
     margin: margins.Margin | None = None        # La de todos los productos (D79).
+    compared: Compared | None = None        # Con otro periodo, si se pide (D120).
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,6 +103,7 @@ class ProductSummary:
     country: str | None
     region: str | None
     by_currency: list[CurrencyProducts]
+    comparison: OtherPeriod | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -112,8 +117,18 @@ class ComparedProduct:
 
 
 def summary(session: Session, *, access: CompanyAccess, date_from: date, date_to: date,
-            place: Place = EVERYWHERE) -> ProductSummary:
+            place: Place = EVERYWHERE, compare: Compare | None = None) -> ProductSummary:
     """Por moneda: cuántos productos hay, cuánto suman y lo que queda fuera de la lista."""
+    zero = Decimal("0")
+    return with_other_period(
+        session, access, compare, date_from, date_to,
+        lambda start, end: _summary(session, access, start, end, place),
+        empty_block={"products": 0, "discounts": zero, "lines_without_product": 0,
+                     "net_sales_without_product": zero})
+
+
+def _summary(session: Session, access: CompanyAccess, date_from: date, date_to: date,
+             place: Place) -> ProductSummary:
     tz, lines = lines_in_period(session, access, date_from, date_to, place)
     is_product_line = SalesLine.line_type.in_(PRODUCT_TYPES)
     has_ref = SalesLine.product_ref.is_not(None)
@@ -148,7 +163,8 @@ def ranking(session: Session, *, access: CompanyAccess, currency: str, date_from
             place: Place = EVERYWHERE, limit: int = 50, after: str | None = None,
             customer: str | None = None,
             direction: Direction | None = None,
-            group: product_abc.AbcGroup | None = None) -> Page[ProductSales]:
+            group: product_abc.AbcGroup | None = None,
+            compare: Compare | None = None) -> Page[ProductSales]:
     """Los productos de una moneda, ordenados por ventas netas, unidades o nombre, por páginas.
 
     Sin `direction`, las cifras van de más a menos y el nombre, de la A a la Z. Los empates se
@@ -156,12 +172,23 @@ def ranking(session: Session, *, access: CompanyAccess, currency: str, date_from
     de la página anterior.
     Con `customer`, solo lo que ha comprado ese cliente (D73). Sin él, cada producto lleva su
     grupo A, B o C (D82) y `group` deja solo los de uno.
+    Con `compare`, cada uno lleva sus ventas netas del otro periodo, y también salen los que
+    solo se vendieron en él (D120). Sin poder comparar, el orden por la diferencia es el de las
+    ventas netas.
     """
-    _, lines = lines_in_period(session, access, date_from, date_to, place)
-    lines = lines.where(SalesLine.currency == currency, SalesLine.line_type.in_(PRODUCT_TYPES),
-                        SalesLine.product_ref.is_not(None))
-    if customer is not None:
-        lines = lines.where(merges.is_one_of(session, access, CodeKind.CUSTOMER, [customer]))
+    def lines_of(start: date, end: date) -> Select:
+        _, lines = lines_in_period(session, access, start, end, place)
+        lines = lines.where(SalesLine.currency == currency, SalesLine.line_type.in_(PRODUCT_TYPES),
+                            SalesLine.product_ref.is_not(None))
+        if customer is not None:
+            lines = lines.where(merges.is_one_of(session, access, CodeKind.CUSTOMER, [customer]))
+        return lines
+
+    lines = lines_of(date_from, date_to)
+    other = compare.period(session, access, date_from, date_to) if compare else None
+    comparing = other is not None and other.date_from is not None
+    if order is ProductOrder.CHANGE and not comparing:
+        order = ProductOrder.NET_SALES
     without_quantity = func.count().filter(SalesLine.quantity.is_(None))
     totals = (lines.with_only_columns(
         SalesLine.product_ref.label("ref"),
@@ -170,26 +197,55 @@ def ranking(session: Session, *, access: CompanyAccess, currency: str, date_from
         *margins.line_columns())
         .group_by(SalesLine.product_ref).subquery("totals"))
     ranked = ranked_names(lines)
+    if comparing:
+        old_lines = lines_of(other.date_from, other.date_to)
+        old = (old_lines.with_only_columns(SalesLine.product_ref.label("ref"),
+                                           func.sum(SalesLine.amount).label("net"))
+               .group_by(SalesLine.product_ref).subquery("old"))
+        # Los que solo están en el otro periodo, con 0 en este.
+        none = literal(Decimal("0"))
+        both = totals.join(old, old.c.ref == totals.c.ref, full=True)
+        totals = (select(func.coalesce(totals.c.ref, old.c.ref).label("ref"),
+                         func.coalesce(totals.c.net, none).label("net"),
+                         case((totals.c.ref.is_(None), none), else_=totals.c.units).label("units"),
+                         *(func.coalesce(totals.c[name], 0).label(name)
+                           for name in ("costed_net", "cost", "costed_lines")),
+                         func.coalesce(old.c.net, none).label("previous"))
+                  .select_from(both).subquery("both"))
+        # El nombre de este periodo y, si no se vendió, el del otro.
+        old_names = ranked_names(old_lines, "old_ranked")
+        first, second = (select(names).where(names.c.position == 1).subquery()
+                         for names in (ranked, old_names))
+        ranked = (select(func.coalesce(first.c.ref, second.c.ref).label("ref"),
+                         func.coalesce(first.c.name, second.c.name).label("name"),
+                         literal(1).label("position"),
+                         func.coalesce(first.c.names, second.c.names).label("names"))
+                  .select_from(first.join(second, first.c.ref == second.c.ref, full=True))
+                  .subquery("names_of_both"))
 
     value, type_ = {ProductOrder.NET_SALES: (totals.c.net, "number"),
                     ProductOrder.UNITS: (totals.c.units, "number"),
                     ProductOrder.NAME: (func.lower(ranked.c.name), "text"),
                     ProductOrder.MARGIN: (margins.sortable(
                         totals.c.net, totals.c.costed_net, totals.c.cost,
-                        totals.c.costed_lines), "number")}[order]
+                        totals.c.costed_lines), "number"),
+                    ProductOrder.CHANGE: ((totals.c.net - totals.c.previous) if comparing
+                                          else totals.c.net, "number")}[order]
     if direction is None:
         direction = Direction.ASC if order is ProductOrder.NAME else Direction.DESC
     query = (select(totals.c.ref, totals.c.net, totals.c.units, ranked.c.name,
                     totals.c.costed_net, totals.c.cost, totals.c.costed_lines,
                     func.coalesce(ranked.c.names, 0).label("names"))
              .outerjoin(ranked, (ranked.c.ref == totals.c.ref) & (ranked.c.position == 1)))
+    if comparing:
+        query = query.add_columns(totals.c.previous)
     if customer is None:
         groups = product_abc.grouped(lines)
         query = (query.add_columns(groups.c.abc)
                  .outerjoin(groups, groups.c.ref == totals.c.ref))
         if group is not None:
             query = query.where(groups.c.abc == group.value)
-    kind = repr(("products", currency, order.value, group and group.value, place, customer))
+    kind = repr(("products", currency, order.value, group and group.value, place, customer, compare))
     rows, next_cursor = sorted_page(session, query, value=value, key=totals.c.ref, type_=type_,
                                     direction=direction, limit=limit, after=after, kind=kind)
     # En la ficha de un cliente no se habla de márgenes.
@@ -197,11 +253,12 @@ def ranking(session: Session, *, access: CompanyAccess, currency: str, date_from
     items = [ProductSales(row.ref, row.name, row.names, row.net, row.units,
                           row._mapping.get("abc"),
                           margins.margin_of(row.net, row.costed_net, row.cost, row.costed_lines)
-                          if with_margin else None) for row in rows]
+                          if with_margin else None,
+                          compared(row.net, row.previous) if comparing else None) for row in rows]
     return Page(items=items, next_cursor=next_cursor)
 
 
-def ranked_names(lines: Select):
+def ranked_names(lines: Select, name: str = "ranked"):
     """Las descripciones de cada producto en esas líneas, por orden de preferencia (D35): la de
     `position` 1 es su nombre. `names` es cuántas distintas tiene."""
     names = (lines.where(SalesLine.product_name.is_not(None)).with_only_columns(
@@ -213,7 +270,7 @@ def ranked_names(lines: Select):
         func.row_number().over(partition_by=names.c.ref,
                                order_by=(names.c.n.desc(), names.c.last.desc(),
                                          names.c.name.asc())).label("position"),
-        func.count().over(partition_by=names.c.ref).label("names")).subquery("ranked")
+        func.count().over(partition_by=names.c.ref).label("names")).subquery(name)
 
 
 def product_evolution(session: Session, *, access: CompanyAccess, currency: str,

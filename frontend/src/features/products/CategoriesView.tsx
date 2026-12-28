@@ -12,6 +12,9 @@ import type { CategorySales, Company, CurrencyCategories } from '../../api/types
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { ExportButtons } from '../../components/ExportButtons'
 import { formatAmount, formatDateRange, formatInteger, formatQuantity } from '../../format'
+import { ComparedCells, ComparedHeaders, ComparedLine, ComparisonNote } from '../compare/CompareRows'
+import { CHANGE_SORT } from '../compare/sort'
+import { useRowComparison } from '../compare/useRowComparison'
 import { Definitions } from '../geography/CountriesPage'
 import { PlaceSummary } from '../geography/PlaceFilter'
 import { ShareCell } from '../geography/ShareCell'
@@ -37,9 +40,10 @@ const label = (category: CategorySales) => category.category ?? t('Sin categorí
 
 export function CategoriesView({ company, period, granularity, onGranularity }: Props) {
   const api = useApi()
+  const { query: compare } = useRowComparison()
   const categories = useQuery({
-    queryKey: ['categories', company.id, period],
-    queryFn: () => api.listCategories(company.id, period),
+    queryKey: ['categories', company.id, period, compare],
+    queryFn: () => api.listCategories(company.id, period, compare),
     placeholderData: keepPreviousData,
   })
   const blocks = categories.data?.by_currency ?? []
@@ -55,6 +59,7 @@ export function CategoriesView({ company, period, granularity, onGranularity }: 
             <strong>{formatDateRange(categories.data.date_from, categories.data.date_to)}</strong>
             <PlaceSummary company={company} period={period} place={period} />
           </p>
+          <ComparisonNote comparison={categories.data.comparison} />
           {blocks.length === 0 && <div className="notice">{noSalesMessage(period)}</div>}
           {blocks.length > 0 && !anyCategory && (
             <div className="notice">
@@ -79,7 +84,7 @@ export function CategoriesView({ company, period, granularity, onGranularity }: 
   )
 }
 
-type CategoryOrder = 'name' | 'products' | 'units' | 'net_sales' | 'share' | 'margin'
+type CategoryOrder = 'name' | 'products' | 'units' | 'net_sales' | 'share' | 'margin' | 'change'
 
 const CATEGORY_ORDERS = options<SortOption<CategoryOrder>, 'label' | 'noun'>([
   { id: 'net_sales', label: 'Ventas netas', noun: 'ventas netas', type: 'number' },
@@ -96,11 +101,14 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
   const [chosen, setChosen] = useState<string | null>(null)
   const [shown, setShown] = useState(SHOWN)
   const withMargin = Boolean(block.margin)
-  const sort = useSort<CategoryOrder>('orden_categorias',
-                                      withMargin ? [...CATEGORY_ORDERS, MARGIN_SORT] : CATEGORY_ORDERS, 'net_sales')
+  const withCompared = Boolean(block.compared)
+  const { query: compare } = useRowComparison()
+  const sort = useSort<CategoryOrder>('orden_categorias', [
+    ...CATEGORY_ORDERS, ...(withMargin ? [MARGIN_SORT] : []), ...(withCompared ? [CHANGE_SORT] : [])], 'net_sales')
   const sorted = sortRows(block.categories, sort, {
     name: (c) => c.category, products: (c) => c.products, units: (c) => c.units,
     net_sales: (c) => c.net_sales, share: (c) => c.share_pct, margin: (c) => c.margin?.margin ?? null,
+    change: (c) => c.compared?.change ?? null,
   })
   const compared = useCompared()
   const comparing = compared.items.length >= 2
@@ -127,6 +135,7 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
         {t('No incluyen los descuentos ({discounts}), que no son de ningún producto.',
            { discounts: formatAmount(block.discounts, block.currency) })}
       </p>
+      <ComparedLine compared={block.compared} currency={block.currency} />
       <MarginLine margin={block.margin} currency={block.currency} />
       <Suspense fallback={<div className="card chart-placeholder muted">{t('Cargando el gráfico…')}</div>}>
         {comparing && (
@@ -149,10 +158,10 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
       </Suspense>
       <CompareStatus compared={compared} one="category" />
       <ExportButtons company={company} table="categories" what={t('categorías en {currency}', { currency: block.currency })}
-                     scope={period} currency={block.currency} />
+                     scope={period} currency={block.currency} query={compare} />
       <div className="table-wrap">
         <SortSelect sort={sort} what={t('categorías en {currency}', { currency: block.currency })} />
-        <table className={withMargin ? 'table table-records records-wide' : 'table table-records'}>
+        <table className={withMargin || withCompared ? 'table table-records records-wide' : 'table table-records'}>
           <caption>{t('Categorías en {currency}, {order}', { currency: block.currency, order: sort.caption })}</caption>
           <thead>
             <tr>
@@ -162,6 +171,7 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
               <SortHeader sort={sort} id="units" className="num">{t('Unidades')}</SortHeader>
               <SortHeader sort={sort} id="net_sales" className="num">{t('Ventas netas')}</SortHeader>
               <SortHeader sort={sort} id="share">{t('Peso')}</SortHeader>
+              {withCompared && <ComparedHeaders sort={sort} />}
               {withMargin && <MarginHeaders sort={sort} />}
             </tr>
           </thead>
@@ -182,6 +192,7 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
                   <td className="num" data-label={t('Unidades')}>{c.units === null ? '—' : formatQuantity(c.units)}</td>
                   <td className="num cell-main" data-unit={block.currency}>{formatAmount(c.net_sales)}</td>
                   <td data-label={t('Peso')}><ShareCell share={c.share_pct} /></td>
+                  {withCompared && <ComparedCells compared={c.compared} />}
                   {withMargin && <MarginCells margin={c.margin} currency={block.currency} />}
                 </tr>
               )

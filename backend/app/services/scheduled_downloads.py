@@ -28,8 +28,11 @@ from app.models import (Company, CompanyMembership, ReportDownload, ReportFreque
 from app.services import activity, auth, custom_reports, indicators, report_files, report_mail
 from app.services.access import AccessDenied, CompanyAccess, Permission, require_access
 from app.services.activity import Action
+from app.services.analysis import months_before
+from app.services.compare import Compare
 from app.services.errors import Conflict, NotFound
 from app.services.export import MEDIA_TYPES, ExportFormat
+from app.services.indicators import Comparison
 from app.services.mail import Attachment, Mail, Mailer, MailError
 from app.services.places import Place
 
@@ -244,7 +247,7 @@ def resolve_period(params: dict, anchor: date, first_day: date,
     if preset == "last30":
         return anchor - timedelta(days=29), anchor
     if preset in ("last3m", "last12m"):
-        return _months_before(anchor, 3 if preset == "last3m" else 12) + timedelta(days=1), anchor
+        return months_before(anchor, 3 if preset == "last3m" else 12) + timedelta(days=1), anchor
     if preset == "all":
         return min(first_day, anchor), anchor
     if preset == "thisMonth":
@@ -257,12 +260,16 @@ def resolve_period(params: dict, anchor: date, first_day: date,
     return date(year, year_start, 1), anchor
 
 
-def _months_before(day: date, months: int) -> date:
-    """El mismo día unos meses antes; si ese mes es más corto, su último día (como en pantalla)."""
-    total = day.year * 12 + day.month - 1 - months
-    year, month = total // 12, total % 12 + 1
-    last = (date(year + month // 12, month % 12 + 1, 1) - timedelta(days=1)).day
-    return date(year, month, min(day.day, last))
+def _compare(params: dict) -> Compare | None:
+    """Con qué compara el informe guardado (D120): «anterior» y «anual» siguen al periodo."""
+    kind = {"anterior": Comparison.PREVIOUS, "anual": Comparison.YEAR,
+            "fechas": Comparison.CUSTOM}.get(params.get("comparar"))
+    if kind is not Comparison.CUSTOM:
+        return Compare(kind) if kind else None
+    if "comparar_desde" not in params or "comparar_hasta" not in params:
+        return None
+    return Compare(kind, date.fromisoformat(params["comparar_desde"]),
+                   date.fromisoformat(params["comparar_hasta"]))
 
 
 def _mail(session: Session, access: CompanyAccess, pending: _Pending, settings: Settings,
@@ -283,7 +290,8 @@ def _mail(session: Session, access: CompanyAccess, pending: _Pending, settings: 
     place = Place(**{field: params[key] for key, field in _PLACE.items() if key in params})
     date_from, date_to = resolve_period(params, end, coverage.first_day, pending.year_start)
     report = custom_reports.run(session, access=access, definition=definition,
-                                date_from=date_from, date_to=date_to, place=place, page_size=None)
+                                date_from=date_from, date_to=date_to, place=place, page_size=None,
+                                compare=_compare(params))
 
     company, name = " ".join(pending.company.split()), " ".join(pending.name.split())
     content = report_files.content(
@@ -295,6 +303,10 @@ def _mail(session: Session, access: CompanyAccess, pending: _Pending, settings: 
     title = _("{company}: {name}", company=company, name=name)
     parts = [title,
              _("El informe va del {start} al {end}.", start=i18n.day(date_from), end=i18n.day(date_to))]
+    if report.comparison and report.comparison.date_from:
+        parts.append(_("Se compara con el periodo del {start} al {end}.",
+                       start=i18n.day(report.comparison.date_from),
+                       end=i18n.day(report.comparison.date_to)))
     if coverage.last_day < end:
         parts.append(_("Datos hasta el {day}: el periodo está incompleto.",
                        day=i18n.day(coverage.last_day)))

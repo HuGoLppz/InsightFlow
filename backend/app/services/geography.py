@@ -31,8 +31,9 @@ from app.models import SalesLine
 from app.services.access import CompanyAccess
 from app.services.analysis import (filled_series, lines_in_period, local_period_start,
                                    most_frequent_forms, share)
+from app.services.compare import Compare, Compared, with_other_period
 from app.services.imports.canonical import LineType
-from app.services.indicators import NET_SALES_TYPES, Granularity, week_start_of
+from app.services.indicators import NET_SALES_TYPES, OtherPeriod, Granularity, week_start_of
 from app.services.places import NO_COUNTRY, Place, country_key, group_key, text_key
 
 DEFINITIONS = texts({
@@ -72,6 +73,7 @@ class CountrySales:
     share_pct: Decimal | None
     orders: int | None
     customers: int
+    compared: Compared | None = None        # Con otro periodo, si se pide (D120).
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,6 +81,7 @@ class CurrencyCountries:
     currency: str
     net_sales: Decimal
     countries: list[CountrySales]
+    compared: Compared | None = None        # Con otro periodo, si se pide (D120).
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,6 +90,7 @@ class CountrySummary:
     date_from: date
     date_to: date
     by_currency: list[CurrencyCountries]
+    comparison: OtherPeriod | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,6 +104,7 @@ class RegionSales:
     share_pct: Decimal | None
     orders: int | None
     customers: int
+    compared: Compared | None = None        # Con otro periodo, si se pide (D120).
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,6 +112,7 @@ class CurrencyRegions:
     currency: str
     net_sales: Decimal
     regions: list[RegionSales]
+    compared: Compared | None = None        # Con otro periodo, si se pide (D120).
 
 
 @dataclass(frozen=True, slots=True)
@@ -115,11 +121,20 @@ class RegionSummary:
     date_from: date
     date_to: date
     by_currency: list[CurrencyRegions]
+    comparison: OtherPeriod | None = None
 
 
-def countries(session: Session, *, access: CompanyAccess, date_from: date,
-              date_to: date) -> CountrySummary:
+def countries(session: Session, *, access: CompanyAccess, date_from: date, date_to: date,
+              compare: Compare | None = None) -> CountrySummary:
     """Ventas netas, pedidos y clientes de cada país del periodo, por moneda."""
+    return with_other_period(
+        session, access, compare, date_from, date_to,
+        lambda start, end: _countries(session, access, start, end), rows="countries",
+        key=lambda c: c.key, empty_row={"share_pct": None, "orders": 0, "customers": 0})
+
+
+def _countries(session: Session, access: CompanyAccess, date_from: date,
+               date_to: date) -> CountrySummary:
     tz, lines = lines_in_period(session, access, date_from, date_to)
     is_sale = SalesLine.line_type == LineType.SALE
     rows = session.execute(
@@ -170,9 +185,17 @@ def country_evolution(session: Session, *, access: CompanyAccess, currency: str,
                          week_start_of(session, access))
 
 
-def regions(session: Session, *, access: CompanyAccess, date_from: date,
-            date_to: date) -> RegionSummary:
+def regions(session: Session, *, access: CompanyAccess, date_from: date, date_to: date,
+            compare: Compare | None = None) -> RegionSummary:
     """Ventas netas, pedidos y clientes de cada región del periodo, por moneda."""
+    return with_other_period(
+        session, access, compare, date_from, date_to,
+        lambda start, end: _regions(session, access, start, end), rows="regions",
+        key=lambda r: (r.country_key, r.key), empty_row={"share_pct": None, "orders": 0, "customers": 0})
+
+
+def _regions(session: Session, access: CompanyAccess, date_from: date,
+             date_to: date) -> RegionSummary:
     tz, lines = lines_in_period(session, access, date_from, date_to)
     lines = lines.where(SalesLine.line_type.in_(NET_SALES_TYPES))
     is_sale = SalesLine.line_type == LineType.SALE

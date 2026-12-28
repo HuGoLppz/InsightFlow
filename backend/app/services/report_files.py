@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from datetime import date, datetime
 from decimal import Decimal
 
 from app.i18n import _, day
 from app.schemas.custom_reports import ReportOut
-from app.services import export
-from app.services.custom_reports import FIGURES, GROUPS, FigureKind, Report
+from app.services import compare, export
+from app.services.custom_reports import FIGURES, GROUPS, Differences, FigureKind, Report
 from app.services.export import Column, ExportFormat, Kind, Table
 from app.services.places import Place
 from app.services.imports.countries import country_name
@@ -17,21 +18,33 @@ _KINDS = {FigureKind.AMOUNT: Kind.AMOUNT, FigureKind.NUMBER: Kind.NUMBER,
           FigureKind.PERCENT: Kind.NUMBER, FigureKind.DATE: Kind.DATE}
 
 
+_TIMES = ("day", "week", "month", "quarter", "year")
+
+
 def to_schema(report: Report, page_size: int) -> ReportOut:
     return ReportOut(
         timezone=report.timezone, date_from=report.date_from, date_to=report.date_to,
-        page_size=page_size,
+        page_size=page_size, comparison=report.comparison and asdict(report.comparison),
         by_currency=[{
             "currency": block.currency, "total_rows": block.total_rows,
             "shown_rows": block.shown_rows, "total": _texts(block.total),
-            "rows": [{"groups": [{"key": c.key, "label": c.label, "code": c.code}
-                                 for c in row.groups], "values": _texts(row.values)}
+            **{f"total_{name}": values
+               for name, values in _differences(block.total_differences).items()},
+            "rows": [{"groups": [{"key": c.key, "label": c.label, "code": c.code,
+                                  "compared_with": c.compared_with}
+                                 for c in row.groups], "values": _texts(row.values),
+                      **_differences(row.differences)}
                      for row in block.rows],
             "chart": block.chart and {
                 "figure": block.chart.figure,
                 "points": [{"start": start, "value": _text(value)}
                            for start, value in block.chart.points]},
         } for block in report.by_currency])
+
+
+def _differences(found: Differences | None) -> dict:
+    return {name: found and _texts(getattr(found, name))
+            for name in ("previous", "change", "change_pct")}
 
 
 def _texts(values: dict) -> dict[str, str | None]:
@@ -49,12 +62,33 @@ def _text(value) -> str | None:
 def table(report: Report, name: str) -> Table:
     """Las filas de todas las monedas y, al final de cada una, su total."""
     definition = report.definition
+    comparing = report.comparison is not None and report.comparison.date_from is not None
+    compared = definition.compared_figures
     columns = []
+
+    def figures(values: dict, differences: Differences | None) -> list:
+        cells = []
+        for f in definition.figures:
+            cells.append(values[f])
+            if differences and f in compared:
+                cells += [differences.previous[f], differences.change[f]]
+                if FIGURES[f].kind is not FigureKind.PERCENT:
+                    cells.append(compare.rounded(differences.change_pct[f]))
+        return cells
+
     for group in definition.groups:
         columns.append(Column(_(GROUPS[group][0]), Kind.TEXT))
         if group == "product":
             columns.append(Column(_("Código"), Kind.TEXT))
-    columns += [Column(_(FIGURES[f].label), _KINDS[FIGURES[f].kind]) for f in definition.figures]
+        if comparing and group in _TIMES:
+            columns.append(Column(_("Comparado con"), Kind.TEXT))
+    groups = len(columns)
+    for f in definition.figures:
+        title, kind = _(FIGURES[f].label), _KINDS[FIGURES[f].kind]
+        columns.append(Column(title, kind))
+        if comparing and f in compared:
+            # Un porcentaje se compara en puntos: no tiene variación en %.
+            columns += compare.columns(title, kind)[:2 if FIGURES[f].kind is FigureKind.PERCENT else 3]
     columns.append(Column(_("Moneda"), Kind.TEXT))
     rows = []
     for block in report.by_currency:
@@ -64,10 +98,11 @@ def table(report: Report, name: str) -> Table:
                 cells.append(cell.label)
                 if group == "product":
                     cells.append(cell.code)
-            rows.append((*cells, *(row.values[f] for f in definition.figures), block.currency))
-        first = len(columns) - len(definition.figures) - 1
-        rows.append((_("Total"), *[None] * (first - 1),
-                     *(block.total[f] for f in definition.figures), block.currency))
+                if comparing and group in _TIMES:
+                    cells.append(cell.compared_with)
+            rows.append((*cells, *figures(row.values, row.differences), block.currency))
+        rows.append((_("Total"), *[None] * (groups - 1),
+                     *figures(block.total, block.total_differences), block.currency))
     return Table(name, columns, rows)
 
 
@@ -83,6 +118,7 @@ def content(report: Report, fmt: ExportFormat, *, company: str, timezone: str, n
         (_("Informe"), name), (_("Empresa"), company),
         (_("Periodo"), _("Del {start} al {end}", start=day(report.date_from), end=day(report.date_to))),
         (_("Zona horaria"), timezone), *_place(place), *limited,
+        *(compare.described(report.comparison) if report.comparison else []),
         (_("Exportado"), f"{day(now)} {now:%H:%M}"),
         *((_("Cómo se calcula"), f"{_(FIGURES[f].label)}: {_(FIGURES[f].definition)}")
           for f in report.definition.figures)])

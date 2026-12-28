@@ -6,6 +6,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict
 
+from app.schemas.compare import ComparedOut, OtherPeriodOut
 from app.schemas.margins import MarginOut
 from app.services.places import Dimension
 
@@ -24,6 +25,7 @@ class OriginSalesOut(BaseModel):
     average_order_value: Decimal | None
     customers: int
     margin: MarginOut | None = None      # Null si la empresa no tiene ningún coste (D79).
+    compared: ComparedOut | None = None      # Solo si se pide comparar (D120).
 
 
 class CurrencyOriginsOut(BaseModel):
@@ -33,6 +35,7 @@ class CurrencyOriginsOut(BaseModel):
     net_sales: Decimal
     origins: list[OriginSalesOut]
     margin: MarginOut | None = None
+    compared: ComparedOut | None = None      # Solo si se pide comparar (D120).
 
 
 class OriginsOut(BaseModel):
@@ -44,6 +47,7 @@ class OriginsOut(BaseModel):
     dimension: Dimension
     by_currency: list[CurrencyOriginsOut]
     definitions: dict[str, str]
+    comparison: OtherPeriodOut | None = None
 
 
 class OriginValueOut(BaseModel):

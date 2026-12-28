@@ -13,6 +13,9 @@ import type { Company, CurrencyRegions, RegionSales } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { ExportButtons } from '../../components/ExportButtons'
 import { formatAmount, formatCountry, formatDateRange, formatInteger } from '../../format'
+import { ComparedCells, ComparedHeaders, ComparedLine, ComparisonNote } from '../compare/CompareRows'
+import { CHANGE_SORT } from '../compare/sort'
+import { useRowComparison } from '../compare/useRowComparison'
 import type { Granularity, Period } from '../panel/period'
 import { Definitions } from './CountriesPage'
 import { ShareCell } from './ShareCell'
@@ -31,9 +34,10 @@ const name = (region: RegionSales) => `${region.region ?? t('Sin región')} (${f
 
 export function RegionsView({ company, period, granularity, onGranularity }: Props) {
   const api = useApi()
+  const { query: compare } = useRowComparison()
   const regions = useQuery({
-    queryKey: ['regions', company.id, period.from, period.to],
-    queryFn: () => api.listRegions(company.id, period),
+    queryKey: ['regions', company.id, period.from, period.to, compare],
+    queryFn: () => api.listRegions(company.id, period, compare),
     placeholderData: keepPreviousData,
   })
   const blocks = regions.data?.by_currency ?? []
@@ -48,6 +52,7 @@ export function RegionsView({ company, period, granularity, onGranularity }: Pro
           <p className="period-summary">
             <strong>{formatDateRange(regions.data.date_from, regions.data.date_to)}</strong>
           </p>
+          <ComparisonNote comparison={regions.data.comparison} />
           {blocks.length === 0 && <div className="notice">{t('No hay ventas confirmadas en este periodo.')}</div>}
           {blocks.length > 0 && !anyRegion && (
             <div className="notice">
@@ -72,7 +77,9 @@ export function RegionsView({ company, period, granularity, onGranularity }: Pro
   )
 }
 
-const REGION_ORDERS = options<SortOption<'name' | 'country' | 'net_sales' | 'share' | 'orders' | 'customers'>, 'label' | 'noun'>([
+type RegionOrder = 'name' | 'country' | 'net_sales' | 'share' | 'orders' | 'customers' | 'change'
+
+const REGION_ORDERS = options<SortOption<RegionOrder>, 'label' | 'noun'>([
   { id: 'net_sales', label: 'Ventas netas', noun: 'ventas netas', type: 'number' },
   { id: 'name', label: 'Región', noun: 'región', type: 'text' },
   { id: 'country', label: 'País', noun: 'país', type: 'text' },
@@ -83,12 +90,15 @@ const REGION_ORDERS = options<SortOption<'name' | 'country' | 'net_sales' | 'sha
 
 function CurrencyBlock({ company, period, block, granularity, onGranularity }: Props & { block: CurrencyRegions }) {
   const api = useApi()
+  const { query: compare } = useRowComparison()
+  const withCompared = Boolean(block.compared)
   const [chosen, setChosen] = useState<string | null>(null)
   const [shown, setShown] = useState(SHOWN)
-  const sort = useSort('orden_regiones', REGION_ORDERS, 'net_sales')
+  const sort = useSort<RegionOrder>('orden_regiones', withCompared ? [...REGION_ORDERS, CHANGE_SORT] : REGION_ORDERS, 'net_sales')
   const sorted = sortRows(block.regions, sort, {
     name: (r) => r.region, country: (r) => formatCountry(r), net_sales: (r) => r.net_sales,
     share: (r) => r.share_pct, orders: (r) => r.orders, customers: (r) => r.customers,
+    change: (r) => r.compared?.change ?? null,
   })
   // Si la región elegida no tiene ventas en el periodo nuevo, se vuelve a la primera.
   const selected = block.regions.find((r) => id(r) === chosen) ?? block.regions[0]
@@ -108,6 +118,7 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
     <section aria-labelledby={headingId} className="currency-block">
       <h2 id={headingId}>{t('Ventas por región en {currency}', { currency: block.currency })}</h2>
       <p className="muted small">{t('{amount} de ventas netas.', { amount: formatAmount(block.net_sales, block.currency) })}</p>
+      <ComparedLine compared={block.compared} currency={block.currency} />
       <Suspense fallback={<div className="card chart-placeholder muted">{t('Cargando el gráfico…')}</div>}>
         <EvolutionChart
           currency={block.currency} title={t('Evolución de las ventas netas: {name}', { name: name(selected) })}
@@ -117,7 +128,7 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
           definition={undefined} loading={evolution.isFetching} error={evolution.error} />
       </Suspense>
       <ExportButtons company={company} table="regions" what={t('regiones en {currency}', { currency: block.currency })}
-                     scope={period} currency={block.currency} />
+                     scope={period} currency={block.currency} query={compare} />
       <div className="table-wrap">
         <SortSelect sort={sort} what={t('regiones en {currency}', { currency: block.currency })} />
         <table className="table table-records records-wide">
@@ -127,6 +138,7 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
               <SortHeader sort={sort} id="name">{t('Región')}</SortHeader>
               <SortHeader sort={sort} id="country">{t('País')}</SortHeader>
               <SortHeader sort={sort} id="net_sales" className="num">{t('Ventas netas')}</SortHeader>
+              {withCompared && <ComparedHeaders sort={sort} />}
               <SortHeader sort={sort} id="share">{t('Peso')}</SortHeader>
               <SortHeader sort={sort} id="orders" className="num">{t('Pedidos')}</SortHeader>
               <SortHeader sort={sort} id="customers" className="num">{t('Clientes')}</SortHeader>
@@ -144,6 +156,7 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: P
                 </td>
                 <td>{formatCountry(r)}</td>
                 <td className="num cell-main" data-unit={block.currency}>{formatAmount(r.net_sales)}</td>
+                {withCompared && <ComparedCells compared={r.compared} />}
                 <td data-label={t('Peso')}><ShareCell share={r.share_pct} /></td>
                 <td className="num" data-label={t('Pedidos')}>{r.orders === null ? '—' : formatInteger(r.orders)}</td>
                 <td className="num" data-label={t('Clientes')}>{formatInteger(r.customers)}</td>

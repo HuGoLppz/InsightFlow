@@ -23,8 +23,9 @@ from app.models import BatchStatus, ImportBatch, SalesLine
 from app.services import margins
 from app.services.access import CompanyAccess, Permission
 from app.services.analysis import lines_in_period, most_frequent_forms, share
+from app.services.compare import Compare, Compared, with_other_period
 from app.services.imports.canonical import LineType
-from app.services.indicators import NET_SALES_TYPES, UNIT_TYPES
+from app.services.indicators import NET_SALES_TYPES, UNIT_TYPES, OtherPeriod
 from app.services.places import EVERYWHERE, NO_TEXT, Dimension, Place, group_key, text_key
 from app.services.sales import counted_sales_lines
 
@@ -97,6 +98,7 @@ class OriginSales:
     average_order_value: Decimal | None
     customers: int
     margin: margins.Margin | None = None
+    compared: Compared | None = None        # Con otro periodo, si se pide (D120).
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,6 +107,7 @@ class CurrencyOrigins:
     net_sales: Decimal
     origins: list[OriginSales]
     margin: margins.Margin | None = None
+    compared: Compared | None = None        # Con otro periodo, si se pide (D120).
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,6 +117,7 @@ class OriginSummary:
     date_to: date
     dimension: Dimension
     by_currency: list[CurrencyOrigins]
+    comparison: OtherPeriod | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,8 +133,19 @@ class DimensionValues:
 
 
 def summary(session: Session, *, access: CompanyAccess, dimension: Dimension, date_from: date,
-            date_to: date, place: Place = EVERYWHERE) -> OriginSummary:
+            date_to: date, place: Place = EVERYWHERE,
+            compare: Compare | None = None) -> OriginSummary:
     """Las ventas de cada valor de una dimensión en el periodo, por moneda, de más a menos."""
+    return with_other_period(
+        session, access, compare, date_from, date_to,
+        lambda start, end: _summary(session, access, dimension, start, end, place),
+        rows="origins", key=lambda o: o.key,
+        empty_row={"share_pct": None, "orders": 0, "units": Decimal("0"),
+                   "average_order_value": None, "customers": 0})
+
+
+def _summary(session: Session, access: CompanyAccess, dimension: Dimension, date_from: date,
+             date_to: date, place: Place) -> OriginSummary:
     tz, lines = lines_in_period(session, access, date_from, date_to, place)
     lines = lines.where(SalesLine.line_type.in_(NET_SALES_TYPES))
     is_sale = SalesLine.line_type == LineType.SALE

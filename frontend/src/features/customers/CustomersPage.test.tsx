@@ -190,6 +190,24 @@ function secondData(overrides: Record<string, unknown> = {}) {
   }
 }
 
+function decliningPage(overrides: Record<string, unknown> = {}) {
+  return {
+    date_from: '2011-09-10', date_to: '2011-12-09', previous_from: '2010-09-10', previous_to: '2010-12-09',
+    unavailable_reason: null, total: 1, next_cursor: null, definitions: { change: 'Ahora menos hace un año.' },
+    items: [{ customer_ref: '13000', net_sales: '600.00', previous: '1000.00', change: '-400.00',
+              change_pct: '-40.0', last_purchase: '2011-12-01' }], ...overrides,
+  }
+}
+
+function droppedPage(overrides: Record<string, unknown> = {}) {
+  return {
+    last_day: '2011-12-09', total: 1, next_cursor: null, definitions: { reason: 'No se sabe por qué lo dejó.' },
+    items: [{ customer_ref: '13000', product_ref: '22423', product_name: 'Vela', purchase_days: 5,
+              usual_interval_days: '20', last_purchase: '2011-10-01', days_without: 69, net_sales: '80.00' }],
+    ...overrides,
+  }
+}
+
 function routes(extra: Record<string, (call: Call) => Response | Promise<Response>> = {}) {
   return {
     'GET /companies/c1/indicators/coverage': () => json(200, coverage),
@@ -199,6 +217,8 @@ function routes(extra: Record<string, (call: Call) => Response | Promise<Respons
     'GET /companies/c1/rfm/distribution': (call: Call) => distributionFor(call),
     'GET /companies/c1/segments': (call: Call) => segmentsFor(call),
     'GET /companies/c1/customers/lapsing': () => json(200, lapsingPage()),
+    'GET /companies/c1/customers/declining': () => json(200, decliningPage()),
+    'GET /companies/c1/customers/dropped-products': () => json(200, droppedPage()),
     'GET /companies/c1/cohorts': () => json(200, retentionData()),
     'GET /companies/c1/cohorts/spend': () => json(200, spendData()),
     'GET /companies/c1/cohorts/second-purchase': () => json(200, secondData()),
@@ -428,6 +448,50 @@ describe('pantalla de clientes', () => {
     const section = await screen.findByRole('region', { name: 'Clientes que se están perdiendo' })
     expect(await within(section).findByText(/Ningún cliente cumple la regla/)).toBeInTheDocument()
     expect(within(section).queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  it('enseña quién compra menos que hace un año y qué ha dejado de pedir cada uno (D121)', async () => {
+    const fetch = fakeFetch(routes())
+    renderWithApi(<CustomersPage company={company} />, fetch, { route: '/?pais=ES' })
+
+    const less = await screen.findByRole('region', { name: 'Clientes que compran menos' })
+    const row = await within(less).findByRole('row', { name: /^13000/ })
+    expect(plain(row.textContent)).toMatch(/01\/12\/2011.*1\.000,00.*600,00.*40,0.*Baja−400,00/)
+    expect(less).toHaveTextContent('10/09/2011 – 09/12/2011, comparado con 10/09/2010 – 09/12/2010')
+    expect(callsTo(fetch, 'GET /companies/c1/customers/declining')[0].url.search)
+      .toBe('?country=ES&currency=GBP&order=change&direction=asc&limit=20')
+
+    const dropped = screen.getByRole('region', { name: 'Productos que han dejado de pedir' })
+    expect(plain((await within(dropped).findByRole('row', { name: /Vela/ })).textContent))
+      .toBe('Vela2242313000cada 20 días501/10/201169 días80,00')
+    expect(within(dropped).getByRole('link', { name: '13000' })).toHaveAttribute('href', expect.stringMatching(/cliente=13000/))
+    expect(within(dropped).getByText('No se sabe por qué lo dejó.')).toBeInTheDocument()
+  })
+
+  it('sin datos de hace un año, dice por qué no se sabe quién compra menos', async () => {
+    renderWithApi(<CustomersPage company={company} />, fakeFetch(routes({
+      'GET /companies/c1/customers/declining': () => json(200, decliningPage({
+        previous_from: null, previous_to: null, unavailable_reason: 'los datos empiezan el 01/12/2010', total: 0, items: [] })),
+    })))
+    const less = await screen.findByRole('region', { name: 'Clientes que compran menos' })
+    expect(await within(less).findByText('Todavía no se puede saber: los datos empiezan el 01/12/2010.')).toBeInTheDocument()
+    expect(within(less).queryByRole('table')).not.toBeInTheDocument()
+    expect(within(less).queryByText(/Ningún cliente/)).not.toBeInTheDocument()
+  })
+
+  it('compara cada cliente con otro periodo, también a quien ya no compra (D120)', async () => {
+    const gone = { customer_ref: 'viejo', last_purchase: null, recency_days: null, frequency: 0, monetary: '0',
+                   r_score: null, f_score: null, m_score: null, segment: null,
+                   compared: { previous: '50.00', change: '-50.00', change_pct: '-100' } }
+    const fetch = fakeFetch(routes({
+      'GET /companies/c1/segments/customers': () => json(200, { items: [gone], next_cursor: null, comparison: {
+        date_from: '2010-01-01', date_to: '2010-12-31', unavailable_reason: null, length_warning: null } }),
+    }))
+    renderWithApi(<CustomersPage company={company} />, fetch, { route: '/?comparar=anual&orden=change' })
+    const row = await screen.findByRole('row', { name: /^viejo/ })
+    expect(plain(row.textContent)).toMatch(/^viejo——00,0050,00Baja−50,00.*100,0.*————$/)
+    const asked = callsTo(fetch, 'GET /companies/c1/segments/customers')[0].url.searchParams
+    expect([asked.get('compare'), asked.get('order'), asked.get('direction')]).toEqual(['year', 'change', 'asc'])
   })
 
   it('cada cliente enlaza con su ficha, con el periodo de la lista (D73)', async () => {
@@ -750,7 +814,7 @@ describe('en otros idiomas', () => {
     try {
       const { container } = renderWithApi(<CustomersPage company={company} />, fakeFetch(routes()))
       await settled(container)
-      expect(leftovers(container, [company.name, 'Que vayan juntos no quiere decir que el producto sea la causa.', 'Cada fila reúne a los clientes de un mes (D77).', 'En 3 meses es el mes de la primera compra y los 2 siguientes.', 'Los grupos describen este periodo.', 'Periodo', 'Clientes que han comprado en 3 días distintos o más (D76).'])).toEqual([])
+      expect(leftovers(container, [company.name, 'Ahora menos hace un año.', 'No se sabe por qué lo dejó.', 'Que vayan juntos no quiere decir que el producto sea la causa.', 'Cada fila reúne a los clientes de un mes (D77).', 'En 3 meses es el mes de la primera compra y los 2 siguientes.', 'Los grupos describen este periodo.', 'Periodo', 'Clientes que han comprado en 3 días distintos o más (D76).'])).toEqual([])
     } finally {
       await setLanguage('es')
     }

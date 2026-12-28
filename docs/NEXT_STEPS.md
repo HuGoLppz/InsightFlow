@@ -2,7 +2,7 @@
 
 Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qué decisiones hay que tomar antes de seguir. Se reescribe al cerrar cada sesión; el historial detallado está en [`PROGRESS.md`](PROGRESS.md).
 
-**Actualizado:** 28 de diciembre de 2026. Están hechas las 21 mejoras de la segunda investigación (`IMPROVEMENTS.md`, apartado F; D99 a D119), y con ellas las 49 de la lista. Lo que queda es sobre todo trabajo de una persona: activar, probar con servicios de verdad y decidir (apartados 3 y 4).
+**Actualizado:** 28 de diciembre de 2026. Están hechas la comparación en listas e informes y lo que deja de comprar cada cliente (D120 y D121), las dos primeras de la tercera investigación. Antes se hicieron las 21 mejoras de la segunda investigación (`IMPROVEMENTS.md`, apartado F; D99 a D119), y con ellas las 49 de la lista. Lo que queda es sobre todo trabajo de una persona: activar, probar con servicios de verdad y decidir (apartados 3 y 4).
 
 ---
 
@@ -127,6 +127,8 @@ Para usar la aplicación hacen falta tres terminales:
 | 2 | ¿Qué correo recibe las peticiones de demo? | `VITE_CONTACT_EMAIL`, en `.env` (T53). Hasta que se ponga, el botón de la presentación es «Entrar». Quedará a la vista de cualquiera |
 | 3 | ¿Abrir el registro a cualquiera? | Está hecho y apagado (D94). Antes hacen falta condiciones de uso y política de privacidad, HTTPS y correo. La prueba de 30 días se puede repetir con otro email |
 | 4 | ¿Se revisan los detalles «del asistente, revisables» de D99 a D119? | Son las reglas que no eligió el usuario |
+| 5 | ¿Qué se añade ahora? | De las 13 propuestas de [`MARKET_RESEARCH_3.md`](MARKET_RESEARCH_3.md) están hechas la 3 y la 4 (D120 y D121). La siguiente recomendada: confirmar solas las cargas sin errores, que cambia D93 |
+| 6 | ¿Se alarga la empresa de ejemplo de 14 a 16 meses? | Con 14, «Clientes que compran menos» no enseña a nadie en ella: necesita 15. Cambia sus cifras y las capturas |
 
 ---
 

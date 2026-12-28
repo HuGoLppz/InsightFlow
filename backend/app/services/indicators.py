@@ -141,6 +141,15 @@ class IndicatorSummary:
 
 
 @dataclass(frozen=True, slots=True)
+class OtherPeriod:
+    """El periodo con el que se compara. Sin fechas si no se puede, con el motivo."""
+    date_from: date | None
+    date_to: date | None
+    unavailable_reason: str | None
+    length_warning: str | None      # Si los dos periodos no duran lo mismo (D86).
+
+
+@dataclass(frozen=True, slots=True)
 class Coverage:
     """Primer y último día con ventas netas confirmadas, en la zona de la empresa (D27)."""
     timezone: str
@@ -168,21 +177,43 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date, date_to
     tz = _company_timezone(session, access)
     current = _period(session, access, tz, date_from, date_to, place)
 
+    other = other_period(session, access=access, date_from=date_from, date_to=date_to,
+                         compare=compare, compare_from=compare_from, compare_to=compare_to)
+    if other.date_from is None:
+        return IndicatorSummary(tz.key, current, None, other.unavailable_reason)
+    previous = _period(session, access, tz, other.date_from, other.date_to, place)
+    return IndicatorSummary(tz.key, current, previous, None,
+                            _changes(current, previous, _COMPARED_WITH[compare]),
+                            other.length_warning)
+
+
+def other_period(session: Session, *, access: CompanyAccess, date_from: date, date_to: date,
+                 compare: Comparison, compare_from: date | None = None,
+                 compare_to: date | None = None) -> OtherPeriod:
+    """El periodo con el que se compara, o por qué no lo hay (D26, D74, D75 y D86)."""
+    check_period(date_from, date_to)
+    if compare is Comparison.CUSTOM:
+        if compare_from is None or compare_to is None:
+            raise ValueError(_("para comparar con otras fechas hacen falta las dos fechas"))
+        check_period(compare_from, compare_to)
+    tz = _company_timezone(session, access)
+
+    def without(reason: str) -> OtherPeriod:
+        return OtherPeriod(None, None, reason, None)
+
     first = session.scalar(_counted(SalesBucket, access).with_only_columns(
         func.min(SalesBucket.first_transaction_at)))
     if first is None:
-        return IndicatorSummary(tz.key, current, None, _("no hay datos confirmados"))
+        return without(_("no hay datos confirmados"))
     other = ((compare_from, compare_to) if compare is Comparison.CUSTOM
              else _compared_period(date_from, date_to, compare))
     if other is None:
-        return IndicatorSummary(tz.key, current, None,
-                                _("el periodo es demasiado largo o antiguo para compararlo"))
+        return without(_("el periodo es demasiado largo o antiguo para compararlo"))
     prev_from, prev_to = other
     # D75: basta con que los datos empiecen el primer día del otro periodo, a cualquier hora.
     first_day = first.astimezone(tz).date()
     if first_day > prev_from:
-        return IndicatorSummary(
-            tz.key, current, None,
+        return without(
             _("los datos empiezan el {first_day} y no cubren entero {compared} ({start} – {end})",
               first_day=day(first_day), compared=_COMPARED_WITH[compare], start=day(prev_from),
               end=day(prev_to)))
@@ -192,15 +223,12 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date, date_to
         last_day = session.scalar(_counted(SalesBucket, access).with_only_columns(
             func.max(SalesBucket.bucket_start))).astimezone(tz).date()
         if last_day < prev_to:
-            return IndicatorSummary(
-                tz.key, current, None,
+            return without(
                 _("los datos llegan hasta el {last_day} y no cubren entero {compared} ({start} – {end})",
                   last_day=day(last_day), compared=_COMPARED_WITH[compare], start=day(prev_from),
                   end=day(prev_to)))
-    previous = _period(session, access, tz, prev_from, prev_to, place)
-    return IndicatorSummary(tz.key, current, previous, None,
-                            _changes(current, previous, _COMPARED_WITH[compare]),
-                            _length_warning(date_from, date_to, prev_from, prev_to))
+    return OtherPeriod(prev_from, prev_to, None,
+                       _length_warning(date_from, date_to, prev_from, prev_to))
 
 
 def _length_warning(date_from: date, date_to: date, prev_from: date,
@@ -220,14 +248,14 @@ def _compared_period(date_from: date, date_to: date,
     if compare is Comparison.YEAR:
         if date_from.year <= FIRST_DAY.year:
             return None
-        return _year_before(date_from), _year_before(date_to)
+        return year_before(date_from), year_before(date_to)
     length = date_to - date_from + timedelta(days=1)
     if length > date_from - FIRST_DAY:
         return None
     return date_from - length, date_from - timedelta(days=1)
 
 
-def _year_before(day: date) -> date:
+def year_before(day: date) -> date:
     if (day.month, day.day) == (2, 29):
         day = day.replace(day=28)
     return day.replace(year=day.year - 1)

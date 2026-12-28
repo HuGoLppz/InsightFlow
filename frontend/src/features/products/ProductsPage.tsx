@@ -21,6 +21,9 @@ import { ExportButtons } from '../../components/ExportButtons'
 import { SegmentedField } from '../../components/SegmentedField'
 import { formatAmount, formatDateRange, formatInteger, formatQuantity } from '../../format'
 import { Definitions } from '../geography/CountriesPage'
+import { CompareField, ComparedCells, ComparedHeaders, ComparedLine, ComparisonNote } from '../compare/CompareRows'
+import { CHANGE_SORT } from '../compare/sort'
+import { useRowComparison } from '../compare/useRowComparison'
 import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
 import { ShareCell } from '../geography/ShareCell'
 import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
@@ -113,6 +116,7 @@ function ProductsBody({ company, first, last }: { company: Company, first: strin
                         onChange={(id) => setParam('ver', id === 'categorias' ? id : undefined)} />
       )}>
         <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
+        <CompareField period={periodState.period} />
       </FilterBar>
       {byCategory
         ? <CategoriesView company={company} period={period} granularity={granularity}
@@ -128,9 +132,10 @@ function ProductsView({ company, period, granularity, onGranularity }: {
   granularity: Granularity, onGranularity: (g: Granularity) => void,
 }) {
   const api = useApi()
+  const { query: compare } = useRowComparison()
   const summary = useQuery({
-    queryKey: ['product-summary', company.id, period],
-    queryFn: () => api.getProductSummary(company.id, period),
+    queryKey: ['product-summary', company.id, period, compare],
+    queryFn: () => api.getProductSummary(company.id, period, compare),
     placeholderData: keepPreviousData,
   })
   const blocks = summary.data?.by_currency ?? []
@@ -144,6 +149,7 @@ function ProductsView({ company, period, granularity, onGranularity }: {
             <strong>{formatDateRange(summary.data.date_from, summary.data.date_to)}</strong>
             <PlaceSummary company={company} period={period} place={period} />
           </p>
+          <ComparisonNote comparison={summary.data.comparison} />
           {blocks.length === 0 && <div className="notice">{noSalesMessage(period)}</div>}
           {blocks.length > 1 && (
             <div className="notice">
@@ -171,7 +177,11 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
   const api = useApi()
   // Sin ningún coste en la empresa no hay columnas ni orden por margen (D79).
   const withMargin = Boolean(block.margin)
-  const sort = useSort<ProductOrder>('orden', withMargin ? [...ORDERS, MARGIN_SORT] : ORDERS, 'net_sales')
+  // Sin poder comparar (faltan datos de entonces) tampoco hay columnas (D120).
+  const withCompared = Boolean(block.compared)
+  const { query: compare } = useRowComparison()
+  const sort = useSort<ProductOrder>('orden', [...ORDERS, ...(withMargin ? [MARGIN_SORT] : []),
+                                               ...(withCompared ? [CHANGE_SORT] : [])], 'net_sales')
   const { order, direction } = sort
   const [params] = useSearchParams()
   // El elegido en el buscador (D87), solo en el bloque de su moneda.
@@ -181,9 +191,9 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
   const [group, setGroup] = useState<AbcGroup | 'all'>('all')
   const comparing = compared.items.length >= 2
   const products = useInfiniteQuery({
-    queryKey: ['products', company.id, block.currency, period, order, direction, group],
+    queryKey: ['products', company.id, block.currency, period, order, direction, group, compare],
     queryFn: ({ pageParam }) => api.listProducts(company.id, period, block.currency, {
-      order, direction, cursor: pageParam, limit: PAGE_SIZE, group: group === 'all' ? undefined : group,
+      order, direction, cursor: pageParam, limit: PAGE_SIZE, group: group === 'all' ? undefined : group, ...compare,
     }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.next_cursor ?? undefined,
@@ -220,6 +230,7 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
           : t('No incluyen los descuentos ({discounts}), que no son de ningún producto.',
               { discounts: formatAmount(block.discounts, block.currency) })}
       </p>
+      <ComparedLine compared={block.compared} currency={block.currency} />
       <MarginLine margin={block.margin} currency={block.currency} />
       <ProductsIndex currency={block.currency} />
       <ProductGroups company={company} period={period} currency={block.currency} />
@@ -256,11 +267,11 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
       <CompareStatus compared={compared} one="product" />
       {items.length > 0 && (
         <ExportButtons company={company} table="products" what={t('productos en {currency}', { currency: block.currency })}
-                       scope={period} currency={block.currency} query={{ order: order === 'name' ? undefined : order }} />
+                       scope={period} currency={block.currency} query={{ order: order === 'name' ? undefined : order, ...compare }} />
       )}
       <div className="table-wrap">
         <SortSelect sort={sort} what={t('productos en {currency}', { currency: block.currency })} />
-        <table className={withMargin ? 'table table-records records-wide' : 'table table-records'}
+        <table className={withMargin || withCompared ? 'table table-records records-wide' : 'table table-records'}
                aria-busy={products.isFetching}>
           <caption>{t('Productos en {currency}, {order}', { currency: block.currency, order: sort.caption })}</caption>
           <thead>
@@ -270,17 +281,18 @@ function CurrencyBlock({ company, period, block, granularity, onGranularity }: {
               <SortHeader sort={sort} id="name">{t('Producto')}</SortHeader>
               <SortHeader sort={sort} id="units" className="num">{t('Unidades')}</SortHeader>
               <SortHeader sort={sort} id="net_sales" className="num">{t('Ventas netas')}</SortHeader>
+              {withCompared && <ComparedHeaders sort={sort} />}
               {withMargin && <MarginHeaders sort={sort} />}
             </tr>
           </thead>
           <tbody>
             {items.map((p, i) => (
               <ProductRow key={p.product_ref} position={i + 1} product={p} currency={block.currency}
-                          compared={compared} withMargin={withMargin} selected={!comparing && p.product_ref === selected?.product_ref}
+                          compared={compared} withMargin={withMargin} withCompared={withCompared} selected={!comparing && p.product_ref === selected?.product_ref}
                           onSelect={(ref) => { setChosen(ref); compared.clear() }} />
             ))}
             {products.isSuccess && items.length === 0 && (
-              <tr><td colSpan={withMargin ? 8 : 5} className="muted">{t('No hay productos que mostrar.')}</td></tr>
+              <tr><td colSpan={5 + (withMargin ? 3 : 0) + (withCompared ? 2 : 0)} className="muted">{t('No hay productos que mostrar.')}</td></tr>
             )}
           </tbody>
         </table>
@@ -368,8 +380,8 @@ function ProductComparison({ company, period, currency, compared, granularity, o
   )
 }
 
-function ProductRow({ position, product, currency, compared, withMargin, selected, onSelect }: {
-  position: number, product: ProductSales, currency: string, compared: Compared, withMargin: boolean,
+function ProductRow({ position, product, currency, compared, withMargin, withCompared, selected, onSelect }: {
+  position: number, product: ProductSales, currency: string, compared: Compared, withMargin: boolean, withCompared: boolean,
   selected: boolean,
   onSelect: (ref: string) => void,
 }) {
@@ -390,6 +402,7 @@ function ProductRow({ position, product, currency, compared, withMargin, selecte
       </td>
       <td className="num" data-label={t('Unidades')}>{product.units === null ? '—' : formatQuantity(product.units)}</td>
       <td className="num cell-main" data-unit={currency}>{formatAmount(product.net_sales)}</td>
+      {withCompared && <ComparedCells compared={product.compared} />}
       {withMargin && <MarginCells margin={product.margin} currency={currency} />}
     </tr>
   )

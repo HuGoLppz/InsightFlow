@@ -11,6 +11,9 @@ export type Definition = {
   rows?: number
 }
 
+/** El orden por la diferencia de una cifra (D120), como lo llama la API. */
+export const changeOf = (figure: string) => `change_${figure}`
+
 export function fromAddress(params: URLSearchParams): Definition | null {
   const groups = (params.get('agrupar') ?? '').split(',').filter(Boolean)
   const figures = (params.get('columnas') ?? '').split(',').filter(Boolean)

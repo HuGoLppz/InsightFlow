@@ -115,6 +115,41 @@ const lastCall = (fetch: ReturnType<typeof routes>, route: string) =>
   callsTo(fetch, `GET /companies/c1/products${route}`).at(-1)!.url.searchParams
 
 describe('pantalla de productos', () => {
+  it('compara cada producto con otro periodo solo si se pide (D120)', async () => {
+    const compared = { previous: '5000.00', change: '-5000.00', change_pct: '-100' }
+    const comparison = { date_from: '2009-12-10', date_to: '2010-12-09', unavailable_reason: null, length_warning: null }
+    const fetch = routes(CATEGORIES, {
+      'GET /companies/c1/products/summary': async (call) => {
+        const body = await summaryFor(call).json()
+        if (!call.url.searchParams.get('compare')) return json(200, body)
+        return json(200, { ...body, comparison, by_currency: [{ ...body.by_currency[0], compared }] })
+      },
+      'GET /companies/c1/products': (call) => json(200, { next_cursor: null, items: call.url.searchParams.get('compare')
+        ? [{ ...FIRST_PAGE[0], net_sales: '0', compared }] : FIRST_PAGE }),
+    })
+    renderWithApi(<ProductsPage company={company} />, fetch)
+    const before = await table()
+    expect(within(before).queryByRole('columnheader', { name: 'Antes' })).not.toBeInTheDocument()
+    expect(lastCall(fetch, '').get('compare')).toBeNull()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mismo periodo del año anterior' }))
+    await screen.findByText(/Comparado con 10\/12\/2009 – 09\/12\/2010/)
+    const after = await table()
+    await waitFor(() => expect(plain(within(after).getByRole('row', { name: /REGENCY/ }).textContent)).toMatch(/0,005\.000,00Baja−5\.000,00/))
+    await userEvent.click(within(after).getByRole('button', { name: /Diferencia/ }))
+    await waitFor(() => expect([lastCall(fetch, '').get('order'), lastCall(fetch, '').get('direction'), lastCall(fetch, '').get('compare')])
+      .toEqual(['change', 'asc', 'year']))
+  })
+
+  it('si no se puede comparar, dice por qué y no pone columnas (D120)', async () => {
+    renderWithApi(<ProductsPage company={company} />, routes(CATEGORIES, {
+      'GET /companies/c1/products/summary': async (call) => json(200, { ...await summaryFor(call).json(), comparison: {
+        date_from: null, date_to: null, unavailable_reason: 'los datos empiezan el 01/12/2010', length_warning: null } }),
+    }), { route: '/?comparar=anterior' })
+    expect(await screen.findByText('Sin comparación: los datos empiezan el 01/12/2010.')).toBeInTheDocument()
+    expect(within(await table()).queryByRole('columnheader', { name: 'Antes' })).not.toBeInTheDocument()
+  })
+
   it('abre con los 12 meses que terminan en la última venta, por ventas netas', async () => {
     const fetch = routes()
     renderWithApi(<ProductsPage company={company} />, fetch)

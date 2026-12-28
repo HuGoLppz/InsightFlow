@@ -7,7 +7,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from app.api.analysis import PlaceDep, SavedDep, check_points
+from app.api.analysis import CompareDep, PlaceDep, SavedDep, check_points
 from app.api.deps import CompanyAccessDep, SessionDep
 from app.schemas.geography import SeriesPoint
 from app.schemas.products import (CategoriesOut, CategoryComparisonOut, ComparedCategoryOut,
@@ -29,7 +29,8 @@ def list_products(currency: str, date_from: date, date_to: date, access: Company
                   session: SessionDep, place: PlaceDep, saved: SavedDep,
                   order: ProductOrder = ProductOrder.NET_SALES,
                   limit: Annotated[int, Query(ge=1, le=500)] = 50, cursor: str | None = None,
-                  direction: Direction | None = None, group: AbcGroup | None = None):
+                  direction: Direction | None = None, group: AbcGroup | None = None,
+                  compare: CompareDep = None):
     """Los productos de una moneda, de más a menos ventas netas o unidades.
 
     Por páginas: para la siguiente, se envía como `cursor` el `next_cursor` recibido."""
@@ -37,19 +38,19 @@ def list_products(currency: str, date_from: date, date_to: date, access: Company
         page = products.ranking(
             session, access=access, currency=currency, date_from=date_from, date_to=date_to,
             order=order, place=place, limit=limit, after=cursor, direction=direction,
-            group=group)
+            group=group, compare=compare)
         return ProductPage(items=page.items, next_cursor=page.next_cursor)
     return saved.respond(build)
 
 
 @router.get("/summary", response_model=ProductSummaryOut)
 def get_summary(date_from: date, date_to: date, access: CompanyAccessDep, session: SessionDep,
-                place: PlaceDep, saved: SavedDep):
+                place: PlaceDep, saved: SavedDep, compare: CompareDep = None):
     """Por moneda: cuántos productos hay, cuánto suman y lo que queda fuera de la lista
     (descuentos y ventas sin código de producto)."""
     def build() -> ProductSummaryOut:
         result = products.summary(session, access=access, date_from=date_from, date_to=date_to,
-                                  place=place)
+                                  place=place, compare=compare)
         return ProductSummaryOut(**asdict(result), definitions=products.DEFINITIONS | margins.definitions(
             any(block.margin for block in result.by_currency)))
     return saved.respond(build)
@@ -100,12 +101,12 @@ def get_comparison(currency: str,
 
 @categories_router.get("", response_model=CategoriesOut)
 def list_categories(date_from: date, date_to: date, access: CompanyAccessDep, session: SessionDep,
-                    place: PlaceDep, saved: SavedDep):
+                    place: PlaceDep, saved: SavedDep, compare: CompareDep = None):
     """Ventas netas, unidades y productos de cada categoría del periodo, por moneda, de más a
     menos ventas."""
     def build() -> CategoriesOut:
         result = categories.categories(session, access=access, date_from=date_from,
-                                       date_to=date_to, place=place)
+                                       date_to=date_to, place=place, compare=compare)
         return CategoriesOut(**asdict(result), definitions=categories.DEFINITIONS | margins.definitions(
             any(block.margin for block in result.by_currency)))
     return saved.respond(build)

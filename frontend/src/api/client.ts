@@ -10,7 +10,7 @@ import { language, t, type Language } from '../i18n'
 import type {
   Batch, BatchPage, Overlaps, Company, Inspection, Preview, CompanyCreate, CompanyUpdate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
   Profile, ProfileDefinition, ProfileState, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments, CustomerDistribution,
-  AbcGroup, ProductGroups, StoppingOrder, StoppingProducts, ProductsTogether, Comparison, CustomerOrder, Order, SearchResults, Direction, DocumentOrder, LapsingOrder, LapsingCustomers, CustomerDetail, CustomerDocumentPage, CustomerSegment,
+  AbcGroup, ProductGroups, StoppingOrder, StoppingProducts, ProductsTogether, Comparison, CustomerOrder, Order, SearchResults, Direction, DocumentOrder, LapsingOrder, LapsingCustomers, DecliningCustomers, DecliningOrder, DroppedOrder, DroppedProducts, CustomerDetail, CustomerDocumentPage, CustomerSegment,
   Countries, CountryEvolution, Dimension, Origins, OriginValues, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder, Retention,
   Returns, SecondPurchase, WhyChanged, ReturnsEvolution, ReturnOrder, ProductReturnsPage, CategoryReturnsList,
   ProductPage, ProductSummary, SalesTimes, Taxes, Contacts, CustomerSpend, ProductComparison, Categories, CategoryComparison, Regions,
@@ -46,8 +46,11 @@ const inPlace = ({ country, region, store, channel, seller, supplier, brand, pay
   ({ country, region, store, channel, seller, supplier, brand, payment_method })
 const inScope = (scope: Scope) => ({ ...inPeriod(scope), ...inPlace(scope) })
 
+/** Con qué otro periodo se compara cada fila (D120). Sin nada, no se compara. */
+export type CompareQuery = { compare?: Comparison, compare_from?: string, compare_to?: string }
+
 /** Lo que pide un informe a medida (D99). */
-export type ReportQuery = { group: string[], figure: string[], sort?: string, direction?: Direction, rows?: number }
+export type ReportQuery = { group: string[], figure: string[], sort?: string, direction?: Direction, rows?: number } & CompareQuery
 
 /** Los filtros de «Existencias» (D102): tienda, categoría y cuántos días es «se acaba». */
 export type StockFilters = { store?: string, category?: string, coverage_days?: number }
@@ -70,7 +73,7 @@ export type ContactFormat = 'mailchimp' | 'klaviyo'
 export type ContactList =
   | { kind: 'segment', scope: Scope, currency: string, segment?: number }
   | { kind: 'lapsing', place: PlaceQuery, currency: string }
-export type ExportQuery = { order?: Exclude<ProductOrder, 'name'> | 'net_sales' | 'orders' | 'last_purchase' | 'customer', segment?: number, dimension?: Dimension, granularity?: 'month' | 'quarter' }
+export type ExportQuery = { order?: Exclude<ProductOrder, 'name'> | 'net_sales' | 'orders' | 'last_purchase' | 'customer', segment?: number, dimension?: Dimension, granularity?: 'month' | 'quarter' } & CompareQuery
 
 type Options = {
   baseUrl: string
@@ -369,7 +372,7 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       request<Segments>('GET', `${company(companyId)}/segments`, undefined,
                         { ...inScope(scope), currency }),
     listSegmentCustomers: (companyId: string, scope: Scope, currency: string,
-                           page: { segment?: number, order?: CustomerOrder, direction?: Direction, cursor?: string, limit?: number } = {}) =>
+                           page: { segment?: number, order?: CustomerOrder, direction?: Direction, cursor?: string, limit?: number } & CompareQuery = {}) =>
       request<SegmentedCustomerPage>('GET', `${company(companyId)}/segments/customers`, undefined,
                                      { ...inScope(scope), currency, ...page }),
     // La ficha de un cliente (D73). El identificador va como parámetro: puede llevar «/».
@@ -392,6 +395,15 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
                            page: { order?: LapsingOrder, direction?: Direction, cursor?: string, limit?: number } = {}) =>
       request<LapsingCustomers>('GET', `${company(companyId)}/customers/lapsing`, undefined,
                                 { ...inPlace(place), currency, ...page }),
+    // Los que compran menos que hace un año y los productos que cada uno ha dejado de pedir (D121).
+    listDecliningCustomers: (companyId: string, place: PlaceQuery, currency: string,
+                             page: { order?: DecliningOrder, direction?: Direction, cursor?: string, limit?: number } = {}) =>
+      request<DecliningCustomers>('GET', `${company(companyId)}/customers/declining`, undefined,
+                                  { ...inPlace(place), currency, ...page }),
+    listDroppedProducts: (companyId: string, place: PlaceQuery, currency: string,
+                          page: { customer?: string, order?: DroppedOrder, direction?: Direction, cursor?: string, limit?: number } = {}) =>
+      request<DroppedProducts>('GET', `${company(companyId)}/customers/dropped-products`, undefined,
+                               { ...inPlace(place), currency, ...page }),
     // Clientes nuevos y recurrentes (D37).
     getNewReturning: (companyId: string, scope: Scope) =>
       request<NewReturning>('GET', `${company(companyId)}/new-customers`, undefined,
@@ -406,16 +418,17 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
                          { ...inPlace(place), currency }),
 
     // Análisis geográfico y de productos (D34, D35 y D36). `country` es la `key` de un país.
-    listCountries: (companyId: string, period: Period) =>
+    listCountries: (companyId: string, period: Period, compare: CompareQuery = {}) =>
       request<Countries>('GET', `${company(companyId)}/countries`, undefined,
-                         inPeriod(period)),
+                         { ...inPeriod(period), ...compare }),
     getCountryEvolution: (companyId: string, period: Period, currency: string,
                           country: string, granularity: string) =>
       request<CountryEvolution>('GET', `${company(companyId)}/countries/evolution`, undefined,
                                 { ...inPeriod(period), currency, country, granularity }),
     // Ventas por tienda, canal, vendedor (D80), proveedor, marca (D105) y pago (D106).
-    listOrigins: (companyId: string, period: Period, dimension: Dimension) =>
-      request<Origins>('GET', `${company(companyId)}/origins`, undefined, { ...inPeriod(period), dimension }),
+    listOrigins: (companyId: string, period: Period, dimension: Dimension, compare: CompareQuery = {}) =>
+      request<Origins>('GET', `${company(companyId)}/origins`, undefined,
+                       { ...inPeriod(period), dimension, ...compare }),
     getOriginValues: (companyId: string) =>
       request<OriginValues>('GET', `${company(companyId)}/origins/values`),
     // Base, impuesto y total por periodo, país y tipo (D101).
@@ -442,12 +455,12 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     listReturnedCategories: (companyId: string, scope: Scope, currency: string) =>
       request<CategoryReturnsList>('GET', `${company(companyId)}/returns/categories`, undefined,
                                    { ...inScope(scope), currency }),
-    getProductSummary: (companyId: string, scope: Scope) =>
+    getProductSummary: (companyId: string, scope: Scope, compare: CompareQuery = {}) =>
       request<ProductSummary>('GET', `${company(companyId)}/products/summary`, undefined,
-                              inScope(scope)),
+                              { ...inScope(scope), ...compare }),
     listProducts: (companyId: string, scope: Scope, currency: string,
                    page: { order?: ProductOrder, direction?: Direction, cursor?: string, limit?: number,
-                           group?: AbcGroup } = {}) =>
+                           group?: AbcGroup } & CompareQuery = {}) =>
       request<ProductPage>('GET', `${company(companyId)}/products`, undefined,
                            { ...inScope(scope), currency, ...page }),
     // Los grupos A, B y C (D82).
@@ -474,18 +487,18 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       request<ProductComparison>('GET', `${company(companyId)}/products/comparison`, undefined,
                                  { ...inScope(scope), currency,
                                    product_ref: productRefs, granularity }),
-    listCategories: (companyId: string, scope: Scope) =>
+    listCategories: (companyId: string, scope: Scope, compare: CompareQuery = {}) =>
       request<Categories>('GET', `${company(companyId)}/categories`, undefined,
-                          inScope(scope)),
+                          { ...inScope(scope), ...compare }),
     compareCategories: (companyId: string, scope: Scope, currency: string,
                         categories: string[], granularity: string) =>
       request<CategoryComparison>('GET', `${company(companyId)}/categories/comparison`, undefined,
                                   { ...inScope(scope), currency,
                                     category: categories, granularity }),
     // Una región son dos claves: la de su país y la suya (D56).
-    listRegions: (companyId: string, period: Period) =>
+    listRegions: (companyId: string, period: Period, compare: CompareQuery = {}) =>
       request<Regions>('GET', `${company(companyId)}/regions`, undefined,
-                       inPeriod(period)),
+                       { ...inPeriod(period), ...compare }),
     getRegionEvolution: (companyId: string, period: Period, currency: string,
                          region: { country: string, region: string }, granularity: string) =>
       request<RegionEvolution>('GET', `${company(companyId)}/regions/evolution`, undefined,

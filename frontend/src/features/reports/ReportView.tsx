@@ -4,7 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
-import type { ExportFormat } from '../../api/client'
+import type { ExportFormat, ReportQuery } from '../../api/client'
 import type { Company, CurrencyReport, ReportCatalog } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { ArrowDownIcon, ArrowUpIcon } from '../../components/icons'
@@ -14,14 +14,17 @@ import { canExport, trialEnded } from '../../permissions'
 import { useIsShared } from '../auth/session'
 import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
 import { usePlace } from '../geography/usePlace'
+import { Change } from '../compare/Change'
+import { CompareField, ComparisonNote } from '../compare/CompareRows'
+import { useRowComparison } from '../compare/useRowComparison'
 import { FilterBar } from '../panel/FilterBar'
 import { periodFromAddress } from '../panel/period'
 import { usePeriod } from '../panel/usePeriod'
 import { SavedViews } from '../saved/SavedViews'
 import { SCREENS } from '../saved/screens'
-import { figureText } from './cells'
+import { changeText, figureText, GOOD_WHEN_UP } from './cells'
 import { ReportMail } from './ReportMail'
-import { toAddress, toQuery, type Definition } from './definition'
+import { changeOf, toAddress, toQuery, type Definition } from './definition'
 import '../../components/sortable.css'
 import '../panel/Panel.css'
 import { t, tn, tx } from '../../i18n'
@@ -42,7 +45,9 @@ export function ReportView({ company, catalog, definition, first, last }: {
   const [offset, setOffset] = useState(0)
   const [printing, setPrinting] = useState(false)
   const scope = { ...period, ...place }
-  const key = JSON.stringify([company.id, scope, definition])
+  const { query: compare } = useRowComparison()
+  const asked = { ...toQuery(definition), ...compare }
+  const key = JSON.stringify([company.id, scope, asked])
   // Con otro periodo, filtro o columnas se vuelve a la primera página.
   const [shownKey, setShownKey] = useState(key)
   if (shownKey !== key) {
@@ -51,8 +56,8 @@ export function ReportView({ company, catalog, definition, first, last }: {
   }
   const report = useQuery({
     queryKey: ['report-run', key, offset, printing],
-    queryFn: () => printing ? api.runReport(company.id, scope, toQuery(definition), 0, PRINT_ROWS)
-      : api.runReport(company.id, scope, toQuery(definition), offset),
+    queryFn: () => printing ? api.runReport(company.id, scope, asked, 0, PRINT_ROWS)
+      : api.runReport(company.id, scope, asked, offset),
     placeholderData: keepPreviousData,
   })
 
@@ -76,7 +81,7 @@ export function ReportView({ company, catalog, definition, first, last }: {
   function sortBy(column: string) {
     const current = definition.sort === column ? definition.direction ?? 'desc' : null
     const numeric = !definition.groups.includes(column)
-    const direction = current === null ? (numeric ? 'desc' : 'asc') : current === 'asc' ? 'desc' : 'asc'
+    const direction = current === null ? (numeric && !column.startsWith('change_') ? 'desc' : 'asc') : current === 'asc' ? 'desc' : 'asc'
     change({ ...definition, sort: column, direction })
   }
 
@@ -87,6 +92,7 @@ export function ReportView({ company, catalog, definition, first, last }: {
       <div className="no-print stack">
         <FilterBar state={periodState} saved={<SavedViews company={company} screen="report" period={periodState} />}>
           <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
+          <CompareField period={period} />
         </FilterBar>
         <Columns catalog={catalog} definition={definition} onChange={change} />
         {name.view?.mine && <SaveChanges company={company} viewId={name.view.id} period={periodState.selection} />}
@@ -103,7 +109,8 @@ export function ReportView({ company, catalog, definition, first, last }: {
             <strong>{formatDateRange(report.data.date_from, report.data.date_to)}</strong>
             <PlaceSummary company={company} period={period} place={place} />
           </p>
-          <Actions company={company} scope={scope} definition={definition} name={title}
+          <ComparisonNote comparison={report.data.comparison} />
+          <Actions company={company} scope={scope} query={asked} name={title}
                    printing={printing} onPrint={() => setPrinting(true)} />
           {report.data.by_currency.length === 0 && (
             <div className="notice">{t('No hay ventas confirmadas con estos filtros en el periodo.')}</div>
@@ -191,7 +198,7 @@ function Columns({ catalog, definition, onChange }: {
       return figure && fits(figure.without, groups)
     })
     if (figures.length === 0) figures = ['net_sales']
-    const sort = definition.sort && [...groups, ...figures].includes(definition.sort) ? definition.sort : undefined
+    const sort = definition.sort && [...groups, ...figures, ...figures.map(changeOf)].includes(definition.sort) ? definition.sort : undefined
     onChange({ ...definition, groups, figures, sort, direction: sort ? definition.direction : undefined })
   }
 
@@ -199,7 +206,7 @@ function Columns({ catalog, definition, onChange }: {
     // En el orden de la lista, para que las columnas no salten.
     const figures = catalog.figures.map((f) => f.id)
       .filter((f) => f === id ? on : definition.figures.includes(f))
-    const sort = definition.sort === id && !on ? undefined : definition.sort
+    const sort = (definition.sort === id || definition.sort === changeOf(id)) && !on ? undefined : definition.sort
     onChange({ ...definition, figures, sort, direction: sort ? definition.direction : undefined })
   }
 
@@ -254,13 +261,13 @@ function Columns({ catalog, definition, onChange }: {
   )
 }
 
-function Actions({ company, scope, definition, name, printing, onPrint }: {
-  company: Company, scope: Parameters<ReturnType<typeof useApi>['runReport']>[1], definition: Definition,
+function Actions({ company, scope, query, name, printing, onPrint }: {
+  company: Company, scope: Parameters<ReturnType<typeof useApi>['runReport']>[1], query: ReportQuery,
   name: string, printing: boolean, onPrint: () => void,
 }) {
   const api = useApi()
   const download = useMutation({
-    mutationFn: (format: ExportFormat) => api.exportReport(company.id, scope, toQuery(definition), format, name),
+    mutationFn: (format: ExportFormat) => api.exportReport(company.id, scope, query, format, name),
     onSuccess: ({ blob, filename }) => saveFile(blob, filename),
   })
   return (
@@ -294,7 +301,11 @@ function Block({ catalog, definition, block, offset, pageSize, onOffset, onSort 
   const caption = money ? t('Informe en {currency}', { currency: block.currency })
     : t('Informe de las ventas en {currency}', { currency: block.currency })
   const headingId = `report-${block.currency}`
-  const sorted = definition.sort
+  // Cada columna se puede ordenar también por su diferencia, si se compara (D120).
+  const changes = block.total_change
+    ? figures.filter((id) => figureOf(id).kind !== 'date')
+      .map((id) => ({ id: changeOf(id), label: t('Diferencia: {figure}', { figure: figureOf(id).label }) })) : []
+  const sorted = [...columns, ...changes].some((c) => c.id === definition.sort) ? definition.sort : undefined
 
   return (
     <section aria-labelledby={headingId} className="currency-block">
@@ -313,7 +324,7 @@ function Block({ catalog, definition, block, offset, pageSize, onOffset, onSort 
         <select id={`${headingId}-sort`} className="select" value={sorted ?? ''}
                 onChange={(e) => e.target.value && onSort(e.target.value)}>
           {!sorted && <option value="">{t('El del informe')}</option>}
-          {columns.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+          {[...columns, ...changes].map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
         </select>
         {sorted && (
           <button type="button" className="btn btn-secondary" onClick={() => onSort(sorted)}>
@@ -323,7 +334,7 @@ function Block({ catalog, definition, block, offset, pageSize, onOffset, onSort 
         )}
       </div>
       <div className="table-wrap">
-        <table className={`table table-records${columns.length >= 6 ? ' records-wide' : ''}`}>
+        <table className={`table table-records${columns.length >= (block.total_change ? 4 : 6) ? ' records-wide' : ''}`}>
           <caption className="visually-hidden">{caption}</caption>
           <thead>
             <tr>
@@ -348,12 +359,17 @@ function Block({ catalog, definition, block, offset, pageSize, onOffset, onSort 
                       data-label={i === 0 ? undefined : groupLabel(groups[i])}>
                     {cell.label}
                     {cell.code && cell.code !== cell.label && <span className="muted small"> · {cell.code}</span>}
+                    {cell.compared_with && (
+                      <small className="report-compared-with">{t('comparado con {what}', { what: cell.compared_with })}</small>
+                    )}
                   </td>
                 ))}
                 {figures.map((id, i) => (
                   <td key={id} className={i === 0 ? 'num cell-main' : 'num'}
                       data-label={i === 0 ? undefined : figureOf(id).label}>
                     {figureText(figureOf(id).kind, row.values[id])}
+                    <CellChange figure={id} kind={figureOf(id).kind} previous={row.previous}
+                                change={row.change} pct={row.change_pct} />
                   </td>
                 ))}
               </tr>
@@ -366,6 +382,8 @@ function Block({ catalog, definition, block, offset, pageSize, onOffset, onSort 
                 <td key={id} className={i === 0 ? 'num cell-main' : 'num'}
                     data-label={i === 0 ? undefined : figureOf(id).label}>
                   {figureText(figureOf(id).kind, block.total[id])}
+                  <CellChange figure={id} kind={figureOf(id).kind} previous={block.total_previous}
+                              change={block.total_change} pct={block.total_change_pct} />
                 </td>
               ))}
             </tr>
@@ -397,5 +415,25 @@ function Block({ catalog, definition, block, offset, pageSize, onOffset, onSort 
         </nav>
       )}
     </section>
+  )
+}
+
+type Figures = { [figure: string]: string | null } | null | undefined
+
+/** Debajo de una cifra, la del otro periodo y cuánto ha cambiado (D120). */
+function CellChange({ figure, kind, previous, change, pct }: {
+  figure: string, kind: string, previous: Figures, change: Figures, pct: Figures,
+}) {
+  const before = previous?.[figure]
+  const difference = change?.[figure]
+  if (before == null && difference == null) return null
+  return (
+    <span className="cell-compared">
+      <small>{t('antes {value}', { value: figureText(kind, before) })}</small>
+      {difference != null && (
+        <Change change={difference} pct={pct?.[figure]} neutral={!GOOD_WHEN_UP.has(figure)}
+                text={(value) => changeText(kind, value)} />
+      )}
+    </span>
   )
 }

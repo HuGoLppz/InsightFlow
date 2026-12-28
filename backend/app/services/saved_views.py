@@ -35,7 +35,7 @@ _FORMS = {
     # D27 y D86: un periodo relativo se guarda por su nombre y sigue siéndolo al abrirlo.
     "periodo": r"last30|last3m|last12m|all|thisMonth|lastMonth|thisYear",
     "desde": _DAY, "hasta": _DAY,
-    "comparar": r"anual|fechas", "comparar_desde": _DAY, "comparar_hasta": _DAY,
+    "comparar": r"anterior|anual|fechas", "comparar_desde": _DAY, "comparar_hasta": _DAY,
     "pais": None, "region": None, "tienda": None, "canal": None, "vendedor": None,
     "proveedor": None, "marca": None, "pago": None,
     "producto": None, "nombre": None,
@@ -46,16 +46,17 @@ _FORMS = {
 }
 _COMMON = {"periodo", "desde", "hasta", "pais", "region", "tienda", "canal", "vendedor",
            "proveedor", "marca", "pago"}
+_COMPARE = {"comparar", "comparar_desde", "comparar_hasta"}        # D74 y D86 en el panel; D120 en las listas y los informes.
 SCREEN_PARAMS: dict[ViewScreen, frozenset[str]] = {
     screen: frozenset(_COMMON | extra) for screen, extra in {
-        ViewScreen.PANEL: {"comparar", "comparar_desde", "comparar_hasta"},
-        ViewScreen.PRODUCTS: {"ver", "orden", "producto", "nombre", "moneda"},
-        ViewScreen.COUNTRIES: {"ver", "orden"},
-        ViewScreen.ORIGINS: {"ver", "orden"},
+        ViewScreen.PANEL: _COMPARE,
+        ViewScreen.PRODUCTS: {"ver", "orden", "producto", "nombre", "moneda"} | _COMPARE,
+        ViewScreen.COUNTRIES: {"ver", "orden"} | _COMPARE,
+        ViewScreen.ORIGINS: {"ver", "orden"} | _COMPARE,
         ViewScreen.RETURNS: {"ver", "orden", "orden_categorias"},
-        ViewScreen.CUSTOMERS: {"orden"},
+        ViewScreen.CUSTOMERS: {"orden"} | _COMPARE,
         ViewScreen.SCHEDULE: set(),
-        ViewScreen.REPORT: {"agrupar", "columnas", "orden", "filas"},
+        ViewScreen.REPORT: {"agrupar", "columnas", "orden", "filas"} | _COMPARE,
     }.items()}
 
 

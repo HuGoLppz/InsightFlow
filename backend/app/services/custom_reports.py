@@ -9,12 +9,13 @@ SQL ni nombres de columna. Cada cifra se calcula con las mismas reglas que su pa
 - margen y coste, como en D79; impuestos, como en D101; devoluciones y descuentos, como en D78;
 - lo que no se puede sumar (pedidos, clientes, importe medio, porcentajes) no se suma: el total
   se calcula aparte, con las mismas líneas sin agrupar;
-- las monedas, aparte (D24).
+- las monedas, aparte (D24);
+- comparado con otro periodo, cada fila lleva sus cifras de entonces y la diferencia (D120).
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 from enum import StrEnum
@@ -29,10 +30,12 @@ from app.models import SalesLine
 from app.services import margins, products
 from app.services.access import CompanyAccess, Permission
 from app.services.analysis import (lines_in_period, more_work_memory, most_frequent_forms)
+from app.services.compare import Compare, percent
 from app.services.imports.canonical import LineType
 from app.services.imports.countries import country_name
-from app.services.indicators import (NET_SALES_TYPES, UNIT_TYPES, Granularity, bucket_start,
-                                     period_starts, week_start_of)
+from app.services.indicators import (NET_SALES_TYPES, UNIT_TYPES, Comparison, Granularity,
+                                     OtherPeriod, bucket_start, period_starts, week_start_of,
+                                     year_before)
 from app.services.places import EVERYWHERE, NO_COUNTRY, Dimension, Place, country_key, text_key
 
 MAX_ROWS = 10_000           # Filas de un informe, por moneda.
@@ -46,6 +49,7 @@ TOO_SLOW = N_("El informe tarda demasiado en calcularse: acorta el periodo o qui
 TOO_MANY = N_("El informe tendría demasiadas filas: acorta el periodo, quita una agrupación o pon "
             "un filtro.")
 _ZERO = Decimal("0")
+CHANGE = "change_"          # «change_net_sales» ordena por su diferencia con el otro periodo.
 
 
 class FigureKind(StrEnum):
@@ -212,12 +216,18 @@ class Definition:
             clash = next((group for group in self.groups if group in figure.without), None)
             if clash:
                 raise ValueError(_(_CLASHES[figure_id, clash]))
-        if self.sort is not None and self.sort not in (*self.groups, *self.figures):
+        if self.sort is not None and self.sort not in (
+                *self.groups, *self.figures, *(CHANGE + f for f in self.compared_figures)):
             raise ValueError(_("solo se puede ordenar por una columna del informe"))
         if self.direction not in (None, "asc", "desc"):
             raise ValueError(_("el orden es ascendente o descendente"))
         if self.rows is not None and not 1 <= self.rows <= MAX_ROWS:
             raise ValueError(_("las filas van de 1 a {max}", max=MAX_ROWS))
+
+    @property
+    def compared_figures(self) -> tuple[str, ...]:
+        """Las que se comparan con otro periodo (D120): todas menos las fechas."""
+        return tuple(f for f in self.figures if FIGURES[f].kind is not FigureKind.DATE)
 
 
 @dataclass(frozen=True, slots=True)
@@ -225,12 +235,22 @@ class Cell:
     key: str | None
     label: str
     code: str | None = None     # El código del producto.
+    compared_with: str | None = None    # Un día o un mes: con cuál del otro periodo (D120).
+
+
+@dataclass(frozen=True, slots=True)
+class Differences:
+    """Las cifras del otro periodo y cuánto han cambiado (D120). Sin dato donde falte alguno."""
+    previous: dict[str, object]
+    change: dict[str, object]
+    change_pct: dict[str, Decimal | None]
 
 
 @dataclass(frozen=True, slots=True)
 class Row:
     groups: list[Cell]
     values: dict[str, object]
+    differences: Differences | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -247,6 +267,7 @@ class CurrencyReport:
     total_rows: int             # Cuántos grupos hay.
     shown_rows: int             # Cuántos entran en el informe, con su límite.
     chart: Chart | None
+    total_differences: Differences | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -256,6 +277,7 @@ class Report:
     date_to: date
     definition: Definition
     by_currency: list[CurrencyReport]
+    comparison: OtherPeriod | None = None
 
 
 def has_costs(session: Session, access: CompanyAccess) -> bool:
@@ -264,8 +286,9 @@ def has_costs(session: Session, access: CompanyAccess) -> bool:
 
 def run(session: Session, *, access: CompanyAccess, definition: Definition, date_from: date,
         date_to: date, place: Place = EVERYWHERE, offset: int = 0,
-        page_size: int | None = PAGE_SIZE) -> Report:
-    """El informe. Con `page_size`, solo una página de filas; sin él, todas (para el archivo)."""
+        page_size: int | None = PAGE_SIZE, compare: Compare | None = None) -> Report:
+    """El informe. Con `page_size`, solo una página de filas; sin él, todas (para el archivo).
+    Con `compare`, cada fila lleva también sus cifras de otro periodo (D120)."""
     access.require(Permission.VIEW)
     if (any(FIGURES[f].needs_costs for f in definition.figures)
             and not margins.has_costs(session, access)):
@@ -274,7 +297,8 @@ def run(session: Session, *, access: CompanyAccess, definition: Definition, date
         session.execute(select(func.set_config("statement_timeout", str(TIMEOUT_MS), True)))
         more_work_memory(session)
         _more_processes(session)
-        report = _run(session, access, definition, date_from, date_to, place, offset, page_size)
+        report = _run(session, access, definition, date_from, date_to, place, offset, page_size,
+                      compare)
         session.execute(select(func.set_config("statement_timeout", "0", True)))
     except OperationalError as exc:
         if not isinstance(exc.orig, QueryCanceled):
@@ -292,7 +316,135 @@ def _more_processes(session: Session) -> None:
         session.execute(select(func.set_config(name, value, True)))
 
 
-def _run(session, access, definition, date_from, date_to, place, offset, page_size) -> Report:
+def _run(session, access, definition, date_from, date_to, place, offset, page_size,
+         compare) -> Report:
+    now = _read(session, access, definition, date_from, date_to, place)
+    other = compare.period(session, access, date_from, date_to) if compare else None
+    week_start = week_start_of(session, access)
+    before = pairs = None
+    if other and other.date_from is not None:
+        before = _read(session, access, definition, other.date_from, other.date_to, place)
+        pairs = _pairs(definition, compare.kind, week_start, (date_from, date_to),
+                       (other.date_from, other.date_to))
+        # Cada cosa se llama como en este periodo y, si solo está en el otro, como en ese.
+        for group, names in before.names.items():
+            now.names[group] = names | now.names[group]
+
+    by_currency: dict[str, list[Row]] = {}
+    for row, data in now.found.values():
+        by_currency.setdefault(row[0], []).append(Row(
+            _cells(definition.groups, row, now.names), _values(definition.figures, data)))
+    totals = {currency: (_values(definition.figures, data), None)
+              for currency, data in now.totals.items()}
+    if before:
+        by_currency = _with_differences(definition, now, before, pairs)
+        totals = {currency: _compared(definition, now.totals.get(currency), before.totals.get(currency))
+                  for currency in now.totals | before.totals}
+    charts = _charts(definition, now.found.values(), week_start, date_from, date_to)
+
+    result = []
+    for currency in sorted(by_currency):
+        rows = _sorted(by_currency[currency], definition)
+        kept = rows[:definition.rows or MAX_ROWS]
+        page = kept if page_size is None else kept[offset:offset + page_size]
+        total, differences = totals[currency]
+        result.append(CurrencyReport(currency, page, total, len(rows), len(kept),
+                                     charts.get(currency), differences))
+    return Report(now.timezone, date_from, date_to, definition, result, other)
+
+
+# --- Comparar con otro periodo (D120) ---------------------------------------------
+
+def _nothing() -> dict:
+    """Lo que se lee de un grupo que no tiene ninguna línea en el periodo."""
+    return dict.fromkeys(
+        ("net", "without_doc", "units", "without_quantity", "returns", "cancellations", "discounts",
+         "tax_base", "tax", "costed_net", "cost", "costed_lines", *_DISTINCT), _ZERO) | {
+             "last_sale": None}
+
+
+def _compared(definition, now: dict | None, before: dict | None) -> tuple[dict, Differences]:
+    values = _values(definition.figures, _nothing() if now is None else now)
+    old = _values(definition.compared_figures, _nothing() if before is None else before)
+    change, percents = {}, {}
+    for figure, previous in old.items():
+        known = previous is not None and values[figure] is not None
+        change[figure] = values[figure] - previous if known else None
+        percents[figure] = (percent(values[figure], previous) if known
+                            and FIGURES[figure].kind is not FigureKind.PERCENT else None)
+    return values, Differences(old, change, percents)
+
+
+def _with_differences(definition, now: _Read, before: _Read, pairs) -> dict[str, list[Row]]:
+    """Las filas de los dos periodos, juntas por lo que agrupan."""
+    column = next((_time_column(definition.groups, i) for i, group in enumerate(definition.groups)
+                   if group in _TIME), None)
+    # Lo del otro periodo, con la fecha de su pareja. Lo que no tiene, con la suya y aparte.
+    old, alone = {}, []
+    for row, data in before.found.values():
+        if column is None:
+            old[row] = data
+        elif row[column] in pairs:
+            old[(*row[:column], pairs[row[column]], *row[column + 1:])] = data
+        else:
+            alone.append((row, data))
+    starts = {start: previous for previous, start in (pairs or {}).items()}
+
+    def cells(row, *, own: bool = False) -> list[Cell]:
+        found = _cells(definition.groups, row, now.names)
+        if column is None:
+            return found
+        previous = row[column] if own else starts.get(row[column])
+        return [cell if group not in _TIME else replace(
+                    cell, key=f"previous:{cell.key}" if own else cell.key,
+                    compared_with=previous and time_label(group, previous))
+                for cell, group in zip(found, definition.groups)]
+
+    by_currency: dict[str, list[Row]] = {}
+    current = dict(now.found.values())
+    for row in current | old:
+        by_currency.setdefault(row[0], []).append(
+            Row(cells(row), *_compared(definition, current.get(row), old.get(row))))
+    for row, data in alone:
+        by_currency.setdefault(row[0], []).append(
+            Row(cells(row, own=True), *_compared(definition, None, data)))
+    return by_currency
+
+
+def _time_column(groups, position: int) -> int:
+    """En qué lugar de la clave de una fila está la fecha de esa agrupación."""
+    widths = {"country": 2, "region": 3, "product": 2, "category": 2}
+    return 1 + sum(widths.get(group, 1) for group in groups[:position])
+
+
+def _pairs(definition, kind: Comparison, week_start: int, now, before) -> dict[date, date] | None:
+    group = next((g for g in definition.groups if g in _TIME), None)
+    if group is None:
+        return None
+    return paired_starts(group, kind, _starts(group, *now, week_start), _starts(group, *before, week_start))
+
+
+def paired_starts(group: str, kind: Comparison, now: list[date],
+                  before: list[date]) -> dict[date, date]:
+    """Con qué día, mes… de este periodo va cada uno del otro. Con el año anterior, con el de la
+    misma fecha; en los demás casos, y siempre por semanas, por su orden."""
+    if kind is not Comparison.YEAR or group == "week":
+        return dict(zip(before, now))
+    known = set(before)
+    return {year_before(start): start for start in now
+            if (start.month, start.day) != (2, 29) and year_before(start) in known}
+
+
+@dataclass(frozen=True, slots=True)
+class _Read:
+    """Lo leído de un periodo: cada grupo con sus sumas, el total de cada moneda y los nombres."""
+    timezone: str
+    found: dict[tuple, tuple[tuple, dict]]
+    totals: dict[str, dict]
+    names: dict[str, dict]
+
+
+def _read(session, access, definition, date_from, date_to, place) -> _Read:
     tz, lines = lines_in_period(session, access, date_from, date_to, place)
     lines = lines.where(SalesLine.line_type.in_(NET_SALES_TYPES))
     local = func.timezone(tz.key, SalesLine.transaction_date)
@@ -327,22 +479,7 @@ def _run(session, access, definition, date_from, date_to, place, offset, page_si
         for (currency,), count in _distinct(session, lines, [], _DISTINCT[name]).items():
             totals[currency][name] = count
 
-    names = _names(session, lines, definition.groups)
-    by_currency: dict[str, list[Row]] = {}
-    for row, data in found.values():
-        by_currency.setdefault(row[0], []).append(
-            Row(_cells(definition.groups, row, names), _values(definition.figures, data)))
-    charts = _charts(definition, found.values(), week_start, date_from, date_to)
-
-    result = []
-    for currency in sorted(by_currency):
-        rows = _sorted(by_currency[currency], definition)
-        kept = rows[:definition.rows or MAX_ROWS]
-        page = kept if page_size is None else kept[offset:offset + page_size]
-        result.append(CurrencyReport(
-            currency, page, _values(definition.figures, totals[currency]), len(rows), len(kept),
-            charts.get(currency)))
-    return Report(tz.key, date_from, date_to, definition, result)
+    return _Read(tz.key, found, totals, _names(session, lines, definition.groups))
 
 
 def _add(total: dict, name: str, value) -> None:
@@ -542,10 +679,16 @@ def _sorted(rows: list[Row], definition: Definition) -> list[Row]:
     by = definition.sort or (definition.groups[0] if definition.groups[0] in _TIME
                              else definition.figures[0])
     direction = definition.direction or ("asc" if by in definition.groups else "desc")
+    # Sin nada con lo que comparar, el orden por la diferencia es el de la propia cifra.
+    figure = by.removeprefix(CHANGE)
+    by_change = figure != by and any(row.differences for row in rows)
+
+    def value(row: Row):
+        return row.differences.change[figure] if by_change else row.values[figure]
 
     def cell_order(cell: Cell, group: str):
         if group in _TIME:
-            return (False, cell.key)
+            return (False, cell.key.removeprefix("previous:"))
         return (cell.key is None, cell.label.casefold(), cell.key or "")
 
     rows = sorted(rows, key=lambda r: [cell_order(c, g) for c, g in zip(r.groups, definition.groups)])
@@ -553,9 +696,8 @@ def _sorted(rows: list[Row], definition: Definition) -> list[Row]:
     if by in definition.groups:
         position = definition.groups.index(by)
         return sorted(rows, key=lambda r: cell_order(r.groups[position], by), reverse=reverse)
-    with_value = sorted((r for r in rows if r.values[by] is not None),
-                        key=lambda r: r.values[by], reverse=reverse)
-    return with_value + [r for r in rows if r.values[by] is None]
+    with_value = sorted((r for r in rows if value(r) is not None), key=value, reverse=reverse)
+    return with_value + [r for r in rows if value(r) is None]
 
 
 def _charts(definition, found, week_start, date_from, date_to) -> dict:

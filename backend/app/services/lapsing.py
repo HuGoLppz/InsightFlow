@@ -20,7 +20,7 @@ from decimal import Decimal
 from enum import StrEnum
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import Date, Numeric, Select, cast, func, literal, literal_column, select
+from sqlalchemy import Date, Numeric, Select, and_, cast, func, literal, literal_column, select
 from sqlalchemy.orm import Session
 
 from app.i18n import texts
@@ -78,40 +78,44 @@ class LapsingOrder(StrEnum):
 
 
 def stopped(lines: Select, *, session: Session, access: CompanyAccess, key, types,
-            last_day: date):
+            last_day: date, owner=None):
     """La regla de D76 sobre lo que diga `key` (un cliente o un producto): quienes la cumplen,
     como subconsulta (ref, purchase_days, usual, last, days_without, net, total).
 
     `lines` son las líneas de toda la historia, ya de una moneda y con `key`; `types`, los
-    tipos que cuentan en las ventas netas. Compra o venta es un día con alguna línea de venta.
+    tipos que cuentan en las ventas netas. Con `owner` (el cliente de un producto), la regla
+    se mira en cada pareja, y la subconsulta lleva también `owner` (D121). Compra o venta es un
+    día con alguna línea de venta.
     """
     tz = ZoneInfo(session.get(Company, access.company_id).timezone)
     day = cast(func.timezone(tz.key, SalesLine.transaction_date), Date)
+    who = [key.label("ref")] if owner is None else [owner.label("owner"), key.label("ref")]
     lines = (lines.where(SalesLine.line_type.in_(types))
-             .with_only_columns(key.label("ref"), day.label("day"),
+             .with_only_columns(*who, day.label("day"),
                                 (SalesLine.line_type == LineType.SALE).label("is_sale"),
                                 func.sum(SalesLine.amount).label("net"))
-             .group_by(key, day, SalesLine.line_type).cte("lines"))
+             .group_by(*(column.element for column in who), day, SalesLine.line_type).cte())
+    names = [column.name for column in who]
 
     # Una fila por `key` y día: los pedidos del mismo día ya están juntos.
-    purchases = select(lines.c.ref, lines.c.day).where(lines.c.is_sale).subquery()
-    gaps = select(purchases.c.ref, purchases.c.day, (
+    purchases = select(*(lines.c[n] for n in names), lines.c.day).where(lines.c.is_sale).subquery()
+    gaps = select(*(purchases.c[n] for n in names), purchases.c.day, (
         purchases.c.day - func.lag(purchases.c.day).over(
-            partition_by=purchases.c.ref, order_by=purchases.c.day)).label("gap")).subquery()
+            partition_by=[purchases.c[n] for n in names], order_by=purchases.c.day)).label("gap")).subquery()
     last = func.max(gaps.c.day)
     # La mediana de números enteros es entera o acaba en ,5: exacta en coma flotante.
     usual = cast(func.percentile_cont(0.5).within_group(gaps.c.gap), Numeric)
     end = literal(last_day, Date)
-    habits = (select(gaps.c.ref, func.count().label("purchase_days"),
+    habits = (select(*(gaps.c[n] for n in names), func.count().label("purchase_days"),
                      usual.label("usual"), last.label("last"),
                      (end - last).label("days_without"))
-              .group_by(gaps.c.ref)
+              .group_by(*(gaps.c[n] for n in names))
               .having(func.count() >= MIN_PURCHASE_DAYS, end - last >= MIN_DAYS_WITHOUT,
                       end - last > TIMES_USUAL * usual, last > end - _TWELVE_MONTHS)
               .subquery("habits"))
     return (select(habits, func.sum(lines.c.net).label("net"),
                    func.count().over().label("total"))
-            .join(lines, (lines.c.ref == habits.c.ref) & (lines.c.day <= habits.c.last)
+            .join(lines, and_(*(lines.c[n] == habits.c[n] for n in names)) & (lines.c.day <= habits.c.last)
                   & (lines.c.day > habits.c.last - _TWELVE_MONTHS))
             .group_by(*habits.c).subquery("spent"))
 

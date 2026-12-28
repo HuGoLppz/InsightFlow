@@ -208,5 +208,20 @@
   "Alguna venta no tiene número de documento: no se pueden contar los pedidos, así que no se puede repartir el cambio.": "Certaines ventes n’ont pas de numéro de document : on ne peut pas compter les commandes, donc pas répartir la variation.",
   "No hay pedidos en ninguno de los dos periodos: no se puede repartir el cambio.": "Aucune commande dans les deux périodes : la variation ne peut pas être répartie.",
   "No hay pedidos en el periodo elegido: no se puede repartir el cambio.": "Aucune commande sur la période choisie : la variation ne peut pas être répartie.",
-  "No hay pedidos en el periodo con el que se compara: no se puede repartir el cambio.": "Aucune commande sur la période de comparaison : la variation ne peut pas être répartie."
+  "No hay pedidos en el periodo con el que se compara: no se puede repartir el cambio.": "Aucune commande sur la période de comparaison : la variation ne peut pas être répartie.",
+  "Clientes con alguna compra en los últimos {months} meses y unas ventas netas al menos un {drop} % menores que en los mismos {months} meses del año anterior. Los que llevan demasiado sin comprar nada están en «Clientes que se están perdiendo».": "Clients ayant fait au moins un achat ces {months} derniers mois, avec des ventes nettes inférieures d’au moins {drop} % à celles des mêmes {months} mois de l’année précédente. Ceux qui n’achètent plus rien depuis trop longtemps sont dans « Les clients en train de partir ».",
+  "Los {months} meses acaban el último día con ventas de la empresa.": "Les {months} mois se terminent le dernier jour de vente de l’entreprise.",
+  "Ventas netas de estos {months} meses menos las de los mismos del año anterior.": "Ventes nettes de ces {months} mois moins celles des mêmes mois de l’année précédente.",
+  "Productos que un cliente compró en {purchase_days} días distintos o más y lleva sin comprar más del doble de su intervalo habitual, al menos {days_without} días y menos de 12 meses, aunque después ha comprado otras cosas. Los clientes que llevan demasiado sin comprar nada están en «Clientes que se están perdiendo».": "Produits qu’un client a achetés {purchase_days} jours différents ou plus et qu’il n’achète plus depuis plus du double de son intervalle habituel, au moins {days_without} jours et moins de 12 mois, alors qu’il a acheté autre chose depuis. Les clients qui n’achètent plus rien depuis trop longtemps sont dans « Les clients en train de partir ».",
+  "La mediana de los días entre las compras de ese producto por ese cliente. Varios pedidos del mismo día cuentan como una sola compra.": "La médiane des jours entre les achats de ce produit par ce client. Plusieurs commandes le même jour comptent pour un seul achat.",
+  "Días desde que lo compró por última vez hasta el último día con ventas de la empresa. Las anulaciones y devoluciones no son compras.": "Jours entre son dernier achat de ce produit et le dernier jour de vente de l’entreprise. Les annulations et les retours ne sont pas des achats.",
+  "Las ventas netas de ese producto a ese cliente en los 12 meses que terminan el día de su última compra. Sin descuentos, que no son de ningún producto.": "Les ventes nettes de ce produit à ce client sur les 12 mois se terminant le jour de son dernier achat. Sans les remises, qui n’appartiennent à aucun produit.",
+  "No se sabe por qué lo dejó: puede que se agotara o que ya no se venda.": "On ne sait pas pourquoi il a arrêté : le produit est peut-être épuisé ou n’est plus vendu.",
+  "Se compara con el periodo del {start} al {end}.": "Comparé à la période du {start} au {end}.",
+  "{figure} (antes)": "{figure} (avant)",
+  "{figure} (diferencia)": "{figure} (différence)",
+  "{figure} (variación %)": "{figure} (variation %)",
+  "Comparado con": "Comparé à",
+  "Sin comparación: {reason}": "Pas de comparaison : {reason}",
+  "Aviso": "Avertissement"
 }

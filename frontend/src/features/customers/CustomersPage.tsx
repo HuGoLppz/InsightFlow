@@ -24,6 +24,9 @@ import {
 } from '../../format'
 import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
 import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
+import { CompareField, ComparedCells, ComparedHeaders, ComparisonNote } from '../compare/CompareRows'
+import { CHANGE_SORT } from '../compare/sort'
+import { useRowComparison } from '../compare/useRowComparison'
 import { FilterBar } from '../panel/FilterBar'
 import { SavedViews } from '../saved/SavedViews'
 import { NoSales } from '../panel/PanelPage'
@@ -33,6 +36,8 @@ import { ContactDownload } from './ContactDownload'
 import { customerPath } from './customerLink'
 import { CustomerSpendSection } from './CustomerSpendSection'
 import { DistributionSection } from './DistributionSection'
+import { DecliningSection } from './DecliningSection'
+import { DroppedProductsSection } from './DroppedProductsSection'
 import { LapsingSection } from './LapsingSection'
 import { RetentionSection } from './RetentionSection'
 import { SecondPurchaseSection } from './SecondPurchaseSection'
@@ -64,7 +69,7 @@ const ORDERS = options<SortOption<CustomerOrder>, 'label' | 'noun'>([
 ], 'label', 'noun')
 
 // Las exportaciones conservan sus órdenes de siempre (T55).
-const EXPORT_ORDERS = ['net_sales', 'orders', 'last_purchase', 'customer'] as const
+const EXPORT_ORDERS = ['net_sales', 'orders', 'last_purchase', 'customer', 'change'] as const
 
 export function CustomersPage({ company }: { company: Company }) {
   const api = useApi()
@@ -115,6 +120,7 @@ function CustomersBody({ company, first, last }: { company: Company, first: stri
     <div className="stack panel">
       <FilterBar state={periodState} saved={<SavedViews company={company} screen="customers" period={periodState} />}>
         <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
+        <CompareField period={periodState.period} />
       </FilterBar>
       <ErrorMessage error={rfm.error} />
       <ErrorMessage error={newReturning.error} />
@@ -180,6 +186,8 @@ function CurrencyBlock({ company, period, block, tenure }: {
       )}
       {/* No depende del RFM: también está cuando no se puede calcular. */}
       <LapsingSection company={company} period={period} currency={block.currency} />
+      <DecliningSection company={company} period={period} currency={block.currency} />
+      <DroppedProductsSection company={company} period={period} currency={block.currency} />
       {block.available && (
         <CustomerList company={company} period={period} currency={block.currency}
                       segments={segments.data?.available ? segments.data.k ?? 0 : 0} />
@@ -472,19 +480,22 @@ function CustomerList({ company, period, currency, segments }: {
   const [chosenSegment, setSegment] = useState<number | null>(null)
   // Donde no hay segmentos no se ve el desplegable: el elegido antes no puede seguir filtrando.
   const segment = chosenSegment !== null && chosenSegment <= segments ? chosenSegment : null
-  const sort = useSort('orden', ORDERS, 'net_sales')
+  const { query: compare, on: comparing } = useRowComparison()
+  const sort = useSort<CustomerOrder>('orden', comparing ? [...ORDERS, CHANGE_SORT] : ORDERS, 'net_sales')
   const { order, direction } = sort
   const id = `customer-list-${currency}`
   const filterId = `segment-filter-${currency}`
   const customers = useInfiniteQuery({
-    queryKey: ['segment-customers', company.id, currency, period, segment, order, direction],
+    queryKey: ['segment-customers', company.id, currency, period, segment, order, direction, compare],
     queryFn: ({ pageParam }) => api.listSegmentCustomers(company.id, period, currency, {
-      segment: segment ?? undefined, order, direction, cursor: pageParam, limit: PAGE_SIZE,
+      segment: segment ?? undefined, order, direction, cursor: pageParam, limit: PAGE_SIZE, ...compare,
     }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.next_cursor ?? undefined,
   })
   const items = customers.data?.pages.flatMap((page) => page.items) ?? []
+  const comparison = customers.data?.pages[0].comparison
+  const withCompared = Boolean(comparison?.date_from)
 
   return (
     <section aria-labelledby={id} className="stack-sm">
@@ -505,7 +516,7 @@ function CustomerList({ company, period, currency, segments }: {
       </div>
       {items.length > 0 && (
         <ExportButtons company={company} table="segments/customers" what={t('clientes en {currency}', { currency })}
-                       scope={period} currency={currency} query={{ order: EXPORT_ORDERS.find((id) => id === order), segment: segment ?? undefined }} />
+                       scope={period} currency={currency} query={{ order: EXPORT_ORDERS.find((id) => id === order), segment: segment ?? undefined, ...compare }} />
       )}
       {items.length > 0 && (
         <ContactDownload company={company} list={{ kind: 'segment', scope: period, currency, segment: segment ?? undefined }}
@@ -513,6 +524,7 @@ function CustomerList({ company, period, currency, segments }: {
                            : t('Correos del segmento {number}, para Mailchimp o Klaviyo', { number: segment })} />
       )}
       <ErrorMessage error={customers.error} />
+      <ComparisonNote comparison={comparison} />
       <div className="table-wrap">
         <SortSelect sort={sort} what={t('clientes en {currency}', { currency })} />
         <table className="table table-records records-wide" aria-busy={customers.isFetching}>
@@ -524,6 +536,7 @@ function CustomerList({ company, period, currency, segments }: {
               <SortHeader sort={sort} id="recency" className="num">{t('Días')}</SortHeader>
               <SortHeader sort={sort} id="orders" className="num">{t('Pedidos')}</SortHeader>
               <SortHeader sort={sort} id="net_sales" className="num">{t('Ventas netas')}</SortHeader>
+              {withCompared && <ComparedHeaders sort={sort} />}
               <SortHeader sort={sort} id="r" className="num"><abbr title={t('Recencia')}>R</abbr></SortHeader>
               <SortHeader sort={sort} id="f" className="num"><abbr title={t('Frecuencia')}>F</abbr></SortHeader>
               <SortHeader sort={sort} id="m" className="num"><abbr title={t('Valor')}>M</abbr></SortHeader>
@@ -534,18 +547,19 @@ function CustomerList({ company, period, currency, segments }: {
             {items.map((c) => (
               <tr key={c.customer_ref}>
                 <td className="cell-title"><Link to={customerPath(company, c.customer_ref, currency, period)}>{c.customer_ref}</Link></td>
-                <td className="nowrap" data-label={t('Última compra')}>{formatDate(c.last_purchase)}</td>
-                <td className="num" data-label={t('Días')}>{formatInteger(c.recency_days)}</td>
+                <td className="nowrap" data-label={t('Última compra')}>{c.last_purchase === null ? '—' : formatDate(c.last_purchase)}</td>
+                <td className="num" data-label={t('Días')}>{c.recency_days === null ? '—' : formatInteger(c.recency_days)}</td>
                 <td className="num" data-label={t('Pedidos')}>{formatInteger(c.frequency)}</td>
                 <td className="num cell-main" data-unit={currency}>{formatAmount(c.monetary)}</td>
-                <td className="num" data-label="R">{c.r_score}</td>
-                <td className="num" data-label="F">{c.f_score}</td>
-                <td className="num" data-label="M">{c.m_score}</td>
+                {withCompared && <ComparedCells compared={c.compared} />}
+                <td className="num" data-label="R">{c.r_score ?? '—'}</td>
+                <td className="num" data-label="F">{c.f_score ?? '—'}</td>
+                <td className="num" data-label="M">{c.m_score ?? '—'}</td>
                 <td className="num" data-label={t('Segmento')}>{c.segment ?? '—'}</td>
               </tr>
             ))}
             {customers.isSuccess && items.length === 0 && (
-              <tr><td colSpan={9} className="muted">{t('No hay clientes que mostrar.')}</td></tr>
+              <tr><td colSpan={withCompared ? 11 : 9} className="muted">{t('No hay clientes que mostrar.')}</td></tr>
             )}
           </tbody>
         </table>

@@ -41,6 +41,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Veinte mejoras del documento de mejoras (añadido) | Terminado: márgenes, tiendas y vendedores, horarios, informe mensual, objetivos, buscador, importación automática, plantillas, empresa de ejemplo, registro con prueba, verificación en dos pasos y las demás (entrada 107); D79 a D98, T54 y T55. Falta probarlas con un correo de verdad y con archivos reales de Shopify, WooCommerce y PrestaShop |
 | Manual de uso y documentación del código, en PDF (añadido) | Terminado: los dos PDFs de `docs/manuals/`, que solo se actualizan si el usuario lo pide (entradas 100, 108 y 110). Recogen hasta la entrada 110 |
 | Las 21 mejoras de la segunda investigación (añadido) | Terminado (entrada 110); D99 a D119 y T56. Faltan las pruebas con servicios de verdad |
+| Comparar cada fila y qué deja de comprar cada cliente (añadido) | Terminado: las propuestas 3 y 4 de la tercera investigación (entrada 112); D120 y D121 |
 | Exportar a Excel y CSV (mejora 1) | Terminado: las cinco tablas, para todos menos los lectores (entrada 91); D72 |
 | Retención por cohortes (mejora 8) | Terminado: sección «Cuántos clientes vuelven» en «Clientes» (entrada 96); D77 |
 | Devoluciones y descuentos (mejora 11) | Terminado: pantalla «Devoluciones», por producto, categoría y mes (entrada 97); D78 |
@@ -56,16 +57,16 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 2981, unos 25 min seguidos o 7 repartidos en cuatro, con el linter (Ruff) |
-| Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 684, entre 1 y 2 min |
+| Tests de la suite habitual (`pytest`) | 3076, unos 25 min seguidos o 7 repartidos en cuatro, con el linter (Ruff) |
+| Tests de aceptación (`pytest -m dataset`) | 15, entre 6 y 9 min |
+| Tests del frontend (`npm test`, desde `frontend/`) | 691, entre 1 y 2 min |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 61, unos 5 min, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D119 de negocio (el D88 no se usó) y T1–T56 técnicas |
+| Decisiones registradas | D1–D121 de negocio (el D88 no se usó) y T1–T56 técnicas |
 | Tablas en la base de datos | 35, con 43 migraciones (la última, `e4c2a7f95b18`: idioma de cada persona) |
-| Endpoints de la API | 157, todos comprobados en `tests/api/test_isolation.py` |
+| Endpoints de la API | 159, todos comprobados en `tests/api/test_isolation.py` |
 
 **Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir para cerrar la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45; el análisis de productos y países, en las entradas 51 a 55.
 
@@ -100,6 +101,46 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 112 · 28/12/2026 · Comparar cada fila y qué deja de comprar cada cliente
+
+**Pedido por el usuario:** empezar por las propuestas 3 y 4 de `MARKET_RESEARCH_3.md`. Antes de programar eligió las cuatro reglas que cambian cifras.
+
+**Commit:** el de esta entrada.
+
+**Qué se hizo**
+- **D120, comparar cada fila:** «Comparar con» en productos, categorías, clientes, países, regiones y tiendas, y en los informes a medida, con sus descargas, correos programados y vistas guardadas. Lo que ya no se vende sale con 0. Se ordena por la diferencia.
+- **D121, en «Clientes»:** «Clientes que compran menos» y «Productos que han dejado de pedir»; esta, también en la ficha de cada uno. Dos rutas: `customers/declining` y `customers/dropped-products`.
+- Código: `services/compare.py`, `services/buying_less.py` (con la regla de `lapsing.stopped`, ahora también por cliente y producto) y `features/compare/`. Sin migraciones.
+- Cambiar de vista en «Países» o «Tiendas» ya no borra el periodo ni la comparación de la dirección.
+
+**Verificación**
+- `pytest`, por partes: las 3076 pasan. `pytest -m dataset`: 15. `npm test`: 691. `npm run e2e`: 61. Ruff, `npm run build`, `npm run lint` y las traducciones, sin errores.
+- Dos pruebas fallaron con el equipo cargado y pasaron al repetirlas: «30 empresas en menos de un segundo» y la portada en francés (abajo).
+- En el navegador, con la empresa de ejemplo: 7 pantallas a 320, 390, 768, 1024 y 1280 px, sin que la página se desborde; el informe, también en oscuro. Las tablas anchas se desplazan dentro de su marco.
+- Tiempos con Online Retail (541.909 filas), mientras corrían otras pruebas: productos comparados, 0,9 s; clientes comparados, 2,2 s; informe comparado, 1,7 s; compran menos, 0,8 s (con otras fechas, porque a Online Retail le faltan meses); productos dejados de todos los clientes, 5,7 s la primera vez, y de uno, 0,4 s.
+
+**Problemas encontrados**
+- Los productos dejados de un solo cliente tardaban 21 s: PostgreSQL repetía la misma consulta por cada fila. Ahora cada parte se calcula una vez.
+- **Sin arreglar, y no viene de estos cambios:** borrar una empresa de ejemplo puede dar error 500. La API y el trabajador la borran a la vez (`_purge_step`, en `company_deletion.py`) y PostgreSQL corta a uno de los dos por interbloqueo. Por eso falló la prueba de la portada en francés.
+- La empresa de ejemplo tiene 14 meses y «Compran menos» necesita 15: en ella solo dice por qué no se puede saber.
+
+### 111 · 28/12/2026 · Tercera investigación de aplicaciones parecidas
+
+**Pedido por el usuario:** analizar el repositorio, compararlo a fondo con otras aplicaciones, sus reseñas y foros, y decir qué más añadir para que sea bastante más completa.
+
+**Commit:** junto con la entrada 112.
+
+**Qué se hizo**
+- **`docs/MARKET_RESEARCH_3.md`:** 13 propuestas que InsightFlow no tiene, ordenadas, con su porqué y sus fuentes, por dónde empezar y qué no añadir.
+- **Las cuatro primeras:** que los datos lleguen solos, qué pedir y cuánto, comparar en listas e informes, y qué ha dejado de comprar cada cliente.
+- Enlaces desde `README.md`, `AGENTS.md` y `NEXT_STEPS.md`.
+
+**Verificación:** cada hueco se ha buscado en el código antes de proponerlo. No cambia el código, así que no se han pasado las pruebas.
+
+**Problemas encontrados:** Reddit, Capterra y Trustpilot rechazan la lectura automática, y no hay opiniones de comercios españoles.
+
+**Sin decidir:** qué se hace. La confirmación automática cambia D93.
 
 ### 110 · 28/12/2026 · Las 21 mejoras de la segunda investigación, con subagentes
 

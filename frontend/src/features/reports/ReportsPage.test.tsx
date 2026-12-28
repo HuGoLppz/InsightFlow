@@ -89,6 +89,26 @@ describe('informes a medida', () => {
       .toEqual(['net_sales', 'desc', '2025-04-01', '2026-03-31'])
   })
 
+  it('compara cada cifra con otro periodo y ordena por la diferencia (D120)', async () => {
+    const figures = (net: string, orders: string) => ({ net_sales: net, orders })
+    const fetch = fetchFor({ [`GET ${BASE}/reports/run`]: () => json(200, { ...report,
+      comparison: { date_from: '2025-01-01', date_to: '2025-03-31', unavailable_reason: null, length_warning: 'No duran lo mismo.' },
+      by_currency: [{ ...report.by_currency[0], total_previous: figures('200.00', '4'), total_change: figures('-50.00', '-1'),
+        total_change_pct: figures('-25', '-25'),
+        rows: [{ ...report.by_currency[0].rows[0], previous: figures('80.00', '2'), change: figures('20.00', '0'),
+                 change_pct: figures('25', '0') }] }] }) })
+    show(fetch, company, '/informes?agrupar=store&columnas=net_sales,orders&comparar=fechas&comparar_desde=2025-01-01&comparar_hasta=2025-03-31')
+
+    const table = await screen.findByRole('table', { name: 'Informe en EUR' })
+    expect(within(table).getByRole('row', { name: /Centro/ })).toHaveTextContent(/100,00antes 80,00Sube\+20,00/)
+    expect(within(table).getByRole('row', { name: /Total/ })).toHaveTextContent(/150,00antes 200,00Baja−50,00/)
+    expect(screen.getByText(/No duran lo mismo\./)).toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByLabelText(/^Ordenar por/), 'Diferencia: Ventas netas')
+    const query = callsTo(fetch, `GET ${BASE}/reports/run`).at(-1)!.url.searchParams
+    expect([query.get('sort'), query.get('direction'), query.get('compare'), query.get('compare_from'), query.get('compare_to')])
+      .toEqual(['change_net_sales', 'asc', 'custom', '2025-01-01', '2025-03-31'])
+  })
+
   it('quita y pone columnas, y no ofrece las que no tienen sentido', async () => {
     const fetch = fetchFor()
     show(fetch, company, '/informes?agrupar=store&columnas=net_sales,average_order_value')

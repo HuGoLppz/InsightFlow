@@ -40,6 +40,8 @@ function routes(extra: Record<string, (call: Call) => Response> = {}) {
     'GET /companies/c1/countries': countriesFor, 'GET /companies/c1/regions': regionsFor,
     [`${BASE}/detail`]: (call: Call) => detailFor(call),
     [`${BASE}/segment`]: () => json(200, { customer: segmentRow, reason: null }),
+    [`${BASE}/dropped-products`]: () => json(200, {
+      last_day: '2026-06-30', total: 0, items: [], next_cursor: null, definitions: {} }),
     [`${BASE}/products`]: () => json(200, { next_cursor: null, items: [
       { product_ref: 'A', product_name: 'Taza', names: 1, net_sales: '700.00', units: '10' }] }),
     [`${BASE}/documents`]: (call: Call) => json(200, call.url.searchParams.get('cursor')
@@ -122,6 +124,20 @@ describe('ficha de cliente', () => {
 
     expect(await screen.findByText('No hizo ninguna compra en EUR en este periodo.')).toBeInTheDocument()
     expect(await screen.findByText('Sin puntuaciones ni segmento: no tiene ventas en el periodo.')).toBeInTheDocument()
+  })
+
+  it('enseña los productos que ha dejado de pedir, solo los suyos (D121)', async () => {
+    const fetch = fakeFetch(routes({
+      'GET /companies/c1/customers/dropped-products': () => json(200, {
+        last_day: '2011-12-09', total: 1, next_cursor: null, definitions: {},
+        items: [{ customer_ref: 'x', product_ref: 'V1', product_name: 'Vela', purchase_days: 5,
+                  usual_interval_days: '20', last_purchase: '2011-10-01', days_without: 69, net_sales: '80.00' }] }),
+    }))
+    renderWithApi(<CustomerPage company={company} />, fetch, { route: FROM_LIST })
+    const section = await screen.findByRole('region', { name: 'Productos que han dejado de pedir' })
+    expect(await within(section).findByText('Vela')).toBeInTheDocument()
+    expect(within(section).queryByRole('columnheader', { name: 'Cliente' })).not.toBeInTheDocument()
+    expect(callsTo(fetch, 'GET /companies/c1/customers/dropped-products')[0].url.searchParams.get('customer')).toBeTruthy()
   })
 
   it('un cliente que no existe, o una dirección sin cliente, se explican', async () => {
