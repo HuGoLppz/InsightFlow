@@ -135,17 +135,28 @@ def purge_next_company(session: Session, *, storage: Storage | Path, now: dateti
 def purge_company(session: Session, *, company_id: uuid.UUID, storage: Storage | Path,
                   chunk_rows: int = PURGE_CHUNK_ROWS) -> None:
     """Borra entera, ya, una empresa cuyo `delete_after` ha pasado. Hace commit. Si sus archivos
-    no se pueden borrar, lo termina después el trabajador."""
+    no se pueden borrar, lo termina después el trabajador.
+
+    El trabajador puede haber empezado ya con ella: en cada bloque se espera a que suelte la
+    fila de la empresa, y si la ha borrado entera, no queda nada que hacer."""
     storage = as_storage(storage)
-    while _purge_step(session, company_id, storage=storage, now=_now(),
-                      chunk_rows=chunk_rows) is False:
-        pass
+    done: bool | None = False
+    while done is False:
+        if session.scalar(select(Company.id).where(Company.id == company_id)
+                          .with_for_update()) is None:
+            session.commit()
+            return
+        done = _purge_step(session, company_id, storage=storage, now=_now(),
+                           chunk_rows=chunk_rows)
 
 
 def _purge_step(session: Session, company_id: uuid.UUID, *, storage: Storage, now: datetime,
                 chunk_rows: int) -> bool | None:
     """Un bloque del borrado. True: ya no queda nada; False: queda; None: fallaron sus
-    archivos y hay que reintentarlo más tarde."""
+    archivos y hay que reintentarlo más tarde.
+
+    Quien llama tiene bloqueada la fila de la empresa (FOR UPDATE) en esta transacción: dos
+    borrados a la vez de la misma se esperarían el uno al otro y PostgreSQL cortaría uno."""
     for model in (ImportedLine, ImportIssue):
         chunk = select(model.id).where(model.company_id == company_id).limit(chunk_rows)
         if session.execute(delete(model).where(model.id.in_(chunk.scalar_subquery()))).rowcount:

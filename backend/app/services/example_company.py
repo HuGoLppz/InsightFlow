@@ -86,6 +86,9 @@ def delete(session: Session, *, access: CompanyAccess, storage: Storage | Path) 
     access.require(Permission.DELETE_COMPANY)
     company = session.scalar(select(Company).where(Company.id == access.company_id)
                              .with_for_update().execution_options(populate_existing=True))
+    if company is None:         # Otra petición o el trabajador acaban de borrarla.
+        session.commit()
+        return
     if not company.is_example:
         raise NotAnExample()
     session.commit()

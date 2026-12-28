@@ -57,7 +57,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 3076, unos 25 min seguidos o 7 repartidos en cuatro, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 3079, unos 25 min seguidos o 7 repartidos en cuatro, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, entre 6 y 9 min |
 | Tests del frontend (`npm test`, desde `frontend/`) | 691, entre 1 y 2 min |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 61, unos 5 min, con Chrome |
@@ -70,7 +70,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 **Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir para cerrar la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45; el análisis de productos y países, en las entradas 51 a 55.
 
-**Rama de trabajo:** `master`, subida a GitHub (`origin/master`) hasta la entrada 110, el 28/12/2026, con permiso del usuario. El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
+**Rama de trabajo:** `master`, subida a GitHub (`origin/master`) hasta la entrada 113, el 28/12/2026, con permiso del usuario. El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
 
 **Escalabilidad (etapa E, entre la 3 y la 4).** El 16/12/2026 se revisó qué problemas tendría el código al crecer (entrada 21) y el usuario pidió resolverlos todos antes de empezar la interfaz. El plan de la Etapa 3 está en las entradas 14 a 20 del historial.
 
@@ -101,6 +101,24 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 113 · 28/12/2026 · Borrar la empresa de ejemplo ya no da error 500
+
+**Objetivo:** arreglar el interbloqueo anotado en la entrada 112.
+
+**Commit:** el de esta entrada.
+
+**Causa:** al borrar la empresa de ejemplo, la petición la marca como vencida y empieza a borrarla. Desde ese momento el trabajador también puede tomarla. Él bloqueaba la fila de la empresa, pero la petición no: ella borraba las cargas y esperaba por la empresa, y él esperaba por las cargas.
+
+**Qué se hizo**
+- `company_deletion.purge_company` bloquea la fila de la empresa en cada bloque del borrado, como ya hacía el trabajador. Si la tiene él, la petición espera; si la tiene la petición, él pasa a otra cosa.
+- Si otro ya la ha borrado, la petición acaba bien (204). También en `example_company.delete`, que daba otro error 500 si la empresa desaparecía justo después de comprobar el permiso.
+- Sin migraciones ni cambios en la API.
+
+**Verificación**
+- `tests/db/test_deletion_concurrency.py`, tres pruebas con dos conexiones reales. Antes del arreglo fallaban las tres, la primera con el mismo «deadlock detected»; después pasan, también repetidas cinco veces.
+- `pytest`: las 3079 pasan, con Ruff. `npx playwright test languages`, tres veces seguidas: 9 de 9.
+- No se han repetido las demás pruebas de punta a punta ni `pytest -m dataset`: no se ha tocado el frontend, la importación ni los indicadores.
 
 ### 112 · 28/12/2026 · Comparar cada fila y qué deja de comprar cada cliente
 
