@@ -127,7 +127,7 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 | Unir clientes o productos repetidos | D118 |
 | Español, inglés y francés, por persona | D119 |
 
-- **Dos PDFs al día:** el manual, 35 páginas; la documentación del código, 199. Capturas del README y de la presentación, rehechas.
+- **Dos PDFs al día:** el manual, 35 páginas; la documentación del código, 200. Capturas del README y de la presentación, rehechas.
 - **Consumo:** en `AGENT_RUN_2026-12-28.md`.
 
 **Problemas encontrados al juntar y revisar**
