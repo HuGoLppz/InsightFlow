@@ -44,6 +44,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Comparar cada fila y qué deja de comprar cada cliente (añadido) | Terminado: las propuestas 3 y 4 de la tercera investigación (entrada 112); D120 y D121 |
 | Objetivos por tienda y vendedor, descuentos con motivo, y tallas y colores (añadido) | Terminado: las propuestas 5, 6 y 7 de la tercera investigación (entrada 115); D122 a D124 |
 | Datos para la demostración (añadido) | Terminado: «Lindera Moda», inventada, con tres perfiles y una persona de cada rol (entrada 116); guía en `DEMO.md` |
+| Rediseño de la aplicación (añadido) | En curso: cerrada la fase 0 de 6, con las decisiones y el aspecto elegido (entrada 118). Falta empezar por la base común; D125 a D129, T57 y T58 |
 | Exportar a Excel y CSV (mejora 1) | Terminado: las cinco tablas, para todos menos los lectores (entrada 91); D72 |
 | Retención por cohortes (mejora 8) | Terminado: sección «Cuántos clientes vuelven» en «Clientes» (entrada 96); D77 |
 | Devoluciones y descuentos (mejora 11) | Terminado: pantalla «Devoluciones», por producto, categoría y mes (entrada 97); D78 |
@@ -66,7 +67,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D124 de negocio (el D88 no se usó) y T1–T56 técnicas |
+| Decisiones registradas | D1–D129 de negocio (el D88 no se usó) y T1–T58 técnicas |
 | Tablas en la base de datos | 35, con 45 migraciones (la última, `f1b6c8d2a745`: motivo del descuento, modelo, talla y color) |
 | Endpoints de la API | 163, todos comprobados en `tests/api/test_isolation.py` |
 
@@ -103,6 +104,38 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 118 · 28/12/2026 · Rediseño, fase 0: decisiones y aspecto
+
+**Pedido por el usuario:** rediseñar la aplicación siguiendo [`REDESIGN_PROMPT.md`](REDESIGN_PROMPT.md). La fase 0 no toca ninguna pantalla.
+
+**Commit:** pendiente de permiso.
+
+- **`PRODUCT.md`,** en la raíz: para quién es la aplicación y qué no cambia. Si dos necesidades chocan, manda quien tiene una tienda.
+- **Decisiones del usuario:** el periodo inicial (D125), el orden de «Qué mirar esta semana» (D126), el ritmo del objetivo (D127), los grupos de clientes descritos (D128), el importe medio que se renombra (D129) y el menú de cinco secciones (T57).
+- **Aspecto:** «Frío y calor» (T58), elegido entre seis propuestas en dos tandas.
+- **Boceto de «Hoy»** con las cifras de «Lindera Moda», en `.impeccable/mocks/frio-y-calor/`. Git no lo guarda. El contrato del diseño sí, en `.impeccable/surfaces/`.
+
+**Comprobado, solo en el boceto:** sin desplazamiento lateral a 320, 390, 768, 1024 y 1440 px en claro, y a 390 y 1440 en oscuro. El texto llega a 4,5:1 en los dos modos. No se han pasado las pruebas, porque no ha cambiado código de la aplicación.
+
+**Pendiente de resolver en las fases siguientes:**
+- Qué ocupa el sitio de la tabla de colores sin otro periodo, sin tiendas o sin categorías.
+- Los colores de las tiendas en los gráficos: no pueden confundirse con el cálido y el frío.
+- Tres datos que tiene que dar el backend: las categorías por tienda comparadas, el ritmo del objetivo y la frase que resume qué sube y qué baja.
+
+### 117 · 28/12/2026 · Crítica del diseño de la aplicación y encargo de rediseño
+
+**Pedido por el usuario:** estudiar a fondo la aplicación, no la página de presentación, con `/impeccable critique`, decir qué rediseño haría falta y dejar escrito el prompt.
+
+**Commit:** pendiente.
+
+- **Crítica:** 23 de 40, con 51 problemas (13 graves), en `.impeccable/critique/`.
+- **Prompt:** [`REDESIGN_PROMPT.md`](REDESIGN_PROMPT.md). Propone cambiar la estructura y el aspecto, con seis decisiones que tiene que tomar el usuario antes.
+- **No se ha cambiado código.**
+
+**Cómo se hizo:** dos revisiones independientes sobre «Lindera Moda», con capturas de 20 pantallas en ordenador y móvil, y mediciones en el navegador. Solo se consultó. Sin probar: lector de pantalla, otros roles y la versión compilada.
+
+**Problema encontrado:** desde los objetivos por tienda y vendedor (entrada 115), la primera cifra de ventas del panel en el móvil está a 2.111 px; T51 la había dejado a 393.
 
 ### 116 · 28/12/2026 · Datos completos para una demostración
 

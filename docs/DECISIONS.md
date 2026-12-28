@@ -1573,6 +1573,40 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Una talla con existencias y sin ventas en el periodo también sale, con 0. Una que no se ha vendido nunca no sale: el archivo de existencias no dice de qué modelo es.
 - Si un mismo código se vende en varias tallas o colores, sus existencias no se pueden repartir: salen solo en el total del modelo. Si se vende en varios modelos, no salen.
 
+### D125 · 2026-12-28 · Elegida por el usuario: el periodo al entrar es el mes en curso
+
+**Decisión** (cambia D27): todas las secciones se abren con el mes del último día con ventas, del día 1 a ese día, frente a los mismos días del año anterior. El periodo, la comparación y los filtros se mantienen al cambiar de sección.
+
+**Motivo:** si el periodo se mantiene, hace falta uno solo. Este cuadra con el objetivo del mes (D89); con «Últimos 30 días», la primera pantalla tendría dos cifras de ventas distintas. En los primeros días del mes hay pocos datos: los demás atajos siguen a mano.
+
+**Detalle del asistente, revisable:** sin ventas en esos días del año anterior, se compara con los mismos días del mes anterior, y se dice.
+
+### D126 · 2026-12-28 · Elegida por el usuario: orden de «Qué mirar esta semana»
+
+**Decisión:** un asunto por tipo, siempre en este orden: avisos (D111), existencias que se acaban (D102), clientes que se pierden (D76), clientes que compran menos (D121) y productos que se paran (D83). Un tipo sin nada que contar no sale.
+
+**Motivo:** ordenar por dinero obligaría a comparar importes que no son lo mismo: ventas pasadas, coste de existencias y ventas perdidas.
+
+### D127 · 2026-12-28 · Elegida por el usuario: si el mes va por delante o por detrás del objetivo
+
+**Decisión** (amplía D89): lo que tocaría llevar es el objetivo por la parte del mes que el año anterior se había vendido hasta ese mismo día. Lo calcula el backend. Si ese mes del año anterior no está completo en los datos, se reparte por días, y la pantalla lo dice.
+
+**Motivo:** hay meses con campaña. En la demostración, a 20 de diciembre el año anterior se llevaba el 67,5 % del mes: tocarían 247.048 de 366.200 EUR y se llevan 248.962, así que va 1.914 por delante. Repartido por días saldrían 12.704.
+
+**Límite:** la campaña que cambia de fecha de un año a otro, como Semana Santa, desplaza la comparación.
+
+### D128 · 2026-12-28 · Elegida por el usuario: los grupos de clientes se describen por lo observado
+
+**Decisión:** en lugar de «Segmento 1», cada grupo lleva una frase con lo que lo distingue, como «Compran a menudo y gastan más». La frase la da una regla del backend a partir de las medianas de cada grupo. No cambia cómo se forman.
+
+**Motivo:** `InsightFlow.md` §7.5 no quiere nombres comerciales, y un número no dice nada a quien tiene una tienda.
+
+### D129 · 2026-12-28 · Elegida por el usuario: dos importes medios, dos nombres
+
+**Decisión:** el de «Por qué han cambiado las ventas» pasa a llamarse «Importe medio antes de devoluciones». El del panel sigue como «Importe medio por pedido». No cambia ningún cálculo.
+
+**Motivo:** con el mismo nombre, la misma página decía 124,44 y 129,58.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`
@@ -2178,3 +2212,33 @@ El usuario pidió una web para enseñar el producto a futuros clientes, con los 
 **Por qué sin la biblioteca `mcp`:** es bastante más grande que lo que hace falta aquí, trae su propio servidor y sesiones, y la autenticación, el aislamiento por empresa y el límite de peticiones habría que escribirlos igual. El protocolo son unas 200 líneas. A cambio, una revisión nueva de MCP se añade a mano.
 
 **Para revisar:** si se quiere ChatGPT en la web, hace falta OAuth, y entonces la biblioteca puede compensar.
+
+### T57 · 2026-12-28 · Elegida por el usuario: cinco secciones en el menú
+
+**Decisión** (cambia T51): el menú pasa de 16 secciones a cinco, «Hoy», «Ventas», «Productos», «Clientes» e «Informes», con «Datos», «Ajustes» y «Ayuda» aparte y con menos peso. La barra del móvil es «Hoy», «Ventas», «Productos», «Clientes» y «Más». Las direcciones de antes redirigen a su nuevo sitio: las usan las vistas guardadas y los correos.
+
+**Motivo:** con 16 secciones al mismo nivel no se sabía por dónde empezar, y «Ajustes» y «Ayuda» quedaban fuera de la vista. El reparto está en `REDESIGN_PROMPT.md`.
+
+### T58 · 2026-12-28 · Elegida por el usuario: el aspecto «Frío y calor»
+
+**Decisión** (cambia T27 y T51 en letra, colores, formas y densidad): el usuario la eligió entre seis propuestas. Lo que se vende más que en el otro periodo se ve cálido, y lo que se vende menos, frío, como en un mapa del tiempo.
+
+- **En «Hoy»,** una tabla de categorías por tienda con esos colores, junto a «Qué mirar esta semana». La misma escala vale para las demás tablas y gráficos que comparan.
+- **Cálido no es bueno ni frío es malo:** es más o menos. Que suban las devoluciones también sale cálido. La cifra lleva siempre su signo.
+- **El azul de la marca** queda solo para lo que se puede pulsar. La cabecera es de color petróleo.
+- **Letra Sofia Sans,** servida desde el proyecto en lugar de Inter.
+
+| Uso | Claro | Oscuro |
+|---|---|---|
+| Fondo y cabecera | `#FFFFFF`, `#12343B` | `#0C2126`, `#123038` |
+| Más: poco, bastante, mucho | `#FBDCCD`, `#F5AC8B`, `#EF8256` | `#4B3027`, `#83462E`, `#B2532F` |
+| Casi igual | `#EAEEED` | `#1D383E` |
+| Menos: poco, bastante, mucho | `#D3EAEB`, `#94CCD0`, `#58AEB5` | `#1A444A`, `#1F6169`, `#23757F` |
+
+El texto llega a 4,5:1 sobre todos ellos.
+
+**Motivo:** el color dice algo, dónde sube y dónde baja la venta, en lugar de adornar. Se reconoce sin el logo y sirve igual en una tabla larga.
+
+**Detalles del asistente, revisables:** los saltos de color están en el 3 %, el 15 % y el 35 %. Son solo de aspecto y no cambian ninguna cifra.
+
+**Límite:** la tabla necesita otro periodo con el que comparar, tiendas y categorías. Qué sale cuando falta algo está sin decidir. Ningún endpoint da hoy las categorías de todas las tiendas a la vez: hace falta uno.
