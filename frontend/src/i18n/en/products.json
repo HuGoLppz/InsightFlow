@@ -82,7 +82,7 @@
     "one": "<b>{n}</b> product used to sell regularly and has gone more than twice as long as usual without selling.",
     "other": "<b>{n}</b> products used to sell regularly and have gone more than twice as long as usual without selling."
   },
-  "El archivo no trae existencias: puede que se agotara o que se dejara de vender a propósito.": "The file has no stock levels: it may have sold out, or you may have stopped selling it on purpose.",
+  "Puede que se agotara o que se dejara de vender a propósito. Si subes tus existencias, lo ves en «Existencias».": "It may have sold out, or you may have stopped selling it on purpose. If you upload your stock, you can check it under “Stock”.",
   "productos que se paran en {currency}": "slowing products in {currency}",
   "Productos que se están parando en {currency}, {order}": "Products that are slowing down in {currency}, {order}",
   "Ver más productos que se están parando": "See more products that are slowing down",

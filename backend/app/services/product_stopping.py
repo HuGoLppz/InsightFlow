@@ -2,7 +2,7 @@
 
 En una moneda, entra el producto vendido en 3 días distintos o más que lleva sin venderse
 más del doble de su intervalo habitual, al menos 30 días y menos de 12 meses, contando
-hasta el último día con ventas de la empresa. El archivo no trae existencias: puede que se
+hasta el último día con ventas de la empresa. No se miran las existencias: puede que se
 agotara o que se dejara de vender a propósito.
 """
 

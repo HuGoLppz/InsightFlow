@@ -213,6 +213,10 @@
   }
 }
 
+.lp-header-actions .btn {
+  white-space: nowrap;
+}
+
 .lp-header-actions {
   display: flex;
   gap: var(--space-2);
@@ -236,6 +240,13 @@
 
   /* «Se connecter» no cabe al lado del nombre: queda el logo */
   .lp-header .brand span:lang(fr) {
+    display: none;
+  }
+}
+
+/* En los más estrechos, tampoco en inglés: el botón se partía en dos líneas. */
+@media (max-width: 350px) {
+  .lp-header .brand span:lang(en) {
     display: none;
   }
 }

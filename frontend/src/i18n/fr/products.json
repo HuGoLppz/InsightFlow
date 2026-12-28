@@ -82,7 +82,7 @@
     "one": "<b>{n}</b> produit se vendait régulièrement et ne se vend plus depuis plus du double de l’habitude.",
     "other": "<b>{n}</b> produits se vendaient régulièrement et ne se vendent plus depuis plus du double de l’habitude."
   },
-  "El archivo no trae existencias: puede que se agotara o que se dejara de vender a propósito.": "Le fichier n’indique pas le stock : le produit a peut-être été épuisé ou retiré volontairement de la vente.",
+  "Puede que se agotara o que se dejara de vender a propósito. Si subes tus existencias, lo ves en «Existencias».": "Il a peut-être été épuisé ou retiré volontairement de la vente. Si vous importez votre stock, vous le verrez dans « Stock ».",
   "productos que se paran en {currency}": "les produits en perte de vitesse en {currency}",
   "Productos que se están parando en {currency}, {order}": "Produits en perte de vitesse en {currency}, {order}",
   "Ver más productos que se están parando": "Voir plus de produits en perte de vitesse",

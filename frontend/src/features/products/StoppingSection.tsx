@@ -69,7 +69,7 @@ export function StoppingSection({ company, period, currency }: {
                  { n: first.total, b: (text) => <strong>{text}</strong> })}
           </p>
           <div className="notice">
-            {t('El archivo no trae existencias: puede que se agotara o que se dejara de vender a propósito.')}
+            {t('Puede que se agotara o que se dejara de vender a propósito. Si subes tus existencias, lo ves en «Existencias».')}
           </div>
           <div className="table-wrap">
             <SortSelect sort={sort} what={t('productos que se paran en {currency}', { currency })} />

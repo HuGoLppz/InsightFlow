@@ -17,8 +17,9 @@
 import { defineConfig, devices } from '@playwright/test'
 import path from 'node:path'
 
-const API_PORT = 8001
-const APP_PORT = 5174
+// Se cambian para pasarlas a la vez que la demostración, que usa los mismos.
+const API_PORT = Number(process.env.E2E_API_PORT ?? 8001)
+const APP_PORT = Number(process.env.E2E_APP_PORT ?? 5174)
 const backendDir = path.resolve(import.meta.dirname, '..', 'backend')
 // El Python del entorno virtual del backend; E2E_PYTHON lo cambia.
 const python = process.env.E2E_PYTHON ?? path.join(
@@ -48,7 +49,7 @@ export default defineConfig({
   }],
   webServer: [
     {
-      command: `"${python}" scripts/e2e_backend.py --port ${API_PORT}`,
+      command: `"${python}" scripts/e2e_backend.py --port ${API_PORT} --app-url http://localhost:${APP_PORT}`,
       cwd: backendDir,
       url: `http://127.0.0.1:${API_PORT}/health`,
       // Siempre uno nuevo: cada ejecución empieza con la base de datos recién creada.
