@@ -38,13 +38,13 @@ DEFINITIONS = texts({
              "diferencia de pedidos por la media de los dos importes medios, y la diferencia de "
              "importe medio por la media de los dos números de pedidos. Juntas suman exactamente "
              "la diferencia; el redondeo se ajusta al céntimo.",
-    "orders": "Pedidos e importe medio como en el panel (D24). El importe medio de aquí solo "
+    "orders": "Pedidos e importe medio como en el panel. El importe medio de aquí solo "
               "cuenta lo que está en un pedido.",
     "other": "Devoluciones, anulaciones y descuentos que no están en ningún pedido (un documento "
              "sin ventas, o sin número): van aparte, para que no parezca que cada pedido fue más "
              "pequeño.",
     "lists": "Cuánto han cambiado las ventas netas de cada uno. Los productos y las categorías "
-             "no incluyen los descuentos (D34). «El resto» es lo que falta para llegar al total.",
+             "no incluyen los descuentos. «El resto» es lo que falta para llegar al total.",
 })
 
 

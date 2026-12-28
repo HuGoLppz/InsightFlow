@@ -29,9 +29,9 @@ from app.services.products import PRODUCT_TYPES, compared_series
 DEFINITIONS = texts({
     "category": "La categoría que trae cada línea del archivo: si un producto cambia de "
                 "categoría, sus ventas anteriores se quedan en la antigua. No se distinguen "
-                "mayúsculas ni espacios sobrantes; se muestra la forma más frecuente (D55).",
+                "mayúsculas ni espacios sobrantes; se muestra la forma más frecuente.",
     "net_sales": "Ventas + anulaciones + devoluciones de la categoría. Sin descuentos, que no son "
-                 "de ningún producto (D34): por eso la suma de las categorías no es la del panel.",
+                 "de ningún producto: por eso la suma de las categorías no es la del panel.",
     "units": "Unidades vendidas menos las anuladas y las devueltas. Sin dato si alguna de esas "
              "líneas no tiene cantidad.",
     "products": "Códigos de producto distintos con alguna línea en la categoría.",

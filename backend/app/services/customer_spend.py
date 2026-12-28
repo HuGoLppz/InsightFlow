@@ -33,7 +33,7 @@ DEFINITIONS = texts({
     "window": "«En 3 meses» es el mes natural de la primera compra y los 2 siguientes; «en 6», ese "
               "y los 5 siguientes; «en 12», ese y los 11. Son los mismos meses de «Cuántos "
               "clientes vuelven». El primero suele estar empezado cuando el cliente llega.",
-    "who": "Ventas netas (D1) entre todos los clientes identificados del grupo, también los que no "
+    "who": "Ventas netas entre todos los clientes identificados del grupo, también los que no "
            "volvieron. Las devoluciones restan. La cifra de arriba junta todos los grupos que se "
            "pueden medir, y cada uno pesa según sus clientes.",
     "complete": "Solo los grupos de {min_customers} clientes o más y con todos sus meses "

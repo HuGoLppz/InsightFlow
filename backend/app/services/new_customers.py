@@ -33,10 +33,10 @@ SHORT_HISTORY_DAYS = 90
 DEFINITIONS = texts({
     "customers": "Clientes identificados con al menos una venta en el periodo, por moneda.",
     "new": "Nuevo: su primera venta en esta moneda, en toda la historia confirmada, es del "
-           "periodo (D37).",
+           "periodo.",
     "returning": "Recurrente: ya había comprado antes de que empezara el periodo.",
     "net_sales": "Ventas netas del periodo de los clientes del grupo: ventas + anulaciones + "
-                 "devoluciones + descuentos (D1).",
+                 "devoluciones + descuentos.",
     "net_sales_share": "Ventas netas del grupo / ventas netas de nuevos y recurrentes × 100. "
                        "Sin porcentaje si esa suma es 0 o negativa.",
     "history": "Nadie sabe qué compró un cliente antes del primer día con ventas confirmadas: "

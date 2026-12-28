@@ -67,7 +67,7 @@
   "Un día del mes del que se quiere saber cuánto se lleva; sin él, el de los últimos datos.": "Un jour du mois dont vous voulez connaître l’avancement ; par défaut, celui des dernières données.",
   "Objetivos de ventas": "Objectifs de ventes",
   "Los objetivos de cada mes de un año y cuánto se lleva del de un mes, por moneda.": "Les objectifs de chaque mois d’une année et l’avancement de celui d’un mois, par devise.",
-  "El importe que la empresa fijó en «Ajustes» para ese mes y esa moneda (D89).": "Le montant fixé par l’entreprise dans « Paramètres » pour ce mois et cette devise (D89).",
+  "El importe que la empresa fijó en «Ajustes» para ese mes y esa moneda.": "Le montant fixé par l’entreprise dans « Paramètres » pour ce mois et cette devise.",
   "Las ventas netas del mes entre su objetivo, en %.": "Les ventes nettes du mois rapportées à l’objectif, en %.",
   "Lo que falta para llegar al objetivo; 0 si ya se ha llegado.": "Ce qui manque pour atteindre l’objectif ; 0 s’il est déjà atteint.",
   "Lo que las ventas pasan del objetivo; 0 si no lo pasan.": "Ce dont les ventes dépassent l’objectif ; 0 sinon.",

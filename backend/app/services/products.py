@@ -43,11 +43,11 @@ MAX_COMPARED = 5
 
 DEFINITIONS = texts({
     "net_sales": "Ventas + anulaciones + devoluciones del producto. Sin descuentos, que no son "
-                 "de ningún producto (D34): por eso la suma de los productos no es la del panel.",
+                 "de ningún producto: por eso la suma de los productos no es la del panel.",
     "units": "Unidades vendidas menos las anuladas y las devueltas. Sin dato si alguna de esas "
              "líneas no tiene cantidad.",
     "name": "La descripción más frecuente del producto en lo consultado; si empatan, la más "
-            "reciente (D35).",
+            "reciente.",
     "discounts": "Descuentos del periodo: cuentan en las ventas netas del panel, pero no en las "
                  "de ningún producto.",
     "without_product": "Ventas, anulaciones o devoluciones sin código de producto: tampoco "

@@ -2,7 +2,7 @@
 
 Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qué decisiones hay que tomar antes de seguir. Se reescribe al cerrar cada sesión; el historial detallado está en [`PROGRESS.md`](PROGRESS.md).
 
-**Actualizado:** 27 de diciembre de 2026. Están hechas las 21 mejoras de la segunda investigación (`IMPROVEMENTS.md`, apartado F; D99 a D119), y con ellas las 49 de la lista. Lo que queda es sobre todo trabajo de una persona: activar, probar con servicios de verdad y decidir (apartados 3 y 4).
+**Actualizado:** 28 de diciembre de 2026. Están hechas las 21 mejoras de la segunda investigación (`IMPROVEMENTS.md`, apartado F; D99 a D119), y con ellas las 49 de la lista. Lo que queda es sobre todo trabajo de una persona: activar, probar con servicios de verdad y decidir (apartados 3 y 4).
 
 ---
 
@@ -100,7 +100,6 @@ Para usar la aplicación hacen falta tres terminales:
 | Traducciones | Que las revise alguien que hable bien inglés y francés |
 | Plantillas de Shopify, WooCommerce y PrestaShop | Hechas con su documentación; falta un archivo real de cada una |
 | Previsión | Solo se ha evaluado con datos sintéticos (`FORECASTING.md`): no hay 24 meses reales |
-| Las 21 juntas | Si la última entrada de `PROGRESS.md` no lo dice, pasar `npm run e2e` y `pytest -m dataset` |
 
 ### Antes de usarlo con datos de clientes reales
 
@@ -112,7 +111,6 @@ Para usar la aplicación hacen falta tres terminales:
 | Pendiente | Dónde se anotó | Cuándo encaja |
 |---|---|---|
 | Publicar una demo (Etapa 6) | Apartado 4 | Cuando el usuario quiera |
-| Los dos PDFs de `docs/manuals/` no cuentan lo nuevo | `AGENTS.md`, apartado 2 | Preguntar al usuario si se actualizan |
 | Conectar ChatGPT en la web (haría falta OAuth) | D109 | Si se quiere |
 | Copias de seguridad en otro disco | D71 | Cuando haya otro disco, o al desplegar |
 | Los límites de intentos de login y de peticiones de un asistente están en la memoria de cada proceso; el de login necesita `--forwarded-allow-ips` detrás de un proxy | T40, D109 | Al desplegar |

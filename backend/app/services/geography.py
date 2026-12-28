@@ -38,8 +38,8 @@ from app.services.places import NO_COUNTRY, Place, country_key, group_key, text_
 DEFINITIONS = texts({
     "country": "Por código ISO cuando el archivo lo permite (EIRE e Ireland van juntos). Sin "
                "código ISO, cada texto original es su propio grupo; las líneas sin país, en "
-               "«Sin país» (D36).",
-    "net_sales": "Ventas + anulaciones + devoluciones + descuentos (D1), como en el panel: la "
+               "«Sin país».",
+    "net_sales": "Ventas + anulaciones + devoluciones + descuentos, como en el panel: la "
                  "suma de los países es el total de la moneda.",
     "share": "Ventas netas del país / ventas netas de la moneda × 100. Sin porcentaje si el "
              "total es 0 o negativo.",
@@ -52,8 +52,8 @@ REGION_DEFINITIONS = texts({
     "region": "La región que trae el archivo, dentro de su país: dos regiones con el mismo nombre "
               "en países distintos van aparte. No se distinguen mayúsculas ni espacios sobrantes; "
               "se muestra la forma más frecuente. Las líneas sin región, en «Sin región» de su "
-              "país (D56).",
-    "net_sales": "Ventas + anulaciones + devoluciones + descuentos (D1), como en el panel: la "
+              "país.",
+    "net_sales": "Ventas + anulaciones + devoluciones + descuentos, como en el panel: la "
                  "suma de las regiones es el total de la moneda.",
     "share": "Ventas netas de la región / ventas netas de la moneda × 100. Sin porcentaje si el "
              "total es 0 o negativo.",

@@ -51,7 +51,7 @@ UNIT_TYPES = (LineType.SALE, LineType.CANCELLATION, LineType.RETURN)
 
 # §7.1: «cada indicador debe mostrar su definición». La API los devuelve con los datos.
 DEFINITIONS = texts({
-    "net_sales": "Ventas + anulaciones + devoluciones + descuentos (D1). No incluye envíos, "
+    "net_sales": "Ventas + anulaciones + devoluciones + descuentos. No incluye envíos, "
                  "comisiones, ajustes financieros ni movimientos de inventario.",
     "orders": "Documentos distintos con al menos una línea de venta. No disponible si alguna "
               "venta del periodo no tiene número de documento.",
@@ -59,15 +59,15 @@ DEFINITIONS = texts({
              "esas líneas no tiene cantidad.",
     "average_order_value": "Ventas netas entre pedidos.",
     "evolution": "Ventas netas por día, semana o mes, en la zona horaria de la empresa. La "
-                 "semana empieza el día elegido en «Ajustes»: el lunes, si no se cambia (D114).",
+                 "semana empieza el día elegido en «Ajustes»: el lunes, si no se cambia.",
     "comparison": "El periodo inmediatamente anterior, de la misma duración. Solo si los datos "
                   "de la empresa lo cubren entero.",
     "comparison_year": "Las mismas fechas un año antes; el 29 de febrero pasa al 28. Solo si "
-                       "los datos de la empresa las cubren enteras (D74).",
+                       "los datos de la empresa las cubren enteras.",
     "comparison_custom": "Las fechas que se eligen. Solo si los datos de la empresa las cubren "
-                         "enteras. Si no duran lo mismo, se comparan los totales tal cual (D86).",
+                         "enteras. Si no duran lo mismo, se comparan los totales tal cual.",
     "change": "(actual − anterior) / anterior × 100. No disponible si el valor anterior es 0 o "
-              "negativo (D26).",
+              "negativo.",
 })
 
 

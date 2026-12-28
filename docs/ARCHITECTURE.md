@@ -270,10 +270,10 @@ flowchart LR
 |---|---|---|---|
 | Unidad | Motor de importación, formatos, traducción de errores | `backend/tests/services/`, `frontend/src/**/*.test.ts` | Segundos |
 | Base de datos | Servicios contra PostgreSQL de verdad, con las migraciones | `backend/tests/db/` | |
-| API | Endpoints con sesión real, aislamiento y contrato OpenAPI | `backend/tests/api/` | `pytest`: 2912, unos 25 min en el equipo de desarrollo cargado (27/12/2026, sin los idiomas) |
-| Pantallas | Componentes con la API simulada | `frontend/src/**/*.test.tsx` | `npm test`: 599 (27/12/2026, sin los idiomas), unos 2 min |
+| API | Endpoints con sesión real, aislamiento y contrato OpenAPI | `backend/tests/api/` | `pytest`: 2981, unos 25 min en el equipo de desarrollo (28/12/2026) |
+| Pantallas | Componentes con la API simulada | `frontend/src/**/*.test.tsx` | `npm test`: 684 (28/12/2026), unos 2 min |
 | Aceptación | Online Retail completo: 541.909 filas, cifras de referencia | `pytest -m dataset` | 15 en unos 6 min |
-| Punta a punta | La aplicación montada en Chrome: la página de presentación, login, importar, crear un perfil con el asistente, panel, clientes (con nuevos y recurrentes), países, productos, devoluciones, el filtro por país, exportar, la ficha de un cliente, descartar una carga repetida, revertir, lo que un lector no puede hacer, aislamiento, invitar y quitar miembros, analistas que importan, recuperar la contraseña, borrar y recuperar una empresa, archivar un perfil | `frontend/e2e/` (T34) | `npm run e2e`: 58 |
+| Punta a punta | La aplicación montada en Chrome: la página de presentación, login, importar, crear un perfil con el asistente, panel, clientes (con nuevos y recurrentes), países, productos, devoluciones, el filtro por país, exportar, la ficha de un cliente, descartar una carga repetida, revertir, lo que un lector no puede hacer, aislamiento, invitar y quitar miembros, analistas que importan, recuperar la contraseña, borrar y recuperar una empresa, archivar un perfil, todas las secciones en inglés y francés | `frontend/e2e/` (T34) | `npm run e2e`: 61 |
 
 Además, `pytest` ejecuta el linter (Ruff) y falla si encuentra nombres sin definir o importaciones sin usar.
 

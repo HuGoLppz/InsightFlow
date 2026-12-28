@@ -55,16 +55,16 @@ DEFINITIONS = texts({
     "recency": "Días desde el día de la última venta del cliente hasta el último día del "
                "periodo. 0 si compró ese día.",
     "frequency": "Pedidos del cliente: documentos distintos con al menos una línea de venta.",
-    "monetary": "Ventas netas del cliente: ventas + anulaciones + devoluciones + descuentos (D1).",
+    "monetary": "Ventas netas del cliente: ventas + anulaciones + devoluciones + descuentos.",
     "score": "De 1 a 5 por quintiles entre los clientes del periodo y la moneda: "
              "1 + ⌊5 × p / n⌋, con p los clientes con un valor peor y n los clientes. "
              "Los empates tienen la misma puntuación. 5 es lo mejor: más reciente, más pedidos, "
              "más valor.",
     "customers": "Clientes identificados con alguna venta en el periodo y ventas netas "
-                 "positivas (D28).",
+                 "positivas.",
     "coverage": "Ventas netas con cliente identificado / ventas netas del periodo × 100. "
                 "Con menos del {min_coverage} % el RFM no está disponible; con menos del "
-                "{warn_coverage} %, se avisa (D29).",
+                "{warn_coverage} %, se avisa.",
 }, min_coverage=MIN_COVERAGE, warn_coverage=WARN_COVERAGE)
 
 

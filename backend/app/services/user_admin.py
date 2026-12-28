@@ -121,7 +121,7 @@ def _company(session: Session, company_id: str) -> Company:
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = _Parser(prog="python scripts/users.py", description="Cuentas de InsightFlow (D33).")
+    parser = _Parser(prog="python scripts/users.py", description="Cuentas de InsightFlow.")
     commands = parser.add_subparsers(dest="command", required=True, parser_class=_Parser)
     create = commands.add_parser("crear", help="crea una cuenta; pide la contraseña")
     create.add_argument("email")

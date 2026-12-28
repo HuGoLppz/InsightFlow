@@ -26,7 +26,7 @@ from app.services.places import EVERYWHERE, Place
 CUT_A, CUT_B = 80, 95
 
 DEFINITIONS = texts({
-    "groups": "Los productos, de más a menos ventas netas (D34) y sumando: grupo A, los que hacen "
+    "groups": "Los productos, de más a menos ventas netas y sumando: grupo A, los que hacen "
               "el {cut_a} % de las ventas; B, los siguientes hasta el {cut_b} %; C, el resto. El "
               "producto que cruza un corte entra en el grupo de arriba.",
     "share": "Parte de los productos: sobre todos los del periodo. Parte de las ventas: sobre las "

@@ -69,7 +69,7 @@ def definitions(dimension: Dimension) -> dict[str, str]:
     """Cómo se calcula cada cifra de la lista, para enseñarlo con los datos."""
     texts = {
         "origin": _(_ORIGIN[dimension]),
-        "net_sales": _("Ventas + anulaciones + devoluciones + descuentos (D1), como en el panel: la "
+        "net_sales": _("Ventas + anulaciones + devoluciones + descuentos, como en el panel: la "
                      "suma de todos es el total de la moneda."),
         "share": _(_SHARE[dimension]),
         "orders": _("Documentos distintos con al menos una venta. Sin dato si alguna venta no tiene "

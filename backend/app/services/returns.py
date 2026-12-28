@@ -36,12 +36,12 @@ MIN_SALES = 10
 
 DEFINITIONS = texts({
     "sales": "Importe de las ventas del periodo, antes de restar devoluciones, anulaciones y "
-             "descuentos. Restándolos salen las ventas netas del panel (D1).",
+             "descuentos. Restándolos salen las ventas netas del panel.",
     "returned": "Importe de las devoluciones y, aparte, de las anulaciones. Cada una cuenta el día "
-                "en que se hace, no el de su venta (D3).",
+                "en que se hace, no el de su venta.",
     "rate": "(Devoluciones + anulaciones) / ventas × 100. Como no se emparejan con su venta, puede "
             "pasar del 100 % si lo vendido es de antes. Con menos de {min_sales} ventas no se da: "
-            "no diría nada (D78).",
+            "no diría nada.",
     "discounts": "Descuentos que vienen en su propia línea, como un vale. No son de ningún "
                  "producto.",
     "price_discounts": "Descuentos que las ventas ya llevan restados en el precio, si el archivo de "

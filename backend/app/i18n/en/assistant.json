@@ -67,7 +67,7 @@
   "Un día del mes del que se quiere saber cuánto se lleva; sin él, el de los últimos datos.": "A day in the month you want the progress of; without it, that of the latest data.",
   "Objetivos de ventas": "Sales targets",
   "Los objetivos de cada mes de un año y cuánto se lleva del de un mes, por moneda.": "The targets for each month of a year and progress towards one month’s, by currency.",
-  "El importe que la empresa fijó en «Ajustes» para ese mes y esa moneda (D89).": "The amount the company set in “Settings” for that month and currency (D89).",
+  "El importe que la empresa fijó en «Ajustes» para ese mes y esa moneda.": "The amount the company set in “Settings” for that month and currency.",
   "Las ventas netas del mes entre su objetivo, en %.": "The month’s net sales divided by its target, in %.",
   "Lo que falta para llegar al objetivo; 0 si ya se ha llegado.": "What is still needed to reach the target; 0 if already reached.",
   "Lo que las ventas pasan del objetivo; 0 si no lo pasan.": "How much sales exceed the target; 0 if they do not.",

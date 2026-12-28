@@ -628,7 +628,7 @@ def sales_targets(context: Context, args: Targets) -> dict:
     data = {"year": _ask(context, targets.get_year, year=args.year),
             "month_progress": _ask(context, targets.get_progress, month=args.month)}
     return _with_notices(context, data, definitions={
-        "target": _("El importe que la empresa fijó en «Ajustes» para ese mes y esa moneda (D89)."),
+        "target": _("El importe que la empresa fijó en «Ajustes» para ese mes y esa moneda."),
         "net_sales": indicators.DEFINITIONS["net_sales"],
         "percent": _("Las ventas netas del mes entre su objetivo, en %."),
         "remaining": _("Lo que falta para llegar al objetivo; 0 si ya se ha llegado."),

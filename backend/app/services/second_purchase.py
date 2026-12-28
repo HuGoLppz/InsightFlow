@@ -36,7 +36,7 @@ MAX_SECOND_PRODUCTS = 10
 
 DEFINITIONS = texts({
     "first": "Primera compra: el primer día con una venta del cliente en esta moneda, en toda la "
-             "historia confirmada (D37). Entran los clientes identificados cuya primera compra cae "
+             "historia confirmada. Entran los clientes identificados cuya primera compra cae "
              "en el periodo elegido. Las devoluciones no son compras.",
     "second": "Segunda compra: la primera venta en un día distinto, en la zona horaria de la "
               "empresa. Varios pedidos el mismo día cuentan como una sola compra.",

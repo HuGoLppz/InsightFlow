@@ -30,13 +30,13 @@ ORDER_BANDS = ((1, 1), (2, 2), (3, 3), (4, 5), (6, 10), (11, 20), (21, None))
 RECENCY_BANDS = ((0, 30), (31, 60), (61, 90), (91, 180), (181, 365), (366, None))
 
 DEFINITIONS = texts({
-    "value": "Los clientes del RFM (D28), de más a menos ventas netas, en 10 grupos con el mismo "
+    "value": "Los clientes del RFM, de más a menos ventas netas, en 10 grupos con el mismo "
              "número de clientes; si no es múltiplo de 10, los primeros tienen uno más. De cada "
-             "grupo, su parte de las ventas netas de estos clientes (D50).",
+             "grupo, su parte de las ventas netas de estos clientes.",
     "orders": "Clientes del RFM según sus pedidos en el periodo: documentos distintos con alguna "
-              "venta (D51).",
+              "venta.",
     "recency": "Clientes del RFM según los días desde su última venta hasta el último día del "
-               "periodo (D51).",
+               "periodo.",
 })
 
 

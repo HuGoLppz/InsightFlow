@@ -41,7 +41,7 @@ DEFINITIONS = texts({
     "documents": "Todos los documentos del cliente con ventas, anulaciones, devoluciones o "
                  "descuentos. Solo son pedidos los que tienen alguna venta.",
     "products": "Ventas + anulaciones + devoluciones de cada producto. Sin descuentos, que no "
-                "son de ningún producto (D34).",
+                "son de ningún producto.",
 })
 
 

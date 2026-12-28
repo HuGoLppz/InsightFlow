@@ -20,7 +20,7 @@ describe('productos que se están parando', () => {
     const table = await within(region).findByRole('table')
     const row = plain(within(table).getAllByRole('row')[1].textContent)
     for (const text of ['TAZA ROJA', 'cada 20 días', '20/11/2011', '41 días', '100,00']) expect(row).toContain(text)
-    expect(plain(region.textContent)).toContain('puede que se agotara o que se dejara de vender a propósito')
+    expect(plain(region.textContent)).toContain('Puede que se agotara o que se dejara de vender a propósito')
   })
 
   it('ordena por días sin venderse', async () => {

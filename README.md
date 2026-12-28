@@ -54,7 +54,7 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 
 ## Las 21 mejoras de la segunda investigación
 
-Hechas el 27/12/2026 (D99 a D119). Lo que se eligió de cada una está en [`docs/IMPROVEMENTS.md`](docs/IMPROVEMENTS.md), apartado F.
+Hechas el 27 y el 28/12/2026 (D99 a D119). Lo que se eligió de cada una está en [`docs/IMPROVEMENTS.md`](docs/IMPROVEMENTS.md), apartado F.
 
 | Bloque | Estado |
 |---|---|
@@ -124,6 +124,7 @@ Datos: Chen, D. (2015). *Online Retail* [Conjunto de datos]. UCI Machine Learnin
 - [`docs/IMPROVEMENTS.md`](docs/IMPROVEMENTS.md): las mejoras previstas y cómo hacerlas.
 - [`docs/MARKET_RESEARCH.md`](docs/MARKET_RESEARCH.md): qué ofrecen las aplicaciones parecidas y qué dicen sus usuarios.
 - [`docs/MARKET_RESEARCH_2.md`](docs/MARKET_RESEARCH_2.md): qué más se podría añadir, de más a menos importante.
+- [`docs/AGENT_RUN_2026-12-28.md`](docs/AGENT_RUN_2026-12-28.md): tokens, tiempo y reparto entre agentes de las 21 mejoras; las veinte anteriores, en [`AGENT_RUN_2026-12-27.md`](docs/AGENT_RUN_2026-12-27.md).
 - [`docs/LANDING.md`](docs/LANDING.md): la página de presentación, cómo cambiarla y dónde se pone el correo de contacto.
 - [`docs/MAIL_AND_BACKUPS.md`](docs/MAIL_AND_BACKUPS.md): cómo activar el correo y la copia de seguridad diaria.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): piezas, cómo viaja un archivo hasta el panel, aislamiento entre empresas, pruebas y despliegue, con diagramas.
@@ -181,7 +182,7 @@ Y, en otra terminal, el trabajador que procesa las importaciones en cola (se pue
 python -m app.worker            # desde backend/, con el entorno activado; Ctrl+C para parar
 ```
 
-La API tiene 156 operaciones en 135 rutas; la documentación interactiva queda en http://127.0.0.1:8000/docs. `GET /health` dice si la base de datos responde y cómo va la cola de importaciones. Los registros salen en texto legible; con `LOG_FORMAT=json` en `.env`, en JSON (una línea por registro). Para medir importación e indicadores con Online Retail: `python scripts/benchmark.py` (usa la base de datos de tests).
+La API tiene 157 operaciones en 136 rutas; la documentación interactiva queda en http://127.0.0.1:8000/docs. `GET /health` dice si la base de datos responde y cómo va la cola de importaciones. Los registros salen en texto legible; con `LOG_FORMAT=json` en `.env`, en JSON (una línea por registro). Para medir importación e indicadores con Online Retail: `python scripts/benchmark.py` (usa la base de datos de tests).
 
 Para importar un archivo:
 

@@ -27,7 +27,7 @@ from app.services.places import Place
 
 DEFINITION = N_("Margen = ventas netas − coste, solo con las líneas que traen su coste; en %, sobre "
               "esas ventas. Solo se enseña si al menos el 50 % de las ventas netas tiene coste, y "
-              "ese porcentaje va al lado (D79).")
+              "ese porcentaje va al lado.")
 
 _ZERO = Decimal("0")
 

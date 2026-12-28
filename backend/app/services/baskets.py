@@ -29,7 +29,7 @@ MAX_ITEMS = 10
 DEFINITIONS = texts({
     "orders": "Solo cuentan las ventas con número de pedido; no las anulaciones ni las "
               "devoluciones. Salen los productos que coinciden en {min_orders} pedidos "
-              "o más (D84).",
+              "o más.",
     "confidence": "De cada 100 pedidos con el producto elegido, cuántos llevan también el otro.",
     "lift": "Cuántas veces más van juntos de lo que saldría si no tuvieran nada que ver: 1 es lo "
             "esperable. Que vayan juntos no quiere decir que uno haga comprar el otro.",

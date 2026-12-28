@@ -44,9 +44,9 @@ from app.services.rfm import CurrencyRfm, CustomerRfm
 GROUP_COUNTS = range(2, 9)
 
 DEFINITIONS = texts({
-    "variables": "Recencia, pedidos y ventas netas del RFM (D28), con logaritmo y cada una con "
-                 "media 0 y desviación típica 1, para que las tres pesen lo mismo (D30).",
-    "groups": "4 grupos de K-Means (D31), numerados por sus ventas netas medianas por cliente, "
+    "variables": "Recencia, pedidos y ventas netas del RFM, con logaritmo y cada una con "
+                 "media 0 y desviación típica 1, para que las tres pesen lo mismo.",
+    "groups": "4 grupos de K-Means, numerados por sus ventas netas medianas por cliente, "
               "de menor a mayor. Se describen con lo observado, sin nombres.",
     "silhouette": "De −1 a 1: cuánto más cerca está cada cliente de su grupo que del grupo "
                   "vecino. Cuanto más alta, más separados están los grupos.",
@@ -446,14 +446,14 @@ def limitations(block: CurrencyRfm, result: Segmentation) -> list[tuple[str, str
         (_("Estructura"), " ".join(structure)),
         (_("Clientes que no entran"),
          _("Solo los identificados con alguna venta y ventas netas positivas. El {percent} % de "
-           "las ventas netas tiene cliente identificado (D29); {without_sale} clientes sin ninguna "
-           "venta y {not_positive} con ventas netas 0 o negativas quedan fuera (D28).",
+           "las ventas netas tiene cliente identificado; {without_sale} clientes sin ninguna "
+           "venta y {not_positive} con ventas netas 0 o negativas quedan fuera.",
            percent=_es(block.net_sales_with_customer_pct, 1),
            without_sale=number(block.excluded_without_sale),
            not_positive=number(block.excluded_without_positive_value))),
         (_("Periodo"), _("Los grupos describen este periodo. Con otro periodo, la recencia, los "
                          "pedidos y el valor cambian, y los grupos también.")),
-        (_("Moneda"), _("Cada moneda se segmenta por separado (D24).")),
+        (_("Moneda"), _("Cada moneda se segmenta por separado.")),
         (_("Lo que no dicen"), _("Los grupos agrupan por recencia, pedidos y valor; no explican por "
                                  "qué compra cada cliente ni predicen qué hará.")),
     ]

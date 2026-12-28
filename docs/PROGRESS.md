@@ -17,7 +17,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 ## Estado actual
 
-**Actualizado:** 27 de diciembre de 2026
+**Actualizado:** 28 de diciembre de 2026
 
 | Etapa (`InsightFlow.md` §11) | Estado |
 |---|---|
@@ -39,7 +39,8 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Logo nuevo, «Confluencia» (añadido) | Terminado: en toda la aplicación y en los iconos del navegador y del móvil (entradas 103 y 104); T52 |
 | Página de presentación (añadido) | Terminado: en la dirección principal, para quien no ha entrado; el formulario pasa a `/entrar` (entrada 105). Falta poner el correo de contacto; T53 |
 | Veinte mejoras del documento de mejoras (añadido) | Terminado: márgenes, tiendas y vendedores, horarios, informe mensual, objetivos, buscador, importación automática, plantillas, empresa de ejemplo, registro con prueba, verificación en dos pasos y las demás (entrada 107); D79 a D98, T54 y T55. Falta probarlas con un correo de verdad y con archivos reales de Shopify, WooCommerce y PrestaShop |
-| Manual de uso y documentación del código, en PDF (añadido) | Terminado: los dos PDFs de `docs/manuals/`, que solo se actualizan si el usuario lo pide (entradas 100 y 108). Recogen hasta la entrada 107 |
+| Manual de uso y documentación del código, en PDF (añadido) | Terminado: los dos PDFs de `docs/manuals/`, que solo se actualizan si el usuario lo pide (entradas 100, 108 y 110). Recogen hasta la entrada 110 |
+| Las 21 mejoras de la segunda investigación (añadido) | Terminado (entrada 110); D99 a D119 y T56. Faltan las pruebas con servicios de verdad |
 | Exportar a Excel y CSV (mejora 1) | Terminado: las cinco tablas, para todos menos los lectores (entrada 91); D72 |
 | Retención por cohortes (mejora 8) | Terminado: sección «Cuántos clientes vuelven» en «Clientes» (entrada 96); D77 |
 | Devoluciones y descuentos (mejora 11) | Terminado: pantalla «Devoluciones», por producto, categoría y mes (entrada 97); D78 |
@@ -55,20 +56,20 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 2279, entre 5 y 10 min, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 2981, unos 25 min seguidos o 7 repartidos en cuatro, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, en unos 6 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 516, en unos 25 s |
-| Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 58, unos 2 min, con Chrome |
+| Tests del frontend (`npm test`, desde `frontend/`) | 684, entre 1 y 2 min |
+| Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 61, unos 5 min, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D98 de negocio (el D88 no se usó) y T1–T55 técnicas |
-| Tablas en la base de datos | 21, con 30 migraciones (la última, `f2a9c6d4e1b7`: empresa de ejemplo) |
-| Endpoints de la API | 109, todos comprobados en `tests/api/test_isolation.py` |
+| Decisiones registradas | D1–D119 de negocio (el D88 no se usó) y T1–T56 técnicas |
+| Tablas en la base de datos | 35, con 43 migraciones (la última, `e4c2a7f95b18`: idioma de cada persona) |
+| Endpoints de la API | 157, todos comprobados en `tests/api/test_isolation.py` |
 
 **Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir para cerrar la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45; el análisis de productos y países, en las entradas 51 a 55.
 
-**Rama de trabajo:** `master`, subida a GitHub (`origin/master`) hasta la entrada 108, el 27/12/2026, con permiso del usuario. El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
+**Rama de trabajo:** `master`, subida a GitHub (`origin/master`) hasta la entrada 110, el 28/12/2026, con permiso del usuario. El 16/12/2026 se integró en `master` todo lo hecho en la rama `importador-multiorigen` (Etapas 1 a 3); esa rama se borró el 17/12/2026 (entrada 49).
 
 **Escalabilidad (etapa E, entre la 3 y la 4).** El 16/12/2026 se revisó qué problemas tendría el código al crecer (entrada 21) y el usuario pidió resolverlos todos antes de empezar la interfaz. El plan de la Etapa 3 está en las entradas 14 a 20 del historial.
 
@@ -99,6 +100,54 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 110 · 28/12/2026 · Las 21 mejoras de la segunda investigación, con subagentes
+
+**Pedido por el usuario:** hacer las 21 mejoras de `MARKET_RESEARCH_2.md` con subagentes, preguntar antes todas las dudas, seguir después sin preguntar, poner al día la aplicación y los PDFs, y subirlo a `master`.
+
+**Commits:** de `8136b13` al de esta entrada.
+
+**Qué se hizo**
+
+| Mejora | Decisión |
+|---|---|
+| Informes a medida y descargas programadas | D99, D113 |
+| De la primera a la segunda compra | D100 |
+| Resumen de impuestos para la gestoría | D101 |
+| Existencias, desde un archivo aparte | D102 |
+| Vistas guardadas y notas en los gráficos | D103, D104 |
+| Ventas por proveedor, marca y forma de pago | D105, D106 |
+| Listas de correos para Mailchimp y Klaviyo | D107 |
+| Por qué han cambiado las ventas | D108 |
+| Preguntar desde un asistente de IA (MCP, solo lectura) | D109, T56 |
+| Resumen de varias empresas, avisos, y semana y año propios | D110, D111, D114 |
+| Previsión y comparación con otras tiendas | D112, D115 |
+| Registro de actividad | D116 |
+| Instalable en el móvil | D117 |
+| Unir clientes o productos repetidos | D118 |
+| Español, inglés y francés, por persona | D119 |
+
+- **Dos PDFs al día:** el manual, 35 páginas; la documentación del código, 199. Capturas del README y de la presentación, rehechas.
+- **Consumo:** en `AGENT_RUN_2026-12-28.md`.
+
+**Problemas encontrados al juntar y revisar**
+- Las vistas guardadas perdían los filtros de proveedor, marca y forma de pago. Corregido, con test.
+- Los informes a medida tardaban de 3,7 a 6,3 s con 560.000 líneas; los ya preparados, ahora, de 0,2 a 1 s. Los más complejos llegan a 3,7 s.
+- 51 textos de «¿Cómo se calcula?» enseñaban códigos internos, como «(D34)». Se han quitado de lo que ve una persona; siguen en el código y en los documentos.
+- «Productos que se están parando» decía que el archivo no trae existencias. Ahora envía a «Existencias».
+- El botón de entrar de la presentación se partía en dos líneas en inglés a 320 px.
+
+**Cómo se ha comprobado**
+- `pytest`: 2981, con Ruff. `pytest -m dataset`: 15, con las cifras de referencia de Online Retail. `alembic check`: sin diferencias.
+- `npm test`: 684. `npm run e2e`: 61, con uno nuevo que recorre todas las secciones en inglés y francés a 320 px y falla si queda español o algo se sale. Build, lint y los dos comprobadores de idiomas, sin avisos.
+- Mirado en el navegador en móvil, tablet y ordenador.
+
+**Sin comprobar:** un asistente de IA real, un móvil de verdad, Safari, correo real, Mailchimp y Klaviyo, y la impresión del informe del mes. Las traducciones no las ha revisado un nativo. La previsión solo se ha evaluado con datos sintéticos.
+
+**Límites**
+- ChatGPT en la web no se puede conectar: pide OAuth.
+- La previsión parte del mismo mes del año anterior, como eligió el usuario. Con datos sintéticos, Holt-Winters acertó más (`FORECASTING.md`).
+- Las tablas del informe del mes van justas a 320 px, y el menú lateral necesita desplazarse en pantallas de 700 px de alto.
 
 ### 109 · 27/12/2026 · Segunda investigación de aplicaciones parecidas
 

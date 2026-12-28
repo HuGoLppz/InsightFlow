@@ -34,7 +34,7 @@ MAX_MONTHS = 12
 
 DEFINITIONS = texts({
     "cohort": "Cada fila reúne a los clientes identificados cuya primera compra en esta moneda, "
-              "en toda la historia confirmada, es de ese mes (D77).",
+              "en toda la historia confirmada, es de ese mes.",
     "retention": "Qué porcentaje de ellos hizo alguna compra 1, 2, 3… meses después. Se mira cada "
                  "mes por separado: un cliente puede faltar uno y volver al siguiente. Las "
                  "devoluciones no son compras.",

@@ -35,7 +35,7 @@ from app.services.places import EVERYWHERE, Place
 HIGHLIGHTS = 3
 
 DEFINITIONS = texts({
-    "figures": "Ventas netas (D1) y pedidos (documentos distintos con alguna venta), por el día y "
+    "figures": "Ventas netas y pedidos (documentos distintos con alguna venta), por el día y "
                "la hora de la venta en la zona horaria de la empresa. Un pedido cuenta una vez, a "
                "la hora de su primera venta.",
     "average": "La media es por día de calendario: el total de los lunes entre todos los lunes del "

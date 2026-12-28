@@ -89,7 +89,7 @@ _NOT_OF_A_PRODUCT = N_("un pedido lleva varios productos y sus líneas se repart
 
 FIGURES: dict[str, Figure] = {
     "net_sales": Figure(N_("Ventas netas"), FigureKind.AMOUNT,
-                        N_("Ventas + anulaciones + devoluciones + descuentos (D1), como en el panel.")),
+                        N_("Ventas + anulaciones + devoluciones + descuentos, como en el panel.")),
     "orders": Figure(N_("Pedidos"), FigureKind.NUMBER,
                      N_("Documentos distintos con al menos una venta. Sin dato si alguna venta no "
                      "tiene número de documento.")),
@@ -99,8 +99,8 @@ FIGURES: dict[str, Figure] = {
     "average_order_value": Figure(N_("Importe medio"), FigureKind.AMOUNT,
                                   N_("Ventas netas entre pedidos."), _PRODUCT_LIKE,
                                   _NOT_OF_A_PRODUCT),
-    "returns": Figure(N_("Devoluciones"), FigureKind.AMOUNT, N_("Importe de las devoluciones (D3).")),
-    "cancellations": Figure(N_("Anulaciones"), FigureKind.AMOUNT, N_("Importe de las anulaciones (D3).")),
+    "returns": Figure(N_("Devoluciones"), FigureKind.AMOUNT, N_("Importe de las devoluciones.")),
+    "cancellations": Figure(N_("Anulaciones"), FigureKind.AMOUNT, N_("Importe de las anulaciones.")),
     "discounts": Figure(N_("Descuentos"), FigureKind.AMOUNT,
                         N_("Descuentos que vienen en su propia línea, como un vale."), _PRODUCT_LIKE,
                         N_("los descuentos en su propia línea no son de ningún producto")),
@@ -111,7 +111,7 @@ FIGURES: dict[str, Figure] = {
                        N_("Códigos de producto distintos con al menos una venta."), ("product",),
                        N_("cada fila ya es un producto")),
     "cost": Figure(N_("Coste"), FigureKind.AMOUNT,
-                   N_("Coste de las ventas con coste (D79). Sin dato donde no hay margen."),
+                   N_("Coste de las ventas con coste. Sin dato donde no hay margen."),
                    needs_costs=True),
     "costed_net": Figure(N_("Ventas con coste"), FigureKind.AMOUNT,
                          N_("Ventas netas de las líneas que traen su coste."), needs_costs=True),
@@ -119,10 +119,10 @@ FIGURES: dict[str, Figure] = {
     "margin_pct": Figure(N_("Margen (%)"), FigureKind.PERCENT,
                          N_("Margen entre las ventas con coste × 100."), needs_costs=True),
     "tax_base": Figure(N_("Base de impuestos"), FigureKind.AMOUNT,
-                       N_("Ventas netas de las líneas de las que se sabe el impuesto (D101).")),
-    "tax": Figure(N_("Impuesto"), FigureKind.AMOUNT, N_("El impuesto de esas mismas líneas (D101).")),
+                       N_("Ventas netas de las líneas de las que se sabe el impuesto.")),
+    "tax": Figure(N_("Impuesto"), FigureKind.AMOUNT, N_("El impuesto de esas mismas líneas.")),
     "untaxed": Figure(N_("Ventas sin impuesto indicado"), FigureKind.AMOUNT,
-                      N_("Ventas netas de las líneas sin impuesto. No son ventas al 0 % (D101).")),
+                      N_("Ventas netas de las líneas sin impuesto. No son ventas al 0 %.")),
     "last_sale": Figure(N_("Última venta"), FigureKind.DATE,
                         N_("El día de la venta más reciente del periodo.")),
 }
