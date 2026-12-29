@@ -40,6 +40,8 @@ _FORMS = {
     "pais": None, "region": None, "tienda": None, "canal": None, "vendedor": None,
     "proveedor": None, "marca": None, "pago": None,
     "producto": None, "modelo": None, "categoria": None, "nombre": None,
+    # D134: la tienda, el país o la región elegida en su lista.
+    "elegido": None,
     "grupo": r"\d",
     "moneda": r"[A-Z]{3}",
     "ver": r"[a-z_]+",
@@ -53,8 +55,8 @@ SCREEN_PARAMS: dict[ViewScreen, frozenset[str]] = {
     screen: frozenset(_COMMON | extra) for screen, extra in {
         ViewScreen.PANEL: _COMPARE,
         ViewScreen.PRODUCTS: {"ver", "orden", "producto", "modelo", "categoria", "nombre", "moneda"} | _COMPARE,
-        ViewScreen.COUNTRIES: {"ver", "orden"} | _COMPARE,
-        ViewScreen.ORIGINS: {"ver", "orden"} | _COMPARE,
+        ViewScreen.COUNTRIES: {"ver", "orden", "elegido", "nombre", "moneda"} | _COMPARE,
+        ViewScreen.ORIGINS: {"ver", "orden", "elegido", "nombre", "moneda"} | _COMPARE,
         ViewScreen.RETURNS: {"ver", "orden", "orden_categorias", "orden_promociones"},
         ViewScreen.CUSTOMERS: {"ver", "grupo", "orden"} | _COMPARE,
         ViewScreen.SCHEDULE: set(),

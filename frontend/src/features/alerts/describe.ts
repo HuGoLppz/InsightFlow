@@ -1,7 +1,7 @@
 /** Lo que dice cada aviso (D111), en «Avisos» y en «Hoy». */
 
 import type { Alert, Company } from '../../api/types'
-import { formatAmount, formatDate, formatPercent } from '../../format'
+import { formatMoney, formatDate, formatPercent } from '../../format'
 import { t, tn } from '../../i18n'
 import { canImport } from '../../permissions'
 import { bucketEnd } from '../panel/period'
@@ -21,7 +21,7 @@ export function describe(company: Company, alert: Alert) {
   }
   const month = monthName(alert.period)
   const range = `desde=${alert.period}&hasta=${bucketEnd(alert.period, 'month')}`
-  const money = (value: string | null | undefined) => formatAmount(value ?? '0', alert.currency)
+  const money = (value: string | null | undefined) => formatMoney(value ?? '0', alert.currency)
   if (alert.kind === 'sales_drop') {
     const before = new Date(`${alert.period}T00:00:00Z`)
     before.setUTCDate(0)

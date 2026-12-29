@@ -3,12 +3,6 @@
   "Regiones": "Regions",
   "No hay ventas confirmadas en este periodo.": "There are no confirmed sales in this period.",
   "Ventas por país en {currency}": "Sales by country in {currency}",
-  "{n} países": {
-    "one": "{n} country",
-    "other": "{n} countries"
-  },
-  "{amount} de ventas netas.": "{amount} of net sales.",
-  "Evolución de las ventas netas: {name}": "Net sales over time: {name}",
   "países en {currency}": "countries in {currency}",
   "ventas netas": "net sales",
   "país": "country",
@@ -19,7 +13,6 @@
   "Clientes": "Customers",
   "clientes": "customers",
   "Países con ventas en {currency}, {order}": "Countries with sales in {currency}, {order}",
-  "Ver la evolución de {name}": "See the trend for {name}",
   "sin código ISO": "no ISO code",
   "Productos de {name}": "Products of {name}",
   "Sin región": "No region",
@@ -33,8 +26,18 @@
   "Ventas por región en {currency}": "Sales by region in {currency}",
   "regiones en {currency}": "regions in {currency}",
   "Regiones con ventas en {currency}, {order}": "Regions with sales in {currency}, {order}",
-  "Enlaces": "Links",
   "Ver más regiones": "See more regions",
   "No hay ventas confirmadas con estos filtros en el periodo.": "There are no confirmed sales with these filters in the period.",
-  "No hay ventas confirmadas de este lugar en el periodo.": "There are no confirmed sales from this place in the period."
+  "No hay ventas confirmadas de este lugar en el periodo.": "There are no confirmed sales from this place in the period.",
+  "de ventas netas en {n} países.": {
+    "one": "in net sales in {n} country.",
+    "other": "in net sales in {n} countries."
+  },
+  "de ventas netas en {n} regiones.": {
+    "one": "in net sales in {n} region.",
+    "other": "in net sales in {n} regions."
+  },
+  "Ver más países": "See more countries",
+  "Cargando países…": "Loading countries…",
+  "Ver solo sus ventas en": "See only its sales in"
 }

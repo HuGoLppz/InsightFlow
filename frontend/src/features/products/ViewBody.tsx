@@ -48,7 +48,7 @@ export function ListTotal({ net, currency, compared, margin, of, without }: {
   net: string, currency: string, compared: ComparedFigures | null | undefined,
   margin: MarginFigures | null | undefined,
   /** «de ventas netas en 22 modelos». */
-  of: string, without: string,
+  of: string, without?: string,
 }) {
   return (
     <div className="list-total">
@@ -57,7 +57,7 @@ export function ListTotal({ net, currency, compared, margin, of, without }: {
         {compared && <Change change={compared.change} pct={compared.change_pct} currency={currency} />}
         {compared && <span className="muted small"> {t('antes {value}', { value: formatAmount(compared.previous, currency) })}</span>}
       </p>
-      <p className="muted small">{without}</p>
+      {without && <p className="muted small">{without}</p>}
       <MarginLine margin={margin} currency={currency} />
     </div>
   )

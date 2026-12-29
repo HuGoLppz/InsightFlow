@@ -27,10 +27,12 @@ function Block({ title, error, children }: { title: string, error?: Error | null
   )
 }
 
-function Table({ caption, head, children }: { caption: string, head: string[], children: ReactNode }) {
+function Table({ caption, head, className = '', children }: {
+  caption: string, head: string[], className?: string, children: ReactNode,
+}) {
   return (
     <div className="table-wrap">
-      <table className="report-table">
+      <table className={`report-table ${className}`.trim()}>
         <caption className="visually-hidden">{caption}</caption>
         <thead>
           <tr>{head.map((name, i) => <th key={name} scope="col" className={i ? 'num' : undefined}>{name}</th>)}</tr>
@@ -61,7 +63,7 @@ export function Figures({ month, currency, summary }: { month: string, currency:
 
   return (
     <Block title={t('Cifras del mes')}>
-      <Table caption={t('Cifras del mes en {currency}', { currency })}
+      <Table caption={t('Cifras del mes en {currency}', { currency })} className="report-figures"
              head={[t('Indicador'), monthName(`${month}-01`), before, t('Variación')]}>
         {KINDS.map(({ id, label, money }) => (
           <tr key={id}>
@@ -84,7 +86,7 @@ export function Figures({ month, currency, summary }: { month: string, currency:
   )
 }
 
-export function Evolution({ company, month, currency, first }: SectionProps & { first: string }) {
+export function Evolution({ company, month, currency, first, last }: SectionProps & { first: string, last: string }) {
   const api = useApi()
   const start = monthDays(addMonths(month, -11)).from
   const period = { from: start > first ? start : first, to: monthDays(month).to }
@@ -92,16 +94,18 @@ export function Evolution({ company, month, currency, first }: SectionProps & { 
     queryKey: ['evolution', company.id, period, 'month'],
     queryFn: () => api.getEvolution(company.id, period, 'month'),
   })
+  // Un mes a medias no puede parecer una caída.
+  const partial = (start: string) => start < first || monthDays(start.slice(0, 7)).to > last
   const points = evolution.data?.series.find((s) => s.currency === currency)?.points
   return (
     <Block title={t('Evolución mes a mes')} error={evolution.error}>
       {points && (
         <div className="report-columns">
-          <EvolutionBars currency={currency} points={points} />
+          <EvolutionBars currency={currency} points={points} partial={partial} />
           <Table caption={t('Ventas netas por mes en {currency}', { currency })} head={[t('Mes'), t('Ventas netas')]}>
             {points.map((p) => (
               <tr key={p.period_start}>
-                <th scope="row">{monthName(p.period_start)}</th>
+                <th scope="row">{monthName(p.period_start)}{partial(p.period_start) && ` ${t('(incompleto)')}`}</th>
                 <td className="num">{formatAmount(p.net_sales, currency)}</td>
               </tr>
             ))}

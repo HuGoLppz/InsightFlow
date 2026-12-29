@@ -77,14 +77,14 @@ function Start({ company, catalog }: { company: Company, catalog: ReportCatalog 
   const open = (view: SavedView) => `?${new URLSearchParams({ ...view.params, vista: view.id })}`
 
   return (
-    <div className="stack">
+    <div className="reports-start">
       <section aria-labelledby="ready-title">
         <h2 id="ready-title">{t('Informes ya hechos')}</h2>
-        <ul className="reports-cards">
+        <ul className="reports-list">
           {catalog.templates.map((template) => (
             <li key={template.id}>
-              <Link className="card reports-card" to={`?${templateAddress(template)}`}>
-                <span className="reports-card-name">{template.name}</span>
+              <Link className="reports-item" to={`?${templateAddress(template)}`}>
+                <span className="reports-item-name">{template.name}</span>
                 <span className="muted small">{template.description}</span>
               </Link>
             </li>
@@ -97,11 +97,11 @@ function Start({ company, catalog }: { company: Company, catalog: ReportCatalog 
         {views.data && saved.length === 0 && (
           <p className="muted">{t('Todavía no hay ninguno. Abre uno ya hecho, cámbialo y guárdalo con un nombre.')}</p>
         )}
-        <ul className="reports-cards">
+        <ul className="reports-list">
           {saved.map((view) => (
             <li key={view.id}>
-              <Link className="card reports-card" to={open(view)}>
-                <span className="reports-card-name">{view.name}</span>
+              <Link className="reports-item" to={open(view)}>
+                <span className="reports-item-name">{view.name}</span>
                 <span className="muted small">
                   {view.mine ? (view.shared ? t('Tuyo, compartido con la empresa') : t('Solo lo ves tú'))
                     : t('Compartido por {name}', { name: view.owner_name })}

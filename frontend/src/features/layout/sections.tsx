@@ -8,7 +8,9 @@ import type { Company } from '../../api/types'
 import {
   BatchesIcon, CustomersIcon, HelpIcon, PanelIcon, ProductsIcon, ReportIcon, SettingsIcon, StoresIcon,
 } from '../../components/icons'
-import { canDeleteCompany, canImport, canManageCompany, canViewActivity } from '../../permissions'
+import {
+  canDeleteCompany, canDownloadData, canImport, canManageAssistants, canManageCompany, canManageProfiles, canMergeCodes,
+} from '../../permissions'
 import { t } from '../../i18n'
 
 export type Page = { path: string, label: string }
@@ -57,8 +59,7 @@ export function mainSections(hasOrigins: boolean): Section[] {
 }
 
 export function supportSections(company: Company): Section[] {
-  // Al acabar la prueba ya no se cambian, pero ahí está borrar la empresa (D94).
-  const settings = canManageCompany(company) || canDeleteCompany(company) || canViewActivity(company)
+  const manage = canManageCompany(company)
   return [
     {
       id: 'data', label: t('Datos'), icon: <BatchesIcon />, inner: ['/datos/importar'],
@@ -71,9 +72,14 @@ export function supportSections(company: Company): Section[] {
     {
       id: 'settings', label: t('Ajustes'), icon: <SettingsIcon />, inner: ['/ajustes'],
       pages: [
-        ...(settings ? [{ path: '/ajustes', label: t('Empresa') }] : []),
+        ...(manage ? [{ path: '/ajustes', label: t('Empresa') }, { path: '/ajustes/objetivos', label: t('Objetivos') }] : []),
+        ...(canManageProfiles(company) || canMergeCodes(company) ? [{ path: '/ajustes/archivos', label: t('Archivos') }] : []),
+        ...((manage && !company.is_example) || canManageAssistants(company)
+          ? [{ path: '/ajustes/conexiones', label: t('Conexiones') }] : []),
         // Todos: la lista solo la ve el propietario, pero salir de la empresa puede cualquiera.
         { path: '/ajustes/miembros', label: t('Miembros') },
+        // También al acabar la prueba: ahí está borrar la empresa (D94).
+        ...(canDownloadData(company) || canDeleteCompany(company) ? [{ path: '/ajustes/copia', label: t('Copia y borrado') }] : []),
       ],
     },
     { id: 'help', label: t('Ayuda'), icon: <HelpIcon />, pages: [{ path: '/ayuda', label: t('Ayuda') }] },

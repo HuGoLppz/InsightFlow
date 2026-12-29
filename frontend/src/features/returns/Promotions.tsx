@@ -18,7 +18,7 @@ import type { Scope } from '../geography/usePlace'
 import { MarginCells, MarginHeaders } from '../margins/Margin'
 import { MARGIN_SORT } from '../margins/sort'
 
-const SHOWN = 50
+const SHOWN = 25
 
 type PromotionOrder = 'name' | 'orders' | 'discounts' | 'price_discounts' | 'net_sales' | 'average' | 'margin'
 

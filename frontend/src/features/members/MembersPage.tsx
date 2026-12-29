@@ -19,8 +19,9 @@ import { ErrorMessage } from '../../components/ErrorMessage'
 import { SplitCard } from '../../components/SplitCard'
 import { formatDateTime } from '../../format'
 import { ROLE_LABELS } from '../../labels'
-import { canManageMembers, trialEnded } from '../../permissions'
+import { canManageMembers, canViewActivity, trialEnded } from '../../permissions'
 import { SELECTED_COMPANY_KEY } from '../../selectedCompany'
+import { ActivityCard } from '../settings/ActivityCard'
 import { Invitations } from './Invitations'
 import './Members.css'
 import { useIsShared, useSession } from '../auth/session'
@@ -33,6 +34,10 @@ export function MembersPage({ company }: { company: Company }) {
   // Fuera de la lista: si el propietario se quita su propio rol, la lista
   // desaparece, pero el aviso de lo que ha pasado se queda.
   const [done, setDone] = useState<string | null>(null)
+  const api = useApi()
+  const manages = canManageMembers(company)
+  // Hasta tener la lista no sale lo de debajo: si no, bajaría de golpe al llegar.
+  const members = useQuery({ queryKey: ['members', company.id], queryFn: () => api.listMembers(company.id), enabled: manages })
 
   return (
     <>
@@ -43,8 +48,8 @@ export function MembersPage({ company }: { company: Company }) {
       <div className="stack">
         {done && <p role="status" className="notice">{done}</p>}
 
-        {canManageMembers(company)
-          ? (
+        {manages
+          ? members.isPending ? <Loading shape="page" text={t('Cargando miembros…')} /> : (
             <>
               <MemberList company={company} onDone={setDone} />
               {!trialEnded(company) && <AnalystsImport company={company} onDone={setDone} />}
@@ -57,7 +62,8 @@ export function MembersPage({ company }: { company: Company }) {
             </p>
           )}
 
-        {!shared && <LeaveCompany company={company} />}
+        {!(manages && members.isPending) && canViewActivity(company) && <ActivityCard key={`activity-${company.id}`} company={company} />}
+        {!(manages && members.isPending) && !shared && <LeaveCompany company={company} />}
       </div>
     </>
   )

@@ -3,7 +3,7 @@
   "con una clave no se puede importar otra vez un archivo: hazlo desde la aplicación": "a key cannot import a file again: do it from the application",
   "formato no admitido: «{format}». Se admiten .csv y .xlsx": "unsupported format: “{format}”. .csv and .xlsx are accepted",
   "el archivo supera el tamaño máximo de {size} MB": "the file exceeds the maximum size of {size} MB",
-  "zona horaria desconocida: {value}. Usa un nombre IANA, como Europe/Madrid": "unknown time zone: {value}. Use an IANA name, such as Europe/Madrid",
+  "zona horaria desconocida: {value}. Elige una de la lista, como Europe/Madrid": "unknown time zone: {value}. Pick one from the list, such as Europe/Madrid",
   "este perfil no es válido: se guardó con una opción que ya no se admite. Crea otro para importar el archivo": "this profile is not valid: it was saved with an option that is no longer accepted. Create another to import the file",
   "codificación de caracteres desconocida: «{encoding}»": "unknown character encoding: “{encoding}”",
   "el separador no puede ser una comilla doble, un salto de línea ni un carácter nulo": "the separator cannot be a double quote, a line break or a null character",

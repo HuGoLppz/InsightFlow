@@ -81,16 +81,16 @@ describe('pantalla de países', () => {
     const fetch = fakeFetch(routes())
     renderWithApi(<CountriesPage company={company} />, fetch)
 
-    expect(await screen.findByRole('heading', { name: 'Evolución de las ventas netas: Reino Unido' }))
+    expect(await screen.findByRole('region', { name: 'Reino Unido' }))
       .toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Ver la evolución de Irlanda' }))
+    await userEvent.click(screen.getByRole('link', { name: 'Irlanda' }))
 
-    expect(await screen.findByRole('heading', { name: 'Evolución de las ventas netas: Irlanda' }))
+    expect(await screen.findByRole('region', { name: 'Irlanda' }))
       .toBeInTheDocument()
     const last = callsTo(fetch, 'GET /companies/c1/countries/evolution').at(-1)!.url.searchParams
     expect([last.get('country'), last.get('currency')]).toEqual(['IE', 'GBP'])
-    expect(screen.getByRole('button', { name: 'Ver la evolución de Irlanda' }))
-      .toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('link', { name: 'Irlanda' }))
+      .toHaveAttribute('aria-current', 'true')
   })
 
   it('mientras llega el país elegido no enseña las ventas del anterior', async () => {
@@ -101,9 +101,9 @@ describe('pantalla de países', () => {
     })))
     await screen.findByRole('cell', { name: /999,00/ })
 
-    await userEvent.click(screen.getByRole('button', { name: 'Ver la evolución de Irlanda' }))
+    await userEvent.click(screen.getByRole('link', { name: 'Irlanda' }))
 
-    const chart = screen.getByRole('region', { name: 'Evolución de las ventas netas: Irlanda' })
+    const chart = screen.getByRole('region', { name: 'Irlanda' })
     expect(within(chart).queryByText(/999,00/)).not.toBeInTheDocument()
     expect(within(chart).getByText('Cargando…')).toBeInTheDocument()
     answer.arrive()
@@ -113,8 +113,8 @@ describe('pantalla de países', () => {
   it('enlaza con los productos de cada país', async () => {
     renderWithApi(<CountriesPage company={company} />, fetchWith())
 
-    const rows = within(await table()).getAllByRole('row').slice(1)
-    expect(within(rows[2]).getByRole('link', { name: 'Productos de Channel Islands' }))
+    await userEvent.click(within(await table()).getByRole('link', { name: 'Channel Islands' }))
+    expect(screen.getByRole('link', { name: 'Productos de Channel Islands' }))
       .toHaveAttribute('href', '/empresas/c1/productos?pais=label%3AChannel+Islands')
   })
 
@@ -176,9 +176,9 @@ describe('ventas por región (D56)', () => {
     expect(rows.map((r) => plain(r.textContent))).toEqual([
       expect.stringMatching(/^CórdobaEspaña70,00/), expect.stringMatching(/^CórdobaArgentina20,00.*—/),
       expect.stringMatching(/^Sin regiónEspaña10,00/)])
-    await userEvent.click(screen.getByRole('button', { name: 'Ver la evolución de Córdoba (Argentina)' }))
+    await userEvent.click(screen.getAllByRole('link', { name: 'Córdoba' })[1])
 
-    expect(await screen.findByRole('heading', { name: 'Evolución de las ventas netas: Córdoba (Argentina)' }))
+    expect(await screen.findByRole('region', { name: 'Córdoba (Argentina)' }))
       .toBeInTheDocument()
     const asked = callsTo(fetch, 'GET /companies/c1/regions/evolution').at(-1)!.url.searchParams
     expect([asked.get('country'), asked.get('region')]).toEqual(['AR', 'label:córdoba'])
@@ -193,12 +193,12 @@ describe('ventas por región (D56)', () => {
     }))
     await table()
     await userEvent.click(screen.getByRole('button', { name: 'Regiones' }))
-    const before = await screen.findByRole('region', { name: 'Evolución de las ventas netas: Córdoba (España)' })
+    const before = await screen.findByRole('region', { name: 'Córdoba (España)' })
     await within(before).findByRole('cell', { name: /5,00/ })
 
-    await userEvent.click(screen.getByRole('button', { name: 'Ver la evolución de Córdoba (Argentina)' }))
+    await userEvent.click(screen.getAllByRole('link', { name: 'Córdoba' })[1])
 
-    const chart = screen.getByRole('region', { name: 'Evolución de las ventas netas: Córdoba (Argentina)' })
+    const chart = screen.getByRole('region', { name: 'Córdoba (Argentina)' })
     expect(within(chart).queryByText(/5,00/)).not.toBeInTheDocument()
     answer.arrive()
     expect(await within(chart).findByRole('cell', { name: /5,00/ })).toBeInTheDocument()

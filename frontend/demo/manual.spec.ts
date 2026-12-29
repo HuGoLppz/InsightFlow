@@ -180,7 +180,7 @@ test('capturas del manual de uso', async ({ page, browser }, testInfo) => {
   await part(page, page.getByRole('region', { name: 'Clientes que compran menos' }), 'compran-menos', 470)
 
   // Unir repetidos.
-  await openScreen(page, 'Ajustes')
+  await openScreen(page, 'Archivos')
   await page.getByRole('button', { name: 'Buscar repetidos' }).click()
   await expect(page.getByRole('heading', { name: 'Se parecen' })).toBeVisible()
   const merges = page.locator('.card, section').filter({ has: page.getByRole('heading', { name: 'Clientes y productos repetidos' }) }).last()
@@ -328,18 +328,20 @@ async function captureExample(page: Page) {
   await capture(page, 'impuestos', 1100)
 
   // Un objetivo para cada mes de los dos años de datos.
-  await openScreen(page, 'Ajustes')
+  await openScreen(page, 'Objetivos')
   const targets = page.getByRole('region', { name: 'Objetivos de ventas' })
   await expect(targets.getByRole('textbox')).toHaveCount(12)
   for (const month of await targets.getByRole('textbox').all()) await month.fill('9000')
   await targets.getByRole('button', { name: 'Guardar los objetivos' }).click()
   await expect(targets.getByText('Objetivos guardados.')).toBeVisible()
   await part(page, page.getByRole('main'), 'ajustes', 900)
+  await openScreen(page, 'Conexiones')
   await page.getByLabel('Nombre de la clave de asistente').fill('Asistente del portátil')
   await page.getByRole('button', { name: 'Crear la clave de asistente' }).click()
   await expect(page.getByLabel('Clave de asistente nueva')).toBeVisible()
   const assistant = page.locator('.card, section').filter({ has: page.getByRole('heading', { name: 'Preguntar desde un asistente de IA' }) }).last()
   await part(page, assistant, 'asistente-ia', 760)
+  await openScreen(page, 'Miembros')
   await page.getByRole('button', { name: 'Ver la actividad' }).click()
   const activity = page.locator('.card, section').filter({ has: page.getByRole('heading', { name: 'Registro de actividad' }) }).last()
   await part(page, activity, 'actividad', 620)

@@ -91,10 +91,16 @@ export function PhoneNav({ company, main, support, path, onChangeCompany }: Prop
 export function SubNav({ company, main, support, path }: Omit<Props, 'onChangeCompany'>) {
   const link = useScreenLink(company)
   const section = sectionOf([...main, ...support], path)
+  const row = useRef<HTMLDivElement>(null)
+  // En un móvil no caben todas: la abierta no puede quedar fuera de la vista.
+  useEffect(() => {
+    const open = row.current?.querySelector<HTMLElement>('[aria-current]')
+    if (row.current && open) row.current.scrollLeft = open.offsetLeft - (row.current.clientWidth - open.offsetWidth) / 2
+  }, [path])
   if (!section || section.pages.length < 2) return null
   return (
     <nav className="shell subnav" aria-label={t('Pantallas de {name}', { name: section.label })}>
-      <div className="subnav-inner">
+      <div className="subnav-inner" ref={row}>
         {section.pages.map((page) => (
           <Link key={page.path} to={link(page.path)} className="subnav-link"
                 aria-current={page.path === path ? 'page' : path.startsWith(`${page.path}/`) && page.path === '/datos/cargas' ? 'true' : undefined}>

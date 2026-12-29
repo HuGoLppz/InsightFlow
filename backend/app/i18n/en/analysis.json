@@ -250,5 +250,6 @@
   "han comprado hace poco": "have bought recently",
   "Compran como la mayoría": "Buy like most customers",
   "{first} y {last}": "{first} and {last}",
-  "Es normal en él hasta el doble de su intervalo habitual, y siempre con menos de {days_without} días. Hacen falta compras en {purchase_days} días distintos o más para saberlo. Es la misma regla que en los clientes que se pierden.": "It is normal for them up to twice their usual interval, and always with fewer than {days_without} days. Purchases on {purchase_days} different days or more are needed to know. It is the same rule as for the customers being lost."
+  "Es normal en él hasta el doble de su intervalo habitual, y siempre con menos de {days_without} días. Hacen falta compras en {purchase_days} días distintos o más para saberlo. Es la misma regla que en los clientes que se pierden.": "It is normal for them up to twice their usual interval, and always with fewer than {days_without} days. Purchases on {purchase_days} different days or more are needed to know. It is the same rule as for the customers being lost.",
+  "«Cuándo se vende menos» solo mira el horario habitual de cada día de la semana: de la primera a la última hora con ventas en al menos la mitad de esos días del periodo.": "“When you sell least” only looks at the usual hours of each day of the week: from the first to the last hour with sales on at least half of those days in the period."
 }

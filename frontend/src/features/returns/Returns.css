@@ -14,3 +14,8 @@
 .swatch-cancelled {
   background: var(--series-neutral);
 }
+
+.returns-answer {
+  margin: 0;
+  font-size: var(--text-lg);
+}

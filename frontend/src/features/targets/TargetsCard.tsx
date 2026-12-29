@@ -8,7 +8,7 @@ import type { Company, TargetScope, YearTargets } from '../../api/types'
 import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SplitCard } from '../../components/SplitCard'
-import { formatAmount } from '../../format'
+import { formatMoney } from '../../format'
 import { parseAmount, writtenAmount } from './amounts'
 import { yearLabel } from '../panel/period'
 import { companyMonths } from './months'
@@ -94,7 +94,7 @@ function ownerOf(owner: string): TargetOwner | undefined {
 function Totals({ data, currency }: { data: YearTargets, currency: string }) {
   const totals = data.totals.find((row) => row.currency === currency)
   if (!totals || (totals.stores === null && totals.sellers === null)) return null
-  const amount = (value: string) => formatAmount(value, currency)
+  const amount = (value: string) => formatMoney(value, currency)
   return (
     <div className="muted small">
       <p>

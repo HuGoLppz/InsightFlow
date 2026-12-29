@@ -4,7 +4,7 @@
  */
 
 import type { CompanyOverview } from '../../api/types'
-import { formatAmount, formatDate, formatDateTime, formatPercentChange, formatQuantity } from '../../format'
+import { formatMoney, formatDate, formatDateTime, formatPercentChange, formatQuantity } from '../../format'
 import { monthName } from '../targets/months'
 import { t } from '../../i18n'
 
@@ -17,7 +17,7 @@ export function CompanyFigures({ overview, timezone }: { overview: CompanyOvervi
           <p className="muted small">{t('Ventas netas de {month}, comparadas con el mes anterior', { month: monthName(month) })}</p>
           {by_currency.map((block) => (
             <p key={block.currency}>
-              <strong className="num">{formatAmount(block.net_sales, block.currency)}</strong>
+              <strong className="num">{formatMoney(block.net_sales, block.currency)}</strong>
               {' · '}
               {block.change.available && block.change.value !== null
                 ? formatPercentChange(block.change.value)

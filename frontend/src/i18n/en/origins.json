@@ -78,5 +78,6 @@
   },
   "Ventas por forma de pago en {currency}": "Sales by payment method in {currency}",
   "formas de pago en {currency}": "payment methods in {currency}",
-  "Ventas por forma de pago en {currency}, {order}": "Sales by payment method in {currency}, {order}"
+  "Ventas por forma de pago en {currency}, {order}": "Sales by payment method in {currency}, {order}",
+  "de ventas netas en {count}.": "in net sales across {count}."
 }

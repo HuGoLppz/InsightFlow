@@ -70,5 +70,8 @@
   "Movimientos de inventario": "Inventory movements",
   "Otras": "Other",
   "Los datos no cuentan hasta que revisas la carga y la confirmas.": "The data does not count until you review the import and confirm it.",
-  "Hecho": "Done"
+  "Hecho": "Done",
+  "Zona horaria": "Time zone",
+  "Filtros": "Filters",
+  "Imprimir": "Print"
 }

@@ -57,6 +57,12 @@ describe('los periodos', () => {
   })
 })
 
+/** Abre un botón de la barra y elige una de sus opciones. */
+async function pick(menu: string, option: string) {
+  await userEvent.click(screen.getByRole('button', { name: new RegExp(`^${menu}:`) }))
+  await userEvent.click(within(screen.getByRole('dialog', { name: menu })).getByRole('button', { name: option }))
+}
+
 describe('la pantalla', () => {
   it('abre con el último año y separa lo que no tiene tipo y lo que no tiene impuesto', async () => {
     const fetch = api()
@@ -74,6 +80,13 @@ describe('la pantalla', () => {
     const byPeriod = screen.getByRole('table', { name: 'Impuestos por periodo, país y tipo en EUR' })
     expect(byPeriod).toHaveTextContent('enero de 2026')
     expect(byPeriod).not.toHaveTextContent('abril de 2026')
+    // El total del mes, a la vista; por país y tipo, al pulsarlo. En papel sale todo (`only-print`).
+    const january = within(byPeriod).getByRole('button', { name: 'enero de 2026' })
+    expect(january.closest('tr')).toHaveTextContent('115,0020,90135,90')
+    const detail = within(byPeriod).getByRole('row', { name: /España.*21/ })
+    expect(detail).toHaveClass('only-print')
+    await userEvent.click(january)
+    expect(detail).not.toHaveClass('only-print')
     expect(screen.getByRole('table', { name: 'Ventas sin impuesto indicado en EUR' }))
       .toHaveTextContent('abril de 2026Francia50,00')
     expect(screen.getByText(/las mismas que en «Hoy»/).parentElement).toHaveTextContent('165,00')
@@ -87,8 +100,8 @@ describe('la pantalla', () => {
     renderWithApi(<TaxesPage company={company} />, fetch)
     await screen.findByRole('heading', { name: 'Resumen de impuestos: 2026' })
 
-    await userEvent.selectOptions(screen.getByLabelText('Año'), '2025')
-    await userEvent.selectOptions(screen.getByLabelText('Periodo'), 'Segundo trimestre')
+    await pick('Año', '2025')
+    await pick('Periodo', 'Segundo trimestre')
     await userEvent.click(screen.getByRole('button', { name: 'Trimestre' }))
 
     expect(await screen.findByRole('heading', { name: 'Resumen de impuestos: segundo trimestre de 2025' })).toBeInTheDocument()
@@ -96,7 +109,7 @@ describe('la pantalla', () => {
     expect([asked.get('date_from'), asked.get('date_to'), asked.get('granularity')])
       .toEqual(['2025-04-01', '2025-06-30', 'quarter'])
 
-    await userEvent.selectOptions(screen.getByLabelText('Periodo'), 'Mayo')
+    await pick('Periodo', 'Mayo')
     expect(screen.queryByRole('button', { name: 'Trimestre' })).not.toBeInTheDocument()
     expect(callsTo(fetch, 'GET /companies/c1/taxes').at(-1)!.url.searchParams.get('granularity')).toBe('month')
   })

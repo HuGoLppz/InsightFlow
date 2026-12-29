@@ -27,7 +27,7 @@ test('la empresa de ejemplo se crea, se consulta y se borra', async ({ page }) =
   await expect(page.getByText(/pedidos llevaron alguna promoción/)).toBeVisible()
 
   // El objetivo de una tienda, sin poner ninguno a la empresa (D122).
-  await page.goto(`${home}/ajustes`)
+  await page.goto(`${home}/ajustes/objetivos`)
   const targets = page.getByRole('region', { name: 'Objetivos de ventas' })
   await targets.getByLabel('Objetivo de').selectOption({ index: 1 })
   await expect(targets.getByRole('textbox')).toHaveCount(12)

@@ -11,8 +11,10 @@ const WIDTH = 360
 const HEIGHT = 180
 const BASE = 156
 
-export function EvolutionBars({ currency, points }: {
+export function EvolutionBars({ currency, points, partial }: {
   currency: string, points: { period_start: string, net_sales: string }[],
+  /** Si los datos solo cubren una parte de ese mes. */
+  partial: (start: string) => boolean,
 }) {
   // Solo para dibujar: un mes negativo se queda sin barra, y la tabla dice cuánto fue.
   const amounts = points.map((p) => Math.max(Number(p.net_sales), 0))
@@ -27,7 +29,8 @@ export function EvolutionBars({ currency, points }: {
         const x = index * step
         return (
           <g key={point.period_start}>
-            <rect x={x + step * 0.18} width={step * 0.64} y={BASE - height} height={height} />
+            <rect className={partial(point.period_start) ? 'partial' : undefined}
+                  x={x + step * 0.18} width={step * 0.64} y={BASE - height} height={height} />
             <text x={x + step / 2} y={HEIGHT - 8} textAnchor="middle">
               {monthName(point.period_start).slice(0, 3)}
             </text>

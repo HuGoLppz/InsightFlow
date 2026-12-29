@@ -62,5 +62,6 @@
   "Promociones en {currency}, {order}": "Promotions en {currency}, {order}",
   "Sin motivo": "Sans motif",
   "Ver más promociones": "Voir plus de promotions",
-  "Promociones": "Promotions"
+  "Promociones": "Promotions",
+  "Vuelve el <b>{percent}</b> de lo vendido: {undone} de {sales}.": "<b>{percent}</b> de ce qui est vendu revient : {undone} sur {sales}."
 }

@@ -22,8 +22,8 @@ def _known_timezone(value: str) -> str:
     try:
         ZoneInfo(value)
     except (ZoneInfoNotFoundError, ValueError):
-        raise ValueError(_("zona horaria desconocida: {value}. Usa un nombre IANA, como "
-                           "Europe/Madrid", value=value)) from None
+        raise ValueError(_("zona horaria desconocida: {value}. Elige una de la lista, "
+                           "como Europe/Madrid", value=value)) from None
     return value
 
 

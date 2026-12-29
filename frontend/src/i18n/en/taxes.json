@@ -4,7 +4,6 @@
   "Todo el año": "The whole year",
   "Trimestres": "Quarters",
   "Meses": "Months",
-  "Más filtros": "More filters",
   "Imprimir o guardar como PDF": "Print or save as PDF",
   "Sumando los impuestos…": "Adding up the tax…",
   "Resumen de impuestos: {part}": "Tax summary: {part}",
@@ -44,5 +43,7 @@
   "segundo trimestre de {year}": "second quarter of {year}",
   "tercer trimestre de {year}": "third quarter of {year}",
   "cuarto trimestre de {year}": "fourth quarter of {year}",
-  "Trimestre": "Quarter"
+  "Trimestre": "Quarter",
+  "<b>{tax}</b> de impuesto, sobre una base de {base}.": "<b>{tax}</b> in tax, on a net amount of {base}.",
+  "Ver todas": "See all"
 }

@@ -18,7 +18,6 @@
   "Ya no lo recibirás.": "You will no longer receive it.",
   "Informe del mes": "Monthly report",
   "Mes del informe": "Report month",
-  "En la ventana de impresión, elige «Guardar como PDF» para tener el archivo.": "In the print window, choose “Save as PDF” to get the file.",
   "Informe de {month}": "Report for {month}",
   "Ventas confirmadas de todo el mes, por días de {timezone}.": "Confirmed sales for the whole month, by days in {timezone}.",
   "Mes incompleto: los datos llegan hasta el {date}.": "Incomplete month: the data run up to {date}.",
@@ -78,5 +77,10 @@
   "No hay nada que resumir hasta que se importe y se confirme un archivo de ventas.": "There is nothing to summarise until a sales file is imported and confirmed.",
   "Grupos según las compras del {from} al {to}. Las cifras son las del cliente típico (mediana).": "Groups based on purchases from {from} to {to}. The figures are those of the typical customer (median).",
   "Grupos de clientes en {currency}": "Customer groups in {currency}",
-  "Sin grupos: {reason}": "No groups: {reason}"
+  "Sin grupos: {reason}": "No groups: {reason}",
+  "(incompleto)": "(incomplete)",
+  "<b>{amount}</b> de ventas netas.": "<b>{amount}</b> in net sales.",
+  "<b>{amount}</b> de ventas netas, lo mismo que en {month}.": "<b>{amount}</b> in net sales, the same as in {month}.",
+  "<b>{amount}</b> de ventas netas, un {percent} más que en {month}.": "<b>{amount}</b> in net sales, {percent} more than in {month}.",
+  "<b>{amount}</b> de ventas netas, un {percent} menos que en {month}.": "<b>{amount}</b> in net sales, {percent} less than in {month}."
 }

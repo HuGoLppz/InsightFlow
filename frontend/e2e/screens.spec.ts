@@ -11,7 +11,8 @@ const BAR = ['Hoy', 'Ventas', 'Productos', 'Clientes']
 const MORE = [
   ['Informe del mes', 'Informe del mes'], ['Informes a medida', 'Informes a medida'], ['Impuestos', 'Impuestos'],
   ['Importar', 'Importar un archivo de ventas'], ['Cargas', 'Cargas'], ['Cuadrar con tu programa', 'Cuadrar con tu programa'],
-  ['Empresa', 'Ajustes'], ['Miembros', 'Miembros'], ['Ayuda', 'Ayuda'],
+  ['Empresa', 'Empresa'], ['Objetivos', 'Objetivos'], ['Archivos', 'Archivos'],
+  ['Conexiones', 'Conexiones'], ['Miembros', 'Miembros'], ['Copia y borrado', 'Copia y borrado'], ['Ayuda', 'Ayuda'],
 ]
 
 /** Lo que sobra a la derecha: con 0, la página no se desplaza de lado. */
@@ -55,7 +56,7 @@ test('en una tablet, las cinco secciones están arriba y lo demás, en «Más»'
   await expect(page.getByRole('navigation', { name: 'Secciones' }).getByRole('link')).toHaveCount(5)
   await page.getByRole('button', { name: 'Más', exact: true }).click()
   await page.getByRole('dialog', { name: 'Más' }).getByRole('link', { name: 'Empresa', exact: true }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Ajustes' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Empresa' })).toBeVisible()
   expect(await overflow(page)).toBeLessThanOrEqual(0)
 })
 

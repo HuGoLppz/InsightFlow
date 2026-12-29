@@ -102,5 +102,17 @@
   "Productos con cantidad negativa, que no cuentan en el valor: {products}.": "Products with a negative quantity, not counted in the value: {products}.",
   "Fila {row}, «{column}»: {message}": "Row {row}, “{column}”: {message}",
   "Los primeros productos, como se han leído": "The first products, as they were read",
-  "Coste por unidad": "Unit cost"
+  "Coste por unidad": "Unit cost",
+  "Todas las categorías": "All categories",
+  "Cuándo se acaba": "When it runs out",
+  "Se acaba: menos de {days} días": "Running out: under {days} days",
+  "Nada se acaba en menos de {days} días.": "Nothing runs out in less than {days} days.",
+  "{n} productos se acaban en menos de {days} días.": {
+    "one": "{n} product runs out in less than {days} days.",
+    "other": "{n} products run out in less than {days} days."
+  },
+  "Hay {n} productos parados": {
+    "one": "There is {n} product not selling",
+    "other": "There are {n} products not selling"
+  }
 }

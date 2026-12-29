@@ -13,7 +13,7 @@
  *   /empresas/:id/datos/importar       asistente de importación (tarea 4.2)
  *   /empresas/:id/datos/cargas         historial de cargas, y /:carga para revisarla (tarea 4.3)
  *   /empresas/:id/datos/cuadrar        comparar con el total del programa de la tienda (D91)
- *   /empresas/:id/ajustes              y /miembros: quién entra, y salir de la empresa (D45, D46)
+ *   /empresas/:id/ajustes              y /objetivos, /archivos, /conexiones, /miembros y /copia (D134)
  *
  * Las direcciones de antes de T57 llevan a las nuevas: `MOVED`, en `layout/sections.tsx`.
  *
@@ -45,7 +45,7 @@ import { ReportsPage } from './features/reports/ReportsPage'
 import { ReturnsPage } from './features/returns/ReturnsPage'
 import { SchedulePage } from './features/schedule/SchedulePage'
 import { OrderPage } from './features/search/OrderPage'
-import { SettingsPage } from './features/settings/SettingsPage'
+import { SettingsPage, type SettingsView } from './features/settings/SettingsPage'
 import { AlertsPage } from './features/alerts/AlertsPage'
 import { StockPage } from './features/stock/StockPage'
 import { ImportWizard } from './features/imports/ImportWizard'
@@ -102,7 +102,11 @@ export default function App({ pollMs = 1500 }: Props) {
         <Route path="datos/cargas" element={<HistoryRoute />} />
         <Route path="datos/cargas/:batchId" element={<BatchRoute pollMs={pollMs} />} />
         <Route path="datos/cuadrar" element={<ReconciliationRoute />} />
-        <Route path="ajustes" element={<SettingsRoute />} />
+        <Route path="ajustes" element={<SettingsRoute view="company" />} />
+        <Route path="ajustes/objetivos" element={<SettingsRoute view="targets" />} />
+        <Route path="ajustes/archivos" element={<SettingsRoute view="files" />} />
+        <Route path="ajustes/conexiones" element={<SettingsRoute view="connections" />} />
+        <Route path="ajustes/copia" element={<SettingsRoute view="copy" />} />
         <Route path="ajustes/miembros" element={<MembersRoute />} />
         <Route path="ayuda" element={<HelpPage />} />
         {Object.entries(MOVED).map(([from, to]) => <Route key={from} path={from} element={<Moved to={to} />} />)}
@@ -245,8 +249,8 @@ function MembersRoute() {
   return <MembersPage company={useOutletContext<Company>()} />
 }
 
-function SettingsRoute() {
-  return <SettingsPage company={useOutletContext<Company>()} />
+function SettingsRoute({ view }: { view: SettingsView }) {
+  return <SettingsPage company={useOutletContext<Company>()} view={view} />
 }
 
 function NotFound() {

@@ -7,6 +7,8 @@ import { useApi } from '../../api/context'
 import type { Company, CompanyOverview } from '../../api/types'
 import { BrandMark } from '../../components/BrandMark'
 import { ErrorMessage } from '../../components/ErrorMessage'
+import { PageHeader } from '../../components/PageHeader'
+import { ownTimezone, TimezoneField } from '../../components/TimezoneField'
 import { daysLeft, formatDateTime } from '../../format'
 import { ROLE_LABELS } from '../../labels'
 import { useIsShared, useSession } from '../auth/session'
@@ -17,9 +19,6 @@ import { PendingDeletions } from './PendingDeletions'
 import { CompanyFigures } from './CompanyFigures'
 import './CompanyPicker.css'
 import { t } from '../../i18n'
-
-// La misma zona por defecto que la API (D24).
-const DEFAULT_TIMEZONE = 'Europe/Madrid'
 
 type Props = {
   companies: Company[]
@@ -38,16 +37,13 @@ export function CompanyPicker({ companies, onCreated }: Props) {
   })
   return (
     <main className={shared ? 'picker picker-single' : 'picker'}>
-      <div className="brand picker-brand"><BrandMark /><span>InsightFlow</span></div>
+      <PageHeader title={t('Elige una empresa')}
+                  back={<div className="brand"><BrandMark /><span>InsightFlow</span></div>}>
+        {several && <p>{t('Cada empresa, por separado: sus cifras no se suman.')}</p>}
+      </PageHeader>
 
-      <section className="card picker-card" aria-labelledby="picker-title">
-        <h1 id="picker-title">{t('Elige una empresa')}</h1>
-        {several && (
-          <>
-            <ErrorMessage error={overview.error} />
-            <p className="muted small picker-note">{t('Cada empresa, por separado: sus cifras no se suman.')}</p>
-          </>
-        )}
+      <section className="card picker-card" aria-label={t('Elige una empresa')}>
+        <ErrorMessage error={overview.error} />
         {companies.length === 0
           ? <p className="muted">{t('Todavía no tienes ninguna empresa.')}{!shared && !ended && ` ${t('Crea la primera.')}`}</p>
           : (
@@ -98,7 +94,7 @@ function CreateCompanyForm({ onCreated }: { onCreated: (company: Company) => voi
   const api = useApi()
   const queryClient = useQueryClient()
   const [name, setName] = useState('')
-  const [timezone, setTimezone] = useState(DEFAULT_TIMEZONE)
+  const [timezone, setTimezone] = useState(ownTimezone)
 
   const create = useMutation({
     mutationFn: api.createCompany,
@@ -124,14 +120,8 @@ function CreateCompanyForm({ onCreated }: { onCreated: (company: Company) => voi
           <input id="company-name" className="input" value={name}
                  onChange={(e) => setName(e.target.value)} required maxLength={200} />
         </div>
-        <div className="field">
-          <label htmlFor="company-timezone">{t('Zona horaria (nombre IANA)')}</label>
-          <input id="company-timezone" className="input" value={timezone}
-                 onChange={(e) => setTimezone(e.target.value)} required />
-          <span className="field-hint">
-            {t('Los indicadores agrupan las ventas por día, semana y mes en esta zona.')}
-          </span>
-        </div>
+        <TimezoneField id="company-timezone" value={timezone} onChange={setTimezone}
+                       hint={t('La de tu dispositivo. Los análisis agrupan las ventas por día, semana y mes en esta zona.')} />
         <ErrorMessage error={create.error} />
         <div>
           <button type="submit" className="btn btn-primary" disabled={create.isPending}>{t('Crear empresa')}</button>

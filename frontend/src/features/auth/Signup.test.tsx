@@ -10,7 +10,7 @@ import { Root } from '../../Root'
 import { callsTo, fakeFetch, json } from '../../test/fakeApi'
 import { company } from '../../test/fixtures'
 import { renderWithApi } from '../../test/render'
-import { pagesOf, support } from '../../test/navigation'
+import { pagesOf } from '../../test/navigation'
 
 const SIGNUP = 'POST /auth/signup'
 const CONFIRM = 'POST /auth/signup/confirm'
@@ -157,7 +157,7 @@ describe('la prueba, dentro de la aplicación', () => {
 
   it('una empresa sin prueba no enseña nada', async () => {
     show('/empresas/c1/ajustes', company)
-    expect(await screen.findByRole('heading', { name: 'Ajustes' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Empresa' })).toBeInTheDocument()
     expect(screen.queryByText(/[Pp]rueba/)).not.toBeInTheDocument()
   })
 
@@ -173,7 +173,7 @@ describe('la prueba, dentro de la aplicación', () => {
 
   it('al acabar, el propietario sigue llegando a borrar la empresa', async () => {
     show('/empresas/c1/ajustes/miembros', ended)
-    await userEvent.click(within(await support()).getByRole('link', { name: 'Ajustes' }))
+    await userEvent.click(within(await pagesOf('Ajustes')).getByRole('link', { name: 'Copia y borrado' }))
     expect(await screen.findByRole('button', { name: /Borrar la empresa/ })).toBeInTheDocument()
     expect(screen.queryByText(/Tu rol/)).not.toBeInTheDocument()
   })

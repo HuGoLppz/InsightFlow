@@ -44,7 +44,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Comparar cada fila y qué deja de comprar cada cliente (añadido) | Terminado: las propuestas 3 y 4 de la tercera investigación (entrada 112); D120 y D121 |
 | Objetivos por tienda y vendedor, descuentos con motivo, y tallas y colores (añadido) | Terminado: las propuestas 5, 6 y 7 de la tercera investigación (entrada 115); D122 a D124 |
 | Datos para la demostración (añadido) | Terminado: «Lindera Moda», inventada, con tres perfiles y una persona de cada rol (entrada 116); guía en `DEMO.md` |
-| Rediseño de la aplicación (añadido) | En curso: hechas la fase 0, las decisiones y el aspecto (entrada 118), y la 1, la base común (entrada 119), la 2, «Hoy» (entrada 120), la 3, «Productos» y «Clientes» (entrada 121), y la 4, «Importar» y «Datos» (entrada 122). La siguiente es «Ventas», «Informes», «Ajustes» y lo demás; D125 a D133, T57 y T58 |
+| Rediseño de la aplicación (añadido) | En curso: hechas la fase 0, las decisiones y el aspecto (entrada 118), y la 1, la base común (entrada 119), la 2, «Hoy» (entrada 120), la 3, «Productos» y «Clientes» (entrada 121), la 4, «Importar» y «Datos» (entrada 122), y la 5, «Ventas», «Informes», «Ajustes» y lo demás (entrada 123). La siguiente, y última, es el repaso; D125 a D134, T57 y T58 |
 | Exportar a Excel y CSV (mejora 1) | Terminado: las cinco tablas, para todos menos los lectores (entrada 91); D72 |
 | Retención por cohortes (mejora 8) | Terminado: sección «Cuántos clientes vuelven» en «Clientes» (entrada 96); D77 |
 | Devoluciones y descuentos (mejora 11) | Terminado: pantalla «Devoluciones», por producto, categoría y mes (entrada 97); D78 |
@@ -104,6 +104,35 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 123 · 29/12/2026 · Rediseño, fase 5: «Ventas», «Informes», «Ajustes» y lo demás
+
+**Pedido por el usuario:** seguir con la fase 5 de [`REDESIGN_PROMPT.md`](REDESIGN_PROMPT.md).
+
+**Commit:** en la rama `rediseno`, con permiso del usuario. Sin subir.
+
+- **«Tiendas, marcas y pagos» y «Países»:** la lista a un lado y lo elegido al otro, con su evolución y enlaces a sus productos y clientes, como en «Productos».
+- **«Horarios»** empieza por cuándo se vende más. «Cuándo se vende menos» ya no cuenta las horas en las que la tienda suele estar cerrada.
+- **«Devoluciones», «Existencias», «Impuestos» y el informe del mes** empiezan por una frase con la respuesta, tienen los filtros en una sola fila y listas más cortas. A 1440 px, «Impuestos» mide 2.129 px de alto; antes, 6.774. Y «Existencias», 2.544; antes, 4.042.
+- **Informes a medida:** los ya hechos y los guardados, en dos listas. Un mes incompleto sale más claro en el gráfico, y se dice.
+- **«Ajustes»** se reparte en seis páginas: Empresa, Objetivos, Archivos, Conexiones, Miembros, y Copia y borrado. Los enlaces antiguos siguen llevando a su sitio.
+- **«Ayuda»** enseña el contacto arriba, y no al final. Fuera de la empresa, «Ayuda» y «Elige una empresa» llevan la misma cabecera que el resto.
+- **En un móvil,** la segunda fila del menú se desplaza hasta la pantalla abierta, que antes podía quedar fuera de la vista.
+- **Backend:** la regla del horario habitual, las vistas guardadas admiten lo elegido en «Ventas», y el aviso de una zona horaria desconocida ya no habla de «IANA». Las reglas nuevas están en D134, que es una propuesta por revisar.
+
+**Problemas encontrados**
+- Una prueba de punta a punta buscaba un título del diseño anterior de «Países». Al cortarse, la carga quedaba sin revertir y fallaban otras tres, una de ellas de permisos. Se comprobó que era solo la consecuencia, y pasan todas.
+- «Miembros» daba un salto en el móvil al llegar la lista. Ahora lo de debajo espera a que llegue.
+
+**Verificación**
+- 3.260 pruebas del servidor, en cuatro partes con bases de datos temporales; 805 del frontend; 61 de punta a punta; linter, traducciones y compilación.
+- 18 pantallas a 320, 390, 768, 1024, 1280 y 1440 px, en claro y en oscuro: sin desplazamiento lateral, con contraste suficiente, con menos de 0,1 de movimiento al cargar y con 44 px para el dedo. 14 de ellas, también en inglés y francés, a 390, 768 y 1440 px.
+- Entrar, recuperar la contraseña, «Elige una empresa» y «Ayuda» sin sesión, a 390, 768 y 1440 px, en claro y en oscuro: sin desplazamiento lateral.
+- «Impuestos», el informe del mes y un informe a medida, en papel (A4) y partiendo del modo oscuro.
+
+**Sin comprobar:** con un lector de pantalla de verdad; y el aspecto de la página de invitación, que solo se ha pasado con las pruebas. Los guiones de `frontend/demo/` están adaptados, pero no se han ejecutado: las capturas del README y los dos PDFs siguen enseñando el aspecto anterior.
+
+**Para el repaso:** «Tiendas», «Países» y «Productos» aún dan sus totales con céntimos y repiten «en EUR» aunque haya una sola moneda; y en francés, a 768 px, «Vistas guardadas» queda cortado en la fila de filtros.
 
 ### 122 · 29/12/2026 · Rediseño, fase 4: «Importar» y «Datos»
 

@@ -69,7 +69,11 @@ const SCREENS: Record<string, [nav: 'Secciones' | 'Datos y ajustes', section: st
   Cargas: ['Datos y ajustes', 'Datos', 'Cargas'],
   'Cuadrar con tu programa': ['Datos y ajustes', 'Datos', 'Cuadrar con tu programa'],
   Ajustes: ['Datos y ajustes', 'Ajustes', 'Empresa'],
+  Objetivos: ['Datos y ajustes', 'Ajustes', 'Objetivos'],
+  Archivos: ['Datos y ajustes', 'Ajustes', 'Archivos'],
+  Conexiones: ['Datos y ajustes', 'Ajustes', 'Conexiones'],
   Miembros: ['Datos y ajustes', 'Ajustes', 'Miembros'],
+  'Copia y borrado': ['Datos y ajustes', 'Ajustes', 'Copia y borrado'],
   Ayuda: ['Datos y ajustes', 'Ayuda'],
 }
 

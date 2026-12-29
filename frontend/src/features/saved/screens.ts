@@ -22,8 +22,8 @@ const TITLES = labels({
 export const SCREENS: Record<ViewScreen, { path: string, label: string, params: string[] }> = {
   panel: { path: '', get label() { return TITLES.panel }, params: [...COMMON, ...COMPARE] },
   products: { path: '/productos', get label() { return TITLES.products }, params: [...COMMON, ...COMPARE, 'ver', 'orden', 'producto', 'modelo', 'categoria', 'nombre', 'moneda'] },
-  countries: { path: '/ventas/paises', get label() { return TITLES.countries }, params: [...COMMON, ...COMPARE, 'ver', 'orden'] },
-  origins: { path: '/ventas/tiendas', get label() { return TITLES.origins }, params: [...COMMON, ...COMPARE, 'ver', 'orden'] },
+  countries: { path: '/ventas/paises', get label() { return TITLES.countries }, params: [...COMMON, ...COMPARE, 'ver', 'orden', 'elegido', 'nombre', 'moneda'] },
+  origins: { path: '/ventas/tiendas', get label() { return TITLES.origins }, params: [...COMMON, ...COMPARE, 'ver', 'orden', 'elegido', 'nombre', 'moneda'] },
   returns: { path: '/ventas/devoluciones', get label() { return TITLES.returns }, params: [...COMMON, 'ver', 'orden', 'orden_categorias'] },
   customers: { path: '/clientes', get label() { return TITLES.customers }, params: [...COMMON, ...COMPARE, 'ver', 'grupo', 'orden'] },
   schedule: { path: '/ventas/horarios', get label() { return TITLES.schedule }, params: [...COMMON] },

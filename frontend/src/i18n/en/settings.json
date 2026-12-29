@@ -101,12 +101,6 @@
   "Borrar la empresa de ejemplo": "Delete the example company",
   "Sus ventas son inventadas: se borra al momento.": "Its sales are made up: it is deleted at once.",
   "Objetivos": "Targets",
-  "Perfiles": "Profiles",
-  "Repetidos": "Duplicates",
-  "Comparación": "Comparison",
-  "Descargar datos": "Download data",
-  "Borrar empresa": "Delete company",
-  "Apartados de ajustes": "Settings sections",
   "Datos de la empresa": "Company details",
   "Los ven todos sus miembros.": "All its members see them.",
   "Los análisis agrupan las ventas por día, semana y mes en esta zona. Al cambiarla, las ventas cercanas a medianoche pueden pasar a otro día. Las ventas guardadas no cambian, y los perfiles de importación conservan su propia zona.": "The analysis groups sales by day, week and month in this time zone. If you change it, sales close to midnight may move to another day. Stored sales do not change, and import profiles keep their own time zone.",
@@ -180,5 +174,14 @@
   "Cambió un informe compartido": "Changed a shared report",
   "Borró un informe compartido": "Deleted a shared report",
   "Incluye a los clientes": "Includes customers",
-  "Con la clave «{key}»": "With the key “{key}”"
+  "Con la clave «{key}»": "With the key “{key}”",
+  "Archivos": "Files",
+  "Conexiones": "Connections",
+  "Copia y borrado": "Copy and deletion",
+  "La prueba ha terminado: estos ajustes ya no se pueden cambiar.": "The trial has ended: these settings can no longer be changed.",
+  "Tu rol ({role}) no permite cambiar estos ajustes. Pide al propietario o a un administrador que lo haga.": "Your role ({role}) can’t change these settings. Ask the owner or an administrator to do it.",
+  "Cuánto quieres vender cada mes. «Hoy» dice cómo vas.": "How much you want to sell each month. “Today” tells you how you’re doing.",
+  "Cómo se leen los archivos que importas y los códigos que son lo mismo.": "How the files you import are read, and the codes that mean the same thing.",
+  "Otros programas que suben ventas o que las consultan.": "Other programs that upload sales or look them up.",
+  "Llevarte todos los datos o borrar la empresa.": "Take all your data with you or delete the company."
 }

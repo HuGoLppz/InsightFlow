@@ -104,6 +104,24 @@ def test_the_best_and_the_worst_slots(two_weeks, times):
     assert highlights["orders"]["best"][0]["value"] == "0.50"
 
 
+def test_the_quietest_slots_are_within_the_usual_opening_hours(sell, times):
+    """D134: una venta suelta a las 7 no convierte las 7 en la hora más floja."""
+    for week, day in enumerate((date(2025, 3, 3), date(2025, 3, 10), date(2025, 3, 17))):
+        sell(day, "10:00", amount=Decimal("90.00"))
+        sell(day, "11:00", amount=Decimal("80.00"))
+        sell(day, "13:00", amount=Decimal("70.00"))
+        if week == 0:
+            sell(day, "7:00", amount=Decimal("1.00"))
+            sell(day, "12:00", amount=Decimal("6.00"))    # Entre dos horas habituales: abierto.
+    sell(date(2025, 3, 4), "9:00", amount=Decimal("1.00"))     # Un martes de tres: no se sabe si abre.
+    sell(date(2025, 3, 23), "9:00", amount=Decimal("1.00"))    # Los datos llegan al último domingo.
+
+    ranking = block(times(date_to="2025-03-23"))["highlights"]["net_sales"]
+
+    assert [(s["weekday"], s["hour"]) for s in ranking["worst"]] == [(0, 12)]
+    assert [(s["weekday"], s["hour"]) for s in ranking["best"]] == [(0, 10), (0, 11), (0, 13)]
+
+
 def test_only_the_days_with_data_count_for_the_average(two_weeks, times):
     # El periodo va más allá de los datos: del 3 al 16 hay ventas, lo demás no se sabe.
     b = block(times("2025-02-01", "2025-04-30"))

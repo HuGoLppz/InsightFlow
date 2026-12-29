@@ -13,7 +13,7 @@ test('la propietaria cambia el nombre y la zona horaria, y siguen al recargar', 
 
   const change = async (name: string, timezone: string) => {
     await page.getByLabel('Nombre', { exact: true }).fill(name)
-    await page.getByLabel('Zona horaria (nombre IANA)').fill(timezone)
+    await page.getByLabel('Zona horaria').fill(timezone)
     await page.getByRole('button', { name: 'Guardar los cambios' }).click()
   }
 

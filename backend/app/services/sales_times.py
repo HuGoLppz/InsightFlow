@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from datetime import date, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
-from sqlalchemy import Integer, Time, cast, extract, func, select
+from sqlalchemy import Date, Integer, Time, cast, distinct, extract, func, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
@@ -46,6 +46,8 @@ DEFINITIONS = texts({
              "tienen; los días de la semana, de todas.",
     "clock": "La hora es la del reloj de la tienda. El día que se adelanta hay una hora que no "
              "existe y el día que se atrasa una se repite: los totales no cambian.",
+    "open": "«Cuándo se vende menos» solo mira el horario habitual de cada día de la semana: de la "
+            "primera a la última hora con ventas en al menos la mitad de esos días del periodo.",
 })
 
 
@@ -130,7 +132,8 @@ def _slot_of(moment, zone: str):
     """Día de la semana (0 = lunes) y hora de un instante en la zona de la empresa."""
     local = func.timezone(zone, moment)
     return ((cast(extract("isodow", local), Integer) - 1).label("weekday"),
-            cast(extract("hour", local), Integer).label("hour"))
+            cast(extract("hour", local), Integer).label("hour"),
+            cast(local, Date).label("day"))
 
 
 def _placed(rows, zone: str):
@@ -143,12 +146,12 @@ def _placed(rows, zone: str):
             .join_from(rows, ImportBatch, ImportBatch.id == rows.c.batch))
 
 
-def _grouped(session: Session, rows, value):
-    """{moneda: [(día, hora, con hora, cifra)]} a partir de una consulta con esas columnas."""
+def _grouped(session: Session, rows, *values):
+    """{moneda: [(día, hora, con hora, cifras…)]} a partir de una consulta con esas columnas."""
     inner = rows.subquery()
     keys = (inner.c.currency, inner.c.weekday, inner.c.hour, inner.c.timed)
     result = defaultdict(list)
-    for currency, *row in session.execute(select(*keys, value(inner)).group_by(*keys)):
+    for currency, *row in session.execute(select(*keys, *(value(inner) for value in values)).group_by(*keys)):
         result[currency].append(row)
     return result
 
@@ -158,7 +161,9 @@ def _read(session: Session, zone: str, net, documents):
     `documents`: (currency, document, batch, at, first_at), una o varias filas por pedido."""
     net = net.subquery()
     amounts = _grouped(session, _placed(net, zone).add_columns(net.c.amount),
-                       lambda rows: func.sum(rows.c.amount))
+                       lambda rows: func.sum(rows.c.amount),
+                       # En cuántos días distintos se vendió: para saber qué horas son habituales.
+                       lambda rows: func.count(distinct(rows.c.day)).filter(rows.c.amount > 0))
     documents = documents.subquery()
     first = (select(documents).ext(distinct_on(documents.c.currency, documents.c.document))
              .order_by(documents.c.currency, documents.c.document, documents.c.first_at)
@@ -235,13 +240,15 @@ def _currency(currency: str, days: list[int], amounts: list, orders: list,
     zero = Decimal("0")
     day_net, day_orders = [zero] * 7, [0] * 7
     cell_net, cell_orders = defaultdict(lambda: zero), defaultdict(int)
-    timed_net, hours = zero, set()
-    for weekday, hour, timed, amount in amounts:
+    timed_net, hours, usual = zero, set(), defaultdict(list)
+    for weekday, hour, timed, amount, sold_days in amounts:
         day_net[weekday] += amount
         if timed:
             cell_net[weekday, hour] += amount
             timed_net += amount
             hours.add(hour)
+            if sold_days and sold_days * 2 >= days[weekday]:
+                usual[weekday].append(hour)
     for weekday, hour, timed, n in orders:
         day_orders[weekday] += n
         if timed:
@@ -256,22 +263,24 @@ def _currency(currency: str, days: list[int], amounts: list, orders: list,
              for d in range(7) for h in hours]
     slots = ([(c.weekday, c.hour, c) for c in cells] if hours
              else [(d.weekday, None, d) for d in weekdays])
+    opened = {(d, h) for d, found in usual.items() for h in range(min(found), max(found) + 1)}
     return CurrencyTimes(
         currency=currency, net_sales=total, orders=sum(day_orders) if counted else None,
         has_hours=bool(hours),
         timed_share_pct=share(timed_net, total) if hours else (None if total <= 0 else Decimal("0.0")),
         days=weekdays, hours=hours, cells=cells,
-        highlights=Highlights(_ranking(slots, "avg_net_sales"),
-                              _ranking(slots, "avg_orders") if counted else None))
+        highlights=Highlights(_ranking(slots, "avg_net_sales", opened),
+                              _ranking(slots, "avg_orders", opened) if counted else None))
 
 
-def _ranking(slots: list, measure: str) -> Ranking:
+def _ranking(slots: list, measure: str, opened: set) -> Ranking:
     """Las franjas con más y con menos, entre las que tienen alguna venta; las vacías se ven en la
-    tabla. Con pocas, se parten por la mitad para que ninguna salga en las dos listas."""
+    tabla. Con pocas, se parten por la mitad para que ninguna salga en las dos listas. Las de menos,
+    solo del horario habitual (D134): una venta suelta de madrugada no es una hora floja."""
     active = [Slot(weekday, hour, getattr(f, measure)) for weekday, hour, f in slots
               if f.orders or f.net_sales > 0]     # Solo devoluciones no es vender.
     active = [s for s in active if s.value is not None]
     best = sorted(active, key=lambda s: (-s.value, s.weekday, s.hour or 0))
     top = min(HIGHLIGHTS, (len(best) + 1) // 2)
-    rest = sorted(best[top:], key=lambda s: (s.value, s.weekday, s.hour or 0))
+    rest = sorted((s for s in best[top:] if s.hour is None or (s.weekday, s.hour) in opened), key=lambda s: (s.value, s.weekday, s.hour or 0))
     return Ranking(best[:top], rest[:HIGHLIGHTS])

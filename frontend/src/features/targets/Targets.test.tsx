@@ -56,7 +56,7 @@ describe('los objetivos en «Ajustes»', () => {
   it('guarda el de una tienda, sin tocar el de la empresa, y dice cuánto suman (D122)', async () => {
     const fetch = fakeFetch(routes)
     renderWithApi(<TargetsCard company={company} />, fetch)
-    expect(await screen.findByText(/Los objetivos de la empresa suman/)).toHaveTextContent('Los de las tiendas suman 900,00 EUR.')
+    expect(await screen.findByText(/Los objetivos de la empresa suman/)).toHaveTextContent('Los de las tiendas suman 900 €.')
     await userEvent.selectOptions(screen.getByLabelText('Objetivo de'), 'Centro (con objetivo)')
     await waitFor(() => expect(callsTo(fetch, 'GET /companies/c1/targets').at(-1)?.url.search)
       .toContain('scope=store&key=label%3Acentro'))

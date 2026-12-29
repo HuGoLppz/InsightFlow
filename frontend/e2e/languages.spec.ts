@@ -11,7 +11,8 @@ import { carla, dario, logIn, seed } from './helpers.ts'
 
 const SECTIONS = ['', '/avisos', '/productos', '/productos/existencias', '/ventas/paises', '/ventas/tiendas',
   '/ventas/devoluciones', '/clientes', '/ventas/horarios', '/informes/mes', '/informes', '/informes/impuestos',
-  '/datos/cargas', '/datos/cuadrar', '/ajustes/miembros', '/ajustes']
+  '/datos/cargas', '/datos/cuadrar', '/ajustes', '/ajustes/objetivos',
+  '/ajustes/archivos', '/ajustes/conexiones', '/ajustes/miembros', '/ajustes/copia']
 
 /** El botón que crea la empresa de ejemplo. */
 const TRIES = [

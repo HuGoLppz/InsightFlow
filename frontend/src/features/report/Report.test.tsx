@@ -96,8 +96,9 @@ describe('el informe mensual', () => {
     renderWithApi(<ReportPage company={company} />, fetch, { route: '/?mes=2026-10' })
 
     expect(await screen.findByRole('heading', { level: 2, name: 'Informe de octubre de 2026' })).toBeInTheDocument()
-    await userEvent.selectOptions(screen.getByLabelText('Mes del informe'), '2026-12')
-    expect(screen.getByRole('heading', { level: 2, name: 'Informe de diciembre de 2026' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /^Mes del informe:/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'diciembre de 2026' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Informe de diciembre de 2026' })).toBeInTheDocument()
     expect(screen.getByText(/Mes incompleto/)).toHaveTextContent('10/12/2026')
   })
 })

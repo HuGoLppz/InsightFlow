@@ -1707,6 +1707,26 @@ Completa D36 a D42 y D97. Nada cambia en cómo se importa una línea.
 
 **El archivo de muestra** lleva ventas inventadas, con las cabeceras, los decimales y las fechas del idioma de quien lo descarga.
 
+### D134 · 2026-12-29 · Propuesta del asistente, revisable: «Ventas», «Informes», «Ajustes» y la entrada
+
+**«Ventas»**
+- La tienda, el país o la región elegida va en la dirección y se guarda en las vistas, como en «Productos» (D132). En el ordenador se ve al lado de la lista; en el resto, en su propia página.
+- «Cuándo se vende menos» solo mira el horario habitual de cada día de la semana: de la primera a la última hora con ventas en al menos la mitad de esos días del periodo. Una venta suelta de madrugada no es una hora floja. «Cuándo se vende más» y la tabla no cambian.
+
+**Periodos incompletos**
+- En «Devoluciones», el informe del mes y los informes a medida, una columna con datos de solo una parte de sus días sale más clara, y se dice.
+
+**Listas cortas de entrada**
+- «Existencias» enseña 8 productos que se acaban y 8 parados; las listas largas, de 25 en 25. En «Impuestos», cada mes sale plegado, con su total, y en el papel siempre entero.
+
+**«Ajustes»**
+- Se reparte en seis páginas: Empresa, Objetivos, Archivos, Conexiones, Miembros, y Copia y borrado. Los permisos no cambian: cada persona ve las suyas. El registro de actividad pasa a «Miembros».
+- Los enlaces antiguos a un apartado, como `/ajustes#targets-title`, llevan a su página.
+- Al crear una empresa se propone la zona horaria del dispositivo, en vez de Europe/Madrid siempre. Si el dispositivo dice «UTC» o nada, se propone Europe/Madrid (D24).
+
+**Importes**
+- Los avisos, los totales de los objetivos y las frases que abren «Horarios», «Devoluciones», «Existencias» y el informe del mes van sin céntimos y con el símbolo de la moneda. Lo demás los conserva: listas, tablas, impuestos y descargas.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

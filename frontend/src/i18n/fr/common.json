@@ -70,5 +70,8 @@
   "Movimientos de inventario": "Mouvements de stock",
   "Otras": "Autres",
   "Los datos no cuentan hasta que revisas la carga y la confirmas.": "Les données ne comptent pas tant que vous n’avez pas vérifié et confirmé l’import.",
-  "Hecho": "Terminé"
+  "Hecho": "Terminé",
+  "Zona horaria": "Fuseau horaire",
+  "Filtros": "Filtres",
+  "Imprimir": "Imprimer"
 }

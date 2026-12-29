@@ -138,8 +138,8 @@ test('«Países» reparte también por región, dentro de su país (D56)', async
   const rows = page.getByRole('table', { name: /Regiones con ventas en EUR/ }).locator('tbody tr')
   await expect(rows).toHaveText([
     /^Paris\s*Francia\s*15,00/, /^Sin región\s*Portugal\s*15,00/, /^Madrid\s*España\s*8,50/])
-  await page.getByRole('button', { name: 'Ver la evolución de Madrid (España)' }).click()
-  await expect(page.getByRole('heading', { name: 'Evolución de las ventas netas: Madrid (España)' })).toBeVisible()
+  await page.getByRole('table', { name: /Regiones con ventas en EUR/ }).getByRole('link', { name: 'Madrid' }).click()
+  await expect(page.getByRole('region', { name: 'Madrid (España)' })).toBeVisible()
 })
 
 test('al revertirla, el panel vuelve a estar vacío', async () => {
@@ -154,7 +154,7 @@ test('al revertirla, el panel vuelve a estar vacío', async () => {
 })
 
 test('el perfil ya usado se archiva, deja de ofrecerse al importar y se recupera (D63)', async () => {
-  await goTo('Ajustes')
+  await goTo('Archivos')
   const name = 'Tienda online (ejemplo)'
   await page.getByRole('button', { name: `Archivar el perfil ${name}` }).click()
   await expect(page.getByRole('listitem', { name })).toContainText('Archivado')
@@ -164,7 +164,7 @@ test('el perfil ya usado se archiva, deja de ofrecerse al importar y se recupera
   await expect(page.getByRole('heading', { name: '¿De qué programa viene?' })).toBeVisible()
   await expect(page.getByText(name)).toHaveCount(0)
 
-  await goTo('Ajustes')
+  await goTo('Archivos')
   await page.getByRole('button', { name: `Recuperar el perfil ${name}` }).click()
   await expect(page.getByRole('button', { name: `Archivar el perfil ${name}` })).toBeVisible()
 })

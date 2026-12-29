@@ -163,13 +163,16 @@ test('«Países» reparte las ventas netas por país', async () => {
   await expect(table.getByRole('row', { name: /Francia/ })).toContainText(/1\.187,02.*99,2/)
   await expect(table.getByRole('row', { name: /España/ })).toContainText('20,17')
   await expect(table.getByRole('row', { name: /Portugal/ })).toContainText('30,74')
-  await expect(page.getByRole('heading', { name: 'Evolución de las ventas netas: Francia' })).toBeVisible()
+  // Al lado, la evolución del primero de la lista.
+  await expect(page.getByRole('region', { name: 'Francia', exact: true })
+    .getByRole('heading', { name: 'Evolución de las ventas netas' })).toBeVisible()
 })
 
 test('«Productos» de un país, y de todos por unidades', async () => {
   const table = page.getByRole('table', { name: /Productos en EUR/ })
   const products = table.locator('tbody').getByRole('link')
 
+  await page.getByRole('table', { name: /Países con ventas en EUR/ }).getByRole('link', { name: 'España' }).click()
   await page.getByRole('link', { name: 'Productos de España' }).click()
   await expect(page.getByRole('button', { name: 'Quitar el filtro «España»' })).toBeVisible()
   await expect(products).toHaveText(['Taza', 'Camiseta básica'])

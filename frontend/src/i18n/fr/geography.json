@@ -3,12 +3,6 @@
   "Regiones": "Régions",
   "No hay ventas confirmadas en este periodo.": "Aucune vente confirmée sur cette période.",
   "Ventas por país en {currency}": "Ventes par pays en {currency}",
-  "{n} países": {
-    "one": "{n} pays",
-    "other": "{n} pays"
-  },
-  "{amount} de ventas netas.": "{amount} de ventes nettes.",
-  "Evolución de las ventas netas: {name}": "Évolution des ventes nettes : {name}",
   "países en {currency}": "les pays en {currency}",
   "ventas netas": "ventes nettes",
   "país": "pays",
@@ -19,7 +13,6 @@
   "Clientes": "Clients",
   "clientes": "clients",
   "Países con ventas en {currency}, {order}": "Pays avec des ventes en {currency}, {order}",
-  "Ver la evolución de {name}": "Voir l’évolution de {name}",
   "sin código ISO": "sans code ISO",
   "Productos de {name}": "Produits de {name}",
   "Sin región": "Sans région",
@@ -33,8 +26,18 @@
   "Ventas por región en {currency}": "Ventes par région en {currency}",
   "regiones en {currency}": "les régions en {currency}",
   "Regiones con ventas en {currency}, {order}": "Régions avec des ventes en {currency}, {order}",
-  "Enlaces": "Liens",
   "Ver más regiones": "Voir plus de régions",
   "No hay ventas confirmadas con estos filtros en el periodo.": "Aucune vente confirmée avec ces filtres sur la période.",
-  "No hay ventas confirmadas de este lugar en el periodo.": "Aucune vente confirmée de ce lieu sur la période."
+  "No hay ventas confirmadas de este lugar en el periodo.": "Aucune vente confirmée de ce lieu sur la période.",
+  "de ventas netas en {n} países.": {
+    "one": "de ventes nettes dans {n} pays.",
+    "other": "de ventes nettes dans {n} pays."
+  },
+  "de ventas netas en {n} regiones.": {
+    "one": "de ventes nettes dans {n} région.",
+    "other": "de ventes nettes dans {n} régions."
+  },
+  "Ver más países": "Voir plus de pays",
+  "Cargando países…": "Chargement des pays…",
+  "Ver solo sus ventas en": "Voir uniquement ses ventes dans"
 }

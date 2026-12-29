@@ -5,7 +5,7 @@
  */
 
 import { expect, test } from '@playwright/test'
-import { bruno, freshPage, lastMailTo, logIn, openAccount, seed, todayIsOpen } from './helpers.ts'
+import { bruno, freshPage, lastMailTo, logIn, openAccount, openScreen, seed, todayIsOpen } from './helpers.ts'
 
 const temporary = 'otra-clave-para-las-pruebas'
 
@@ -67,7 +67,7 @@ test('una empresa borrada se cierra al momento y se puede recuperar', async ({ p
     await dialog.getByLabel('Tu contraseña').fill(password)
     await dialog.getByRole('button', { name: 'Borrar la empresa' }).click()
   }
-  await page.getByRole('link', { name: 'Ajustes' }).click()
+  await openScreen(page, 'Copia y borrado')
   await page.getByRole('button', { name: 'Borrar la empresa…' }).click()
   await remove('no-es-la-contraseña')
   await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible()
@@ -84,7 +84,7 @@ test('una empresa borrada se cierra al momento y se puede recuperar', async ({ p
   await todayIsOpen(page)
 
   // Se vuelve a borrar, para no dejarla a las pruebas siguientes.
-  await page.getByRole('link', { name: 'Ajustes' }).click()
+  await openScreen(page, 'Copia y borrado')
   await page.getByRole('button', { name: 'Borrar la empresa…' }).click()
   await remove(seed.password)
   await expect(pending).toContainText(name)

@@ -9,7 +9,8 @@ import { callsTo, fakeFetch, json, type Call } from '../../test/fakeApi'
 import { company, profileSummary } from '../../test/fixtures'
 import { renderWithApi } from '../../test/render'
 
-const route = '/empresas/c1/ajustes'
+const files = '/empresas/c1/ajustes/archivos'
+const copy = '/empresas/c1/ajustes/copia'
 type Routes = Record<string, (call: Call) => Response | Promise<Response>>
 const PROFILES = 'GET /companies/c1/profiles'
 const DELETION = 'POST /companies/c1/deletion'
@@ -52,7 +53,7 @@ describe('perfiles', () => {
 
   it('uno sin usar se borra, tras confirmarlo', async () => {
     const fetch = withProfiles(both)
-    renderWithApi(<App />, fetch, { route })
+    renderWithApi(<App />, fetch, { route: files })
 
     await userEvent.click(await screen.findByRole('button', { name: 'Borrar el perfil Prueba fallida' }))
     const dialog = screen.getByRole('dialog', { name: '¿Borrar el perfil «Prueba fallida»?' })
@@ -64,7 +65,7 @@ describe('perfiles', () => {
   })
 
   it('uno usado se archiva y se recupera', async () => {
-    renderWithApi(<App />, withProfiles(both), { route })
+    renderWithApi(<App />, withProfiles(both), { route: files })
 
     await userEvent.click(await screen.findByRole('button', { name: 'Archivar el perfil TPV' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Recuperar el perfil TPV' }))
@@ -74,7 +75,7 @@ describe('perfiles', () => {
   it('si no se puede, enseña el motivo', async () => {
     renderWithApi(<App />, withProfiles(both, {
       'POST /companies/c1/profiles/p2/archive': () => json(409, { detail: 'No se puede archivar.' }),
-    }), { route })
+    }), { route: files })
     await userEvent.click(await screen.findByRole('button', { name: 'Archivar el perfil TPV' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('No se puede archivar.')
   })
@@ -93,7 +94,7 @@ describe('borrar la empresa', () => {
       [DELETION]: () => { deleted = true; return json(202, pending) },
       'DELETE /company-deletions/c1': () => { deleted = false; return new Response(null, { status: 204 }) },
     }))
-    renderWithApi(<App />, fetch, { route })
+    renderWithApi(<App />, fetch, { route: copy })
 
     await userEvent.click(await screen.findByRole('button', { name: 'Borrar la empresa…' }))
     const dialog = screen.getByRole('dialog')
@@ -117,7 +118,7 @@ describe('borrar la empresa', () => {
   it('con la contraseña mal, lo dice y no borra nada', async () => {
     renderWithApi(<App />, fakeFetch(routes(company, {
       [DELETION]: () => json(400, { detail: 'La contraseña no es correcta.' }),
-    })), { route })
+    })), { route: copy })
     await userEvent.click(await screen.findByRole('button', { name: 'Borrar la empresa…' }))
     const dialog = screen.getByRole('dialog')
     await userEvent.type(within(dialog).getByLabelText(/Escribe/), company.name)
@@ -129,8 +130,9 @@ describe('borrar la empresa', () => {
   it('un administrador no lo ve', async () => {
     const admin: Company = { ...company, role: 'admin',
                              permissions: ['export', 'import', 'manage_company', 'manage_profiles', 'view'] }
-    renderWithApi(<App />, fakeFetch(routes(admin)), { route })
-    expect(await screen.findByRole('heading', { name: 'Perfiles de importación' })).toBeInTheDocument()
+    renderWithApi(<App />, fakeFetch(routes(admin)), { route: copy })
+    expect(await screen.findByText(/Tu rol \(Administrador\) no permite cambiar estos ajustes/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Borrar la empresa…' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Copia y borrado' })).not.toBeInTheDocument()
   })
 })

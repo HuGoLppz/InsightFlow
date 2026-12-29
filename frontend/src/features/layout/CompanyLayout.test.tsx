@@ -69,7 +69,8 @@ describe('en un móvil', () => {
 
     const sheet = screen.getByRole('dialog', { name: 'Más' })
     expect(linkNames(within(sheet).getByRole('navigation', { name: 'Más secciones' })))
-      .toEqual(['Informe del mes', 'Informes a medida', 'Impuestos', 'Importar', 'Cargas', 'Cuadrar con tu programa', 'Empresa', 'Miembros', 'Ayuda'])
+      .toEqual(['Informe del mes', 'Informes a medida', 'Impuestos', 'Importar', 'Cargas', 'Cuadrar con tu programa', 'Empresa', 'Objetivos',
+        'Archivos', 'Conexiones', 'Miembros', 'Copia y borrado', 'Ayuda'])
     expect(within(sheet).getByText('Empresa de demostración')).toBeInTheDocument()
     expect(within(sheet).getByRole('button', { name: 'Cambiar de empresa' })).toBeInTheDocument()
     expect(within(sheet).getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
@@ -128,7 +129,8 @@ describe('en una tablet', () => {
 
     const sheet = screen.getByRole('dialog', { name: 'Más' })
     expect(linkNames(within(sheet).getByRole('navigation', { name: 'Más secciones' })))
-      .toEqual(['Importar', 'Cargas', 'Cuadrar con tu programa', 'Empresa', 'Miembros', 'Ayuda'])
+      .toEqual(['Importar', 'Cargas', 'Cuadrar con tu programa', 'Empresa', 'Objetivos',
+        'Archivos', 'Conexiones', 'Miembros', 'Copia y borrado', 'Ayuda'])
     expect(within(sheet).getByRole('button', { name: 'Cambiar de empresa' })).toBeInTheDocument()
     expect(within(sheet).getByText('ana@tienda.example')).toBeInTheDocument()
   })

@@ -63,7 +63,7 @@ function AlertList({ company }: { company: Company }) {
           ))}
         </ul>
       )}
-      <details className="kpi-definition">
+      <details className="disclosure">
         <summary>{t('Cuándo se avisa')}</summary>
         <ul>
           <li>{t('Las ventas netas del último mes completo están un 20 % o más por debajo de las del anterior.')}</li>

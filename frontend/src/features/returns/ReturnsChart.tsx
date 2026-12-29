@@ -3,7 +3,7 @@
  * tabla con todas las cifras de cada periodo. Se carga aparte (lazy), con Recharts.
  */
 
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { ReturnsEvolution, ReturnsPoint } from '../../api/types'
 import { formatAmount, formatPercent } from '../../format'
 import { ChartNotes } from '../notes/ChartNotes'
@@ -50,9 +50,13 @@ export function ReturnsChart({ evolution, period, granularity }: {
                                          granularity={granularity} currency={currency} notes={notes.groups} />
                          )} />
                 <Bar dataKey="returned" stackId="undone" className="bar-returned" maxBarSize={BAR.maxBarSize}
-                     isAnimationActive={false} />
+                     isAnimationActive={false}>
+                  {data.map((d) => <Cell key={d.start} className={d.partial ? 'bar-partial' : undefined} />)}
+                </Bar>
                 <Bar dataKey="cancelled" stackId="undone" className="bar-cancelled" {...BAR}
-                     isAnimationActive={false} />
+                     isAnimationActive={false}>
+                  {data.map((d) => <Cell key={d.start} className={d.partial ? 'bar-partial' : undefined} />)}
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -61,8 +65,9 @@ export function ReturnsChart({ evolution, period, granularity }: {
             <span><span className="swatch swatch-cancelled" aria-hidden="true" /> {t('Anulaciones')}</span>
           </p>
           {data.some((d) => d.partial) && (
-            <p className="muted small">
-              {t('Hay periodos incompletos: el periodo elegido solo cubre una parte de esa semana o ese mes. Están señalados en la tabla.')}
+            <p className="muted small chart-note">
+              <span className="swatch swatch-partial" aria-hidden="true" />{' '}
+              {t('Las columnas más claras son periodos incompletos: el periodo elegido solo cubre una parte de esa semana o ese mes.')}
             </p>
           )}
         </>

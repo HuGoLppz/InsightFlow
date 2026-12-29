@@ -20,7 +20,7 @@ Tarda alrededor de un minuto. Escribe los archivos en `backend/sample-data/demo/
 
 La contraseña del equipo es `DEV_USER_PASSWORD`, de `.env`. Si no está, el script la pide. A una cuenta que ya exista no se la cambia.
 
-**Prepárala el mismo día o el anterior:** las ventas llegan hasta ayer. Para rehacerla, borra antes la empresa en «Ajustes». **No la cargues en un servidor público:** sus cuentas comparten contraseña.
+**Prepárala el mismo día o el anterior:** las ventas llegan hasta ayer. Para rehacerla, borra antes la empresa en «Ajustes → Copia y borrado». **No la cargues en un servidor público:** sus cuentas comparten contraseña.
 
 ## 2. Las personas
 
@@ -63,6 +63,6 @@ También quedan hechos los objetivos de la empresa, las tiendas y los vendedores
 8. **Devoluciones → Promociones:** rebajas, Black Friday y cupones. El Vestido Duna se devuelve en la web mucho más que el resto.
 9. **Clientes:** `M-015` y `M-022` han dejado de comprar; `M-003` y `M-008` compran más o menos la mitad que hace un año; `M-005` y `M-011` han dejado de pedir algunos artículos.
 10. **Tiendas:** Barcelona abrió hace 14 meses, y Valencia cerró por obras hace 9. Las notas lo explican en los gráficos.
-11. **Ajustes → repetidos:** el Bolso Tote está con dos códigos, dos tarjetas de cliente se teclearon de dos formas y cinco personas se registraron dos veces en la web.
+11. **Ajustes → Archivos → repetidos:** el Bolso Tote está con dos códigos, dos tarjetas de cliente se teclearon de dos formas y cinco personas se registraron dos veces en la web.
 
 **Si preguntan por el margen:** la web no trae coste, así que solo se calcula sobre unas tres cuartas partes de las ventas. La aplicación lo dice en cada cifra.

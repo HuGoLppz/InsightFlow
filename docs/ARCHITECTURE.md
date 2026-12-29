@@ -257,7 +257,7 @@ flowchart LR
 
 - **Datos:** toda llamada pasa por `src/api/client.ts` y se usa con TanStack Query, que guarda en caché, reintenta los fallos pasajeros (`src/api/queryClient.ts`, T49) y vuelve a pedir. Los tipos salen del esquema OpenAPI de la API (`src/api/schema.d.ts`), y un test del backend falla si el esquema publicado no está al día.
 - **Sin reglas de negocio:** la variación, los indicadores y los segmentos llegan calculados. El frontend formatea los importes desde texto, sin pasar por `Number`, en la zona horaria de la empresa.
-- **Direcciones** (`src/App.tsx`): `/` para elegir empresa; `/empresas/:id` para el panel, una por sección (`…/productos`, `…/clientes`, `…/horarios`, `…/informe`…). Los filtros, el periodo y el orden de las tablas van en la dirección (`?pais=`, `?tienda=`…).
+- **Direcciones** (`src/App.tsx`): `/` para elegir empresa; `/empresas/:id` para «Hoy», y una por pantalla, agrupadas por sección (`…/ventas/horarios`, `…/productos`, `…/informes/mes`, `…/ajustes/objetivos`…). Las antiguas redirigen (T57). Los filtros, el periodo y el orden de las tablas van en la dirección (`?pais=`, `?tienda=`…).
 - **Idiomas (D119):** español, inglés y francés, sin bibliotecas. El texto español es la clave y las traducciones van en JSON (`src/i18n` y `backend/app/i18n`); cada persona elige el suyo. Guía: [`I18N.md`](I18N.md).
 - **Instalable (D117):** manifiesto y un service worker a mano (`public/sw.js`) que guarda la página «Sin conexión» y los archivos compilados, nunca `/api`.
 - **Desarrollo:** Vite reenvía `/api` a la API, así que el navegador habla con un solo origen y no hace falta CORS (T26).

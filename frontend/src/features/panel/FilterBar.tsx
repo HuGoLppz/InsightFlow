@@ -7,6 +7,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { Company } from '../../api/types'
+import { Choices } from '../../components/ControlBar'
 import { CloseIcon, FilterIcon } from '../../components/icons'
 import { Popover } from '../../components/Popover'
 import { useScreen } from '../../components/useScreen'
@@ -132,7 +133,7 @@ function CompareChoices({ state, close }: { state: ComparisonState, close: () =>
   )
 }
 
-function PlaceMenu({ company, period, place: [place, choose], phone }: {
+export function PlaceMenu({ company, period, place: [place, choose], phone }: {
   company: Company, period: Period, place: PlaceState, phone: boolean,
 }) {
   const parts = usePlaceParts(company, period, place)
@@ -160,22 +161,6 @@ function PlaceMenu({ company, period, place: [place, choose], phone }: {
       </Popover>
       {!phone && chips}
     </>
-  )
-}
-
-/** Una lista de opciones de las que se elige una. */
-function Choices<Id extends string>({ label, options, value, onChoose }: {
-  label: string, options: readonly { id: Id, label: string }[], value: Id | null, onChoose: (id: Id) => void,
-}) {
-  return (
-    <div className="choices" role="group" aria-label={label}>
-      {options.map((option) => (
-        <button key={option.id} type="button" className="choice" aria-pressed={option.id === value}
-                onClick={() => onChoose(option.id)}>
-          {option.label}
-        </button>
-      ))}
-    </div>
   )
 }
 

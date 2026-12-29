@@ -214,7 +214,7 @@ Vite reenvía las peticiones a `/api` hacia la API en el puerto 8000, así que l
 - `/empresas/<id>`: además, la evolución de las ventas netas por día, semana o mes, y de qué cargas salen los datos;
 - `/empresas/<id>/datos/importar`: importar un archivo. Primero se elige el archivo, y después uno de los perfiles que encajan con él o uno nuevo, desde una plantilla o asignando las columnas a mano y probándolo con el archivo antes de guardarlo. Un perfil ya creado se puede corregir: cómo leer el archivo, qué columna es cada dato y las opciones avanzadas (D70);
 - `/empresas/<id>/datos/cargas`: el historial de cargas. Cada carga tiene su página, con su resumen y sus incidencias, para confirmarla, descartarla o revertirla. Antes de confirmarla, avisa de las líneas que ya están en otra (D69);
-- `/empresas/<id>/ajustes`: el nombre y la zona horaria de la empresa, y borrar o archivar sus perfiles, para el propietario y los administradores. El propietario también puede borrar la empresa;
+- `/empresas/<id>/ajustes`: el nombre y la zona horaria de la empresa. Aparte, `/objetivos`, `/archivos` (perfiles y códigos repetidos), `/conexiones` (subida automática y asistente), `/miembros` y `/copia` (descargar los datos o borrar la empresa). Cada persona ve las que su rol permite;
 - `/empresas/<id>/ventas/horarios`, `/informes/mes`, `/ventas/tiendas`, `/datos/cuadrar` y `/ventas/pedido`: días y horas de venta, el mes en una o dos hojas para imprimir, tiendas, canales y vendedores comparados, la diferencia con otro programa y las líneas de un pedido;
 - `/empresas/<id>/avisos`, `/productos/existencias`, `/informes` e `/informes/impuestos`: avisos, existencias, informes a medida y resumen de impuestos;
 - `/ayuda`: dudas frecuentes y contacto, con sesión o sin ella;
@@ -246,7 +246,7 @@ Se guardan en `backups/`, fuera de Git, o en `BACKUP_DIR`: mejor en otro disco. 
 
 ## Subir archivos sin entrar en la aplicación
 
-En «Ajustes», el propietario o un administrador crea una clave de importación. Con ella, `backend/scripts/upload_folder.py` sube los archivos de una carpeta, y se puede programar cada día. Las cargas quedan pendientes de revisar. Cómo se usa: `python scripts/upload_folder.py --help` y D93.
+En «Ajustes → Conexiones», el propietario o un administrador crea una clave de importación. Con ella, `backend/scripts/upload_folder.py` sube los archivos de una carpeta, y se puede programar cada día. Las cargas quedan pendientes de revisar. Cómo se usa: `python scripts/upload_folder.py --help` y D93.
 
 ## Verificación en dos pasos y registro abierto
 
@@ -254,7 +254,7 @@ Los dos vienen apagados. Se activan en `.env`, con `TWO_FACTOR_KEY` y `SIGNUP_EN
 
 ## Preguntar desde un asistente de IA
 
-Apagado de serie. El propietario crea una clave en «Ajustes» y la pone en su asistente, que consulta las cifras en `/api/mcp`, solo para leer. Pasos y límites: [`docs/AI_ASSISTANT.md`](docs/AI_ASSISTANT.md).
+Apagado de serie. El propietario crea una clave en «Ajustes → Conexiones» y la pone en su asistente, que consulta las cifras en `/api/mcp`, solo para leer. Pasos y límites: [`docs/AI_ASSISTANT.md`](docs/AI_ASSISTANT.md).
 
 ## Pruebas
 

@@ -27,7 +27,7 @@ function routes(keys: ApiKey[] = [key]) {
   }
 }
 
-const open = (fetch: ReturnType<typeof fakeFetch>) => renderWithApi(<App />, fetch, { route: '/empresas/c1/ajustes' })
+const open = (fetch: ReturnType<typeof fakeFetch>) => renderWithApi(<App />, fetch, { route: '/empresas/c1/ajustes/conexiones' })
 
 describe('claves de subida', () => {
   it('crea una clave y la enseña una vez, con la dirección de subida', async () => {

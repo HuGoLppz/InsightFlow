@@ -103,7 +103,7 @@ test('«Horarios» reparte las ventas por día y por hora (D81)', async () => {
   await expect(hours.getByRole('row', { name: /^10 h/ }).getByRole('cell').first()).toHaveText('115')
   await expect(hours.getByRole('row', { name: /^17 h/ }).getByRole('cell').nth(2)).toHaveText('13')
   await expect(page.getByRole('list', { name: 'Cuándo se vende más' }).getByRole('listitem').first())
-    .toHaveText(/Lunes, de 10:00 a 11:00\s*115,00\sEUR de media/)
+    .toHaveText(/Lunes, de 10:00 a 11:00\s*115\s€ de media/)
 })
 
 test('se busca un pedido por su número y se abre su página (D87)', async () => {
@@ -118,7 +118,7 @@ test('se busca un pedido por su número y se abre su página (D87)', async () =>
 })
 
 test('el objetivo del mes se ve en «Hoy», con su ritmo (D89, D127)', async () => {
-  await goTo('Ajustes')
+  await goTo('Objetivos')
   const card = page.getByRole('region', { name: 'Objetivos de ventas' })
   await card.getByLabel('Marzo', { exact: true }).fill('200')
   await card.getByRole('button', { name: 'Guardar los objetivos' }).click()
@@ -183,7 +183,7 @@ function unzip(zip: Buffer): Map<string, Buffer> {
 }
 
 test('descarga todos los datos en un ZIP con sus archivos (D96)', async () => {
-  await goTo('Ajustes')
+  await goTo('Copia y borrado')
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('link', { name: 'Descargar el ZIP' }).click(),

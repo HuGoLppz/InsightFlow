@@ -18,7 +18,6 @@
   "Ya no lo recibirás.": "Vous ne le recevrez plus.",
   "Informe del mes": "Rapport du mois",
   "Mes del informe": "Mois du rapport",
-  "En la ventana de impresión, elige «Guardar como PDF» para tener el archivo.": "Dans la fenêtre d’impression, choisissez « Enregistrer en PDF » pour obtenir le fichier.",
   "Informe de {month}": "Rapport de {month}",
   "Ventas confirmadas de todo el mes, por días de {timezone}.": "Ventes confirmées de tout le mois, par jours du fuseau {timezone}.",
   "Mes incompleto: los datos llegan hasta el {date}.": "Mois incomplet : les données vont jusqu’au {date}.",
@@ -78,5 +77,10 @@
   "No hay nada que resumir hasta que se importe y se confirme un archivo de ventas.": "Il n’y a rien à résumer tant qu’un fichier de ventes n’est pas importé et confirmé.",
   "Grupos según las compras del {from} al {to}. Las cifras son las del cliente típico (mediana).": "Groupes d’après les achats du {from} au {to}. Les chiffres sont ceux du client type (médiane).",
   "Grupos de clientes en {currency}": "Groupes de clients en {currency}",
-  "Sin grupos: {reason}": "Pas de groupes : {reason}"
+  "Sin grupos: {reason}": "Pas de groupes : {reason}",
+  "(incompleto)": "(incomplet)",
+  "<b>{amount}</b> de ventas netas.": "<b>{amount}</b> de ventes nettes.",
+  "<b>{amount}</b> de ventas netas, lo mismo que en {month}.": "<b>{amount}</b> de ventes nettes, autant qu’en {month}.",
+  "<b>{amount}</b> de ventas netas, un {percent} más que en {month}.": "<b>{amount}</b> de ventes nettes, {percent} de plus qu’en {month}.",
+  "<b>{amount}</b> de ventas netas, un {percent} menos que en {month}.": "<b>{amount}</b> de ventes nettes, {percent} de moins qu’en {month}."
 }

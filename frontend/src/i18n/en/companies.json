@@ -18,11 +18,10 @@
   "Tu prueba: {left}, hasta el {date}.": "Your trial: {left}, until {date}.",
   "Crear una empresa": "Create a company",
   "Nombre": "Name",
-  "Zona horaria (nombre IANA)": "Time zone (IANA name)",
-  "Los indicadores agrupan las ventas por día, semana y mes en esta zona.": "Figures group sales by day, week and month in this time zone.",
   "Crear empresa": "Create company",
   "Empresas que se van a borrar": "Companies about to be deleted",
   "Se borrará el {date}": "It will be deleted on {date}",
   "Recuperar {name}": "Restore {name}",
-  "Recuperar": "Restore"
+  "Recuperar": "Restore",
+  "La de tu dispositivo. Los análisis agrupan las ventas por día, semana y mes en esta zona.": "Your device’s time zone. The analyses group sales by day, week and month in it."
 }

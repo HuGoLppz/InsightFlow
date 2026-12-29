@@ -22,8 +22,8 @@ def error(type_: str, loc=("body", "name"), msg="message in English", **ctx):
     (error("string_too_short", min_length=3), "Nombre: tiene que tener al menos 3 caracteres."),
     (error("string_too_long", max_length=200), "Nombre: admite como mucho 200 caracteres."),
     (error("value_error", loc=("body", "timezone"),
-           msg="Value error, zona horaria desconocida: Madrid. Usa un nombre IANA"),
-     "Zona horaria desconocida: Madrid. Usa un nombre IANA."),
+           msg="Value error, zona horaria desconocida: Madrid. Elige una de la lista"),
+     "Zona horaria desconocida: Madrid. Elige una de la lista."),
     (error("uuid_parsing", loc=("path", "company_id")), "Empresa: no es un identificador válido."),
     (error("int_parsing", loc=("query", "limit")), "Límite: tiene que ser un número entero."),
     (error("greater_than_equal", loc=("query", "limit"), ge=1), "Límite: tiene que ser como mínimo 1."),
@@ -54,7 +54,7 @@ def test_our_own_messages_lose_the_pydantic_prefix(client, dev_user):
 
     assert response.status_code == 422
     assert response.json()["detail"][0]["msg"] == (
-        "Zona horaria desconocida: Madrid. Usa un nombre IANA, como Europe/Madrid.")
+        "Zona horaria desconocida: Madrid. Elige una de la lista, como Europe/Madrid.")
 
 
 def test_a_missing_field_says_which_one(client, dev_user):

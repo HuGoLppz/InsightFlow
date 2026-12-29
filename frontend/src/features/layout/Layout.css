@@ -300,6 +300,7 @@
 }
 
 .subnav-inner {
+  position: relative;
   display: flex;
   gap: var(--space-5);
   overflow-x: auto;

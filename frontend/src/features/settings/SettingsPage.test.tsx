@@ -8,7 +8,7 @@ import type { Company } from '../../api/types'
 import { callsTo, fakeFetch, json, type Call } from '../../test/fakeApi'
 import { company, importingAnalyst } from '../../test/fixtures'
 import { renderWithApi } from '../../test/render'
-import { openAccount, sections, support } from '../../test/navigation'
+import { openAccount, pagesOf, sections, support } from '../../test/navigation'
 
 /** Una API que guarda los cambios de la empresa, como la de verdad. */
 function routes(initial: Company = company, extra: Record<string, (call: Call) => Response | Promise<Response>> = {}) {
@@ -33,7 +33,7 @@ function routes(initial: Company = company, extra: Record<string, (call: Call) =
 const PATCH = 'PATCH /companies/c1'
 const route = '/empresas/c1/ajustes'
 const nameField = () => screen.findByLabelText('Nombre')
-const zoneField = () => screen.getByLabelText('Zona horaria (nombre IANA)')
+const zoneField = () => screen.getByLabelText('Zona horaria')
 const save = () => screen.getByRole('button', { name: 'Guardar los cambios' })
 
 describe('pantalla «Ajustes»', () => {
@@ -46,15 +46,26 @@ describe('pantalla «Ajustes»', () => {
     expect(within(await support()).getByRole('link', { name: 'Ajustes' })).toHaveAttribute('aria-current', 'page')
   })
 
-  it('tiene un índice que lleva a cada apartado', async () => {
+  it('cada apartado tiene su pantalla, y se llega desde la segunda fila', async () => {
     renderWithApi(<App />, fakeFetch(routes()), { route })
 
     await nameField()
-    const index = screen.getByRole('navigation', { name: 'Apartados de ajustes' })
-    const links = within(index).getAllByRole('link')
-    expect(links.map((link) => link.textContent)).toContain('Objetivos')
-    // Cada enlace apunta a un título que está en la página.
-    for (const link of links) expect(document.getElementById(link.getAttribute('href')!.slice(1))).not.toBeNull()
+    expect(within(await pagesOf('Ajustes')).getAllByRole('link').map((link) => link.textContent))
+      .toEqual(['Empresa', 'Objetivos', 'Archivos', 'Conexiones', 'Miembros', 'Copia y borrado'])
+    const pages = [['Objetivos', 'Objetivos de ventas'], ['Archivos', 'Perfiles de importación'],
+      ['Conexiones', 'Subida automática'], ['Copia y borrado', 'Borrar la empresa']]
+    for (const [name, card] of pages) {
+      await userEvent.click(within(await pagesOf('Ajustes')).getByRole('link', { name }))
+      expect(await screen.findByRole('heading', { level: 1, name })).toBeInTheDocument()
+      expect(await screen.findByRole('heading', { level: 2, name: card })).toBeInTheDocument()
+    }
+  })
+
+  it.each([
+    ['#targets-title', 'Objetivos'], ['#profiles-title', 'Archivos'], ['#api-keys-title', 'Conexiones'], ['#delete-company', 'Copia y borrado'],
+  ])('un enlace antiguo a %s abre «%s»', async (hash, title) => {
+    renderWithApi(<App />, fakeFetch(routes()), { route: `${route}${hash}` })
+    expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument()
   })
 
   it('cambia el nombre, enviando solo eso, y se ve al momento en la cabecera', async () => {
@@ -112,7 +123,7 @@ describe('pantalla «Ajustes»', () => {
   it('si la API rechaza la zona, lo explica y conserva lo escrito', async () => {
     renderWithApi(<App />, fakeFetch(routes(company, {
       [PATCH]: () => json(422, { detail: [{ loc: ['body', 'timezone'], type: 'value_error',
-        msg: 'Zona horaria desconocida: Marte. Usa un nombre IANA, como Europe/Madrid.' }] }),
+        msg: 'Zona horaria desconocida: Marte. Elige una de la lista, como Europe/Madrid.' }] }),
     })), { route })
 
     await nameField()

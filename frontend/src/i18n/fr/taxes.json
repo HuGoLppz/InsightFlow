@@ -4,7 +4,6 @@
   "Todo el año": "Toute l’année",
   "Trimestres": "Trimestres",
   "Meses": "Mois",
-  "Más filtros": "Autres filtres",
   "Imprimir o guardar como PDF": "Imprimer ou enregistrer en PDF",
   "Sumando los impuestos…": "Calcul des taxes…",
   "Resumen de impuestos: {part}": "Récapitulatif des taxes : {part}",
@@ -44,5 +43,7 @@
   "segundo trimestre de {year}": "deuxième trimestre {year}",
   "tercer trimestre de {year}": "troisième trimestre {year}",
   "cuarto trimestre de {year}": "quatrième trimestre {year}",
-  "Trimestre": "Trimestre"
+  "Trimestre": "Trimestre",
+  "<b>{tax}</b> de impuesto, sobre una base de {base}.": "<b>{tax}</b> de taxe, sur une base de {base}.",
+  "Ver todas": "Tout voir"
 }

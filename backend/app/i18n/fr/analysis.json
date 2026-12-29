@@ -250,5 +250,6 @@
   "han comprado hace poco": "ont acheté récemment",
   "Compran como la mayoría": "Achètent comme la plupart",
   "{first} y {last}": "{first} et {last}",
-  "Es normal en él hasta el doble de su intervalo habitual, y siempre con menos de {days_without} días. Hacen falta compras en {purchase_days} días distintos o más para saberlo. Es la misma regla que en los clientes que se pierden.": "C'est normal pour ce client jusqu'au double de son intervalle habituel, et toujours en dessous de {days_without} jours. Il faut des achats sur au moins {purchase_days} jours différents pour le savoir. C'est la même règle que pour les clients qui se perdent."
+  "Es normal en él hasta el doble de su intervalo habitual, y siempre con menos de {days_without} días. Hacen falta compras en {purchase_days} días distintos o más para saberlo. Es la misma regla que en los clientes que se pierden.": "C'est normal pour ce client jusqu'au double de son intervalle habituel, et toujours en dessous de {days_without} jours. Il faut des achats sur au moins {purchase_days} jours différents pour le savoir. C'est la même règle que pour les clients qui se perdent.",
+  "«Cuándo se vende menos» solo mira el horario habitual de cada día de la semana: de la primera a la última hora con ventas en al menos la mitad de esos días del periodo.": "« Quand vous vendez le moins » ne regarde que les heures habituelles de chaque jour de la semaine : de la première à la dernière heure avec des ventes pendant au moins la moitié de ces jours de la période."
 }

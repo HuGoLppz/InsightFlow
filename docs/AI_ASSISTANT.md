@@ -6,7 +6,7 @@ Un asistente como Claude o ChatGPT puede consultar las cifras de una empresa y r
 
 ## 1. Crear la clave
 
-En «Ajustes» → «Preguntar desde un asistente de IA». Solo la puede crear el propietario. Se enseña una vez, y se ve cuándo se usó por última vez. Al revocarla deja de valer al momento.
+En «Ajustes» → «Conexiones» → «Preguntar desde un asistente de IA». Solo la puede crear el propietario. Se enseña una vez, y se ve cuándo se usó por última vez. Al revocarla deja de valer al momento.
 
 Vale mientras quien la creó siga siendo propietario de la empresa.
 

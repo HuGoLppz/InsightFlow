@@ -3,17 +3,30 @@
 .picker {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-5);
+  gap: var(--space-5) var(--space-10);
   align-items: start;
   width: 100%;
   max-width: 560px;
   margin: 0 auto;
-  padding: max(var(--space-6), env(safe-area-inset-top)) var(--space-4) var(--space-10);
+  padding: 0 var(--space-4) var(--space-10);
 }
 
-.picker-card h1 {
-  margin-bottom: var(--space-4);
-  font-size: var(--text-xl);
+/* La banda del título llega de borde a borde. */
+.picker .page-header::before {
+  inset: 0;
+  box-shadow: 0 0 0 100vmax var(--shell);
+  clip-path: inset(0 -100vmax);
+}
+
+.picker .page-header {
+  gap: var(--space-5);
+  margin-bottom: 0;
+  padding-top: max(var(--space-5), env(safe-area-inset-top));
+}
+
+.picker .page-header .brand,
+.picker .page-header .brand-mark {
+  color: var(--on-shell);
 }
 
 .picker-side {
@@ -32,11 +45,7 @@
     max-width: 1000px;
   }
 
-  .picker {
-    padding-top: 12vh;
-  }
-
-  .picker-brand,
+  .picker .page-header,
   .picker-session {
     grid-column: 1 / -1;
   }
@@ -108,8 +117,4 @@
 
 .company-figures p {
   margin: 0;
-}
-
-.picker-note {
-  margin: 0 0 var(--space-3);
 }

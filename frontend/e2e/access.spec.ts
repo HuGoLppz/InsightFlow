@@ -81,7 +81,7 @@ test('un programa sube un archivo con una clave y queda pendiente de revisar (D9
   await page.getByRole('button', { name: 'Continuar con «Ejemplo ficticio: TPV de tienda»' }).click()
   await expect(page.getByRole('heading', { name: 'Lo reconocemos: «Ejemplo ficticio: TPV de tienda»' })).toBeVisible()
 
-  await goTo('Ajustes')
+  await goTo('Conexiones')
   const card = page.getByRole('region', { name: 'Subida automática' })
   await card.getByLabel('Nombre de la clave').fill('Ordenador de la tienda')
   await card.getByRole('button', { name: 'Crear la clave' }).click()
@@ -105,7 +105,7 @@ test('un programa sube un archivo con una clave y queda pendiente de revisar (D9
   }).toPass({ timeout: 30_000 })
 
   // Revocada, ya no sube nada.
-  await goTo('Ajustes')
+  await goTo('Conexiones')
   await card.getByRole('button', { name: 'Revocar «Ordenador de la tienda»' }).click()
   await page.getByRole('button', { name: 'Revocar la clave' }).click()
   await expect(card.getByText('Revocada', { exact: true })).toBeVisible()
