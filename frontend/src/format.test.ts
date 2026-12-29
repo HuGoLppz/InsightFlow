@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { asSentence, countryFromKey, formatAmount, formatBytes, formatCountry, formatDate, formatDateTime, formatInteger, formatPercent, formatPercentChange, formatQuantity, formatScore } from './format'
+import {
+  asSentence, countryFromKey, formatAmount, formatBytes, formatCountry, formatDate, formatDateTime, formatInteger, formatMoney, formatPercent, formatPercentChange, formatPrice, formatQuantity, formatScore,
+} from './format'
 
 // Intl separa el número y la moneda con un espacio duro; aquí se compara con uno normal.
 const plain = (text: string) => text.replace(/\u00a0/g, ' ')
@@ -85,6 +87,19 @@ describe('porcentajes y medidas de 0 a 1', () => {
     expect(formatScore(0.334)).toBe('0,334')
     expect(formatScore(0.3)).toBe('0,300')
     expect(formatScore(-0.05)).toBe('-0,050')
+  })
+})
+
+describe('formatMoney y formatPrice', () => {
+  it('en un titular, con su símbolo y sin céntimos; el signo positivo, solo si se pide', () => {
+    expect(formatMoney('248962.07', 'EUR')).toBe('248.962\u00a0€')
+    expect(formatMoney('-1914.51', 'EUR')).toBe('-1915\u00a0€'.replace('1915', '1.915'))
+    expect(formatMoney('31286', 'EUR', true)).toBe('+31.286\u00a0€')
+    expect(formatMoney('0', 'EUR', true)).toBe('0\u00a0€')
+  })
+
+  it('un importe pequeño, con céntimos y su símbolo', () => {
+    expect(formatPrice('135.9', 'EUR')).toBe('135,90\u00a0€')
   })
 })
 

@@ -18,6 +18,7 @@ import type {
   CodeKind, DismissalIn, Merge, MergeGroup, MergeIn, MergePage, MergeSuggestions,
   ActivityPage, AlertList, CompanyOverview, ChartNote, ChartNoteIn, SavedView, SavedViewIn, ApiKey, CreatedApiKey, AssistantKey, CreatedAssistantKey, Reconciliation, ReconciliationQuery, RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
   MonthProgress, YearTargets, TargetScope, Models, ModelDetail, Promotions, ReportFrequency, ReportSubscription, UnsubscribeInfo, Forecast, Benchmark,
+  Movers, Pace, Attention,
   ProductStock, Stock, StockInspection, StockPreview, StockSnapshot, CustomReport, ReportCatalog, ReportDownloads,
 } from './types'
 
@@ -354,6 +355,13 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     getWhyChanged: (companyId: string, scope: Scope, compare?: Comparison, other?: { from: string, to: string }) =>
       request<WhyChanged>('GET', `${company(companyId)}/indicators/why`, undefined,
                           { ...inScope(scope), compare, compare_from: other?.from, compare_to: other?.to }),
+    // Lo que solo usa «Hoy» (D125 a D127 y D131).
+    getMovers: (companyId: string, scope: Scope, compare: CompareQuery) =>
+      request<Movers>('GET', `${company(companyId)}/today/movers`, undefined, { ...inScope(scope), ...compare }),
+    getPace: (companyId: string, scope: Scope, compare: CompareQuery) =>
+      request<Pace>('GET', `${company(companyId)}/today/pace`, undefined, { ...inScope(scope), ...compare }),
+    getAttention: (companyId: string, place: PlaceQuery) =>
+      request<Attention>('GET', `${company(companyId)}/today/attention`, undefined, inPlace(place)),
     getForecast: (companyId: string, place: PlaceQuery) =>
       request<Forecast>('GET', `${company(companyId)}/indicators/forecast`, undefined, inPlace(place)),
     getEvolution: (companyId: string, scope: Scope, granularity: string) =>

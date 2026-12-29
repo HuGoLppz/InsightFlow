@@ -173,7 +173,15 @@ export type MonthProgress = Schemas['MonthProgressOut']
 export type TargetScope = Schemas['TargetScope']
 export type TargetPlace = Schemas['TargetPlaceOut']
 export type PlaceProgressItem = Schemas['PlaceProgressOut']
-export type TargetProgressItem = Schemas['TargetProgressOut']
+export type CompanyProgressItem = Schemas['CompanyProgressOut']
+// «Hoy» (D131).
+export type Movers = Schemas['MoversOut']
+export type CurrencyMovers = Schemas['CurrencyMoversOut']
+export type MoversCell = Schemas['MoversCellOut']
+export type Pace = Schemas['PaceOut']
+export type CurrencyPace = Schemas['CurrencyPaceOut']
+export type Attention = Schemas['AttentionOut']
+export type AttentionItem = Schemas['AttentionItemOut']
 // El informe por correo (D90).
 export type ReportSubscription = Schemas['SubscriptionOut']
 export type ReportFrequency = NonNullable<ReportSubscription['frequency']>

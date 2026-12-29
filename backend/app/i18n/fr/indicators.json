@@ -36,5 +36,8 @@
   },
   "en {date} la zona horaria {timezone} tenía un desfase que no es múltiplo de 15 minutos: no se pueden calcular indicadores de esas fechas": "le {date}, le fuseau horaire {timezone} avait un décalage qui n'est pas un multiple de 15 minutes : impossible de calculer des indicateurs pour ces dates",
   "el final del periodo ({end}) es anterior a su inicio ({start})": "la fin de la période ({end}) est antérieure à son début ({start})",
-  "el periodo tiene que estar entre los años 0002 y 9998": "la période doit être comprise entre les années 0002 et 9998"
+  "el periodo tiene que estar entre los años 0002 y 9998": "la période doit être comprise entre les années 0002 et 9998",
+  "Ventas + anulaciones + devoluciones de cada categoría, frente al otro periodo. Sin descuentos, que no son de ningún producto. Salen las categorías y las tiendas que más venden entre los dos periodos.": "Ventes + annulations + retours de chaque catégorie, par rapport à l’autre période. Sans les remises, qui n’appartiennent à aucun produit. Les catégories et les magasins affichés sont ceux qui vendent le plus sur les deux périodes.",
+  "El color dice cuánto cambia, no si es bueno o malo: desde un 3 %, un 15 % y un 35 %, más intenso. Cálido es más ventas; frío, menos.": "La couleur indique l’ampleur du changement, pas s’il est bon ou mauvais : elle s’intensifie à partir de 3 %, 15 % et 35 %. Chaud : plus de ventes ; froid : moins.",
+  "Las ventas netas de cada día, sumadas a las de los días anteriores del periodo.": "Les ventes nettes de chaque jour, ajoutées à celles des jours précédents de la période."
 }

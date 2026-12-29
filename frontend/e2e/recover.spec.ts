@@ -5,7 +5,7 @@
  */
 
 import { expect, test } from '@playwright/test'
-import { bruno, freshPage, lastMailTo, logIn, openAccount, seed } from './helpers.ts'
+import { bruno, freshPage, lastMailTo, logIn, openAccount, seed, todayIsOpen } from './helpers.ts'
 
 const temporary = 'otra-clave-para-las-pruebas'
 
@@ -58,7 +58,7 @@ test('una empresa borrada se cierra al momento y se puede recuperar', async ({ p
   await logIn(page, bruno)
   await page.getByLabel('Nombre', { exact: true }).fill(name)
   await page.getByRole('button', { name: 'Crear empresa' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Hoy' })).toBeVisible()
+  await todayIsOpen(page)
   const address = page.url()
 
   const remove = async (password: string) => {
@@ -81,7 +81,7 @@ test('una empresa borrada se cierra al momento y se puede recuperar', async ({ p
   await page.goto('/')
   await pending.getByRole('button', { name: `Recuperar ${name}` }).click()
   await page.getByRole('link', { name: new RegExp(name) }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Hoy' })).toBeVisible()
+  await todayIsOpen(page)
 
   // Se vuelve a borrar, para no dejarla a las pruebas siguientes.
   await page.getByRole('link', { name: 'Ajustes' }).click()

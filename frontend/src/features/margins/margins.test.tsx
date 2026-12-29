@@ -16,8 +16,8 @@ describe('márgenes (D79)', () => {
     render(<MarginCard currency="EUR" current={KNOWN} previous={null} definition="Cómo." />)
 
     const card = screen.getByRole('group', { name: 'Margen en EUR' })
-    expect(card).toHaveTextContent('58,00 EUR')
-    expect(card).toHaveTextContent('52,00 EUR')
+    expect(card).toHaveTextContent('58,00 €')
+    expect(card).toHaveTextContent('52,00 €')
     expect(card).toHaveTextContent('47,3 %')
     expect(card).toHaveTextContent('El 68,7 % de las ventas tiene coste.')
   })
@@ -28,7 +28,7 @@ describe('márgenes (D79)', () => {
     const card = screen.getByRole('group', { name: 'Margen en EUR' })
     expect(card).toHaveTextContent('Solo el 30 % de las ventas tiene coste')
     expect(card).toHaveTextContent('vuelve a importar')
-    expect(within(card).queryByText('Coste')).not.toBeInTheDocument()
+    expect(within(card).queryByText(/con un coste de/)).not.toBeInTheDocument()
   })
 
   it('en una tabla, sin dato se ve un guion y la cobertura', () => {

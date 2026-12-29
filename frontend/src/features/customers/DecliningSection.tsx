@@ -10,6 +10,7 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, DecliningOrder } from '../../api/types'
+import { useArrival } from '../../components/useArrival'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SortHeader, SortSelect } from '../../components/sortable'
 import { useSort, type SortOption } from '../../components/useSort'
@@ -47,10 +48,11 @@ export function DecliningSection({ company, period, currency }: {
     getNextPageParam: (page) => page.next_cursor ?? undefined,
   })
   const first = declining.data?.pages[0]
+  const arrival = useArrival<HTMLElement>(id, first !== undefined)
   const items = declining.data?.pages.flatMap((page) => page.items) ?? []
 
   return (
-    <section aria-labelledby={id} className="stack-sm" aria-busy={declining.isFetching}>
+    <section ref={arrival} aria-labelledby={id} className="stack-sm arrival" aria-busy={declining.isFetching}>
       <div className="section-head">
         <h3 id={id}>{t('Clientes que compran menos')}</h3>
         {first?.date_from && first.date_to && first.previous_from && first.previous_to && (

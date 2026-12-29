@@ -7,7 +7,7 @@ import { useId } from 'react'
 import type { MarginFigures } from '../../api/types'
 import { SortHeader } from '../../components/sortable'
 import type { Sort } from '../../components/useSort'
-import { asSentence, formatAmount, formatPercent } from '../../format'
+import { asSentence, formatAmount, formatPercent, formatPrice } from '../../format'
 import './Margin.css'
 import { t } from '../../i18n'
 
@@ -32,44 +32,45 @@ export function MarginLine({ margin, currency }: { margin: MarginFigures | null 
   )
 }
 
-/** La tarjeta del panel, con las cifras del periodo con el que se compara, si las hay. */
+/** El margen entre las cifras del periodo: el porcentaje en grande y, debajo, de dónde sale. */
 export function MarginCard({ currency, current, previous, definition }: {
   currency: string, current: MarginFigures, previous: MarginFigures | null, definition: string | undefined,
 }) {
   const id = useId()
   const before = previous?.available ? previous : null
-  const figures = [
-    { label: t('Coste'), value: amount(current.cost, currency), was: before && amount(before.cost, currency) },
-    { label: t('Margen'), value: amount(current.margin, currency), was: before && amount(before.margin, currency) },
-    { label: t('Margen (%)'), value: percent(current.margin_pct), was: before && percent(before.margin_pct) },
-  ]
-
   return (
-    <div role="group" aria-labelledby={id} className="card margin-card">
-      <h3 id={id}>{t('Margen en {currency}', { currency })}</h3>
-      {current.available
-        ? (
-          <>
-            <dl className="margin-figures">
-              {figures.map((f) => (
-                <div key={f.label}>
-                  <dt>{f.label}</dt>
-                  <dd className="num">{f.value}</dd>
-                  {f.was && <dd className="muted small">{t('antes {value}', { value: f.was })}</dd>}
-                </div>
-              ))}
-            </dl>
-            <p className="muted small">
-              {t('El {percent} de las ventas tiene coste.', { percent: percent(current.coverage_pct) })}
-              {before && ` ${t('En el otro periodo, el {percent}.', { percent: percent(before.coverage_pct) })}`}
-            </p>
-          </>
-        )
-        : <p className="muted">{t('No se puede calcular.')} {asSentence(current.reason ?? '')} {howToAdd()}</p>}
+    <div role="group" aria-labelledby={id} className="kpi">
+      <span id={id} className="kpi-label">{t('Margen en {currency}', { currency })}</span>
+      <p className={`kpi-value ${current.available ? '' : 'kpi-value-missing'}`}>
+        {current.available ? <span className="kpi-number">{percent(current.margin_pct)}</span> : t('No disponible')}
+      </p>
+      <div className="kpi-detail">
+        {current.available
+          ? (
+            <>
+              <p className="kpi-reason">
+                {t('{margin}, con un coste de {cost}.', {
+                  margin: formatPrice(current.margin!, currency), cost: formatPrice(current.cost!, currency) })}
+                {before && ` ${t('Antes, {percent}.', { percent: percent(before.margin_pct) })}`}
+              </p>
+              <p className="kpi-reason">
+                {t('El {percent} de las ventas tiene coste.', { percent: percent(current.coverage_pct) })}
+              </p>
+            </>
+          )
+          : <p className="kpi-reason">{asSentence(current.reason ?? '')} {howToAdd()}</p>}
+      </div>
       {definition && (
         <details className="kpi-definition">
           <summary>{t('¿Cómo se calcula?')}</summary>
           <p>{definition}</p>
+          {before && (
+            <p>
+              {t('En el otro periodo: {margin} de margen, con un coste de {cost}, y el {percent} de las ventas con coste.', {
+                margin: formatPrice(before.margin!, currency), cost: formatPrice(before.cost!, currency),
+                percent: percent(before.coverage_pct) })}
+            </p>
+          )}
         </details>
       )}
     </div>

@@ -32,6 +32,10 @@
   height: 320px;
 }
 
+.loading .loading-map {
+  height: 400px;
+}
+
 .loading .loading-row {
   height: 28px;
 }

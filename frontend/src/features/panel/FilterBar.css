@@ -190,6 +190,14 @@
   bottom: var(--space-3);
 }
 
+/* Con el dedo, también en una tableta: sigue cabiendo en los 62 px de la fila. */
+@media (pointer: coarse) {
+  .filter-button,
+  .filter-chip {
+    min-height: 44px;
+  }
+}
+
 /* --- Móvil ------------------------------------------------------------------------------- */
 
 .app-phone .filter-bar {

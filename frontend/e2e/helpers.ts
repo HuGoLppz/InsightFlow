@@ -32,11 +32,17 @@ export async function logIn(page: Page, user: SeedUser, password = seed.password
   await page.getByRole('button', { name: 'Entrar' }).click()
 }
 
+/** «Hoy» está abierta: su título dice cómo van las ventas, así que se mira el de la pestaña. */
+export async function todayIsOpen(page: Page) {
+  await expect(page).toHaveTitle(/^Hoy · /)
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+}
+
 /** Entra y abre su empresa desde la pantalla de elegir empresa. */
 export async function logInToCompany(page: Page, user: SeedUser) {
   await logIn(page, user)
   await page.getByRole('link', { name: new RegExp(user.company.name.replace(/[()]/g, '\\$&')) }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Hoy' })).toBeVisible()
+  await todayIsOpen(page)
 }
 
 /** Abre el menú de la empresa y de quien ha entrado, en la cabecera (T57). */

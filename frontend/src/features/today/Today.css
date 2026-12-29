@@ -1,0 +1,543 @@
+/* «Hoy»: la conclusión, lo que sube y baja, qué mirar y por qué (T58). */
+
+/* --- La cabecera ------------------------------------------------------------------- */
+
+.page-header.today-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: end;
+  gap: var(--space-3) 60px;
+  padding: var(--space-6) 0 var(--space-10);
+}
+
+.page-header.today-header h1 {
+  max-width: 22ch;
+  font-size: 3.75rem; /* 60 */
+  line-height: 1;
+}
+
+.page-header.today-header .today-reasons {
+  max-width: 62ch;
+  color: var(--on-shell);
+  font-size: 1.1875rem; /* 19 */
+}
+
+.goal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  color: var(--on-shell);
+}
+
+.app-desktop .page-header.today-header:has(.goal) {
+  grid-template-columns: minmax(0, 840fr) minmax(0, 460fr);
+}
+
+.app-desktop .page-header.today-header .goal {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+.goal .goal-title {
+  color: inherit;
+  font-weight: 700;
+}
+
+/* El importe llega al final de la barra, también en una tableta. */
+.page-header .goal p {
+  max-width: none;
+}
+
+.goal p {
+  color: var(--on-shell-2);
+  font-size: var(--text-sm);
+}
+
+.goal .goal-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  color: inherit;
+}
+
+.goal-track {
+  position: relative;
+  height: 16px;
+  margin: 10px 0 var(--space-2);
+  border-radius: 8px;
+  background: #3f6066;
+}
+
+.goal-done {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 8px;
+  background: var(--shell-mark);
+}
+
+/* Lo que ya tocaría llevar. */
+.goal-mark {
+  position: absolute;
+  top: -7px;
+  height: 30px;
+  margin-left: -1px;
+  border-left: 2px solid var(--on-shell);
+}
+
+.goal-how summary {
+  width: fit-content;
+  color: var(--on-shell-2);
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.goal-how p {
+  margin-top: var(--space-1);
+}
+
+.app-tablet .page-header.today-header h1 {
+  font-size: 3.125rem; /* 50 */
+}
+
+.app-tablet .page-header.today-header {
+  row-gap: var(--space-5);
+}
+
+.app-phone .page-header.today-header {
+  padding: 10px 0 22px;
+}
+
+.app-phone .page-header.today-header h1 {
+  font-size: 2.25rem; /* 36 */
+}
+
+.app-phone .page-header.today-header .today-reasons {
+  font-size: var(--text-md);
+}
+
+/* --- Las partes ---------------------------------------------------------------------- */
+
+.panel-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding-top: 14px;
+}
+
+.panel .currency-block {
+  gap: 52px;
+}
+
+.panel .currency-block + .currency-block {
+  margin-top: 0;
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--border);
+}
+
+.today-row {
+  display: grid;
+  grid-template-columns: minmax(0, 840fr) minmax(0, 460fr);
+  align-items: start;
+  gap: 60px;
+}
+
+.today-row > * {
+  min-width: 0;
+}
+
+.today-row-one {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container figures (max-width: 999px) {
+  .today-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 44px;
+  }
+}
+
+.today-part > h3,
+.today-part > h2,
+.today-figures > h3,
+.panel .currency-block .chart-card h3 {
+  font-size: var(--text-xl);
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.today-sub {
+  max-width: 70ch;
+  color: var(--ink-2);
+  font-size: var(--text-md);
+}
+
+.today-part > .today-sub,
+.today-figures > .today-sub {
+  margin: 2px 0 var(--space-3);
+}
+
+/* --- Qué sube y qué baja ------------------------------------------------------------- */
+
+.level-0 { background: var(--level); }
+.level-warm-1 { background: var(--warm-1); }
+.level-warm-2 { background: var(--warm-2); }
+.level-warm-3 { background: var(--warm-3); }
+.level-cool-1 { background: var(--cool-1); }
+.level-cool-2 { background: var(--cool-2); }
+.level-cool-3 { background: var(--cool-3); }
+
+.movers {
+  width: calc(100% + 6px);
+  margin: -3px;
+  border-collapse: separate;
+  border-spacing: 3px;
+  table-layout: fixed;
+}
+
+.movers th {
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.movers thead th {
+  padding: 0 0 var(--space-1);
+  vertical-align: bottom;
+}
+
+.movers thead th + th {
+  padding-inline: var(--space-1);
+  text-align: center;
+}
+
+.movers th:first-child {
+  width: 124px;
+  padding-right: var(--space-2);
+}
+
+.movers td {
+  height: 43px;
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Una sola columna de tiendas: el importe y su cambio, cerca del nombre. */
+.movers-total {
+  max-width: 600px;
+}
+
+.movers-total th:first-child,
+.movers-one th:first-child {
+  width: auto;
+}
+
+.movers-total thead th + th {
+  width: 116px;
+}
+
+/* En proporción: en un móvil de 320 los nombres también caben enteros. */
+.movers-one thead th + th {
+  width: 31%;
+}
+
+.movers .movers-amount {
+  padding-right: var(--space-3);
+  background: none;
+  font-weight: 450;
+  text-align: right;
+}
+
+.movers-pick {
+  width: 100%;
+  margin-bottom: var(--space-3);
+}
+
+.movers-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-5);
+  margin-top: var(--space-3);
+  font-size: var(--text-xs);
+}
+
+.movers-foot details[open] {
+  flex-basis: 100%;
+}
+
+.movers-scale {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--ink-3);
+}
+
+.movers-scale i {
+  width: 18px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.movers-scale i:first-of-type {
+  margin-left: var(--space-1);
+}
+
+.movers-scale i:last-of-type {
+  margin-right: var(--space-1);
+}
+
+/* --- Qué mirar esta semana ------------------------------------------------------------ */
+
+.attention ul,
+.why-bars,
+.place-targets ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attention ul {
+  margin-top: var(--space-3);
+}
+
+.attention li,
+.why-bars li {
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.attention-title {
+  font-weight: 700;
+}
+
+.attention li .today-sub {
+  font-size: var(--text-sm);
+}
+
+.attention-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+  font-size: var(--text-sm);
+  font-weight: 650;
+}
+
+.attention-links a {
+  padding: 2px 0;
+}
+
+@media (pointer: coarse) {
+  .attention-links a {
+    padding: 11px 0;
+  }
+}
+
+/* --- El mes, día a día ----------------------------------------------------------------- */
+
+.pace-chart .pace-above .recharts-area-area {
+  fill: var(--warm-2);
+  fill-opacity: 1;
+}
+
+.pace-chart .pace-below .recharts-area-area {
+  fill: var(--cool-2);
+  fill-opacity: 1;
+}
+
+.pace-chart .pace-now .recharts-line-curve {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.pace-chart .pace-before .recharts-line-curve {
+  stroke: var(--border-control);
+  stroke-width: 2;
+}
+
+.pace-chart .pace-target line {
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+.pace-chart .pace-end circle {
+  fill: var(--ink);
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+
+/* --- Por qué han cambiado las ventas (D108) --------------------------------------------- */
+
+.why-sentence {
+  margin: 2px 0 var(--space-3);
+  color: var(--ink-2);
+}
+
+.why-reason {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  font-weight: 700;
+}
+
+.why-bars .today-sub {
+  font-size: var(--text-sm);
+}
+
+.why-track {
+  position: relative;
+  height: 14px;
+  margin: 6px 0;
+}
+
+.why-track i {
+  position: absolute;
+  inset-block: 0;
+  min-width: 2px;
+}
+
+.why-track .why-zero {
+  inset-block: -3px;
+  width: 1px;
+  min-width: 1px;
+  background: var(--border-control);
+}
+
+.why-more {
+  border-radius: 0 3px 3px 0;
+  background: var(--warm-3);
+}
+
+.why-less {
+  border-radius: 3px 0 0 3px;
+  background: var(--cool-3);
+}
+
+.why > details {
+  margin-top: var(--space-3);
+}
+
+.why-more-detail > summary {
+  width: fit-content;
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.why-more-detail > .table-wrap,
+.why-lists {
+  margin-top: var(--space-4);
+}
+
+.why-lists {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* Un nombre largo se parte: la tabla no puede ensanchar la columna. */
+.why-lists th[scope='row'] {
+  overflow-wrap: anywhere;
+}
+
+.why-rest {
+  color: var(--ink-2);
+}
+
+/* --- Las cifras: sin caja, entre líneas finas -------------------------------------------- */
+
+.panel .kpi-grid {
+  --kpi-pad: 0px;
+  --kpi-number: 1.75rem;
+  gap: 0 var(--space-8);
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: none;
+}
+
+.panel .kpi-grid-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+@container figures (max-width: 1099px) {
+  .panel .kpi-grid,
+  .panel .kpi-grid-5 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container figures (max-width: 599px) {
+  .panel .kpi-grid,
+  .panel .kpi-grid-5 {
+    --kpi-number: 1.5rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 var(--space-5);
+  }
+
+  .panel .kpi:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* --- Los objetivos de cada tienda y vendedor ---------------------------------------------- */
+
+.place-targets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  align-items: start;
+  gap: var(--space-6) 60px;
+  margin-top: var(--space-5);
+}
+
+.place-targets h3 {
+  margin-bottom: var(--space-1);
+  font-size: var(--text-md);
+}
+
+.place-targets li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--space-4);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border);
+}
+
+.place-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.place-percent {
+  font-weight: 700;
+}
+
+.place-track {
+  grid-column: 1 / -1;
+  height: 6px;
+  margin: 5px 0 3px;
+  border-radius: 3px;
+  background: var(--level);
+}
+
+.place-track span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--warm-3);
+}
+
+.place-amounts {
+  grid-column: 1 / -1;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}

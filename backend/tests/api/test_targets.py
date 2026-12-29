@@ -80,7 +80,47 @@ def test_the_month_in_progress_is_the_one_of_the_last_day_with_sales(client, com
     assert progress["month"] == "2026-11-01"
     assert progress["last_day"] == "2026-11-21"
     assert progress["items"] == [{"currency": "EUR", "target": "1000.00", "net_sales": "450.0000",
-                                  "percent": "45.0", "remaining": "550.0000", "excess": "0"}]
+                                  "percent": "45.0", "remaining": "550.0000", "excess": "0",
+                                  # Sin noviembre de 2025, por días: 1.000 × 21 / 30.
+                                  "pace": {"expected": "700.00", "difference": "-250.00",
+                                           "share_pct": "70.0", "method": "days"}}]
+
+
+def _last_year(db, company, make_batch, make_line, *sales):
+    batch = make_batch(company)
+    batch.status, batch.confirmed_at = BatchStatus.CONFIRMED, datetime.now(timezone.utc)
+    for row, (month, day, amount) in enumerate(sales, start=2):
+        make_line(batch, row=row, transaction_date=datetime(2025, month, day, 12, tzinfo=timezone.utc),
+                  amount=Decimal(amount), line_type=LineType.SALE, currency="EUR", document_id=f"A-{row}",
+                  quantity=Decimal(1))
+    db.flush()
+
+
+def _pace(client, company, **params):
+    pace = _progress(client, company, **params)["items"][0]["pace"]
+    return pace and (Decimal(pace["expected"]), Decimal(pace["difference"]), pace["method"])
+
+
+def test_the_pace_is_the_share_of_the_month_sold_last_year_by_the_same_day(
+        client, db, company, make_batch, make_line):
+    """D127. En noviembre de 2025, 300 de 750 hasta el día 21: el 40 %."""
+    _put(client, company, m11="1000", m10="999")
+    _last_year(db, company, make_batch, make_line, (10, 31, "5"), (11, 21, "300"), (11, 22, "450"))
+    assert _pace(client, company) == (400, 50, "last_year")
+    # Un mes acabado: tocaba el objetivo entero.
+    assert _pace(client, company, month="2026-10-01")[0] == 999
+
+
+def test_a_month_of_last_year_that_is_not_whole_in_the_data_is_not_used(
+        client, db, company, make_batch, make_line):
+    _put(client, company, m11="1000")
+    _last_year(db, company, make_batch, make_line, (11, 2, "300"))
+    assert _pace(client, company) == (700, -250, "days")
+
+
+def test_a_month_that_has_not_started_has_no_pace(client, company):
+    _put(client, company, m12="1000")
+    assert _pace(client, company, month="2026-12-01") is None
 
 
 def test_a_target_that_is_passed_says_by_how_much(client, company):

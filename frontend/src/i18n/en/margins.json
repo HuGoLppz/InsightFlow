@@ -6,8 +6,6 @@
   "Margen (%)": "Margin (%)",
   "Margen en {currency}": "Margin in {currency}",
   "El {percent} de las ventas tiene coste.": "{percent} of sales have a cost.",
-  "En el otro periodo, el {percent}.": "In the other period, {percent}.",
-  "No se puede calcular.": "It cannot be calculated.",
   "{percent} con coste": "{percent} with cost",
   "margen": "margin"
 }

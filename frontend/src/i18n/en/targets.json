@@ -1,11 +1,6 @@
 {
   "Objetivo de {month}": "Target for {month}",
-  "<b>{sold}</b> de {target}": "<b>{sold}</b> of {target}",
   "Objetivo en {currency}": "Target in {currency}",
-  "{percent} del objetivo.": "{percent} of the target.",
-  "Faltan {amount}.": "{amount} to go.",
-  "Objetivo superado en {amount}.": "Target beaten by {amount}.",
-  "Objetivo alcanzado.": "Target reached.",
   "Objetivos de ventas": "Sales targets",
   "Año": "Year",
   "Moneda": "Currency",
@@ -26,7 +21,6 @@
   "Diciembre": "December",
   "Por tienda": "By store",
   "Por vendedor": "By salesperson",
-  "Ventas netas del mes hasta el último día con datos ({date}). No cambian con las fechas ni los filtros de esta pantalla.": "Net sales of the month up to the last day with data ({date}). They do not change with the dates or filters of this screen.",
   "Ventas netas del mes hasta el último día con datos. No cambian con las fechas ni los filtros de esta pantalla.": "Net sales of the month up to the last day with data. They do not change with the dates or filters of this screen.",
   "Ver los {n}": "See all {n}",
   "Objetivo de {name} en {currency}": "Target of {name} in {currency}",
@@ -38,6 +32,5 @@
   "Los objetivos de la empresa suman {amount} en el año.": "The company’s targets add up to {amount} over the year.",
   "Los de las tiendas suman {amount}.": "Those of the stores add up to {amount}.",
   "Los de los vendedores suman {amount}.": "Those of the salespeople add up to {amount}.",
-  "Son independientes: cambiar uno no cambia los demás.": "They are independent: changing one does not change the others.",
-  "Ver cada tienda y cada vendedor": "See each store and salesperson"
+  "Son independientes: cambiar uno no cambia los demás.": "They are independent: changing one does not change the others."
 }

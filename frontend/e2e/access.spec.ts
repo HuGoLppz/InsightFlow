@@ -58,7 +58,7 @@ test('activa la verificación en dos pasos, entra con el código y la desactiva 
   // Un código no vale dos veces: el del tramo siguiente al usado, que el servidor ya admite.
   await page.getByLabel('Código de 6 cifras').fill(totp(secret, Math.max(currentStep(), enabledWith + 1)))
   await page.getByRole('form', { name: 'Segundo paso' }).getByRole('button', { name: 'Entrar' }).click()
-  await page.getByRole('link', { name: /Tienda de acceso/ }).or(page.getByRole('heading', { level: 1, name: 'Hoy' }))
+  await page.getByRole('link', { name: /Tienda de acceso/ }).or(page.locator('.today-header h1'))
     .first().click()
 
   dialog = await openTwoFactor(page)

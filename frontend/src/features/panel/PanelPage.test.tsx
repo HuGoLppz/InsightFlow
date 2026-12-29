@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { callsTo, fakeFetch, json, later, type Call } from '../../test/fakeApi'
 import { batch, company, countriesFor, regionsFor, summary } from '../../test/fixtures'
 import '../../test/charts'
+import { todayRoutes } from '../../test/today'
 import { renderWithApi } from '../../test/render'
 import { chooseComparison, choosePeriod, openComparison, openPeriod } from '../../test/filters'
 import { PanelPage } from './PanelPage'
@@ -95,6 +96,7 @@ function panelRoutes(overrides: Record<string, unknown> = {}, extra: Record<stri
     'GET /companies/c1/imports': noBatches,
     'GET /companies/c1/countries': countriesFor,
     'GET /companies/c1/regions': regionsFor,
+    ...todayRoutes,
     ...extra,
   }
 }
@@ -148,8 +150,12 @@ describe('panel general', () => {
     renderWithApi(<PanelPage company={company} />, fetch)
 
     const card = await screen.findByRole('region', { name: 'Por qué han cambiado las ventas' })
-    expect(plain(card.textContent)).toContain('Has vendido 1.200,00 GBP menos: 900,00 GBP porque hubo '
-      + 'menos pedidos y 300,00 GBP porque cada uno fue más pequeño.')
+    expect(plain(card.textContent)).toContain('Has vendido 1.200 GBP menos: hubo menos pedidos y cada uno fue más pequeño.')
+    const [orders, average] = within(card).getAllByRole('listitem').map((item) => plain(item.textContent))
+    expect(orders).toBe('Menos pedidos-900 GBP88 frente a 100')
+    expect(average).toBe('Cada pedido, más pequeño-300 GBP100,00 GBP frente a 100,00 GBP, antes de devoluciones')
+    // D129: no es el mismo importe medio que el de las cifras.
+    expect(within(card).getByRole('row', { name: /^Importe medio antes de devoluciones/ })).toBeInTheDocument()
     const products = within(card).getByRole('table', { name: 'Productos que más suman y restan' })
     expect(plain(within(products).getByRole('row', { name: /El resto/ }).textContent)).toContain('-200,00')
     expect(within(card).getByRole('row', { name: /Francia/ })).toBeInTheDocument()
@@ -158,14 +164,16 @@ describe('panel general', () => {
     expect([asked.get('date_from'), asked.get('compare')]).toEqual(['2011-12-01', 'year'])
   })
 
-  it('si los motivos se contradicen, cada importe dice si suma o resta (D108)', async () => {
+  it('si los motivos se contradicen, cada importe dice con su signo si suma o resta (D108)', async () => {
     renderWithApi(<PanelPage company={company} />, fakeFetch(panelRoutes({}, {
       'GET /companies/c1/indicators/why': () => json(200, whyData(
         { orders: '300.00', average_order: '-200.00', outside_orders: '0.00' }, '100.00')),
     })))
     const card = await screen.findByRole('region', { name: 'Por qué han cambiado las ventas' })
-    expect(plain(card.textContent)).toContain('Has vendido 100,00 GBP más: 300,00 GBP más porque hubo '
-      + 'más pedidos y 200,00 GBP menos porque cada uno fue más pequeño.')
+    expect(plain(card.textContent)).toContain('Has vendido 100 GBP más: hubo más pedidos y cada uno fue más pequeño.')
+    const [orders, average] = within(card).getAllByRole('listitem').map((item) => plain(item.textContent))
+    expect(orders).toContain('Más pedidos+300 GBP')
+    expect(average).toContain('Cada pedido, más pequeño-200 GBP')
   })
 
   it('si no se puede repartir, dice por qué; y sin comparación no lo pide (D108)', async () => {
@@ -289,7 +297,7 @@ describe('panel general', () => {
 
     const eurBlock = await screen.findByRole('region', { name: /EUR/ })
     const gbpBlock = screen.getByRole('region', { name: /GBP/ })
-    expect(plain(within(eurBlock).getByRole('group', { name: 'Ventas netas' }).textContent)).toContain('500,00 EUR')
+    expect(plain(within(eurBlock).getByRole('group', { name: 'Ventas netas' }).textContent)).toContain('500,00 €')
     expect(plain(within(gbpBlock).getByRole('group', { name: 'Ventas netas' }).textContent)).toContain('9.787.012,66 GBP')
   })
 })
@@ -505,7 +513,7 @@ describe('en otros idiomas', () => {
     try {
       const { container } = renderWithApi(<PanelPage company={company} />, fakeFetch(panelRoutes()))
       await settled(container, '.kpi-grid')
-      expect(leftovers(container, [company.name, 'Ventas + anulaciones + devoluciones + descuentos (D1).', 'Documentos distintos con al menos una línea de venta.', 'Unidades vendidas menos las anuladas y las devueltas.', 'Unidades vendidas', 'el periodo anterior es 0: no se puede calcular un porcentaje', 'Ventas netas entre pedidos.', 'Ventas netas = pedidos × importe medio.', 'Ventas netas por día, semana (de lunes a domingo) o mes.'])).toEqual([])
+      expect(leftovers(container, [company.name, 'Ventas + anulaciones + devoluciones + descuentos (D1).', 'Documentos distintos con al menos una línea de venta.', 'Unidades vendidas menos las anuladas y las devueltas.', 'Unidades vendidas', 'el periodo anterior es 0: no se puede calcular un porcentaje', 'Ventas netas entre pedidos.', 'Ventas netas = pedidos × importe medio.', 'Lo que más se vende.', 'Cálido es más; frío, menos.', 'Sumadas desde el primer día.', 'Ventas netas por día, semana (de lunes a domingo) o mes.'])).toEqual([])
     } finally {
       await setLanguage('es')
     }

@@ -7,7 +7,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import { choosePeriod, openAccount, openScreen } from '../e2e/helpers.ts'
+import { choosePeriod, openAccount, openScreen, todayIsOpen } from '../e2e/helpers.ts'
 import { captureLanding } from './portada.ts'
 
 const seed = JSON.parse(readFileSync(path.join(import.meta.dirname, 'seed.json'), 'utf-8'))
@@ -44,7 +44,7 @@ test('capturas de la demostración', async ({ page, browser }) => {
   await capture(page, 'login')
   await page.getByRole('button', { name: 'Entrar' }).click()
   await page.getByRole('link', { name: /Tienda de regalos/ }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Hoy' })).toBeVisible()
+  await todayIsOpen(page)
 
   // El asistente creando un perfil para un archivo de otra estructura, ya probado.
   // No se guarda: solo es la captura.

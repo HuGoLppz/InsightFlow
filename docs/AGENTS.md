@@ -198,7 +198,7 @@ Desde `backend/`, con el entorno activado (`.\.venv\Scripts\Activate.ps1`) y los
 - **El frontend no calcula indicadores ni decide reglas** (apartado 1). Muestra lo que da la API, y sus mensajes de error tal cual.
 - **Toda llamada a la API pasa por `src/api/client.ts`** y se usa con TanStack Query (`useQuery`, `useMutation`). El cliente se obtiene con `useApi()`.
 - **Endpoint nuevo o cambiado:** se regenera el esquema y los tipos (comandos del apartado 3); si no, falla `tests/api/test_openapi_contract.py`.
-- **Importes:** llegan como texto y se formatean con `formatAmount` desde ese texto, nunca con `Number()`. Siempre con su moneda, y nunca juntos importes de monedas distintas (D24).
+- **Importes:** llegan como texto y se formatean desde ese texto, nunca con `Number()`: con `formatAmount` en las tablas (1.234,50 EUR), con `formatMoney` en titulares y resúmenes (1.235 €) y con `formatPrice` en las cifras sueltas (1.234,50 €). Siempre con su moneda, y nunca juntos importes de monedas distintas (D24).
 - **Fechas:** se muestran en la zona horaria de la empresa (`company.timezone`).
 - **Tests:** con el `fetch` falso de `src/test/fakeApi.ts` y `renderWithApi`. Buscan los elementos como el usuario: por papel, etiqueta y texto.
 - **Tests de una pantalla con gráficos:** importan `src/test/charts.ts`, que carga Recharts antes de empezar. Si no, fallan a veces con el equipo ocupado.

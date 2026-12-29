@@ -10,7 +10,7 @@ related_targets: []
 Mode: Operate. Público: quien tiene una tienda, unos minutos a la semana, en ordenador o en el móvil de pie.
 Trabajo: saber en diez segundos cómo va el mes y qué haría primero.
 Boceto elegido: `.impeccable/mocks/decision/frio-y-calor.html`; completo, con móvil y oscuro, en `.impeccable/mocks/frio-y-calor/`.
-Encargo y medidas: `docs/REDESIGN_PROMPT.md`. Decisiones: D125 a D129, T57 y T58.
+Encargo y medidas: `docs/REDESIGN_PROMPT.md`. Decisiones: D125 a D131, T57 y T58.
 
 ## Direction contract
 
@@ -24,4 +24,8 @@ Encargo y medidas: `docs/REDESIGN_PROMPT.md`. Decisiones: D125 a D129, T57 y T58
 ## Decisiones abiertas
 
 - Colores de las series cuando se comparan tiendas: ninguno puede confundirse con el cálido o el frío.
-- Sin otro periodo, sin tiendas o sin categorías: qué ocupa el sitio del mapa.
+
+## Resuelto en la fase 2 (D131)
+
+- Sin otro periodo, el mapa enseña las ventas sin colores; sin tiendas, una columna con importe y cambio; sin categorías, los productos.
+- Sin objetivo, la cabecera queda solo con la frase, y el gráfico, con las dos líneas.

@@ -1621,6 +1621,34 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 
 **No cambia ningún cálculo:** la API ya comparaba así cuando se le pedía.
 
+### D131 · 2026-12-29 · Propuesta del asistente, revisable: qué enseña «Hoy»
+
+Completa D125 a D127 y T58. El backend decide qué sale y con qué color; la pantalla solo lo dibuja.
+
+**La frase de arriba** da las ventas del periodo y su cambio, y nombra las dos categorías que más suman y las dos que más restan (D108). Sin categorías, los productos. Con varias monedas da sus importes, sin sumarlos ni compararlos (D24).
+
+**La tabla de colores**
+- Filas: las 8 categorías que más venden entre los dos periodos, para que también salga lo que se ha dejado de vender. Si ninguna venta trae categoría, los productos.
+- Columnas: todas las tiendas juntas y las 5 que más venden. Con una sola tienda, solo el total.
+- Color: tres tonos, desde un 3 %, un 15 % y un 35 % de cambio, sobre la cifra redondeada que se ve. Dice cuánto cambia, no si es bueno.
+- Lo que antes no se vendía es «Nuevo», sin color. Sin otro periodo, la tabla enseña las ventas, sin colores.
+- Las cifras son las de las categorías: sin descuentos, que no son de ningún producto.
+
+**El mes, día a día**
+- Son las ventas sumadas desde el primer día. Si el periodo empieza el día 1 y cabe en un mes, se dibuja el mes entero.
+- El objetivo solo sale en un mes y sin filtros: es de toda la empresa.
+- Con más de 366 días no sale, y queda la evolución por meses.
+
+**«Qué mirar esta semana»** (D126)
+- De los avisos, el más reciente y cuántos hay. Con un filtro de lugar no salen, porque son de toda la empresa.
+- Existencias: los productos que se acaban en menos de 14 días, lo mismo que marca «Existencias».
+- Los recuentos son los de la moneda en la que más se vende.
+- No depende del periodo elegido.
+
+**El objetivo** (D127) sigue a la vista con filtros o con otro periodo, y entonces dice que es el del mes y el de toda la empresa. Si el año anterior no permite repartirlo (la parte vendida no queda entre 0 y 1, por ejemplo con más devoluciones que ventas), se reparte por días. Un mes acabado ya no va por delante ni por detrás: dice cuánto faltó o cuánto se pasó.
+
+**Importes:** en los titulares y resúmenes, sin céntimos y con símbolo (248.962 €); en las tablas, con céntimos.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

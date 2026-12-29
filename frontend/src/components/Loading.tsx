@@ -6,11 +6,12 @@
 import './Loading.css'
 import { t } from '../i18n'
 
-type Shape = 'page' | 'chart' | 'rows' | 'lines'
+type Shape = 'page' | 'chart' | 'map' | 'rows' | 'lines'
 
 const PARTS: Record<Shape, string[]> = {
   page: ['bar', 'line', 'figures', 'block'],
   chart: ['block'],
+  map: ['line', 'map'],
   rows: ['row', 'row', 'row', 'row', 'row', 'row'],
   lines: ['line', 'line'],
 }

@@ -1,64 +1,13 @@
-/** Objetivos de ventas (D89): la tarjeta del panel y la de «Ajustes». */
+/** Objetivos de ventas (D89) en «Ajustes». Cómo van se prueba en `today/Today.test.tsx`. */
 
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { callsTo, fakeFetch, json } from '../../test/fakeApi'
 import { company } from '../../test/fixtures'
 import { renderWithApi } from '../../test/render'
 import { parseAmount } from './amounts'
-import { TargetCard } from './TargetCard'
 import { TargetsCard } from './TargetsCard'
-
-const PROGRESS = 'GET /companies/c1/targets/progress'
-const item = { currency: 'EUR', target: '1000.00', net_sales: '450.0000', percent: '45.0',
-               remaining: '550.0000', excess: '0' }
-
-describe('el objetivo del mes en el panel', () => {
-  it('dice cuánto se lleva, qué parte es y cuánto falta, hasta el último día con ventas', async () => {
-    renderWithApi(<TargetCard company={company} />, fakeFetch({
-      [PROGRESS]: () => json(200, { month: '2026-11-01', last_day: '2026-11-21', items: [item], places: [] }),
-    }))
-
-    expect(await screen.findByRole('heading', { name: 'Objetivo de noviembre de 2026' })).toBeInTheDocument()
-    const card = screen.getByRole('region')
-    expect(card).toHaveTextContent('450,00 EUR de 1.000,00 EUR')
-    expect(card).toHaveTextContent('45,0 % del objetivo')
-    expect(card).toHaveTextContent('Faltan 550,00 EUR')
-    expect(card).toHaveTextContent('21/11/2026')
-  })
-
-  it('al pasar el objetivo, dice por cuánto', async () => {
-    renderWithApi(<TargetCard company={company} />, fakeFetch({
-      [PROGRESS]: () => json(200, { month: '2026-11-01', last_day: '2026-11-21', items: [
-        { ...item, net_sales: '1100', percent: '110.0', remaining: '0', excess: '100' }], places: [] }),
-    }))
-    expect(await screen.findByRole('region')).toHaveTextContent('Objetivo superado en 100,00 EUR')
-  })
-
-  it('enseña el de cada tienda y vendedor, aunque la empresa no tenga (D122)', async () => {
-    const place = (scope: string, name: string) => ({ ...item, scope, key: `label:${name}`, name })
-    renderWithApi(<TargetCard company={company} />, fakeFetch({
-      [PROGRESS]: () => json(200, { month: '2026-11-01', last_day: '2026-11-21', items: [],
-                                    places: [...Array.from({ length: 7 }, (_, i) => place('store', `Tienda ${i}`)),
-                                             place('seller', 'Ana')] }),
-    }))
-    const stores = await screen.findByRole('region', { name: 'Por tienda' })
-    expect(within(stores).getAllByRole('listitem')).toHaveLength(6)
-    await userEvent.click(within(stores).getByRole('button', { name: 'Ver los 7' }))
-    expect(within(stores).getAllByRole('listitem')).toHaveLength(7)
-    expect(screen.getByRole('region', { name: 'Por vendedor' })).toHaveTextContent('Ana')
-    expect(screen.getByRole('progressbar', { name: 'Objetivo de Ana en EUR' })).toBeInTheDocument()
-  })
-
-  it('sin objetivo para el mes no enseña nada', async () => {
-    const fetch = fakeFetch({ [PROGRESS]: () => json(200, { month: '2026-11-01', last_day: '2026-11-21', items: [], places: [] }) })
-    const { container } = renderWithApi(<TargetCard company={company} />, fetch)
-    await waitFor(() => expect(callsTo(fetch, PROGRESS)).toHaveLength(1))
-    await new Promise((resolve) => setTimeout(resolve, 20))
-    expect(container).toBeEmptyDOMElement()
-  })
-})
 
 describe('los objetivos en «Ajustes»', () => {
   const places = [{ scope: 'store', key: 'label:centro', name: 'Centro', has_targets: true },

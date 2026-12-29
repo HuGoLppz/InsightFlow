@@ -76,17 +76,17 @@ test('el filtro de tienda cambia las ventas, y el margen sale con su cobertura (
   await goTo('Hoy')
   const margin = sales().getByRole('group', { name: 'Margen en EUR' })
   await expect(netSales()).toContainText('108,00')
-  await expect(margin).toContainText(/34,50\sEUR.*40,50\sEUR.*54,0\s%/)
+  await expect(margin).toContainText(/54,0\s%.*40,50\s€, con un coste de 34,50\s€/)
   await expect(margin).toContainText(/El 69,4\s% de las ventas tiene coste/)
 
   await filterBy(page, 'Tienda', 'Centro')
   await expect(netSales()).toContainText('95,00')
-  await expect(margin).toContainText(/32,00\sEUR.*48,00\sEUR.*60,0\s%/)
+  await expect(margin).toContainText(/60,0\s%.*48,00\s€, con un coste de 32,00\s€/)
   await expect(margin).toContainText(/El 84,2\s% de las ventas tiene coste/)
 
   await filterBy(page, 'Tienda', 'Norte')
   await expect(netSales()).toContainText('13,00')
-  await expect(margin).toContainText('No se puede calcular')
+  await expect(margin).toContainText('No disponible')
 
   await page.getByRole('button', { name: 'Quitar el filtro «Tienda: Norte»' }).click()
   await expect(netSales()).toContainText('108,00')
@@ -118,7 +118,7 @@ test('se busca un pedido por su número y se abre su página (D87)', async () =>
   await expect(page.locator('.order-totals')).toHaveText(/Ventas netas\s*115,00\sEUR/)
 })
 
-test('el objetivo del mes se ve en el panel (D89)', async () => {
+test('el objetivo del mes se ve en «Hoy», con su ritmo (D89, D127)', async () => {
   await goTo('Ajustes')
   const card = page.getByRole('region', { name: 'Objetivos de ventas' })
   await card.getByLabel('Marzo', { exact: true }).fill('200')
@@ -129,7 +129,10 @@ test('el objetivo del mes se ve en el panel (D89)', async () => {
   // 108 de 200: el 54 %, y faltan 92.
   const target = page.getByRole('region', { name: 'Objetivo de marzo de 2026' })
   await expect(target).toContainText(/108,00\sEUR de 200,00\sEUR/)
-  await expect(target).toContainText(/54,0\s% del objetivo\. Faltan 92,00\sEUR/)
+  await expect(target).toContainText(/Llevas el 54,0\s%\s*200\s€/)
+  // Sin ventas del año anterior, se reparte por días.
+  await expect(target).toContainText(/\d+\s€ por (delante|detrás) del objetivo/)
+  await expect(target).toContainText('se reparte por igual entre los días')
 })
 
 test('el informe del mes trae sus cifras y su objetivo (D90)', async () => {

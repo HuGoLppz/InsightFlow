@@ -7,7 +7,7 @@
 import { useId } from 'react'
 import type { Indicator } from '../../api/types'
 import { ArrowDownIcon, ArrowUpIcon, FlatIcon } from '../../components/icons'
-import { formatAmount, formatPercentChange, formatQuantity } from '../../format'
+import { formatPrice, formatPercentChange, formatQuantity } from '../../format'
 import { labels, t } from '../../i18n'
 
 export type KpiKind = 'net_sales' | 'orders' | 'units' | 'average_order_value'
@@ -43,8 +43,7 @@ export function KpiTile({ kind, currency, current, previous, change, definition 
       {current.available && current.value !== null
         ? (
           <p className="kpi-value">
-            <span className="kpi-number">{isAmount ? formatAmount(String(current.value)) : formatQuantity(current.value)}</span>
-            {isAmount && <span className="kpi-unit"> {currency}</span>}
+            <span className="kpi-number">{isAmount ? formatPrice(String(current.value), currency) : formatQuantity(current.value)}</span>
           </p>
         )
         : (
@@ -79,7 +78,7 @@ function Change({ change, previous, isAmount, currency }: {
   const rounded = Math.round(Number(change.value) * 10)
   const direction = rounded > 0 ? 'up' : rounded < 0 ? 'down' : 'flat'
   const previousText = previous?.available && previous.value !== null
-    ? (isAmount ? formatAmount(String(previous.value), currency) : formatQuantity(previous.value))
+    ? (isAmount ? formatPrice(String(previous.value), currency) : formatQuantity(previous.value))
     : null
 
   return (

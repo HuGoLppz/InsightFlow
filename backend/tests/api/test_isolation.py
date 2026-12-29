@@ -284,7 +284,8 @@ def call(client, method, path, *, company, profile, batch, member, invitation, k
                                                 "region": "none"})
     if path.endswith("/origins"):
         return client.get(url, params=PERIOD | {"dimension": "store"})
-    if path.endswith(("/indicators", "/indicators/why", "/rfm", "/countries", "/regions", "/categories", "/models", "/returns/promotions")):
+    if path.endswith(("/indicators", "/indicators/why", "/rfm", "/countries", "/regions", "/categories", "/models", "/returns/promotions",
+                      "/today/movers", "/today/pace")):
         return client.get(url, params=PERIOD)
     if path.endswith(("/rfm/customers", "/rfm/distribution")) or "/segments" in path:
         return client.get(url, params=PERIOD | {"currency": "GBP"})     # La moneda de B.
@@ -371,6 +372,9 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/indicators/coverage"): None,
     ("GET", "/companies/{company_id}/indicators/why"): None,
     ("GET", "/companies/{company_id}/indicators/forecast"): None,
+    ("GET", "/companies/{company_id}/today/movers"): None,
+    ("GET", "/companies/{company_id}/today/pace"): None,
+    ("GET", "/companies/{company_id}/today/attention"): None,
     ("GET", "/companies/{company_id}/benchmark"): None,
     ("PUT", "/companies/{company_id}/benchmark"): {"sector": "moda"},
     ("GET", "/companies/{company_id}/rfm"): None,
@@ -503,6 +507,9 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/indicators/evolution"),
     ("GET", "/companies/{company_id}/indicators/coverage"),
     ("GET", "/companies/{company_id}/indicators/why"),
+    ("GET", "/companies/{company_id}/today/movers"),
+    ("GET", "/companies/{company_id}/today/pace"),
+    ("GET", "/companies/{company_id}/today/attention"),
     ("GET", "/companies/{company_id}/rfm"),
     ("GET", "/companies/{company_id}/rfm/customers"),
     ("GET", "/companies/{company_id}/rfm/distribution"),

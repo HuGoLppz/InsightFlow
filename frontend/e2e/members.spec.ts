@@ -8,7 +8,7 @@
  */
 
 import { expect, test, type Page } from '@playwright/test'
-import { ana, bruno, freshPage, invite, logInToCompany, openAccount, openScreen, seed } from './helpers.ts'
+import { ana, bruno, freshPage, invite, logInToCompany, openAccount, openScreen, seed, todayIsOpen } from './helpers.ts'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -47,7 +47,7 @@ test('la persona nueva crea su cuenta con el enlace y solo ve lo de su rol', asy
   await form.getByLabel('Elige una contraseña').fill(seed.password)
   await form.getByRole('button', { name: 'Crear mi cuenta y entrar' }).click()
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Hoy' })).toBeVisible()
+  await todayIsOpen(page)
   await openScreen(page, 'Cargas')
   await expect(page.getByRole('navigation', { name: 'Pantallas de Datos' }).getByRole('link', { name: 'Importar' })).toHaveCount(0)
 
@@ -79,7 +79,7 @@ test('quien ya tiene cuenta entra con su contraseña y acepta', async ({ browser
   await form.getByLabel('Contraseña').fill(seed.password)
   await form.getByRole('button', { name: 'Entrar y aceptar' }).click()
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Hoy' })).toBeVisible()
+  await todayIsOpen(page)
   const account = await openAccount(page, ana.company.name)
   await expect(account.getByText(`Lector · ${ana.company.timezone}`, { exact: true })).toBeVisible()
   await page.keyboard.press('Escape')

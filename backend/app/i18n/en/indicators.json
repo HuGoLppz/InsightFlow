@@ -36,5 +36,8 @@
   },
   "en {date} la zona horaria {timezone} tenía un desfase que no es múltiplo de 15 minutos: no se pueden calcular indicadores de esas fechas": "on {date} the time zone {timezone} had an offset that is not a multiple of 15 minutes: indicators cannot be calculated for those dates",
   "el final del periodo ({end}) es anterior a su inicio ({start})": "the end of the period ({end}) is before its start ({start})",
-  "el periodo tiene que estar entre los años 0002 y 9998": "the period must be between the years 0002 and 9998"
+  "el periodo tiene que estar entre los años 0002 y 9998": "the period must be between the years 0002 and 9998",
+  "Ventas + anulaciones + devoluciones de cada categoría, frente al otro periodo. Sin descuentos, que no son de ningún producto. Salen las categorías y las tiendas que más venden entre los dos periodos.": "Sales + cancellations + returns for each category, compared with the other period. Discounts are left out, because they don’t belong to any product. The categories and stores shown are the ones that sell most across the two periods.",
+  "El color dice cuánto cambia, no si es bueno o malo: desde un 3 %, un 15 % y un 35 %, más intenso. Cálido es más ventas; frío, menos.": "The colour shows how much it changes, not whether that is good or bad: it gets stronger from 3%, 15% and 35%. Warm means more sales; cool means fewer.",
+  "Las ventas netas de cada día, sumadas a las de los días anteriores del periodo.": "Each day’s net sales, added to those of the previous days in the period."
 }

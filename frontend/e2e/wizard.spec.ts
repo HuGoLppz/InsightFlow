@@ -98,10 +98,10 @@ test('al confirmarla, el panel cuenta las ventas pero no el pedido pendiente', a
   const eur = page.getByRole('region', { name: 'Ventas en EUR' })
   const kpi = (name: string, value: string) =>
     expect(eur.getByRole('group', { name }).getByText(value, { exact: true })).toBeVisible()
-  await kpi('Ventas netas', '38,50')
+  await kpi('Ventas netas', '38,50\u00a0€')
   await kpi('Pedidos', '3')
   await kpi('Unidades vendidas', '4')
-  await kpi('Importe medio por pedido', '12,83')
+  await kpi('Importe medio por pedido', '12,83\u00a0€')
 })
 
 test('«Productos» compara productos y categorías (D54, D55)', async () => {

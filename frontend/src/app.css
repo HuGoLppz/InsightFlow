@@ -1085,3 +1085,8 @@ h1[tabindex='-1']:focus {
 .skip-link:focus {
   transform: none;
 }
+
+/* Una parte a la que se llega con un enlace: queda por debajo de la barra de filtros. */
+.arrival {
+  scroll-margin-top: 78px;
+}

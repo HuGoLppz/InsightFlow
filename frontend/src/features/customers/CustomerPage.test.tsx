@@ -61,7 +61,7 @@ describe('ficha de cliente', () => {
     renderWithApi(<CustomerPage company={company} />, fetch, { route: FROM_LIST })
 
     expect(await screen.findByRole('heading', { name: 'Cliente ana/1' })).toBeInTheDocument()
-    expect(plain((await screen.findByRole('group', { name: 'Ventas netas' })).textContent)).toContain('1.234,50 EUR')
+    expect(plain((await screen.findByRole('group', { name: 'Ventas netas' })).textContent)).toContain('1.234,50 €')
     expect(await screen.findByRole('heading', { name: 'Segmento 4' })).toBeInTheDocument()
     expect(screen.getByText(/Es el del periodo elegido en «Clientes», del 01\/01\/2026 al 30\/06\/2026/)).toBeInTheDocument()
 

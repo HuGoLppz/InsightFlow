@@ -12,6 +12,7 @@ import { useApi } from '../../api/context'
 import { SortHeader, SortSelect } from '../../components/sortable'
 import { useSort, type SortOption } from '../../components/useSort'
 import type { LapsingOrder, Company } from '../../api/types'
+import { useArrival } from '../../components/useArrival'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatAmount, formatDate, formatInteger } from '../../format'
 import { placeOf, type Scope } from '../geography/usePlace'
@@ -48,10 +49,11 @@ export function LapsingSection({ company, period, currency }: {
     getNextPageParam: (page) => page.next_cursor ?? undefined,
   })
   const first = lapsing.data?.pages[0]
+  const arrival = useArrival<HTMLElement>(id, first !== undefined)
   const items = lapsing.data?.pages.flatMap((page) => page.items) ?? []
 
   return (
-    <section aria-labelledby={id} className="stack-sm" aria-busy={lapsing.isFetching}>
+    <section ref={arrival} aria-labelledby={id} className="stack-sm arrival" aria-busy={lapsing.isFetching}>
       <div className="section-head">
         <h3 id={id}>{t('Clientes que se están perdiendo')}</h3>
         {first?.last_day && (

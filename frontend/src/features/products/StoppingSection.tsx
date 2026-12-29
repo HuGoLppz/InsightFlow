@@ -9,6 +9,7 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useApi } from '../../api/context'
 import type { Company, StoppingOrder } from '../../api/types'
+import { useArrival } from '../../components/useArrival'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SortHeader, SortSelect } from '../../components/sortable'
 import { useSort, type SortOption } from '../../components/useSort'
@@ -43,10 +44,11 @@ export function StoppingSection({ company, period, currency }: {
     getNextPageParam: (page) => page.next_cursor ?? undefined,
   })
   const first = stopping.data?.pages[0]
+  const arrival = useArrival<HTMLElement>(id, first !== undefined)
   const items = stopping.data?.pages.flatMap((page) => page.items) ?? []
 
   return (
-    <section aria-labelledby={id} className="stack-sm" aria-busy={stopping.isFetching}>
+    <section ref={arrival} aria-labelledby={id} className="stack-sm arrival" aria-busy={stopping.isFetching}>
       <div className="section-head">
         <h3 id={id}>{t('Productos que se están parando')}</h3>
         {first?.last_day && (

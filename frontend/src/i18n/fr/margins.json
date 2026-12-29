@@ -6,8 +6,6 @@
   "Margen (%)": "Marge (%)",
   "Margen en {currency}": "Marge en {currency}",
   "El {percent} de las ventas tiene coste.": "{percent} des ventes ont un coût.",
-  "En el otro periodo, el {percent}.": "Pour l’autre période, {percent}.",
-  "No se puede calcular.": "Calcul impossible.",
   "{percent} con coste": "{percent} avec coût",
   "margen": "marge"
 }

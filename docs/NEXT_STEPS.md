@@ -2,7 +2,7 @@
 
 Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qué decisiones hay que tomar antes de seguir. Se reescribe al cerrar cada sesión; el historial detallado está en [`PROGRESS.md`](PROGRESS.md).
 
-**Actualizado:** 29 de diciembre de 2026. **En curso:** el rediseño de [`REDESIGN_PROMPT.md`](REDESIGN_PROMPT.md), en la rama `rediseno`. Hecha la fase 1 (entrada 119); la siguiente es la 2, «Hoy», cuando el usuario dé el visto bueno.
+**Actualizado:** 29 de diciembre de 2026. **En curso:** el rediseño de [`REDESIGN_PROMPT.md`](REDESIGN_PROMPT.md), en la rama `rediseno`. Hecha la fase 2, «Hoy» (entrada 120); la siguiente es la 3, «Productos» y «Clientes», cuando el usuario dé el visto bueno.
 
 Antes de eso, el 28/12/2026: están hechas la comparación en listas e informes y lo que deja de comprar cada cliente (D120 y D121), y los objetivos por tienda y vendedor, los descuentos con motivo y las tallas y colores (D122 a D124): cinco de la tercera investigación. **Antes de usarlo:** `alembic upgrade head` (dos migraciones nuevas) y reiniciar la API y el trabajador. Antes se hicieron las 21 mejoras de la segunda investigación (`IMPROVEMENTS.md`, apartado F; D99 a D119), y con ellas las 49 de la lista. Lo que queda es sobre todo trabajo de una persona: activar, probar con servicios de verdad y decidir (apartados 3 y 4).
 

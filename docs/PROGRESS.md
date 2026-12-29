@@ -44,7 +44,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Comparar cada fila y qué deja de comprar cada cliente (añadido) | Terminado: las propuestas 3 y 4 de la tercera investigación (entrada 112); D120 y D121 |
 | Objetivos por tienda y vendedor, descuentos con motivo, y tallas y colores (añadido) | Terminado: las propuestas 5, 6 y 7 de la tercera investigación (entrada 115); D122 a D124 |
 | Datos para la demostración (añadido) | Terminado: «Lindera Moda», inventada, con tres perfiles y una persona de cada rol (entrada 116); guía en `DEMO.md` |
-| Rediseño de la aplicación (añadido) | En curso: hechas la fase 0, las decisiones y el aspecto (entrada 118), y la 1, la base común (entrada 119). La siguiente es «Hoy»; D125 a D130, T57 y T58 |
+| Rediseño de la aplicación (añadido) | En curso: hechas la fase 0, las decisiones y el aspecto (entrada 118), y la 1, la base común (entrada 119), y la 2, «Hoy» (entrada 120). La siguiente es «Productos» y «Clientes»; D125 a D131, T57 y T58 |
 | Exportar a Excel y CSV (mejora 1) | Terminado: las cinco tablas, para todos menos los lectores (entrada 91); D72 |
 | Retención por cohortes (mejora 8) | Terminado: sección «Cuántos clientes vuelven» en «Clientes» (entrada 96); D77 |
 | Devoluciones y descuentos (mejora 11) | Terminado: pantalla «Devoluciones», por producto, categoría y mes (entrada 97); D78 |
@@ -60,16 +60,16 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 3158, unos 25 min seguidos o 7 repartidos en cuatro, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 3193, unos 25 min seguidos o 7 repartidos en cuatro, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, entre 6 y 9 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 729, entre 1 y 2 min |
+| Tests del frontend (`npm test`, desde `frontend/`) | 758, entre 1 y 2 min |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 61, unos 5 min, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D130 de negocio (el D88 no se usó) y T1–T58 técnicas |
+| Decisiones registradas | D1–D131 de negocio (el D88 no se usó) y T1–T58 técnicas |
 | Tablas en la base de datos | 35, con 45 migraciones (la última, `f1b6c8d2a745`: motivo del descuento, modelo, talla y color) |
-| Endpoints de la API | 163, todos comprobados en `tests/api/test_isolation.py` |
+| Endpoints de la API | 166, todos comprobados en `tests/api/test_isolation.py` |
 
 **Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir para cerrar la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45; el análisis de productos y países, en las entradas 51 a 55.
 
@@ -104,6 +104,35 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 120 · 29/12/2026 · Rediseño, fase 2: «Hoy»
+
+**Pedido por el usuario:** seguir con la fase 2 de [`REDESIGN_PROMPT.md`](REDESIGN_PROMPT.md).
+
+**Commit:** en la rama `rediseno`, con permiso del usuario. Sin subir.
+
+- **Arriba, la respuesta en una frase:** cuánto se ha vendido, cuánto cambia y qué sube y baja más. Al lado, el objetivo del mes, con una marca donde tocaría ir hoy (D127).
+- **«Qué sube y qué baja»:** la tabla de colores por categoría y tienda. En el móvil se elige la tienda y salen también las ventas.
+- **«Qué mirar esta semana» (D126):** cada asunto lleva a su lista.
+- **«El mes, frente al año anterior y al objetivo»:** las ventas sumadas día a día. Sustituye a las tarjetas de objetivos; los de cada tienda y vendedor siguen debajo.
+- **«Por qué han cambiado las ventas»** se lee de un vistazo, con sus barras, y el detalle se abre aparte. Lo que llamaba «importe medio por pedido» dice ahora que es antes de devoluciones (D129).
+- **Subidas y bajadas en cálido y frío** en «Hoy». Las demás pantallas, en sus fases.
+- **Backend:** tres rutas nuevas de lectura, `/today/movers`, `/today/pace` y `/today/attention`. Ningún cálculo anterior cambia. Las reglas de la pantalla están en D131, que es una propuesta por revisar.
+
+**Problemas encontrados**
+- `test_every_route_that_reads_is_listed_here` falló porque las tres rutas no estaban en la lista de D118. Se añadieron, con una prueba más para la tabla por productos: tratan los códigos unidos como uno solo.
+- «Ver quiénes son» no acababa en su lista, porque lo de encima cargaba después. Ahora la pantalla vuelve a colocarse mientras nadie la toque (`useArrival`).
+- En una tableta, los filtros medían 38 px y los enlaces de «Qué mirar», 27. Con el dedo miden ya 44.
+
+**Verificación**
+- 3.193 pruebas del servidor, en cuatro partes con bases de datos temporales (la de la lista de rutas falló en esa pasada; ya corregida, pasa con las otras de su archivo que recorren las rutas); 758 del frontend; 61 de punta a punta; linter, traducciones y compilación.
+- «Hoy» a 320, 390, 768, 1024, 1280 y 1440 px, en claro y en oscuro, con el mes en curso, un mes acabado y sin comparar; y en inglés y francés a cuatro anchos: sin desplazamiento lateral y sin errores.
+- También con respuestas cambiadas en el navegador: sin tiendas, categorías ni objetivo, y con dos monedas.
+- La primera cifra de ventas sale sin bajar; los filtros ocupan 62 px, y 56 en el móvil; y al cargar el contenido se mueve 0,016 como mucho en el móvil.
+
+**Sin comprobar:** con un lector de pantalla de verdad. Las capturas del README y los dos PDFs siguen enseñando el aspecto anterior.
+
+**Pendiente para las fases siguientes:** lo que ya decía la entrada 119 de «Clientes», «Informe del mes» y la barra del navegador. Los textos de los avisos llevan aún céntimos y el código de la moneda, como en «Avisos».
 
 ### 119 · 29/12/2026 · Rediseño, fase 1: la base común
 

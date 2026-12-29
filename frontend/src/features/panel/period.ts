@@ -58,9 +58,12 @@ export const GRANULARITIES = options<{ id: Granularity, label: string }, 'label'
   { id: 'month', label: 'Mes' },
 ], 'label')
 
+/** Cuántos días tiene, con el primero y el último. */
+export const daysIn = ({ from, to }: Period): number => daysBetween(from, to) + 1
+
 /** T30: hasta 31 días, por día; hasta 183, por semana; más largo, por mes. */
 export function autoGranularity(period: Period): Granularity {
-  const days = daysBetween(period.from, period.to) + 1
+  const days = daysIn(period)
   if (days <= 31) return 'day'
   if (days <= 183) return 'week'
   return 'month'

@@ -342,6 +342,7 @@ backend/
 ├── app/services/auth.py     # login, sesiones y contraseñas (D33, T33)
 ├── app/services/custom_reports.py, scheduled_downloads.py # informes a medida y su envío (D99, D113)
 ├── app/services/stock.py, stock_file.py # existencias (D102)
+├── app/services/movers.py, pace.py, attention.py # lo que solo usa «Hoy»: qué sube y baja, el ritmo y qué mirar (D131)
 ├── app/services/alerts.py, benchmark.py # avisos y comparación con otras tiendas, del trabajador (D111, D115)
 ├── app/services/merges.py, matches.py # códigos unidos; los análisis leen SalesLine (D118)
 ├── app/services/assistant_keys.py, app/api/mcp.py # consultas desde un asistente de IA (D109)
@@ -382,7 +383,8 @@ frontend/                   # React + Vite + TypeScript (Etapa 4)
     ├── features/companies/ #   elegir, crear o recuperar una empresa
     ├── features/layout/    #   navegación: cinco secciones arriba, y abajo en el móvil (T57)
     ├── features/filters/   #   los filtros de la dirección, que pasan de una pantalla a otra (D125)
-    ├── features/panel/     #   panel general: periodos, indicadores, evolución y procedencia
+    ├── features/today/     #   partes de «Hoy»: la frase, el objetivo, la tabla de colores, qué mirar y el mes día a día (D131)
+    ├── features/panel/     #   pantalla «Hoy»: periodos, indicadores, por qué han cambiado, evolución y procedencia
     ├── features/customers/ #   pantalla «Clientes»: cobertura, nuevos y recurrentes, segmentos, puntuaciones RFM y lista
     ├── features/products/  #   pantalla «Productos»: lista, evolución, comparación y categorías
     ├── features/geography/ #   pantalla «Países»: ventas por país o por región, y su evolución; el filtro por lugar

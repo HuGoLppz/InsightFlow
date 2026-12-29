@@ -28,6 +28,23 @@ export function formatAmount(value: string, currency?: string): string {
   return format.format(value as Intl.StringNumericLiteral)
 }
 
+/**
+ * Un importe para un titular o un resumen: «248.962 €», sin céntimos y con el símbolo de su
+ * moneda. En las tablas, `formatAmount`. Con `signed`, el signo también si es positivo.
+ */
+export function formatMoney(value: string, currency: string, signed = false): string {
+  return new Intl.NumberFormat(locale(), {
+    useGrouping: 'always', style: 'currency', currency, maximumFractionDigits: 0,
+    signDisplay: signed ? 'exceptZero' : 'negative',
+  }).format(value as Intl.StringNumericLiteral)
+}
+
+/** Un importe con céntimos y el símbolo de su moneda: «135,90 €». */
+export function formatPrice(value: string, currency: string): string {
+  return new Intl.NumberFormat(locale(), { useGrouping: 'always', style: 'currency', currency })
+    .format(value as Intl.StringNumericLiteral)
+}
+
 // Una cantidad: sin decimales si no los tiene (5.318.951), con hasta dos si los tiene (12,5).
 const quantityFormat = perLanguage((which) => new Intl.NumberFormat(which, {
   useGrouping: 'always', maximumFractionDigits: 2,

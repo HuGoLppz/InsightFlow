@@ -2,7 +2,8 @@
 tienda y vendedor (D122). Son independientes: ninguno se calcula con los otros.
 
 El «mes en curso» es el del último día con ventas, no el de hoy: los datos llegan por
-archivos. No hay previsión. Las ventas de un mes son las mismas que enseña el panel
+archivos. No hay previsión: `pace` dice lo que tocaría llevar a estas alturas del mes según el año
+anterior (D127). Las ventas de un mes son las mismas que enseña el panel
 (D1 y D24), sin filtro de lugar.
 """
 
@@ -11,7 +12,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
+from enum import StrEnum
 
 from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
@@ -23,6 +25,7 @@ from app.services import activity, indicators, origins
 from app.services.activity import Action
 from app.services.access import CompanyAccess, Permission
 from app.services.company_calendar import company_year, months_of_year, year_label
+from app.services.indicators import Granularity
 from app.services.places import Dimension, group_key, group_text
 
 _PLACES = {TargetScope.STORE: Dimension.STORE, TargetScope.SELLER: Dimension.SELLER}
@@ -71,6 +74,25 @@ class Progress:
     excess: Decimal                 # Lo que lo pasa; 0 si no.
 
 
+class PaceMethod(StrEnum):
+    LAST_YEAR = "last_year"
+    DAYS = "days"
+
+
+@dataclass(frozen=True, slots=True)
+class Pace:
+    """Lo que tocaría llevar del objetivo el último día con ventas (D127)."""
+    expected: Decimal
+    difference: Decimal             # Ventas menos lo que tocaría.
+    share_pct: Decimal
+    method: PaceMethod
+
+
+@dataclass(frozen=True, slots=True)
+class CompanyProgress(Progress):
+    pace: Pace | None               # None si el mes no ha empezado.
+
+
 @dataclass(frozen=True, slots=True)
 class PlaceProgress(Progress):
     scope: TargetScope
@@ -82,7 +104,7 @@ class PlaceProgress(Progress):
 class MonthProgress:
     month: date | None              # Su primer día; None sin ventas.
     last_day: date | None           # Último día con ventas de la empresa.
-    items: list[Progress]           # De la empresa: solo las monedas con objetivo ese mes.
+    items: list[CompanyProgress]    # De la empresa: solo las monedas con objetivo ese mes.
     places: list[PlaceProgress]     # Tiendas y vendedores, primero el que va más lejos de llegar.
 
 
@@ -175,9 +197,51 @@ def progress(session: Session, *, access: CompanyAccess, month: date | None = No
     own = [row for row in targets if row.scope is TargetScope.COMPANY]
     sales = {block.currency: block.net_sales.value for block in indicators.summary(
         session, access=access, date_from=month, date_to=month_end(month)).current.by_currency} if own else {}
-    return MonthProgress(month, last_day, [
-        _progress(row.currency, row.amount, sales.get(row.currency, Decimal("0")))
-        for row in own], _places_progress(session, access, month, targets))
+    shares = _last_year_shares(session, access, month, last_day) if own else {}
+    items = []
+    for row in own:
+        done = _progress(row.currency, row.amount, sales.get(row.currency, Decimal("0")))
+        items.append(CompanyProgress(
+            done.currency, done.target, done.net_sales, done.percent, done.remaining, done.excess,
+            _pace(done, month, last_day, shares.get(row.currency))))
+    return MonthProgress(month, last_day, items, _places_progress(session, access, month, targets))
+
+
+def _last_year_shares(session: Session, access: CompanyAccess, month: date,
+                      last_day: date | None) -> dict[str, Decimal]:
+    """Qué parte de ese mes se había vendido el año anterior hasta el mismo día, por moneda. Vacío
+    si los datos no lo cubren entero o si no saldría una parte (entre 0 y 1)."""
+    first_day = indicators.coverage(session, access=access).first_day
+    if last_day is None or last_day < month or month.year <= indicators.FIRST_DAY.year:
+        return {}
+    before = indicators.year_before(month)
+    if first_day > before:
+        return {}
+    days = (last_day - month).days + 1
+    shares = {}
+    for series in indicators.evolution(session, access=access, date_from=before,
+                                       date_to=month_end(before), granularity=Granularity.DAY):
+        amounts = [amount for _, amount in series.points]
+        total, sold = sum(amounts, Decimal("0")), sum(amounts[:days], Decimal("0"))
+        if total > 0 and 0 <= sold <= total:
+            shares[series.currency] = sold / total
+    return shares
+
+
+def _pace(done: Progress, month: date, last_day: date | None,
+          last_year: Decimal | None) -> Pace | None:
+    if last_day is None or last_day < month:
+        return None
+    end = month_end(month)
+    if last_day >= end:             # Acabado: tocaba todo.
+        share, method = Decimal("1"), PaceMethod.DAYS if last_year is None else PaceMethod.LAST_YEAR
+    elif last_year is not None:
+        share, method = last_year, PaceMethod.LAST_YEAR
+    else:
+        share, method = Decimal(last_day.day) / end.day, PaceMethod.DAYS
+    expected = (done.target * share).quantize(Decimal("0.01"), ROUND_HALF_UP)
+    return Pace(expected, (done.net_sales - expected).quantize(Decimal("0.01"), ROUND_HALF_UP),
+                (share * 100).quantize(Decimal("0.1"), ROUND_HALF_UP), method)
 
 
 def _year_start(session: Session, access: CompanyAccess) -> int:

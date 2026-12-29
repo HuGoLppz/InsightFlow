@@ -85,7 +85,7 @@ test('al confirmarla, el panel muestra sus cifras', async () => {
   const eur = page.getByRole('region', { name: 'Ventas en EUR' })
   const kpi = (name: string, value: string) =>
     expect(eur.getByRole('group', { name }).getByText(value, { exact: true })).toBeVisible()
-  await kpi('Ventas netas', '1.196,94')
+  await kpi('Ventas netas', '1.196,94\u00a0€')
   await kpi('Pedidos', '4')
   await kpi('Unidades vendidas', '3')
 
@@ -94,14 +94,14 @@ test('al confirmarla, el panel muestra sus cifras', async () => {
   await expect(page.getByText(/no cubren entero el mismo periodo del año anterior/)).toBeVisible()
   await expect(page).toHaveURL(/comparar=anual/)
   await chooseComparison(page, 'Periodo anterior')
-  await kpi('Ventas netas', '1.196,94')
-  await kpi('Importe medio por pedido', '299,23')
+  await kpi('Ventas netas', '1.196,94\u00a0€')
+  await kpi('Importe medio por pedido', '299,23\u00a0€')
 
   // Solo España (D67): 20,17, como en «Países».
   await filterBy(page, 'País', 'España')
-  await kpi('Ventas netas', '20,17')
+  await kpi('Ventas netas', '20,17\u00a0€')
   await filterBy(page, 'País', 'Todos los países')
-  await kpi('Ventas netas', '1.196,94')
+  await kpi('Ventas netas', '1.196,94\u00a0€')
 })
 
 test('«Clientes» muestra los clientes de la carga', async () => {
@@ -241,10 +241,10 @@ test('la ficha de un cliente enseña toda su historia (D73)', async () => {
   await page.getByRole('link', { name: 'C-001' }).click()
 
   await expect(page.getByRole('heading', { name: 'Cliente C-001' })).toBeVisible()
-  await expect(page.getByRole('group', { name: 'Ventas netas' })).toContainText(/19,67\sEUR/)
+  await expect(page.getByRole('group', { name: 'Ventas netas' })).toContainText(/19,67\s€/)
   // Con todos los países, la misma cifra que en la lista: 1.206,69.
   await filterBy(page, 'País', 'Todos los países')
-  await expect(page.getByRole('group', { name: 'Ventas netas' })).toContainText(/1\.206,69\sEUR/)
+  await expect(page.getByRole('group', { name: 'Ventas netas' })).toContainText(/1\.206,69\s€/)
   await expect(page.getByRole('region', { name: 'Segmento' })).toContainText('hacen falta al menos 5 clientes')
   const documents = page.getByRole('table', { name: /Pedidos y devoluciones/ })
   // Sus dos líneas, la de España y la de Francia, son del mismo tique.
