@@ -44,7 +44,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Comparar cada fila y qué deja de comprar cada cliente (añadido) | Terminado: las propuestas 3 y 4 de la tercera investigación (entrada 112); D120 y D121 |
 | Objetivos por tienda y vendedor, descuentos con motivo, y tallas y colores (añadido) | Terminado: las propuestas 5, 6 y 7 de la tercera investigación (entrada 115); D122 a D124 |
 | Datos para la demostración (añadido) | Terminado: «Lindera Moda», inventada, con tres perfiles y una persona de cada rol (entrada 116); guía en `DEMO.md` |
-| Rediseño de la aplicación (añadido) | En curso: hechas la fase 0, las decisiones y el aspecto (entrada 118), y la 1, la base común (entrada 119), la 2, «Hoy» (entrada 120), y la 3, «Productos» y «Clientes» (entrada 121). La siguiente es «Importar» y «Datos»; D125 a D132, T57 y T58 |
+| Rediseño de la aplicación (añadido) | En curso: hechas la fase 0, las decisiones y el aspecto (entrada 118), y la 1, la base común (entrada 119), la 2, «Hoy» (entrada 120), la 3, «Productos» y «Clientes» (entrada 121), y la 4, «Importar» y «Datos» (entrada 122). La siguiente es «Ventas», «Informes», «Ajustes» y lo demás; D125 a D133, T57 y T58 |
 | Exportar a Excel y CSV (mejora 1) | Terminado: las cinco tablas, para todos menos los lectores (entrada 91); D72 |
 | Retención por cohortes (mejora 8) | Terminado: sección «Cuántos clientes vuelven» en «Clientes» (entrada 96); D77 |
 | Devoluciones y descuentos (mejora 11) | Terminado: pantalla «Devoluciones», por producto, categoría y mes (entrada 97); D78 |
@@ -104,6 +104,33 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 122 · 29/12/2026 · Rediseño, fase 4: «Importar» y «Datos»
+
+**Pedido por el usuario:** seguir con la fase 4 de [`REDESIGN_PROMPT.md`](REDESIGN_PROMPT.md).
+
+**Commit:** en la rama `rediseno`, con permiso del usuario. Sin subir.
+
+- **«Importar»:** una zona grande para soltar el archivo, con lo que tiene que traer y uno de muestra para descargar.
+- **Si el archivo se reconoce,** dice cuánto se vendió, qué días y cuántas ventas trae, y se importa con un botón.
+- **Si no,** pregunta de qué programa viene, o enseña sus columnas con ejemplos y lo que se ha entendido de cada una. Un archivo de 8 columnas son 8 filas; antes salía una por cada dato posible. Los decimales y las fechas se deducen, y se preguntan solo si hay duda.
+- **La página de una carga:** los pasos siguen hasta confirmar; primero el importe y los días; descartar pide confirmación; al confirmar, enlaza con lo que ha cambiado. Ya no hay órdenes de consola: dice cuánto suele tardar y a quién avisar.
+- **«Cargas»:** cada una con sus ventas netas y sus fechas, y un aviso si queda alguna por confirmar.
+- **«Cuadrar con tu programa»:** primero lo que queda sin explicar, y después la cuenta.
+- **Los plegables** llevan una flecha.
+- **Backend:** una ruta nueva, `/imports/overview`, que no guarda nada; cómo están escritos los números y las fechas de cada columna, al inspeccionar; y las ventas netas de cada carga. Las reglas nuevas están en D133, que es una propuesta por revisar.
+- **«RFM» ya no sale en las incidencias,** tampoco en las cargas hechas antes: `RENAMED`, en `app/i18n`, dice con el texto de ahora lo que se guardó con el de antes.
+
+**Problemas encontrados**
+- Las ventas netas de una carga no podían ir en su resumen, porque una prueba exige que sea igual que el que guarda el importador. Van en la carga.
+- Una sola fecha imposible en el archivo impedía deducir el formato, y se preguntaba sin necesidad. Lo encontró una prueba de punta a punta; ya no cuenta para deducirlo.
+
+**Verificación**
+- 3.259 pruebas del servidor, en cuatro partes con bases de datos temporales; 795 del frontend; 61 de punta a punta; linter, traducciones y compilación.
+- «Importar», «Cargas», una carga y «Cuadrar» a 320, 390, 768, 1024, 1280 y 1440 px, en claro y en oscuro: sin desplazamiento lateral, con contraste suficiente, con menos de 0,1 de movimiento al cargar y con 44 px para el dedo. En inglés y francés, a 320, 768 y 1440 px. Los pasos de dentro de «Importar», en los seis tamaños, y los estados de una carga, en cinco (sin 1024), unos en claro y otros en oscuro.
+- Los estados de una carga (en cola, con error y por confirmar) se han visto con respuestas simuladas, para no dejar cargas de prueba en la empresa de demostración.
+
+**Sin comprobar:** con un lector de pantalla de verdad, y con archivos reales de Shopify, WooCommerce y PrestaShop. Los guiones de `frontend/demo/` están adaptados, pero no se han ejecutado: las capturas del README y los dos PDFs siguen enseñando el aspecto anterior.
 
 ### 121 · 29/12/2026 · Rediseño, fase 3: «Productos» y «Clientes»
 

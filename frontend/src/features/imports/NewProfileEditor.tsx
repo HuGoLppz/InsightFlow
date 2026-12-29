@@ -1,11 +1,12 @@
 /**
- * Crear un perfil nuevo para el archivo (InsightFlow.md §6.2): cómo leerlo, qué
- * columna es cada dato, formatos, moneda, impuestos, estados y devoluciones.
+ * Un archivo que no se conoce (InsightFlow.md §6.2): qué es cada una de sus columnas y lo que
+ * no dice (moneda, impuestos, estados, devoluciones). Se guarda como un perfil, y los
+ * siguientes archivos del mismo origen ya se reconocen.
  *
- * Las reglas de clasificación salen de las respuestas (newProfile.ts: D38, D41 y
- * D42). Antes de guardar hay que probarlo con el archivo, y solo se guarda lo que
- * se ha probado tal cual: así las sugerencias de columnas (D39) se revisan viendo
- * cómo quedan las líneas.
+ * Los decimales y las fechas se deducen de los ejemplos, y solo se preguntan si no se puede
+ * saber (D133). Las reglas de clasificación salen de las respuestas (newProfile.ts: D38, D41 y
+ * D42). Antes de guardar hay que probarlo con el archivo, y solo se guarda lo que se ha probado
+ * tal cual: así las sugerencias de columnas (D39) se revisan viendo cómo quedan las líneas.
  */
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -16,11 +17,13 @@ import { ErrorMessage } from '../../components/ErrorMessage'
 import { NO_ADVANCED } from './advanced'
 import { AdvancedSection } from './AdvancedSection'
 import { ColumnsSection, CostBasisGroup, Group, Radio, ReviewSuggestions, type Mapping } from './editorParts'
+import { COMMON_DATE_FORMATS, dateFormatName } from './dateFormat'
 import { FIELDS } from './fields'
+import { exampleOf, guessDates, guessDecimal } from './guesses'
 import { buildDefinition, problems, STATUS_LABELS, type LineStatus, type RuleOptions } from './newProfile'
 import { PreviewPanel } from './PreviewPanel'
 import { absentColumns, readingOf, useFileColumns } from './useFileColumns'
-import { t } from '../../i18n'
+import { t, tn } from '../../i18n'
 
 type Props = {
   company: Company
@@ -30,15 +33,13 @@ type Props = {
   onCancel: () => void
 }
 
-const dateFormats = (): [value: string, label: string][] => [
-  ['', t('Automático: fecha de Excel o 2025-01-31')],
-  ['%d/%m/%Y', '31/01/2025'],
-  ['%d/%m/%Y %H:%M', '31/01/2025 14:30'],
-  ['%m/%d/%Y', '01/31/2025'],
-  ['%m/%d/%Y %H:%M', '01/31/2025 14:30'],
-  ['%d-%m-%Y', '31-01-2025'],
-  ['%d.%m.%Y', '31.01.2025'],
-]
+/** Lo que el usuario cambia de lo deducido; sin dar, vale lo deducido. */
+type Written = {
+  decimal?: '.' | ','
+  thousands?: RuleOptions['thousands_separator']
+  /** Vacío: ISO 8601 o fecha de Excel. */
+  date?: string
+}
 
 export function NewProfileEditor({ company, file, inspection, onSaved, onCancel }: Props) {
   const api = useApi()
@@ -46,24 +47,41 @@ export function NewProfileEditor({ company, file, inspection, onSaved, onCancel 
   const excel = inspection.format === 'xlsx'
   // Se parte de la lectura detectada y de todas las sugerencias, marcadas (D39).
   const state = useFileColumns(company, file, () => ({ ...inspection.reading }), suggestedMapping)
-  const [options, setOptions] = useState<RuleOptions>({
-    name: '', timezone: company.timezone, date_format: null, decimal_separator: '.', thousands_separator: null,
+  const [answers, setOptions] = useState<RuleOptions>({
+    name: file.name.replace(/\.[^.]+$/, ''), timezone: company.timezone, date_format: null, decimal_separator: '.', thousands_separator: null,
     currency: '', tax_mode: 'unknown', default_tax_rate: '', discount_applied: null, discount_basis: 'line',
     cost_basis: null,
     uppercase_product_ref: false, status_values: {}, returns: null, advanced: NO_ADVANCED,
   })
   const set = (change: Partial<RuleOptions>) => setOptions((o) => ({ ...o, ...change }))
   const [reviewed, setReviewed] = useState(false)
+  const [written, setWritten] = useState<Written>({})
+  const write = (change: Written) => setWritten((w) => ({ ...w, ...change }))
+
+  const data = state.read.data
+  const foundDecimal = data ? guessDecimal(state.chosen, data) : '.'
+  const foundDates = data ? guessDates(state.chosen, data) : []
+  const decimal = written.decimal ?? foundDecimal
+  const date = written.date ?? (foundDates.length === 1 ? foundDates[0] : undefined)
+  const options: RuleOptions = {
+    ...answers,
+    decimal_separator: decimal ?? '.',
+    // El otro signo solo puede separar los miles: mal colocado, el importador lo dice.
+    thousands_separator: written.thousands !== undefined ? written.thousands : decimal === ',' ? '.' : ',',
+    date_format: date || null,
+  }
 
   const statusColumn = state.chosen.status
   // Valores distintos de la columna de estado; null si tiene demasiados para traducirlos.
-  const statusValues = statusColumn ? (state.read.data?.distinct_values[statusColumn] ?? null) : []
+  const statusValues = statusColumn ? (data?.distinct_values[statusColumn] ?? null) : []
   const blocking = [
     ...state.missing,
     ...(state.absent ? [absentColumns()] : []),
     ...(statusValues === null
       ? [t('La columna «{column}» tiene demasiados valores distintos para ser la de estado.', { column: statusColumn ?? '' })]
       : []),
+    ...(decimal === null ? [t('Indica cómo se escriben los decimales.')] : []),
+    ...(state.chosen.transaction_date && date === undefined ? [t('Indica cómo se escriben las fechas.')] : []),
     ...problems(state.chosen, options, statusValues ?? []),
   ]
   const definition = buildDefinition(state.chosen, readingOf(excel, state.choices), options)
@@ -89,83 +107,87 @@ export function NewProfileEditor({ company, file, inspection, onSaved, onCancel 
       else if (saved?.key !== definitionKey) await api.updateProfile(company.id, id, sent)
       setSaved({ id, key: definitionKey })
       void queryClient.invalidateQueries({ queryKey: ['profiles', company.id] })
+      queryClient.removeQueries({ queryKey: ['overview', company.id] })
       return { id, inspection: await api.inspectImport(company.id, file) }
     },
     onSuccess: (result) => onSaved(result.id, result.inspection),
   })
 
-  const sample = (field: string) => {
-    const column = state.chosen[field]
-    const data = state.read.data
-    if (!column || !data) return null
-    const index = data.columns.indexOf(column)
-    const values = data.sample_rows.map((row) => row[index]).filter((v) => v).slice(0, 2)
-    return values.length ? t('En el archivo: {values}', { values: values.join(', ') }) : null
-  }
+  const amountExample = data ? exampleOf(state.chosen.amount ?? state.chosen.unit_price, data) : null
+  const dateExample = data ? exampleOf(state.chosen.transaction_date, data) : null
+  const understood = data ? data.columns.filter((column) => Object.values(state.chosen).includes(column)).length : 0
+
+  const decimalField = (
+    <div className="field">
+      <label htmlFor="profile-decimal">{t('Cómo se escriben los decimales')}</label>
+      <select id="profile-decimal" className="select" value={decimal ?? ''}
+              onChange={(e) => write({ decimal: e.target.value as '.' | ',' })}>
+        {decimal === null && <option value="">{t('Elige…')}</option>}
+        <option value=",">{t('Con coma: 1234,50')}</option>
+        <option value=".">{t('Con punto: 1234.50')}</option>
+      </select>
+      {amountExample && <span className="field-hint">{t('En el archivo: {values}', { values: amountExample })}</span>}
+    </div>
+  )
+  // Si ninguno lee todas las fechas, los habituales: la prueba dirá qué filas fallan.
+  const dateChoices = foundDates.length > 1 ? foundDates : [...new Set([...foundDates, ...COMMON_DATE_FORMATS])]
+  const dateField = (
+    <div className="field">
+      <label htmlFor="profile-date-format">{t('Cómo se escriben las fechas')}</label>
+      <select id="profile-date-format" className="select" value={date ?? '?'} onChange={(e) => write({ date: e.target.value })}>
+        {date === undefined && <option value="?" disabled>{t('Elige…')}</option>}
+        {dateChoices.map((format) => <option key={format} value={format}>{dateFormatName(format)}</option>)}
+      </select>
+      {dateExample && <span className="field-hint">{t('En el archivo: {values}', { values: dateExample })}</span>}
+    </div>
+  )
+  const currencyField = (
+    <div className="field">
+      <label htmlFor="profile-currency">{t('Moneda de las líneas (código, como EUR)')}</label>
+      <input id="profile-currency" className="input" maxLength={3} value={options.currency}
+             onChange={(e) => set({ currency: e.target.value })} />
+      {state.chosen.currency
+        && <span className="field-hint">{t('Solo para las líneas sin moneda en su columna.')}</span>}
+    </div>
+  )
+  // Lo que se deduce va plegado con el resto de la lectura; lo dudoso, a la vista.
+  const asksDecimal = foundDecimal === null
+  const asksDate = Boolean(state.chosen.transaction_date) && foundDates.length !== 1
+  const asksCurrency = !state.chosen.currency
 
   return (
-    <div className="card stack">
+    <div className="stack">
       <div className="row step-head">
         <div>
-          <h2>{t('Crear un perfil nuevo')}</h2>
+          <h2>{t('¿Qué es cada columna?')}</h2>
           <p className="muted">
-            {t('El perfil dice cómo leer este archivo y los siguientes del mismo origen. Pruébalo con el archivo antes de guardarlo.')}
+            {data && tn('Hemos entendido {known} de {n} columna por su nombre.', 'Hemos entendido {known} de {n} columnas por su nombre.',
+                        { known: understood, n: data.columns.length })}
+            {' '}{t('Corrige lo que no encaje. Lo que dejes en «No se usa» no se importa.')}
           </p>
         </div>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={onCancel}>{t('Volver a los perfiles')}</button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={onCancel}>{t('Volver')}</button>
       </div>
-      <form className="stack" onSubmit={(e) => { e.preventDefault(); if (canSave) save.mutate() }}>
-        <div className="field">
-          <label htmlFor="profile-name">{t('Nombre del perfil')}</label>
-          <input id="profile-name" className="input" value={options.name}
-                 onChange={(e) => set({ name: e.target.value })} />
-          <span className="field-hint">{t('Por ejemplo, el programa o la tienda de la que sale el archivo.')}</span>
-        </div>
-
-        <ColumnsSection state={state} excel={excel} sheets={inspection.sheets} />
-
-        <Group legend={t('Fechas, números y moneda')}>
+      <form className="stack columns-form" onSubmit={(e) => { e.preventDefault(); if (canSave) save.mutate() }}>
+        <ColumnsSection state={state} excel={excel} sheets={inspection.sheets}>
           <div className="reading-grid">
-            <div className="field">
-              <label htmlFor="profile-date-format">{t('Formato de las fechas')}</label>
-              <select id="profile-date-format" className="select" value={options.date_format ?? ''}
-                      onChange={(e) => set({ date_format: e.target.value || null })}>
-                {dateFormats().map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
-              {sample('transaction_date') && <span className="field-hint">{sample('transaction_date')}</span>}
-            </div>
-            <div className="field">
-              <label htmlFor="profile-timezone">{t('Zona horaria de las fechas')}</label>
-              <input id="profile-timezone" className="input" value={options.timezone}
-                     onChange={(e) => set({ timezone: e.target.value })} />
-            </div>
-            <div className="field">
-              <label htmlFor="profile-decimal">{t('Separador decimal')}</label>
-              <select id="profile-decimal" className="select" value={options.decimal_separator}
-                      onChange={(e) => set({ decimal_separator: e.target.value as RuleOptions['decimal_separator'] })}>
-                <option value=".">{t('Punto: 1234.50')}</option>
-                <option value=",">{t('Coma: 1234,50')}</option>
-              </select>
-              {sample('amount') && <span className="field-hint">{sample('amount')}</span>}
-            </div>
+            {!asksDate && dateField}
+            {!asksDecimal && decimalField}
             <div className="field">
               <label htmlFor="profile-thousands">{t('Separador de miles')}</label>
               <select id="profile-thousands" className="select" value={options.thousands_separator ?? ''}
-                      onChange={(e) => set({
-                        thousands_separator: (e.target.value || null) as RuleOptions['thousands_separator'],
-                      })}>
+                      onChange={(e) => write({ thousands: (e.target.value || null) as RuleOptions['thousands_separator'] })}>
                 <option value="">{t('Ninguno: 1234')}</option>
                 <option value=".">{t('Punto: 1.234')}</option>
                 <option value=",">{t('Coma: 1,234')}</option>
                 <option value=" ">{t('Espacio: 1 234')}</option>
               </select>
             </div>
+            {!asksCurrency && currencyField}
             <div className="field">
-              <label htmlFor="profile-currency">{t('Moneda de las líneas (código, como EUR)')}</label>
-              <input id="profile-currency" className="input" maxLength={3} value={options.currency}
-                     onChange={(e) => set({ currency: e.target.value })} />
-              {state.chosen.currency
-                && <span className="field-hint">{t('Solo para las líneas sin moneda en su columna.')}</span>}
+              <label htmlFor="profile-timezone">{t('Zona horaria de las fechas')}</label>
+              <input id="profile-timezone" className="input" value={options.timezone}
+                     onChange={(e) => set({ timezone: e.target.value })} />
             </div>
           </div>
           <label className="check">
@@ -173,13 +195,32 @@ export function NewProfileEditor({ company, file, inspection, onSaved, onCancel 
                    onChange={(e) => set({ uppercase_product_ref: e.target.checked })} />
             <span>{t('Pasar las referencias de producto a mayúsculas (así «a100» y «A100» son el mismo producto)')}</span>
           </label>
-        </Group>
+        </ColumnsSection>
+        {(amountExample || dateExample) && (
+          <p className="muted">
+            {!asksDate && date !== undefined && dateExample
+              && t('Las fechas se leen como {format}, por ejemplo «{example}».', { format: dateFormatName(date), example: dateExample })}
+            {' '}
+            {!asksDecimal && amountExample && (decimal === ','
+              ? t('Los decimales van con coma, por ejemplo «{example}».', { example: amountExample })
+              : t('Los decimales van con punto, por ejemplo «{example}».', { example: amountExample }))}
+          </p>
+        )}
+
+        <h2>{t('Lo que el archivo no dice')}</h2>
+        {(asksDate || asksDecimal || asksCurrency) && (
+          <div className="reading-grid">
+            {asksDate && dateField}
+            {asksDecimal && decimalField}
+            {asksCurrency && currencyField}
+          </div>
+        )}
 
         {statusColumn && statusValues && statusValues.length > 0 && (
           <Group legend={t('Qué significa cada estado de la columna «{column}»', { column: statusColumn })}>
             <p className="muted small">
               {t('Un pedido pendiente aún no cuenta como venta.')}
-              {state.read.data?.scan_complete === false && t(' Son los valores de las primeras filas: si aparece otro, la carga lo dirá.')}
+              {data?.scan_complete === false && t(' Son los valores de las primeras filas: si aparece otro, la carga lo dirá.')}
             </p>
             <div className="reading-grid">
               {statusValues.map((value) => (
@@ -261,14 +302,24 @@ export function NewProfileEditor({ company, file, inspection, onSaved, onCancel 
         <AdvancedSection columns={state.chosen} value={options.advanced}
                          onChange={(advanced) => set({ advanced })} />
 
+        <div className="field">
+          <label htmlFor="profile-name">{t('Un nombre, para reconocerlo la próxima vez')}</label>
+          <input id="profile-name" className="input" value={options.name}
+                 onChange={(e) => set({ name: e.target.value })} />
+          <span className="field-hint">{t('Por ejemplo, el programa o la tienda de la que sale el archivo.')}</span>
+        </div>
+
         {state.loaded && blocking.length > 0 && (
-          <ul className="notice missing-list" aria-label={t('Falta para probarlo')}>
-            {blocking.map((message) => <li key={message}>{message}</li>)}
-          </ul>
+          <div className="notice">
+            <p id="columns-missing">{t('Falta para probarlo')}</p>
+            <ul className="missing-list" aria-labelledby="columns-missing">
+              {blocking.map((message) => <li key={message}>{message}</li>)}
+            </ul>
+          </div>
         )}
         {state.pendingSuggestions && <ReviewSuggestions checked={reviewed} onChange={setReviewed} />}
         {preview.isSuccess && !tried && (
-          <p className="notice">{t('Has cambiado el perfil después de probarlo: vuelve a probarlo.')}</p>
+          <p className="notice">{t('Has cambiado algo después de probarlo: vuelve a probarlo.')}</p>
         )}
         <div className="row">
           <button type="button" className="btn btn-secondary" disabled={!canTry || preview.isPending}
@@ -276,7 +327,7 @@ export function NewProfileEditor({ company, file, inspection, onSaved, onCancel 
             {t('Probar con el archivo')}
           </button>
           <button type="submit" className="btn btn-primary" disabled={!canSave || save.isPending}>
-            {t('Guardar el perfil')}
+            {t('Guardar y seguir')}
           </button>
           {(save.isPending || preview.isPending) && (
             <span className="muted">{save.isPending ? t('Guardando…') : t('Probando…')}</span>
@@ -287,7 +338,7 @@ export function NewProfileEditor({ company, file, inspection, onSaved, onCancel 
         <ErrorMessage error={save.error} />
         {save.isError && saved?.key === definitionKey && (
           <p className="notice">
-            {t('El perfil ya está guardado, pero falta volver a leer el archivo con él: pulsa «Guardar el perfil» otra vez.')}
+            {t('Ya está guardado, pero falta volver a leer el archivo: pulsa «Guardar y seguir» otra vez.')}
           </p>
         )}
       </form>

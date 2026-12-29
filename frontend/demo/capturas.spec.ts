@@ -50,8 +50,9 @@ test('capturas de la demostración', async ({ page, browser }) => {
   // No se guarda: solo es la captura.
   await openScreen(page, 'Importar')
   await page.getByLabel('Archivo CSV o Excel').setInputFiles(SHOP)
-  await page.getByRole('button', { name: 'Crear un perfil nuevo' }).click()
-  await page.getByRole('textbox', { name: 'Nombre del perfil' }).fill('Tienda online')
+  await page.getByRole('radio', { name: /De otro programa/ }).check()
+  await page.getByRole('button', { name: 'Decir qué es cada columna' }).click()
+  await page.getByRole('textbox', { name: /Un nombre/ }).fill('Tienda online')
   await page.getByRole('combobox', { name: 'Estado «Paid»' }).selectOption('completed')
   await page.getByRole('combobox', { name: 'Estado «Pending»' }).selectOption('pending')
   await page.getByRole('combobox', { name: 'Estado «Cancelled»' }).selectOption('cancelled')
@@ -65,9 +66,9 @@ test('capturas de la demostración', async ({ page, browser }) => {
   // Importar Online Retail y revisarlo.
   await openScreen(page, 'Importar')
   await page.getByLabel('Archivo CSV o Excel').setInputFiles(ONLINE_RETAIL)
-  await page.getByRole('button', { name: /Crear el perfil «Online Retail/ }).click()
-  await expect(page.getByRole('radio', { name: /Online Retail/ })).toBeChecked({ timeout: 60_000 })
-  await page.getByRole('button', { name: 'Importar con este perfil' }).click()
+  await page.getByRole('button', { name: /Continuar con «Online Retail/ }).click()
+  await expect(page.getByRole('heading', { name: /Lo reconocemos: «Online Retail/ })).toBeVisible({ timeout: 60_000 })
+  await page.getByRole('button', { name: 'Importar estas ventas' }).click()
   await expect(page.getByText('Pendiente de revisar', { exact: true }))
     .toBeVisible({ timeout: 10 * 60_000 })
   await capture(page, 'revision', 1900)   // El resumen y las primeras incidencias.

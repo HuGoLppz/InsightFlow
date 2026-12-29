@@ -78,8 +78,8 @@ test('un programa sube un archivo con una clave y queda pendiente de revisar (D9
   // La clave necesita un perfil: se crea el del TPV, sin importar nada.
   await goTo('Importar')
   await page.getByLabel('Archivo CSV o Excel').setInputFiles(TPV_FILE)
-  await page.getByRole('button', { name: 'Crear el perfil «Ejemplo ficticio: TPV de tienda»' }).click()
-  await expect(page.getByRole('radio', { name: 'Ejemplo ficticio: TPV de tienda' })).toBeChecked()
+  await page.getByRole('button', { name: 'Continuar con «Ejemplo ficticio: TPV de tienda»' }).click()
+  await expect(page.getByRole('heading', { name: 'Lo reconocemos: «Ejemplo ficticio: TPV de tienda»' })).toBeVisible()
 
   await goTo('Ajustes')
   const card = page.getByRole('region', { name: 'Subida automática' })

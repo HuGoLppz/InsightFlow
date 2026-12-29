@@ -896,6 +896,63 @@ h1[tabindex='-1']:focus {
   color: var(--bad-ink);
 }
 
+/* --- Plegable: la flecha dice que se abre -------------------------------------------- */
+
+.disclosure {
+  border-block: 1px solid var(--border);
+}
+
+.disclosure + .disclosure {
+  margin-top: calc(-1 * var(--space-4) - 1px);
+}
+
+.disclosure > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 48px;
+  margin: 0;
+  padding: var(--space-2) 0;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.disclosure > summary::after {
+  content: '';
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background: var(--chevron) center / contain no-repeat;
+  transition: transform 160ms var(--ease);
+}
+
+.disclosure[open] > summary::after {
+  transform: rotate(180deg);
+}
+
+.disclosure > summary + * {
+  padding-block: var(--space-2) var(--space-5);
+}
+
+@media (hover: hover) {
+  .disclosure > summary:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .disclosure > summary::after {
+    transition: none;
+  }
+}
+
 /* --- Pantalla táctil: objetivos de al menos 44 px ---------------------------------- */
 
 @media (pointer: coarse) {

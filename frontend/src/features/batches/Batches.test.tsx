@@ -36,6 +36,9 @@ describe('historial de cargas', () => {
     const row = within(table).getByRole('row', { name: /marzo\.csv/ })
     expect(within(row).getByText('Confirmada')).toBeInTheDocument()
     expect(within(row).getByText('1.200')).toBeInTheDocument()       // filas importadas
+    expect(row).toHaveTextContent(/1\.500,50\sGBP/)                   // ventas netas
+    // La que espera una decisión se dice aparte, con su enlace.
+    expect(screen.getByRole('link', { name: 'Revisarla' })).toHaveAttribute('href', '/empresas/c1/datos/cargas/b1')
     expect(within(row).getByRole('link', { name: 'marzo.csv' })).toHaveAttribute('href', '/empresas/c1/datos/cargas/b2')
     expect(within(table).getByText('Pendiente de revisar')).toBeInTheDocument()
     expect(within(await pagesOf('Datos')).getByRole('link', { name: 'Cargas' })).toHaveAttribute('aria-current', 'page')
@@ -181,8 +184,33 @@ describe('página de una carga (revisión de la experiencia, entrada 47)', () =>
     const fetch = fakeFetch(routes([company], { 'GET /companies/c1/imports/b1': () => json(200, batch('processing')) }))
     renderWithApi(<App />, fetch, { route: '/empresas/c1/datos/cargas/b1' })
 
-    expect(await screen.findByText(/puede tardar unos minutos/)).toBeInTheDocument()
-    expect(screen.getByText(/sigue en segundo plano/)).toBeInTheDocument()
+    expect(await screen.findByText(/si es muy grande, unos minutos/)).toBeInTheDocument()
+    expect(screen.getByText(/la carga sigue sola/)).toBeInTheDocument()
+  })
+
+  it.each([[0, /suele empezar en unos segundos/], [12, /Lleva 12 minutos esperando/]])(
+    'en cola, dice cuánto suele tardar y, si tarda de más, a quién avisar: %s min', async (minutes, text) => {
+      const queued = batch('queued', { created_at: new Date(Date.now() - minutes * 60_000 - 1000).toISOString() })
+      renderWithApi(<App />, fakeFetch(routes([company], { 'GET /companies/c1/imports/b1': () => json(200, queued) })),
+                    { route: '/empresas/c1/datos/cargas/b1' })
+
+      expect(await screen.findByText(text)).toBeInTheDocument()
+      expect(document.body).not.toHaveTextContent(/python|worker/)
+      const help = screen.queryByRole('link', { name: 'avísanos desde «Ayuda»' })
+      if (minutes) expect(help).toHaveAttribute('href', '/empresas/c1/ayuda')
+      else expect(help).not.toBeInTheDocument()
+    })
+
+  it('al confirmarla, enlaza con lo que ha cambiado, en los días de sus ventas', async () => {
+    renderWithApi(<App />, fakeFetch(routes([company], { 'GET /companies/c1/imports/b1': () => json(200, batch('confirmed')) })),
+                  { route: '/empresas/c1/datos/cargas/b1' })
+
+    const changed = await screen.findByRole('navigation', { name: /Lo que ha cambiado/ })
+    const days = '?desde=2010-12-01&hasta=2011-12-09'
+    expect(within(changed).getAllByRole('link').map((link) => link.getAttribute('href')))
+      .toEqual([`/empresas/c1${days}`, `/empresas/c1/productos${days}`, `/empresas/c1/clientes${days}`])
+    // Ya no hay nada que decidir: los pasos de importar no salen.
+    expect(screen.queryByRole('list', { name: 'Pasos' })).not.toBeInTheDocument()
   })
 })
 
@@ -257,6 +285,6 @@ describe('permisos (T29)', () => {
     renderWithApi(<App />, fetch, { route: '/empresas/c1/datos/importar' })
 
     expect(await screen.findByText(/Tu rol \(Lector\) no permite importar/)).toBeInTheDocument()
-    expect(screen.queryByLabelText('Archivo CSV o Excel')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Elegir un archivo CSV o Excel')).not.toBeInTheDocument()
   })
 })

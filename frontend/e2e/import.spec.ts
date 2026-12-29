@@ -62,13 +62,15 @@ test('importa el archivo del TPV y lo deja pendiente de revisar', async () => {
   // Primero el archivo: la API lo lee y comprueba los perfiles (aún no hay ninguno).
   await page.getByLabel('Archivo CSV o Excel').setInputFiles(TPV_FILE)
   await expect(page.getByText('CSV · 13 columnas · 16 filas')).toBeVisible()
-  await page.getByRole('button', { name: 'Crear el perfil «Ejemplo ficticio: TPV de tienda»' }).click()
-  // El perfil nuevo encaja con el archivo y queda marcado.
-  await expect(page.getByRole('radio', { name: 'Ejemplo ficticio: TPV de tienda' })).toBeChecked()
-  await page.getByRole('button', { name: 'Importar con este perfil' }).click()
+  await page.getByRole('button', { name: 'Continuar con «Ejemplo ficticio: TPV de tienda»' }).click()
+  // Al crear el perfil ya se reconoce, y dice qué ventas trae antes de importarlo (D133).
+  await expect(page.getByRole('heading', { name: 'Lo reconocemos: «Ejemplo ficticio: TPV de tienda»' })).toBeVisible()
+  await expect(page.getByText(/1\.196,94/)).toBeVisible()
+  await page.getByRole('button', { name: 'Importar estas ventas' }).click()
 
   // El trabajador la procesa en segundo plano; la página consulta su estado.
   await expect(page.getByText('Pendiente de revisar', { exact: true })).toBeVisible({ timeout: 30_000 })
+  await page.getByText('Cómo se ha leído el archivo').click()
   const rows = page.getByRole('table', { name: 'Filas del archivo' })
   // Una fila por concepto: su cabecera y su cifra.
   await expect(rows.getByRole('row')).toHaveText([
@@ -265,8 +267,7 @@ test('al repetir el archivo avisa de las líneas repetidas, y descartarla no cam
   await goTo('Importar')
   await page.getByLabel('Archivo CSV o Excel').setInputFiles({
     name: 'repetido.csv', mimeType: 'text/csv', buffer: readFileSync(TPV_FILE) })
-  await page.getByRole('radio', { name: 'Ejemplo ficticio: TPV de tienda' }).check()
-  await page.getByRole('button', { name: 'Importar con este perfil' }).click()
+  await page.getByRole('button', { name: 'Importar estas ventas' }).click()
   await page.getByRole('button', { name: 'Importarlo de todas formas' }).click()
 
   const warning = page.getByRole('region', { name: 'Líneas que ya están en otra carga' })
@@ -274,6 +275,7 @@ test('al repetir el archivo avisa de las líneas repetidas, y descartarla no cam
   await expect(warning.getByRole('link', { name: 'tpv_tienda_cases.csv' })).toBeVisible()
 
   await page.getByRole('button', { name: 'Descartar la carga' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Descartar la carga' }).click()
   await expect(page.getByText('Carga descartada: no cuenta en los análisis')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Confirmar la carga' })).toHaveCount(0)
 

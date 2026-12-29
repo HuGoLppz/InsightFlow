@@ -8,7 +8,7 @@
 
 import { language, t, type Language } from '../i18n'
 import type {
-  Batch, BatchPage, Overlaps, Company, Inspection, Preview, CompanyCreate, CompanyUpdate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
+  Batch, BatchPage, Overlaps, Company, ImportOverview, Inspection, Preview, CompanyCreate, CompanyUpdate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
   Profile, ProfileDefinition, ProfileState, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments, CustomerDistribution,
   AbcGroup, ProductGroups, StoppingOrder, StoppingProducts, ProductsTogether, Comparison, CustomerOrder, Order, SearchResults, Direction, DocumentOrder, LapsingOrder, LapsingCustomers, DecliningCustomers, DecliningOrder, DroppedOrder, DroppedProducts, CustomerDetail, CustomerDocumentPage, CustomerSegment, CustomerRhythm,
   Countries, CountryEvolution, Dimension, Origins, OriginValues, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder, Retention,
@@ -249,6 +249,13 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
         if (value !== undefined && value !== null) form.append(name, String(value))
       }
       return request<Inspection>('POST', `${company(companyId)}/imports/inspect`, { form })
+    },
+    // Qué trae un archivo leído con un perfil de la empresa (D133); no guarda nada.
+    overviewImport: (companyId: string, file: File, profileId: string) => {
+      const form = new FormData()
+      form.append('file', file)
+      form.append('profile_id', profileId)
+      return request<ImportOverview>('POST', `${company(companyId)}/imports/overview`, { form })
     },
     // Prueba un perfil aún sin guardar con las primeras filas del archivo; no guarda nada.
     previewImport: (companyId: string, file: File, definition: unknown) => {

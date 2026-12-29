@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import { needWords, setLanguage } from '../../i18n'
 import { fakeFetch, json } from '../../test/fakeApi'
-import { company, fit, inspection, template } from '../../test/fixtures'
+import { company, fit, inspection, overview, template } from '../../test/fixtures'
 import { renderWithApi } from '../../test/render'
 import { spanishLeft } from '../../test/spanish'
 import { ImportWizard } from './ImportWizard'
@@ -22,16 +22,22 @@ describe.each(['en', 'fr'] as const)('el asistente de importación en %s', (lang
     await needWords('app')
     renderWithApi(<ImportWizard company={company} />, fakeFetch({
       'POST /companies/c1/imports/inspect': () => json(200, inspection({ profiles: [fit('p1', 'Online Retail (UCI)')] })),
+      'POST /companies/c1/imports/overview': () => json(200, overview()),
       'GET /profile-templates': () => json(200, [template('online_retail', 'Online Retail (UCI)')]),
     }))
     expect(spanishLeft(document.body, [...DATA, ...COLUMNS])).toEqual([])
 
     await userEvent.upload(document.querySelector('input[type=file]') as HTMLInputElement,
                            new File(['Fecha,Importe\n'], 'ventas.csv', { type: 'text/csv' }))
-    await screen.findByRole('radio', { name: /Online Retail \(UCI\)/ })
+    await screen.findByRole('heading', { name: /Online Retail \(UCI\)/ })
+    await screen.findByText(/405/)
+    document.querySelector('details')!.open = true
     expect(spanishLeft(document.body, [...DATA, ...COLUMNS])).toEqual([])
 
-    await userEvent.click(screen.getByRole('button', { name: language === 'en' ? /new profile/i : /nouveau profil/i }))
+    await userEvent.click((await screen.findAllByRole('radio')).at(-1)!)
+    await userEvent.click(screen.getByRole('button', { name: language === 'en' ? /say what each column/i : /chaque colonne/i }))
+    await screen.findByRole('combobox', { name: 'Fecha' })
+    for (const details of document.querySelectorAll('details')) details.open = true
     expect(spanishLeft(document.body, [...DATA, ...COLUMNS])).toEqual([])
   })
 })

@@ -11,12 +11,11 @@ reales: por eso la importación se revisa antes de confirmarla, como todas.
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from app.i18n import N_
-from app.services.imports.parsing import ParseError, parse_local_datetime
+from app.services.imports.guesses import DATE_FORMATS, date_formats, decimal_separator
 from app.services.imports.profile import ImportProfile
 from app.services.imports.profiles import builtin_profile_names, load_builtin_profile
 from app.services.imports.source import ReadOptions, SourceFormatError, open_table
@@ -158,15 +157,16 @@ def _fit_shop(key: str, profile: ImportProfile, columns: list[str],
         currency="currency" not in mapped,
         tax_rate=profile.tax_mode == "included")
 
-    decimal = _decimal_separator(values("amount", "unit_price", "discount_amount",
-                                        "order_discount", "order_shipping", "order_refund"))
+    decimal = decimal_separator(values("amount", "unit_price", "discount_amount",
+                                       "order_discount", "order_shipping", "order_refund"))
     if decimal is None:
         questions.decimal_separator = True
     else:
         changes["decimal_separator"] = decimal
         changes["thousands_separator"] = "." if decimal == "," else ","
 
-    formats = _date_formats(values("transaction_date"))
+    # Si ninguno las lee todas, se ofrecen todos y lo elige el usuario.
+    formats = date_formats(values("transaction_date")) or ["", *DATE_FORMATS]
     if len(formats) == 1:
         changes["date_format"] = formats[0] or None
     else:
@@ -177,45 +177,3 @@ def _fit_shop(key: str, profile: ImportProfile, columns: list[str],
 
     definition = ImportProfile.model_validate({**profile.model_dump(mode="json"), **changes})
     return TemplateFit(key, [], definition, questions)
-
-
-def _decimal_separator(values: list[str]) -> str | None:
-    """«.» o «,», según cómo estén escritos los importes; None si no se puede saber."""
-    found: set[str] = set()
-    doubtful = False
-    for value in values:
-        last = re.search(r"([.,])(\d+)\D*$", value)
-        if last is None:
-            continue
-        separator, digits = last.groups()
-        other = "." if separator == "," else ","
-        if len(digits) != 3 or other in value:
-            found.add(separator)
-        else:
-            doubtful = True     # «1.234»: miles o tres decimales.
-    if len(found) == 1:
-        return found.pop()
-    return None if found or doubtful else "."
-
-
-_DATE_FORMATS = (
-    "%Y-%m-%d %H:%M:%S %z", "%Y-%m-%d %H:%M %z",
-    "%d/%m/%Y %H:%M:%S", "%m/%d/%Y %H:%M:%S", "%d/%m/%Y %H:%M", "%m/%d/%Y %H:%M",
-    "%d/%m/%Y", "%m/%d/%Y", "%d-%m-%Y %H:%M:%S", "%m-%d-%Y %H:%M:%S", "%d-%m-%Y", "%m-%d-%Y",
-    "%d.%m.%Y %H:%M:%S", "%d.%m.%Y")
-
-
-def _date_formats(values: list[str]) -> list[str]:
-    """Los formatos con los que se leen todas las fechas; "" es ISO 8601. Con ninguno,
-    todos, para que lo elija el usuario."""
-    def reads(date_format: str | None) -> bool:
-        try:
-            for value in values:
-                parse_local_datetime(value, date_format)
-        except ParseError:
-            return False
-        return True
-
-    if reads(None):
-        return [""]
-    return [f for f in _DATE_FORMATS if reads(f)] or ["", *_DATE_FORMATS]

@@ -7,6 +7,8 @@ import type { BatchStatus, Company } from '../../api/types'
 export const IN_PROGRESS: BatchStatus[] = ['queued', 'processing']
 // D23: se pueden descartar las cargas en cola, pendientes de revisar o fallidas.
 export const DISCARDABLE: BatchStatus[] = ['queued', 'pending_review', 'failed']
+/** Aún falta algo por hacer: esperar, confirmarla o descartarla. */
+export const TO_DECIDE: BatchStatus[] = ['queued', 'processing', 'pending_review', 'failed']
 export const FINISHED: BatchStatus[] = ['confirmed', 'discarded', 'reverted']
 
 // El color acompaña al nombre del estado, nunca lo sustituye.

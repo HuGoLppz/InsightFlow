@@ -864,6 +864,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/imports/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Overview File
+         * @description Cuántas ventas trae un archivo, de qué días y por cuánto, leído con un perfil (D133).
+         *
+         *     No guarda nada. En un archivo largo solo mira las primeras filas, y `complete` lo dice.
+         */
+        post: operations["overview_file_companies__company_id__imports_overview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/imports/{batch_id}": {
         parameters: {
             query?: never;
@@ -3405,6 +3427,13 @@ export interface components {
             reverted_at: string | null;
             /** Purged At */
             purged_at: string | null;
+            /**
+             * Net Sales
+             * @description Las ventas netas de la carga por moneda, sin sumarlas (D1, D24).
+             */
+            readonly net_sales: {
+                [key: string]: string;
+            };
         };
         /** BatchPage */
         BatchPage: {
@@ -3593,6 +3622,19 @@ export interface components {
             csv_delimiter?: string | null;
             /** Skip Rows */
             skip_rows?: number | null;
+        };
+        /** Body_overview_file_companies__company_id__imports_overview_post */
+        Body_overview_file_companies__company_id__imports_overview_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
         };
         /** Body_preview_file_companies__company_id__imports_preview_post */
         Body_preview_file_companies__company_id__imports_preview_post: {
@@ -3835,6 +3877,20 @@ export interface components {
             short_history: boolean;
             /** Months */
             months: components["schemas"]["CohortMonthOut"][];
+        };
+        /**
+         * ColumnFormatOut
+         * @description Cómo están escritos los valores de una columna; lo dudoso se pregunta (D133).
+         */
+        ColumnFormatOut: {
+            /** Numeric */
+            numeric: boolean;
+            /** Decimal */
+            decimal: ("." | ",") | null;
+            /** Ambiguous */
+            ambiguous: boolean;
+            /** Dates */
+            dates: string[];
         };
         /** CompanionOut */
         CompanionOut: {
@@ -5131,6 +5187,10 @@ export interface components {
             };
             /** Templates */
             templates: components["schemas"]["TemplateFitOut"][];
+            /** Column Formats */
+            column_formats: {
+                [key: string]: components["schemas"]["ColumnFormatOut"];
+            };
         };
         /** InvitationAccept */
         InvitationAccept: {
@@ -5886,6 +5946,32 @@ export interface components {
             lines: number;
             /** Batches */
             batches: components["schemas"]["OverlappingBatchOut"][];
+        };
+        /**
+         * OverviewOut
+         * @description Las ventas de un archivo leído con un perfil de la empresa, sin importarlo.
+         */
+        OverviewOut: {
+            /** Rows Read */
+            rows_read: number;
+            /** Rows With Errors */
+            rows_with_errors: number;
+            /** Warnings */
+            warnings: number;
+            /** Sales */
+            sales: number;
+            /** Orders */
+            orders: number | null;
+            /** Net Sales */
+            net_sales: {
+                [key: string]: string;
+            };
+            /** First Transaction */
+            first_transaction: string | null;
+            /** Last Transaction */
+            last_transaction: string | null;
+            /** Complete */
+            complete: boolean;
         };
         /** PaceOut */
         PaceOut: {
@@ -9294,6 +9380,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    overview_file_companies__company_id__imports_overview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_overview_file_companies__company_id__imports_overview_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewOut"];
                 };
             };
             /** @description Validation Error */

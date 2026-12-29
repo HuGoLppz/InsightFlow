@@ -97,6 +97,23 @@ def test_a_saved_plural_keeps_its_number(words):
         assert render(load(saved, "")) == "1 day"
 
 
+def test_a_saved_text_that_is_now_said_otherwise_reads_as_the_new_one():
+    """«RFM» estaba en las cargas ya hechas: también ellas se leen sin él, en los tres idiomas."""
+    saved = {"text": "{n} líneas sin cliente: se importan, pero no participan en los análisis por "
+                     "cliente ni en RFM.",
+             "one": "{n} línea sin cliente: se importa, pero no participa en los análisis por "
+                    "cliente ni en RFM.", "params": {"n": 2}}
+
+    message = i18n.load(saved, "escrito antes")
+
+    assert message == ("2 líneas sin cliente: se importan, pero no participan en los análisis por "
+                       "cliente.")
+    for language in ("en", "fr"):
+        with i18n.use(language):
+            said = i18n.render(message)
+            assert "RFM" not in said and "cliente:" not in said
+
+
 def test_what_was_saved_before_the_languages_stays_as_it_was():
     assert dump("texto de antes") is None
     assert load(None, "texto de antes") == "texto de antes"

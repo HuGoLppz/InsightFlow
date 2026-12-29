@@ -5,7 +5,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, computed_field, model_validator
 
 from app import i18n
 from app.i18n import Translated
@@ -13,6 +13,7 @@ from app.models import BatchStatus
 from app.services.imports.canonical import LineStatus, LineType
 from app.services.imports.issues import Level
 from app.services.imports.profile import ImportProfile
+from app.services.indicators import NET_SALES_TYPES
 
 
 class BatchSummaryOut(BaseModel):
@@ -68,6 +69,12 @@ class BatchOut(BaseModel):
     # Revertida o descartada: cuándo terminó el borrado de sus líneas y su archivo.
     purged_at: datetime | None
 
+    @computed_field
+    @property
+    def net_sales(self) -> dict[str, Decimal]:
+        """Las ventas netas de la carga por moneda, sin sumarlas (D1, D24)."""
+        return {currency: sum((by_type.get(t, Decimal(0)) for t in NET_SALES_TYPES), Decimal(0))
+                for currency, by_type in (self.summary.amount_by_currency if self.summary else {}).items()}
 
     @model_validator(mode="wrap")
     @classmethod
@@ -164,6 +171,16 @@ class TemplateFitOut(BaseModel):
     questions: TemplateQuestionsOut
 
 
+class ColumnFormatOut(BaseModel):
+    """Cómo están escritos los valores de una columna; lo dudoso se pregunta (D133)."""
+    model_config = ConfigDict(from_attributes=True)
+
+    numeric: bool
+    decimal: Literal[".", ","] | None    # null: ningún valor lo dice.
+    ambiguous: bool                      # Hay valores como «1.234» y ninguno lo aclara.
+    dates: list[str]                     # Formatos que leen todos sus valores; "" = ISO 8601.
+
+
 class InspectionOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -179,6 +196,24 @@ class InspectionOut(BaseModel):
     profiles: list[ProfileFitOut]
     suggestions: dict[str, str]   # Campo interno -> columna que parece corresponderle (D39).
     templates: list[TemplateFitOut]
+    column_formats: dict[str, ColumnFormatOut]
+
+
+# --- Qué trae un archivo que se reconoce (D133) -----------------------------------
+
+class OverviewOut(BaseModel):
+    """Las ventas de un archivo leído con un perfil de la empresa, sin importarlo."""
+    model_config = ConfigDict(from_attributes=True)
+
+    rows_read: int
+    rows_with_errors: int                # Se quedarían fuera.
+    warnings: int                        # Filas que entrarían con una advertencia.
+    sales: int                           # Líneas de venta.
+    orders: int | None                   # Pedidos con alguna venta; null si alguna no trae pedido.
+    net_sales: dict[str, Decimal]        # Ventas netas por moneda, sin sumarlas (D24).
+    first_transaction: datetime | None   # En UTC.
+    last_transaction: datetime | None
+    complete: bool                       # false: el archivo sigue después de las filas leídas.
 
 
 # --- Vista previa de un perfil, para el asistente --------------------------------

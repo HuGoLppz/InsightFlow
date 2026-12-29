@@ -69,10 +69,10 @@ test('el analista importa con el perfil que ya hay, sin crear ni corregir perfil
   await openScreen(analyst, 'Importar')
   await analyst.getByLabel('Archivo CSV o Excel').setInputFiles(TPV_FILE)
 
-  await expect(analyst.getByRole('radio', { name: 'Ejemplo ficticio: TPV de tienda' })).toBeChecked()
-  await expect(analyst.getByRole('button', { name: 'Crear un perfil nuevo' })).toHaveCount(0)
-  await expect(analyst.getByRole('heading', { name: 'Crear un perfil desde una plantilla' })).toHaveCount(0)
-  await analyst.getByRole('button', { name: 'Importar con este perfil' }).click()
+  await expect(analyst.getByRole('heading', { name: 'Lo reconocemos: «Ejemplo ficticio: TPV de tienda»' })).toBeVisible()
+  await expect(analyst.getByRole('button', { name: 'Cambiar sus columnas' })).toHaveCount(0)
+  await expect(analyst.getByRole('heading', { name: '¿De qué programa viene?' })).toHaveCount(0)
+  await analyst.getByRole('button', { name: 'Importar estas ventas' }).click()
 
   await expect(analyst.getByText('Pendiente de revisar', { exact: true })).toBeVisible()
   batchUrl = analyst.url()
@@ -101,7 +101,7 @@ test('la propietaria sí la revierte, y al quitar el ajuste el analista deja de 
   await expect(owner.getByText('Los analistas ya no pueden importar.')).toBeVisible()
 
   await analyst.reload()
-  await expect(analyst.getByRole('heading', { name: 'Estado de la carga' })).toBeVisible()
+  await expect(analyst.getByRole('region', { name: 'Estado de la carga' })).toBeVisible()
   await expect(importLink(analyst)).toHaveCount(0)
   await expect(analyst.getByRole('link', { name: 'Importar otro archivo' })).toHaveCount(0)
 

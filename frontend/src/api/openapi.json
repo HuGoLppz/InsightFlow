@@ -2042,6 +2042,60 @@
         }
       }
     },
+    "/companies/{company_id}/imports/overview": {
+      "post": {
+        "tags": [
+          "importaciones"
+        ],
+        "summary": "Overview File",
+        "description": "Cuántas ventas trae un archivo, de qué días y por cuánto, leído con un perfil (D133).\n\nNo guarda nada. En un archivo largo solo mira las primeras filas, y `complete` lo dice.",
+        "operationId": "overview_file_companies__company_id__imports_overview_post",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_overview_file_companies__company_id__imports_overview_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/companies/{company_id}/imports/{batch_id}": {
       "get": {
         "tags": [
@@ -20369,6 +20423,15 @@
               }
             ],
             "title": "Purged At"
+          },
+          "net_sales": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Net Sales",
+            "description": "Las ventas netas de la carga por moneda, sin sumarlas (D1, D24).",
+            "readOnly": true
           }
         },
         "type": "object",
@@ -20385,7 +20448,8 @@
           "confirmed_at",
           "discarded_at",
           "reverted_at",
-          "purged_at"
+          "purged_at",
+          "net_sales"
         ],
         "title": "BatchOut"
       },
@@ -20820,6 +20884,27 @@
           "file"
         ],
         "title": "Body_inspect_stock_file_companies__company_id__stock_inspect_post"
+      },
+      "Body_overview_file_companies__company_id__imports_overview_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "profile_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Profile Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "profile_id"
+        ],
+        "title": "Body_overview_file_companies__company_id__imports_overview_post"
       },
       "Body_preview_file_companies__company_id__imports_preview_post": {
         "properties": {
@@ -21618,6 +21703,49 @@
           "months"
         ],
         "title": "CohortOut"
+      },
+      "ColumnFormatOut": {
+        "properties": {
+          "numeric": {
+            "type": "boolean",
+            "title": "Numeric"
+          },
+          "decimal": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  ".",
+                  ","
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decimal"
+          },
+          "ambiguous": {
+            "type": "boolean",
+            "title": "Ambiguous"
+          },
+          "dates": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Dates"
+          }
+        },
+        "type": "object",
+        "required": [
+          "numeric",
+          "decimal",
+          "ambiguous",
+          "dates"
+        ],
+        "title": "ColumnFormatOut",
+        "description": "Cómo están escritos los valores de una columna; lo dudoso se pregunta (D133)."
       },
       "CompanionOut": {
         "properties": {
@@ -25697,6 +25825,13 @@
             },
             "type": "array",
             "title": "Templates"
+          },
+          "column_formats": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ColumnFormatOut"
+            },
+            "type": "object",
+            "title": "Column Formats"
           }
         },
         "type": "object",
@@ -25711,7 +25846,8 @@
           "scan_complete",
           "profiles",
           "suggestions",
-          "templates"
+          "templates",
+          "column_formats"
         ],
         "title": "InspectionOut"
       },
@@ -27859,6 +27995,86 @@
         ],
         "title": "OverlapsOut",
         "description": "Líneas de una carga que ya están en otras confirmadas (D69)."
+      },
+      "OverviewOut": {
+        "properties": {
+          "rows_read": {
+            "type": "integer",
+            "title": "Rows Read"
+          },
+          "rows_with_errors": {
+            "type": "integer",
+            "title": "Rows With Errors"
+          },
+          "warnings": {
+            "type": "integer",
+            "title": "Warnings"
+          },
+          "sales": {
+            "type": "integer",
+            "title": "Sales"
+          },
+          "orders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders"
+          },
+          "net_sales": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Net Sales"
+          },
+          "first_transaction": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Transaction"
+          },
+          "last_transaction": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Transaction"
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rows_read",
+          "rows_with_errors",
+          "warnings",
+          "sales",
+          "orders",
+          "net_sales",
+          "first_transaction",
+          "last_transaction",
+          "complete"
+        ],
+        "title": "OverviewOut",
+        "description": "Las ventas de un archivo leído con un perfil de la empresa, sin importarlo."
       },
       "PaceOut": {
         "properties": {

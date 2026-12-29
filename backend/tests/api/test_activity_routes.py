@@ -44,6 +44,7 @@ NOT_LOGGED = {
     ("POST", "/invitations/info"): _READ,
     ("POST", "/report-unsubscribe/info"): _READ,
     ("POST", "/companies/{company_id}/imports/inspect"): _READ,
+    ("POST", "/companies/{company_id}/imports/overview"): _READ,
     ("POST", "/companies/{company_id}/imports/preview"): _READ,
     ("POST", "/companies/{company_id}/stock/inspect"): _READ,
     ("POST", "/companies/{company_id}/stock/preview"): _READ,

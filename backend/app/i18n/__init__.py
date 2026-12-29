@@ -212,13 +212,24 @@ def dump(value: str | None) -> dict | None:
     return {"text": value.text, "params": params} | ({"one": value.one} if value.one else {})
 
 
+# Textos ya guardados que después se han dicho de otra forma: {plural de antes: (singular y
+# plural de ahora)}. Así, lo guardado antes también se lee bien, y en los tres idiomas.
+RENAMED = {
+    "{n} líneas sin cliente: se importan, pero no participan en los análisis por cliente ni en "
+    "RFM.": (
+        "{n} línea sin cliente: se importa, pero no participa en los análisis por cliente.",
+        "{n} líneas sin cliente: se importan, pero no participan en los análisis por cliente."),
+}
+
+
 def load(saved: dict | None, written: str | None) -> str | None:
     """Lo contrario de `dump`. Sin nada guardado (lo de antes de D119), el texto tal cual."""
     if saved is None:
         return written
     params = {name: load(item, "") if isinstance(item, dict) else item
               for name, item in saved["params"].items()}
-    return Message(saved["text"], params, saved.get("one"))
+    one, text = RENAMED.get(saved["text"], (saved.get("one"), saved["text"]))
+    return Message(text, params, one)
 
 
 # Para los campos de una respuesta que pueden traer un `Message`. No cambia el contrato.

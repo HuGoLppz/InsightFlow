@@ -7,13 +7,13 @@ import type { Company } from '../../api/types'
 import { Loading } from '../../components/Loading'
 import { PageHeader } from '../../components/PageHeader'
 import { ErrorMessage } from '../../components/ErrorMessage'
-import { formatDate, formatDateTime, formatInteger } from '../../format'
+import { formatAmount, formatDate, formatDateTime, formatInteger } from '../../format'
 import { BATCH_STATUS_LABELS } from '../../labels'
 import { canImport } from '../../permissions'
 import { STATUS_BADGE } from './batchStatus'
 import { localDay } from './dates'
 import './Batches.css'
-import { t } from '../../i18n'
+import { t, txn } from '../../i18n'
 
 const PAGE_SIZE = 50
 
@@ -26,6 +26,8 @@ export function BatchHistory({ company }: { company: Company }) {
     getNextPageParam: (last) => last.next_cursor ?? undefined,
   })
   const items = batches.data?.pages.flatMap((page) => page.items) ?? []
+
+  const pending = items.filter((batch) => batch.status === 'pending_review')
 
   return (
     <>
@@ -50,6 +52,17 @@ export function BatchHistory({ company }: { company: Company }) {
 
       {items.length > 0 && (
         <div className="stack">
+          {pending.length > 0 && (
+            <p className="notice">
+              {txn('Tienes <b>{n} carga por confirmar</b>. Hasta entonces, sus ventas no cuentan.',
+                   'Tienes <b>{n} cargas por confirmar</b>. Hasta entonces, sus ventas no cuentan.',
+                   { n: pending.length, b: (text) => <strong>{text}</strong> })}
+              {' '}
+              {pending.length === 1 && (
+                <Link to={`/empresas/${company.id}/datos/cargas/${pending[0].id}`}>{t('Revisarla')}</Link>
+              )}
+            </p>
+          )}
           <div className="table-wrap">
             <table className="table table-records records-wide">
               <caption className="visually-hidden">{t('Cargas')}</caption>
@@ -57,9 +70,10 @@ export function BatchHistory({ company }: { company: Company }) {
                 <tr>
                   <th scope="col">{t('Archivo')}</th>
                   <th scope="col">{t('Estado')}</th>
-                  <th scope="col">{t('Subida')}</th>
-                  <th scope="col">{t('Datos')}</th>
+                  <th scope="col">{t('Fechas de las ventas')}</th>
+                  <th scope="col" className="num">{t('Ventas netas')}</th>
                   <th scope="col" className="num">{t('Filas importadas')}</th>
+                  <th scope="col">{t('Subida')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -76,13 +90,19 @@ export function BatchHistory({ company }: { company: Company }) {
                         )}
                       </td>
                       <td className="cell-main"><span className={`badge ${STATUS_BADGE[batch.status]}`}>{BATCH_STATUS_LABELS[batch.status]}</span></td>
-                      <td className="nowrap" data-label={t('Subida')}>{formatDateTime(batch.created_at, company.timezone)}</td>
-                      <td className="nowrap" data-label={t('Datos')}>
+                      <td className="nowrap" data-label={t('Fechas de las ventas')}>
                         {summary?.first_transaction && summary.last_transaction
                           ? `${formatDate(localDay(summary.first_transaction, company.timezone))} – ${formatDate(localDay(summary.last_transaction, company.timezone))}`
                           : '—'}
                       </td>
+                      <td className="num" data-label={t('Ventas netas')}>
+                        {Object.entries(batch.net_sales).map(([currency, amount]) => (
+                          <span key={currency} className="batch-amount">{formatAmount(amount, currency)}</span>
+                        ))}
+                        {Object.keys(batch.net_sales).length === 0 && '—'}
+                      </td>
                       <td className="num" data-label={t('Filas importadas')}>{summary ? formatInteger(summary.rows_imported) : '—'}</td>
+                      <td className="nowrap" data-label={t('Subida')}>{formatDateTime(batch.created_at, company.timezone)}</td>
                     </tr>
                   )
                 })}

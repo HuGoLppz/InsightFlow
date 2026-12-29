@@ -12,12 +12,12 @@ export function AdvancedSection({ columns, value, onChange, references }: {
   references?: { description: string, refs: string }[],
 }) {
   return (
-    <details className="option-group advanced">
+    <details className="disclosure advanced">
       <summary>{t('Opciones avanzadas: envíos, prefijos de pedido, países y duplicados')}</summary>
       <div className="stack">
         {references && <FixedReferences references={references} />}
-        {!references && <fieldset className="option-group stack">
-          <legend className="field-label">{t('Referencias que no son productos')}</legend>
+        {!references && <fieldset className="option-group">
+          <legend>{t('Referencias que no son productos')}</legend>
           <p className="muted small">
             {t('Separadas por comas. Con un asterisco al final, todas las que empiezan así: «ENV*». Si el pedido está pendiente o anulado, cuenta como pendiente o anulado; si no, manda la referencia.')}
           </p>
@@ -32,8 +32,8 @@ export function AdvancedSection({ columns, value, onChange, references }: {
           </div>
         </fieldset>}
 
-        <fieldset className="option-group stack">
-          <legend className="field-label">{t('Prefijos del número de pedido o ticket')}</legend>
+        <fieldset className="option-group">
+          <legend>{t('Prefijos del número de pedido o ticket')}</legend>
           <p className="muted small">
             {t('Si el número empieza así, el pedido está en ese estado: «C» para «C1001». Si la línea trae estado en su columna, vale el de la columna.')}
           </p>
@@ -62,8 +62,8 @@ export function AdvancedSection({ columns, value, onChange, references }: {
           </div>
         )}
 
-        <fieldset className="option-group stack">
-          <legend className="field-label">{t('Avisar de un posible duplicado cuando coincidan…')}</legend>
+        <fieldset className="option-group">
+          <legend>{t('Avisar de un posible duplicado cuando coincidan…')}</legend>
           <p className="muted small">{t('Sin marcar ninguno, se avisa si coincide la fila entera.')}</p>
           <div className="check-grid">
             {Object.keys(columns).map((field) => (

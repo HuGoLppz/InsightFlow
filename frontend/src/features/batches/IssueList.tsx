@@ -81,7 +81,7 @@ export function IssueList({ companyId, batchId }: { companyId: string, batchId: 
                 <tr key={index}>
                   <td><span className={`badge ${LEVEL_BADGE[issue.level]}`}>{LEVEL_LABELS[issue.level]}</span></td>
                   <td className="num" data-label={issue.row === null ? undefined : t('Fila')}>{issue.row ?? t('Toda la carga')}</td>
-                  <td data-label={t('Campo')}>{issue.field === null ? '—' : fieldLabel(issue.field)}</td>
+                  <td data-label={issue.field === null ? undefined : t('Campo')}>{issue.field === null ? '—' : fieldLabel(issue.field)}</td>
                   <td className="cell-wide">{asSentence(issue.message)}</td>
                 </tr>
               ))}

@@ -13,7 +13,7 @@ import type { Mapping } from './editorParts'
 import { FIELDS } from './fields'
 import { t } from '../../i18n'
 
-export const absentColumns = () => t('Hay columnas que no están en este archivo: elige otra o déjalas sin asignar.')
+export const absentColumns = () => t('Faltan columnas en este archivo: di cuál es ahora cada una, o quítalas.')
 
 export function useFileColumns(company: Company, file: File, startChoices: () => InspectChoices,
                                startMapping: (inspection: Inspection) => Mapping) {
@@ -51,8 +51,12 @@ export function useFileColumns(company: Company, file: File, startChoices: () =>
     changeChoices: (change: InspectChoices) => setChoices((c) => ({ ...c, ...change })),
     read,
     mapping,
-    choose: (field: string, column: string) =>
-      setMapping((m) => ({ ...m!, [field]: { column: column || null, suggested: false } })),
+    /** Qué dato es una columna: `field`, en vez de `previous`. Vacíos: ninguno. */
+    assign: (column: string, previous: string, field: string) => setMapping((m) => ({
+      ...m!,
+      ...(previous ? { [previous]: { column: null, suggested: false } } : {}),
+      ...(field ? { [field]: { column, suggested: false } } : {}),
+    })),
     chosen,
     missing,
     absent: mapping !== null && FIELDS.some((f) => mapping[f].column !== null && !present(mapping[f].column)),

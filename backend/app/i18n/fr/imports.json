@@ -103,9 +103,9 @@
     "one": "{n} ligne écartée comme copie exacte d’une autre avec le même identifiant de ligne.",
     "other": "{n} lignes écartées comme copies exactes d’autres avec le même identifiant de ligne."
   },
-  "{n} líneas sin cliente: se importan, pero no participan en los análisis por cliente ni en RFM.": {
-    "one": "{n} ligne sans client : elle est importée, mais n’entre ni dans les analyses par client ni dans le RFM.",
-    "other": "{n} lignes sans client : elles sont importées, mais n’entrent ni dans les analyses par client ni dans le RFM."
+  "{n} líneas sin cliente: se importan, pero no participan en los análisis por cliente.": {
+    "one": "{n} ligne sans client : elle est importée, mais n’entre pas dans les analyses par client.",
+    "other": "{n} lignes sans client : elles sont importées, mais n’entrent pas dans les analyses par client."
   },
   "{n} ventas, anulaciones o devoluciones sin coste: se importan, pero no cuentan en el margen.": {
     "one": "{n} vente, annulation ou retour sans coût : importé, mais non compté dans la marge.",

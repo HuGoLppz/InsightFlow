@@ -189,7 +189,7 @@ La API tiene 157 operaciones en 136 rutas; la documentación interactiva queda e
 
 Para importar un archivo:
 
-0. Opcional: `POST /companies/{id}/imports/inspect` con el archivo lee sus columnas y unas filas sin guardar nada. Dice qué perfiles de la empresa encajan y qué columna parece cada campo (T36, D39). Acepta `sheet_name`, `encoding`, `csv_delimiter` y `skip_rows`; lo que no se envía, se detecta. `POST /companies/{id}/imports/preview`, con el archivo y la definición de un perfil en JSON (campo `profile`), prueba ese perfil con las primeras 50 filas sin guardar nada: devuelve las líneas que saldrían, sus incidencias y un recuento.
+0. Opcional: `POST /companies/{id}/imports/inspect` con el archivo lee sus columnas y unas filas sin guardar nada. Dice qué perfiles de la empresa encajan y qué columna parece cada campo (T36, D39). Acepta `sheet_name`, `encoding`, `csv_delimiter` y `skip_rows`; lo que no se envía, se detecta. `POST /companies/{id}/imports/preview`, con el archivo y la definición de un perfil en JSON (campo `profile`), prueba ese perfil con las primeras 50 filas sin guardar nada: devuelve las líneas que saldrían, sus incidencias y un recuento. `POST /companies/{id}/imports/overview`, con el archivo y `profile_id`, dice qué ventas trae leído con ese perfil: importe por moneda, días, ventas y pedidos de las primeras 20.000 filas (D133).
 1. `POST /companies/{id}/profiles` con una plantilla de `GET /profile-templates`, una vez por empresa y origen.
 2. `POST /companies/{id}/imports` con el archivo y el `profile_id`. Responde al instante: la carga queda en cola.
 3. El trabajador la procesa. `GET /companies/{id}/imports/{carga}` muestra el estado y el resumen, y `…/issues` las incidencias.

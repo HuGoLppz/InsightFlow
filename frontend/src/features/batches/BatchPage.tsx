@@ -6,8 +6,10 @@ import { Loading } from '../../components/Loading'
 import { PageHeader } from '../../components/PageHeader'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatDateTime } from '../../format'
+import { canImport } from '../../permissions'
+import { Steps } from '../imports/Steps'
 import { BatchReview } from './BatchReview'
-import { useBatch } from './batchStatus'
+import { TO_DECIDE, useBatch } from './batchStatus'
 import './Batches.css'
 import { t } from '../../i18n'
 
@@ -34,7 +36,13 @@ export function BatchPage({ company, pollMs = 1500 }: Props) {
       </PageHeader>
       {batch.isPending && <Loading shape="page" text={t('Cargando la carga…')} />}
       <ErrorMessage error={batch.error} />
-      {batch.data && <BatchReview company={company} batch={batch.data} />}
+      {batch.data && (
+        <div className="stack batch">
+          {/* Siguen a la vista hasta que se decide qué hacer con la carga. */}
+          {canImport(company) && TO_DECIDE.includes(batch.data.status) && <Steps current={2} />}
+          <BatchReview company={company} batch={batch.data} checkedAt={batch.dataUpdatedAt} />
+        </div>
+      )}
     </>
   )
 }

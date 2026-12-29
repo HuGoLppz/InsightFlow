@@ -1679,6 +1679,34 @@ Completa D128, del usuario. Ningún cálculo anterior cambia.
 
 **Las notas de los gráficos** (D104) se leen en su marca. La lista de debajo está plegada en todas las pantallas.
 
+### D133 · 2026-12-29 · Propuesta del asistente, revisable: importar un archivo
+
+Completa D36 a D42 y D97. Nada cambia en cómo se importa una línea.
+
+**Un archivo que se reconoce**
+- Antes de importarlo se enseña qué trae: ventas netas de cada moneda (nunca sumadas, D24), primer y último día, y cuántas ventas y pedidos. Son las cifras que tendría en los análisis.
+- Se leen como mucho las primeras 20.000 filas, unos 2 segundos. Si el archivo tiene más, se dice; al importarlo se leen todas.
+- Si no se puede calcular, se puede importar igual.
+
+**Un archivo que no se reconoce**
+- Primero, «¿De qué programa viene?». Las tiendas en línea salen siempre. Los ejemplos con datos inventados, solo si el archivo es suyo.
+- Si el programa elegido no encaja, se dice qué columnas le faltan y cómo sacar el archivo correcto.
+- Un perfil de la empresa al que le falten hasta 3 columnas se enseña desplegado: lo más probable es que el archivo haya cambiado.
+
+**Qué es cada columna**
+- Sale una fila por columna del archivo, con ejemplos. Antes salía una por cada dato posible.
+- Los decimales se deducen de los valores: «10,50» solo puede llevar coma. «1.234» no lo aclara, y entonces se pregunta. Si unas columnas usan coma y otras punto, también.
+- El formato de las fechas se deduce si solo uno las lee todas. Con «03/04/2025» se pregunta si va primero el día o el mes. Una fecha imposible, como «2025-02-30», no cuenta para deducirlo: dará su error al importar.
+- Lo deducido se dice con un ejemplo y se puede cambiar en «Cómo se lee el archivo». No contradice D97: nada dudoso se da por bueno.
+- La moneda, los impuestos, los estados y las devoluciones se siguen preguntando, sin nada marcado en las devoluciones (D38).
+
+**La página de una carga**
+- Los pasos siguen a la vista hasta confirmar o descartar. Descartar pide confirmación.
+- Una carga en cola suele empezar en segundos. A partir de 3 minutos se dice que tarda más de lo normal y a quién avisar.
+- Al confirmar, enlaza con «Hoy», «Productos» y «Clientes» en los días de esas ventas.
+
+**El archivo de muestra** lleva ventas inventadas, con las cabeceras, los decimales y las fechas del idioma de quien lo descarga.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

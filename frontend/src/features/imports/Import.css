@@ -3,6 +3,10 @@
 .wizard {
   display: flex;
   flex-direction: column;
+  gap: var(--space-6);
+}
+
+.wizard > .stack {
   gap: var(--space-5);
 }
 
@@ -56,6 +60,22 @@
   color: var(--accent);
 }
 
+/* En un móvil estrecho, el nombre solo del paso en el que se está. */
+@media (max-width: 599px) {
+  .steps {
+    flex-wrap: nowrap;
+    gap: var(--space-3);
+  }
+
+  .step:not([aria-current]) .step-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
 .step-head {
   justify-content: space-between;
   align-items: flex-start;
@@ -63,8 +83,10 @@
 
 .wizard .step-head > div:first-child {
   flex: 1 1 20rem;
+  max-width: 70ch;
 }
 
+/* El texto del botón, alineado con el resto; solo su fondo sobresale. */
 .wizard .step-head > .btn-ghost {
   margin-inline: calc(-1 * var(--space-3));
 }
@@ -115,122 +137,187 @@
   accent-color: var(--accent);
 }
 
-.templates {
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--border);
+.choice-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  overflow-wrap: anywhere;
 }
 
-.template-list {
+/* La zona para soltar el archivo: el borde discontinuo dice que recibe algo. */
+.dropzone {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: 280px;
+  padding: var(--space-8) var(--space-4);
+  border: 2px dashed var(--border-control);
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+  text-align: center;
+  transition: border-color 120ms var(--ease), background-color 120ms var(--ease);
 }
 
-.template-item {
+.dropzone > svg {
+  width: 40px;
+  height: 40px;
+  color: var(--ink-3);
+}
+
+.dropzone-over {
+  border-color: var(--accent);
+  border-style: solid;
+  background: var(--accent-soft);
+}
+
+.dropzone-pick {
+  position: relative;
+}
+
+/* Lo que se pulsa es la etiqueta; el foco está en el campo, que no se ve. */
+.dropzone-pick input:focus-visible + .btn {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.dropzone-pick input:disabled + .btn {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.import-needs ul,
+.program-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-width: 70ch;
+  margin: 0 0 var(--space-4);
+  padding-left: var(--space-5);
+}
+
+.program-steps {
+  margin-block: var(--space-1) 0;
+}
+
+/* El archivo elegido y lo que la API ha visto en él. */
+.file-line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2) var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius);
-}
-
-.template-text {
-  display: flex;
-  flex-direction: column;
-}
-
-.template-name {
-  font-weight: 550;
-}
-
-.profile-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 2px 2px 2px var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
   background: var(--surface-sunken);
-  color: var(--ink-2);
-  font-size: var(--text-sm);
-  font-weight: 550;
+}
+
+.file-line > .btn-ghost {
+  margin-inline: calc(-1 * var(--space-3));
+}
+
+.file-line > span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
   overflow-wrap: anywhere;
 }
 
-.file-input {
-  max-width: 480px;
+/* Lo que trae el archivo: su importe manda, y las fechas y las líneas lo acompañan. */
+.import-figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4) var(--space-10);
+  margin: 0;
 }
 
-.file-input::file-selector-button {
-  margin-right: var(--space-3);
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  font-weight: 550;
-  cursor: pointer;
+.import-figures dt {
+  color: var(--ink-2);
 }
 
-.file-input::file-selector-button:hover {
-  background: var(--surface-sunken);
+.import-figures dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
 }
 
-/* El archivo elegido y lo que la API ha visto en él. */
-.file-chip-text {
+.import-figures > div:first-child dd {
+  font-size: var(--text-2xl);
+  line-height: 1.1;
+}
+
+.import-figures small {
+  color: var(--ink-2);
+  font-size: var(--text-md);
+  font-weight: 400;
+}
+
+/* Perfiles guardados que ya no leen este archivo */
+.misfit-list,
+.absent-columns {
   display: flex;
   flex-direction: column;
-  padding: var(--space-1) 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* Un perfil que no encaja: borde continuo y apagado, sin botón. */
-.misfit {
-  border-style: solid;
-  border-color: var(--border);
-  background: var(--surface-sunken);
+.misfit-list > li,
+.absent-columns > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border);
+}
+
+.misfit-list > li > span {
+  display: flex;
+  flex: 1 1 16rem;
+  flex-direction: column;
+  overflow-wrap: anywhere;
 }
 
 /* Editor de un perfil: lectura del archivo y columnas. */
-.reading {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.reading legend {
-  margin-bottom: var(--space-2);
-  padding: 0;
-}
-
 .reading-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: var(--space-3) var(--space-4);
 }
 
-.column-table caption {
-  text-align: left;
-}
-
-/* Las dos tablas de columnas, con los mismos anchos: se leen como una sola. */
 .column-table thead th:first-child {
-  width: 26%;
+  width: 24%;
 }
 
 .column-table thead th:nth-child(2) {
-  width: 37%;
+  width: 36%;
 }
 
 .column-table th[scope='row'] {
-  font-weight: 550;
-  white-space: nowrap;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.column-table td {
+  overflow-wrap: anywhere;
+}
+
+.column-table tbody :is(th, td) {
+  vertical-align: middle;
+}
+
+.column-table .column-unused th[scope='row'] {
+  color: var(--ink-3);
+  font-weight: 450;
 }
 
 .column-choice {
@@ -259,8 +346,8 @@
 }
 
 .tag-suggested {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--neutral-soft);
+  color: var(--ink-2);
 }
 
 .check {
@@ -280,24 +367,44 @@
   }
 }
 
-/* Perfil nuevo: grupos de opciones, lo que falta y la prueba. */
-.option-group {
-  margin: 0;
-  padding: var(--space-4) 0 0;
-  border: 0;
-  border-top: 1px solid var(--border);
+/* Una pregunta sobre el archivo y sus respuestas. */
+.columns-form > h2 {
+  margin-top: var(--space-4);
 }
 
-.option-group legend {
-  float: left;
-  width: 100%;
+.columns-form > .field {
+  max-width: 480px;
+}
+
+.columns-form > .option-group,
+.columns-form > .reading-grid {
+  margin-bottom: var(--space-2);
+}
+
+.option-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.option-group > legend {
   margin-bottom: var(--space-2);
   padding: 0;
+  font-weight: 600;
+}
+
+@media (pointer: coarse) {
+  .option-group {
+    gap: 0;
+  }
 }
 
 .missing-list {
-  margin: 0;
-  padding-left: var(--space-6);
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-5);
 }
 
 .preview {
@@ -310,15 +417,6 @@
   padding-left: var(--space-5);
 }
 
-.advanced > summary {
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.advanced[open] > summary {
-  margin-bottom: var(--space-4);
-}
-
 .check-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -329,24 +427,4 @@
   height: auto;
   padding-block: var(--space-2);
   resize: vertical;
-}
-
-/* «¿De qué programa viene?»: cada programa apila su nombre, sus pasos y su botón. */
-.template-item.program {
-  flex-direction: column;
-  align-items: stretch;
-}
-
-.program .template-name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.program summary {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  cursor: pointer;
 }

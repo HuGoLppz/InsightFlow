@@ -120,8 +120,9 @@ export function ReconciliationPage({ company }: { company: Company }) {
                   { a: (text) => <Link to={`/empresas/${company.id}/datos/cargas`}>{text}</Link> })}
             </p>
           )}
-          <div>
+          <div className="row">
             <button type="submit" className="btn btn-primary" disabled={!dated || !currency}>{t('Comparar')}</button>
+            {!dated && <span className="muted">{t('Elige antes las fechas')}</span>}
           </div>
         </form>
         {result.isFetching && <p className="muted">{t('Comparando…')}</p>}
@@ -150,6 +151,17 @@ function Result({ company, data }: { company: Company, data: Reconciliation }) {
         <h2 id="rec-result">
           {t('Del {from} al {to}', { from: formatDate(data.date_from), to: formatDate(data.date_to) })}
         </h2>
+        {/* Primero la respuesta; después, la cuenta. */}
+        <div role="status" className="reconciliation-answer">
+          {!data.matches && (
+            <p className="reconciliation-gap">{t('{amount} sin explicar', { amount: money(data.unexplained.replace(/^-/, '')) })}</p>
+          )}
+          <p className={data.matches ? 'reconciliation-gap' : undefined}>
+            {data.matches ? t('Cuadra: no queda nada sin explicar.')
+              : data.unexplained.startsWith('-') ? t('Tu programa dice menos de lo que se puede explicar.')
+                : t('Tu programa dice más de lo que se puede explicar.')}
+          </p>
+        </div>
         <dl className="reconciliation-sum">
           <div>
             <dt>{t('Ventas netas en InsightFlow')}</dt>
@@ -185,11 +197,6 @@ function Result({ company, data }: { company: Company, data: Reconciliation }) {
             <dd>{money(data.unexplained)}</dd>
           </div>
         </dl>
-        <p role="status" className="notice">
-          {data.matches ? t('Cuadra: no queda nada sin explicar.')
-            : data.unexplained.startsWith('-') ? t('Tu programa dice menos de lo que se puede explicar.')
-              : t('Tu programa dice más de lo que se puede explicar.')}
-        </p>
       </section>
 
       {data.checks.length > 0 && (
@@ -226,7 +233,7 @@ function Result({ company, data }: { company: Company, data: Reconciliation }) {
       {data.hints.length > 0 && (
         <section className="card stack" aria-labelledby="rec-hints">
           <h2 id="rec-hints">{t('Qué revisar')}</h2>
-          <ul>{data.hints.map((hint) => <li key={hint}>{hint}</li>)}</ul>
+          <ul className="reconciliation-hints">{data.hints.map((hint) => <li key={hint}>{hint}</li>)}</ul>
         </section>
       )}
     </>

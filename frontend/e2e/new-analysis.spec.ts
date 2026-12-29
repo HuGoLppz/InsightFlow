@@ -64,8 +64,7 @@ const netSales = () => sales().getByRole('group', { name: 'Ventas netas' })
 test('importa el archivo con coste, tienda y hora, y lo confirma', async () => {
   await goTo('Importar')
   await page.getByLabel('Archivo CSV o Excel').setInputFiles({ name: FILE_NAME, mimeType: 'text/csv', buffer: csv })
-  await page.getByRole('radio', { name: profile.name }).check()
-  await page.getByRole('button', { name: 'Importar con este perfil' }).click()
+  await page.getByRole('button', { name: 'Importar estas ventas' }).click()
 
   await expect(page.getByText('Pendiente de revisar', { exact: true })).toBeVisible({ timeout: 30_000 })
   await page.getByRole('button', { name: 'Confirmar la carga' }).click()

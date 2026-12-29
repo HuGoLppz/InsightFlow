@@ -68,6 +68,7 @@ export type ProfileDefinition = Schemas['ImportProfile-Input']
 export type Batch = Schemas['BatchOut']
 // Lo que el asistente sabe del archivo antes de importarlo (T36) y si encaja cada perfil.
 export type Inspection = Schemas['InspectionOut']
+export type ImportOverview = Schemas['OverviewOut']
 export type ProfileFit = Schemas['ProfileFitOut']
 // Cómo quedarían las primeras filas con un perfil aún sin guardar.
 export type Preview = Schemas['PreviewOut']

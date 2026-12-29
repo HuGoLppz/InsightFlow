@@ -3,9 +3,9 @@
  *
  * 1. Elegir el archivo: la API lo lee sin guardarlo y comprueba con él cada perfil
  *    de la empresa.
- * 2. Elegir un perfil que encaje, o crearlo desde una plantilla, e importar: la
- *    carga queda en cola. Un perfil que no encaja se puede corregir (D40), y se
- *    puede crear uno nuevo asignando las columnas a mano.
+ * 2. Ver qué trae, si se reconoce, e importarlo: la carga queda en cola. Si no, decir
+ *    de qué programa viene o qué es cada columna. Un perfil que ya no encaja se puede
+ *    corregir (D40).
  * 3. La revisión sigue en la página de la carga (T29), a la que lleva al importar.
  *
  * «Importar otro archivo», desde una carga terminada, llega con su perfil
@@ -19,8 +19,8 @@ import { FileStep } from './FileStep'
 import { NewProfileEditor } from './NewProfileEditor'
 import { ProfileEditor } from './ProfileEditor'
 import { ProfileStep } from './ProfileStep'
+import { Steps } from './Steps'
 import './Import.css'
-import { labels, t } from '../../i18n'
 
 type Step =
   | { kind: 'file' }
@@ -77,21 +77,5 @@ export function ImportWizard({ company }: { company: Company }) {
         />
       )}
     </div>
-  )
-}
-
-const STEPS = labels({ file: 'Archivo', profile: 'Perfil', review: 'Revisión' })
-
-function Steps({ current }: { current: number }) {
-  return (
-    <ol className="steps" aria-label={t('Pasos')}>
-      {Object.values(STEPS).map((label, index) => (
-        <li key={label} aria-current={index === current ? 'step' : undefined}
-            className={index < current ? 'step step-done' : 'step'}>
-          <span className="step-number" aria-hidden="true">{index + 1}</span>
-          {label}
-        </li>
-      ))}
-    </ol>
   )
 }

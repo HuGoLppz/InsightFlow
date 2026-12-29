@@ -44,16 +44,16 @@ export function ProfileEditor({ company, file, inspection, profileId, onSaved, o
   const name = inspection.profiles.find((p) => p.id === profileId)?.name ?? profile.data?.name ?? ''
 
   return (
-    <div className="card stack">
+    <div className="stack">
       <div className="row step-head">
         <div>
           <h2>{t('Corregir el perfil «{name}»', { name })}</h2>
           <p className="muted">
-            {t('Indica cómo leer el archivo, qué columna es cada dato y, si hace falta, las opciones avanzadas. El resto del perfil no cambia, y las cargas ya hechas conservan su propia copia.')}
+            {t('Di qué es ahora cada columna. El resto no cambia, y las cargas que ya hiciste se quedan como están.')}
           </p>
         </div>
         <button type="button" className="btn btn-ghost btn-sm" onClick={onCancel}>
-          {t('Volver a los perfiles')}
+          {t('Volver')}
         </button>
       </div>
       {profile.isPending && <Loading text={t('Cargando el perfil…')} />}
@@ -102,6 +102,7 @@ function EditorForm({ company, file, detected, profile, onSaved }: {
     onSuccess: (inspection) => {
       void queryClient.invalidateQueries({ queryKey: ['profile', company.id, profile.id] })
       void queryClient.invalidateQueries({ queryKey: ['profiles', company.id] })
+      queryClient.removeQueries({ queryKey: ['overview', company.id] })
       onSaved(profile.id, inspection)
     },
   })

@@ -206,6 +206,9 @@ def call(client, method, path, *, company, profile, batch, member, invitation, k
                            files={"file": ("ventas.csv", EXAMPLE_CSV, "text/csv")})
     if (method, path) == ("POST", "/companies/{company_id}/imports/inspect"):
         return client.post(url, files={"file": ("ventas.csv", EXAMPLE_CSV, "text/csv")})
+    if (method, path) == ("POST", "/companies/{company_id}/imports/overview"):
+        return client.post(url, data={"profile_id": str(profile.id)},
+                           files={"file": ("ventas.csv", EXAMPLE_CSV, "text/csv")})
     if (method, path) == ("POST", "/companies/{company_id}/imports/preview"):
         return client.post(url, data={"profile": json.dumps(TEMPLATE)},
                            files={"file": ("ventas.csv", EXAMPLE_CSV, "text/csv")})
@@ -360,6 +363,7 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/imports"): None,
     ("POST", "/companies/{company_id}/imports"): None,
     ("POST", "/companies/{company_id}/imports/inspect"): None,
+    ("POST", "/companies/{company_id}/imports/overview"): None,
     ("POST", "/companies/{company_id}/imports/preview"): None,
     ("GET", "/companies/{company_id}/imports/{batch_id}"): "confirmed",
     ("GET", "/companies/{company_id}/imports/{batch_id}/issues"): "confirmed",
