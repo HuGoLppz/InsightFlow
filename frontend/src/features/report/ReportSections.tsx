@@ -210,14 +210,14 @@ export function Customers({ company, month, currency, first }: SectionProps & { 
       {segments.data?.available && (
         <>
           <p className="report-note">
-            {t('Segmentos según las compras del {from} al {to}. Las cifras son las del cliente típico (mediana).',
+            {t('Grupos según las compras del {from} al {to}. Las cifras son las del cliente típico (mediana).',
                { from: formatDate(segmented.from), to: formatDate(segmented.to) })}
           </p>
-          <Table caption={t('Segmentos de clientes en {currency}', { currency })}
-                 head={[t('Segmento'), t('Clientes'), t('Peso en ventas'), t('Días sin comprar'), t('Pedidos'), t('Gasto')]}>
+          <Table caption={t('Grupos de clientes en {currency}', { currency })}
+                 head={[t('Grupo'), t('Clientes'), t('Peso en ventas'), t('Días sin comprar'), t('Pedidos'), t('Gasto')]}>
             {segments.data.groups.map((g) => (
               <tr key={g.number}>
-                <th scope="row">{t('Segmento {number}', { number: g.number })}</th>
+                <th scope="row">{g.name}</th>
                 <td className="num">{formatInteger(g.customers)}</td>
                 <td className="num">{formatPercent(g.net_sales_share)}</td>
                 <td className="num">{formatQuantity(g.recency.median)}</td>
@@ -229,7 +229,7 @@ export function Customers({ company, month, currency, first }: SectionProps & { 
         </>
       )}
       {segments.data && !segments.data.available && segments.data.reason && (
-        <p className="report-note">{t('Sin segmentos: {reason}', { reason: asSentence(segments.data.reason) })}</p>
+        <p className="report-note">{t('Sin grupos: {reason}', { reason: asSentence(segments.data.reason) })}</p>
       )}
     </Block>
   )

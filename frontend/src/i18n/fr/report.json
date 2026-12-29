@@ -49,13 +49,8 @@
   "Nuevos": "Nouveaux",
   "Recurrentes": "Fidèles",
   "Hay poca historia antes de este mes: algunos clientes nuevos pueden ser de antes.": "L’historique avant ce mois est court : certains nouveaux clients peuvent être plus anciens.",
-  "Segmentos según las compras del {from} al {to}. Las cifras son las del cliente típico (mediana).": "Segments d’après les achats du {from} au {to}. Les chiffres sont ceux du client type (médiane).",
-  "Segmentos de clientes en {currency}": "Segments de clients en {currency}",
-  "Segmento": "Segment",
   "Días sin comprar": "Jours sans achat",
   "Gasto": "Dépense",
-  "Segmento {number}": "Segment {number}",
-  "Sin segmentos: {reason}": "Pas de segments : {reason}",
   "Entrar en InsightFlow": "Se connecter à InsightFlow",
   "Informe por correo": "Rapport par e-mail",
   "Este enlace está incompleto: cópialo entero desde el correo.": "Ce lien est incomplet : copiez-le en entier depuis l’e-mail.",
@@ -80,5 +75,8 @@
   "Producto": "Produit",
   "Aún no hay ventas confirmadas": "Aucune vente confirmée pour l’instant",
   "Las cifras de un mes en una hoja, para imprimirla o guardarla como PDF.": "Les chiffres d’un mois sur une feuille, à imprimer ou à enregistrer en PDF.",
-  "No hay nada que resumir hasta que se importe y se confirme un archivo de ventas.": "Il n’y a rien à résumer tant qu’un fichier de ventes n’est pas importé et confirmé."
+  "No hay nada que resumir hasta que se importe y se confirme un archivo de ventas.": "Il n’y a rien à résumer tant qu’un fichier de ventes n’est pas importé et confirmé.",
+  "Grupos según las compras del {from} al {to}. Las cifras son las del cliente típico (mediana).": "Groupes d’après les achats du {from} au {to}. Les chiffres sont ceux du client type (médiane).",
+  "Grupos de clientes en {currency}": "Groupes de clients en {currency}",
+  "Sin grupos: {reason}": "Pas de groupes : {reason}"
 }

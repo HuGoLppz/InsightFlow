@@ -15,6 +15,8 @@ import { SortHeader, SortSelect } from '../../components/sortable'
 import { useSort, type SortOption } from '../../components/useSort'
 import { formatAmount, formatDate, formatInteger, formatQuantity } from '../../format'
 import { placeOf, type Scope } from '../geography/usePlace'
+import { usePicked } from './picked'
+import { PickLink } from './PickedLayout'
 import { t, options, tn, txn } from '../../i18n'
 
 const PAGE_SIZE = 20
@@ -32,6 +34,8 @@ export function StoppingSection({ company, period, currency }: {
   company: Company, period: Scope, currency: string,
 }) {
   const api = useApi()
+  const { of, to } = usePicked()
+  const picked = of('producto', currency)
   const id = `stopping-${currency}`
   const sort = useSort('orden_parados', ORDERS, 'net_sales')
   const { order, direction } = sort
@@ -71,7 +75,7 @@ export function StoppingSection({ company, period, currency }: {
                  { n: first.total, b: (text) => <strong>{text}</strong> })}
           </p>
           <div className="notice">
-            {t('Puede que se agotara o que se dejara de vender a propósito. Si subes tus existencias, lo ves en «Existencias».')}
+            {t('Puede que se agotara o que se dejara de vender a propósito. Si subes tus existencias, lo ves al elegirlo.')}
           </div>
           <div className="table-wrap">
             <SortSelect sort={sort} what={t('productos que se paran en {currency}', { currency })} />
@@ -89,9 +93,12 @@ export function StoppingSection({ company, period, currency }: {
               </thead>
               <tbody>
                 {items.map((p) => (
-                  <tr key={p.product_ref}>
+                  <tr key={p.product_ref} className={picked?.key === p.product_ref ? 'row-selected' : undefined}>
                     <td className="product-name cell-title">
-                      {p.product_name ?? p.product_ref}
+                      <PickLink to={to('producto', p.product_ref, p.product_name, currency, 'parados')}
+                                current={picked?.key === p.product_ref}>
+                        {p.product_name ?? p.product_ref}
+                      </PickLink>
                       <small>{p.product_ref}</small>
                     </td>
                     <td className="nowrap" data-label={t('Se vendía')}>{every(p.usual_interval_days)}</td>

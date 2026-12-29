@@ -22,7 +22,7 @@ const empty = (call: Call) => json(200, {
 
 const PATHS = {
   panel: ['indicators', 'indicators/evolution'],
-  clientes: ['rfm', 'new-customers'],
+  clientes: ['rfm'],
   productos: ['products/summary'],
 }
 
@@ -33,6 +33,7 @@ function routes() {
     'GET /companies/c1/imports': () => json(200, { items: [], next_cursor: null }),
     'GET /companies/c1/countries': countriesFor,
     'GET /companies/c1/regions': regionsFor,
+    'GET /companies/c1/new-customers': empty,
     ...Object.fromEntries(Object.values(PATHS).flat().map((path) => [`GET /companies/c1/${path}`, empty])),
   })
 }
@@ -48,6 +49,12 @@ function placeOf(fetch: ReturnType<typeof routes>, path: string) {
   const asked = callsTo(fetch, `GET /companies/c1/${path}`).at(-1)!.url.searchParams
   return [asked.get('country'), asked.get('region')]
 }
+
+it('«Comportamiento», de «Clientes», también pide lo de ese lugar', async () => {
+  const fetch = routes()
+  renderWithApi(<CustomersPage company={company} />, fetch, { route: '/?ver=comportamiento&pais=ES&region=label%3Amadrid' })
+  await waitFor(() => expect(placeOf(fetch, 'new-customers')).toEqual(['ES', 'label:madrid']))
+})
 
 describe.each(Object.keys(pages) as (keyof typeof pages)[])('filtro por lugar en %s', (name) => {
   const Page = pages[name]

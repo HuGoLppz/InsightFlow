@@ -17,7 +17,7 @@ export const KeptFilters = createContext<Kept | null>(null)
 export function keep(before: Kept, params: URLSearchParams, path: string): Kept {
   const names = paramsOf(path)
   // Un producto del buscador (D87) se abre con toda su historia: ese periodo es solo suyo.
-  if (names.length === 0 || params.has('producto')) return before
+  if (names.length === 0 || (params.has('producto') && params.get('periodo') === 'all')) return before
   const after = Object.fromEntries(Object.entries(before).filter(([name]) => !names.includes(name)))
   for (const name of names) {
     const value = params.get(name)

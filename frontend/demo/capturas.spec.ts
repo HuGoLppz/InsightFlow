@@ -81,16 +81,16 @@ test('capturas de la demostración', async ({ page, browser }) => {
   await expect(page.getByText('Ventas netas', { exact: true }).first()).toBeVisible()
   await capture(page, 'panel')
 
-  // Clientes: RFM y segmentos del mismo periodo.
+  // Clientes: los grupos y la lista del mismo periodo.
   await openScreen(page, 'Clientes')
   await choosePeriod(page, 'Últimos 12 meses')
-  await expect(page.getByRole('heading', { name: 'Segmentos' }).first()).toBeVisible({ timeout: 60_000 })
-  await expect(page.getByText('Calculando los segmentos…')).toHaveCount(0, { timeout: 60_000 })
+  await expect(page.getByRole('group', { name: 'Grupo' }).first()).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByRole('table', { name: /^Clientes en GBP/ }).getByRole('row').nth(1)).toBeVisible()
+  await capture(page, 'clientes', 1900)
+  await page.getByRole('button', { name: 'Comportamiento', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Clientes nuevos y recurrentes' }).getByRole('img')
     .or(page.getByRole('region', { name: 'Clientes nuevos y recurrentes' }).locator('.recharts-surface'))
     .first()).toBeAttached()
-  // Hasta los segmentos: debajo vienen las puntuaciones y la tabla de clientes, muy larga.
-  await capture(page, 'clientes', 3000)
   // La distribución de valor y actividad, que queda más abajo, en su propia captura.
   const distribution = page.getByRole('region', { name: 'Distribución de valor y actividad' })
   await expect(distribution.getByRole('table', { name: /^Valor/ })).toBeVisible()
@@ -102,13 +102,15 @@ test('capturas de la demostración', async ({ page, browser }) => {
   await retention.screenshot({ path: path.join(OUT, 'retencion.png') })
 
   // Los que se están perdiendo (D76): solo su sección.
+  await page.getByRole('button', { name: 'A recuperar', exact: true }).click()
   const lapsing = page.getByRole('region', { name: 'Clientes que se están perdiendo' })
   await expect(lapsing.getByRole('row').nth(1)).toBeVisible({ timeout: 60_000 })
   await lapsing.screenshot({ path: path.join(OUT, 'perdidos.png') })
 
   // La ficha del primer cliente de la lista: el de más ventas netas.
+  await page.getByRole('button', { name: 'Lista', exact: true }).click()
   await page.getByRole('table', { name: /^Clientes en GBP/ }).getByRole('link').first().click()
-  await expect(page.getByRole('heading', { name: /^Segmento \d/ })).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByRole('region', { name: 'Cada cuánto compra' }).getByRole('heading')).toBeVisible({ timeout: 60_000 })
   await expect(page.getByRole('table', { name: /Pedidos y devoluciones/ }).getByRole('row').nth(1)).toBeVisible()
   await capture(page, 'cliente', 1900)
 
@@ -117,7 +119,8 @@ test('capturas de la demostración', async ({ page, browser }) => {
   await expect(page.getByRole('heading', { name: /Evolución de las ventas netas: Reino Unido/ })).toBeVisible()
   await capture(page, 'paises', 1900)
   await openScreen(page, 'Productos')
-  await expect(page.getByRole('button', { name: /Ver la evolución de/ }).first()).toBeVisible()
+  await page.getByRole('button', { name: 'Productos', exact: true }).click()
+  await expect(page.getByRole('table', { name: /Productos en GBP/ }).getByRole('link').first()).toBeVisible()
   await capture(page, 'productos', 1900)
   // Los cinco primeros, comparados: el gráfico y sus totales, sin la lista.
   const rows = page.getByRole('table', { name: /Productos en GBP/ }).getByRole('checkbox')

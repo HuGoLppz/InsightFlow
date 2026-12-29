@@ -76,6 +76,34 @@ def test_the_evolution_of_one_product(client, company):
         ("2026-03-01", Decimal("80.00"))]
 
 
+def test_the_evolution_brings_the_figures_of_the_product_and_its_model(client, company, make_batch,
+                                                                       make_line):
+    batch = make_batch(company)
+    batch.status, batch.confirmed_at = BatchStatus.CONFIRMED, datetime.now(timezone.utc)
+    for row, (month, model, amount) in enumerate([(3, "Camiseta", 30), (3, "camiseta ", 10),
+                                                  (2, "Camiseta", 20), (3, "Falda", 5),
+                                                  (1, "Camiseta", 1)], 2):
+        make_line(batch, row=row, product_ref="T-M", product_name="Camiseta M", product_model=model,
+                  amount=Decimal(amount), quantity=Decimal(1), currency="EUR",
+                  transaction_date=datetime(2026, month, 5, 12, tzinfo=timezone.utc))
+
+    def ask(ref, **params):
+        return client.get(f"/companies/{company.id}/products/evolution",
+                          params=MARCH | {"currency": "EUR", "product_ref": ref} | params).json()
+
+    found = ask("T-M", compare="previous")
+    # El periodo anterior empieza en enero, después de la primera venta: se puede comparar.
+    assert (found["product_name"], Decimal(found["net_sales"]), Decimal(found["units"])) == (
+        "Camiseta M", 45, 3)
+    assert found["share_pct"] is not None
+    # El modelo con el que más se ha vendido, en cualquier fecha.
+    assert (found["model_key"], found["model"]) == ("label:camiseta", "Camiseta")
+    assert Decimal(found["compared"]["previous"]) == 20
+    plain = ask("85123A")
+    assert (plain["model_key"], plain["model"], plain["compared"], plain["comparison"]) == (
+        None, None, None, None)
+
+
 @pytest.mark.parametrize("path, params, message", [
     ("", {"currency": "EUR", "cursor": "basura"}, "cursor no es válido"),
     ("", {"currency": "EUR", "order": "precio"}, "Orden"),

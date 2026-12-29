@@ -8,16 +8,10 @@ import { useId } from 'react'
 import type { Indicator } from '../../api/types'
 import { ArrowDownIcon, ArrowUpIcon, FlatIcon } from '../../components/icons'
 import { formatPrice, formatPercentChange, formatQuantity } from '../../format'
-import { labels, t } from '../../i18n'
+import { t } from '../../i18n'
+import { KPI_LABELS } from './kpiLabels'
 
 export type KpiKind = 'net_sales' | 'orders' | 'units' | 'average_order_value'
-
-const LABELS = labels({
-  net_sales: 'Ventas netas',
-  orders: 'Pedidos',
-  units: 'Unidades vendidas',
-  average_order_value: 'Importe medio por pedido',
-} satisfies Record<KpiKind, string>)
 
 const IS_AMOUNT: Record<KpiKind, boolean> = {
   net_sales: true, orders: false, units: false, average_order_value: true,
@@ -38,7 +32,7 @@ export function KpiTile({ kind, currency, current, previous, change, definition 
 
   return (
     <div role="group" aria-labelledby={labelId} className="kpi">
-      <span id={labelId} className="kpi-label">{LABELS[kind]}</span>
+      <span id={labelId} className="kpi-label">{KPI_LABELS[kind]}</span>
 
       {current.available && current.value !== null
         ? (

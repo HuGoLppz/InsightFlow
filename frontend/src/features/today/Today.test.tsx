@@ -190,8 +190,8 @@ describe('qué mirar esta semana (D126)', () => {
     expect(within(items[0]).getByRole('link', { name: 'Ver los 3 avisos' })).toHaveAttribute('href', '/empresas/c1/avisos')
     const goes = (index: number) => within(items[index]).getByRole('link').getAttribute('href')
     expect([1, 2, 3, 4].map(goes)).toEqual([
-      '/empresas/c1/productos/existencias', '/empresas/c1/clientes#lapsing-GBP', '/empresas/c1/clientes#declining-GBP',
-      '/empresas/c1/productos#stopping-GBP'])
+      '/empresas/c1/productos/existencias', '/empresas/c1/clientes?ver=recuperar#lapsing-GBP', '/empresas/c1/clientes?ver=recuperar#declining-GBP',
+      '/empresas/c1/productos?ver=parados#stopping-GBP'])
   })
 
   it('sin nada que mirar, lo dice', async () => {

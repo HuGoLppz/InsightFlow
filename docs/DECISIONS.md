@@ -1649,6 +1649,36 @@ Completa D125 a D127 y T58. El backend decide qué sale y con qué color; la pan
 
 **Importes:** en los titulares y resúmenes, sin céntimos y con símbolo (248.962 €); en las tablas, con céntimos.
 
+### D132 · 2026-12-29 · Propuesta del asistente, revisable: «Productos», «Clientes» y sus fichas
+
+Completa D128, del usuario. Ningún cálculo anterior cambia.
+
+**«Productos»**
+- Cuatro vistas: modelos, productos, categorías y los que se paran. Con modelos en los datos se empieza por ellos; si no, por productos.
+- En el ordenador, la lista queda a un lado y lo elegido al otro. En la tableta y el móvil, lo elegido es su propia página.
+- Lo elegido va en la dirección, así que se puede enlazar y guardar en una vista. Las listas enseñan 25 filas de entrada.
+- Un producto es del modelo que traen más líneas suyas; a igualdad, el primero por orden alfabético.
+- «Modelos que se compran juntos» usa la regla de D105, contando cada modelo como un producto.
+- Un enlace desde «Clientes» o «Existencias» abre el producto con toda su historia, como el buscador (D87): lo que se ha dejado de pedir puede no tener ventas en el periodo puesto.
+
+**«Clientes»**
+- Tres vistas: *Lista*, con los grupos como filtro; *A recuperar*, con los que se pierden, los que compran menos y lo que han dejado de pedir; y *Comportamiento*. La vista y el grupo van en la dirección, y se guardan en una vista (cambia D103, que no guardaba el segmento).
+- Las puntuaciones, la silueta y K-Means quedan en «¿Cómo se calculan los grupos?», plegado. Las puntuaciones de cada cliente están en su ficha, plegadas, y en la descarga. La lista ya no se ordena por ellas.
+
+**Cómo se llama cada grupo (D128)**
+- Se comparan las medianas del grupo con las de todos los clientes. Cuenta como distinto lo que es al menos vez y media, o menos de dos tercios; en la última compra, además, con 7 días o más de diferencia.
+- Se dice, por este orden: cuántas veces compran, cuánto gastan y cuánto hace que vinieron. Sin nada distinto, «Compran como la mayoría».
+- Si dos grupos salieran con el mismo nombre, llevan además lo que gasta cada uno.
+- En la descarga, la columna «Segmento» se llama «Grupo».
+
+**La ficha de un cliente** empieza por cada cuánto compra y cuánto lleva sin hacerlo, con toda su historia. Usa la regla de D76:
+- *Es normal* hasta el doble de su intervalo habitual, y siempre con menos de 30 días.
+- *Se está perdiendo* a partir de ahí, y *se ha perdido* si hace 12 meses o más.
+- Con compras en uno o dos días no se dice si es normal: aún no se sabe.
+- Los filtros están plegados, salvo que se llegue con un país, una región o una tienda.
+
+**Las notas de los gráficos** (D104) se leen en su marca. La lista de debajo está plegada en todas las pantallas.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`

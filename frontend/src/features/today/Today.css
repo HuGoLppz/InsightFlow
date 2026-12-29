@@ -117,18 +117,18 @@
 
 /* --- Las partes ---------------------------------------------------------------------- */
 
-.panel-summary {
+.today .panel-summary {
   display: flex;
   flex-direction: column;
   gap: var(--space-12);
   padding-top: 14px;
 }
 
-.panel .currency-block {
+.today .currency-block {
   gap: 52px;
 }
 
-.panel .currency-block + .currency-block {
+.today .currency-block + .currency-block {
   margin-top: 0;
   padding-top: var(--space-8);
   border-top: 1px solid var(--border);
@@ -159,7 +159,7 @@
 .today-part > h3,
 .today-part > h2,
 .today-figures > h3,
-.panel .currency-block .chart-card h3 {
+.today .currency-block .chart-card h3 {
   font-size: var(--text-xl);
   font-weight: 750;
   letter-spacing: -0.01em;
@@ -455,7 +455,7 @@
 
 /* --- Las cifras: sin caja, entre líneas finas -------------------------------------------- */
 
-.panel .kpi-grid {
+.today .kpi-grid {
   --kpi-pad: 0px;
   --kpi-number: 1.75rem;
   gap: 0 var(--space-8);
@@ -465,26 +465,26 @@
   background: none;
 }
 
-.panel .kpi-grid-5 {
+.today .kpi-grid-5 {
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 @container figures (max-width: 1099px) {
-  .panel .kpi-grid,
-  .panel .kpi-grid-5 {
+  .today .kpi-grid,
+  .today .kpi-grid-5 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @container figures (max-width: 599px) {
-  .panel .kpi-grid,
-  .panel .kpi-grid-5 {
+  .today .kpi-grid,
+  .today .kpi-grid-5 {
     --kpi-number: 1.5rem;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0 var(--space-5);
   }
 
-  .panel .kpi:first-child {
+  .today .kpi:first-child {
     grid-column: 1 / -1;
   }
 }

@@ -12,8 +12,12 @@ import { Loading } from '../../components/Loading'
 import { PageHeader } from '../../components/PageHeader'
 import { NoSales } from './NoSales'
 
-export function AnalysisPage({ company, title, description, waiting = false, before, noSales, children }: {
-  company: Company, title: string, description: string,
+export function AnalysisPage({ company, title, back, part, description, waiting = false, before, noSales, children }: {
+  company: Company, title: string, description?: string,
+  /** El enlace para volver, encima del título. */
+  back?: ReactNode,
+  /** Lo que distingue una ficha de otra con la misma ruta. */
+  part?: string,
   /** Falta algo más que las fechas: hasta tenerlo todo no se enseña nada, para que la página no salte. */
   waiting?: boolean
   /** Lo que no depende de que haya ventas. */
@@ -30,7 +34,7 @@ export function AnalysisPage({ company, title, description, waiting = false, bef
 
   return (
     <>
-      <PageHeader title={title}><p>{description}</p></PageHeader>
+      <PageHeader title={title} back={back} part={part}>{description && <p>{description}</p>}</PageHeader>
       {pending ? <Loading shape="page" /> : before}
       <ErrorMessage error={coverage.error} />
       {!pending && coverage.data && (first && last ? children({ first, last }) : noSales ?? <NoSales company={company} />)}

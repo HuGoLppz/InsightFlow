@@ -10,11 +10,13 @@ from fastapi import APIRouter, Query
 from app.api.analysis import CompareDep, PlaceDep, SavedDep, check_points
 from app.api.deps import CompanyAccessDep, SessionDep
 from app.schemas.geography import SeriesPoint
+from app.schemas.baskets import TogetherOut
 from app.schemas.products import (CategoriesOut, CategoryComparisonOut, ComparedCategoryOut,
                                   ComparedProductOut, ModelDetailOut, ModelsOut, ProductComparisonOut,
                                   ProductEvolutionOut, ProductPage, ProductSummaryOut)
 from app.models import CodeKind
-from app.services import categories, margins, merges, products, variants
+from app.services import baskets, categories, margins, merges, products, variants
+from app.services.compare import with_other_sum
 from app.services.indicators import Granularity
 from app.services.pagination import Direction
 from app.services.product_abc import AbcGroup
@@ -60,18 +62,27 @@ def get_summary(date_from: date, date_to: date, access: CompanyAccessDep, sessio
 @router.get("/evolution", response_model=ProductEvolutionOut)
 def get_evolution(currency: str, product_ref: str, date_from: date, date_to: date,
                   access: CompanyAccessDep, session: SessionDep, place: PlaceDep, saved: SavedDep,
-                  granularity: Granularity = Granularity.MONTH):
-    """Ventas netas de un producto por día, semana o mes."""
+                  granularity: Granularity = Granularity.MONTH, compare: CompareDep = None):
+    """Las cifras de un producto, su modelo, si lo tiene, y sus ventas netas por día, semana o mes."""
     check_points(date_from, date_to, granularity)
 
     def build() -> ProductEvolutionOut:
         main = merges.main_code(session, access, CodeKind.PRODUCT, product_ref)     # D118.
-        points = products.product_evolution(
-            session, access=access, currency=currency, product_ref=main,
+        (found,) = products.comparison(
+            session, access=access, currency=currency, product_refs=[main],
             date_from=date_from, date_to=date_to, granularity=granularity, place=place)
+        model = products.model_of(session, access=access, product_ref=main)
+        other, change = with_other_sum(
+            session, access, compare, date_from, date_to, found.net_sales,
+            lambda start, end: products.net_sales_of(
+                session, access=access, currency=currency, product_ref=main, date_from=start,
+                date_to=end, place=place))
         return ProductEvolutionOut(
-            currency=currency, product_ref=main, country=place.country,
-            region=place.region, granularity=granularity.value, points=_points(points))
+            currency=currency, product_ref=main, product_name=found.product_name,
+            net_sales=found.net_sales, units=found.units, share_pct=found.share_pct,
+            model_key=model and model[0], model=model and model[1], compared=change,
+            comparison=other, country=place.country, region=place.region,
+            granularity=granularity.value, points=_points(found.points))
     return saved.respond(build)
 
 
@@ -156,11 +167,28 @@ def list_models(date_from: date, date_to: date, access: CompanyAccessDep, sessio
 
 @models_router.get("/detail", response_model=ModelDetailOut)
 def get_model(model: str, currency: str, date_from: date, date_to: date, access: CompanyAccessDep,
-              session: SessionDep, place: PlaceDep, saved: SavedDep):
-    """Las tallas y los colores de un modelo (su `key` en la lista), con sus existencias."""
+              session: SessionDep, place: PlaceDep, saved: SavedDep,
+              granularity: Granularity = Granularity.MONTH, compare: CompareDep = None):
+    """Un modelo (su `key` en la lista): su evolución, y sus tallas y colores con sus existencias."""
+    check_points(date_from, date_to, granularity)
+
     def build() -> ModelDetailOut:
         found = variants.detail(session, access=access, currency=currency, key=model,
-                                date_from=date_from, date_to=date_to, place=place)
-        return ModelDetailOut(**asdict(found), definitions=variants.VARIANT_DEFINITIONS
+                                date_from=date_from, date_to=date_to, place=place,
+                                granularity=granularity, compare=compare)
+        return ModelDetailOut(**asdict(found) | {"points": _points(found.points)}, definitions=variants.VARIANT_DEFINITIONS
                               | margins.definitions(any(v.margin for v in found.variants)))
+    return saved.respond(build)
+
+
+@models_router.get("/together", response_model=TogetherOut)
+def get_models_together(model: str, currency: str, date_from: date, date_to: date,
+                        access: CompanyAccessDep, session: SessionDep, place: PlaceDep,
+                        saved: SavedDep):
+    """Los modelos que van en los mismos pedidos que uno (20 o más), por *lift*. Con la misma forma
+    que los productos: la clave del modelo va en `product_ref`, y su nombre, en `product_name`."""
+    def build() -> TogetherOut:
+        result = baskets.models_together(session, access=access, currency=currency, key=model,
+                                         date_from=date_from, date_to=date_to, place=place)
+        return TogetherOut(**asdict(result), definitions=baskets.DEFINITIONS)
     return saved.respond(build)

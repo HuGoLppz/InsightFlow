@@ -6036,7 +6036,7 @@
           "productos"
         ],
         "summary": "Get Evolution",
-        "description": "Ventas netas de un producto por día, semana o mes.",
+        "description": "Las cifras de un producto, su modelo, si lo tiene, y sus ventas netas por día, semana o mes.",
         "operationId": "get_evolution_companies__company_id__products_evolution_get",
         "parameters": [
           {
@@ -6222,6 +6222,56 @@
                 }
               ],
               "title": "Payment Method"
+            }
+          },
+          {
+            "name": "compare",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Comparison"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Compare"
+            }
+          },
+          {
+            "name": "compare_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Compare From"
+            }
+          },
+          {
+            "name": "compare_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Compare To"
             }
           }
         ],
@@ -7187,8 +7237,277 @@
           "modelos"
         ],
         "summary": "Get Model",
-        "description": "Las tallas y los colores de un modelo (su `key` en la lista), con sus existencias.",
+        "description": "Un modelo (su `key` en la lista): su evolución, y sus tallas y colores con sus existencias.",
         "operationId": "get_model_companies__company_id__models_detail_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Model"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "granularity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Granularity",
+              "default": "month"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          },
+          {
+            "name": "store",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Store"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Channel"
+            }
+          },
+          {
+            "name": "seller",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seller"
+            }
+          },
+          {
+            "name": "supplier",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Supplier"
+            }
+          },
+          {
+            "name": "brand",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Brand"
+            }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
+            }
+          },
+          {
+            "name": "compare",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Comparison"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Compare"
+            }
+          },
+          {
+            "name": "compare_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Compare From"
+            }
+          },
+          {
+            "name": "compare_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Compare To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/models/together": {
+      "get": {
+        "tags": [
+          "modelos"
+        ],
+        "summary": "Get Models Together",
+        "description": "Los modelos que van en los mismos pedidos que uno (20 o más), por *lift*. Con la misma forma\nque los productos: la clave del modelo va en `product_ref`, y su nombre, en `product_name`.",
+        "operationId": "get_models_together_companies__company_id__models_together_get",
         "parameters": [
           {
             "name": "company_id",
@@ -7373,7 +7692,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ModelDetailOut"
+                  "$ref": "#/components/schemas/TogetherOut"
                 }
               }
             }
@@ -12730,6 +13049,197 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CustomerSegmentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/customers/rhythm": {
+      "get": {
+        "tags": [
+          "clientes"
+        ],
+        "summary": "Get Rhythm",
+        "description": "Cada cuánto compra un cliente, cuánto hace de la última vez y si es normal en él (D132).\nMira toda la historia, no un periodo.",
+        "operationId": "get_rhythm_companies__company_id__customers_rhythm_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "customer",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "Customer"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          },
+          {
+            "name": "store",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Store"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Channel"
+            }
+          },
+          {
+            "name": "seller",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seller"
+            }
+          },
+          {
+            "name": "supplier",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Supplier"
+            }
+          },
+          {
+            "name": "brand",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Brand"
+            }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerRhythmOut"
                 }
               }
             }
@@ -23519,6 +24029,102 @@
         ],
         "title": "CustomerRfmPage"
       },
+      "CustomerRhythmOut": {
+        "properties": {
+          "last_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Day"
+          },
+          "purchase_days": {
+            "type": "integer",
+            "title": "Purchase Days"
+          },
+          "first_purchase": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Purchase"
+          },
+          "last_purchase": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Purchase"
+          },
+          "days_without": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Without"
+          },
+          "usual_interval_days": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usual Interval Days"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rhythm"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "definitions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Definitions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "last_day",
+          "purchase_days",
+          "first_purchase",
+          "last_purchase",
+          "days_without",
+          "usual_interval_days",
+          "state",
+          "definitions"
+        ],
+        "title": "CustomerRhythmOut",
+        "description": "Con lo que empieza la ficha (D132): toda la historia, no el periodo."
+      },
       "CustomerSegmentOut": {
         "properties": {
           "customer": {
@@ -23530,6 +24136,17 @@
                 "type": "null"
               }
             ]
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group"
           },
           "reason": {
             "anyOf": [
@@ -23546,6 +24163,7 @@
         "type": "object",
         "required": [
           "customer",
+          "group",
           "reason"
         ],
         "title": "CustomerSegmentOut"
@@ -24242,6 +24860,10 @@
             "type": "integer",
             "title": "Number"
           },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
           "customers": {
             "type": "integer",
             "title": "Customers"
@@ -24282,6 +24904,7 @@
         "type": "object",
         "required": [
           "number",
+          "name",
           "customers",
           "share",
           "recency",
@@ -26082,6 +26705,37 @@
             "type": "array",
             "title": "Variants"
           },
+          "granularity": {
+            "type": "string",
+            "title": "Granularity"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "compared": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComparedOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "comparison": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OtherPeriodOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "definitions": {
             "additionalProperties": {
               "type": "string"
@@ -26103,6 +26757,8 @@
           "stock_date",
           "stock",
           "variants",
+          "granularity",
+          "points",
           "definitions"
         ],
         "title": "ModelDetailOut"
@@ -28049,6 +28705,85 @@
             "type": "string",
             "title": "Product Ref"
           },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "net_sales": {
+            "type": "string",
+            "title": "Net Sales"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units"
+          },
+          "share_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Pct"
+          },
+          "model_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Key"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "compared": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComparedOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "comparison": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OtherPeriodOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "country": {
             "anyOf": [
               {
@@ -28087,12 +28822,19 @@
         "required": [
           "currency",
           "product_ref",
+          "product_name",
+          "net_sales",
+          "units",
+          "share_pct",
+          "model_key",
+          "model",
           "country",
           "region",
           "granularity",
           "points"
         ],
-        "title": "ProductEvolutionOut"
+        "title": "ProductEvolutionOut",
+        "description": "Un producto: sus cifras, su modelo y su evolución (D132)."
       },
       "ProductGroupsOut": {
         "properties": {
@@ -30014,6 +30756,18 @@
           "definitions"
         ],
         "title": "RfmSummaryOut"
+      },
+      "Rhythm": {
+        "type": "string",
+        "enum": [
+          "first",
+          "few",
+          "usual",
+          "late",
+          "gone"
+        ],
+        "title": "Rhythm",
+        "description": "Si lo que lleva sin comprar es normal en ese cliente (D132)."
       },
       "Role": {
         "type": "string",

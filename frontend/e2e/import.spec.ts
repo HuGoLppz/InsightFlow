@@ -115,18 +115,14 @@ test('«Clientes» muestra los clientes de la carga', async () => {
   await expect(page.getByRole('table', { name: 'Clientes en EUR, por identificador' })
     .locator('tbody tr td:first-child')).toHaveText(['C-001', 'C-005', 'C-009'])
 
-  const distribution = page.getByRole('region', { name: 'Distribución de valor y actividad' })
-  await expect(distribution).toContainText('hacen falta al menos 10 clientes')
-  const orders = distribution.getByRole('table', { name: 'Actividad: pedidos en el periodo' })
-  await expect(orders.getByRole('row', { name: /^1 pedido/ })).toHaveText(/2\s*66,7\s%\s*98,3\s%/)
-  await expect(orders.getByRole('row', { name: /^2 pedidos/ })).toHaveText(/1\s*33,3\s%\s*1,7\s%/)
-
   // D43: la única línea sin cliente es la anulación de −30,74, que resta. Con cliente:
   // 1.196,94 + 30,74 = 1.227,68 de 1.196,94 de ventas netas, el 102,6 %, con su nota.
-  const coverage = page.getByRole('region', { name: 'Cobertura de los identificadores de cliente' })
+  const coverage = page.getByRole('region', { name: 'Ventas con cliente identificado' })
   await expect(coverage).toContainText(/102,6\s%/)
   await expect(coverage).toContainText('Pasa del 100 % porque las líneas sin cliente restan más de lo que suman')
 
+  // Las otras dos vistas (D132).
+  await page.getByRole('button', { name: 'A recuperar', exact: true }).click()
   // D76: con los datos de unos días, nadie ha comprado en tres días distintos.
   await expect(page.getByRole('region', { name: 'Clientes que se están perdiendo' }))
     .toContainText('Ningún cliente cumple la regla')
@@ -136,6 +132,13 @@ test('«Clientes» muestra los clientes de la carga', async () => {
     .toContainText('Todavía no se puede saber: los datos empiezan el 14/06/2025')
   await expect(page.getByRole('region', { name: 'Productos que han dejado de pedir' }))
     .toContainText('Ningún cliente que siga comprando ha dejado de pedir un producto habitual')
+
+  await page.getByRole('button', { name: 'Comportamiento', exact: true }).click()
+  const distribution = page.getByRole('region', { name: 'Distribución de valor y actividad' })
+  await expect(distribution).toContainText('hacen falta al menos 10 clientes')
+  const orders = distribution.getByRole('table', { name: 'Actividad: pedidos en el periodo' })
+  await expect(orders.getByRole('row', { name: /^1 pedido/ })).toHaveText(/2\s*66,7\s%\s*98,3\s%/)
+  await expect(orders.getByRole('row', { name: /^2 pedidos/ })).toHaveText(/1\s*33,3\s%\s*1,7\s%/)
 
   // D77: los datos son de un solo mes, así que aún no se sabe cuántos vuelven.
   await expect(page.getByRole('region', { name: 'Cuántos clientes vuelven' }))
@@ -163,7 +166,7 @@ test('«Países» reparte las ventas netas por país', async () => {
 
 test('«Productos» de un país, y de todos por unidades', async () => {
   const table = page.getByRole('table', { name: /Productos en EUR/ })
-  const products = table.locator('tbody').getByRole('button')      // Las cabeceras también lo son (T55).
+  const products = table.locator('tbody').getByRole('link')
 
   await page.getByRole('link', { name: 'Productos de España' }).click()
   await expect(page.getByRole('button', { name: 'Quitar el filtro «España»' })).toBeVisible()
@@ -174,10 +177,11 @@ test('«Productos» de un país, y de todos por unidades', async () => {
   await filterBy(page, 'País', 'Todos los países')
   await expect(products).toHaveText(['Libro de arte', 'Taza', 'Camiseta básica'])
   const block = page.getByRole('region', { name: 'Productos en EUR' })
-  await expect(block).toContainText(/3 productos con 1\.199,42\sEUR de ventas netas/)
+  await expect(block).toContainText(/1\.199,42\sEUR de ventas netas en 3 productos/)
   await expect(block).toContainText(/-2,48\sEUR/)
 
-  await table.getByRole('button', { name: 'Unidades' }).click()
+  // Con lo elegido al lado, la lista no tiene cabecera: se ordena con el selector.
+  await page.getByRole('combobox', { name: /^Ordenar por/ }).selectOption({ label: 'Unidades' })
   await expect(products).toHaveText(['Taza', 'Libro de arte', 'Camiseta básica'])
 })
 
@@ -241,11 +245,14 @@ test('la ficha de un cliente enseña toda su historia (D73)', async () => {
   await page.getByRole('link', { name: 'C-001' }).click()
 
   await expect(page.getByRole('heading', { name: 'Cliente C-001' })).toBeVisible()
-  await expect(page.getByRole('group', { name: 'Ventas netas' })).toContainText(/19,67\s€/)
+  await expect(page.getByRole('region', { name: 'Sus cifras' })).toContainText(/19,67\s€/)
   // Con todos los países, la misma cifra que en la lista: 1.206,69.
   await filterBy(page, 'País', 'Todos los países')
-  await expect(page.getByRole('group', { name: 'Ventas netas' })).toContainText(/1\.206,69\s€/)
-  await expect(page.getByRole('region', { name: 'Segmento' })).toContainText('hacen falta al menos 5 clientes')
+  await expect(page.getByRole('region', { name: 'Sus cifras' })).toContainText(/1\.206,69\s€/)
+  // Empieza por la persona (D132): un solo día de compra, y sin grupo con tan pocos clientes.
+  const person = page.getByRole('region', { name: 'Cada cuánto compra' })
+  await expect(person.getByRole('heading')).toContainText('Ha comprado un solo día.')
+  await expect(person).toContainText('hacen falta al menos 5 clientes')
   const documents = page.getByRole('table', { name: /Pedidos y devoluciones/ })
   // Sus dos líneas, la de España y la de Francia, son del mismo tique.
   await expect(documents.locator('tbody tr')).toHaveText([/^T1001\s*14\/06\/2025\s*Pedido\s*2\s*3\s*1\.206,69$/])

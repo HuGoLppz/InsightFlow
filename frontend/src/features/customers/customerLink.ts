@@ -8,7 +8,8 @@ import { useSearchParams } from 'react-router'
 import type { Company } from '../../api/types'
 import { PLACE_PARAMS } from '../filters/keys'
 
-const NAMES = ['periodo', 'desde', 'hasta', ...PLACE_PARAMS]
+// La vista y el grupo de «Clientes»: al volver de una ficha se está donde se estaba.
+const NAMES = ['ver', 'grupo', 'periodo', 'desde', 'hasta', ...PLACE_PARAMS]
 
 function carried(params: URLSearchParams): URLSearchParams {
   return new URLSearchParams(NAMES.flatMap((name) => {

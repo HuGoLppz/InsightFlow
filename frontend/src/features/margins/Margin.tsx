@@ -81,10 +81,10 @@ export function MarginCard({ currency, current, previous, definition }: {
 export function MarginHeaders<Id extends string>({ sort }: { sort?: Sort<Id | 'margin'> }) {
   return (
     <>
-      <th scope="col" className="num">{t('Coste')}</th>
+      <th scope="col" className="num cell-extra">{t('Coste')}</th>
       {sort
-        ? <SortHeader sort={sort} id="margin" className="num">{t('Margen')}</SortHeader>
-        : <th scope="col" className="num">{t('Margen')}</th>}
+        ? <SortHeader sort={sort} id="margin" className="num cell-earned">{t('Margen')}</SortHeader>
+        : <th scope="col" className="num cell-earned">{t('Margen')}</th>}
       <th scope="col" className="num">{t('Margen (%)')}</th>
     </>
   )
@@ -94,14 +94,14 @@ export function MarginCells({ margin, currency }: { margin: MarginFigures | null
   const coverage = margin?.coverage_pct
   return (
     <>
-      <td className="num" data-label={t('Coste')} title={margin?.reason ?? undefined}>{amount(margin?.cost ?? null)}</td>
-      <td className="num" data-label={t('Margen')}>
+      <td className="num cell-extra" data-label={t('Coste')} title={margin?.reason ?? undefined}>{amount(margin?.cost ?? null)}</td>
+      <td className="num cell-earned" data-label={t('Margen')}>
         <span aria-label={margin?.margin ? formatAmount(margin.margin, currency) : undefined}>
           {amount(margin?.margin ?? null)}
         </span>
         {coverage != null && <small className="margin-coverage">{t('{percent} con coste', { percent: percent(coverage) })}</small>}
       </td>
-      <td className="num" data-label={t('Margen (%)')}>{percent(margin?.margin_pct ?? null)}</td>
+      <td className="num cell-margin" data-label={t('Margen (%)')}>{percent(margin?.margin_pct ?? null)}</td>
     </>
   )
 }

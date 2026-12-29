@@ -134,7 +134,7 @@ def test_customers_that_buy_almost_the_same_have_no_segments_and_it_says_why(db,
 
     result = segments(db, access=owner, currency="EUR", **MARCH)
     page = segment_customers(db, access=owner, currency="EUR", **MARCH)
-    one, reason = customer_segment(db, access=owner, currency="EUR", customer="C3", **MARCH)
+    one, _name, reason = customer_segment(db, access=owner, currency="EUR", customer="C3", **MARCH)
 
     assert (result.available, result.segmentation) == (False, None)
     assert "demasiado parecidos" in result.reason and reason == result.reason
@@ -163,7 +163,7 @@ def test_segments_calculated_while_a_batch_is_confirmed_are_not_kept(
     segment_customers(db, access=owner, currency="EUR", **MARCH)
 
     assert segments(db, access=owner, currency="EUR", **MARCH).segmentation.customers == 13
-    found, reason = customer_segment(db, access=owner, currency="EUR", customer="NUEVO", **MARCH)
+    found, _name, reason = customer_segment(db, access=owner, currency="EUR", customer="NUEVO", **MARCH)
     assert found.segment in (1, 2, 3, 4) and reason is None
 
 

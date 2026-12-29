@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict
 from app.schemas.geography import SeriesPoint
 from app.schemas.indicators import CurrencyIndicatorsOut
 from app.schemas.segments import SegmentedCustomerOut
+from app.services.lapsing import Rhythm
 
 
 class CustomerDetailOut(BaseModel):
@@ -43,7 +44,22 @@ class CustomerDocumentPage(BaseModel):
 
 class CustomerSegmentOut(BaseModel):
     customer: SegmentedCustomerOut | None   # Vacío si no entra en el RFM del periodo.
+    group: str | None                       # Cómo se llama su grupo (D128).
     reason: str | None                      # Por qué no entra o no tiene segmento.
+
+
+class CustomerRhythmOut(BaseModel):
+    """Con lo que empieza la ficha (D132): toda la historia, no el periodo."""
+    model_config = ConfigDict(from_attributes=True)
+
+    last_day: date | None                   # Hasta dónde se cuentan los días.
+    purchase_days: int
+    first_purchase: date | None             # Vacías si no ha comprado en ese lugar o moneda.
+    last_purchase: date | None
+    days_without: int | None
+    usual_interval_days: Decimal | None     # Vacío con menos de dos días de compra.
+    state: Rhythm | None
+    definitions: dict[str, str]
 
 
 class LapsingCustomerOut(BaseModel):

@@ -31,10 +31,10 @@ def add(company, make_batch, make_line):
              kind=LineType.SALE, **extra):
         row = next(rows)
         make_line(batch, row=row, line_type=kind, amount=Decimal(amount), product_ref=ref,
-                  document_id=f"F{row}", quantity=None if units is None else Decimal(units),
+                  quantity=None if units is None else Decimal(units),
                   product_model=model, product_size=size, product_color=color,
                   transaction_date=datetime(2025, month, 15, 12, tzinfo=timezone.utc),
-                  **{"currency": "EUR"} | extra)
+                  **{"currency": "EUR", "document_id": f"F{row}"} | extra)
     return line
 
 
@@ -173,3 +173,44 @@ def test_the_models_can_be_downloaded(client, company, add):
     lines = response.content.decode("utf-8-sig").splitlines()
     assert lines[0].startswith("Modelo;Productos;Unidades;Ventas netas;")
     assert [line.split(";")[0] for line in lines[1:]] == ["Sin modelo", "Camiseta"]
+
+
+# --- La ficha de un modelo: evolución, comparación y con qué se compra (D132) ----------------
+
+def test_a_model_has_its_evolution_and_can_be_compared(add, detail):
+    add("1", "60", "Camiseta", month=1)
+    add("2", "40", " camiseta ", month=3)
+    add("3", "99", "Falda", month=3)
+
+    found = detail(date_from="2025-02-01", date_to="2025-04-30", granularity="month",
+                   compare="custom", compare_from="2025-01-15", compare_to="2025-01-31")
+
+    assert [(p["period_start"], Decimal(p["net_sales"])) for p in found["points"]] == [
+        ("2025-02-01", 0), ("2025-03-01", 40), ("2025-04-01", 0)]
+    assert Decimal(found["compared"]["previous"]) == 60
+    assert found["comparison"]["date_from"] == "2025-01-15"
+    assert (detail()["compared"], detail()["comparison"]) == (None, None)
+
+
+def test_the_models_bought_together(add, ask):
+    # 40 pedidos: Falda en 20 y Blusa en esos 20 y en 5 más; el resto, solo calcetines.
+    for n in range(40):
+        if n < 20:
+            add(f"F{n % 2}", "1", "Falda", document_id=f"P{n}")
+        if n < 25:
+            add("B", "1", "Blusa" if n else "blusa", document_id=f"P{n}")
+        add("C", "1", "Calcetín", document_id=f"P{n}")
+        add("X", "1", None, document_id=f"P{n}")            # Sin modelo: no es ninguno.
+
+    found = ask("/together", model="label:falda", currency="EUR")
+
+    assert (found["orders"], found["product_orders"], found["lines_without_order"]) == (40, 20, 0)
+    # Los calcetines van en todos los pedidos: con la falda, lo esperable. No salen.
+    assert [(i["product_ref"], i["product_name"], i["orders_together"], Decimal(i["confidence_pct"]),
+             Decimal(i["lift"])) for i in found["items"]] == [("label:blusa", "Blusa", 20, 100, Decimal("1.6"))]
+
+
+def test_a_wrong_model_has_nothing_together(client, company, add):
+    response = client.get(f"/companies/{company.id}/models/together",
+                          params=PERIOD | {"model": "none", "currency": "EUR"})
+    assert response.status_code == 422

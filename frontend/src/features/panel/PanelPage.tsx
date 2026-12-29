@@ -172,7 +172,7 @@ function PanelBody({ company, coverage, opened, onReady }: {
   if (!opened && !summary.error) return <Loading shape="page" />
 
   return (
-    <div className="stack panel">
+    <div className="stack panel today">
       <FilterBar company={company} state={periodState} comparison={compared} place={[place, setPlace]}
                  saved={<SavedViews company={company} screen="panel" period={periodState} />} />
       <ExampleNotice company={company} />

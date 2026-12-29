@@ -12,6 +12,7 @@ import { useApi } from '../../api/context'
 import type { Company, DecliningOrder } from '../../api/types'
 import { useArrival } from '../../components/useArrival'
 import { ErrorMessage } from '../../components/ErrorMessage'
+import { Loading } from '../../components/Loading'
 import { SortHeader, SortSelect } from '../../components/sortable'
 import { useSort, type SortOption } from '../../components/useSort'
 import { formatAmount, formatDate, formatDateRange, formatPercentChange } from '../../format'
@@ -20,7 +21,7 @@ import { placeOf, type Scope } from '../geography/usePlace'
 import { useCustomerPath } from './customerLink'
 import { options, t, txn } from '../../i18n'
 
-const PAGE_SIZE = 20
+const PAGE_SIZE = 10
 
 const ORDERS = options<SortOption<DecliningOrder>, 'label' | 'noun'>([
   { id: 'change', label: 'Diferencia', noun: 'diferencia', type: 'number', first: 'asc' },
@@ -64,7 +65,7 @@ export function DecliningSection({ company, period, currency }: {
         )}
       </div>
       <ErrorMessage error={declining.error} />
-      {declining.isPending && <p className="muted">{t('Buscando clientes…')}</p>}
+      {declining.isPending && <Loading shape="table" text={t('Buscando clientes…')} />}
       {first?.unavailable_reason && (
         <div className="notice">{t('Todavía no se puede saber: {reason}.', { reason: first.unavailable_reason })}</div>
       )}

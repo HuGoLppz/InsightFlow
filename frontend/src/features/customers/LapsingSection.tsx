@@ -14,6 +14,7 @@ import { useSort, type SortOption } from '../../components/useSort'
 import type { LapsingOrder, Company } from '../../api/types'
 import { useArrival } from '../../components/useArrival'
 import { ErrorMessage } from '../../components/ErrorMessage'
+import { Loading } from '../../components/Loading'
 import { formatAmount, formatDate, formatInteger } from '../../format'
 import { placeOf, type Scope } from '../geography/usePlace'
 import { ContactDownload } from './ContactDownload'
@@ -21,7 +22,7 @@ import { useCustomerPath } from './customerLink'
 import { every } from './every'
 import { t, options, tn, txn } from '../../i18n'
 
-const PAGE_SIZE = 20
+const PAGE_SIZE = 10
 
 const ORDERS = options<SortOption<LapsingOrder>, 'label' | 'noun'>([
   { id: 'net_sales', label: 'Gasto en 12 meses', noun: 'gasto', type: 'number' },
@@ -64,7 +65,7 @@ export function LapsingSection({ company, period, currency }: {
         )}
       </div>
       <ErrorMessage error={lapsing.error} />
-      {lapsing.isPending && <p className="muted">{t('Buscando clientes…')}</p>}
+      {lapsing.isPending && <Loading shape="table" text={t('Buscando clientes…')} />}
       {first && first.total === 0 && (
         <div className="notice">{t('Ningún cliente cumple la regla para estar en esta lista.')}</div>
       )}
@@ -103,8 +104,6 @@ export function LapsingSection({ company, period, currency }: {
               </tbody>
             </table>
           </div>
-          <ContactDownload company={company} list={{ kind: 'lapsing', place, currency }}
-                           title={t('Correos de los clientes que se están perdiendo, para Mailchimp o Klaviyo')} />
           {lapsing.hasNextPage && (
             <div>
               <button type="button" className="btn btn-secondary" disabled={lapsing.isFetchingNextPage}
@@ -114,6 +113,8 @@ export function LapsingSection({ company, period, currency }: {
               </button>
             </div>
           )}
+          <ContactDownload company={company} list={{ kind: 'lapsing', place, currency }}
+                           title={t('Correos de los clientes que se están perdiendo, para Mailchimp o Klaviyo')} />
         </>
       )}
       {first && (

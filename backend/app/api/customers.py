@@ -9,8 +9,8 @@ from fastapi import APIRouter, Depends, Query
 from app.api.analysis import PlaceDep, SavedDep, check_points
 from app.api.deps import CompanyAccessDep, SessionDep
 from app.schemas.customers import (CustomerDetailOut, CustomerDocumentOut, CustomerDocumentPage,
-                                   CustomerSegmentOut, DecliningPageOut, DroppedPageOut,
-                                   LapsingCustomerOut, LapsingPageOut)
+                                   CustomerRhythmOut, CustomerSegmentOut, DecliningPageOut,
+                                   DroppedPageOut, LapsingCustomerOut, LapsingPageOut)
 from app.schemas.geography import SeriesPoint
 from app.schemas.indicators import CurrencyIndicatorsOut
 from app.schemas.products import ProductPage
@@ -143,6 +143,18 @@ def list_products(asked: AskedDep, session: SessionDep, saved: SavedDep, limit: 
 def get_segment(asked: AskedDep, session: SessionDep, saved: SavedDep):
     """La fila de un cliente en la lista de «Clientes»: sus puntuaciones y su segmento."""
     def build() -> CustomerSegmentOut:
-        customer, reason = segmentation.customer_segment(session, **_of_main(session, asked))
-        return CustomerSegmentOut(customer=customer, reason=reason)
+        customer, group, reason = segmentation.customer_segment(session, **_of_main(session, asked))
+        return CustomerSegmentOut(customer=customer, group=group, reason=reason)
+    return saved.respond(build)
+
+
+@router.get("/rhythm", response_model=CustomerRhythmOut)
+def get_rhythm(customer: Annotated[str, Query(min_length=1)], currency: str,
+               access: CompanyAccessDep, place: PlaceDep, session: SessionDep, saved: SavedDep):
+    """Cada cuánto compra un cliente, cuánto hace de la última vez y si es normal en él (D132).
+    Mira toda la historia, no un periodo."""
+    def build() -> CustomerRhythmOut:
+        who = merges.main_code(session, access, CodeKind.CUSTOMER, customer)
+        found = lapsing.rhythm(session, access=access, customer=who, currency=currency, place=place)
+        return CustomerRhythmOut(**asdict(found), definitions=lapsing.RHYTHM_DEFINITIONS)
     return saved.respond(build)

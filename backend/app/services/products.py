@@ -33,7 +33,8 @@ from app.services.compare import Compare, Compared, compared, with_other_period
 from app.services.imports.canonical import LineType
 from app.services.indicators import UNIT_TYPES, Granularity, OtherPeriod, week_start_of
 from app.services.pagination import Direction, Page, sorted_page
-from app.services.places import EVERYWHERE, Place
+from app.services.places import EVERYWHERE, Place, group_key, text_key
+from app.services.sales import counted_sales_lines
 
 # D34: lo que cuenta en las ventas netas de un producto. Son los tipos de las unidades.
 PRODUCT_TYPES = UNIT_TYPES
@@ -312,6 +313,37 @@ def comparison(session: Session, *, access: CompanyAccess, currency: str,
                              granularity, week_start_of(session, access))
     return [ComparedProduct(ref, names.get(ref), net, units, share(net, total), points)
             for ref, (net, units, points) in series.items()]
+
+
+def net_sales_of(session: Session, *, access: CompanyAccess, currency: str, product_ref: str,
+                 date_from: date, date_to: date, place: Place = EVERYWHERE) -> Decimal:
+    """Las ventas netas de un producto en un periodo."""
+    _, lines = lines_in_period(session, access, date_from, date_to, place)
+    return session.scalar(
+        lines.where(SalesLine.currency == currency, SalesLine.line_type.in_(PRODUCT_TYPES),
+                    merges.is_one_of(session, access, CodeKind.PRODUCT, [product_ref]))
+        .with_only_columns(func.sum(SalesLine.amount))) or Decimal("0")
+
+
+def model_of(session: Session, *, access: CompanyAccess,
+             product_ref: str) -> tuple[str, str] | None:
+    """El modelo (D124) con el que más líneas tiene un producto, en toda la historia: su clave y
+    su nombre. None si ninguna lo trae."""
+    text = text_key(SalesLine.product_model)
+    rows = session.execute(
+        counted_sales_lines(access)
+        .where(merges.is_one_of(session, access, CodeKind.PRODUCT, [product_ref]),
+               SalesLine.line_type.in_(PRODUCT_TYPES), SalesLine.product_model.is_not(None))
+        .with_only_columns(text, SalesLine.product_model, func.count(),
+                           func.max(SalesLine.transaction_date))
+        .group_by(text, SalesLine.product_model)).all()
+    if not rows:
+        return None
+    lines: dict[str, int] = {}
+    for found, _form, count, _last in rows:
+        lines[found] = lines.get(found, 0) + count
+    most = min(lines, key=lambda found: (-lines[found], found))
+    return group_key(most), most_frequent_forms(rows)[most]
 
 
 def compared_series(session: Session, lines, group, keys: list, tz, date_from: date,

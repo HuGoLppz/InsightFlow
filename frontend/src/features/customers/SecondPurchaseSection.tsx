@@ -34,7 +34,7 @@ export function SecondPurchaseSection({ company, period, currency }: {
         </p>
       </div>
       <ErrorMessage error={query.error} />
-      {query.isPending && <Loading text={t('Calculando…')} />}
+      {query.isPending && <Loading shape="rows" text={t('Calculando…')} />}
       {data && (data.customers === 0
         ? <div className="notice">{t('Nadie hizo su primera compra en este periodo.')}</div>
         : <Figures data={data} currency={currency} />)}

@@ -16,7 +16,7 @@ test('la empresa de ejemplo se crea, se consulta y se borra', async ({ page }) =
 
   // Las tallas y colores de un modelo, con sus existencias (D124).
   await page.goto(`${home}/productos?ver=modelos`)
-  await page.getByRole('button', { name: 'Ver las tallas y colores de Taza Arena' }).click()
+  await page.getByRole('link', { name: 'Taza Arena', exact: true }).click()
   const variants = page.getByRole('table', { name: /^Tallas y colores de Taza Arena/ })
   await expect(variants.getByRole('row')).toHaveCount(6)
   await expect(variants.getByRole('columnheader', { name: 'Existencias' })).toBeVisible()

@@ -175,6 +175,7 @@ test('capturas del manual de uso', async ({ page, browser }, testInfo) => {
 
   // Clientes que compran menos: hacen falta 15 meses, y la empresa de ejemplo tiene 14.
   await openScreen(page, 'Clientes')
+  await page.getByRole('button', { name: 'A recuperar', exact: true }).click()
   await expect(page.getByRole('table', { name: /^Clientes que compran menos en EUR/ })).toBeVisible({ timeout: 60_000 })
   await part(page, page.getByRole('region', { name: 'Clientes que compran menos' }), 'compran-menos', 470)
 
@@ -245,15 +246,19 @@ async function captureExample(page: Page) {
   await part(page, page.getByRole('main'), 'cuadrar', 1150)
 
   await openScreen(page, 'Productos')
-  await expect(page.getByRole('button', { name: /Ver la evolución de/ }).first()).toBeVisible()
-  await part(page, page.locator('.currency-block').first(), 'productos', 860, page.locator('.chart-card').first())
+  await page.getByRole('button', { name: 'Productos', exact: true }).click()
+  await expect(page.getByRole('table', { name: /Productos en EUR/ }).getByRole('link').first()).toBeVisible()
+  await part(page, page.locator('.currency-block').first(), 'productos', 860)
   await part(page, page.getByRole('region', { name: 'Productos que sostienen el negocio' }), 'sostienen', 520)
-  await part(page, page.getByRole('region', { name: 'Productos que se están parando' }), 'parando', 470)
   await part(page, page.getByRole('region', { name: 'Productos que se compran juntos' }), 'juntos', 470)
   const rows = page.getByRole('table', { name: /Productos en EUR/ }).getByRole('checkbox')
   for (let i = 0; i < 3; i++) await rows.nth(i).check()
   await expect(page.getByRole('table', { name: 'Productos comparados en EUR' }).getByRole('row')).toHaveCount(4)
-  await part(page, page.locator('.currency-block').first(), 'comparacion', 840, page.locator('.chart-card').first())
+  await part(page, page.locator('.currency-block').first(), 'comparacion', 840)
+
+  await page.getByRole('button', { name: 'Se paran', exact: true }).click()
+  await part(page, page.getByRole('region', { name: 'Productos que se están parando' }), 'parando', 470)
+  await page.getByRole('button', { name: 'Productos', exact: true }).click()
 
   // Cada fila, frente al periodo anterior.
   await page.getByRole('button', { name: 'Quitar la selección' }).click()
@@ -287,18 +292,21 @@ async function captureExample(page: Page) {
   // Clientes, sección a sección.
   await openScreen(page, 'Clientes')
   await choosePeriod(page, 'Últimos 12 meses')
-  await expect(page.getByRole('heading', { name: 'Segmentos', exact: true })).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByRole('group', { name: 'Grupo' })).toBeVisible({ timeout: 60_000 })
+  await part(page, page.locator('.currency-block').first(), 'segmentos', 640)
+  await page.getByRole('button', { name: 'Comportamiento', exact: true }).click()
   await part(page, page.getByRole('region', { name: 'Clientes nuevos y recurrentes' }), 'nuevos')
   await part(page, page.getByRole('region', { name: 'De la primera a la segunda compra' }), 'segunda', 900)
-  await part(page, page.getByRole('region', { name: 'Segmentos', exact: true }), 'segmentos')
   await part(page, page.getByRole('region', { name: 'Cuántos clientes vuelven' }), 'retencion', 640)
   await part(page, page.getByRole('region', { name: 'Cuánto gasta un cliente con el tiempo' }), 'gasto', 560)
   await part(page, page.getByRole('region', { name: 'Distribución de valor y actividad' }), 'distribucion', 560)
+  await page.getByRole('button', { name: 'A recuperar', exact: true }).click()
   await part(page, page.getByRole('region', { name: 'Clientes que se están perdiendo' }), 'perdidos', 470)
   await expect(page.getByRole('table', { name: /^Productos que han dejado de pedir en EUR/ })).toBeVisible()
   await part(page, page.getByRole('region', { name: 'Productos que han dejado de pedir' }), 'dejados', 470)
+  await page.getByRole('button', { name: 'Lista', exact: true }).click()
   await page.getByRole('table', { name: /^Clientes en EUR/ }).getByRole('link').first().click()
-  await expect(page.getByRole('heading', { name: /^Segmento \d/ })).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByRole('region', { name: 'Cada cuánto compra' }).getByRole('heading')).toBeVisible({ timeout: 60_000 })
   await expect(page.getByRole('table', { name: /Pedidos y devoluciones/ }).getByRole('row').nth(1)).toBeVisible()
   await part(page, page.getByRole('main'), 'ficha', 1130)
 

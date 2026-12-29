@@ -277,7 +277,7 @@ def call(client, method, path, *, company, profile, batch, member, invitation, k
         return client.get(url, params=PERIOD | {"currency": "GBP", "product_ref": ["85123A"]})
     if path.endswith("/categories/comparison"):
         return client.get(url, params=PERIOD | {"currency": "GBP", "category": ["none"]})
-    if path.endswith("/models/detail"):
+    if path.endswith(("/models/detail", "/models/together")):
         return client.get(url, params=PERIOD | {"currency": "GBP", "model": "label:x"})
     if path.endswith("/regions/evolution"):
         return client.get(url, params=PERIOD | {"currency": "GBP", "country": "GB",
@@ -395,6 +395,7 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/models"): None,
     ("GET", "/companies/{company_id}/categories/comparison"): None,
     ("GET", "/companies/{company_id}/models/detail"): None,
+    ("GET", "/companies/{company_id}/models/together"): None,
     ("GET", "/companies/{company_id}/regions"): None,
     ("GET", "/companies/{company_id}/origins"): None,
     ("GET", "/companies/{company_id}/origins/values"): None,
@@ -407,6 +408,7 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/regions/export"): None,
     ("GET", "/companies/{company_id}/segments/customers/export"): None,
     ("GET", "/companies/{company_id}/customers/detail"): None,
+    ("GET", "/companies/{company_id}/customers/rhythm"): None,
     ("GET", "/companies/{company_id}/customers/documents"): None,
     ("GET", "/companies/{company_id}/customers/products"): None,
     ("GET", "/companies/{company_id}/customers/segment"): None,
@@ -494,6 +496,7 @@ NESTED_ROUTES = {route for route in COMPANY_ROUTES
                               ("POST", "/companies/{company_id}/merges/dismissals"),
                               ("POST", "/companies/{company_id}/imports"),
                               ("GET", "/companies/{company_id}/customers/detail"),
+                              ("GET", "/companies/{company_id}/customers/rhythm"),
                               ("GET", "/companies/{company_id}/orders"),
                               ("POST", "/companies/{company_id}/api-keys")}}
 
@@ -528,6 +531,7 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/models"),
     ("GET", "/companies/{company_id}/categories/comparison"),
     ("GET", "/companies/{company_id}/models/detail"),
+    ("GET", "/companies/{company_id}/models/together"),
     ("GET", "/companies/{company_id}/regions"),
     ("GET", "/companies/{company_id}/origins"),
     ("GET", "/companies/{company_id}/origins/values"),

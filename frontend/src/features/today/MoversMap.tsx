@@ -109,7 +109,7 @@ export function MoversMap({ company, block, movers, comparison }: {
           </p>
         )}
         {block.more_rows > 0 && (
-          <Link to={link('/productos', categories ? { ver: 'categorias' } : {})}>
+          <Link to={link('/productos', { ver: categories ? 'categorias' : 'productos' })}>
             {categories ? tn('Ver {n} categoría más', 'Ver {n} categorías más', { n: block.more_rows })
               : t('Ver todos los productos')}
           </Link>

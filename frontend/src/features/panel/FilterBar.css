@@ -233,6 +233,12 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.app:not(.app-phone) .view-row .segmented-field {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-3);
+}
+
 .app-phone .view-row .segmented-field .field-label {
   position: absolute;
   width: 1px;
@@ -256,4 +262,15 @@
   .filter-bar {
     display: none;
   }
+}
+
+/* Las cuatro formas de ver, en una sola fila. */
+.app-phone .view-row .segmented-field,
+.app-phone .view-row .segmented {
+  width: 100%;
+}
+
+.app-phone .view-row .segmented-item {
+  flex: 1 1 auto;
+  padding-inline: 6px;
 }

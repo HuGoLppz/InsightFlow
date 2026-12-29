@@ -44,7 +44,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Comparar cada fila y qué deja de comprar cada cliente (añadido) | Terminado: las propuestas 3 y 4 de la tercera investigación (entrada 112); D120 y D121 |
 | Objetivos por tienda y vendedor, descuentos con motivo, y tallas y colores (añadido) | Terminado: las propuestas 5, 6 y 7 de la tercera investigación (entrada 115); D122 a D124 |
 | Datos para la demostración (añadido) | Terminado: «Lindera Moda», inventada, con tres perfiles y una persona de cada rol (entrada 116); guía en `DEMO.md` |
-| Rediseño de la aplicación (añadido) | En curso: hechas la fase 0, las decisiones y el aspecto (entrada 118), y la 1, la base común (entrada 119), y la 2, «Hoy» (entrada 120). La siguiente es «Productos» y «Clientes»; D125 a D131, T57 y T58 |
+| Rediseño de la aplicación (añadido) | En curso: hechas la fase 0, las decisiones y el aspecto (entrada 118), y la 1, la base común (entrada 119), la 2, «Hoy» (entrada 120), y la 3, «Productos» y «Clientes» (entrada 121). La siguiente es «Importar» y «Datos»; D125 a D132, T57 y T58 |
 | Exportar a Excel y CSV (mejora 1) | Terminado: las cinco tablas, para todos menos los lectores (entrada 91); D72 |
 | Retención por cohortes (mejora 8) | Terminado: sección «Cuántos clientes vuelven» en «Clientes» (entrada 96); D77 |
 | Devoluciones y descuentos (mejora 11) | Terminado: pantalla «Devoluciones», por producto, categoría y mes (entrada 97); D78 |
@@ -60,16 +60,16 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 3193, unos 25 min seguidos o 7 repartidos en cuatro, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 3226, unos 25 min seguidos o entre 7 y 15 repartidos en cuatro, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, entre 6 y 9 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 758, entre 1 y 2 min |
+| Tests del frontend (`npm test`, desde `frontend/`) | 779, entre 1 y 2 min |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 61, unos 5 min, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D131 de negocio (el D88 no se usó) y T1–T58 técnicas |
+| Decisiones registradas | D1–D132 de negocio (el D88 no se usó) y T1–T58 técnicas |
 | Tablas en la base de datos | 35, con 45 migraciones (la última, `f1b6c8d2a745`: motivo del descuento, modelo, talla y color) |
-| Endpoints de la API | 166, todos comprobados en `tests/api/test_isolation.py` |
+| Endpoints de la API | 168, todos comprobados en `tests/api/test_isolation.py` |
 
 **Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir para cerrar la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45; el análisis de productos y países, en las entradas 51 a 55.
 
@@ -104,6 +104,31 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 121 · 29/12/2026 · Rediseño, fase 3: «Productos» y «Clientes»
+
+**Pedido por el usuario:** seguir con la fase 3 de [`REDESIGN_PROMPT.md`](REDESIGN_PROMPT.md).
+
+**Commit:** en la rama `rediseno`, con permiso del usuario. Sin subir.
+
+- **«Productos»:** la lista a un lado y lo elegido al otro; en la tableta y el móvil, en su propia página. Se empieza por modelos, si los hay. Lo elegido va en la dirección.
+- **«Clientes»,** en tres vistas: *Lista*, *A recuperar* y *Comportamiento*. Los grupos son un filtro y se llaman por lo que los distingue (D128). Las puntuaciones, K-Means y la silueta quedan en «¿Cómo se calculan los grupos?».
+- **La ficha de un cliente** empieza por cada cuánto compra, cuánto lleva sin hacerlo y si es normal en él. Después, sus pedidos, lo que suele llevarse y lo que ha dejado de pedir, con enlaces a cada pedido y producto.
+- **En las dos:** subidas y bajadas en cálido y frío; barras a la escala de la mayor de su columna; notas de los gráficos plegadas, también en las demás pantallas.
+- **«Existencias»** enlaza cada producto con su ficha. El informe del mes y la ayuda dicen «grupos», con sus nombres nuevos.
+- **Backend:** dos rutas nuevas de lectura, `/customers/rhythm` y `/models/together`; los nombres de los grupos; y las vistas guardadas admiten la vista y lo elegido. En la descarga de clientes, «Segmento» se llama ahora «Grupo». Ningún cálculo anterior cambia. Las reglas nuevas están en D132, que es una propuesta por revisar.
+
+**Problemas encontrados**
+- «Productos» ya no tiene cabecera de tabla con lo elegido al lado, y una prueba de punta a punta la usaba para ordenar. Al cortarse esa serie, la carga quedaba sin revertir y fallaban otras tres. Ahora ordena con el selector.
+- «Nuevos y recurrentes» se pide solo al abrir *Comportamiento*: la prueba del filtro por lugar lo comprueba allí.
+- Las fichas de producto y la lista de un grupo se movían al cargar (hasta 0,247). Ahora guardan el sitio de las cifras.
+
+**Verificación**
+- 3.226 pruebas del servidor, en cuatro partes con bases de datos temporales; 779 del frontend; 61 de punta a punta; linter, traducciones y compilación.
+- Las vistas de las dos pantallas y las fichas a 320, 390, 768, 1024, 1280 y 1440 px, y varias en oscuro: sin desplazamiento lateral, con menos de 0,1 de movimiento al cargar y con 44 px para el dedo.
+- «Clientes» abre con 2,6 pantallas de alto a 1440 × 900 (antes, unas 16,5).
+
+**Sin comprobar:** con un lector de pantalla de verdad. Los guiones de `frontend/demo/` están adaptados, pero no se han ejecutado: las capturas del README y los dos PDFs siguen enseñando el aspecto anterior.
 
 ### 120 · 29/12/2026 · Rediseño, fase 2: «Hoy»
 

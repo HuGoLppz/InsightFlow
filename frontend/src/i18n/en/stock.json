@@ -1,5 +1,4 @@
 {
-  "Existencias: {name}": "Stock: {name}",
   "No está en la foto de existencias del {date}.": "It is not in the stock snapshot of {date}.",
   "Había {quantity} unidades el {date}.": "There were {quantity} units on {date}.",
   "Valor: {amount}.": "Value: {amount}.",

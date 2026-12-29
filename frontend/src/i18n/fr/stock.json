@@ -1,5 +1,4 @@
 {
-  "Existencias: {name}": "Stock : {name}",
   "No está en la foto de existencias del {date}.": "Il ne figure pas dans le relevé de stock du {date}.",
   "Había {quantity} unidades el {date}.": "Il y avait {quantity} unités le {date}.",
   "Valor: {amount}.": "Valeur : {amount}.",

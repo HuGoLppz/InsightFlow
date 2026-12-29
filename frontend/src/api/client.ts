@@ -10,7 +10,7 @@ import { language, t, type Language } from '../i18n'
 import type {
   Batch, BatchPage, Overlaps, Company, Inspection, Preview, CompanyCreate, CompanyUpdate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
   Profile, ProfileDefinition, ProfileState, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments, CustomerDistribution,
-  AbcGroup, ProductGroups, StoppingOrder, StoppingProducts, ProductsTogether, Comparison, CustomerOrder, Order, SearchResults, Direction, DocumentOrder, LapsingOrder, LapsingCustomers, DecliningCustomers, DecliningOrder, DroppedOrder, DroppedProducts, CustomerDetail, CustomerDocumentPage, CustomerSegment,
+  AbcGroup, ProductGroups, StoppingOrder, StoppingProducts, ProductsTogether, Comparison, CustomerOrder, Order, SearchResults, Direction, DocumentOrder, LapsingOrder, LapsingCustomers, DecliningCustomers, DecliningOrder, DroppedOrder, DroppedProducts, CustomerDetail, CustomerDocumentPage, CustomerSegment, CustomerRhythm,
   Countries, CountryEvolution, Dimension, Origins, OriginValues, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder, Retention,
   Returns, SecondPurchase, WhyChanged, ReturnsEvolution, ReturnOrder, ProductReturnsPage, CategoryReturnsList,
   ProductPage, ProductSummary, SalesTimes, Taxes, Contacts, CustomerSpend, ProductComparison, Categories, CategoryComparison, Regions,
@@ -394,6 +394,9 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     getCustomerSegment: (companyId: string, scope: Scope, currency: string, customer: string) =>
       request<CustomerSegment>('GET', `${company(companyId)}/customers/segment`, undefined,
                                { ...inScope(scope), currency, customer }),
+    getCustomerRhythm: (companyId: string, place: PlaceQuery, currency: string, customer: string) =>
+      request<CustomerRhythm>('GET', `${company(companyId)}/customers/rhythm`, undefined,
+                              { ...inPlace(place), currency, customer }),
     listCustomerProducts: (companyId: string, scope: Scope, currency: string, customer: string,
                            page: { order?: ProductOrder, direction?: Direction, cursor?: string, limit?: number } = {}) =>
       request<ProductPage>('GET', `${company(companyId)}/customers/products`, undefined,
@@ -488,11 +491,14 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     getProductsTogether: (companyId: string, scope: Scope, currency: string, productRef: string) =>
       request<ProductsTogether>('GET', `${company(companyId)}/products/together`, undefined,
                                 { ...inScope(scope), currency, product: productRef }),
+    getModelsTogether: (companyId: string, scope: Scope, currency: string, model: string) =>
+      request<ProductsTogether>('GET', `${company(companyId)}/models/together`, undefined,
+                                { ...inScope(scope), currency, model }),
     getProductEvolution: (companyId: string, scope: Scope, currency: string,
-                          productRef: string, granularity: string) =>
+                          productRef: string, granularity: string, compare: CompareQuery = {}) =>
       request<ProductEvolution>('GET', `${company(companyId)}/products/evolution`, undefined,
                                 { ...inScope(scope), currency,
-                                  product_ref: productRef, granularity }),
+                                  product_ref: productRef, granularity, ...compare }),
     // Hasta 5 a la vez (D54). De una categoría, su `key` en la lista (D55).
     compareProducts: (companyId: string, scope: Scope, currency: string,
                       productRefs: string[], granularity: string) =>
@@ -509,9 +515,10 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
                                     category: categories, granularity }),
     listModels: (companyId: string, scope: Scope, compare: CompareQuery = {}) =>
       request<Models>('GET', `${company(companyId)}/models`, undefined, { ...inScope(scope), ...compare }),
-    getModel: (companyId: string, scope: Scope, currency: string, model: string) =>
+    getModel: (companyId: string, scope: Scope, currency: string, model: string, granularity: string,
+               compare: CompareQuery = {}) =>
       request<ModelDetail>('GET', `${company(companyId)}/models/detail`, undefined,
-                           { ...inScope(scope), currency, model }),
+                           { ...inScope(scope), currency, model, granularity, ...compare }),
     listPromotions: (companyId: string, scope: Scope) =>
       request<Promotions>('GET', `${company(companyId)}/returns/promotions`, undefined, inScope(scope)),
     // Una región son dos claves: la de su país y la suya (D56).

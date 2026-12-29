@@ -182,6 +182,7 @@
 
 .kpi-definition summary {
   width: fit-content;
+  min-height: 24px;
   cursor: pointer;
   border-radius: var(--radius-sm);
   color: var(--ink-3);
@@ -308,6 +309,7 @@
 }
 
 .chart-table summary {
+  min-height: 24px;
   width: fit-content;
   color: var(--ink-3);
   font-size: var(--text-sm);

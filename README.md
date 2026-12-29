@@ -385,8 +385,8 @@ frontend/                   # React + Vite + TypeScript (Etapa 4)
     ├── features/filters/   #   los filtros de la dirección, que pasan de una pantalla a otra (D125)
     ├── features/today/     #   partes de «Hoy»: la frase, el objetivo, la tabla de colores, qué mirar y el mes día a día (D131)
     ├── features/panel/     #   pantalla «Hoy»: periodos, indicadores, por qué han cambiado, evolución y procedencia
-    ├── features/customers/ #   pantalla «Clientes»: cobertura, nuevos y recurrentes, segmentos, puntuaciones RFM y lista
-    ├── features/products/  #   pantalla «Productos»: lista, evolución, comparación y categorías
+    ├── features/customers/ #   pantalla «Clientes»: la lista por grupos, a recuperar, comportamiento, y la ficha de cada uno (D132)
+    ├── features/products/  #   pantalla «Productos»: modelos, productos y categorías, con lo elegido al lado (D132)
     ├── features/geography/ #   pantalla «Países»: ventas por país o por región, y su evolución; el filtro por lugar
     ├── features/imports/   #   asistente de importación: archivo, perfil y subida
     ├── features/batches/   #   historial de cargas y página de cada carga: revisión y revertir

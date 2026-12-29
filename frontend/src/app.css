@@ -921,6 +921,8 @@ h1[tabindex='-1']:focus {
   .touch-link,
   .link-button.touch-link,
   .back-link,
+  .together-list a,
+  .picked > p a,
   .table :is(a, .link-button) {
     display: inline-block;
     padding-block: 12px;

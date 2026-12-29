@@ -15,11 +15,13 @@ type Props = {
   heading?: ReactNode
   /** Encima del título: el enlace para volver. */
   back?: ReactNode
+  /** Lo que distingue esta página de otra con la misma ruta: la ficha de un producto. */
+  part?: string
   className?: string
   children?: ReactNode
 }
 
-export function PageHeader({ title, heading, back, className = '', children }: Props) {
+export function PageHeader({ title, heading, back, part = '', className = '', children }: Props) {
   const { pathname } = useLocation()
   const announce = useContext(Announce)
   const ref = useRef<HTMLHeadingElement>(null)
@@ -30,8 +32,8 @@ export function PageHeader({ title, heading, back, className = '', children }: P
   }, [title])
 
   useEffect(() => {
-    if (announce(pathname)) ref.current?.focus({ preventScroll: true })
-  }, [announce, pathname])
+    if (announce(pathname + part)) ref.current?.focus({ preventScroll: true })
+  }, [announce, pathname, part])
 
   return (
     <header className={`page-header ${className}`.trim()}>

@@ -39,7 +39,7 @@ export function CustomerSpendSection({ company, period, currency }: {
         </p>
       </div>
       <ErrorMessage error={spend.error} />
-      {spend.isPending && <Loading text={t('Calculando…')} />}
+      {spend.isPending && <Loading shape="table" text={t('Calculando…')} />}
       {data && (data.cohorts.length === 0
         ? <div className="notice">{t('No hay compras con cliente identificado.')}</div>
         : <SpendFigures data={data} currency={currency} />)}
@@ -88,33 +88,36 @@ function SpendFigures({ data, currency }: { data: CustomerSpend, currency: strin
           </li>
         ))}
       </ul>
-      <div className="table-wrap">
-        <table className="table table-records">
-          <caption>{t('Gasto medio por cliente en {currency}, por mes de su primera compra', { currency })}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{t('Primera compra')}</th>
-              <th scope="col" className="num">{t('Clientes')}</th>
-              {data.summary.map((total) => <th key={total.months} scope="col" className="num">{t('En {months} meses', { months: total.months })}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {data.cohorts.filter((c) => c.customers > 0).map((c) => (
-              <tr key={c.month}>
-                <th scope="row" className="cell-title">{shortLabel(c.month, 'month')}{c.short_history && ' †'}</th>
-                <td className="num" data-label={t('Clientes:')}>{formatInteger(c.customers)}</td>
-                {c.spend.map((s) => (
-                  <td key={s.months} className="num" data-label={t('En {months} meses:', { months: s.months })}>
-                    {s.average === null
-                      ? <span className="muted">{MISSING[s.reason ?? 'incomplete']?.()}</span>
-                      : formatAmount(s.average)}
-                  </td>
-                ))}
+      <details className="spend-months">
+        <summary>{t('Ver el gasto según el mes de la primera compra')}</summary>
+        <div className="table-wrap">
+          <table className="table table-records">
+            <caption>{t('Gasto medio por cliente en {currency}, por mes de su primera compra', { currency })}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{t('Primera compra')}</th>
+                <th scope="col" className="num">{t('Clientes')}</th>
+                {data.summary.map((total) => <th key={total.months} scope="col" className="num">{t('En {months} meses', { months: total.months })}</th>)}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {data.cohorts.filter((c) => c.customers > 0).map((c) => (
+                <tr key={c.month}>
+                  <th scope="row" className="cell-title">{shortLabel(c.month, 'month')}{c.short_history && ' †'}</th>
+                  <td className="num" data-label={t('Clientes:')}>{formatInteger(c.customers)}</td>
+                  {c.spend.map((s) => (
+                    <td key={s.months} className="num" data-label={t('En {months} meses:', { months: s.months })}>
+                      {s.average === null
+                        ? <span className="muted">{MISSING[s.reason ?? 'incomplete']?.()}</span>
+                        : formatAmount(s.average)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
     </>
   )
 }

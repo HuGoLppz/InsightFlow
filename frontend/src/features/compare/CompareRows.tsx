@@ -38,7 +38,7 @@ export function ComparedLine({ compared, currency }: { compared: ComparedFigures
 export function ComparedHeaders<Id extends string>({ sort }: { sort: Sort<Id | 'change'> }) {
   return (
     <>
-      <th scope="col" className="num">{t('Antes')}</th>
+      <th scope="col" className="num cell-extra">{t('Antes')}</th>
       <SortHeader sort={sort} id="change" className="num">{t('Diferencia')}</SortHeader>
     </>
   )
@@ -47,7 +47,7 @@ export function ComparedHeaders<Id extends string>({ sort }: { sort: Sort<Id | '
 export function ComparedCells({ compared }: { compared: ComparedFigures | null | undefined }) {
   return (
     <>
-      <td className="num" data-label={t('Antes')}>{compared ? formatAmount(compared.previous) : '—'}</td>
+      <td className="num cell-extra" data-label={t('Antes')}>{compared ? formatAmount(compared.previous) : '—'}</td>
       <td className="num" data-label={t('Diferencia')}>
         {compared ? <Change change={compared.change} pct={compared.change_pct} /> : '—'}
       </td>

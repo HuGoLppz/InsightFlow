@@ -55,8 +55,17 @@ class ProductPage(BaseModel):
 
 
 class ProductEvolutionOut(BaseModel):
+    """Un producto: sus cifras, su modelo y su evolución (D132)."""
     currency: str
     product_ref: str
+    product_name: str | None
+    net_sales: Decimal
+    units: Decimal | None
+    share_pct: Decimal | None       # Sobre las ventas netas de todos los productos (D54).
+    model_key: str | None           # El modelo con el que más se ha vendido (D124); vacío sin él.
+    model: str | None
+    compared: ComparedOut | None = None      # Solo si se pide comparar (D120).
+    comparison: OtherPeriodOut | None = None
     country: str | None
     region: str | None
     granularity: str
@@ -173,6 +182,10 @@ class ModelDetailOut(BaseModel):
     stock_date: date | None         # Nulo si no hay ninguna foto de existencias.
     stock: Decimal | None
     variants: list[VariantSalesOut]
+    granularity: str
+    points: list[SeriesPoint]
+    compared: ComparedOut | None = None      # Solo si se pide comparar (D120).
+    comparison: OtherPeriodOut | None = None
     definitions: dict[str, str]
 
 

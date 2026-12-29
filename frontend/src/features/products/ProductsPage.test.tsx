@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { callsTo, fakeFetch, json, later, type Call } from '../../test/fakeApi'
 import { company } from '../../test/fixtures'
 import '../../test/charts'
+import { setScreen } from '../../test/screen'
 import { renderWithApi } from '../../test/render'
 import { chooseComparison, openFilters, openPeriod } from '../../test/filters'
 import { ProductsPage } from './ProductsPage'
@@ -109,7 +110,7 @@ function routes(categories: unknown[] = CATEGORIES,
 
 // La tabla aparece vacía mientras llegan los productos: se espera al primero.
 async function table() {
-  await screen.findByRole('button', { name: 'Ver la evolución de REGENCY CAKESTAND 3 TIER' })
+  await screen.findByRole('link', { name: 'REGENCY CAKESTAND 3 TIER' })
   return screen.getByRole('table', { name: /Productos en GBP/ })
 }
 const lastCall = (fetch: ReturnType<typeof routes>, route: string) =>
@@ -165,6 +166,25 @@ describe('pantalla de productos', () => {
     expect(within(rows[2]).getAllByRole('cell').at(-2)).toHaveTextContent('—')     // Sin unidades.
   })
 
+  it('en el móvil, el elegido es su propia página, y se vuelve a la lista (D132)', async () => {
+    setScreen('phone')
+    const fetch = routes()
+    renderWithApi(<ProductsPage company={company} />, fetch, { route: '/?ver=productos&pais=FR' })
+    await table()
+    expect(screen.queryByRole('region', { name: 'REGENCY CAKESTAND 3 TIER' })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('link', { name: 'WHITE HANGING HEART T-LIGHT HOLDER' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'WHITE HANGING HEART T-LIGHT HOLDER' })).toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: /Productos en GBP/ })).not.toBeInTheDocument()
+    await waitFor(() => expect(lastCall(fetch, '/evolution').get('product_ref')).toBe('85123A'))
+    expect(lastCall(fetch, '/evolution').get('country')).toBe('FR')
+
+    await userEvent.click(screen.getByRole('link', { name: '← Productos' }))
+    expect(await table()).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Productos' })).toBeInTheDocument()
+  })
+
   it('explica lo que la lista no incluye (D34)', async () => {
     renderWithApi(<ProductsPage company={company} />, routes())
 
@@ -200,18 +220,18 @@ describe('pantalla de productos', () => {
     await userEvent.selectOptions(screen.getByLabelText('País'), 'Todos los países')
 
     await screen.findByRole('option', { name: 'Todos los países', selected: true })
-    expect(lastCall(fetch, '').get('country')).toBeNull()
+    await waitFor(() => expect(lastCall(fetch, '').get('country')).toBeNull())
   })
 
   it('enseña la evolución del primer producto y cambia al elegir otro', async () => {
     const fetch = routes()
     renderWithApi(<ProductsPage company={company} />, fetch, { route: '/?pais=FR' })
 
-    expect(await screen.findByRole('heading', { name: 'Evolución de las ventas netas: REGENCY CAKESTAND 3 TIER' }))
+    expect(await screen.findByRole('region', { name: 'REGENCY CAKESTAND 3 TIER' }))
       .toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Ver la evolución de WHITE HANGING HEART T-LIGHT HOLDER' }))
+    await userEvent.click(screen.getByRole('link', { name: 'WHITE HANGING HEART T-LIGHT HOLDER' }))
 
-    expect(await screen.findByRole('heading', { name: 'Evolución de las ventas netas: WHITE HANGING HEART T-LIGHT HOLDER' }))
+    expect(await screen.findByRole('region', { name: 'WHITE HANGING HEART T-LIGHT HOLDER' }))
       .toBeInTheDocument()
     const asked = lastCall(fetch, '/evolution')
     expect([asked.get('product_ref'), asked.get('country')]).toEqual(['85123A', 'FR'])
@@ -225,7 +245,7 @@ describe('pantalla de productos', () => {
     }))
     await screen.findByRole('cell', { name: /1\.000,00/ })
 
-    await userEvent.click(screen.getByRole('button', { name: 'Ver la evolución de WHITE HANGING HEART T-LIGHT HOLDER' }))
+    await userEvent.click(screen.getByRole('link', { name: 'WHITE HANGING HEART T-LIGHT HOLDER' }))
 
     const chart = screen.getByRole('region', { name: /WHITE HANGING HEART/ })
     expect(within(chart).queryByText(/1\.000,00/)).not.toBeInTheDocument()
@@ -347,7 +367,7 @@ describe('productos por categorías (D55)', () => {
     expect(within(list).getAllByRole('row').slice(1).map((r) => plain(r.textContent))).toEqual([
       expect.stringMatching(/Hogar.*80,00.*80,0 %/), expect.stringMatching(/Sin categoría.*20,00.*20,0 %/)])
     expect(callsTo(fetch, 'GET /companies/c1/categories')[0].url.searchParams.get('country')).toBe('FR')
-    expect(await screen.findByRole('heading', { name: 'Evolución de las ventas netas: Hogar' })).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Hogar' })).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Comparar Sin categoría' }))
     await userEvent.click(screen.getByRole('checkbox', { name: 'Comparar Hogar' }))
@@ -370,7 +390,7 @@ describe('productos por categorías (D55)', () => {
     renderWithApi(<ProductsPage company={company} />, fetch,
                   { route: '/?periodo=all&producto=99999&moneda=GBP&nombre=PARAGUAS' })
 
-    expect(await screen.findByRole('heading', { name: 'Evolución de las ventas netas: PARAGUAS' })).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'PARAGUAS' })).toBeInTheDocument()
     expect(lastCall(fetch, '/evolution').get('product_ref')).toBe('99999')
     expect(within(await openPeriod()).getByRole('button', { name: 'Todo', pressed: true })).toBeInTheDocument()
   })

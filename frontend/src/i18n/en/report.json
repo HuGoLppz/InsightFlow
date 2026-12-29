@@ -49,13 +49,8 @@
   "Nuevos": "New",
   "Recurrentes": "Returning",
   "Hay poca historia antes de este mes: algunos clientes nuevos pueden ser de antes.": "There is little history before this month: some new customers may be from earlier.",
-  "Segmentos según las compras del {from} al {to}. Las cifras son las del cliente típico (mediana).": "Segments based on purchases from {from} to {to}. The figures are those of the typical customer (median).",
-  "Segmentos de clientes en {currency}": "Customer segments in {currency}",
-  "Segmento": "Segment",
   "Días sin comprar": "Days without buying",
   "Gasto": "Spend",
-  "Segmento {number}": "Segment {number}",
-  "Sin segmentos: {reason}": "No segments: {reason}",
   "Entrar en InsightFlow": "Sign in to InsightFlow",
   "Informe por correo": "Report by email",
   "Este enlace está incompleto: cópialo entero desde el correo.": "This link is incomplete: copy it whole from the email.",
@@ -80,5 +75,8 @@
   "Producto": "Product",
   "Aún no hay ventas confirmadas": "No confirmed sales yet",
   "Las cifras de un mes en una hoja, para imprimirla o guardarla como PDF.": "One month’s figures on a single sheet, to print or save as a PDF.",
-  "No hay nada que resumir hasta que se importe y se confirme un archivo de ventas.": "There is nothing to summarise until a sales file is imported and confirmed."
+  "No hay nada que resumir hasta que se importe y se confirme un archivo de ventas.": "There is nothing to summarise until a sales file is imported and confirmed.",
+  "Grupos según las compras del {from} al {to}. Las cifras son las del cliente típico (mediana).": "Groups based on purchases from {from} to {to}. The figures are those of the typical customer (median).",
+  "Grupos de clientes en {currency}": "Customer groups in {currency}",
+  "Sin grupos: {reason}": "No groups: {reason}"
 }

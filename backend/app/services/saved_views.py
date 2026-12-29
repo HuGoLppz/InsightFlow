@@ -39,7 +39,8 @@ _FORMS = {
     "comparar": r"anterior|anual|fechas|nada|auto", "comparar_desde": _DAY, "comparar_hasta": _DAY,
     "pais": None, "region": None, "tienda": None, "canal": None, "vendedor": None,
     "proveedor": None, "marca": None, "pago": None,
-    "producto": None, "nombre": None,
+    "producto": None, "modelo": None, "categoria": None, "nombre": None,
+    "grupo": r"\d",
     "moneda": r"[A-Z]{3}",
     "ver": r"[a-z_]+",
     "agrupar": r"[a-z_]+(,[a-z_]+)?", "columnas": r"[a-z_]+(,[a-z_]+)*", "filas": r"\d{1,5}",
@@ -51,11 +52,11 @@ _COMPARE = {"comparar", "comparar_desde", "comparar_hasta"}        # D74 y D86 e
 SCREEN_PARAMS: dict[ViewScreen, frozenset[str]] = {
     screen: frozenset(_COMMON | extra) for screen, extra in {
         ViewScreen.PANEL: _COMPARE,
-        ViewScreen.PRODUCTS: {"ver", "orden", "producto", "nombre", "moneda"} | _COMPARE,
+        ViewScreen.PRODUCTS: {"ver", "orden", "producto", "modelo", "categoria", "nombre", "moneda"} | _COMPARE,
         ViewScreen.COUNTRIES: {"ver", "orden"} | _COMPARE,
         ViewScreen.ORIGINS: {"ver", "orden"} | _COMPARE,
         ViewScreen.RETURNS: {"ver", "orden", "orden_categorias", "orden_promociones"},
-        ViewScreen.CUSTOMERS: {"orden"} | _COMPARE,
+        ViewScreen.CUSTOMERS: {"ver", "grupo", "orden"} | _COMPARE,
         ViewScreen.SCHEDULE: set(),
         ViewScreen.REPORT: {"agrupar", "columnas", "orden", "filas"} | _COMPARE,
     }.items()}

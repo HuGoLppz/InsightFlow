@@ -40,12 +40,34 @@
   height: 28px;
 }
 
-.loading-rows {
+.loading-rows,
+.loading-table {
   gap: var(--space-3);
 }
 
 .loading-lines {
   gap: 10px;
+}
+
+/* Los grupos de clientes, y las cifras de una ficha: lo que ocupan en cada ancho. */
+.loading-figures .loading-figures {
+  height: 104px;
+}
+
+@media (max-width: 1023px) {
+  .loading-groups .loading-figures {
+    height: 220px;
+  }
+}
+
+@media (max-width: 639px) {
+  .loading-groups .loading-figures {
+    height: 380px;
+  }
+
+  .loading-figures .loading-figures {
+    height: 200px;
+  }
 }
 
 @keyframes loading-in {

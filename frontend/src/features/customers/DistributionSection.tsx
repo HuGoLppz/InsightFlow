@@ -10,6 +10,8 @@ import type { Company, CustomerDistribution, DistributionBand } from '../../api/
 import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatAmount, formatInteger, formatPercent } from '../../format'
+import { ShareCell } from '../geography/ShareCell'
+import { largest } from '../geography/shares'
 import type { Scope } from '../geography/usePlace'
 import '../geography/Analysis.css'
 import { t, tn, tx } from '../../i18n'
@@ -31,7 +33,7 @@ export function DistributionSection({ company, period, currency }: {
       <div className="section-head">
         <h3 id={id}>{t('Distribución de valor y actividad')}</h3>
         <p className="muted small">
-          {t('Los porcentajes son sobre los clientes que entran en el RFM y sus ventas netas.')}
+          {t('Los porcentajes son sobre los clientes con alguna venta en el periodo y ventas netas por encima de 0.')}
         </p>
       </div>
       <ErrorMessage error={distribution.error} />
@@ -56,6 +58,7 @@ export function DistributionSection({ company, period, currency }: {
 
 function ValueTable({ data }: { data: CustomerDistribution }) {
   const [top] = data.value
+  const mostSales = Math.max(...data.value.map((tenth) => Number(tenth.net_sales_share_pct)))
   return (
     <>
       <p className="distribution-headline">
@@ -83,7 +86,7 @@ function ValueTable({ data }: { data: CustomerDistribution }) {
                 <td className="num" data-label={t('Clientes')}>{formatInteger(tenth.customers)}</td>
                 <td className="num nowrap" data-label={t('Por cliente')}>{formatAmount(tenth.min)} – {formatAmount(tenth.max)}</td>
                 <td className="num cell-main" data-unit={data.currency}>{formatAmount(tenth.net_sales)}</td>
-                <td data-label={t('De las ventas')}><Share value={tenth.net_sales_share_pct} /></td>
+                <td data-label={t('De las ventas')}><ShareCell share={tenth.net_sales_share_pct} most={mostSales} /></td>
                 <td className="num" data-label={t('Acumulado')}>{formatPercent(tenth.cumulative_share_pct)}</td>
               </tr>
             ))}
@@ -114,7 +117,7 @@ function BandTable({ caption, header, bands, unit }: {
             <tr key={band.min}>
               <th scope="row" className="nowrap cell-title">{bandLabel(band, unit)}</th>
               <td className="num cell-main" data-unit={t('clientes')}>{formatInteger(band.customers)}</td>
-              <td data-label={t('De los clientes')}><Share value={band.share_pct} /></td>
+              <td data-label={t('De los clientes')}><ShareCell share={band.share_pct} most={largest(bands)} /></td>
               <td className="num" data-label={t('De las ventas')}>{formatPercent(band.net_sales_share_pct)}</td>
             </tr>
           ))}
@@ -136,16 +139,4 @@ function bandLabel({ min, max }: DistributionBand, unit: 'orders' | 'days'): str
   }
   const vars = { min: formatInteger(min), max: formatInteger(max) }
   return orders ? t('{min} – {max} pedidos', vars) : t('{min} – {max} días', vars)
-}
-
-function Share({ value }: { value: string }) {
-  return (
-    <span className="share-cell">
-      <span className="share-track" aria-hidden="true">
-        {/* A 0, sin barra: .share-fill tiene un ancho mínimo. */}
-        {Number(value) > 0 && <span className="share-fill" style={{ width: `${Math.min(100, Number(value))}%` }} />}
-      </span>
-      <span className="num">{formatPercent(value)}</span>
-    </span>
-  )
 }

@@ -1,13 +1,14 @@
 /**
- * La ficha de un cliente (IMPROVEMENTS.md, mejora 2; D73): sus cifras, su segmento, su
- * evolución, sus productos y sus documentos, en una moneda.
+ * La ficha de un cliente (IMPROVEMENTS.md, mejora 2; D73), en una moneda. Empieza por la persona
+ * (D132): cada cuánto compra y si lo que lleva sin venir es normal. Después, sus pedidos, lo que
+ * suele llevarse y lo que ha dejado de pedir.
  *
- * Se abre con toda su historia, y se puede acotar. El segmento es siempre el del periodo de
- * «Clientes», que va en la dirección. Todas las cifras llegan de la API.
+ * Se abre con toda su historia, y se puede acotar con los filtros, que están plegados. El grupo es
+ * siempre el del periodo de «Clientes», que va en la dirección. Todas las cifras llegan de la API.
  */
 
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
 import { Loading } from '../../components/Loading'
@@ -17,27 +18,33 @@ import { useSort, type SortOption } from '../../components/useSort'
 import type { Company, CustomerDetail , DocumentOrder, ProductOrder } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SegmentedField } from '../../components/SegmentedField'
-import { formatAmount, formatDate, formatDateRange, formatInteger, formatQuantity } from '../../format'
+import { asSentence, formatAmount, formatDate, formatDateRange, formatInteger, formatPrice, formatQuantity } from '../../format'
 import { Definitions } from '../geography/CountriesPage'
 import { PlaceSummary } from '../geography/PlaceFilter'
 import { usePlace, type Scope } from '../geography/usePlace'
 import { DroppedProductsSection } from './DroppedProductsSection'
 import { MergedCodes } from '../merges/MergedCodes'
-import { KpiTile, type KpiKind } from '../panel/KpiTile'
+import { PLACE_PARAMS } from '../filters/keys'
+import { KPI_LABELS } from '../panel/kpiLabels'
+import type { KpiKind } from '../panel/KpiTile'
+import type { Figure } from '../products/figures'
+import { Figures } from '../products/PickedLayout'
+import { useProductLink } from '../products/productLink'
 import { FilterBar } from '../panel/FilterBar'
 import { NoSales } from '../panel/NoSales'
 import { type Granularity } from '../panel/period'
 import { useGranularity, useOwnPeriod, usePeriod } from '../panel/usePeriod'
 import { customersPath } from './customerLink'
+import { RhythmSection } from './RhythmSection'
 import '../batches/Batches.css'
 import '../panel/Panel.css'
 import '../geography/Analysis.css'
 import './Customers.css'
-import { t, options, tx, txn } from '../../i18n'
+import { t, options, tx } from '../../i18n'
 
 const EvolutionChart = lazy(() => import('../panel/EvolutionChart').then((m) => ({ default: m.EvolutionChart })))
 
-const PAGE_SIZE = 20
+const PAGE_SIZE = 10
 const KINDS: KpiKind[] = ['net_sales', 'orders', 'units', 'average_order_value']
 
 export function CustomerPage({ company }: { company: Company }) {
@@ -85,6 +92,7 @@ function CustomerBody({ company, customer, currency, first, last }: {
   const period: Scope = { ...periodState.period, ...place }
   // Sin periodo en la dirección, el de «Clientes» al abrirla (D125).
   const listScope: Scope = { ...usePeriod({ first, last }).period, ...place }
+  const filtered = PLACE_PARAMS.some((name) => params.has(name))
   const detail = useQuery({
     queryKey: ['customer', company.id, customer, currency, period, granularity],
     queryFn: () => api.getCustomer(company.id, period, currency, customer, granularity),
@@ -109,39 +117,36 @@ function CustomerBody({ company, customer, currency, first, last }: {
         <p>{t('Sus ventas confirmadas en {name}.', { name: company.name })}</p>
         <MergedCodes company={company} kind="customer" code={customer} />
       </PageHeader>
-      <div className="stack panel">
-        <FilterBar company={company} state={periodState} place={[place, setPlace]}
-                   view={data && data.currencies.length > 1 && (
+      <div className="stack panel customer-page">
+        <RhythmSection company={company} customer={customer} currency={currency} period={period}>
+          <GroupLine company={company} customer={customer} currency={currency} scope={listScope} />
+        </RhythmSection>
+        <CustomerFilters open={filtered} period={period} company={company}>
+          <FilterBar company={company} state={periodState} place={[place, setPlace]} />
+        </CustomerFilters>
+        {data && data.currencies.length > 1 && (
           <SegmentedField label={t('Moneda')} options={data.currencies.map((code) => ({ id: code, label: code }))}
                           value={currency} onChange={setCurrency} />
-        )} />
+        )}
         <ErrorMessage error={detail.error} />
         {!data && detail.isPending && <Loading shape="page" text={t('Cargando la ficha…')} />}
         {data && !detail.isError && (
-          <div className="stack panel-summary" aria-busy={detail.isFetching}>
-            <p className="period-summary">
-              <strong>{formatDateRange(data.date_from, data.date_to)}</strong>
-              <PlaceSummary company={company} period={period} place={place} />
-            </p>
-            <div className="currency-block">
-              <div className="kpi-grid">
-                {KINDS.map((kind) => (
-                  <KpiTile key={kind} kind={kind} currency={data.currency} current={data.indicators[kind]}
-                           definition={data.definitions[kind]} />
-                ))}
-              </div>
-            </div>
-            <Purchases detail={data} />
-            <SegmentCard company={company} customer={customer} currency={currency} scope={listScope} />
+          <div className="customer-parts" aria-busy={detail.isFetching}>
+            <section aria-label={t('Sus cifras')}>
+              <Figures figures={KINDS.map((kind) => figure(kind, data))} />
+              {!data.last_purchase && (
+                <div className="notice">{t('No hizo ninguna compra en {currency} en este periodo.', { currency: data.currency })}</div>
+              )}
+            </section>
+            <DocumentTable company={company} customer={customer} currency={currency} period={period} />
+            <ProductTable company={company} customer={customer} currency={currency} period={period} />
+            <DroppedProductsSection company={company} customer={shown} currency={currency} period={period} />
             <Suspense fallback={<Loading shape="chart" text={t('Cargando el gráfico…')} />}>
               <EvolutionChart
                 currency={data.currency} series={data} period={{ from: data.date_from, to: data.date_to }}
                 granularity={data.granularity as Granularity} onGranularity={chooseGranularity}
                 definition={undefined} loading={detail.isFetching} error={null} />
             </Suspense>
-            <ProductTable company={company} customer={customer} currency={currency} period={period} />
-            <DroppedProductsSection company={company} customer={shown} currency={currency} period={period} />
-            <DocumentTable company={company} customer={customer} currency={currency} period={period} />
             <Definitions definitions={data.definitions} />
           </div>
         )}
@@ -150,22 +155,32 @@ function CustomerBody({ company, customer, currency, first, last }: {
   )
 }
 
-function Purchases({ detail }: { detail: CustomerDetail }) {
-  if (!detail.last_purchase || detail.recency_days === null || !detail.first_purchase) {
-    return <div className="notice">{t('No hizo ninguna compra en {currency} en este periodo.', { currency: detail.currency })}</div>
-  }
+/** Los filtros, plegados: la ficha es de toda su historia mientras nadie diga otra cosa. */
+function CustomerFilters({ company, period, open, children }: {
+  company: Company, period: Scope, open: boolean, children: ReactNode,
+}) {
+  const [opened, setOpened] = useState(open)
   return (
-    <p>
-      {txn('Última compra: <b>{date}</b> ({n} día antes del final del periodo).',
-           'Última compra: <b>{date}</b> ({n} días antes del final del periodo).',
-           { n: detail.recency_days, date: formatDate(detail.last_purchase), b: (text) => <strong>{text}</strong> })}{' '}
-      {t('Primera del periodo: {date}.', { date: formatDate(detail.first_purchase) })}
-    </p>
+    <details className="customer-filters" open={opened} onToggle={(e) => setOpened(e.currentTarget.open)}>
+      <summary>
+        <strong>{formatDateRange(period.from, period.to)}</strong>
+        <PlaceSummary company={company} period={period} place={period} />
+        <span className="customer-filters-change">{t('Cambiar')}</span>
+      </summary>
+      {children}
+    </details>
   )
 }
 
-/** Su segmento y sus puntuaciones en el periodo de «Clientes», no en el de la ficha. */
-function SegmentCard({ company, customer, currency, scope }: {
+function figure(kind: KpiKind, data: CustomerDetail): Figure {
+  const { value, available, reason } = data.indicators[kind]
+  const text = value === null || !available ? '—' : kind === 'orders' ? formatInteger(Number(value))
+    : kind === 'units' ? formatQuantity(String(value)) : formatPrice(String(value), data.currency)
+  return { label: KPI_LABELS[kind], value: text, note: available ? undefined : asSentence(reason ?? '') }
+}
+
+/** Su grupo en el periodo de «Clientes», no en el de la ficha. */
+function GroupLine({ company, customer, currency, scope }: {
   company: Company, customer: string, currency: string, scope: Scope,
 }) {
   const api = useApi()
@@ -176,23 +191,29 @@ function SegmentCard({ company, customer, currency, scope }: {
   const row = segment.data?.customer
 
   return (
-    <section className="card customer-segment" aria-labelledby="customer-segment-title">
-      <h2 id="customer-segment-title">{row?.segment ? t('Segmento {number}', { number: row.segment }) : t('Segmento')}</h2>
+    <div className="customer-group">
       <ErrorMessage error={segment.error} />
-      {segment.isPending && <Loading text={t('Calculando el segmento…')} />}
-      {row && (
-        <p>
-          {tx('Puntuaciones de 1 a 5: recencia <b>{r}</b>, frecuencia <b>{f}</b> y valor <b>{m}</b>.',
-              { r: row.r_score ?? '', f: row.f_score ?? '', m: row.m_score ?? '', b: (text) => <strong>{text}</strong> })}
-        </p>
+      {segment.isPending && <Loading text={t('Calculando el grupo…')} />}
+      {segment.data?.group && (
+        <p>{tx('Está en el grupo <b>«{name}»</b>.', { name: segment.data.group, b: (text) => <strong>{text}</strong> })}</p>
       )}
-      {segment.data?.reason && <p>{row ? t('Sin segmento: {reason}.', { reason: segment.data.reason })
-        : t('Sin puntuaciones ni segmento: {reason}.', { reason: segment.data.reason })}</p>}
-      <p className="muted small">
-        {t('Es el del periodo elegido en «Clientes», del {from} al {to}', { from: formatDate(scope.from), to: formatDate(scope.to) })}
-        <PlaceSummary company={company} period={scope} place={scope} />. {t('No cambia con el periodo de esta ficha.')}
-      </p>
-    </section>
+      {segment.data?.reason && <p>{t('Sin grupo: {reason}.', { reason: segment.data.reason })}</p>}
+      {segment.data && (
+        <details className="kpi-definition">
+          <summary>{t('¿De qué grupo se habla?')}</summary>
+          <p>
+            {t('Es el del periodo elegido en «Clientes», del {from} al {to}', { from: formatDate(scope.from), to: formatDate(scope.to) })}
+            <PlaceSummary company={company} period={scope} place={scope} />. {t('No cambia con el periodo de esta ficha.')}
+          </p>
+          {row && (
+            <p>
+              {tx('Puntuaciones de 1 a 5: recencia <b>{r}</b>, frecuencia <b>{f}</b> y valor <b>{m}</b>.',
+                  { r: row.r_score ?? '', f: row.f_score ?? '', m: row.m_score ?? '', b: (text) => <strong>{text}</strong> })}
+            </p>
+          )}
+        </details>
+      )}
+    </div>
   )
 }
 
@@ -215,6 +236,7 @@ type TableProps = { company: Company, customer: string, currency: string, period
 
 function ProductTable({ company, customer, currency, period }: TableProps) {
   const api = useApi()
+  const productLink = useProductLink(company)
   const sort = useSort('orden', PRODUCT_ORDERS, 'net_sales')
   const { order, direction } = sort
   const products = useInfiniteQuery({
@@ -227,7 +249,8 @@ function ProductTable({ company, customer, currency, period }: TableProps) {
   const items = products.data?.pages.flatMap((page) => page.items) ?? []
 
   return (
-    <div className="stack-sm">
+    <section className="stack-sm" aria-labelledby="customer-products">
+      <h2 id="customer-products">{t('Lo que suele llevarse')}</h2>
       <ErrorMessage error={products.error} />
       <div className="table-wrap">
         <SortSelect sort={sort} what={t('productos que ha comprado')} />
@@ -243,7 +266,7 @@ function ProductTable({ company, customer, currency, period }: TableProps) {
           <tbody>
             {items.map((p) => (
               <tr key={p.product_ref}>
-                <td className="product-name cell-title">{p.product_name ?? p.product_ref}<small>{p.product_ref}</small></td>
+                <td className="product-name cell-title"><Link to={productLink(p.product_ref, p.product_name, currency)}>{p.product_name ?? p.product_ref}</Link><small>{p.product_ref}</small></td>
                 <td className="num" data-label={t('Unidades')}>{p.units === null ? '—' : formatQuantity(p.units)}</td>
                 <td className="num cell-main" data-unit={currency}>{formatAmount(p.net_sales)}</td>
               </tr>
@@ -255,7 +278,7 @@ function ProductTable({ company, customer, currency, period }: TableProps) {
         </table>
       </div>
       <More query={products} label={t('Ver más productos')} />
-    </div>
+    </section>
   )
 }
 
@@ -273,7 +296,8 @@ function DocumentTable({ company, customer, currency, period }: TableProps) {
   const items = documents.data?.pages.flatMap((page) => page.items) ?? []
 
   return (
-    <div className="stack-sm">
+    <section className="stack-sm" aria-labelledby="customer-documents">
+      <h2 id="customer-documents">{t('Sus pedidos')}</h2>
       <ErrorMessage error={documents.error} />
       <div className="table-wrap">
         <SortSelect sort={sort} what={t('pedidos y devoluciones')} />
@@ -292,7 +316,10 @@ function DocumentTable({ company, customer, currency, period }: TableProps) {
           <tbody>
             {items.map((d) => (
               <tr key={d.document_id === null ? 'none' : `id:${d.document_id}`}>
-                <td className="cell-title">{d.document_id ?? t('Sin número de documento')}</td>
+                <td className="cell-title">
+                  {d.document_id === null ? t('Sin número de documento')
+                    : <Link to={`/empresas/${company.id}/ventas/pedido?${new URLSearchParams({ numero: d.document_id })}`}>{d.document_id}</Link>}
+                </td>
                 <td className="nowrap">{d.day ? formatDate(d.day) : t('Varias')}</td>
                 <td>{kindOf(d)}</td>
                 <td className="num" data-label={t('Líneas')}>{formatInteger(d.lines)}</td>
@@ -307,7 +334,7 @@ function DocumentTable({ company, customer, currency, period }: TableProps) {
         </table>
       </div>
       <More query={documents} label={t('Ver más documentos')} />
-    </div>
+    </section>
   )
 }
 

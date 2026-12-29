@@ -5,7 +5,7 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState, type ReactNode } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
 import type { ExportFormat, StockFilters } from '../../api/client'
 import type { Company, Stock, StockItem, StockSnapshot } from '../../api/types'
@@ -18,6 +18,7 @@ import { sortRows, useSort, type SortOption } from '../../components/useSort'
 import { formatAmount, formatDate, formatDateTime, formatInteger, formatPercent, formatQuantity } from '../../format'
 import { canExport, canImport, canRevert } from '../../permissions'
 import { Definitions } from '../geography/CountriesPage'
+import { useProductLink } from '../products/productLink'
 import '../../components/ExportButtons.css'
 import '../panel/Panel.css'
 import { StockUpload } from './StockUpload'
@@ -96,10 +97,10 @@ export function StockPage({ company }: { company: Company }) {
               <Warnings stock={data} />
               <Filters stock={data} filters={filters} onChange={setParam} />
               <Summary stock={data} />
-              <StoppedSection stock={data} />
-              <RunningOutSection stock={data} />
+              <StoppedSection company={company} stock={data} />
+              <RunningOutSection company={company} stock={data} />
               <ItemsSection company={company} stock={data} filters={filters} />
-              <MissingSection stock={data} />
+              <MissingSection company={company} stock={data} />
               <History company={company} />
               <Definitions definitions={data.definitions} />
             </>
@@ -252,11 +253,20 @@ function Summary({ stock }: { stock: Stock }) {
 const money = (item: StockItem) =>
   item.value !== null && item.currency !== null ? formatAmount(item.value, item.currency) : t('Sin valor')
 
-const ProductCell = ({ item }: { item: { product_ref: string, product_name: string | null } }) => (
-  <th scope="row" className="cell-title">
-    {name(item)}<span className="muted small"> {item.product_ref}</span>
-  </th>
-)
+/** El nombre lleva a la ficha si se sabe en qué moneda mirarla y ha tenido ventas. */
+function ProductCell({ company, stock, item }: {
+  company: Company, stock: Stock,
+  item: { product_ref: string, product_name: string | null, currency?: string | null, never_sold?: boolean },
+}) {
+  const link = useProductLink(company)
+  const currency = item.currency ?? (stock.value.length === 1 ? stock.value[0].currency : null)
+  return (
+    <th scope="row" className="cell-title">
+      {currency && !item.never_sold ? <Link to={link(item.product_ref, item.product_name, currency)}>{name(item)}</Link> : name(item)}
+      <span className="muted small"> {item.product_ref}</span>
+    </th>
+  )
+}
 
 function Section({ title, hint, children }: { title: string, hint: string, children: ReactNode }) {
   const id = useId()
@@ -284,7 +294,7 @@ function useShown<Row>(rows: Row[]) {
   }
 }
 
-function StoppedSection({ stock }: { stock: Stock }) {
+function StoppedSection({ company, stock }: { company: Company, stock: Stock }) {
   // Lo que más dinero tiene parado, primero.
   const list = useShown(stock.items.filter((i) => i.stopped)
     .sort((a, b) => Number(b.value ?? -1) - Number(a.value ?? -1)))
@@ -305,7 +315,7 @@ function StoppedSection({ stock }: { stock: Stock }) {
             <tbody>
               {list.rows.map((item) => (
                 <tr key={item.product_ref}>
-                  <ProductCell item={item} />
+                  <ProductCell company={company} stock={stock} item={item} />
                   <td className="num" data-label={t('Existencias')}>{formatQuantity(item.quantity)}</td>
                   <td className="num cell-main" data-label={t('Valor')}>{money(item)}</td>
                   <td className="num" data-label={t('Sin venderse')}>
@@ -322,7 +332,7 @@ function StoppedSection({ stock }: { stock: Stock }) {
   )
 }
 
-function RunningOutSection({ stock }: { stock: Stock }) {
+function RunningOutSection({ company, stock }: { company: Company, stock: Stock }) {
   const list = useShown(stock.items.filter((i) => i.running_out)
     .sort((a, b) => Number(a.coverage_days) - Number(b.coverage_days)))
   return (
@@ -343,7 +353,7 @@ function RunningOutSection({ stock }: { stock: Stock }) {
             <tbody>
               {list.rows.map((item) => (
                 <tr key={item.product_ref}>
-                  <ProductCell item={item} />
+                  <ProductCell company={company} stock={stock} item={item} />
                   <td className="num" data-label={t('Existencias')}>{formatQuantity(item.quantity)}</td>
                   <td className="num" data-label={t('Vendidas en 90 días')}>{formatQuantity(item.units_sold ?? '0')}</td>
                   <td className="num cell-main" data-label={t('Para (días)')}>{formatQuantity(item.coverage_days ?? '0')}</td>
@@ -421,7 +431,7 @@ function ItemsSection({ company, stock, filters }: { company: Company, stock: St
           <tbody>
             {list.rows.map((item) => (
               <tr key={item.product_ref}>
-                <ProductCell item={item} />
+                <ProductCell company={company} stock={stock} item={item} />
                 <td className="num" data-label={t('Existencias')}>{formatQuantity(item.quantity)}</td>
                 <td className="num cell-main" data-label={t('Valor')}>{money(item)}</td>
                 <td className="num" data-label={t('Vendidas en 90 días')}>
@@ -447,7 +457,7 @@ function ItemsSection({ company, stock, filters }: { company: Company, stock: St
   )
 }
 
-function MissingSection({ stock }: { stock: Stock }) {
+function MissingSection({ company, stock }: { company: Company, stock: Stock }) {
   const list = useShown(stock.missing)
   if (stock.missing.length === 0) return null
   return (
@@ -465,7 +475,7 @@ function MissingSection({ stock }: { stock: Stock }) {
           <tbody>
             {list.rows.map((item) => (
               <tr key={item.product_ref}>
-                <ProductCell item={item} />
+                <ProductCell company={company} stock={stock} item={item} />
                 <td className="num cell-main" data-label={t('Vendidas en 90 días')}>
                   {item.units_sold === null ? t('Sin dato') : formatQuantity(item.units_sold)}
                 </td>

@@ -14,6 +14,7 @@ Las compras son días con alguna venta, así que no hace falta el número de doc
 
 from __future__ import annotations
 
+import statistics
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -23,15 +24,17 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import Date, Numeric, Select, and_, cast, func, literal, literal_column, select
 from sqlalchemy.orm import Session
 
-from app.i18n import texts
-from app.models import Company, SalesLine
-from app.services import indicators
+from app.i18n import _, texts
+from app.models import CodeKind, Company, SalesLine
+from app.services import indicators, merges
 from app.services.access import CompanyAccess
 from app.services.analysis import lines_in_period
+from app.services.errors import NotFound
 from app.services.imports.canonical import LineType
 from app.services.indicators import NET_SALES_TYPES
 from app.services.pagination import Direction, sorted_page
 from app.services.places import EVERYWHERE, Place
+from app.services.sales import counted_sales_lines
 
 MIN_PURCHASE_DAYS = 3
 MIN_DAYS_WITHOUT = 30
@@ -48,6 +51,37 @@ DEFINITIONS = texts({
                     "Las anulaciones y devoluciones no son compras.",
     "net_sales": "Sus ventas netas de los 12 meses que terminan el día de su última compra.",
 }, purchase_days=MIN_PURCHASE_DAYS, days_without=MIN_DAYS_WITHOUT)
+
+
+RHYTHM_DEFINITIONS = texts({
+    "usual_interval": "La mediana de los días entre sus compras. Varios pedidos del mismo día "
+                      "cuentan como una sola compra.",
+    "days_without": "Días desde su última compra hasta el último día con ventas de la empresa. "
+                    "Las anulaciones y devoluciones no son compras.",
+    "state": "Es normal en él hasta el doble de su intervalo habitual, y siempre con menos de "
+             "{days_without} días. Hacen falta compras en {purchase_days} días distintos o más para saberlo. Es la "
+             "misma regla que en los clientes que se pierden.",
+}, purchase_days=MIN_PURCHASE_DAYS, days_without=MIN_DAYS_WITHOUT)
+
+
+class Rhythm(StrEnum):
+    """Si lo que lleva sin comprar es normal en ese cliente (D132)."""
+    FIRST = "first"         # Un solo día de compra: no hay intervalo.
+    FEW = "few"             # Dos: aún no se sabe cuál es su costumbre.
+    USUAL = "usual"
+    LATE = "late"           # Cumple D76: se está perdiendo.
+    GONE = "gone"           # Lo mismo, pero hace ya 12 meses o más.
+
+
+@dataclass(frozen=True, slots=True)
+class CustomerRhythm:
+    last_day: date | None
+    purchase_days: int = 0
+    first_purchase: date | None = None
+    last_purchase: date | None = None
+    days_without: int | None = None
+    usual_interval_days: Decimal | None = None
+    state: Rhythm | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -130,7 +164,7 @@ def customers(session: Session, *, access: CompanyAccess, currency: str,
     if covered.last_day is None:
         return LapsingPage(None, 0, [], None)
     last_day = covered.last_day
-    _, query = lines_in_period(session, access, covered.first_day, last_day, place)
+    _tz, query = lines_in_period(session, access, covered.first_day, last_day, place)
     query = query.where(SalesLine.currency == currency, SalesLine.customer_ref.is_not(None))
     spent = stopped(query, access=access, session=session, key=SalesLine.customer_ref,
                     types=NET_SALES_TYPES, last_day=last_day)
@@ -153,3 +187,32 @@ def customers(session: Session, *, access: CompanyAccess, currency: str,
         items=[LapsingCustomer(r.ref, r.purchase_days, r.usual, r.last, r.days_without, r.net)
                for r in rows],
         next_cursor=next_cursor)
+
+
+def rhythm(session: Session, *, access: CompanyAccess, customer: str, currency: str,
+           place: Place = EVERYWHERE) -> CustomerRhythm:
+    """Cada cuánto compra un cliente y si lo que lleva sin comprar es normal en él: la regla de
+    `stopped`, mirada en uno solo. NotFound si no tiene ventas en la empresa."""
+    covered = indicators.coverage(session, access=access)     # Comprueba el permiso.
+    mine = merges.is_one_of(session, access, CodeKind.CUSTOMER, [customer])
+    if not session.scalar(select(counted_sales_lines(access).where(
+            mine, SalesLine.line_type.in_(NET_SALES_TYPES)).exists())):
+        raise NotFound(_("este cliente no tiene ventas confirmadas en la empresa"))
+    tz, lines = lines_in_period(session, access, covered.first_day, covered.last_day, place)
+    day = cast(func.timezone(tz.key, SalesLine.transaction_date), Date)
+    days = list(session.scalars(
+        lines.where(mine, SalesLine.currency == currency, SalesLine.line_type == LineType.SALE)
+        .with_only_columns(day).distinct().order_by(day)))
+    if not days:
+        return CustomerRhythm(covered.last_day)
+    without = (covered.last_day - days[-1]).days
+    gaps = [(after - before).days for before, after in zip(days, days[1:])]
+    usual = Decimal(statistics.median(gaps)) if gaps else None
+    if len(days) < MIN_PURCHASE_DAYS:
+        state = Rhythm.FEW if gaps else Rhythm.FIRST
+    elif without < MIN_DAYS_WITHOUT or without <= TIMES_USUAL * usual:
+        state = Rhythm.USUAL
+    else:
+        a_year_ago = indicators.year_before(covered.last_day)
+        state = Rhythm.LATE if days[-1] > a_year_ago else Rhythm.GONE
+    return CustomerRhythm(covered.last_day, len(days), days[0], days[-1], without, usual, state)

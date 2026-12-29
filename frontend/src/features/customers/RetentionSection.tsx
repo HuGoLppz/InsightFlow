@@ -42,7 +42,7 @@ export function RetentionSection({ company, period, currency }: {
         </p>
       </div>
       <ErrorMessage error={retention.error} />
-      {retention.isPending && <Loading text={t('Calculando…')} />}
+      {retention.isPending && <Loading shape="table" text={t('Calculando…')} />}
       {data && !shown && (
         <div className="notice">
           {data.cohorts.length === 0

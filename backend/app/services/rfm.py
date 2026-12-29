@@ -173,8 +173,8 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date, date_to
                              "qué parte tiene cliente identificado"))
         elif (net - net_unidentified) * 100 < MIN_COVERAGE * net:
             reasons.append(_("solo el {percent} % de las ventas netas tiene cliente "
-                             "identificado; hace falta al menos el {minimum} % para que el "
-                             "RFM represente a la empresa", percent=_es(net_pct),
+                             "identificado; hace falta al menos el {minimum} % para que los "
+                             "grupos representen a la empresa", percent=_es(net_pct),
                              minimum=MIN_COVERAGE))
         without_document = int(row.without_document)
         if without_document:
@@ -189,7 +189,7 @@ def summary(session: Session, *, access: CompanyAccess, date_from: date, date_to
         warning = None
         if available and (net - net_unidentified) * 100 < WARN_COVERAGE * net:
             warning = _("solo el {percent} % de las ventas netas tiene cliente "
-                        "identificado: el RFM describe esa parte de las ventas, no todas",
+                        "identificado: los grupos describen esa parte de las ventas, no todas",
                         percent=_es(net_pct))
 
         # D43: si lo que no tiene cliente resta, lo identificado supera el total.

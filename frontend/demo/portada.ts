@@ -45,14 +45,14 @@ const SHOTS: Shot[] = [
   {
     name: 'perdidos',
     open: async (page) => {
-      await page.goto(`${company(page)}/clientes?periodo=last12m`)
+      await page.goto(`${company(page)}/clientes?periodo=last12m&ver=recuperar`)
       return page.getByRole('region', { name: 'Clientes que se están perdiendo' }).locator('.table-wrap').first()
     },
   },
   {
     name: 'retencion',
     open: async (page) => {
-      await page.goto(`${company(page)}/clientes?periodo=last12m`)
+      await page.goto(`${company(page)}/clientes?periodo=last12m&ver=comportamiento`)
       return page.getByRole('region', { name: 'Cuántos clientes vuelven' }).locator('.table-wrap').first()
     },
   },

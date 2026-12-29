@@ -100,8 +100,8 @@ export const helpGroups: HelpGroup[] = options([
     items: options([
       // D31 y D32 (segmentos), D28 (RFM) y D30
       {
-        question: '¿Qué son los segmentos de clientes?',
-        answer: 'Son cuatro grupos de clientes parecidos entre sí, según cuándo compraron, cuántas veces y cuánto gastaron. La línea entre un grupo y otro no es exacta: tómalos como una orientación. Hacen falta al menos 5 clientes para verlos.',
+        question: '¿Qué son los grupos de clientes?',
+        answer: 'Son cuatro grupos de clientes parecidos entre sí, según cuándo compraron, cuántas veces y cuánto gastaron. El nombre de cada uno dice en qué se distingue de todos los demás. La línea entre un grupo y otro no es exacta: tómalos como una orientación. Hacen falta al menos 5 clientes para verlos.',
       },
       // D76 (clientes que se están perdiendo)
       {
@@ -111,7 +111,7 @@ export const helpGroups: HelpGroup[] = options([
       // D28 y IMPORT_FORMAT.md §2.4
       {
         question: '¿Por qué algunas compras no aparecen en los análisis de clientes?',
-        answer: 'Un cliente se reconoce por el identificador que trae tu archivo, e InsightFlow no inventa ninguno. Las ventas sin ese identificador cuentan en «Hoy» y en los productos, pero no entran en los análisis por cliente, como los segmentos.',
+        answer: 'Un cliente se reconoce por el identificador que trae tu archivo, e InsightFlow no inventa ninguno. Las ventas sin ese identificador cuentan en «Hoy» y en los productos, pero no entran en los análisis por cliente, como los grupos.',
       },
     ], 'question', 'answer'),
   },

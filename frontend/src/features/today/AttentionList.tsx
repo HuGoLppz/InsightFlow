@@ -26,7 +26,7 @@ export function AttentionList({ company, place }: { company: Company, place: Pla
   const { items, currency } = attention.data ?? {}
 
   /** La dirección de una lista y, dentro de la pantalla, la parte de su moneda. */
-  const part = (path: string, name: string) => `${link(path)}#${name}-${currency}`
+  const part = (path: string, view: string, name: string) => `${link(path, { ver: view })}#${name}-${currency}`
 
   function matter({ kind, count, alert, coverage_days: days }: AttentionItem) {
     switch (kind) {
@@ -38,15 +38,15 @@ export function AttentionList({ company, place }: { company: Company, place: Pla
       }
       case 'lapsing': return {
         title: tn('{n} cliente se está perdiendo', '{n} clientes se están perdiendo', { n: count }),
-        to: part('/clientes', 'lapsing'), action: t('Ver a quién recuperar'),
+        to: part('/clientes', 'recuperar', 'lapsing'), action: t('Ver a quién recuperar'),
       }
       case 'declining': return {
         title: tn('{n} cliente compra mucho menos que hace un año', '{n} clientes compran mucho menos que hace un año', { n: count }),
-        to: part('/clientes', 'declining'), action: t('Ver quiénes son'),
+        to: part('/clientes', 'recuperar', 'declining'), action: t('Ver quiénes son'),
       }
       case 'stopping': return {
         title: tn('{n} producto se está parando', '{n} productos se están parando', { n: count }),
-        to: part('/productos', 'stopping'), action: t('Ver qué productos'),
+        to: part('/productos', 'parados', 'stopping'), action: t('Ver qué productos'),
       }
     }
   }

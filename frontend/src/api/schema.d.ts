@@ -1487,7 +1487,7 @@ export interface paths {
         };
         /**
          * Get Evolution
-         * @description Ventas netas de un producto por día, semana o mes.
+         * @description Las cifras de un producto, su modelo, si lo tiene, y sus ventas netas por día, semana o mes.
          */
         get: operations["get_evolution_companies__company_id__products_evolution_get"];
         put?: never;
@@ -1589,9 +1589,30 @@ export interface paths {
         };
         /**
          * Get Model
-         * @description Las tallas y los colores de un modelo (su `key` en la lista), con sus existencias.
+         * @description Un modelo (su `key` en la lista): su evolución, y sus tallas y colores con sus existencias.
          */
         get: operations["get_model_companies__company_id__models_detail_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/models/together": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Models Together
+         * @description Los modelos que van en los mismos pedidos que uno (20 o más), por *lift*. Con la misma forma
+         *     que los productos: la clave del modelo va en `product_ref`, y su nombre, en `product_name`.
+         */
+        get: operations["get_models_together_companies__company_id__models_together_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2100,6 +2121,27 @@ export interface paths {
          * @description La fila de un cliente en la lista de «Clientes»: sus puntuaciones y su segmento.
          */
         get: operations["get_segment_companies__company_id__customers_segment_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/customers/rhythm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Rhythm
+         * @description Cada cuánto compra un cliente, cuánto hace de la última vez y si es normal en él (D132).
+         *     Mira toda la historia, no un periodo.
+         */
+        get: operations["get_rhythm_companies__company_id__customers_rhythm_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4508,9 +4550,34 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
+        /**
+         * CustomerRhythmOut
+         * @description Con lo que empieza la ficha (D132): toda la historia, no el periodo.
+         */
+        CustomerRhythmOut: {
+            /** Last Day */
+            last_day: string | null;
+            /** Purchase Days */
+            purchase_days: number;
+            /** First Purchase */
+            first_purchase: string | null;
+            /** Last Purchase */
+            last_purchase: string | null;
+            /** Days Without */
+            days_without: number | null;
+            /** Usual Interval Days */
+            usual_interval_days: string | null;
+            state: components["schemas"]["Rhythm"] | null;
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+        };
         /** CustomerSegmentOut */
         CustomerSegmentOut: {
             customer: components["schemas"]["SegmentedCustomerOut"] | null;
+            /** Group */
+            group: string | null;
             /** Reason */
             reason: string | null;
         };
@@ -4753,6 +4820,8 @@ export interface components {
         GroupOut: {
             /** Number */
             number: number;
+            /** Name */
+            name: string;
             /** Customers */
             customers: number;
             /** Share */
@@ -5419,6 +5488,12 @@ export interface components {
             stock: string | null;
             /** Variants */
             variants: components["schemas"]["VariantSalesOut"][];
+            /** Granularity */
+            granularity: string;
+            /** Points */
+            points: components["schemas"]["SeriesPoint"][];
+            compared?: components["schemas"]["ComparedOut"] | null;
+            comparison?: components["schemas"]["OtherPeriodOut"] | null;
             /** Definitions */
             definitions: {
                 [key: string]: string;
@@ -6056,12 +6131,29 @@ export interface components {
                 [key: string]: string;
             };
         };
-        /** ProductEvolutionOut */
+        /**
+         * ProductEvolutionOut
+         * @description Un producto: sus cifras, su modelo y su evolución (D132).
+         */
         ProductEvolutionOut: {
             /** Currency */
             currency: string;
             /** Product Ref */
             product_ref: string;
+            /** Product Name */
+            product_name: string | null;
+            /** Net Sales */
+            net_sales: string;
+            /** Units */
+            units: string | null;
+            /** Share Pct */
+            share_pct: string | null;
+            /** Model Key */
+            model_key: string | null;
+            /** Model */
+            model: string | null;
+            compared?: components["schemas"]["ComparedOut"] | null;
+            comparison?: components["schemas"]["OtherPeriodOut"] | null;
             /** Country */
             country: string | null;
             /** Region */
@@ -6724,6 +6816,12 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /**
+         * Rhythm
+         * @description Si lo que lleva sin comprar es normal en ese cliente (D132).
+         * @enum {string}
+         */
+        Rhythm: "first" | "few" | "usual" | "late" | "gone";
         /**
          * Role
          * @description Roles de InsightFlow.md §5.
@@ -10383,6 +10481,9 @@ export interface operations {
                 supplier?: string | null;
                 brand?: string | null;
                 payment_method?: string | null;
+                compare?: components["schemas"]["Comparison"] | null;
+                compare_from?: string | null;
+                compare_to?: string | null;
             };
             header?: never;
             path: {
@@ -10599,6 +10700,54 @@ export interface operations {
                 currency: string;
                 date_from: string;
                 date_to: string;
+                granularity?: components["schemas"]["Granularity"];
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+                compare?: components["schemas"]["Comparison"] | null;
+                compare_from?: string | null;
+                compare_to?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_models_together_companies__company_id__models_together_get: {
+        parameters: {
+            query: {
+                model: string;
+                currency: string;
+                date_from: string;
+                date_to: string;
                 country?: string | null;
                 region?: string | null;
                 store?: string | null;
@@ -10622,7 +10771,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ModelDetailOut"];
+                    "application/json": components["schemas"]["TogetherOut"];
                 };
             };
             /** @description Validation Error */
@@ -11720,6 +11869,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomerSegmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_rhythm_companies__company_id__customers_rhythm_get: {
+        parameters: {
+            query: {
+                customer: string;
+                currency: string;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerRhythmOut"];
                 };
             };
             /** @description Validation Error */

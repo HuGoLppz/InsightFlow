@@ -37,12 +37,13 @@ describe('productos que sostienen el negocio', () => {
     await waitFor(() => expect(callsTo(fetch, LIST).at(-1)!.url.searchParams.get('group')).toBe('b'))
   })
 
-  it('tiene un índice para saltar a cada apartado', async () => {
+  it('se llega a cada forma de ver con un clic', async () => {
     renderWithApi(<ProductsPage company={company} />, productRoutes())
+    const views = await screen.findByRole('group', { name: 'Ver por' })
+    expect(within(views).getAllByRole('button').map((button) => button.textContent)).toEqual(['Modelos', 'Productos', 'Categorías', 'Se paran'])
 
-    const index = await screen.findByRole('navigation', { name: 'Apartados de productos en GBP' })
-    expect(within(index).getByRole('link', { name: 'Grupos A, B y C' })).toHaveAttribute('href', '#groups-GBP')
-    expect(within(index).getByRole('link', { name: 'Lista' })).toHaveAttribute('href', '#product-list-GBP')
+    await userEvent.click(within(views).getByRole('button', { name: 'Se paran' }))
+    expect(await screen.findByRole('region', { name: 'Productos que se están parando' })).toBeInTheDocument()
   })
 
   it('sin reparto no enseña la tarjeta', async () => {
