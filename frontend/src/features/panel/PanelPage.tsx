@@ -27,7 +27,7 @@ import { than } from '../today/headline'
 import { MoversMap } from '../today/MoversMap'
 import { PlaceTargets } from '../today/PlaceTargets'
 import { TodayHeader } from '../today/TodayHeader'
-import { useCoverage, useToday, type Coverage } from '../today/useToday'
+import { isMonth, useCoverage, useToday, type Coverage } from '../today/useToday'
 import { FilterBar } from './FilterBar'
 import { KpiTile, type KpiKind } from './KpiTile'
 import { NoSales } from './NoSales'
@@ -100,7 +100,8 @@ function PanelBody({ company, coverage, opened, onReady }: {
     placeholderData: keepPreviousData,
   })
 
-  const attention = <AttentionList company={company} place={place} />
+  const attention = <AttentionList company={company} place={place} lastDay={coverage.last}
+                                   otherPeriod={!isMonth(periodState.period, coverage.last)} />
   const currencies = data?.current.by_currency ?? []
   const { date_from: otherFrom, date_to: otherTo } = pace.data?.comparison ?? {}
   const compareWith = otherFrom && otherTo ? than(comparison, { period: periodState.period, preset: null, lastDay: coverage.last },

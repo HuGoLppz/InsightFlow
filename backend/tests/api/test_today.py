@@ -58,6 +58,9 @@ def test_each_category_is_compared_in_all_the_stores_and_in_each_one(add, today)
                                        ("60.0000", "100.0000", -40, -3)]
     assert cells(block["rows"][1]) == [("60.0000", "50.0000", 20, 2), ("51.0000", "50.0000", 2, 0),
                                        ("9.0000", "0", None, None)]
+    # El mismo cambio en dinero (D135): lo que antes no se vendía también lo tiene.
+    changes = [[Decimal(c["change"]) for c in row["cells"]] for row in block["rows"]]
+    assert changes == [[0, 40, -40], [10, 1, 9]]
     assert set(body["definitions"]) == {"movers", "level"}
 
 
@@ -74,6 +77,8 @@ def test_with_one_store_there_is_only_the_total(add, today):
     add(date(2026, 11, 3), "10", product_category="A", product_ref="1", store="Centro")
     block = today("movers", **NOV)["by_currency"][0]
     assert (block["stores"], len(block["rows"][0]["cells"])) == ([], 1)
+    # Sin otro periodo no hay cambio, ni en dinero ni en porcentaje.
+    assert (block["rows"][0]["cells"][0]["change"], block["rows"][0]["cells"][0]["change_pct"]) == (None, None)
 
 
 def test_without_categories_the_rows_are_the_products(add, today):

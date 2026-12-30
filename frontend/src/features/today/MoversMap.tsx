@@ -7,11 +7,15 @@
 import { useId, useState } from 'react'
 import { Link } from 'react-router'
 import type { Company, CurrencyMovers, Movers, MoversCell } from '../../api/types'
+import { Segmented } from '../../components/SegmentedField'
 import { useScreen } from '../../components/useScreen'
 import { formatAmount, formatDateRange, formatMoney, formatPercentChange } from '../../format'
-import { t, tn } from '../../i18n'
+import { options, t, tn } from '../../i18n'
 import type { Compared } from '../filters/useComparison'
 import { useScreenLink } from '../filters/kept'
+
+const UNITS = options([{ id: 'percent' as const, label: 'En %' }, { id: 'money' as const, label: 'En dinero' }], 'label')
+type Unit = (typeof UNITS)[number]['id']
 
 const LEVELS = [-3, -2, -1, 0, 1, 2, 3]
 const levelClass = (level: number | null) =>
@@ -20,8 +24,9 @@ const levelClass = (level: number | null) =>
 const hadNone = ({ previous }: MoversCell) => previous !== null && Number(previous) === 0
 
 /** La variación con signo; «Nuevo» si antes no se vendía, y sin otro periodo, las ventas. */
-function shown(cell: MoversCell, currency: string, comparing: boolean): string {
+function shown(cell: MoversCell, currency: string, comparing: boolean, unit: Unit): string {
   if (!comparing) return formatMoney(cell.net_sales, currency)
+  if (unit === 'money') return cell.change === null ? '—' : formatMoney(cell.change, currency, true)
   if (cell.change_pct !== null) return formatPercentChange(cell.change_pct)
   return hadNone(cell) && Number(cell.net_sales) > 0 ? t('Nuevo') : '—'
 }
@@ -39,6 +44,7 @@ export function MoversMap({ company, block, movers, comparison }: {
   const phone = useScreen() === 'phone'
   const link = useScreenLink(company)
   const [chosen, setChosen] = useState('')
+  const [unit, setUnit] = useState<Unit>('percent')
   const { currency, stores, rows } = block
   // Sin fechas, no hay con qué comparar.
   const { date_from: otherFrom, date_to: otherTo } = movers.comparison ?? {}
@@ -63,7 +69,10 @@ export function MoversMap({ company, block, movers, comparison }: {
 
   return (
     <section aria-labelledby={id} className="today-part">
-      <h3 id={id}>{title}</h3>
+      <div className="movers-head">
+        <h3 id={id}>{title}</h3>
+        {comparing && <Segmented label={t('Ver el cambio')} options={UNITS} value={unit} onChange={setUnit} />}
+      </div>
       <p className="today-sub">{sub}</p>
       {phone && byStore && (
         <select className="select movers-pick" aria-label={t('Tienda')} value={chosen} onChange={(e) => setChosen(e.target.value)}>
@@ -83,21 +92,33 @@ export function MoversMap({ company, block, movers, comparison }: {
                   {comparing && <th scope="col">{t('Cambio')}</th>}
                 </>
               )
-              : names.map((name, index) => <th key={index} scope="col">{name}</th>)}
+              : names.map((name, index) => (
+                <th key={index} scope="col">
+                  {index === 0 ? name
+                    : <Link to={link('/productos', { ver: categories ? 'categorias' : 'productos', tienda: stores[index - 1].key })}>{name}</Link>}
+                </th>
+              ))}
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => (
             <tr key={row.key}>
-              <th scope="row">{rowName(row.name)}</th>
+              <th scope="row">
+                <Link to={link('/productos', {
+                  ver: categories ? 'categorias' : 'productos', [categories ? 'categoria' : 'producto']: row.key,
+                  ...(row.name ? { nombre: row.name } : {}), moneda: currency,
+                })}>
+                  {rowName(row.name)}
+                </Link>
+              </th>
               {phone || !byStore
                 ? (
                   <>
                     <td className="movers-amount">{formatMoney(row.cells[one].net_sales, currency)}</td>
-                    {comparing && <Cell cell={row.cells[one]} currency={currency} comparing />}
+                    {comparing && <Cell cell={row.cells[one]} currency={currency} comparing unit={unit} />}
                   </>
                 )
-                : row.cells.map((cell, index) => <Cell key={index} cell={cell} currency={currency} comparing={comparing} />)}
+                : row.cells.map((cell, index) => <Cell key={index} cell={cell} currency={currency} comparing={comparing} unit={unit} />)}
             </tr>
           ))}
         </tbody>
@@ -127,6 +148,6 @@ export function MoversMap({ company, block, movers, comparison }: {
   )
 }
 
-function Cell({ cell, currency, comparing }: { cell: MoversCell, currency: string, comparing: boolean }) {
-  return <td className={levelClass(cell.level)} title={amounts(cell, currency)}>{shown(cell, currency, comparing)}</td>
+function Cell({ cell, currency, comparing, unit }: { cell: MoversCell, currency: string, comparing: boolean, unit: Unit }) {
+  return <td className={levelClass(cell.level)} title={amounts(cell, currency)}>{shown(cell, currency, comparing, unit)}</td>
 }

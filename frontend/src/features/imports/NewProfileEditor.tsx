@@ -14,6 +14,7 @@ import { useState } from 'react'
 import { useApi } from '../../api/context'
 import type { Company, Inspection, ProfileDefinition } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
+import { useUnsaved } from '../../components/useUnsaved'
 import { NO_ADVANCED } from './advanced'
 import { AdvancedSection } from './AdvancedSection'
 import { ColumnsSection, CostBasisGroup, Group, Radio, ReviewSuggestions, type Mapping } from './editorParts'
@@ -55,6 +56,7 @@ export function NewProfileEditor({ company, file, inspection, onSaved, onCancel 
   })
   const set = (change: Partial<RuleOptions>) => setOptions((o) => ({ ...o, ...change }))
   const [reviewed, setReviewed] = useState(false)
+  const [touched, setTouched] = useState(false)
   const [written, setWritten] = useState<Written>({})
   const write = (change: Written) => setWritten((w) => ({ ...w, ...change }))
 
@@ -155,8 +157,11 @@ export function NewProfileEditor({ company, file, inspection, onSaved, onCancel 
   const asksDate = Boolean(state.chosen.transaction_date) && foundDates.length !== 1
   const asksCurrency = !state.chosen.currency
 
+  const { dialog, guard } = useUnsaved(touched && !save.isSuccess)
+
   return (
     <div className="stack">
+      {dialog}
       <div className="row step-head">
         <div>
           <h2>{t('¿Qué es cada columna?')}</h2>
@@ -166,9 +171,10 @@ export function NewProfileEditor({ company, file, inspection, onSaved, onCancel 
             {' '}{t('Corrige lo que no encaje. Lo que dejes en «No se usa» no se importa.')}
           </p>
         </div>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={onCancel}>{t('Volver')}</button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => guard(onCancel)}>{t('Volver')}</button>
       </div>
-      <form className="stack columns-form" onSubmit={(e) => { e.preventDefault(); if (canSave) save.mutate() }}>
+      <form className="stack columns-form" onChange={() => setTouched(true)}
+            onSubmit={(e) => { e.preventDefault(); if (canSave) save.mutate() }}>
         <ColumnsSection state={state} excel={excel} sheets={inspection.sheets}>
           <div className="reading-grid">
             {!asksDate && dateField}

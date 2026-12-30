@@ -43,8 +43,10 @@ export function PaceChart({ block, pace, comparison, than }: {
   const comparing = than !== null && points.some(({ previous }) => previous !== null)
   const yearly = comparison === 'year'
   const yearOf = (day: string | null) => (day ?? '').slice(0, 4)
-  const nowName = yearly && comparing ? yearOf(points[0].day) : t('Ahora')
-  const beforeName = yearly ? yearOf(points[0].previous_day) : t('Antes')
+  // Doce meses caen en dos años: «2025» sería mentira para una de las dos mitades.
+  const oneYear = yearly && yearOf(points[0].day) === yearOf(points.at(-1)!.day)
+  const nowName = oneYear && comparing ? yearOf(points[0].day) : t('Ahora')
+  const beforeName = oneYear ? yearOf(points[0].previous_day) : yearly ? t('Un año antes') : t('Antes')
 
   const title = !pace.whole_month ? t('Las ventas, sumadas día a día')
     : comparing && yearly ? target ? t('El mes, frente al año anterior y al objetivo') : t('El mes, frente al año anterior')

@@ -8,6 +8,7 @@ import { Link, Outlet, useLocation, useNavigate, useNavigationType, useParams } 
 import type { Company } from '../../api/types'
 import { Announce } from '../../components/announced'
 import { ErrorBoundary } from '../../components/ErrorBoundary'
+import { OfflineNotice } from '../../components/OfflineNotice'
 import { useScreen } from '../../components/useScreen'
 import { SELECTED_COMPANY_KEY } from '../../selectedCompany'
 import { NotesCompany } from '../notes/context'
@@ -20,10 +21,29 @@ import { t } from '../../i18n'
 
 const NAVIGATION = { desktop: DesktopNav, tablet: TabletNav, phone: PhoneNav }
 
+/** Dentro de una empresa, la barra del navegador del móvil sigue el color de la cabecera, en claro y en oscuro. */
+function useBrowserColor() {
+  useEffect(() => {
+    const color = document.createElement('meta')
+    color.name = 'theme-color'
+    const dark = window.matchMedia('(prefers-color-scheme: dark)')
+    const paint = () => { color.content = getComputedStyle(document.documentElement).getPropertyValue('--shell').trim() }
+    paint()
+    // El primero que vale es el que manda: va antes que los de la página.
+    document.head.prepend(color)
+    dark.addEventListener('change', paint)
+    return () => {
+      dark.removeEventListener('change', paint)
+      color.remove()
+    }
+  }, [])
+}
+
 export function CompanyLayout({ companies }: { companies: Company[] }) {
   const { companyId } = useParams()
   const company = companies.find((c) => c.id === companyId)
   useScrollToTop()
+  useBrowserColor()
 
   // Se recuerda la empresa abierta; una que no es suya se olvida.
   useEffect(() => {
@@ -80,6 +100,7 @@ function CompanyScreens({ company }: { company: Company }) {
         {/* Siempre en el mismo sitio del árbol: al girar una tablet cambia la navegación, pero no
             se vuelve a montar la página ni se pierde lo escrito en ella. */}
         <main className="main" id="contenido" tabIndex={-1}>
+          <OfflineNotice />
           <TrialNotice company={company} />
           <div className="main-inner">
             <ErrorBoundary resetKey={locationKey}>

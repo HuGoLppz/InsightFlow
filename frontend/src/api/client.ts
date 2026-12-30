@@ -109,7 +109,7 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     try {
       response = await fetchFn(url.toString(), init)
     } catch {
-      throw new ApiError(0, t('No se puede conectar con la API. Comprueba que está arrancada (desde backend/: «uvicorn app.main:app --reload»).'))
+      throw new ApiError(0, t('No hemos podido conectar. Comprueba tu conexión a internet y vuelve a intentarlo: tus datos siguen guardados.'))
     }
     if (!response.ok) throw await toApiError(response)
     return response
@@ -649,7 +649,7 @@ async function toApiError(response: Response): Promise<ApiError> {
     return new ApiError(response.status, messages.join(' '), body)
   }
   if (response.status >= 500) {
-    return new ApiError(response.status, t('La API no responde (error {status}). Comprueba que está arrancada.', { status: response.status }), body)
+    return new ApiError(response.status, t('InsightFlow no responde ahora mismo. Espera un momento y vuelve a intentarlo: tus datos siguen guardados. (Error {status})', { status: response.status }), body)
   }
-  return new ApiError(response.status, t('La API respondió con un error {status}.', { status: response.status }), body)
+  return new ApiError(response.status, t('No se ha podido hacer: ha habido un error {status}. Vuelve a intentarlo.', { status: response.status }), body)
 }

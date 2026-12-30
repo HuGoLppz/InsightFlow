@@ -5641,6 +5641,8 @@ export interface components {
             net_sales: string;
             /** Previous */
             previous: string | null;
+            /** Change */
+            change: string | null;
             /** Change Pct */
             change_pct: string | null;
             /** Level */

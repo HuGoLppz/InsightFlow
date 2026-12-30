@@ -6,7 +6,7 @@ import type { CompareQuery } from '../../api/client'
 import { useApi } from '../../api/context'
 import type { Company, ModelDetail } from '../../api/types'
 import { Loading } from '../../components/Loading'
-import { formatAmount, formatDate, formatQuantity } from '../../format'
+import { currencySign, formatAmount, formatDate, formatQuantity } from '../../format'
 import { t } from '../../i18n'
 import { Definitions } from '../geography/CountriesPage'
 import { ShareCell } from '../geography/ShareCell'
@@ -105,7 +105,7 @@ function Variants({ detail }: { detail: ModelDetail }) {
                       </td>
                     )}
                     <td className="num" data-label={t('Unidades')}>{v.units === null ? '—' : formatQuantity(v.units)}</td>
-                    <td className="num cell-main" data-unit={currency}>{formatAmount(v.net_sales)}</td>
+                    <td className="num cell-main" data-unit={currencySign(currency)}>{formatAmount(v.net_sales)}</td>
                     <td data-label={t('Peso')}><ShareCell share={v.share_pct} most={most} /></td>
                     {withStock && (
                       <td className="num" data-label={t('Existencias')}>{v.stock === null ? '—' : formatQuantity(v.stock)}</td>

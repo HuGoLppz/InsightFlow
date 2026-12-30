@@ -90,6 +90,14 @@
   margin-left: auto;
 }
 
+.filter-whole {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
 .filter-data {
   color: var(--ink-3);
   font-size: var(--text-xs);
@@ -224,14 +232,14 @@
   flex-wrap: wrap;
 }
 
-/* Las vistas guardadas, solo con su dibujo: el nombre lo leen los lectores de pantalla. */
-.app-phone .saved-views-button {
+/* Las vistas guardadas, solo con su dibujo, que en otros idiomas no cabe el nombre: el nombre lo leen los lectores de pantalla. */
+:is(.app-phone, .app-tablet) .saved-views-button {
   justify-content: center;
   width: 44px;
   padding: 0;
 }
 
-.app-phone .saved-views-button span {
+:is(.app-phone, .app-tablet) .saved-views-button span {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -285,4 +293,9 @@
 .app-phone .view-row .segmented-item {
   flex: 1 1 auto;
   padding-inline: 6px;
+}
+
+/* Sin ningún filtro de lugar no dice nada, y no ocupa. */
+.period-summary:empty {
+  display: none;
 }

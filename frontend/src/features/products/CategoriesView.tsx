@@ -14,7 +14,7 @@ import type { CategorySales, Company, CurrencyCategories } from '../../api/types
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { ExportButtons } from '../../components/ExportButtons'
 import { useScreen } from '../../components/useScreen'
-import { formatAmount, formatInteger, formatPercent, formatQuantity } from '../../format'
+import { currencySign, formatAmount, formatInteger, formatPercent, formatQuantity } from '../../format'
 import { ComparedCells, ComparedHeaders } from '../compare/CompareRows'
 import { CHANGE_SORT } from '../compare/sort'
 import { ShareCell } from '../geography/ShareCell'
@@ -64,7 +64,7 @@ export function CategoriesView(props: Props) {
                       {t('Las ventas de este periodo no traen categoría. Si el archivo de origen la tiene, indica su columna en el perfil al importar; para las cargas ya hechas, revierte la carga y vuelve a importar el archivo.')}
                     </div>
                   )}>
-          {(block) => <CurrencyBlock key={block.currency} {...props} block={block} />}
+          {(block, single) => <CurrencyBlock key={block.currency} {...props} block={block} single={single} />}
         </ViewBody>
       )}
     </>
@@ -134,8 +134,8 @@ const CATEGORY_ORDERS = options<SortOption<CategoryOrder>, 'label' | 'noun'>([
   { id: 'share', label: 'Peso', noun: 'peso', type: 'number' },
 ], 'label', 'noun')
 
-function CurrencyBlock({ company, period, compare, block, granularity, onGranularity }: Props & {
-  block: CurrencyCategories,
+function CurrencyBlock({ company, period, compare, block, single, granularity, onGranularity }: Props & {
+  block: CurrencyCategories, single: boolean,
 }) {
   const api = useApi()
   const [shown, setShown] = useState(SHOWN)
@@ -180,7 +180,7 @@ function CurrencyBlock({ company, period, compare, block, granularity, onGranula
 
   return (
     <section aria-labelledby={headingId} className="currency-block">
-      <h2 id={headingId}>{t('Categorías en {currency}', { currency: block.currency })}</h2>
+      <h2 id={headingId} className={single ? 'visually-hidden' : undefined}>{t('Categorías en {currency}', { currency: block.currency })}</h2>
       <ListTotal net={block.net_sales} currency={block.currency} compared={block.compared} margin={block.margin}
                  of={tn('de ventas netas en {n} categoría.', 'de ventas netas en {n} categorías.',
                         { n: block.categories.filter((c) => c.category !== null).length })}
@@ -221,7 +221,7 @@ function CurrencyBlock({ company, period, compare, block, granularity, onGranula
                   </td>
                   <td className="num cell-count" data-label={t('Productos')}>{formatInteger(c.products)}</td>
                   <td className="num" data-label={t('Unidades')}>{c.units === null ? '—' : formatQuantity(c.units)}</td>
-                  <td className="num cell-main" data-unit={block.currency}>{formatAmount(c.net_sales)}</td>
+                  <td className="num cell-main" data-unit={currencySign(block.currency)}>{formatAmount(c.net_sales)}</td>
                   <td data-label={t('Peso')}><ShareCell share={c.share_pct} most={most} /></td>
                   {withCompared && <ComparedCells compared={c.compared} />}
                   {withMargin && <MarginCells margin={c.margin} currency={block.currency} />}

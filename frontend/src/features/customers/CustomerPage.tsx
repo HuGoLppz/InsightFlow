@@ -18,7 +18,7 @@ import { useSort, type SortOption } from '../../components/useSort'
 import type { Company, CustomerDetail , DocumentOrder, ProductOrder } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SegmentedField } from '../../components/SegmentedField'
-import { asSentence, formatAmount, formatDate, formatDateRange, formatInteger, formatPrice, formatQuantity } from '../../format'
+import { asSentence, currencySign, formatAmount, formatDate, formatDateRange, formatInteger, formatQuantity } from '../../format'
 import { Definitions } from '../geography/CountriesPage'
 import { PlaceSummary } from '../geography/PlaceFilter'
 import { usePlace, type Scope } from '../geography/usePlace'
@@ -175,7 +175,7 @@ function CustomerFilters({ company, period, open, children }: {
 function figure(kind: KpiKind, data: CustomerDetail): Figure {
   const { value, available, reason } = data.indicators[kind]
   const text = value === null || !available ? '—' : kind === 'orders' ? formatInteger(Number(value))
-    : kind === 'units' ? formatQuantity(String(value)) : formatPrice(String(value), data.currency)
+    : kind === 'units' ? formatQuantity(String(value)) : formatAmount(String(value), data.currency)
   return { label: KPI_LABELS[kind], value: text, note: available ? undefined : asSentence(reason ?? '') }
 }
 
@@ -268,7 +268,7 @@ function ProductTable({ company, customer, currency, period }: TableProps) {
               <tr key={p.product_ref}>
                 <td className="product-name cell-title"><Link to={productLink(p.product_ref, p.product_name, currency)}>{p.product_name ?? p.product_ref}</Link><small>{p.product_ref}</small></td>
                 <td className="num" data-label={t('Unidades')}>{p.units === null ? '—' : formatQuantity(p.units)}</td>
-                <td className="num cell-main" data-unit={currency}>{formatAmount(p.net_sales)}</td>
+                <td className="num cell-main" data-unit={currencySign(currency)}>{formatAmount(p.net_sales)}</td>
               </tr>
             ))}
             {products.isSuccess && items.length === 0 && (
@@ -324,7 +324,7 @@ function DocumentTable({ company, customer, currency, period }: TableProps) {
                 <td>{kindOf(d)}</td>
                 <td className="num" data-label={t('Líneas')}>{formatInteger(d.lines)}</td>
                 <td className="num" data-label={t('Unidades')}>{d.units === null ? '—' : formatQuantity(d.units)}</td>
-                <td className="num cell-main" data-unit={currency}>{formatAmount(d.net_sales)}</td>
+                <td className="num cell-main" data-unit={currencySign(currency)}>{formatAmount(d.net_sales)}</td>
               </tr>
             ))}
             {documents.isSuccess && items.length === 0 && (

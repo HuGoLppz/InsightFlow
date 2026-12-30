@@ -1,6 +1,6 @@
 /** Cuadrar con tu programa (D91). */
 
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import App from '../../App'
@@ -8,6 +8,7 @@ import type { Reconciliation } from '../../api/types'
 import { callsTo, fakeFetch, json } from '../../test/fakeApi'
 import { company } from '../../test/fixtures'
 import { renderWithApi } from '../../test/render'
+import { ReconciliationPage } from './ReconciliationPage'
 import { parseTotal } from './parseTotal'
 
 const answer: Reconciliation = {
@@ -50,6 +51,19 @@ describe('cuadrar con tu programa', () => {
     expect(sent.get('after_returns')).toBe('true')
   })
 
+  it('sin fechas, propone el último mes entero con ventas (D135)', async () => {
+    const show = (last: string) => renderWithApi(<ReconciliationPage company={company} />, fakeFetch({
+      'GET /companies/c1/indicators/coverage': () => json(200, { timezone: 'Europe/Madrid', first_day: '2025-01-10', last_day: last }),
+      'GET /companies/c1/indicators': () => json(200, { current: { by_currency: [{ currency: 'EUR' }] } }),
+    }), { route: '/' })
+    const { unmount } = show('2026-12-20')
+    await waitFor(() => expect(screen.getByLabelText('Desde')).toHaveValue('2026-11-01'))
+    expect(screen.getByLabelText('Hasta')).toHaveValue('2026-11-30')
+    unmount()
+    show('2026-01-31')
+    await waitFor(() => expect(screen.getByLabelText('Desde')).toHaveValue('2026-01-01'))
+  })
+
   it('avisa si el total no se entiende, sin preguntar a la API', async () => {
     const fetch = api()
     renderWithApi(<App />, fetch, { route })
@@ -63,7 +77,7 @@ describe('cuadrar con tu programa', () => {
   })
 
   it.each([['1.234,56', '1234.56'], ['1234.56', '1234.56'], ['1.234', '1234'], ['12 345 €', '12345'],
-           ['-3,5', '-3.5'], ['1,2,3', null], ['', null]])('lee «%s»', (written, expected) => {
+           ['-3,5', '-3.5'], ['−3,5', '-3.5'], ['1,2,3', null], ['', null]])('lee «%s»', (written, expected) => {
     expect(parseTotal(written)).toBe(expected)
   })
 })

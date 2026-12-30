@@ -7,11 +7,11 @@ import { useId } from 'react'
 import type { MarginFigures } from '../../api/types'
 import { SortHeader } from '../../components/sortable'
 import type { Sort } from '../../components/useSort'
-import { asSentence, formatAmount, formatPercent, formatPrice } from '../../format'
+import { asSentence, formatAmount, formatMoney, formatPercent } from '../../format'
 import './Margin.css'
 import { t } from '../../i18n'
 
-const howToAdd = () => t('Para añadir el coste, revierte la carga y vuelve a importar el archivo indicando su columna.')
+const howToAdd = () => t('Seguramente el archivo de alguna tienda no trae el coste. Si puedes sacarlo con esa columna, revierte solo su carga e impórtalo otra vez.')
 
 const amount = (value: string | null, currency?: string) => (value === null ? '—' : formatAmount(value, currency))
 const percent = (value: string | null) => (value === null ? '—' : formatPercent(value))
@@ -25,8 +25,8 @@ export function MarginLine({ margin, currency }: { margin: MarginFigures | null 
   return (
     <p className="muted small">
       {t('Margen: {margin} ({percent}), con un coste de {cost}. El {coverage} de las ventas tiene coste.', {
-        margin: formatAmount(margin.margin!, currency), percent: percent(margin.margin_pct),
-        cost: formatAmount(margin.cost!, currency), coverage: percent(margin.coverage_pct),
+        margin: formatMoney(margin.margin!, currency), percent: percent(margin.margin_pct),
+        cost: formatMoney(margin.cost!, currency), coverage: percent(margin.coverage_pct),
       })}
     </p>
   )
@@ -50,7 +50,7 @@ export function MarginCard({ currency, current, previous, definition }: {
             <>
               <p className="kpi-reason">
                 {t('{margin}, con un coste de {cost}.', {
-                  margin: formatPrice(current.margin!, currency), cost: formatPrice(current.cost!, currency) })}
+                  margin: formatAmount(current.margin!, currency), cost: formatAmount(current.cost!, currency) })}
                 {before && ` ${t('Antes, {percent}.', { percent: percent(before.margin_pct) })}`}
               </p>
               <p className="kpi-reason">
@@ -58,7 +58,7 @@ export function MarginCard({ currency, current, previous, definition }: {
               </p>
             </>
           )
-          : <p className="kpi-reason">{asSentence(current.reason ?? '')} {howToAdd()}</p>}
+          : <p className="kpi-reason">{asSentence(current.reason ?? '')}. {howToAdd()}</p>}
       </div>
       {definition && (
         <details className="kpi-definition">
@@ -67,7 +67,7 @@ export function MarginCard({ currency, current, previous, definition }: {
           {before && (
             <p>
               {t('En el otro periodo: {margin} de margen, con un coste de {cost}, y el {percent} de las ventas con coste.', {
-                margin: formatPrice(before.margin!, currency), cost: formatPrice(before.cost!, currency),
+                margin: formatAmount(before.margin!, currency), cost: formatAmount(before.cost!, currency),
                 percent: percent(before.coverage_pct) })}
             </p>
           )}

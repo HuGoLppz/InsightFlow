@@ -7,7 +7,7 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Batch, Company, Overlaps } from '../../api/types'
@@ -38,6 +38,7 @@ export function BatchReview({ company, batch, checkedAt }: Props) {
   const queryClient = useQueryClient()
   const [confirmingRevert, setConfirmingRevert] = useState(false)
   const [confirmingDiscard, setConfirmingDiscard] = useState(false)
+  const [confirmingRepeated, setConfirmingRepeated] = useState(false)
   // Confirmar, descartar e importar otro archivo; revertir es aparte (D48).
   const allowed = canImport(company)
   const revertAllowed = canRevert(company)
@@ -69,7 +70,12 @@ export function BatchReview({ company, batch, checkedAt }: Props) {
     queryFn: () => api.getOverlaps(company.id, batch.id),
     enabled: status === 'pending_review',
   })
+  const repeated = overlaps.data?.lines ?? 0
   const summary = batch.summary
+  // El botón que se ha pulsado ya no está: el foco pasa a lo que ha ocurrido, y se lee.
+  const outcome = useRef<HTMLDivElement>(null)
+  const decided = confirm.isSuccess || discard.isSuccess || revert.isSuccess
+  useEffect(() => { if (decided) outcome.current?.focus() }, [decided, status])
   const waited = Math.floor((checkedAt - Date.parse(batch.created_at)) / 60_000)
   const actions = (allowed && DISCARDABLE.includes(status)) || (revertAllowed && status === 'confirmed')
   // Tras una carga terminada o fallida se ofrece importar otro archivo con el mismo perfil.
@@ -91,7 +97,7 @@ export function BatchReview({ company, batch, checkedAt }: Props) {
                          first={summary.first_transaction} last={summary.last_transaction} timeZone={company.timezone} />
         )}
 
-        <div className={status === 'failed' ? 'alert' : undefined}>
+        <div ref={outcome} tabIndex={-1} role="status" className={status === 'failed' ? 'alert' : 'batch-outcome'}>
           {status === 'queued' && waited < LONG_WAIT_MINUTES && (
             <p>{t('En cola: suele empezar en unos segundos. Puedes salir de esta página, la carga sigue sola.')}</p>
           )}
@@ -141,12 +147,17 @@ export function BatchReview({ company, batch, checkedAt }: Props) {
 
         {(actions || (allowed && canImportAnother)) && (
           <div className="row">
-            {allowed && status === 'pending_review' && (
+            {allowed && status === 'pending_review' && (repeated > 0 ? (
+              // Contaría ventas dos veces: ni es lo que se propone ni basta un clic (D135).
+              <button type="button" className="btn btn-secondary" disabled={deciding} onClick={() => setConfirmingRepeated(true)}>
+                {t('Confirmar de todos modos')}
+              </button>
+            ) : (
               <button type="button" className="btn btn-primary" disabled={deciding || overlaps.isPending}
                       onClick={() => confirm.mutate()}>
                 {t('Confirmar la carga')}
               </button>
-            )}
+            ))}
             {allowed && DISCARDABLE.includes(status) && (
               <button type="button" className="btn btn-danger" disabled={deciding}
                       onClick={() => setConfirmingDiscard(true)}>
@@ -166,8 +177,23 @@ export function BatchReview({ company, batch, checkedAt }: Props) {
             )}
           </div>
         )}
-        <ErrorMessage error={confirm.error} />
+        {!confirmingRepeated && <ErrorMessage error={confirm.error} />}
       </section>
+
+      {confirmingRepeated && status === 'pending_review' && (
+        <ConfirmDialog
+          title={t('¿Contar esas ventas dos veces?')}
+          confirmLabel={t('Confirmar de todos modos')}
+          busy={confirm.isPending}
+          error={confirm.error}
+          onConfirm={() => confirm.mutate()}
+          onCancel={() => { setConfirmingRepeated(false); confirm.reset() }}
+        >
+          <p>{tn('{n} línea de este archivo ya está en otra carga confirmada, y se sumará otra vez.',
+                 '{n} líneas de este archivo ya están en otra carga confirmada, y se sumarán otra vez.', { n: repeated })}</p>
+          <p>{t('Hazlo solo si son ventas distintas que coinciden en todo.')}</p>
+        </ConfirmDialog>
+      )}
 
       {confirmingDiscard && (
         <ConfirmDialog

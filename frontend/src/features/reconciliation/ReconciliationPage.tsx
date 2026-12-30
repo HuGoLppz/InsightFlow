@@ -11,6 +11,8 @@ import type { Company, Reconciliation, ReconciliationQuery } from '../../api/typ
 import { PageHeader } from '../../components/PageHeader'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatAmount, formatDate } from '../../format'
+import { bucketEnd, type Period } from '../panel/period'
+import { useCoverage } from '../today/useToday'
 import { parseTotal } from './parseTotal'
 import './Reconciliation.css'
 import { t, options, tn, tx } from '../../i18n'
@@ -25,14 +27,29 @@ const INCLUDES = options([
 
 type Include = (typeof INCLUDES)[number]['key']
 
+function lastWholeMonth(coverage: { first_day: string | null, last_day: string | null } | undefined): Period | null {
+  if (!coverage?.first_day || !coverage.last_day) return null
+  const { first_day: first, last_day: last } = coverage
+  const start = `${last.slice(0, 7)}-01`
+  if (last === bucketEnd(start, 'month')) return { from: start, to: last }
+  const [year, month] = last.split('-').map(Number)
+  const before = new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 10)
+  return before >= `${first.slice(0, 7)}-01` ? { from: before, to: bucketEnd(before, 'month') } : null
+}
+
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
 
 export function ReconciliationPage({ company }: { company: Company }) {
   const api = useApi()
   const [params] = useSearchParams()
   const given = (name: string) => (ISO_DAY.test(params.get(name) ?? '') ? params.get(name)! : '')
-  const [from, setFrom] = useState(given('desde'))
-  const [to, setTo] = useState(given('hasta'))
+  const [typedFrom, setFrom] = useState<string | null>(given('desde') || null)
+  const [typedTo, setTo] = useState<string | null>(given('hasta') || null)
+  // De entrada, el último mes entero con ventas: es lo que más se cuadra (D135).
+  const coverage = useCoverage(company)
+  const month = lastWholeMonth(coverage.data)
+  const from = typedFrom ?? month?.from ?? ''
+  const to = typedTo ?? month?.to ?? ''
   const [chosen, setCurrency] = useState('')
   const [total, setTotal] = useState('')
   const [includes, setIncludes] = useState<Record<Include, boolean>>({

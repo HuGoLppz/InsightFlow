@@ -11,12 +11,18 @@ const conjunction = perLanguage((which) => new Intl.ListFormat(which, { type: 'c
 const month = perLanguage((which) => new Intl.DateTimeFormat(which, { month: 'long', timeZone: 'UTC' }))
 const monthOfYear = perLanguage((which) => new Intl.DateTimeFormat(which, { month: 'long', year: 'numeric', timeZone: 'UTC' }))
 
+const wholeDay = perLanguage((which) => new Intl.DateTimeFormat(which, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }))
+
 const utc = (day: string) => new Date(`${day}T00:00:00Z`)
 const yearOf = (day: string) => day.slice(0, 4)
 
 export type Asked = { period: Period, preset: Preset | null, lastDay: string }
 
 function when({ period, preset, lastDay }: Asked): string {
+  if (period.from === period.to) {
+    const own = yearOf(period.from) === String(new Date().getFullYear())
+    return t('el {date}', { date: own ? wholeDay().format(utc(period.from)) : formatDate(period.from) })
+  }
   if (isMonth(period, lastDay)) {
     const own = yearOf(period.from) === String(new Date().getFullYear())
     return t('en {month}', { month: (own ? month() : monthOfYear()).format(utc(period.from)) })

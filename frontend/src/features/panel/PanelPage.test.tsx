@@ -137,7 +137,7 @@ describe('panel general', () => {
 
     await screen.findByRole('group', { name: 'Ventas netas' })
     expect(plain(within(tile('Ventas netas')).getByText(/%/).textContent)).toContain('+12,3 %')
-    expect(plain(within(tile('Pedidos')).getByText(/%/).textContent)).toContain('-4,0 %')
+    expect(plain(within(tile('Pedidos')).getByText(/%/).textContent)).toContain('−4,0 %')
     expect(plain(within(tile('Unidades vendidas')).getByText(/%/).textContent)).toContain('0,0 %')
     expect(within(tile('Ventas netas')).getByText(/sube/i)).toBeInTheDocument()
     expect(within(tile('Pedidos')).getByText(/baja/i)).toBeInTheDocument()
@@ -152,12 +152,12 @@ describe('panel general', () => {
     const card = await screen.findByRole('region', { name: 'Por qué han cambiado las ventas' })
     expect(plain(card.textContent)).toContain('Has vendido 1.200 GBP menos: hubo menos pedidos y cada uno fue más pequeño.')
     const [orders, average] = within(card).getAllByRole('listitem').map((item) => plain(item.textContent))
-    expect(orders).toBe('Menos pedidos-900 GBP88 frente a 100')
-    expect(average).toBe('Cada pedido, más pequeño-300 GBP100,00 GBP frente a 100,00 GBP, antes de devoluciones')
+    expect(orders).toBe('Menos pedidos−900 GBP88 frente a 100')
+    expect(average).toBe('Cada pedido, más pequeño−300 GBP100,00 GBP frente a 100,00 GBP, antes de devoluciones')
     // D129: no es el mismo importe medio que el de las cifras.
     expect(within(card).getByRole('row', { name: /^Importe medio antes de devoluciones/ })).toBeInTheDocument()
     const products = within(card).getByRole('table', { name: 'Productos que más suman y restan' })
-    expect(plain(within(products).getByRole('row', { name: /El resto/ }).textContent)).toContain('-200,00')
+    expect(plain(within(products).getByRole('row', { name: /El resto/ }).textContent)).toContain('−200,00')
     expect(within(card).getByRole('row', { name: /Francia/ })).toBeInTheDocument()
     expect(within(card).queryByRole('table', { name: /Tiendas/ })).not.toBeInTheDocument()
     const asked = callsTo(fetch, 'GET /companies/c1/indicators/why')[0].url.searchParams
@@ -173,7 +173,7 @@ describe('panel general', () => {
     expect(plain(card.textContent)).toContain('Has vendido 100 GBP más: hubo más pedidos y cada uno fue más pequeño.')
     const [orders, average] = within(card).getAllByRole('listitem').map((item) => plain(item.textContent))
     expect(orders).toContain('Más pedidos+300 GBP')
-    expect(average).toContain('Cada pedido, más pequeño-200 GBP')
+    expect(average).toContain('Cada pedido, más pequeño−200 GBP')
   })
 
   it('si no se puede repartir, dice por qué; y sin comparación no lo pide (D108)', async () => {
@@ -426,7 +426,7 @@ describe('evolución de las ventas netas (tarea 4.5, T30)', () => {
     await userEvent.click(await within(chart).findByText('Ver los datos en una tabla'))
     const table = within(chart).getByRole('table', { name: /Ventas netas por periodo/ })
     expect(await within(table).findByRole('row', { name: /noviembre de 2011 \(incompleto\) 1\.500,50\sGBP/ })).toBeInTheDocument()
-    expect(within(table).getByRole('row', { name: /diciembre de 2011 \(incompleto\) -20,00\sGBP/ })).toBeInTheDocument()
+    expect(within(table).getByRole('row', { name: /diciembre de 2011 \(incompleto\) −20,00\sGBP/ })).toBeInTheDocument()
     expect(within(chart).getByText(/periodos incompletos/)).toBeInTheDocument()
   })
 

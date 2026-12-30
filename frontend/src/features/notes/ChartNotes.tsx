@@ -60,7 +60,7 @@ export function ChartNotes({ data }: { data: ChartNotesData }) {
       )}
       {canWrite && (
         <div>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing('new')}>{t('Añadir nota')}</button>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditing('new')}>{t('Añadir nota')}</button>
         </div>
       )}
       {editing && (

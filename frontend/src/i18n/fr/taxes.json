@@ -45,5 +45,6 @@
   "cuarto trimestre de {year}": "quatrième trimestre {year}",
   "Trimestre": "Trimestre",
   "<b>{tax}</b> de impuesto, sobre una base de {base}.": "<b>{tax}</b> de taxe, sur une base de {base}.",
-  "Ver todas": "Tout voir"
+  "Ver todas": "Tout voir",
+  "Envíos y otros cargos": "Livraison et autres frais"
 }

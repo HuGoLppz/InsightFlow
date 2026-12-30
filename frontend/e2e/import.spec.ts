@@ -8,10 +8,10 @@
  *
  *   Ventas: 19,6694 + 1.187,0192 + 13,2231 + 10,2479 + 10,2479 = 1.240,4075
  *   Devolución −10,2479, anulación −30,7438 (3 × 12,40 / 1,21), vale −2,4793
- *   Ventas netas: 1.196,9365 → 1.196,94 EUR
+ *   Ventas netas: 1.196,9365 → 1.196,94 €
  *   Pedidos: tickets con alguna venta (T1001, T1007, T1012, T1013) = 4
  *   Unidades: vendidas 2 + 1 + 2 + 1 + 1 = 7, menos 3 anuladas y 1 devuelta = 3
- *   Importe medio por pedido: 1.196,9365 / 4 = 299,23 EUR
+ *   Importe medio por pedido: 1.196,9365 / 4 = 299,23 €
  *
  * Por país (D36, con los descuentos, como el panel):
  *   Francia 1.187,02 (99,2 %); España 19,6694 + 13,2231 − 10,2479 − 2,4793 = 20,17;
@@ -24,7 +24,7 @@
  *   Solo en España: Taza 13,22 y Camiseta básica 19,6694 − 10,2479 = 9,42.
  * Clientes nuevos y recurrentes (D37): los datos empiezan el 14/06/2025, dentro del
  *   periodo, así que los 3 clientes con alguna venta son nuevos: C-001 (19,6694 + 1.187,0192),
- *   C-005 (13,2231) y C-009 (10,2479 + 10,2479), 1.240,41 EUR. C-002 solo devuelve y
+ *   C-005 (13,2231) y C-009 (10,2479 + 10,2479), 1.240,41 €. C-002 solo devuelve y
  *   C-003 solo tiene el vale y un pedido pendiente: no entran.
  * Orden y distribución de los clientes (D50 a D52): por ventas netas, C-001 (1.206,69),
  *   C-009 (20,50) y C-005 (13,22). C-009 tiene 2 pedidos (el 33,3 % de los clientes y
@@ -149,7 +149,7 @@ test('«Clientes» muestra los clientes de la carga', async () => {
   const tenure = page.getByRole('region', { name: 'Clientes nuevos y recurrentes' })
   await expect(tenure).toContainText('Los datos empiezan el 14/06/2025, dentro del periodo')
   await expect(tenure.getByRole('group', { name: 'Nuevos' })).toContainText(/3\s*clientes · 100,0\s%/)
-  await expect(tenure.getByRole('group', { name: 'Nuevos' })).toContainText(/1\.240,41\sEUR/)
+  await expect(tenure.getByRole('group', { name: 'Nuevos' })).toContainText(/1\.240,41\s€/)
   await expect(tenure.getByRole('group', { name: 'Recurrentes' })).toContainText(/0\s*clientes/)
 })
 
@@ -182,8 +182,8 @@ test('«Productos» de un país, y de todos por unidades', async () => {
   await filterBy(page, 'País', 'Todos los países')
   await expect(products).toHaveText(['Libro de arte', 'Taza', 'Camiseta básica'])
   const block = page.getByRole('region', { name: 'Productos en EUR' })
-  await expect(block).toContainText(/1\.199,42\sEUR de ventas netas en 3 productos/)
-  await expect(block).toContainText(/-2,48\sEUR/)
+  await expect(block).toContainText(/1\.199\s€ de ventas netas en 3 productos/)
+  await expect(block).toContainText(/−2,48\s€/)
 
   // Con lo elegido al lado, la lista no tiene cabecera: se ordena con el selector.
   await page.getByRole('combobox', { name: /^Ordenar por/ }).selectOption({ label: 'Unidades' })
@@ -215,8 +215,8 @@ test('«Devoluciones» separa lo devuelto y lo anulado, y cuadra con el panel (D
   await expect(tile('Anulaciones')).toContainText('30,74')
   await expect(tile('Descuentos')).toContainText('2,48')
   await expect(tile('Tasa de devolución')).toContainText('No disponible')     // Solo hay 5 ventas.
-  await expect(block).toContainText(/Se vendió por 1\.240,41\sEUR.*quedan 1\.196,94\sEUR de ventas netas/)
-  await expect(block).toContainText(/ya llevan restados 1,00\sEUR de descuentos en el precio/)
+  await expect(block).toContainText(/Se vendió por 1\.240,41\s€.*quedan 1\.196,94\s€ de ventas netas/)
+  await expect(block).toContainText(/ya llevan restados 1,00\s€ de descuentos en el precio/)
   await expect(page.locator('.bar-cancelled path').first()).toBeVisible()
 
   const rows = page.getByRole('table', { name: /Productos con devoluciones o descuentos en EUR/ }).locator('tbody tr')

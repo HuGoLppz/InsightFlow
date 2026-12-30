@@ -277,5 +277,8 @@
   "¿Es otra cosa?": "C’est autre chose ?",
   "¿Es uno que ya importabas y ha cambiado?": "Est-ce un fichier que vous importiez déjà et qui a changé ?",
   "¿Qué es cada columna?": "Qu’est-ce que chaque colonne ?",
-  "¿Una columna vale para dos datos?": "Une colonne sert à deux données ?"
+  "¿Una columna vale para dos datos?": "Une colonne sert à deux données ?",
+  "«{file}» no es un CSV ni un Excel (.xlsx). Guárdalo o expórtalo en uno de esos formatos y vuelve a elegirlo.": "« {file} » n’est ni un CSV ni un Excel (.xlsx). Enregistrez-le ou exportez-le dans l’un de ces formats et choisissez-le à nouveau.",
+  "«{file}» ocupa {size} y el máximo son 50 MB. Expórtalo por partes, por ejemplo por meses.": "« {file} » pèse {size} et le maximum est de 50 Mo. Exportez-le en plusieurs parties, par exemple par mois.",
+  "Los archivos se importan de uno en uno. Quedan para después: {files}.": "Les fichiers s’importent un par un. Restent pour après : {files}."
 }

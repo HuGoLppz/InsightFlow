@@ -35,6 +35,11 @@ describe('la frase que abre «Hoy»', () => {
       .toBe('1 € del 03/12/2026 al 09/12/2026, un 5,0 % más que del 01/12/2025 al 20/12/2025')
   })
 
+  it('un solo día se dice como un día, no como un periodo', () => {
+    expect(say(summary([['EUR', '1']], null, false), 'none', { ...month, period: { from: '2026-12-06', to: '2026-12-06' }, preset: null }))
+      .toBe('1 € el domingo, 6 de diciembre')
+  })
+
   it('con varias monedas da sus importes, sin sumarlos ni compararlos (D24)', () => {
     expect(say(summary([['EUR', '10'], ['USD', '20']], '8.8'), 'year', month)).toBe('10 € y 20 US$ en diciembre')
   })

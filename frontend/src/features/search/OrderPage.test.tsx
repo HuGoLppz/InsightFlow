@@ -29,8 +29,8 @@ describe('página de un pedido', () => {
       '/empresas/c1/clientes/ficha?cliente=12400&moneda=EUR')
     expect(within(order).getByRole('link', { name: 'b1.csv' })).toHaveAttribute('href', '/empresas/c1/datos/cargas/b1')
     expect(text(within(order).getByRole('table'))).toContain('Taza')
-    expect(text(order)).toContain('Ventas netas30,00 EUR')
-    expect(text(order)).toContain('Envíos y otros conceptos4,50 EUR')
+    expect(text(order)).toContain('Ventas netas30,00 €')
+    expect(text(order)).toContain('Envíos y otros conceptos4,50 €')
     expect(screen.queryByText(/cargas con el número/)).not.toBeInTheDocument()
   })
 

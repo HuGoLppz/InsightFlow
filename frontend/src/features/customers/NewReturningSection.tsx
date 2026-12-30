@@ -72,6 +72,7 @@ export function NewReturningSection({ company, period, data }: {
         <TenureGroup name={t('Recurrentes')} group={data.returning} currency={data.currency} />
       </div>
       <ErrorMessage error={evolution.error} />
+      {evolution.isPending && <Loading shape="chart" text={t('Cargando el gráfico…')} />}
       {evolution.data && (
         <Suspense fallback={<Loading shape="chart" text={t('Cargando el gráfico…')} />}>
           <NewReturningChart evolution={evolution.data} period={period} />

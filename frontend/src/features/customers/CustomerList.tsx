@@ -10,7 +10,7 @@ import { ExportButtons } from '../../components/ExportButtons'
 import { Loading } from '../../components/Loading'
 import { SortHeader, SortSelect } from '../../components/sortable'
 import { useSort, type SortOption } from '../../components/useSort'
-import { formatAmount, formatDate, formatInteger } from '../../format'
+import { currencySign, formatAmount, formatDate, formatInteger } from '../../format'
 import { options, t } from '../../i18n'
 import { ComparedCells, ComparedHeaders, ComparisonNote } from '../compare/CompareRows'
 import { CHANGE_SORT } from '../compare/sort'
@@ -27,7 +27,7 @@ const ORDERS = options<SortOption<CustomerOrder>, 'label' | 'noun'>([
   { id: 'orders', label: 'Pedidos', noun: 'pedidos', type: 'number' },
   { id: 'last_purchase', label: 'Última compra', noun: 'última compra', type: 'date' },
   { id: 'customer', label: 'Identificador', noun: 'identificador', type: 'text' },
-  { id: 'recency', label: 'Días', noun: 'días sin comprar', type: 'number', first: 'asc' },
+  { id: 'recency', label: 'Días sin comprar', noun: 'días sin comprar', type: 'number', first: 'asc' },
 ], 'label', 'noun')
 
 // Las exportaciones conservan sus órdenes de siempre (T55).
@@ -73,7 +73,7 @@ export function CustomerList({ company, period, compare, currency, groups, chose
               <SortHeader sort={sort} id="customer">{t('Cliente')}</SortHeader>
               {withGroup && <th scope="col">{t('Grupo')}</th>}
               <SortHeader sort={sort} id="last_purchase">{t('Última compra')}</SortHeader>
-              <SortHeader sort={sort} id="recency" className="num">{t('Días')}</SortHeader>
+              <SortHeader sort={sort} id="recency" className="num">{t('Días sin comprar')}</SortHeader>
               <SortHeader sort={sort} id="orders" className="num">{t('Pedidos')}</SortHeader>
               <SortHeader sort={sort} id="net_sales" className="num">{t('Ventas netas')}</SortHeader>
               {withCompared && <ComparedHeaders sort={sort} />}
@@ -85,9 +85,9 @@ export function CustomerList({ company, period, compare, currency, groups, chose
                 <td className="cell-title"><Link to={customerPath(c.customer_ref, currency)}>{c.customer_ref}</Link></td>
                 {withGroup && <td>{nameOf.get(c.segment ?? 0) ?? '—'}</td>}
                 <td className="nowrap" data-label={t('Última compra')}>{c.last_purchase === null ? '—' : formatDate(c.last_purchase)}</td>
-                <td className="num" data-label={t('Días')}>{c.recency_days === null ? '—' : formatInteger(c.recency_days)}</td>
+                <td className="num" data-label={t('Días sin comprar')}>{c.recency_days === null ? '—' : formatInteger(c.recency_days)}</td>
                 <td className="num" data-label={t('Pedidos')}>{formatInteger(c.frequency)}</td>
-                <td className="num cell-main" data-unit={currency}>{formatAmount(c.monetary)}</td>
+                <td className="num cell-main" data-unit={currencySign(currency)}>{formatAmount(c.monetary)}</td>
                 {withCompared && <ComparedCells compared={c.compared} />}
               </tr>
             ))}

@@ -4,6 +4,9 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { company } from '../../test/fixtures'
+import { FilterBar } from '../panel/FilterBar'
+import { fakeFetch, json } from '../../test/fakeApi'
+import { renderWithApi } from '../../test/render'
 import { KeptFilters, keep, useScreenLink } from './kept'
 
 const params = (text: string) => new URLSearchParams(text)
@@ -58,5 +61,26 @@ describe('los enlaces', () => {
       '/empresas/c1/productos?periodo=last3m&comparar=anual&tienda=label:norte',
       '/empresas/c1/ventas/devoluciones?tienda=label:centro&desde=2026-02-01&hasta=2026-02-28',
     ])
+  })
+})
+
+describe('una pantalla que no filtra por lugar', () => {
+  const state = {
+    coverage: { first: '2025-01-01', last: '2026-12-20' }, period: { from: '2026-12-01', to: '2026-12-20' },
+    selection: { preset: 'thisMonth' }, yearStart: 1, choosePreset: () => {}, chooseDates: () => {},
+  } as unknown as Parameters<typeof FilterBar>[0]['state']
+  const show = (kept: Record<string, string>) => renderWithApi(
+    <KeptFilters.Provider value={kept}><FilterBar company={company} state={state} /></KeptFilters.Provider>,
+    fakeFetch({ 'GET /companies/c1/origins/values': () => json(200, { dimensions: [
+      { dimension: 'store', values: [{ key: 'label:norte', name: 'Lindera Norte' }] }] }) }))
+
+  it('dice que el filtro puesto no cuenta aquí (D135)', async () => {
+    show({ tienda: 'label:norte' })
+    expect(await screen.findByText(/Aquí no se aplica tu filtro \(Tienda: Lindera Norte\)/)).toBeInTheDocument()
+  })
+
+  it('sin filtro no dice nada', () => {
+    show({ periodo: 'last3m' })
+    expect(screen.queryByText(/no se aplica/)).not.toBeInTheDocument()
   })
 })

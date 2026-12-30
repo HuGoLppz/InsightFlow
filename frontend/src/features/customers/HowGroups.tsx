@@ -14,6 +14,9 @@ export function HowGroups({ block, segments }: { block: CurrencyRfm, segments: S
       <summary>{t('¿Cómo se calculan los grupos?')}</summary>
       {segments?.available && (
         <>
+          <p>{t('Se junta a los clientes que se parecen en tres cosas: cuánto hace que compraron, cuántos pedidos han hecho y cuánto han gastado. El nombre dice en qué se distingue cada grupo de los demás.')}</p>
+          <details className="how-technical">
+          <summary>{t('Datos técnicos')}</summary>
           <p>
             {t('{customers} clientes en {groups} grupos de K-Means, numerados de menor a mayor valor.',
                { customers: formatInteger(segments.customers ?? 0), groups: segments.k ?? 0 })}{' '}
@@ -36,9 +39,11 @@ export function HowGroups({ block, segments }: { block: CurrencyRfm, segments: S
               </div>
             ))}
           </dl>
+          <ScoreTable block={block} />
+          </details>
         </>
       )}
-      <ScoreTable block={block} />
+      {!segments?.available && <ScoreTable block={block} />}
     </details>
   )
 }

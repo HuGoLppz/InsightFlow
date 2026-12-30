@@ -47,5 +47,9 @@
   "Salir de la empresa": "Quitter l’entreprise",
   "Dejarás de tener acceso a {company}. Para volver, tendrán que invitarte de nuevo.": "Vous n’aurez plus accès à {company}. Pour revenir, il faudra vous inviter à nouveau.",
   "Salir de {company}": "Quitter {company}",
-  "Dejarás de ver sus datos y no podrás volver salvo que te inviten de nuevo.": "Vous ne verrez plus ses données et ne pourrez pas revenir sans une nouvelle invitation."
+  "Dejarás de ver sus datos y no podrás volver salvo que te inviten de nuevo.": "Vous ne verrez plus ses données et ne pourrez pas revenir sans une nouvelle invitation.",
+  "¿Cambiar el rol de {name}?": "Changer le rôle de {name} ?",
+  "Cambiar el rol": "Changer le rôle",
+  "Pasará de {before} a {after}.": "De {before} à {after}.",
+  "Es tu propio rol: puede que ya no puedas volver a cambiarlo tú.": "C’est votre propre rôle : vous ne pourrez peut-être plus le modifier vous-même."
 }

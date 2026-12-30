@@ -15,7 +15,7 @@ import { ErrorMessage } from '../../components/ErrorMessage'
 import { Loading } from '../../components/Loading'
 import { SortHeader, SortSelect } from '../../components/sortable'
 import { useSort, type SortOption } from '../../components/useSort'
-import { formatAmount, formatDate, formatDateRange, formatPercentChange } from '../../format'
+import { currencySign, formatAmount, formatDate, formatDateRange, formatPercentChange } from '../../format'
 import { Change } from '../compare/Change'
 import { placeOf, type Scope } from '../geography/usePlace'
 import { useCustomerPath } from './customerLink'
@@ -58,7 +58,7 @@ export function DecliningSection({ company, period, currency }: {
         <h3 id={id}>{t('Clientes que compran menos')}</h3>
         {first?.date_from && first.date_to && first.previous_from && first.previous_to && (
           <p className="muted small">
-            {t('{now}, comparado con {before}. No depende del periodo elegido arriba.',
+            {t('{now}, comparado con {before}.',
                { now: formatDateRange(first.date_from, first.date_to),
                  before: formatDateRange(first.previous_from, first.previous_to) })}
           </p>
@@ -101,7 +101,7 @@ export function DecliningSection({ company, period, currency }: {
                     <td className="num" data-label={t('Hace un año')}>{formatAmount(c.previous)}</td>
                     <td className="num" data-label={t('Ahora')}>{formatAmount(c.net_sales)}</td>
                     <td className="num" data-label={t('Variación (%)')}>{formatPercentChange(c.change_pct)}</td>
-                    <td className="num cell-main" data-unit={currency}><Change change={c.change} pct={null} /></td>
+                    <td className="num cell-main" data-unit={currencySign(currency)}><Change change={c.change} pct={null} /></td>
                   </tr>
                 ))}
               </tbody>

@@ -13,7 +13,7 @@ import type { Company, CurrencyNewReturning, CurrencyRfm } from '../../api/types
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { Loading } from '../../components/Loading'
 import { SegmentedField } from '../../components/SegmentedField'
-import { formatDate, formatDateRange } from '../../format'
+import { formatDate } from '../../format'
 import { options, t, tn } from '../../i18n'
 import { useComparison } from '../filters/useComparison'
 import { PlaceSummary } from '../geography/PlaceFilter'
@@ -25,6 +25,7 @@ import { SavedViews } from '../saved/SavedViews'
 import { Coverage, CoverageNotices } from './Coverage'
 import { CustomerList } from './CustomerList'
 import { CustomerSpendSection } from './CustomerSpendSection'
+import { useScreenLink } from '../filters/kept'
 import { DecliningSection } from './DecliningSection'
 import { DistributionSection } from './DistributionSection'
 import { DroppedProductsSection } from './DroppedProductsSection'
@@ -96,7 +97,7 @@ function CustomersBody({ company, first, last }: { company: Company, first: stri
     <div className="stack panel">
       {/* En «A recuperar» no hay nada que comparar: cada lista ya dice con qué. */}
       <FilterBar company={company} state={periodState} comparison={view === 'lista' ? comparison : undefined}
-                 place={[place, setPlace]}
+                 place={[place, setPlace]} wholeHistory={view === 'recuperar'}
                  saved={<SavedViews company={company} screen="customers" period={periodState} />}
                  view={<SegmentedField label={t('Ver')} options={VIEWS} value={view} onChange={choose} />} />
       <ErrorMessage error={rfm.error} />
@@ -106,9 +107,8 @@ function CustomersBody({ company, first, last }: { company: Company, first: stri
         <div className="stack customers" aria-busy={rfm.isFetching}>
           {view !== 'recuperar' && (
             <p className="period-summary">
-              <strong>{formatDateRange(rfm.data.date_from, rfm.data.date_to)}</strong>
-              <PlaceSummary company={company} period={period} place={place} />
-              {view === 'lista' && <span className="muted"> · {t('Los días sin comprar se cuentan hasta el {date}.', { date: formatDate(rfm.data.date_to) })}</span>}
+              {view === 'lista' && <span className="muted">{t('Los días sin comprar se cuentan hasta el {date}.', { date: formatDate(rfm.data.date_to) })}</span>}
+              <PlaceSummary company={company} period={period} place={place} alone={view !== 'lista'} />
             </p>
           )}
           {view === 'lista' && Object.values(place).some(Boolean) && (
@@ -126,7 +126,7 @@ function CustomersBody({ company, first, last }: { company: Company, first: stri
           )}
           {blocks.map((block) => (
             <section key={block.currency} aria-labelledby={`customers-${block.currency}`} className="currency-block">
-              <h2 id={`customers-${block.currency}`}>{t('Clientes en {currency}', { currency: block.currency })}</h2>
+              <h2 id={`customers-${block.currency}`} className={blocks.length === 1 ? 'visually-hidden' : undefined}>{t('Clientes en {currency}', { currency: block.currency })}</h2>
               {view === 'lista' && <ListView company={company} period={period} compare={comparison.query} block={block} />}
               {view === 'recuperar' && <RecoverView company={company} period={period} currency={block.currency} />}
               {view === 'comportamiento' && (
@@ -146,6 +146,7 @@ function ListView({ company, period, compare, block }: {
 }) {
   const api = useApi()
   const [params, setParams] = useSearchParams()
+  const link = useScreenLink(company)
   const { currency } = block
   const segments = useQuery({
     queryKey: ['segments', company.id, currency, period],
@@ -173,7 +174,8 @@ function ListView({ company, period, compare, block }: {
       <CoverageNotices block={block} />
       <ErrorMessage error={segments.error} />
       {block.available && segments.isPending && <Loading shape="groups" text={t('Calculando los grupos…')} />}
-      {segments.data && <GroupsFilter data={segments.data} currency={currency} chosen={chosen?.number ?? null} onChoose={choose} />}
+      {segments.data && <GroupsFilter data={segments.data} currency={currency} period={period} longer={link('/clientes', { periodo: 'last12m' })}
+                                      chosen={chosen?.number ?? null} onChoose={choose} />}
       {ready && <CustomerList company={company} period={period} compare={compare} currency={currency} groups={groups} chosen={chosen} />}
       {/* Con los grupos ya puestos, para no moverse cuando llegan. */}
       {!(block.available && segments.isPending) && <Coverage block={block} />}
@@ -211,12 +213,16 @@ function BehaviourView({ company, period, block, tenure, loading }: {
         { id: 'spend', label: t('Cuánto gastan') },
         ...(block.available ? [{ id: 'distribution', label: t('Distribución') }] : []),
       ]} />
-      {!tenure && loading && <Loading shape="page" text={t('Calculando…')} />}
       {tenure && <NewReturningSection company={company} period={period} data={tenure} />}
-      <SecondPurchaseSection company={company} period={period} currency={currency} />
-      <RetentionSection company={company} period={period} currency={currency} />
-      <CustomerSpendSection company={company} period={period} currency={currency} />
-      {block.available && <DistributionSection company={company} period={period} currency={currency} />}
+      {/* Lo demás espera a lo de encima: si no, bajaría de golpe al llegar. */}
+      {!tenure && loading ? <Loading shape="page" text={t('Calculando…')} /> : (
+        <>
+          <SecondPurchaseSection company={company} period={period} currency={currency} />
+          <RetentionSection company={company} period={period} currency={currency} />
+          <CustomerSpendSection company={company} period={period} currency={currency} />
+          {block.available && <DistributionSection company={company} period={period} currency={currency} />}
+        </>
+      )}
     </>
   )
 }

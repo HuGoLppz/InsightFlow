@@ -51,7 +51,6 @@
   "Al ritmo de venta de antes de la foto, hay para menos de {days} días.": "At the sales rate before the snapshot, there is enough for fewer than {days} days.",
   "Ningún producto se acaba en ese plazo.": "No product runs out in that time.",
   "Productos que se acaban antes, del más urgente al menos": "Products running out first, most urgent first",
-  "Para (días)": "Lasts (days)",
   "Cantidad negativa": "Negative quantity",
   "Parado": "Not selling",
   "Se acaba": "Running out",
@@ -107,12 +106,16 @@
   "Cuándo se acaba": "When it runs out",
   "Se acaba: menos de {days} días": "Running out: under {days} days",
   "Nada se acaba en menos de {days} días.": "Nothing runs out in less than {days} days.",
-  "{n} productos se acaban en menos de {days} días.": {
-    "one": "{n} product runs out in less than {days} days.",
-    "other": "{n} products run out in less than {days} days."
-  },
   "Hay {n} productos parados": {
     "one": "There is {n} product not selling",
     "other": "There are {n} products not selling"
+  },
+  "Días que quedan": "Days left",
+  "Porcentaje vendido": "Percentage sold",
+  "Con poca historia": "With little history",
+  "Sin existencias en el archivo": "Not in the file",
+  "{n} productos están agotados o se acaban en menos de {days} días.": {
+    "one": "{n} product is sold out or runs out in under {days} days.",
+    "other": "{n} products are sold out or run out in under {days} days."
   }
 }

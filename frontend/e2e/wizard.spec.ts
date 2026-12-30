@@ -13,9 +13,9 @@
  *   O-1006  1 × 5,00 = −5,00  Cancelled  anulación, con el signo en negativo
  *   O-1007  30/02/2025                   error: la fecha no existe
  * Leídas 7, importadas 6, con error 1, con advertencias 1.
- * Ventas netas: 17 + 20 + 15 − 8,50 − 5 = 38,50 EUR. Pedidos con alguna venta: 3.
+ * Ventas netas: 17 + 20 + 15 − 8,50 − 5 = 38,50 €. Pedidos con alguna venta: 3.
  * Por categoría: Clothing 20; sin categoría (los pósteres) 15 − 5 = 10; Home 17 − 8,50 = 8,50.
- * Unidades: 2 + 1 + 3 − 1 − 1 = 4. Importe medio: 38,50 / 3 = 12,83 EUR.
+ * Unidades: 2 + 1 + 3 − 1 − 1 = 4. Importe medio: 38,50 / 3 = 12,83 €.
  */
 
 import { expect, test, type Page } from '@playwright/test'

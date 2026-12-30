@@ -12,7 +12,7 @@ export function salesFigure(net: string, currency: string, compared: ComparedFig
     label: t('Ventas netas'), value: formatAmount(net, currency),
     note: compared && (
       <>
-        <Change change={compared.change} pct={compared.change_pct} currency={currency} />
+        <Change change={compared.change} pct={compared.change_pct} text={(value) => formatAmount(value, currency)} />
         <span className="figure-before">{t('antes {value}', { value: formatAmount(compared.previous, currency) })}</span>
       </>
     ),

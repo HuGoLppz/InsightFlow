@@ -34,5 +34,14 @@
     "other": "Dans {n} imports"
   },
   "Buscar clientes, productos, pedidos y pantallas": "Rechercher des clients, produits, commandes et écrans",
-  "Pantallas": "Écrans"
+  "Pantallas": "Écrans",
+  "Productos, clientes, pedidos…": "Produits, clients, commandes…",
+  "horas, días, semana": "heures, jours, semaine",
+  "promociones, descuentos, cupones": "promotions, remises, codes promo",
+  "stock, inventario, almacén": "stock, inventaire, entrepôt",
+  "PDF, imprimir, resumen": "PDF, imprimer, résumé",
+  "IVA, facturas, gestoría": "TVA, factures, comptable",
+  "subir, archivo, Excel, CSV": "envoyer, fichier, Excel, CSV",
+  "caja, total, diferencia": "caisse, total, écart",
+  "Ver solo sus ventas": "Voir seulement leurs ventes"
 }

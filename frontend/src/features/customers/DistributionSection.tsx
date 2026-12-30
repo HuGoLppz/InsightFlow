@@ -9,7 +9,7 @@ import { useApi } from '../../api/context'
 import type { Company, CustomerDistribution, DistributionBand } from '../../api/types'
 import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
-import { formatAmount, formatInteger, formatPercent } from '../../format'
+import { currencySign, formatAmount, formatInteger, formatPercent } from '../../format'
 import { ShareCell } from '../geography/ShareCell'
 import { largest } from '../geography/shares'
 import type { Scope } from '../geography/usePlace'
@@ -85,7 +85,7 @@ function ValueTable({ data }: { data: CustomerDistribution }) {
                 <th scope="row" className="cell-title" data-label={t('Grupo')}>{tenth.number}</th>
                 <td className="num" data-label={t('Clientes')}>{formatInteger(tenth.customers)}</td>
                 <td className="num nowrap" data-label={t('Por cliente')}>{formatAmount(tenth.min)} – {formatAmount(tenth.max)}</td>
-                <td className="num cell-main" data-unit={data.currency}>{formatAmount(tenth.net_sales)}</td>
+                <td className="num cell-main" data-unit={currencySign(data.currency)}>{formatAmount(tenth.net_sales)}</td>
                 <td data-label={t('De las ventas')}><ShareCell share={tenth.net_sales_share_pct} most={mostSales} /></td>
                 <td className="num" data-label={t('Acumulado')}>{formatPercent(tenth.cumulative_share_pct)}</td>
               </tr>

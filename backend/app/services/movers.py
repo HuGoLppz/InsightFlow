@@ -56,6 +56,7 @@ class Store:
 class Cell:
     net_sales: Decimal
     previous: Decimal | None        # None: no hay otro periodo.
+    change: Decimal | None          # Ahora menos antes (D135).
     change_pct: Decimal | None      # D26: None si antes eran 0 o negativas.
     level: int | None               # De −3 a 3.
 
@@ -196,9 +197,9 @@ def _block(currency: str, rows_are: RowsAre, found: dict, names: dict, store_nam
 
     def cell(pair: list[Decimal]) -> Cell:
         if not is_compared:
-            return Cell(pair[0], None, None, None)
-        change = compared(pair[0], pair[1]).change_pct
-        return Cell(pair[0], pair[1], change, level(change))
+            return Cell(pair[0], None, None, None, None)
+        both = compared(pair[0], pair[1])
+        return Cell(pair[0], pair[1], both.change, both.change_pct, level(both.change_pct))
 
     products = rows_are is RowsAre.PRODUCT
     return CurrencyMovers(

@@ -36,7 +36,7 @@ DEFINITIONS = texts({
              "sobrantes; se muestra la forma más frecuente. No se deduce del nombre del producto: "
              "las ventas sin ese dato van en «Sin modelo».",
     "net_sales": "Ventas + anulaciones + devoluciones del modelo. Sin descuentos, que no son de "
-                 "ningún producto: por eso la suma de los modelos no es la del panel.",
+                 "ningún producto: por eso la suma de los modelos no es la de «Hoy».",
     "units": "Unidades vendidas menos las anuladas y las devueltas. Sin dato si alguna de esas "
              "líneas no tiene cantidad.",
     "products": "Códigos de producto distintos con alguna línea en el modelo.",

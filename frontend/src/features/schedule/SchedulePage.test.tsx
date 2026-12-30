@@ -55,7 +55,8 @@ describe('Horarios', () => {
     const best = screen.getByRole('list', { name: 'Cuándo se vende más' })
     expect(plain(best)).toContain('Lunes, de 10:00 a 11:00')
     expect(plain(best)).toContain('1.500 €')
-    expect(plain(screen.getByText(/Cuando más vendes:/))).toBe('Cuando más vendes: lunes, de 10:00 a 11:00, 1.500 € de media.')
+    expect(plain(screen.getByText(/Tu mejor hora:/))).toContain('Tu mejor hora: lunes, de 10:00 a 11:00, 1.500 € de media.')
+    expect(plain(screen.getByText(/Tu mejor día:/))).toMatch(/^Tu mejor día: lunes, /)
 
     await userEvent.click(screen.getByRole('button', { name: 'Pedidos' }))
     const orders = screen.getByRole('table', { name: /Pedidos de media por día y hora/ })

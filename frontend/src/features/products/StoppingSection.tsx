@@ -13,7 +13,7 @@ import { useArrival } from '../../components/useArrival'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SortHeader, SortSelect } from '../../components/sortable'
 import { useSort, type SortOption } from '../../components/useSort'
-import { formatAmount, formatDate, formatInteger, formatQuantity } from '../../format'
+import { currencySign, formatAmount, formatDate, formatInteger, formatQuantity } from '../../format'
 import { placeOf, type Scope } from '../geography/usePlace'
 import { usePicked } from './picked'
 import { PickLink } from './PickedLayout'
@@ -57,7 +57,7 @@ export function StoppingSection({ company, period, currency }: {
         <h3 id={id}>{t('Productos que se están parando')}</h3>
         {first?.last_day && (
           <p className="muted small">
-            {t('Con toda su historia hasta el {date}, el último día con ventas. No depende del periodo elegido arriba.',
+            {t('Con toda su historia hasta el {date}, el último día con ventas.',
                { date: formatDate(first.last_day) })}
           </p>
         )}
@@ -105,7 +105,7 @@ export function StoppingSection({ company, period, currency }: {
                     <td className="num" data-label={t('Días de venta')}>{formatInteger(p.sale_days)}</td>
                     <td className="nowrap" data-label={t('Última venta')}>{formatDate(p.last_sale)}</td>
                     <td className="num nowrap" data-label={t('Lleva sin venderse')}>{tn('{n} días', '{n} días', { n: p.days_without })}</td>
-                    <td className="num cell-main" data-unit={currency}>{formatAmount(p.net_sales)}</td>
+                    <td className="num cell-main" data-unit={currencySign(currency)}>{formatAmount(p.net_sales)}</td>
                   </tr>
                 ))}
               </tbody>

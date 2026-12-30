@@ -114,7 +114,7 @@ test('se busca un pedido por su número y se abre su página (D87)', async () =>
   await expect(page.getByRole('heading', { name: `En ${FILE_NAME}` })).toBeVisible()
   await expect(page.getByRole('table', { name: 'Líneas del pedido' }).locator('tbody tr'))
     .toHaveText([/^Taza\s*A1\s*Ventas?.*2026\s*10\s*—\s*100,00$/, /^Lámina\s*B2.*2026\s*1\s*—\s*15,00$/])
-  await expect(page.locator('.order-totals')).toHaveText(/Ventas netas\s*115,00\sEUR/)
+  await expect(page.locator('.order-totals')).toHaveText(/Ventas netas\s*115,00\s€/)
 })
 
 test('el objetivo del mes se ve en «Hoy», con su ritmo (D89, D127)', async () => {
@@ -127,7 +127,7 @@ test('el objetivo del mes se ve en «Hoy», con su ritmo (D89, D127)', async () 
   await goTo('Hoy')
   // 108 de 200: el 54 %, y faltan 92.
   const target = page.getByRole('region', { name: 'Objetivo de marzo de 2026' })
-  await expect(target).toContainText(/108,00\sEUR de 200,00\sEUR/)
+  await expect(target).toContainText(/108,00\s€ de 200,00\s€/)
   await expect(target).toContainText(/Llevas el 54,0\s%\s*200\s€/)
   // Sin ventas del año anterior, se reparte por días.
   await expect(target).toContainText(/\d+\s€ por (delante|detrás) del objetivo/)
@@ -139,12 +139,12 @@ test('el informe del mes trae sus cifras y su objetivo (D90)', async () => {
   await expect(page.getByRole('heading', { name: 'Informe de marzo de 2026' })).toBeVisible()
   const figures = page.getByRole('table', { name: 'Cifras del mes en EUR' })
   const row = (name: string) => figures.getByRole('row', { name: new RegExp(`^${name}`) }).getByRole('cell').first()
-  await expect(row('Ventas netas')).toHaveText(/^108,00\sEUR$/)
+  await expect(row('Ventas netas')).toHaveText(/^108,00\s€$/)
   await expect(row('Pedidos')).toHaveText('3')
   await expect(row('Unidades')).toHaveText('13')
-  await expect(row('Importe medio por pedido')).toHaveText(/^36,00\sEUR$/)
+  await expect(row('Importe medio por pedido')).toHaveText(/^36,00\s€$/)
   await expect(page.locator('.report-goal'))
-    .toHaveText(/200,00\sEUR\. Se ha llegado al 54,0\s% del objetivo; faltan 92,00\sEUR/)
+    .toHaveText(/200,00\s€\. Se ha llegado al 54,0\s% del objetivo; faltan 92,00\s€/)
 })
 
 test('«Cuadrar» dice si el total coincide o cuánto queda sin explicar (D91)', async () => {
@@ -163,7 +163,7 @@ test('«Cuadrar» dice si el total coincide o cuánto queda sin explicar (D91)',
   await total.fill('120,00')
   await compare.click()
   await expect(page.getByText('Tu programa dice más de lo que se puede explicar.')).toBeVisible()
-  await expect(page.locator('.reconciliation-sum > div', { hasText: 'Sin explicar' })).toContainText(/12,00\sEUR/)
+  await expect(page.locator('.reconciliation-sum > div', { hasText: 'Sin explicar' })).toContainText(/12,00\s€/)
 })
 
 /** Los archivos de un ZIP, leídos de su índice del final. */

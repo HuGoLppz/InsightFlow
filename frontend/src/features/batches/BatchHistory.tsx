@@ -35,6 +35,9 @@ export function BatchHistory({ company }: { company: Company }) {
         <p>
           {t('Cada archivo importado es una carga. Solo cuentan en tus cifras las confirmadas.')}
         </p>
+        {items.length > 0 && canImport(company) && (
+          <p><Link to={`/empresas/${company.id}/datos/importar`} className="header-action">{t('Importar un archivo')}</Link></p>
+        )}
       </PageHeader>
 
       {batches.isPending && <Loading shape="rows" text={t('Cargando cargas…')} />}

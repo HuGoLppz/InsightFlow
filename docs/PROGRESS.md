@@ -44,7 +44,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Comparar cada fila y qué deja de comprar cada cliente (añadido) | Terminado: las propuestas 3 y 4 de la tercera investigación (entrada 112); D120 y D121 |
 | Objetivos por tienda y vendedor, descuentos con motivo, y tallas y colores (añadido) | Terminado: las propuestas 5, 6 y 7 de la tercera investigación (entrada 115); D122 a D124 |
 | Datos para la demostración (añadido) | Terminado: «Lindera Moda», inventada, con tres perfiles y una persona de cada rol (entrada 116); guía en `DEMO.md` |
-| Rediseño de la aplicación (añadido) | En curso: hechas la fase 0, las decisiones y el aspecto (entrada 118), y la 1, la base común (entrada 119), la 2, «Hoy» (entrada 120), la 3, «Productos» y «Clientes» (entrada 121), la 4, «Importar» y «Datos» (entrada 122), y la 5, «Ventas», «Informes», «Ajustes» y lo demás (entrada 123). La siguiente, y última, es el repaso; D125 a D134, T57 y T58 |
+| Rediseño de la aplicación (añadido) | Terminado, sin unir a `master`: hechas la fase 0, las decisiones y el aspecto (entrada 118), y la 1, la base común (entrada 119), la 2, «Hoy» (entrada 120), la 3, «Productos» y «Clientes» (entrada 121), la 4, «Importar» y «Datos» (entrada 122), la 5, «Ventas», «Informes», «Ajustes» y lo demás (entrada 123), y la 6, el repaso (entrada 124). La nota de diseño se queda en 27 de 40, y el encargo pedía 32; D125 a D135, T57 y T58 |
 | Exportar a Excel y CSV (mejora 1) | Terminado: las cinco tablas, para todos menos los lectores (entrada 91); D72 |
 | Retención por cohortes (mejora 8) | Terminado: sección «Cuántos clientes vuelven» en «Clientes» (entrada 96); D77 |
 | Devoluciones y descuentos (mejora 11) | Terminado: pantalla «Devoluciones», por producto, categoría y mes (entrada 97); D78 |
@@ -104,6 +104,35 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 124 · 30/12/2026 · Rediseño, fase 6: el repaso final
+
+**Pedido por el usuario:** seguir con la fase 6 de [`REDESIGN_PROMPT.md`](REDESIGN_PROMPT.md).
+
+**Commit:** en la rama `rediseno`, con permiso del usuario. Sin subir.
+
+- **[`DESIGN.md`](../DESIGN.md),** en la raíz: colores, letra, importes, tablas, errores y lo que se confirma.
+- **Dos críticas de diseño independientes** y dos rondas de arreglos, una detrás de cada una. Las reglas nuevas están en D135, que es una propuesta por revisar.
+- **Importes:** totales sin céntimos, con «€» y con el signo menos de verdad.
+- **«Hoy»:** lo que falta por confirmar o importar va primero; la tabla de colores, en % o en dinero; y el gráfico ya no pone mal el año con «Últimos 12 meses».
+- **Errores:** en palabras corrientes y con «Volver a intentarlo». Sin conexión, sale un aviso.
+- **Antes de lo delicado se pregunta:** cambiar un papel, contar ventas dos veces o salir sin guardar.
+- **Filtros y buscador:** se dice cuándo un filtro no se aplica, y se busca por otros nombres y por tienda.
+- **Tablas:** el nombre se queda a la vista al desplazarlas, y una sombra dice que siguen.
+- **Lector de pantalla y teclado:** al confirmar una carga, el foco pasa al resultado y se anuncia.
+- **Backend:** el cambio en dinero de cada casilla de la tabla de colores, y «el panel» pasa a llamarse «Hoy» en las explicaciones.
+
+**Lo que no se ha alcanzado:** la crítica debía llegar a 32 de 40 y se queda en 27 (antes del rediseño, 23). La segunda dio la misma nota que la primera, y los arreglos posteriores no se han vuelto a puntuar. Lo que más la baja son reglas o funciones nuevas, que tiene que decidir el usuario: están en [`NEXT_STEPS.md`](NEXT_STEPS.md).
+
+**Problemas encontrados**
+- Con «Últimos 12 meses», el gráfico de «Hoy» llamaba «2025» a unas ventas que casi todas eran de 2026. Lo encontró la segunda crítica.
+- La primera pantalla de «borrar la cuenta» se carga aparte y, con el equipo ocupado, tardaba más del segundo que esperaba su prueba. Ahora espera más; comprueba lo mismo.
+
+**Verificación**
+- 3.260 pruebas del servidor; 825 del frontend; 61 de punta a punta; linter, traducciones y compilación.
+- 12 pantallas a 320, 390, 834 y 1440 px, en claro o en oscuro, después de los últimos arreglos: sin desplazamiento lateral y con menos de 0,1 de movimiento al cargar. El contraste se midió en oscuro sin fallos; en claro, la herramienta no reconoce el fondo de la cabecera, y ahí se miró a la vista.
+
+**Sin comprobar:** con un lector de pantalla de verdad; el aspecto de la página de invitación; y archivos reales de Shopify, WooCommerce y PrestaShop. Las capturas del README y los dos PDFs siguen enseñando el aspecto anterior.
 
 ### 123 · 29/12/2026 · Rediseño, fase 5: «Ventas», «Informes», «Ajustes» y lo demás
 

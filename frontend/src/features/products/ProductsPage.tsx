@@ -79,6 +79,7 @@ function ProductsBody({ company, alone, first, last }: {
   return (
     <div className="stack panel">
       <FilterBar company={company} state={periodState} comparison={comparison} place={[place, setPlace]}
+                 wholeHistory={!alone && view === 'parados'}
                  saved={<SavedViews company={company} screen="products" period={periodState} />}
                  view={!alone && (
                    <SegmentedField label={t('Ver por')} options={VIEWS} value={view ?? 'modelos'}

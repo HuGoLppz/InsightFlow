@@ -19,7 +19,7 @@ import { ChoiceMenu, ControlBar, PrintButton } from '../../components/ControlBar
 import { ChevronDownIcon } from '../../components/icons'
 import { SegmentedField } from '../../components/SegmentedField'
 import { useScreen } from '../../components/useScreen'
-import { formatAmount, formatCountry, formatDate, formatQuantity } from '../../format'
+import { currencySign, formatAmount, formatCountry, formatDate, formatQuantity } from '../../format'
 import { PlaceSummary } from '../geography/PlaceFilter'
 import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
 import { PlaceMenu } from '../panel/FilterBar'
@@ -127,7 +127,10 @@ function Taxes({ company, first, last }: { company: Company, first: string, last
           ))}
           {blocks.length > 0 && (
             <footer className="report-note">
-              {Object.values(data.definitions).map((text) => <p key={text}>{text}</p>)}
+              {Object.entries(data.definitions).map(([key, text]) => {
+                const name = definitionName(key)
+                return <p key={key}>{name && <strong>{name}: </strong>}{text}</p>
+              })}
             </footer>
           )}
         </article>
@@ -245,7 +248,7 @@ function CurrencyBlock({ company, scope, block, granularity }: {
                   <tr key={`${start} ${row.country_key}`} className={index >= FEW && !allUntaxed ? 'only-print' : undefined}>
                     <th scope="row" className="cell-title">{periodName(start, granularity)}</th>
                     <td data-label={t('País')}>{formatCountry(row)}</td>
-                    <td className="num cell-main" data-unit={currency}>{formatAmount(row.net_sales)}</td>
+                    <td className="num cell-main" data-unit={currencySign(currency)}>{formatAmount(row.net_sales)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -290,7 +293,7 @@ function Figures({ figures, currency }: { figures: { base: string, tax: string, 
   return (
     <>
       <td className="num" data-label={t('Base')}>{formatAmount(figures.base)}</td>
-      <td className="num cell-main" data-unit={currency}>{formatAmount(figures.tax)}</td>
+      <td className="num cell-main" data-unit={currencySign(currency)}>{formatAmount(figures.tax)}</td>
       <td className="num" data-label={t('Total')}>{formatAmount(figures.total)}</td>
     </>
   )
@@ -308,6 +311,11 @@ function Shipping({ block }: { block: CurrencyTaxes }) {
             { amount, tax: formatAmount(block.shipping_tax, block.currency) })}
     </p>
   )
+}
+
+/** De qué habla cada nota: por sí solas no lo dicen todas. */
+function definitionName(key: string): string | undefined {
+  return ({ base: t('Base'), tax: t('Impuesto'), rate: t('Tipo'), untaxed: t('Sin impuesto indicado'), country: t('País'), shipping: t('Envíos y otros cargos') } as Record<string, string>)[key]
 }
 
 function rateName(rate: string | null): string {

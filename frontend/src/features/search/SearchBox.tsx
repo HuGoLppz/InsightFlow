@@ -7,10 +7,12 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect, useId, useState, type KeyboardEvent, type Ref } from 'react'
 import { useNavigate } from 'react-router'
 import { useApi } from '../../api/context'
-import type { Company, SavedView, SearchResults } from '../../api/types'
+import type { Company, OriginValues, SavedView, SearchResults } from '../../api/types'
 import { SearchIcon } from '../../components/icons'
+import { useScreen } from '../../components/useScreen'
 import { useScreenLink } from '../filters/kept'
 import { mainSections, supportSections } from '../layout/sections'
+import { DIMENSIONS } from '../origins/dimensions'
 import { useOriginValues } from '../origins/useOriginValues'
 import { SCREENS, viewAddress } from '../saved/screens'
 import './search.css'
@@ -27,12 +29,14 @@ export function SearchBox({ company, inputRef, onNavigate }: {
 }) {
   const api = useApi()
   const navigate = useNavigate()
+  const phone = useScreen() === 'phone'
   const id = useId()
   const [text, setText] = useState('')
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
   const term = text.trim()
-  const hasOrigins = (useOriginValues(company).data?.dimensions.length ?? 0) > 0
+  const origins = useOriginValues(company).data?.dimensions ?? []
+  const hasOrigins = origins.length > 0
   const asked = useSettled(term)
 
   const results = useQuery({
@@ -49,7 +53,7 @@ export function SearchBox({ company, inputRef, onNavigate }: {
   const shown = open && term.length >= MIN_CHARS
   // Las pantallas y las vistas no esperan a la API.
   const groups = shown ? [
-    ...screens(company, hasOrigins, term, link), ...savedViews(company, views.data ?? [], term),
+    ...screens(company, hasOrigins, term, link), ...savedViews(company, views.data ?? [], term), ...places(origins, term, link),
     ...(results.data ? grouped(company, results.data) : []),
   ] : []
   const options = groups.flatMap((group) => group.options)
@@ -95,7 +99,7 @@ export function SearchBox({ company, inputRef, onNavigate }: {
                aria-label={t('Buscar clientes, productos, pedidos y pantallas')} aria-autocomplete="list"
                aria-expanded={options.length > 0} aria-controls={`${id}-list`}
                aria-activedescendant={selected ? optionId(selected) : undefined}
-               aria-keyshortcuts="Control+K" placeholder={t('Buscar (Ctrl+K)')} maxLength={100} value={text}
+               aria-keyshortcuts="Control+K" placeholder={phone ? t('Productos, clientes, pedidos…') : t('Buscar (Ctrl+K)')} maxLength={100} value={text}
                onChange={(e) => { setText(e.target.value); setActive(-1); setOpen(true) }}
                onFocus={() => setOpen(true)} onKeyDown={onKeyDown} />
       </div>
@@ -140,7 +144,7 @@ const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu,
 /** Las pantallas de la aplicación cuyo nombre, o el de su sección, contiene lo escrito. */
 function screens(company: Company, hasOrigins: boolean, term: string, link: (path: string) => string): Group[] {
   const options = [...mainSections(hasOrigins), ...supportSections(company)].flatMap((section) => section.pages
-    .filter((page) => plain(`${section.label} ${page.label}`).includes(plain(term)))
+    .filter((page) => plain(`${section.label} ${page.label} ${page.also ?? ''}`).includes(plain(term)))
     .map((page): Option => {
       // «Hoy» y «Productos» son su primera pantalla, aunque ahí se llame «Resumen» o «Lo que se vende».
       const own = (section.id === 'today' || section.id === 'products') && page === section.pages[0]
@@ -148,6 +152,18 @@ function screens(company: Company, hasOrigins: boolean, term: string, link: (pat
       return { key: `s${page.path}`, to: link(page.path), label, detail: label === section.label ? undefined : section.label }
     }))
   return options.length > 0 ? [{ title: t('Pantallas'), options }] : []
+}
+
+/** Las tiendas, vendedores, marcas…: abren «Hoy» solo con sus ventas. */
+function places(origins: OriginValues['dimensions'], term: string, link: (path: string, own?: Record<string, string>) => string): Group[] {
+  const options = origins.flatMap(({ dimension, values }) => {
+    const info = DIMENSIONS.find(({ id }) => id === dimension)
+    return !info ? [] : values.filter(({ name }) => name && plain(name).includes(plain(term)))
+      .map(({ key, name }): Option => ({
+        key: `d${info.id}-${key}`, label: name!, detail: info.label, to: link('', { [info.param]: key }),
+      }))
+  }).slice(0, 5)
+  return options.length > 0 ? [{ title: t('Ver solo sus ventas'), options }] : []
 }
 
 function savedViews(company: Company, views: SavedView[], term: string): Group[] {

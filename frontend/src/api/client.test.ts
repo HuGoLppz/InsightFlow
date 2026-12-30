@@ -97,7 +97,7 @@ describe('errores', () => {
     const error = await api.listCompanies().catch((e: unknown) => e)
 
     expect(error).toMatchObject({ status: 0 })
-    expect((error as ApiError).message).toMatch(/No se puede conectar con la API/)
+    expect((error as ApiError).message).toMatch(/No hemos podido conectar\. Comprueba tu conexión/)
   })
 
   it('explica un error del servidor sin mensaje, como el del proxy con la API apagada', async () => {
@@ -106,6 +106,6 @@ describe('errores', () => {
 
     const error = await api.listCompanies().catch((e: unknown) => e)
 
-    expect((error as ApiError).message).toMatch(/La API no responde \(error 502\)/)
+    expect((error as ApiError).message).toMatch(/InsightFlow no responde ahora mismo\..*\(Error 502\)/)
   })
 })

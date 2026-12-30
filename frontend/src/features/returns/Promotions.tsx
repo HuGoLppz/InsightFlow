@@ -11,7 +11,7 @@ import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SortHeader, SortSelect } from '../../components/sortable'
 import { sortRows, useSort, type SortOption } from '../../components/useSort'
-import { formatAmount, formatInteger } from '../../format'
+import { currencySign, formatAmount, formatInteger } from '../../format'
 import { options, t, tn } from '../../i18n'
 import { Definitions } from '../geography/CountriesPage'
 import type { Scope } from '../geography/usePlace'
@@ -110,7 +110,7 @@ function PromotionsTable({ block, busy }: { block: CurrencyPromotions, busy: boo
                     {p.price_discounts === null ? '—' : formatAmount(p.price_discounts)}
                   </td>
                 )}
-                <td className="num cell-main" data-unit={currency}>{formatAmount(p.net_sales)}</td>
+                <td className="num cell-main" data-unit={currencySign(currency)}>{formatAmount(p.net_sales)}</td>
                 <td className="num" data-label={t('Importe medio')}>
                   {p.average_order_value === null ? '—' : formatAmount(p.average_order_value)}
                 </td>

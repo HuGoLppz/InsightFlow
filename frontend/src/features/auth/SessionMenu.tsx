@@ -50,7 +50,7 @@ export function SessionMenu() {
         {t('Cerrar sesión')}
       </button>
       {!session.user.shared && (
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDeleting(true)}>
+        <button type="button" className="btn btn-danger btn-sm session-delete" onClick={() => setDeleting(true)}>
           {t('Borrar mi cuenta')}
         </button>
       )}

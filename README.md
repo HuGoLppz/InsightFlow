@@ -120,6 +120,7 @@ Datos: Chen, D. (2015). *Online Retail* [Conjunto de datos]. UCI Machine Learnin
 
 - [Manual de uso](<docs/manuals/InsightFlow - Manual de uso.pdf>) (PDF): cómo se usa la aplicación, con capturas, para quien no programa.
 - [Documentación del código](<docs/manuals/InsightFlow - Documentacion del codigo.pdf>) (PDF): arquitectura, cálculos, tablas, endpoints y cada módulo, con índice alfabético. Es una foto del commit que dice su portada: solo se actualiza cuando se pide.
+- [`PRODUCT.md`](PRODUCT.md) y [`DESIGN.md`](DESIGN.md): para quién es la aplicación, y su aspecto y sus reglas de diseño.
 - [`docs/InsightFlow.md`](docs/InsightFlow.md): visión del producto, alcance y plan por etapas.
 - [`docs/IMPORT_FORMAT.md`](docs/IMPORT_FORMAT.md): modelo canónico, reglas de importación y perfiles de Online Retail y del TPV de ejemplo.
 - [`docs/DEMO.md`](docs/DEMO.md): los datos inventados para una demostración y qué enseñar con ellos.

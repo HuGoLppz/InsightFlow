@@ -51,7 +51,6 @@
   "Al ritmo de venta de antes de la foto, hay para menos de {days} días.": "Au rythme des ventes avant le relevé, il y en a pour moins de {days} jours.",
   "Ningún producto se acaba en ese plazo.": "Aucun produit ne s’épuise dans ce délai.",
   "Productos que se acaban antes, del más urgente al menos": "Produits bientôt épuisés, du plus urgent au moins urgent",
-  "Para (días)": "Pour (jours)",
   "Cantidad negativa": "Quantité négative",
   "Parado": "Sans vente",
   "Se acaba": "Bientôt épuisé",
@@ -107,12 +106,16 @@
   "Cuándo se acaba": "Quand le stock s’épuise",
   "Se acaba: menos de {days} días": "Épuisé dans moins de {days} jours",
   "Nada se acaba en menos de {days} días.": "Rien ne s’épuise en moins de {days} jours.",
-  "{n} productos se acaban en menos de {days} días.": {
-    "one": "{n} produit s’épuise dans moins de {days} jours.",
-    "other": "{n} produits s’épuisent dans moins de {days} jours."
-  },
   "Hay {n} productos parados": {
     "one": "Il y a {n} produit qui ne se vend pas",
     "other": "Il y a {n} produits qui ne se vendent pas"
+  },
+  "Días que quedan": "Jours restants",
+  "Porcentaje vendido": "Pourcentage vendu",
+  "Con poca historia": "Avec peu d’historique",
+  "Sin existencias en el archivo": "Absents du fichier",
+  "{n} productos están agotados o se acaban en menos de {days} días.": {
+    "one": "{n} produit est épuisé ou le sera dans moins de {days} jours.",
+    "other": "{n} produits sont épuisés ou le seront dans moins de {days} jours."
   }
 }

@@ -73,7 +73,6 @@
   "Posibles duplicados": "Possible duplicates",
   "Anulaciones sin venta previa en el archivo": "Cancellations with no earlier sale in the file",
   "Códigos de producto pasados a mayúsculas": "Product codes changed to capitals",
-  "Líneas con el signo corregido por el perfil": "Lines with the sign corrected by the profile",
   "Incidencias": "Issues",
   "Sin incidencias.": "No issues.",
   "{n} incidencias.": {
@@ -111,5 +110,13 @@
   },
   "«{file}» no contará en tus cifras, y se borrará lo que se ha leído de él.": "“{file}” will not count in your figures, and what was read from it will be deleted.",
   "Esto no se puede deshacer: para recuperarlo habría que importar el archivo otra vez.": "This cannot be undone: to get it back, you would have to import the file again.",
-  "¿Descartar la carga?": "Discard the import?"
+  "¿Descartar la carga?": "Discard the import?",
+  "Confirmar de todos modos": "Confirm anyway",
+  "¿Contar esas ventas dos veces?": "Count those sales twice?",
+  "{n} líneas de este archivo ya están en otra carga confirmada, y se sumarán otra vez.": {
+    "one": "{n} line in this file is already in another confirmed import and will be added again.",
+    "other": "{n} lines in this file are already in another confirmed import and will be added again."
+  },
+  "Hazlo solo si son ventas distintas que coinciden en todo.": "Only do this if they are different sales that happen to match in everything.",
+  "Líneas a las que se ha corregido el signo": "Lines whose sign was corrected"
 }

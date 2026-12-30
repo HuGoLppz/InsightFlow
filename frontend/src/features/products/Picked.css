@@ -32,6 +32,18 @@
   scrollbar-width: thin;
 }
 
+/* Sigue más abajo: se desvanece en vez de cortarse. */
+.duo-detail::after {
+  position: sticky;
+  bottom: 0;
+  display: block;
+  height: 36px;
+  margin-top: -36px;
+  background: linear-gradient(transparent, var(--surface));
+  content: '';
+  pointer-events: none;
+}
+
 .picked {
   display: grid;
   gap: var(--space-6);
@@ -200,6 +212,8 @@
   padding-inline: var(--space-3);
 }
 
-.only-main .cell-lead {
+.table-records.only-main .cell-lead {
+  flex: none;
+  width: auto;
   padding-right: var(--space-2);
 }

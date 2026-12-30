@@ -199,9 +199,16 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%; /* sin esto, el móvil agranda el texto de las tablas anchas */
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Al ir con el teclado o con un enlace a una parte, ni los filtros fijos ni la barra del móvil la tapan. */
+html:has(.app) {
+  scroll-padding-top: 78px;
+}
+
+html:has(.app-phone) {
+  scroll-padding-bottom: 84px;
 }
 
 body {
@@ -272,6 +279,11 @@ a {
   border-radius: var(--radius-sm);
 }
 
+::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
+}
+
 ::selection {
   background: var(--warm-2);
   color: var(--ink);
@@ -288,6 +300,12 @@ h1[tabindex='-1']:focus {
 
 .small {
   font-size: var(--text-sm);
+}
+
+/* Las notas se leen: ninguna línea pasa de unos 80 caracteres. */
+p.small,
+.field-hint {
+  max-width: 62ch;
 }
 
 .num {
@@ -463,6 +481,10 @@ h1[tabindex='-1']:focus {
   border-color: var(--ink-3);
 }
 
+.input[aria-invalid='true'] {
+  border-color: var(--bad-ink);
+}
+
 .input:focus-visible,
 .select:focus-visible {
   outline: 2px solid var(--accent);
@@ -581,6 +603,12 @@ h1[tabindex='-1']:focus {
   position: relative;
   container: table / inline-size;
   overflow-x: auto;
+  /* Una sombra en el borde por el que sigue la tabla; llegando al final, la tapa el fondo. */
+  background:
+    linear-gradient(to right, var(--bg) 40%, transparent) 0 0 / 36px 100% no-repeat local,
+    linear-gradient(to left, var(--bg) 40%, transparent) 100% 0 / 36px 100% no-repeat local,
+    linear-gradient(to right, rgb(18 52 59 / 0.22), transparent) 0 0 / 12px 100% no-repeat scroll,
+    linear-gradient(to left, rgb(18 52 59 / 0.22), transparent) 100% 0 / 12px 100% no-repeat scroll;
 }
 
 .table {
@@ -602,7 +630,9 @@ h1[tabindex='-1']:focus {
   color: var(--ink-3);
   font-size: var(--text-xs);
   font-weight: 600;
+  line-height: 24px; /* el alto de las que ordenan: todas en la misma línea */
   text-align: left;
+  vertical-align: bottom;
   white-space: nowrap;
 }
 
@@ -804,6 +834,23 @@ h1[tabindex='-1']:focus {
   }
 }
 
+/* Si aun así no caben todas las columnas, el nombre se queda a la vista al desplazarlas. */
+@container table (min-width: 840px) {
+  .table-records :is(tbody, tfoot) > tr:not(.row-selected) > .cell-title:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    padding-right: var(--space-4);
+    background-color: var(--bg);
+  }
+
+  /* El enlace que ocupa toda la fila (Picked.css) se mide ahora desde esta celda. */
+  .table-records :is(tbody, tfoot) > tr > .cell-title:first-child .pick-link::after {
+    right: auto;
+    width: 100cqi;
+  }
+}
+
 /* Tabla con muchas columnas de números: se desplaza y su primera columna se queda a la vista */
 .table-sticky th:first-child,
 .table-sticky td:first-child {
@@ -853,6 +900,26 @@ h1[tabindex='-1']:focus {
   border-radius: var(--radius);
   background: var(--bad-soft);
   color: var(--bad-ink);
+}
+
+.alert-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  min-width: 0;
+}
+
+/* Lo que se avisa de toda la aplicación, encima de la página y a la vista al bajar. */
+.offline-notice {
+  position: sticky;
+  top: 0;
+  z-index: 9;
+  margin-inline: calc(-1 * var(--page-x, 0px));
+  padding: var(--space-3) var(--page-x, var(--space-4));
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+  font-weight: 600;
 }
 
 .notice {

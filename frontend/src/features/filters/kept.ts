@@ -6,7 +6,7 @@
 
 import { createContext, useContext, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { paramsOf } from './keys'
+import { paramsOf, PLACE_PARAMS } from './keys'
 
 export type Kept = Record<string, string>
 
@@ -54,6 +54,12 @@ function read(companyId: string): Kept {
   } catch {
     return {}
   }
+}
+
+/** El lugar que sigue puesto pero esta pantalla no admite, para decirlo. */
+export function useIdlePlace(): Kept {
+  const kept = useContext(KeptFilters) ?? {}
+  return Object.fromEntries(Object.entries(kept).filter(([name]) => PLACE_PARAMS.includes(name)))
 }
 
 /** La dirección de una pantalla de la empresa, con los filtros puestos que admite y los de `own`. */

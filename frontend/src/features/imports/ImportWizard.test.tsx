@@ -150,7 +150,7 @@ describe('lo que trae un archivo que se reconoce (D133)', () => {
   it('dice cuánto, de qué días y cuántas ventas, antes de importarlo', async () => {
     const fetch = await open({})
 
-    expect(await screen.findByText(/42\.991,28\sEUR/)).toBeInTheDocument()
+    expect(await screen.findByText(/42\.991,28\s€/)).toBeInTheDocument()
     expect(screen.getByText(/13\/01\/2025.*18\/01\/2025/)).toBeInTheDocument()
     expect(screen.getByText('747')).toBeInTheDocument()
     expect(screen.getByText('en 405 pedidos')).toBeInTheDocument()
@@ -161,7 +161,7 @@ describe('lo que trae un archivo que se reconoce (D133)', () => {
   it('con dos monedas no las suma (D24)', async () => {
     await open({ [OVERVIEW]: () => json(200, overview({ net_sales: { EUR: '100', GBP: '20' } })) })
 
-    expect(await screen.findByText(/100,00\sEUR/)).toBeInTheDocument()
+    expect(await screen.findByText(/100,00\s€/)).toBeInTheDocument()
     expect(screen.getByText(/20,00\sGBP/)).toBeInTheDocument()
   })
 
@@ -196,6 +196,29 @@ describe('soltar el archivo y el de muestra', () => {
 
     expect(await screen.findByRole('heading', recognised('Online Retail (UCI)'))).toBeInTheDocument()
     expect((callsTo(fetch, INSPECT)[0].form!.get('file') as File).name).toBe('ventas.csv')
+  })
+
+  it('de varios archivos lee el primero y dice cuáles quedan (D135)', async () => {
+    const fetch = fakeFetch(withProfile)
+    renderWizard(fetch)
+    const zone = (await screen.findByText('Suelta aquí el archivo con tus ventas')).closest('.dropzone')!
+    fireEvent.drop(zone, { dataTransfer: { files: [new File(['x'], 'informe.pdf'), new File(['x'], 'febrero.csv')], types: ['Files'] } })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('«informe.pdf» no es un CSV ni un Excel (.xlsx).')
+    expect(screen.getByText('Los archivos se importan de uno en uno. Quedan para después: febrero.csv.')).toBeInTheDocument()
+    expect(callsTo(fetch, INSPECT)).toHaveLength(0)
+  })
+
+  it('no sube un archivo que pasa del máximo (D135)', async () => {
+    const fetch = fakeFetch(withProfile)
+    renderWizard(fetch)
+    const big = new File(['x'], 'todo.csv')
+    Object.defineProperty(big, 'size', { value: 60 * 1024 * 1024 })
+    const zone = (await screen.findByText('Suelta aquí el archivo con tus ventas')).closest('.dropzone')!
+    fireEvent.drop(zone, { dataTransfer: { files: [big], types: ['Files'] } })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('«todo.csv» ocupa 60 MB y el máximo son 50 MB.')
+    expect(callsTo(fetch, INSPECT)).toHaveLength(0)
   })
 
   it('el de muestra lleva cabeceras que se reconocen, decimales con coma y una devolución', async () => {
@@ -529,8 +552,8 @@ describe('pasos 3 y 4: seguir, revisar y decidir', () => {
     expect(count('Descartadas: copias con el mismo identificador de línea')).toHaveTextContent('1')
     expect(screen.getByText(/01\/12\/2010, 09:26/)).toBeInTheDocument()             // hora de Madrid
     const types = screen.getByRole('table', { name: 'Líneas por tipo' })
-    expect(within(types).getByRole('row', { name: /Ventas 1.150 10.500,50\sEUR/ })).toBeInTheDocument()
-    expect(within(types).getByRole('row', { name: /Devoluciones 50 -320,25\sEUR/ })).toBeInTheDocument()
+    expect(within(types).getByRole('row', { name: /Ventas 1.150 10.500,50\s€/ })).toBeInTheDocument()
+    expect(within(types).getByRole('row', { name: /Devoluciones 50 −320,25\s€/ })).toBeInTheDocument()
   })
 
   it('con varias monedas, da el importe de cada una por separado (D24)', async () => {
@@ -547,9 +570,9 @@ describe('pasos 3 y 4: seguir, revisar y decidir', () => {
     const types = screen.getByRole('table', { name: 'Líneas por tipo' })
     expect(within(types).getByRole('columnheader', { name: 'Importe en EUR' })).toBeInTheDocument()
     expect(within(types).getByRole('columnheader', { name: 'Importe en GBP' })).toBeInTheDocument()
-    expect(within(types).getByRole('row', { name: /Ventas 1.150 10.500,50\sEUR 99,00\sGBP/ })).toBeInTheDocument()
+    expect(within(types).getByRole('row', { name: /Ventas 1.150 10.500,50\s€ 99,00\sGBP/ })).toBeInTheDocument()
     // Sin devoluciones en GBP: no hay importe que dar, ni un cero inventado.
-    expect(within(types).getByRole('row', { name: /Devoluciones 50 -320,25\sEUR —/ })).toBeInTheDocument()
+    expect(within(types).getByRole('row', { name: /Devoluciones 50 −320,25\s€ —/ })).toBeInTheDocument()
   })
 
   it('una carga antigua con varias monedas no tiene importes por tipo (T37)', async () => {

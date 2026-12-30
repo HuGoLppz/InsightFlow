@@ -87,8 +87,17 @@ describe('líneas que ya están en otra carga (D69)', () => {
     expect(warning).toHaveTextContent('enero.csv: 12 líneas, entre el 30/01/2026 y el 31/01/2026')
     expect(within(warning).getByRole('link', { name: 'enero.csv' })).toHaveAttribute('href', '/empresas/c1/datos/cargas/b0')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Confirmar la carga' }))
-    expect(await screen.findByText(/Carga confirmada/)).toBeInTheDocument()
+    // Contaría ventas dos veces: no es lo que se propone, y se pregunta antes (D135).
+    expect(screen.queryByRole('button', { name: 'Confirmar la carga' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar de todos modos' }))
+    const dialog = screen.getByRole('dialog', { name: '¿Contar esas ventas dos veces?' })
+    expect(dialog).toHaveTextContent('12 líneas de este archivo ya están en otra carga confirmada, y se sumarán otra vez.')
+    expect(callsTo(fetch, 'POST /companies/c1/imports/b1/confirm')).toHaveLength(0)
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirmar de todos modos' }))
+    const outcome = (await screen.findByText(/Carga confirmada/)).closest('[role=status]')
+    // El botón pulsado ya no está: el foco pasa a lo que ha ocurrido (D135).
+    await waitFor(() => expect(outcome).toHaveFocus())
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Líneas que ya están en otra carga' })).not.toBeInTheDocument()
   })
 

@@ -50,7 +50,7 @@ function routes(extra = {}) {
     [INSPECT]: () => json(200, inspection({
       reading: { encoding: 'cp1252', csv_delimiter: ';', skip_rows: 0, sheet_name: null },
       columns: ['Fecha', 'Total', 'Estado', 'Cliente'],
-      sample_rows: [['01/01/2025', '10,00', 'Pagado', 'Ana'], ['32/01/2025', '-5,00', 'Devuelto', 'Luis']],
+      sample_rows: [['01/01/2025', '10,00', 'Pagado', 'Ana'], ['32/01/2025', '−5,00', 'Devuelto', 'Luis']],
       distinct_values: { Estado: ['Devuelto', 'Pagado'] },
       suggestions: { transaction_date: 'Fecha', amount: 'Total', status: 'Estado', customer_ref: 'Cliente' },
       profiles: created ? [fit('p9', 'Tienda online')] : [],

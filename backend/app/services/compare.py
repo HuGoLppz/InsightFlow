@@ -1,6 +1,6 @@
 """Comparar cada fila de una lista con otro periodo (D120).
 
-El otro periodo se elige como en el panel (`indicators.other_period`). Lo que se vendió en él y
+El otro periodo se elige como en «Hoy» (`indicators.other_period`). Lo que se vendió en él y
 no en el elegido también sale, con 0: así las diferencias de las filas suman la del total.
 """
 

@@ -1725,7 +1725,37 @@ Completa D36 a D42 y D97. Nada cambia en cómo se importa una línea.
 - Al crear una empresa se propone la zona horaria del dispositivo, en vez de Europe/Madrid siempre. Si el dispositivo dice «UTC» o nada, se propone Europe/Madrid (D24).
 
 **Importes**
-- Los avisos, los totales de los objetivos y las frases que abren «Horarios», «Devoluciones», «Existencias» y el informe del mes van sin céntimos y con el símbolo de la moneda. Lo demás los conserva: listas, tablas, impuestos y descargas.
+- Los avisos, los totales de los objetivos y las frases que abren «Horarios», «Devoluciones», «Existencias» y el informe del mes van sin céntimos y con el símbolo de la moneda. Lo demás los conserva: listas, tablas, impuestos y descargas. (Los totales que abren las listas, desde D135, también van sin céntimos.)
+
+### D135 · 2026-12-30 · Propuesta del asistente, revisable: el repaso final del rediseño
+
+**Importes**
+- Los totales que abren las listas van sin céntimos. En toda la aplicación, el símbolo de la moneda («€») en vez de su código, y el signo menos de verdad («−»). Con una sola moneda no se repite «en EUR» en cada apartado. Las tablas y las descargas conservan los céntimos.
+
+**«Hoy»**
+- «Qué mirar esta semana» empieza por lo que falta para fiarse de las cifras: las cargas sin confirmar y, si han pasado 8 días o más sin ventas importadas, cuántos faltan. Después, los asuntos en el orden de D126.
+- La tabla de colores se puede ver en % o en dinero. El color no cambia: sale siempre del porcentaje (D131).
+- Sin objetivo para el mes, se ofrece ponerlo a quien puede, salvo en un mes ya pasado.
+- El gráfico diario solo lleva el nombre de los años si el periodo cae entero en uno. Si no, «Ahora» y «Un año antes».
+
+**Lo que se confirma**
+- Cambiar el papel de una persona pide confirmación y explica qué podrá hacer.
+- Una carga con líneas que ya están en otra no propone confirmarla: «Confirmar de todos modos» es secundario y pregunta antes. Sigue sin omitir ninguna línea (D69).
+- Al salir con cambios sin guardar en los objetivos o en un perfil nuevo, se avisa. El botón «Atrás» del navegador no está cubierto.
+
+**Importar y cuadrar**
+- Antes de leer el archivo se comprueban la extensión y los 50 MB, y si se sueltan varios se dice que van de uno en uno.
+- «Cuadrar con tu programa» propone el último mes entero con ventas.
+
+**Filtros y buscador**
+- Si una pantalla no admite el filtro de lugar que está puesto, lo dice.
+- «A recuperar» y «Se paran» no dependen del periodo: en lugar del botón, dicen hasta qué día llega la historia.
+- El buscador encuentra las pantallas por otros nombres («IVA», «stock»), y las tiendas, vendedores y marcas, que abren «Hoy» solo con sus ventas.
+
+**Clientes, productos y horarios**
+- Con menos de 90 días de periodo se avisa de que es poco para distinguir los grupos de clientes, con un enlace a los últimos 12 meses. La regla de los grupos no cambia.
+- Los grupos A, B y C de los productos se llaman «Altas», «Medias» y «Bajas» por sus ventas.
+- «Horarios» dice por separado el mejor día y la mejor hora, porque no tienen por qué coincidir.
 
 ## Decisiones técnicas
 

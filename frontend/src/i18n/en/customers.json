@@ -200,7 +200,6 @@
   "Hace un año": "A year ago",
   "ventas netas de hace un año": "net sales a year ago",
   "Clientes que compran menos": "Customers who are buying less",
-  "{now}, comparado con {before}. No depende del periodo elegido arriba.": "{now}, compared with {before}. It does not depend on the period chosen above.",
   "Todavía no se puede saber: {reason}.": "It is too soon to tell: {reason}.",
   "<b>{n}</b> clientes siguen comprando, pero mucho menos que hace un año.": {
     "one": "<b>{n}</b> customer is still buying, but much less than a year ago.",
@@ -285,5 +284,10 @@
     "one": "Has bought on {n} day in total.",
     "other": "Has bought on {n} different days in total."
   },
-  "Lo habitual": "Usual"
+  "Lo habitual": "Usual",
+  "Grupos según lo que compró cada uno en {period}.": "Groups based on what each customer bought in {period}.",
+  "Es poco tiempo para distinguir a los clientes: <a>ver los últimos 12 meses</a>.": "That is too short to tell customers apart: <a>see the last 12 months</a>.",
+  "Se junta a los clientes que se parecen en tres cosas: cuánto hace que compraron, cuántos pedidos han hecho y cuánto han gastado. El nombre dice en qué se distingue cada grupo de los demás.": "Customers are grouped by how alike they are in three things: how long ago they bought, how many orders they have placed and how much they have spent. The name says what sets each group apart.",
+  "Datos técnicos": "Technical details",
+  "{now}, comparado con {before}.": "{now}, compared with {before}."
 }

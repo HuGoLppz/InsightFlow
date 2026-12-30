@@ -13,19 +13,28 @@ import { language, locale, perLanguage, t, tn } from './i18n'
 const integerFormat = perLanguage((which) => new Intl.NumberFormat(which, { useGrouping: 'always' }))
 
 export function formatInteger(value: number): string {
-  return integerFormat().format(value)
+  return minus(integerFormat().format(value))
 }
 
-/** Un importe con dos decimales y, si se conoce, el código de su moneda (EUR, GBP). */
+/** El signo menos de verdad, igual de ancho que el más: Intl pone un guion. */
+const minus = (figure: string) => figure.replace('-', '−')
+
+/** Un importe con dos decimales y, si se conoce, el símbolo de su moneda: «135,90 €» (D135). */
 export function formatAmount(value: string, currency?: string): string {
   const format = new Intl.NumberFormat(locale(), {
     useGrouping: 'always',
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-    ...(currency ? { style: 'currency', currency, currencyDisplay: 'code' } : {}),
+    ...(currency ? { style: 'currency', currency } : {}),
   })
   // Intl acepta el número como texto y lo redondea sin perder precisión.
-  return format.format(value as Intl.StringNumericLiteral)
+  return minus(format.format(value as Intl.StringNumericLiteral))
+}
+
+/** Solo el símbolo: «€». Para una cifra que ya va escrita sin él. */
+export function currencySign(currency: string): string {
+  return new Intl.NumberFormat(locale(), { style: 'currency', currency }).formatToParts(0)
+    .find(({ type }) => type === 'currency')?.value ?? currency
 }
 
 /**
@@ -33,16 +42,10 @@ export function formatAmount(value: string, currency?: string): string {
  * moneda. En las tablas, `formatAmount`. Con `signed`, el signo también si es positivo.
  */
 export function formatMoney(value: string, currency: string, signed = false): string {
-  return new Intl.NumberFormat(locale(), {
+  return minus(new Intl.NumberFormat(locale(), {
     useGrouping: 'always', style: 'currency', currency, maximumFractionDigits: 0,
     signDisplay: signed ? 'exceptZero' : 'negative',
-  }).format(value as Intl.StringNumericLiteral)
-}
-
-/** Un importe con céntimos y el símbolo de su moneda: «135,90 €». */
-export function formatPrice(value: string, currency: string): string {
-  return new Intl.NumberFormat(locale(), { useGrouping: 'always', style: 'currency', currency })
-    .format(value as Intl.StringNumericLiteral)
+  }).format(value as Intl.StringNumericLiteral))
 }
 
 // Una cantidad: sin decimales si no los tiene (5.318.951), con hasta dos si los tiene (12,5).
@@ -51,7 +54,7 @@ const quantityFormat = perLanguage((which) => new Intl.NumberFormat(which, {
 }))
 
 export function formatQuantity(value: string | number): string {
-  return quantityFormat().format(value as Intl.StringNumericLiteral)
+  return minus(quantityFormat().format(value as Intl.StringNumericLiteral))
 }
 
 // D26: la variación llega sin redondear y se redondea aquí, a un decimal y con signo.
@@ -61,7 +64,7 @@ const changeFormat = perLanguage((which) => new Intl.NumberFormat(which, {
 }))
 
 /** El signo va pegado en inglés, y con un espacio que no se parte en español y en francés. */
-const withPercentSign = (figure: string) => `${figure}${language() === 'en' ? '' : '\u00a0'}%`
+const withPercentSign = (figure: string) => `${minus(figure)}${language() === 'en' ? '' : '\u00a0'}%`
 
 export function formatPercentChange(value: string | number): string {
   return withPercentSign(changeFormat().format(value as Intl.StringNumericLiteral))
@@ -126,7 +129,7 @@ export function formatPercent(value: string | number): string {
 
 /** Una medida de 0 a 1 (silueta, estabilidad) con tres decimales: 0,334. */
 export function formatScore(value: number): string {
-  return value.toLocaleString(locale(), { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+  return minus(value.toLocaleString(locale(), { minimumFractionDigits: 3, maximumFractionDigits: 3 }))
 }
 
 /**

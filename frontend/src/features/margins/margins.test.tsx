@@ -27,7 +27,7 @@ describe('márgenes (D79)', () => {
 
     const card = screen.getByRole('group', { name: 'Margen en EUR' })
     expect(card).toHaveTextContent('Solo el 30 % de las ventas tiene coste')
-    expect(card).toHaveTextContent('vuelve a importar')
+    expect(card).toHaveTextContent('revierte solo su carga e impórtalo otra vez')
     expect(within(card).queryByText(/con un coste de/)).not.toBeInTheDocument()
   })
 

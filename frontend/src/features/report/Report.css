@@ -43,6 +43,7 @@
 }
 
 .report-note {
+  max-width: 68ch;
   margin: var(--space-1) 0 0;
   font-size: var(--text-xs);
   color: var(--ink-3);
@@ -118,6 +119,38 @@
     .report-figures :is(th, td):nth-child(2) {
       text-align: left;
     }
+
+    /* Con muchas columnas: el nombre y, debajo, cada cifra con el suyo. */
+    .report-stack thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .report-stack tbody tr {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 var(--space-4);
+      padding: var(--space-2) 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .report-stack :is(th, td) {
+      padding: 0;
+      border: 0;
+    }
+
+    .report-stack tbody th {
+      flex: 0 0 100%;
+      font-weight: 600;
+    }
+
+    .report-stack [data-label]::before {
+      content: attr(data-label) ' ';
+      color: var(--ink-3);
+    }
   }
 }
 
@@ -136,8 +169,10 @@
   }
 }
 
+/* Sin crecer más: sus letras crecerían con él. */
 .report-bars {
   width: 100%;
+  max-width: 460px;
   height: auto;
   align-self: start;
 }
@@ -161,7 +196,7 @@
 
 .report-bars text {
   fill: var(--ink-3);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .report-mail ul {

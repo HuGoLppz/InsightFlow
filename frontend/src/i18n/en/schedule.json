@@ -42,8 +42,10 @@
   "Ver todas las cifras por hora": "See all figures by hour",
   "Cada franja con alguna venta, en {currency}": "Each time slot with any sale, in {currency}",
   "Día y hora": "Day and hour",
-  "Cuando más pedidos hay:": "When you get the most orders:",
-  "Cuando más vendes:": "When you sell the most:",
   "En tu horario habitual.": "Within your usual hours.",
-  "Cuanto más color tiene una casilla, más se vende. Una raya: el periodo no tiene ningún día así.": "The more colour a cell has, the more is sold. A dash: the period has no such day."
+  "Cuanto más color tiene una casilla, más se vende. Una raya: el periodo no tiene ningún día así.": "The more colour a cell has, the more is sold. A dash: the period has no such day.",
+  "El día con más pedidos:": "Day with most orders:",
+  "Tu mejor día:": "Your best day:",
+  "La hora con más pedidos:": "Hour with most orders:",
+  "Tu mejor hora:": "Your best hour:"
 }

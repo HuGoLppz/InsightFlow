@@ -122,5 +122,8 @@
   "Filtrar": "Filtrer",
   "Filtros ({n})": "Filtres ({n})",
   "Añadir filtro": "Ajouter un filtre",
-  "Periodo:": "Période :"
+  "Periodo:": "Période :",
+  "La fecha final es anterior a la inicial.": "La date de fin est antérieure à la date de début.",
+  "Toda la historia, hasta el {date}": "Tout l’historique, jusqu’au {date}",
+  "Aquí no se aplica tu filtro ({list}): se ven todas las ventas. Al volver a otra pantalla sigue puesto.": "Votre filtre ({list}) ne s’applique pas ici : toutes les ventes sont affichées. Il reste actif sur les autres écrans."
 }

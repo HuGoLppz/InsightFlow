@@ -13,7 +13,7 @@ import type { Company, CurrencyTimes, TimesSlot } from '../../api/types'
 import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SegmentedField } from '../../components/SegmentedField'
-import { formatAmount, formatDateRange, formatInteger, formatMoney, formatPercent, formatQuantity } from '../../format'
+import { formatAmount, formatInteger, formatMoney, formatPercent, formatQuantity } from '../../format'
 import { Definitions } from '../geography/CountriesPage'
 import { PlaceSummary } from '../geography/PlaceFilter'
 import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
@@ -85,9 +85,8 @@ function ScheduleBody({ company, first, last }: { company: Company, first: strin
       {data && (
         <div className="stack" aria-busy={times.isFetching}>
           <p className="period-summary">
-            <strong>{formatDateRange(data.date_from, data.date_to)}</strong>
+            <span className="muted">{t('Horas de {timezone}', { timezone: data.timezone })}</span>
             <PlaceSummary company={company} period={period} place={place} />
-            {' '}· {t('Horas de {timezone}', { timezone: data.timezone })}
           </p>
           {blocks.length === 0 && <div className="notice">{noSalesMessage(place)}</div>}
           {blocks.length > 1 && (
@@ -115,13 +114,23 @@ function CurrencyBlock({ block, alone, chosen, weekStart }: { block: CurrencyTim
     ? t('{value} pedidos de media', { value: formatQuantity(value) })
     : t('{value} de media', { value: formatMoney(value, currency) })
   const first = ranking?.best[0]
+  // El mejor día y la mejor hora no tienen por qué coincidir: van en dos frases (D135).
+  const average = (day: CurrencyTimes['days'][number]) => Number((metric === 'orders' ? day.avg_orders : day.avg_net_sales) ?? -Infinity)
+  const best = block.has_hours ? block.days.reduce<CurrencyTimes['days'][number] | null>(
+    (top, day) => (top === null || average(day) > average(top) ? day : top), null) : null
+  const bestValue = best && (metric === 'orders' ? best.avg_orders : best.avg_net_sales)
 
   return (
     <section aria-labelledby={id} className="currency-block stack-sm">
       <h2 id={id} className={alone ? 'visually-hidden' : undefined}>{t('Ventas en {currency}', { currency })}</h2>
       {first && (
         <p className="schedule-answer">
-          {metric === 'orders' ? t('Cuando más pedidos hay:') : t('Cuando más vendes:')}{' '}
+          {best && bestValue && <>
+            {metric === 'orders' ? t('El día con más pedidos:') : t('Tu mejor día:')}{' '}
+            <strong>{dayName(best.weekday).toLocaleLowerCase()}</strong>, {slotText(String(bestValue))}.{' '}
+          </>}
+          {first.hour === null ? (metric === 'orders' ? t('El día con más pedidos:') : t('Tu mejor día:'))
+            : metric === 'orders' ? t('La hora con más pedidos:') : t('Tu mejor hora:')}{' '}
           <strong>{slotName(first).toLocaleLowerCase()}</strong>, {slotText(first.value)}.
         </p>
       )}

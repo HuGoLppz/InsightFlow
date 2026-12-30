@@ -12,7 +12,7 @@ import { Loading } from '../../components/Loading'
 import { SortHeader, SortSelect } from '../../components/sortable'
 import { useScreen } from '../../components/useScreen'
 import { sortRows, useSort, type SortOption } from '../../components/useSort'
-import { formatAmount, formatInteger, formatPercent, formatQuantity } from '../../format'
+import { currencySign, formatAmount, formatInteger, formatPercent, formatQuantity } from '../../format'
 import { options, t } from '../../i18n'
 import { ComparedCells, ComparedHeaders } from '../compare/CompareRows'
 import { CHANGE_SORT } from '../compare/sort'
@@ -95,7 +95,7 @@ export function SalesView({ data, blocks, busy, missing, ...props }: Props & {
   }
   return (
     <ViewBody company={props.company} period={props.period} data={{ ...data, by_currency: blocks }} busy={busy} missing={missing}>
-      {(block) => <CurrencyBlock key={block.currency} {...props} block={block} />}
+      {(block, single) => <CurrencyBlock key={block.currency} {...props} block={block} single={single} />}
     </ViewBody>
   )
 }
@@ -111,7 +111,7 @@ const ORDERS = options<SortOption<Order>, 'label' | 'noun'>([
   { id: 'customers', label: 'Clientes', noun: 'clientes', type: 'number' },
 ], 'label', 'noun')
 
-function CurrencyBlock({ block, ...props }: Props & { block: SalesBlock }) {
+function CurrencyBlock({ block, single, ...props }: Props & { block: SalesBlock, single: boolean }) {
   const { kind } = props
   const { currency } = block
   const [shown, setShown] = useState(SHOWN)
@@ -140,7 +140,7 @@ function CurrencyBlock({ block, ...props }: Props & { block: SalesBlock }) {
 
   return (
     <section aria-labelledby={headingId} className="currency-block">
-      <h2 id={headingId}>{kind.title(currency)}</h2>
+      <h2 id={headingId} className={single ? 'visually-hidden' : undefined}>{kind.title(currency)}</h2>
       <ListTotal net={block.net_sales} currency={currency} compared={block.compared} margin={block.margin}
                  of={kind.total(block.rows)} />
       <ListAndDetail detail={selected && (
@@ -173,7 +173,7 @@ function CurrencyBlock({ block, ...props }: Props & { block: SalesBlock }) {
                       </PickLink>
                       {(row.under ?? row.group) && <small className="cell-under">{row.under ?? row.group}</small>}
                     </td>
-                    <td className="num cell-main" data-unit={currency}>{formatAmount(row.net_sales)}</td>
+                    <td className="num cell-main" data-unit={currencySign(currency)}>{formatAmount(row.net_sales)}</td>
                     <td data-label={t('Peso')}><ShareCell share={row.share_pct} most={most} /></td>
                     {withCompared && <ComparedCells compared={row.compared} />}
                     <td className={extra('orders')} data-label={t('Pedidos')}>{integer(row.orders)}</td>
@@ -200,7 +200,7 @@ function CurrencyBlock({ block, ...props }: Props & { block: SalesBlock }) {
 
 const integer = (value: number | null) => (value === null ? '—' : formatInteger(value))
 const quantity = (value: string | null | undefined) => (value == null ? '—' : formatQuantity(value))
-const amount = (value: string | null | undefined, currency?: string) => (value == null ? '—' : formatAmount(value, currency))
+const amount = (value: string | null | undefined) => (value == null ? '—' : formatAmount(value))
 
 function ChosenPanel({ company, period, kind, currency, id, name, row, granularity, onGranularity, alone }: Props & {
   currency: string, id: string, name: string
@@ -239,7 +239,7 @@ function figuresOf(row: SalesRow, currency: string): Figure[] {
   return [
     salesFigure(row.net_sales, currency, row.compared),
     { label: t('Pedidos'), value: integer(row.orders) },
-    ...(row.average === undefined ? [] : [{ label: t('Importe medio'), value: amount(row.average, currency) }]),
+    ...(row.average === undefined ? [] : [{ label: t('Importe medio'), value: row.average === null ? '—' : formatAmount(row.average, currency) }]),
     ...(row.units === undefined ? [] : [{ label: t('Unidades'), value: quantity(row.units) }]),
     { label: t('Clientes'), value: formatInteger(row.customers) },
     ...(row.share_pct === null ? [] : [{ label: t('Peso'), value: formatPercent(row.share_pct) }]),

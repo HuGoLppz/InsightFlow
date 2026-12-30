@@ -16,7 +16,7 @@ import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SplitCard } from '../../components/SplitCard'
 import { formatDateTime } from '../../format'
-import { ROLE_LABELS } from '../../labels'
+import { ROLE_LABELS, ROLE_NOTES } from '../../labels'
 import { trialEnded } from '../../permissions'
 import { t, tx } from '../../i18n'
 
@@ -85,13 +85,14 @@ export function Invitations({ company, onDone }: { company: Company, onDone: (te
           </div>
           <div className="field">
             <label htmlFor="invite-role">{t('Rol')}</label>
-            <select id="invite-role" className="select" value={role}
+            <select id="invite-role" className="select" value={role} aria-describedby="invite-role-note"
                     onChange={(e) => setRole(e.target.value as Role)}>
               {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
             </select>
           </div>
           <button type="submit" className="btn btn-primary" disabled={invite.isPending}>{t('Invitar')}</button>
         </div>
+        <p id="invite-role-note" className="field-hint">{ROLE_LABELS[role]}: {ROLE_NOTES[role].charAt(0).toLocaleLowerCase() + ROLE_NOTES[role].slice(1)}</p>
         <ErrorMessage error={invite.error} />
       </form>
 

@@ -155,3 +155,11 @@ code {
   display: block;
   font-weight: normal;
 }
+
+/* En la cabecera oscura, con sitio para el dedo. */
+.header-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 650;
+}

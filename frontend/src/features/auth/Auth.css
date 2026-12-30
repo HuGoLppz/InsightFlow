@@ -216,6 +216,11 @@
   flex-shrink: 0;
 }
 
+/* Lejos de «Cerrar sesión» y con otro aspecto: no se deshace. */
+.session-delete {
+  margin-top: var(--space-4);
+}
+
 .session-actions {
   display: flex;
   flex-direction: column;

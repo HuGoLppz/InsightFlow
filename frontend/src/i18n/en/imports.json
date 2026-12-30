@@ -277,5 +277,8 @@
   "¿Es otra cosa?": "Is it something else?",
   "¿Es uno que ya importabas y ha cambiado?": "Is it one you already imported, and it has changed?",
   "¿Qué es cada columna?": "What is each column?",
-  "¿Una columna vale para dos datos?": "Does one column hold two pieces of data?"
+  "¿Una columna vale para dos datos?": "Does one column hold two pieces of data?",
+  "«{file}» no es un CSV ni un Excel (.xlsx). Guárdalo o expórtalo en uno de esos formatos y vuelve a elegirlo.": "“{file}” is not a CSV or an Excel (.xlsx) file. Save or export it in one of those formats and choose it again.",
+  "«{file}» ocupa {size} y el máximo son 50 MB. Expórtalo por partes, por ejemplo por meses.": "“{file}” is {size} and the limit is 50 MB. Export it in parts, for example month by month.",
+  "Los archivos se importan de uno en uno. Quedan para después: {files}.": "Files are imported one at a time. Left for later: {files}."
 }

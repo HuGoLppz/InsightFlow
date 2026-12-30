@@ -73,7 +73,6 @@
   "Posibles duplicados": "Doublons possibles",
   "Anulaciones sin venta previa en el archivo": "Annulations sans vente antérieure dans le fichier",
   "Códigos de producto pasados a mayúsculas": "Codes produit passés en majuscules",
-  "Líneas con el signo corregido por el perfil": "Lignes dont le signe a été corrigé par le profil",
   "Incidencias": "Anomalies",
   "Sin incidencias.": "Aucune anomalie.",
   "{n} incidencias.": {
@@ -111,5 +110,13 @@
   },
   "«{file}» no contará en tus cifras, y se borrará lo que se ha leído de él.": "« {file} » ne comptera pas dans vos chiffres, et ce qui en a été lu sera supprimé.",
   "Esto no se puede deshacer: para recuperarlo habría que importar el archivo otra vez.": "Cette action est irréversible : pour le récupérer, il faudrait réimporter le fichier.",
-  "¿Descartar la carga?": "Écarter l’import ?"
+  "¿Descartar la carga?": "Écarter l’import ?",
+  "Confirmar de todos modos": "Confirmer quand même",
+  "¿Contar esas ventas dos veces?": "Compter ces ventes deux fois ?",
+  "{n} líneas de este archivo ya están en otra carga confirmada, y se sumarán otra vez.": {
+    "one": "{n} ligne de ce fichier est déjà dans un autre import confirmé et sera ajoutée une nouvelle fois.",
+    "other": "{n} lignes de ce fichier sont déjà dans un autre import confirmé et seront ajoutées une nouvelle fois."
+  },
+  "Hazlo solo si son ventas distintas que coinciden en todo.": "Ne le faites que s’il s’agit de ventes différentes qui coïncident en tout.",
+  "Líneas a las que se ha corregido el signo": "Lignes dont le signe a été corrigé"
 }

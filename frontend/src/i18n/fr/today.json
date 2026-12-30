@@ -23,10 +23,6 @@
   "Las mismas devoluciones y descuentos sueltos": "Autant de retours et de remises hors commande",
   "Ver el detalle": "Voir le détail",
   "Importe medio antes de devoluciones": "Panier moyen avant retours",
-  "{n} productos se acaban en menos de {days} días": {
-    "one": "{n} produit sera épuisé dans moins de {days} jours",
-    "other": "{n} produits seront épuisés dans moins de {days} jours"
-  },
   "Ver existencias": "Voir le stock",
   "{n} clientes se están perdiendo": {
     "one": "{n} client est en train de partir",
@@ -115,5 +111,29 @@
   "{amount} {when}, un {percent} más {than}": "{amount} {when}, soit {percent} de plus {than}",
   "{amount} {when}, un {percent} menos {than}": "{amount} {when}, soit {percent} de moins {than}",
   "Suben más: {names}.": "Plus fortes hausses : {names}.",
-  "Bajan más: {names}.": "Plus fortes baisses : {names}."
+  "Bajan más: {names}.": "Plus fortes baisses : {names}.",
+  "Tienes {n} cargas sin confirmar": {
+    "one": "Vous avez {n} import non confirmé",
+    "other": "Vous avez {n} imports non confirmés"
+  },
+  "Sus ventas todavía no cuentan en estas cifras.": "Ses ventes ne comptent pas encore dans ces chiffres.",
+  "Revisarlas": {
+    "one": "Le vérifier",
+    "other": "Les vérifier"
+  },
+  "Faltan las ventas de los últimos {n} días": "Il manque les ventes des {n} derniers jours",
+  "Las cifras llegan hasta el {date}.": "Les chiffres vont jusqu’au {date}.",
+  "{n} productos están agotados o se acaban en menos de {days} días": {
+    "one": "{n} produit est épuisé ou le sera dans moins de {days} jours",
+    "other": "{n} produits sont épuisés ou le seront dans moins de {days} jours"
+  },
+  "Con los datos hasta el {date}, sea cual sea el periodo elegido.": "Avec les données jusqu’au {date}, quelle que soit la période choisie.",
+  "No hay objetivo para {month}. <a>Ponte uno</a> y aquí verás si vas bien.": "Pas d’objectif pour {month}. <a>Fixez-en un</a> et vous verrez ici si vous êtes en bonne voie.",
+  "En %": "En %",
+  "En dinero": "En montant",
+  "Ver el cambio": "Voir la variation",
+  "Hasta el {day}, frente a los mismos días de {year}.": "Jusqu’au {day}, par rapport aux mêmes jours de {year}.",
+  "Hasta el {day}.": "Jusqu’au {day}.",
+  "Un año antes": "Un an plus tôt",
+  "el {date}": "le {date}"
 }

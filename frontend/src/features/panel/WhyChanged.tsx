@@ -5,7 +5,7 @@
  */
 
 import type { CurrencyWhy, WhyBreakdown, WhyItem } from '../../api/types'
-import { formatAmount, formatCountry, formatInteger, formatMoney, formatPrice } from '../../format'
+import { formatAmount, formatCountry, formatInteger, formatMoney } from '../../format'
 import { perLanguage, t } from '../../i18n'
 import './Panel.css'
 
@@ -39,7 +39,7 @@ function ReasonBars({ why }: { why: CurrencyWhy }) {
   const { currency, current, previous, split } = why
   if (!split) return null
   const both = (now: string | null, before: string | null) => t('{now} frente a {before}', {
-    now: now === null ? '—' : formatPrice(now, currency), before: before === null ? '—' : formatPrice(before, currency) })
+    now: now === null ? '—' : formatAmount(now, currency), before: before === null ? '—' : formatAmount(before, currency) })
   const reasons: Reason[] = [
     { value: split.orders, up: t('Más pedidos'), down: t('Menos pedidos'), same: t('Los mismos pedidos'),
       detail: t('{now} frente a {before}', { now: count(current.orders), before: count(previous.orders) }) },

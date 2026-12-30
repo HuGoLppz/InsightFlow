@@ -10,6 +10,14 @@ export const ROLE_LABELS: Record<Role, string> = labels({
   reader: 'Lector',
 })
 
+/** Qué puede hacer cada uno (D19, D44, D45, D48 y D72), al elegirlo. */
+export const ROLE_NOTES: Record<Role, string> = labels({
+  owner: 'Puede hacerlo todo: también invitar, cambiar los roles y borrar la empresa.',
+  admin: 'Ve y descarga los datos, importa, revierte cargas y cambia los ajustes. No invita a nadie.',
+  analyst: 'Ve y descarga los datos. Importa solo si el propietario lo permite.',
+  reader: 'Solo mira en pantalla: ni descarga ni importa.',
+})
+
 export const BATCH_STATUS_LABELS: Record<BatchStatus, string> = labels({
   queued: 'En cola',
   processing: 'Procesando',

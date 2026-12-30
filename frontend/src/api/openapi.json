@@ -27149,6 +27149,17 @@
             ],
             "title": "Previous"
           },
+          "change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          },
           "change_pct": {
             "anyOf": [
               {
@@ -27176,6 +27187,7 @@
         "required": [
           "net_sales",
           "previous",
+          "change",
           "change_pct",
           "level"
         ],

@@ -15,7 +15,7 @@ import type { LapsingOrder, Company } from '../../api/types'
 import { useArrival } from '../../components/useArrival'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { Loading } from '../../components/Loading'
-import { formatAmount, formatDate, formatInteger } from '../../format'
+import { currencySign, formatAmount, formatDate, formatInteger } from '../../format'
 import { placeOf, type Scope } from '../geography/usePlace'
 import { ContactDownload } from './ContactDownload'
 import { useCustomerPath } from './customerLink'
@@ -59,7 +59,7 @@ export function LapsingSection({ company, period, currency }: {
         <h3 id={id}>{t('Clientes que se están perdiendo')}</h3>
         {first?.last_day && (
           <p className="muted small">
-            {t('Con toda su historia hasta el {date}, el último día con ventas. No depende del periodo elegido arriba.',
+            {t('Con toda su historia hasta el {date}, el último día con ventas.',
                { date: formatDate(first.last_day) })}
           </p>
         )}
@@ -98,7 +98,7 @@ export function LapsingSection({ company, period, currency }: {
                     <td className="num" data-label={t('Días de compra')}>{formatInteger(c.purchase_days)}</td>
                     <td className="nowrap" data-label={t('Última compra')}>{formatDate(c.last_purchase)}</td>
                     <td className="num nowrap" data-label={t('Lleva sin comprar')}>{tn('{n} días', '{n} días', { n: c.days_without })}</td>
-                    <td className="num cell-main" data-unit={currency}>{formatAmount(c.net_sales)}</td>
+                    <td className="num cell-main" data-unit={currencySign(currency)}>{formatAmount(c.net_sales)}</td>
                   </tr>
                 ))}
               </tbody>

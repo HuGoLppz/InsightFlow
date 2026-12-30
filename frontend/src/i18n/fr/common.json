@@ -8,9 +8,6 @@
   "Esta página no existe.": "Cette page n'existe pas.",
   "Ir al inicio": "Aller à l'accueil",
   "Cargando…": "Chargement…",
-  "No se puede conectar con la API. Comprueba que está arrancada (desde backend/: «uvicorn app.main:app --reload»).": "Impossible de se connecter à l'API. Vérifiez qu'elle est démarrée (depuis backend/ : « uvicorn app.main:app --reload »).",
-  "La API no responde (error {status}). Comprueba que está arrancada.": "L'API ne répond pas (erreur {status}). Vérifiez qu'elle est démarrée.",
-  "La API respondió con un error {status}.": "L'API a répondu avec une erreur {status}.",
   "Cancelar": "Annuler",
   "Esta página no se puede mostrar": "Cette page ne peut pas être affichée",
   "Ha ocurrido un error inesperado al dibujarla. Tus datos no han cambiado.": "Une erreur inattendue s'est produite lors de son affichage. Vos données n'ont pas changé.",
@@ -73,5 +70,17 @@
   "Hecho": "Terminé",
   "Zona horaria": "Fuseau horaire",
   "Filtros": "Filtres",
-  "Imprimir": "Imprimer"
+  "Imprimir": "Imprimer",
+  "No hemos podido conectar. Comprueba tu conexión a internet y vuelve a intentarlo: tus datos siguen guardados.": "Connexion impossible. Vérifiez votre connexion internet et réessayez : vos données sont bien enregistrées.",
+  "InsightFlow no responde ahora mismo. Espera un momento y vuelve a intentarlo: tus datos siguen guardados. (Error {status})": "InsightFlow ne répond pas pour le moment. Patientez un instant et réessayez : vos données sont bien enregistrées. (Erreur {status})",
+  "No se ha podido hacer: ha habido un error {status}. Vuelve a intentarlo.": "L’opération a échoué : erreur {status}. Réessayez.",
+  "Volver a intentarlo": "Réessayer",
+  "Sin conexión a internet. Lo que falta por cargar seguirá solo cuando vuelva.": "Pas de connexion internet. Le chargement reprendra tout seul à son retour.",
+  "¿Salir sin guardar?": "Quitter sans enregistrer ?",
+  "Salir sin guardar": "Quitter sans enregistrer",
+  "Lo que has escrito en esta página se perderá.": "Ce que vous avez saisi sur cette page sera perdu.",
+  "Puede hacerlo todo: también invitar, cambiar los roles y borrar la empresa.": "Peut tout faire, y compris inviter, changer les rôles et supprimer l’entreprise.",
+  "Ve y descarga los datos, importa, revierte cargas y cambia los ajustes. No invita a nadie.": "Voit et télécharge les données, importe, annule des imports et modifie les réglages. N’invite personne.",
+  "Ve y descarga los datos. Importa solo si el propietario lo permite.": "Voit et télécharge les données. N’importe que si le propriétaire l’autorise.",
+  "Solo mira en pantalla: ni descarga ni importa.": "Consulte seulement à l’écran : ni téléchargement ni importation."
 }

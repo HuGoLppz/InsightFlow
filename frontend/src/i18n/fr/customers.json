@@ -200,7 +200,6 @@
   "Hace un año": "Il y a un an",
   "ventas netas de hace un año": "ventes nettes d’il y a un an",
   "Clientes que compran menos": "Clients qui achètent moins",
-  "{now}, comparado con {before}. No depende del periodo elegido arriba.": "{now}, comparé à {before}. Ne dépend pas de la période choisie ci-dessus.",
   "Todavía no se puede saber: {reason}.": "On ne peut pas encore le savoir : {reason}.",
   "<b>{n}</b> clientes siguen comprando, pero mucho menos que hace un año.": {
     "one": "<b>{n}</b> client achète encore, mais beaucoup moins qu’il y a un an.",
@@ -285,5 +284,10 @@
     "one": "A acheté {n} jour au total.",
     "other": "A acheté {n} jours différents au total."
   },
-  "Lo habitual": "Habituel"
+  "Lo habitual": "Habituel",
+  "Grupos según lo que compró cada uno en {period}.": "Groupes d’après les achats de chacun sur la période : {period}.",
+  "Es poco tiempo para distinguir a los clientes: <a>ver los últimos 12 meses</a>.": "C’est trop court pour distinguer les clients : <a>voir les 12 derniers mois</a>.",
+  "Se junta a los clientes que se parecen en tres cosas: cuánto hace que compraron, cuántos pedidos han hecho y cuánto han gastado. El nombre dice en qué se distingue cada grupo de los demás.": "On regroupe les clients qui se ressemblent sur trois points : depuis quand ils n’ont pas acheté, combien de commandes ils ont passées et combien ils ont dépensé. Le nom dit ce qui distingue chaque groupe.",
+  "Datos técnicos": "Données techniques",
+  "{now}, comparado con {before}.": "{now}, comparé à {before}."
 }

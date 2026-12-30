@@ -114,7 +114,10 @@ export function StockPage({ company }: { company: Company }) {
               <ItemsSection company={company} stock={data} filters={filters} />
               <MissingSection company={company} stock={data} />
               <History company={company} />
-              <Definitions definitions={data.definitions} />
+              <Definitions definitions={data.definitions} names={{
+                value: t('Valor'), stopped: t('Parado'), coverage: t('Días que quedan'), sell_through: t('Porcentaje vendido'),
+                short_history: t('Con poca historia'), missing: t('Sin existencias en el archivo'),
+              }} />
             </>
           )}
         </div>
@@ -246,7 +249,7 @@ function Answer({ stock }: { stock: Stock }) {
   return (
     <p className="stock-answer">
       {ending === 0 ? t('Nada se acaba en menos de {days} días.', { days: stock.coverage_days })
-        : tn('{n} producto se acaba en menos de {days} días.', '{n} productos se acaban en menos de {days} días.',
+        : tn('{n} producto está agotado o se acaba en menos de {days} días.', '{n} productos están agotados o se acaban en menos de {days} días.',
              { n: ending, days: stock.coverage_days })}{' '}
       {stock.stopped_products === 0 ? t('No hay ningún producto parado.')
         : tn('Hay {n} producto parado', 'Hay {n} productos parados', { n: stock.stopped_products })}
@@ -268,10 +271,9 @@ function Tile({ label, children }: { label: string, children: ReactNode }) {
   )
 }
 
-const Figure = ({ value, unit }: { value: string, unit?: string }) => (
+const Figure = ({ value }: { value: string }) => (
   <p className="kpi-value">
     <span className="kpi-number">{value}</span>
-    {unit && <span className="kpi-unit"> {unit}</span>}
   </p>
 )
 
@@ -283,7 +285,7 @@ function Summary({ stock }: { stock: Stock }) {
           <Tile label={t('Valor de las existencias')}>
             {stock.value.length === 0
               ? <p className="kpi-value kpi-value-missing">{t('No disponible')}</p>
-              : stock.value.map((v) => <Figure key={v.currency} value={formatAmount(v.value)} unit={v.currency} />)}
+              : stock.value.map((v) => <Figure key={v.currency} value={formatAmount(v.value, v.currency)} />)}
             {stock.value.length === 0 && <p className="kpi-reason">{t('No hay coste de ningún producto.')}</p>}
           </Tile>
           <Tile label={t('Unidades')}>
@@ -417,7 +419,7 @@ function RunningOutSection({ company, stock }: { company: Company, stock: Stock 
                 <th scope="col">{t('Producto')}</th>
                 <th scope="col" className="num">{t('Existencias')}</th>
                 <th scope="col" className="num">{t('Vendidas en 90 días')}</th>
-                <th scope="col" className="num">{t('Para (días)')}</th>
+                <th scope="col" className="num">{t('Días que quedan')}</th>
               </tr>
             </thead>
             <tbody>
@@ -426,7 +428,7 @@ function RunningOutSection({ company, stock }: { company: Company, stock: Stock 
                   <ProductCell company={company} stock={stock} item={item} />
                   <td className="num" data-label={t('Existencias')}>{formatQuantity(item.quantity)}</td>
                   <td className="num" data-label={t('Vendidas en 90 días')}>{formatQuantity(item.units_sold ?? '0')}</td>
-                  <td className="num cell-main" data-label={t('Para (días)')}>{formatQuantity(item.coverage_days ?? '0')}</td>
+                  <td className="num cell-main" data-label={t('Días que quedan')}>{formatQuantity(item.coverage_days ?? '0')}</td>
                 </tr>
               ))}
             </tbody>
@@ -493,7 +495,7 @@ function ItemsSection({ company, stock, filters }: { company: Company, stock: St
               <SortHeader sort={sort} id="quantity" className="num">{t('Existencias')}</SortHeader>
               <SortHeader sort={sort} id="value" className="num">{t('Valor')}</SortHeader>
               <SortHeader sort={sort} id="sold" className="num">{t('Vendidas en 90 días')}</SortHeader>
-              <SortHeader sort={sort} id="coverage" className="num">{t('Cobertura')}</SortHeader>
+              <SortHeader sort={sort} id="coverage" className="num">{t('Días que quedan')}</SortHeader>
               <SortHeader sort={sort} id="sell_through" className="num">{t('Vendido@@porcentaje')}</SortHeader>
               <th scope="col">{t('Estado')}</th>
             </tr>
@@ -507,7 +509,7 @@ function ItemsSection({ company, stock, filters }: { company: Company, stock: St
                 <td className="num" data-label={t('Vendidas en 90 días')}>
                   {item.units_sold === null ? t('Sin dato') : formatQuantity(item.units_sold)}
                 </td>
-                <td className="num" data-label={t('Cobertura')}>
+                <td className="num" data-label={t('Días que quedan')}>
                   {item.coverage_days === null ? t('Sin dato') : t('{days} días', { days: formatQuantity(item.coverage_days) })}
                 </td>
                 <td className="num" data-label={t('Vendido@@porcentaje')}>

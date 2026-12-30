@@ -7,7 +7,7 @@ import '../../test/charts'
 import type { AttentionItem, CompanyProgressItem, CurrencyPace, Movers, Pace } from '../../api/types'
 import { useArrival } from '../../components/useArrival'
 import { callsTo, fakeFetch, json } from '../../test/fakeApi'
-import { company } from '../../test/fixtures'
+import { company, importingAnalyst } from '../../test/fixtures'
 import { renderWithApi } from '../../test/render'
 import { setScreen } from '../../test/screen'
 import { attention, cell, MOVERS, PACE } from '../../test/today'
@@ -32,9 +32,9 @@ const progress = (items: unknown[], places: unknown[] = [], month = '2026-11-01'
 afterEach(() => setScreen('desktop'))
 
 describe('el objetivo del mes en «Hoy» (D89 y D127)', () => {
-  const goal = (items: unknown[], route = '/') => {
+  const goal = (items: unknown[], route = '/', who = company) => {
     const fetch = progress(items)
-    return { fetch, ...renderWithApi(<Goal company={company} coverage={coverage} />, fetch, { route }) }
+    return { fetch, ...renderWithApi(<Goal company={who} coverage={coverage} />, fetch, { route }) }
   }
 
   it('dice cuánto se lleva, qué parte es y si va por delante, hasta el último día con ventas', async () => {
@@ -42,7 +42,7 @@ describe('el objetivo del mes en «Hoy» (D89 y D127)', () => {
     const region = await screen.findByRole('region', { name: 'Objetivo de noviembre de 2026' })
     expect(plain(region.textContent)).toContain('50 € por delante del objetivo')
     expect(plain(region.textContent)).toContain('Llevas el 45,0 %1000 €'.replace('1000', '1.000'))
-    expect(plain(region.textContent)).toContain('450,00 EUR de 1.000,00 EUR, con las ventas netas de noviembre de 2026 hasta el 21/11/2026.')
+    expect(plain(region.textContent)).toContain('450,00 € de 1.000,00 €, con las ventas netas de noviembre de 2026 hasta el 21/11/2026.')
     expect(plain(region.textContent)).toContain('se había vendido el 40,0 % del mes: ya tocaría llevar 400 €')
     expect(screen.getByRole('progressbar', { name: 'Objetivo en EUR' })).toHaveAttribute('aria-valuenow', '45')
     expect(region).not.toHaveTextContent('de toda la empresa')
@@ -85,8 +85,21 @@ describe('el objetivo del mes en «Hoy» (D89 y D127)', () => {
     expect(await screen.findByText('Es el objetivo de noviembre de 2026, de toda la empresa.')).toBeInTheDocument()
   })
 
-  it('sin objetivo para el mes no enseña nada', async () => {
-    const { fetch, container } = goal([])
+  it('sin objetivo para el mes, lo dice y lleva a ponerlo (D135)', async () => {
+    goal([])
+    expect(await screen.findByText(/No hay objetivo para noviembre de 2026/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ponte uno' })).toHaveAttribute('href', '/empresas/c1/ajustes/objetivos')
+  })
+
+  it('en un mes ya pasado no propone ponerse uno', async () => {
+    const fetch = progress([], [], '2026-08-01')
+    renderWithApi(<Goal company={company} coverage={coverage} />, fetch, { route: '/' })
+    await waitFor(() => expect(callsTo(fetch, PROGRESS)).toHaveLength(1))
+    expect(screen.queryByText(/No hay objetivo/)).not.toBeInTheDocument()
+  })
+
+  it('sin objetivo para el mes no enseña nada a quien no puede ponerlo', async () => {
+    const { fetch, container } = goal([], '/', importingAnalyst)
     await waitFor(() => expect(callsTo(fetch, PROGRESS)).toHaveLength(1))
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
     expect(container).toBeEmptyDOMElement()
@@ -126,10 +139,18 @@ describe('qué sube y qué baja en cada tienda (T58 y D131)', () => {
     expect(screen.getByRole('table', { name: 'Qué sube y qué baja en cada tienda, en GBP' })).toBeInTheDocument()
     expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Categoría', 'Todas', 'Centro', 'Web'])
     const cells = within(row(/^Tazas/)).getAllByRole('cell')
-    expect(cells.map((td) => plain(td.textContent))).toEqual(['-10,0 %', '-40,0 %', '+20,1 %'])
+    expect(cells.map((td) => plain(td.textContent))).toEqual(['−10,0 %', '−40,0 %', '+20,1 %'])
     expect(cells.map((td) => td.className)).toEqual(['level-cool-1', 'level-cool-3', 'level-warm-2'])
     expect(plain(cells[0].title)).toBe('900,40 GBP, frente a 1.000,00 GBP')
     expect(screen.getByText('Ventas de cada categoría, frente a los mismos días de un año antes.')).toBeInTheDocument()
+  })
+
+  it('el cambio también en dinero, y cada nombre lleva a sus productos (D135)', async () => {
+    show()
+    await userEvent.click(screen.getByRole('button', { name: 'En dinero' }))
+    expect(within(row(/^Tazas/)).getAllByRole('cell').map((td) => plain(td.textContent))).toEqual(['−100 GBP', '−200 GBP', '+100 GBP'])
+    expect(screen.getByRole('link', { name: 'Tazas' })).toHaveAttribute('href', expect.stringContaining('/empresas/c1/productos'))
+    expect(screen.getByRole('link', { name: 'Centro' })).toHaveAttribute('href', expect.stringContaining('tienda='))
   })
 
   it('lo que antes no se vendía es «Nuevo», y sin ventas en ninguno, un guion', () => {
@@ -151,7 +172,7 @@ describe('qué sube y qué baja en cada tienda (T58 y D131)', () => {
   it('en un móvil, una tienda cada vez, con su importe', async () => {
     act(() => setScreen('phone'))
     show()
-    expect(within(row(/^Tazas/)).getAllByRole('cell').map((td) => plain(td.textContent))).toEqual(['900 GBP', '-10,0 %'])
+    expect(within(row(/^Tazas/)).getAllByRole('cell').map((td) => plain(td.textContent))).toEqual(['900 GBP', '−10,0 %'])
     await userEvent.selectOptions(screen.getByLabelText('Tienda'), 'Web')
     expect(within(row(/^Tazas/)).getAllByRole('cell').map((td) => plain(td.textContent))).toEqual(['600 GBP', '+20,1 %'])
   })
@@ -173,8 +194,12 @@ describe('qué sube y qué baja en cada tienda (T58 y D131)', () => {
 })
 
 describe('qué mirar esta semana (D126)', () => {
-  const show = (items: AttentionItem[]) => renderWithApi(
-    <AttentionList company={company} place={{}} />, fakeFetch({ 'GET /companies/c1/today/attention': attention(items) }))
+  const today = new Date().toISOString().slice(0, 10)
+  const show = (items: AttentionItem[], { lastDay = today, batches = [] as unknown[] } = {}) => renderWithApi(
+    <AttentionList company={company} place={{}} lastDay={lastDay} otherPeriod={false} />, fakeFetch({
+      'GET /companies/c1/today/attention': attention(items),
+      'GET /companies/c1/imports': () => json(200, { items: batches, next_cursor: null }),
+    }))
 
   it('un asunto por tipo, en el orden de la API, y cada uno lleva a su lista', async () => {
     show([
@@ -185,13 +210,31 @@ describe('qué mirar esta semana (D126)', () => {
     ])
     const items = await screen.findAllByRole('listitem')
     expect(items.map((li) => li.querySelector('.attention-title')!.textContent)).toEqual([
-      'Muchas devoluciones en octubre de 2026', '7 productos se acaban en menos de 14 días', '259 clientes se están perdiendo',
+      'Muchas devoluciones en octubre de 2026', '7 productos están agotados o se acaban en menos de 14 días', '259 clientes se están perdiendo',
       '1 cliente compra mucho menos que hace un año', '11 productos se están parando'])
     expect(within(items[0]).getByRole('link', { name: 'Ver los 3 avisos' })).toHaveAttribute('href', '/empresas/c1/avisos')
     const goes = (index: number) => within(items[index]).getByRole('link').getAttribute('href')
     expect([1, 2, 3, 4].map(goes)).toEqual([
       '/empresas/c1/productos/existencias', '/empresas/c1/clientes?ver=recuperar#lapsing-GBP', '/empresas/c1/clientes?ver=recuperar#declining-GBP',
       '/empresas/c1/productos?ver=parados#stopping-GBP'])
+  })
+
+  it('lo que falta para fiarse de las cifras va primero: cargas sin confirmar (D135)', async () => {
+    show([{ kind: 'lapsing', count: 2 }], { batches: [{ id: 'b1', status: 'pending_review' }, { id: 'b2', status: 'confirmed' }] })
+    const [first] = await screen.findAllByRole('listitem')
+    expect(first).toHaveTextContent('Tienes 1 carga sin confirmar')
+    expect(within(first).getByRole('link', { name: 'Revisarla' })).toHaveAttribute('href', '/empresas/c1/datos/cargas/b1')
+  })
+
+  it('y los días sin importar, desde una semana larga (D135)', async () => {
+    const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
+    const { unmount } = show([], { lastDay: ago(15) })
+    expect(await screen.findByText(/Faltan las ventas de los últimos 1[34] días/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Importar un archivo' })).toHaveAttribute('href', '/empresas/c1/datos/importar')
+    unmount()
+    show([], { lastDay: ago(5) })
+    expect(await screen.findByText(/^Nada urgente/)).toBeInTheDocument()
+    expect(screen.queryByText(/Faltan las ventas/)).not.toBeInTheDocument()
   })
 
   it('sin nada que mirar, lo dice', async () => {
@@ -217,6 +260,14 @@ describe('el mes, día a día (D131)', () => {
     expect(within(table).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Hasta el día', '2011', '2010'])
     // De los días que aún no han llegado no hay cifra, y no es un 0.
     expect(plain(within(table).getByRole('row', { name: /^03\/12\/2011/ }).textContent)).toBe('03/12/2011—410,00 GBP')
+  })
+
+  it('doce meses caen en dos años: no lleva el nombre de ninguno (D135)', () => {
+    show({ ...PACE, points: [
+      { day: '2011-01-15', previous_day: '2010-01-15', net_sales: '100', previous: '80' },
+      { day: '2012-01-14', previous_day: '2011-01-14', net_sales: '180', previous: '300' }] },
+         { ...answer, whole_month: false }, 'que un año antes')
+    expect(screen.getAllByRole('columnheader', { hidden: true }).map((th) => th.textContent)).toEqual(['Hasta el día', 'Ahora', 'Un año antes'])
   })
 
   it('por encima todo el periodo, no nombra ningún día', () => {

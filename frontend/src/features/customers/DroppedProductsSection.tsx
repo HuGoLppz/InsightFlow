@@ -14,7 +14,7 @@ import { ErrorMessage } from '../../components/ErrorMessage'
 import { Loading } from '../../components/Loading'
 import { SortHeader, SortSelect } from '../../components/sortable'
 import { useSort, type SortOption } from '../../components/useSort'
-import { formatAmount, formatDate, formatInteger } from '../../format'
+import { currencySign, formatAmount, formatDate, formatInteger } from '../../format'
 import { placeOf, type Scope } from '../geography/usePlace'
 import { useProductLink } from '../products/productLink'
 import { useCustomerPath } from './customerLink'
@@ -120,7 +120,7 @@ export function DroppedProductsSection({ company, customer, period, currency }: 
                     <td className="num" data-label={t('Días de compra')}>{formatInteger(p.purchase_days)}</td>
                     <td className="nowrap" data-label={t('Última vez')}>{formatDate(p.last_purchase)}</td>
                     <td className="num nowrap" data-label={t('Lleva sin pedirlo')}>{tn('{n} días', '{n} días', { n: p.days_without })}</td>
-                    <td className="num cell-main" data-unit={currency}>{formatAmount(p.net_sales)}</td>
+                    <td className="num cell-main" data-unit={currencySign(currency)}>{formatAmount(p.net_sales)}</td>
                   </tr>
                 ))}
               </tbody>

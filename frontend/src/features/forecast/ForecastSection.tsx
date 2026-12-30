@@ -53,13 +53,6 @@ function ForecastCard({ item, definitions }: {
       </div>
       {item.months.length === 0 ? <p className="notice">{missingText(item)}</p> : (
         <>
-          <p className="muted small">{definitions.interval}</p>
-          {item.typical_error_pct && (
-            <p className="small">
-              <strong>{t('Error habitual: {percent}.', { percent: formatPercent(item.typical_error_pct) })}</strong>{' '}
-              <span className="muted">{definitions.typical_error}</span>
-            </p>
-          )}
           {item.notes.map((note) => <p key={note} className="notice">{note}</p>)}
           <Suspense fallback={<Loading shape="chart" text={t('Cargando el gráfico…')} />}>
             <ForecastChart item={item} />
@@ -67,6 +60,16 @@ function ForecastCard({ item, definitions }: {
           <p className="muted small chart-note">
             {t('La línea continua son ventas reales; la discontinua, la estimación, y la zona sombreada, su margen. No se suma a las ventas ni a los objetivos, y no depende del periodo elegido arriba.')}
           </p>
+          <details className="kpi-definition">
+            <summary>{t('¿Cuánto se puede fiar uno?')}</summary>
+            <p>{definitions.interval}</p>
+            {item.typical_error_pct && (
+              <p>
+                <strong>{t('Error habitual: {percent}.', { percent: formatPercent(item.typical_error_pct) })}</strong>{' '}
+                {definitions.typical_error}
+              </p>
+            )}
+          </details>
           <details className="chart-table">
             <summary>{t('Ver los datos en una tabla')}</summary>
             <div className="table-wrap">

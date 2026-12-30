@@ -23,10 +23,6 @@
   "Las mismas devoluciones y descuentos sueltos": "The same separate returns and discounts",
   "Ver el detalle": "See the detail",
   "Importe medio antes de devoluciones": "Average order value before returns",
-  "{n} productos se acaban en menos de {days} días": {
-    "one": "{n} product runs out in less than {days} days",
-    "other": "{n} products run out in less than {days} days"
-  },
   "Ver existencias": "See stock",
   "{n} clientes se están perdiendo": {
     "one": "{n} customer is slipping away",
@@ -115,5 +111,29 @@
   "{amount} {when}, un {percent} más {than}": "{amount} {when}, {percent} more {than}",
   "{amount} {when}, un {percent} menos {than}": "{amount} {when}, {percent} less {than}",
   "Suben más: {names}.": "Up the most: {names}.",
-  "Bajan más: {names}.": "Down the most: {names}."
+  "Bajan más: {names}.": "Down the most: {names}.",
+  "Tienes {n} cargas sin confirmar": {
+    "one": "You have {n} unconfirmed import",
+    "other": "You have {n} unconfirmed imports"
+  },
+  "Sus ventas todavía no cuentan en estas cifras.": "Its sales are not in these figures yet.",
+  "Revisarlas": {
+    "one": "Check it",
+    "other": "Check them"
+  },
+  "Faltan las ventas de los últimos {n} días": "Sales for the last {n} days are missing",
+  "Las cifras llegan hasta el {date}.": "The figures go up to {date}.",
+  "{n} productos están agotados o se acaban en menos de {days} días": {
+    "one": "{n} product is sold out or runs out in under {days} days",
+    "other": "{n} products are sold out or run out in under {days} days"
+  },
+  "Con los datos hasta el {date}, sea cual sea el periodo elegido.": "Using data up to {date}, whatever period is chosen.",
+  "No hay objetivo para {month}. <a>Ponte uno</a> y aquí verás si vas bien.": "There is no target for {month}. <a>Set one</a> and you will see here if you are on track.",
+  "En %": "In %",
+  "En dinero": "In money",
+  "Ver el cambio": "Show the change",
+  "Hasta el {day}, frente a los mismos días de {year}.": "Up to {day}, against the same days in {year}.",
+  "Hasta el {day}.": "Up to {day}.",
+  "Un año antes": "A year earlier",
+  "el {date}": "on {date}"
 }

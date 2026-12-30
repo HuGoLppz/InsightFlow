@@ -90,6 +90,12 @@ describe('pantalla «Miembros» del propietario', () => {
 
     await userEvent.selectOptions(within(await row(/Ana/)).getByRole('combobox', { name: 'Rol de Ana' }), 'admin')
 
+    // Elegir no cambia nada: antes dice qué podrá hacer y se confirma (D135).
+    const dialog = await screen.findByRole('dialog', { name: '¿Cambiar el rol de Ana?' })
+    expect(dialog).toHaveTextContent(/Pasará de .* a Administrador\. Ve y descarga los datos, importa/)
+    expect(callsTo(fetch, 'PATCH /companies/c1/members/u2')).toHaveLength(0)
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cambiar el rol' }))
+
     expect(callsTo(fetch, 'PATCH /companies/c1/members/u2')[0].json).toEqual({ role: 'admin' })
     expect(await screen.findByText('Ana ahora es Administrador.')).toBeInTheDocument()
     expect(within(await row(/Ana/)).getByRole('combobox', { name: 'Rol de Ana' })).toHaveValue('admin')
@@ -105,9 +111,23 @@ describe('pantalla «Miembros» del propietario', () => {
 
     const select = within(await row(/Olga/)).getByRole('combobox', { name: 'Rol de Olga' })
     await userEvent.selectOptions(select, 'reader')
+    await userEvent.click(await screen.findByRole('button', { name: 'Cambiar el rol' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('La empresa se quedaría sin propietario')
     expect(select).toHaveValue('owner')
+  })
+
+  it('si no se confirma, el rol sigue igual', async () => {
+    const fetch = fakeFetch(routes())
+    renderWithApi(app(), fetch, { route: '/empresas/c1/ajustes/miembros' })
+    const select = within(await row(/Ana/)).getByRole('combobox', { name: 'Rol de Ana' })
+    const before = (select as HTMLSelectElement).value
+    await userEvent.selectOptions(select, 'admin')
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancelar' }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(select).toHaveValue(before)
+    expect(callsTo(fetch, 'PATCH /companies/c1/members/u2')).toHaveLength(0)
   })
 
   it('al cambiarse su propio rol, vuelve a pedir sus empresas', async () => {
@@ -117,6 +137,8 @@ describe('pantalla «Miembros» del propietario', () => {
     renderWithApi(app(), fetch, { route: '/empresas/c1/ajustes/miembros' })
 
     await userEvent.selectOptions(within(await row(/Olga/)).getByRole('combobox', { name: 'Rol de Olga' }), 'admin')
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Es tu propio rol')
+    await userEvent.click(screen.getByRole('button', { name: 'Cambiar el rol' }))
 
     await screen.findByText('Olga ahora es Administrador.')
     expect(callsTo(fetch, 'GET /companies').length).toBe(2)

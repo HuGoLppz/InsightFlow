@@ -10,7 +10,7 @@ import type { Company, OrderLoad } from '../../api/types'
 import { Loading } from '../../components/Loading'
 import { PageHeader } from '../../components/PageHeader'
 import { ErrorMessage } from '../../components/ErrorMessage'
-import { formatAmount, formatDate, formatQuantity } from '../../format'
+import { currencySign, formatAmount, formatDate, formatQuantity } from '../../format'
 import { lineTypeLabel } from '../../labels'
 import './search.css'
 import { t, tn, tx } from '../../i18n'
@@ -96,7 +96,7 @@ function Load({ company, load }: { company: Company, load: OrderLoad }) {
                 <td className="nowrap" data-label={t('Fecha')}>{formatDate(line.date)}</td>
                 <td className="num" data-label={t('Cantidad')}>{line.quantity === null ? '—' : formatQuantity(line.quantity)}</td>
                 <td className="num" data-label={t('Precio')}>{line.unit_price === null ? '—' : formatAmount(line.unit_price)}</td>
-                <td className="num cell-main" data-unit={line.currency}>{formatAmount(line.amount)}</td>
+                <td className="num cell-main" data-unit={currencySign(line.currency)}>{formatAmount(line.amount)}</td>
               </tr>
             ))}
           </tbody>

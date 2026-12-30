@@ -93,9 +93,11 @@ function OriginFilters({ company, value, onChange }: {
   )
 }
 
-/** « · Solo Madrid (España) · Tienda: Centro», junto al periodo; nada si no hay filtro. */
-export function PlaceSummary({ company, period, place }: { company: Company, period: Period, place: Place }) {
+/** «Solo Madrid (España) · Tienda: Centro», detrás de otra cosa o, con `alone`, sola; nada si no hay filtro. */
+export function PlaceSummary({ company, period, place, alone = false }: {
+  company: Company, period: Period, place: Place, alone?: boolean,
+}) {
   const parts = usePlaceParts(company, period, place)
   if (parts.length === 0) return null
-  return <span className="muted"> · {t('Solo {list}', { list: parts.map(({ text }) => text).join(' · ') })}</span>
+  return <span className="muted">{!alone && ' · '}{t('Solo {list}', { list: parts.map(({ text }) => text).join(' · ') })}</span>
 }

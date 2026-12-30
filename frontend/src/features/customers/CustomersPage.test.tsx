@@ -488,10 +488,9 @@ describe('pantalla de clientes', () => {
       '?country=ES&currency=GBP&order=net_sales&direction=desc&limit=10',
       '?country=ES&currency=GBP&order=net_sales&direction=desc&cursor=k1&limit=10'])
 
-    // No depende del periodo: al cambiarlo no se vuelve a pedir.
-    await choosePeriod('Últimos 30 días')
-    await waitFor(() => expect(callsTo(fetch, 'GET /companies/c1/rfm')).toHaveLength(2))
-    expect(callsTo(fetch, 'GET /companies/c1/customers/lapsing')).toHaveLength(2)
+    // No depende del periodo: no hay ninguno que elegir, y se dice (D135).
+    expect(screen.queryByRole('button', { name: /^Periodo:/ })).not.toBeInTheDocument()
+    expect(screen.getByText(/^Toda la historia, hasta el/)).toBeInTheDocument()
   })
 
   it('si nadie se está perdiendo, lo dice', async () => {

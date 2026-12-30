@@ -120,12 +120,13 @@ function CountriesView({ company, period, compare, granularity, onGranularity }:
 }
 
 /** Las definiciones de la API, plegadas al final (§7.1: cada cifra dice cómo se calcula). */
-export function Definitions({ definitions }: { definitions: Record<string, string> }) {
+/** `names`: cómo se llama cada cosa, cuando su texto no lo dice. */
+export function Definitions({ definitions, names = {} }: { definitions: Record<string, string>, names?: Record<string, string> }) {
   return (
     <details className="card definitions">
       <summary>{t('¿Cómo se calcula?')}</summary>
       <ul>
-        {Object.entries(definitions).map(([key, text]) => <li key={key}>{text}</li>)}
+        {Object.entries(definitions).map(([key, text]) => <li key={key}>{names[key] && <strong>{names[key]}: </strong>}{text}</li>)}
       </ul>
     </details>
   )

@@ -31,7 +31,7 @@ export function SavedViews({ company, screen, period }: Props) {
     <>
       <button type="button" className="filter-button saved-views-button" aria-haspopup="dialog" onClick={() => setOpen('list')}>
         <BookmarkIcon />
-        <span>{screen === 'report' ? t('Guardar y abrir') : t('Vistas guardadas')}</span>
+        <span>{screen === 'report' ? t('Informes guardados') : t('Vistas guardadas')}</span>
       </button>
       {open === 'save' && <SaveSheet company={company} screen={screen} period={period} onClose={() => setOpen(null)} />}
       {open === 'list' && (

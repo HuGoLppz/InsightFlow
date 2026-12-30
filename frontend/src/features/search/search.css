@@ -93,6 +93,11 @@
   color: var(--on-shell-2);
 }
 
+/* La «x» de borrar es del navegador, oscura: sobre el petróleo no se veía. */
+.shell-search .input {
+  color-scheme: dark;
+}
+
 .shell-search .search-results:not(:empty) {
   position: absolute;
   top: calc(100% + 6px);

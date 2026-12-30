@@ -23,7 +23,7 @@ describe('productos que sostienen el negocio', () => {
       'Grupo B60 productos, el 18,9 % de tu catálogo, hacen el 15,0 %.',
       'Grupo C1 producto, el 0,3 % de tu catálogo, hace el 5,0 %.',
     ])
-    expect(plain(card.textContent)).toContain('2 productos con ventas netas de 0 o negativas (-5,00 GBP)')
+    expect(plain(card.textContent)).toContain('2 productos con ventas netas de 0 o negativas (−5,00 GBP)')
   })
 
   it('pone el grupo de cada producto en la lista y deja ver solo uno', async () => {
@@ -32,7 +32,7 @@ describe('productos que sostienen el negocio', () => {
     const table = await screen.findByRole('table', { name: /Productos en GBP/ })
     await waitFor(() => expect(plain(table.textContent)).toContain('22423 · Grupo A'))
 
-    await userEvent.click(within(screen.getByRole('group', { name: 'Grupo' })).getByRole('button', { name: 'B' }))
+    await userEvent.click(within(screen.getByRole('group', { name: 'Por ventas' })).getByRole('button', { name: 'Medias (B)' }))
 
     await waitFor(() => expect(callsTo(fetch, LIST).at(-1)!.url.searchParams.get('group')).toBe('b'))
   })

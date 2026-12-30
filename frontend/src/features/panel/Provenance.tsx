@@ -5,36 +5,19 @@
  * que ya calculó el importador. No se recalcula nada.
  */
 
-import { useQuery } from '@tanstack/react-query'
 import { useId } from 'react'
 import { Link } from 'react-router'
-import { useApi } from '../../api/context'
-import type { Batch, Company } from '../../api/types'
+import type { Company } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatDate } from '../../format'
 import { localDay } from '../batches/dates'
 import type { Period } from './period'
+import { useBatches } from './useBatches'
 import { t, tn, txn } from '../../i18n'
 
-const PAGE_SIZE = 200
-
 export function Provenance({ company, period }: { company: Company, period: Period }) {
-  const api = useApi()
   const titleId = useId()
-  const batches = useQuery({
-    queryKey: ['all-batches', company.id],
-    queryFn: async () => {
-      // El historial va por páginas; aquí hacen falta todas las cargas.
-      const all: Batch[] = []
-      let cursor: string | undefined
-      do {
-        const page = await api.listBatches(company.id, { cursor, limit: PAGE_SIZE })
-        all.push(...page.items)
-        cursor = page.next_cursor ?? undefined
-      } while (cursor)
-      return all
-    },
-  })
+  const batches = useBatches(company)
 
   const sources = (batches.data ?? []).flatMap((batch) => {
     const summary = batch.summary

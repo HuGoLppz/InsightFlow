@@ -8,7 +8,7 @@ const YEAR_BEFORE = { date_from: '2010-12-01', date_to: '2010-12-09', unavailabl
 const other = (call: Call) => (call.url.searchParams.has('compare') ? YEAR_BEFORE : null)
 
 export const cell = (net: string, previous: string | null, change: string | null, level: number | null): MoversCell =>
-  ({ net_sales: net, previous, change_pct: change, level })
+  ({ net_sales: net, previous, change: previous === null ? null : String(Number(net) - Number(previous)), change_pct: change, level })
 
 export const MOVERS: CurrencyMovers = {
   currency: 'GBP', rows_are: 'category', more_rows: 0, more_stores: 0,

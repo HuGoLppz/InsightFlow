@@ -2,7 +2,17 @@
 
 Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qué decisiones hay que tomar antes de seguir. Se reescribe al cerrar cada sesión; el historial detallado está en [`PROGRESS.md`](PROGRESS.md).
 
-**Actualizado:** 29 de diciembre de 2026. **En curso:** el rediseño de [`REDESIGN_PROMPT.md`](REDESIGN_PROMPT.md), en la rama `rediseno`. Hecha la fase 5, «Ventas», «Informes», «Ajustes» y lo demás (entrada 123); la siguiente es la 6, el repaso final, cuando el usuario dé el visto bueno.
+**Actualizado:** 30 de diciembre de 2026. **Terminado:** el rediseño de [`REDESIGN_PROMPT.md`](REDESIGN_PROMPT.md), en la rama `rediseno` (entradas 118 a 124). Falta unirla a `master` y subirla, cuando el usuario lo pida.
+
+**Del rediseño, por decidir** (la crítica de diseño se quedó en 27 de 40; el encargo pedía 32):
+- **Importar solo las líneas nuevas** de un archivo que repite días. Hoy se cuentan dos veces o se prepara otro archivo a mano (D69). Es lo que más pesa.
+- **El informe del mes** compara con el mes anterior y «Hoy» con el año anterior: el mismo mes puede subir en uno y bajar en el otro.
+- **El periodo de los grupos de clientes:** con el mes en curso dicen poco (D135 solo lo avisa).
+- **Nombres de clientes,** porque la lista solo enseña códigos.
+- **El ritmo del objetivo de cada tienda,** como el de la empresa (D127).
+- **Varios archivos a la vez** al importar.
+- **El correo de contacto** (`VITE_CONTACT_EMAIL`): sin él, «Ayuda» no lleva a nadie.
+- **Las capturas del README y los dos PDFs,** con el aspecto nuevo.
 
 Antes de eso, el 28/12/2026: están hechas la comparación en listas e informes y lo que deja de comprar cada cliente (D120 y D121), y los objetivos por tienda y vendedor, los descuentos con motivo y las tallas y colores (D122 a D124): cinco de la tercera investigación. **Antes de usarlo:** `alembic upgrade head` (dos migraciones nuevas) y reiniciar la API y el trabajador. Antes se hicieron las 21 mejoras de la segunda investigación (`IMPROVEMENTS.md`, apartado F; D99 a D119), y con ellas las 49 de la lista. Lo que queda es sobre todo trabajo de una persona: activar, probar con servicios de verdad y decidir (apartados 3 y 4).
 

@@ -191,8 +191,8 @@ describe('pantalla de productos', () => {
     const block = await screen.findByRole('region', { name: 'Productos en GBP' })
     const text = plain(block.textContent)
     expect(text).toContain('3.813 productos')
-    expect(text).toContain('9.792.708,88 GBP')
-    expect(text).toContain('-5.696,22 GBP')
+    expect(text).toContain('9.792.709 GBP')   // Los totales, sin céntimos (D135).
+    expect(text).toContain('−5.696,22 GBP')
     expect(text).toContain('15,00 GBP')
   })
 

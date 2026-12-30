@@ -13,7 +13,11 @@ import {
 } from '../../permissions'
 import { t } from '../../i18n'
 
-export type Page = { path: string, label: string }
+export type Page = {
+  path: string, label: string
+  /** Otras palabras con que se busca. */
+  also?: string
+}
 
 export type Section = {
   id: 'today' | 'sales' | 'products' | 'customers' | 'reports' | 'data' | 'settings' | 'help'
@@ -37,22 +41,22 @@ export function mainSections(hasOrigins: boolean): Section[] {
       pages: [
         ...(hasOrigins ? [{ path: '/ventas/tiendas', label: t('Tiendas, marcas y pagos') }] : []),
         { path: '/ventas/paises', label: t('Países') },
-        { path: '/ventas/horarios', label: t('Horarios') },
-        { path: '/ventas/devoluciones', label: t('Devoluciones') },
+        { path: '/ventas/horarios', label: t('Horarios'), also: t('horas, días, semana') },
+        { path: '/ventas/devoluciones', label: t('Devoluciones'), also: t('promociones, descuentos, cupones') },
       ],
     },
     {
       id: 'products', label: t('Productos'), icon: <ProductsIcon />,
-      pages: [{ path: '/productos', label: t('Lo que se vende') }, { path: '/productos/existencias', label: t('Existencias') }],
+      pages: [{ path: '/productos', label: t('Lo que se vende') }, { path: '/productos/existencias', label: t('Existencias'), also: t('stock, inventario, almacén') }],
     },
     { id: 'customers', label: t('Clientes'), icon: <CustomersIcon />, inner: ['/clientes/ficha'],
       pages: [{ path: '/clientes', label: t('Clientes') }] },
     {
       id: 'reports', label: t('Informes'), icon: <ReportIcon />,
       pages: [
-        { path: '/informes/mes', label: t('Informe del mes') },
+        { path: '/informes/mes', label: t('Informe del mes'), also: t('PDF, imprimir, resumen') },
         { path: '/informes', label: t('Informes a medida') },
-        { path: '/informes/impuestos', label: t('Impuestos') },
+        { path: '/informes/impuestos', label: t('Impuestos'), also: t('IVA, facturas, gestoría') },
       ],
     },
   ]
@@ -64,9 +68,9 @@ export function supportSections(company: Company): Section[] {
     {
       id: 'data', label: t('Datos'), icon: <BatchesIcon />, inner: ['/datos/importar'],
       pages: [
-        ...(canImport(company) ? [{ path: '/datos/importar', label: t('Importar') }] : []),
+        ...(canImport(company) ? [{ path: '/datos/importar', label: t('Importar'), also: t('subir, archivo, Excel, CSV') }] : []),
         { path: '/datos/cargas', label: t('Cargas') },
-        { path: '/datos/cuadrar', label: t('Cuadrar con tu programa') },
+        { path: '/datos/cuadrar', label: t('Cuadrar con tu programa'), also: t('caja, total, diferencia') },
       ],
     },
     {

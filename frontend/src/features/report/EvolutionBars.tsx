@@ -4,8 +4,9 @@
  * en la tabla de al lado.
  */
 
-import { monthName } from '../targets/months'
-import { t } from '../../i18n'
+import { perLanguage, t } from '../../i18n'
+
+const short = perLanguage((which) => new Intl.DateTimeFormat(which, { month: 'short', timeZone: 'UTC' }))
 
 const WIDTH = 360
 const HEIGHT = 180
@@ -32,7 +33,7 @@ export function EvolutionBars({ currency, points, partial }: {
             <rect className={partial(point.period_start) ? 'partial' : undefined}
                   x={x + step * 0.18} width={step * 0.64} y={BASE - height} height={height} />
             <text x={x + step / 2} y={HEIGHT - 8} textAnchor="middle">
-              {monthName(point.period_start).slice(0, 3)}
+              {short().format(new Date(`${point.period_start}T00:00:00Z`)).replace('.', '')}
             </text>
           </g>
         )

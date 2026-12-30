@@ -61,7 +61,7 @@ describe('existencias', () => {
     renderWithApi(<StockPage company={company} />, routes(FULL))
 
     expect(await screen.findByText('Foto del 30/06/2026')).toBeInTheDocument()
-    expect(plain(screen.getByRole('group', { name: 'Valor de las existencias' }).textContent)).toContain('155,00 EUR')
+    expect(plain(screen.getByRole('group', { name: 'Valor de las existencias' }).textContent)).toContain('155,00 €')
     const stopped = screen.getByRole('region', { name: 'Parados' })
     expect(plain(stopped.textContent)).toContain('171 días')
     expect(within(screen.getByRole('region', { name: 'Se acaban antes' })).getByText('Producto A')).toBeInTheDocument()

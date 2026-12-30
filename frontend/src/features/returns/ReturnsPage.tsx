@@ -17,7 +17,7 @@ import { sortRows, useSort, type Sort, type SortOption } from '../../components/
 import type { Company, CurrencyReturns, ReturnFigures, ReturnOrder } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SegmentedField } from '../../components/SegmentedField'
-import { formatAmount, formatDateRange, formatMoney, formatPercent } from '../../format'
+import { formatAmount, formatMoney, formatPercent } from '../../format'
 import { Definitions } from '../geography/CountriesPage'
 import { PlaceSummary } from '../geography/PlaceFilter'
 import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
@@ -96,8 +96,7 @@ function ReturnsBody({ company, first, last }: { company: Company, first: string
       {summary.data && (
         <div className="stack customers" aria-busy={summary.isFetching}>
           <p className="period-summary">
-            <strong>{formatDateRange(summary.data.date_from, summary.data.date_to)}</strong>
-            <PlaceSummary company={company} period={period} place={place} />
+            <PlaceSummary company={company} period={period} place={place} alone />
           </p>
           {blocks.length === 0 && <div className="notice">{noSalesMessage(place)}</div>}
           {blocks.length > 1 && (
@@ -191,8 +190,7 @@ function AmountTile({ name, amount, currency }: { name: string, amount: string, 
   return (
     <Tile name={name}>
       <p className="kpi-value">
-        <span className="kpi-number">{formatAmount(amount)}</span>
-        <span className="kpi-unit"> {currency}</span>
+        <span className="kpi-number">{formatAmount(amount, currency)}</span>
       </p>
     </Tile>
   )

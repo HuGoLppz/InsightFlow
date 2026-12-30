@@ -13,9 +13,10 @@ import { Popover } from '../../components/Popover'
 import { useScreen } from '../../components/useScreen'
 import { formatDate, formatPeriod } from '../../format'
 import { options, t } from '../../i18n'
+import { useIdlePlace } from '../filters/kept'
 import type { Compared, ComparisonState } from '../filters/useComparison'
 import { PlaceFilter } from '../geography/PlaceFilter'
-import type { Place } from '../geography/usePlace'
+import { placeFrom, type Place } from '../geography/usePlace'
 import { usePlaceParts } from '../geography/usePlaceParts'
 import { CompareDates } from './CompareDates'
 import { companyYear, PRESETS, yearLabel, type Period } from './period'
@@ -30,19 +31,23 @@ type Props = {
   /** Sin ella, la pantalla no compara; sin `place`, no filtra por lugar. */
   comparison?: ComparisonState
   place?: PlaceState
+  /** Lo que se ve no depende del periodo («A recuperar»): en su lugar se dice hasta cuándo llega. */
+  wholeHistory?: boolean
   /** Lo que cambia la pantalla entera («Ver por»): va debajo de la barra, siempre a la vista. */
   view?: ReactNode
   /** Abrir lo guardado y guardar lo elegido (D103). */
   saved?: ReactNode
 }
 
-export function FilterBar({ company, state, comparison, place, view, saved }: Props) {
+export function FilterBar({ company, state, comparison, place, wholeHistory = false, view, saved }: Props) {
   const phone = useScreen() === 'phone'
   return (
     <>
       <section className="filter-bar" aria-label={t('Filtros')}>
-        <PeriodMenu state={state} comparison={phone ? comparison : undefined} />
-        {!phone && comparison && <CompareMenu state={comparison} usualNote={usualNote(comparison)} />}
+        {wholeHistory
+          ? <span className="filter-whole">{t('Toda la historia, hasta el {date}', { date: formatDate(state.coverage.last) })}</span>
+          : <PeriodMenu state={state} comparison={phone ? comparison : undefined} />}
+        {!wholeHistory && !phone && comparison && <CompareMenu state={comparison} usualNote={usualNote(comparison)} />}
         {place && <PlaceMenu company={company} period={state.period} place={place} phone={phone} />}
         <span className="filter-end">
           {saved}
@@ -53,8 +58,21 @@ export function FilterBar({ company, state, comparison, place, view, saved }: Pr
           )}
         </span>
       </section>
+      {!place && <IdlePlace company={company} period={state.period} />}
       {view && <div className="view-row">{view}</div>}
     </>
+  )
+}
+
+/** El filtro de lugar que esta pantalla no admite: las cifras no son las de esa tienda, y se dice (D135). */
+function IdlePlace({ company, period }: { company: Company, period: Period }) {
+  const parts = usePlaceParts(company, period, placeFrom(new URLSearchParams(useIdlePlace())))
+  if (parts.length === 0) return null
+  return (
+    <p className="muted small">
+      {t('Aquí no se aplica tu filtro ({list}): se ven todas las ventas. Al volver a otra pantalla sigue puesto.',
+         { list: parts.map(({ text }) => text).join(' · ') })}
+    </p>
   )
 }
 
@@ -186,6 +204,9 @@ function DateForm({ value, onApply }: { value: Period, onApply: (dates: Period) 
                onChange={(e) => setDraft({ ...draft, to: e.target.value })} />
       </div>
       <button type="submit" className="btn btn-secondary" disabled={!valid}>{t('Ver periodo')}</button>
+      {draft.from && draft.to && !valid && (
+        <p role="alert" className="field-hint period-wrong">{t('La fecha final es anterior a la inicial.')}</p>
+      )}
     </form>
   )
 }

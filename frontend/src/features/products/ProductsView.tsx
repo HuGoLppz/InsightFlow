@@ -12,7 +12,7 @@ import { SegmentedField } from '../../components/SegmentedField'
 import { SortHeader, SortSelect } from '../../components/sortable'
 import { useSort, type SortOption } from '../../components/useSort'
 import { useScreen } from '../../components/useScreen'
-import { formatAmount, formatInteger, formatQuantity } from '../../format'
+import { currencySign, formatAmount, formatInteger, formatQuantity } from '../../format'
 import { ComparedCells, ComparedHeaders } from '../compare/CompareRows'
 import { CHANGE_SORT } from '../compare/sort'
 import { ShareCell } from '../geography/ShareCell'
@@ -35,8 +35,8 @@ const ComparisonChart = lazy(() => import('./ComparisonChart').then((m) => ({ de
 
 const PAGE_SIZE = 25
 
-const GROUPS = options([{ id: 'all' as const, label: 'Todos' }, { id: 'a' as const, label: 'A' },
-                        { id: 'b' as const, label: 'B' }, { id: 'c' as const, label: 'C' }], 'label')
+const GROUPS = options([{ id: 'all' as const, label: 'Todos' }, { id: 'a' as const, label: 'Altas (A)' },
+                        { id: 'b' as const, label: 'Medias (B)' }, { id: 'c' as const, label: 'Bajas (C)' }], 'label')
 
 const ORDERS = options<SortOption<ProductOrder>, 'label' | 'noun'>([
   { id: 'net_sales', label: 'Ventas netas', noun: 'ventas netas', type: 'number' },
@@ -74,7 +74,7 @@ export function ProductsView({ stopping = false, ...props }: Props & { stopping?
       {summary.isPending && <Loading shape="rows" text={t('Cargando productos…')} />}
       {summary.data && (
         <ViewBody company={company} period={period} data={summary.data} busy={summary.isFetching}>
-          {(block) => <CurrencyBlock key={block.currency} {...props} block={block} />}
+          {(block, single) => <CurrencyBlock key={block.currency} {...props} block={block} single={single} />}
         </ViewBody>
       )}
     </>
@@ -94,7 +94,7 @@ function Stopping({ currencies, ...props }: Props & { currencies: string[] }) {
   })
 }
 
-function CurrencyBlock({ block, ...props }: Props & { block: CurrencyProducts }) {
+function CurrencyBlock({ block, single, ...props }: Props & { block: CurrencyProducts, single: boolean }) {
   const { company, period, compare, granularity, onGranularity } = props
   const api = useApi()
   const { of, to } = usePicked()
@@ -115,6 +115,8 @@ function CurrencyBlock({ block, ...props }: Props & { block: CurrencyProducts })
     }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.next_cursor ?? undefined,
+    // Al cambiar de orden o de grupo, la lista de antes sigue hasta que llega la nueva.
+    placeholderData: keepPreviousData,
   })
   const items = products.data?.pages.flatMap((page) => page.items) ?? []
   const picked = of('producto', block.currency)
@@ -128,7 +130,7 @@ function CurrencyBlock({ block, ...props }: Props & { block: CurrencyProducts })
 
   return (
     <section aria-labelledby={headingId} className="currency-block">
-      <h2 id={headingId}>{t('Productos en {currency}', { currency: block.currency })}</h2>
+      <h2 id={headingId} className={single ? 'visually-hidden' : undefined}>{t('Productos en {currency}', { currency: block.currency })}</h2>
       <ListTotal net={block.net_sales} currency={block.currency} compared={block.compared} margin={block.margin}
                  of={tn('de ventas netas en {n} producto.', 'de ventas netas en {n} productos.', { n: block.products })}
                  without={block.lines_without_product > 0
@@ -148,11 +150,11 @@ function CurrencyBlock({ block, ...props }: Props & { block: CurrencyProducts })
         detail={selected && <ProductPanel {...props} currency={block.currency} {...selected} />}
         list={(
           <>
-            <SegmentedField label={t('Grupo')} options={GROUPS} value={group} onChange={setGroup} />
+            <SegmentedField label={t('Por ventas')} options={GROUPS} value={group} onChange={setGroup} />
             {group !== 'all' && <p className="muted small">{t('El archivo que se descarga lleva todos los productos.')}</p>}
             <ErrorMessage error={products.error} />
             <CompareStatus compared={compared} one="product" />
-            <div className="table-wrap">
+            {!products.isPending && <div className="table-wrap">
               <SortSelect sort={sort} what={t('productos en {currency}', { currency: block.currency })} />
               <table className={`table table-records only-main ${withMargin || withCompared ? 'records-wide' : ''}`} data-order={sort.order}
                      aria-busy={products.isFetching}>
@@ -180,7 +182,7 @@ function CurrencyBlock({ block, ...props }: Props & { block: CurrencyProducts })
                   )}
                 </tbody>
               </table>
-            </div>
+            </div>}
             {products.isPending && <Loading shape="rows" text={t('Cargando productos…')} />}
             {products.hasNextPage && (
               <div>
@@ -196,7 +198,7 @@ function CurrencyBlock({ block, ...props }: Props & { block: CurrencyProducts })
             )}
           </>
         )} />
-      <ProductGroups company={company} period={period} currency={block.currency} />
+      {!products.isPending && <ProductGroups company={company} period={period} currency={block.currency} />}
     </section>
   )
 }
@@ -252,7 +254,7 @@ function ProductComparison({ company, period, currency, compared, granularity, o
                     <small>{p.product_ref}</small>
                   </td>
                   <td className="num" data-label={t('Unidades')}>{p.units === null ? '—' : formatQuantity(p.units)}</td>
-                  <td className="num cell-main" data-unit={currency}>{formatAmount(p.net_sales)}</td>
+                  <td className="num cell-main" data-unit={currencySign(currency)}>{formatAmount(p.net_sales)}</td>
                   <td data-label={t('Peso')}><ShareCell share={p.share_pct} most={largest(products)} /></td>
                   <td className="cell-action">
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => compared.toggle(p.product_ref)}
@@ -287,7 +289,7 @@ function ProductRow({ position, product, currency, compared, withMargin, withCom
         </small>
       </td>
       <td className="num" data-label={t('Unidades')}>{product.units === null ? '—' : formatQuantity(product.units)}</td>
-      <td className="num cell-main" data-unit={currency}>{formatAmount(product.net_sales)}</td>
+      <td className="num cell-main" data-unit={currencySign(currency)}>{formatAmount(product.net_sales)}</td>
       {withCompared && <ComparedCells compared={product.compared} />}
       {withMargin && <MarginCells margin={product.margin} currency={currency} />}
     </tr>

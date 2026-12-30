@@ -10,7 +10,7 @@ import { ExportButtons } from '../../components/ExportButtons'
 import { SortHeader, SortSelect } from '../../components/sortable'
 import { sortRows, useSort, type SortOption } from '../../components/useSort'
 import { useScreen } from '../../components/useScreen'
-import { formatAmount, formatInteger, formatQuantity } from '../../format'
+import { currencySign, formatAmount, formatInteger, formatQuantity } from '../../format'
 import { options, t, tn } from '../../i18n'
 import { ComparedCells, ComparedHeaders } from '../compare/CompareRows'
 import { CHANGE_SORT } from '../compare/sort'
@@ -42,7 +42,7 @@ export function ModelsView({ models, busy, ...props }: Props & { models: Models,
         {t('Las ventas de este periodo no traen modelo. Si el archivo de origen tiene una columna con el modelo, y otras con la talla o el color, indícalas en el perfil al importar; para las cargas ya hechas, revierte la carga y vuelve a importar el archivo.')}
       </div>
     )}>
-      {(block) => <CurrencyBlock key={block.currency} {...props} block={block} />}
+      {(block, single) => <CurrencyBlock key={block.currency} {...props} block={block} single={single} />}
     </ViewBody>
   )
 }
@@ -57,7 +57,7 @@ const MODEL_ORDERS = options<SortOption<ModelOrder>, 'label' | 'noun'>([
   { id: 'share', label: 'Peso', noun: 'peso', type: 'number' },
 ], 'label', 'noun')
 
-function CurrencyBlock({ block, ...props }: Props & { block: CurrencyModels }) {
+function CurrencyBlock({ block, single, ...props }: Props & { block: CurrencyModels, single: boolean }) {
   const { company, period, compare } = props
   const { currency } = block
   const { of, to } = usePicked()
@@ -82,7 +82,7 @@ function CurrencyBlock({ block, ...props }: Props & { block: CurrencyModels }) {
 
   return (
     <section aria-labelledby={headingId} className="currency-block">
-      <h2 id={headingId}>{t('Modelos en {currency}', { currency })}</h2>
+      <h2 id={headingId} className={single ? 'visually-hidden' : undefined}>{t('Modelos en {currency}', { currency })}</h2>
       <ListTotal net={block.net_sales} currency={currency} compared={block.compared} margin={block.margin}
                  of={tn('de ventas netas en {n} modelo.', 'de ventas netas en {n} modelos.', { n: named.length })}
                  without={t('No incluyen los descuentos ({discounts}), que no son de ningún producto.',
@@ -118,7 +118,7 @@ function CurrencyBlock({ block, ...props }: Props & { block: CurrencyModels }) {
                       </td>
                       <td className="num cell-count" data-label={t('Productos')}>{formatInteger(m.products)}</td>
                       <td className="num" data-label={t('Unidades')}>{m.units === null ? '—' : formatQuantity(m.units)}</td>
-                      <td className="num cell-main" data-unit={currency}>{formatAmount(m.net_sales)}</td>
+                      <td className="num cell-main" data-unit={currencySign(currency)}>{formatAmount(m.net_sales)}</td>
                       <td data-label={t('Peso')}><ShareCell share={m.share_pct} most={most} /></td>
                       {withCompared && <ComparedCells compared={m.compared} />}
                       {withMargin && <MarginCells margin={m.margin} currency={currency} />}

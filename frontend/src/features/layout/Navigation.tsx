@@ -93,10 +93,11 @@ export function SubNav({ company, main, support, path }: Omit<Props, 'onChangeCo
   const section = sectionOf([...main, ...support], path)
   const row = useRef<HTMLDivElement>(null)
   // En un móvil no caben todas: la abierta no puede quedar fuera de la vista.
+  const pages = section?.pages.length ?? 0
   useEffect(() => {
     const open = row.current?.querySelector<HTMLElement>('[aria-current]')
     if (row.current && open) row.current.scrollLeft = open.offsetLeft - (row.current.clientWidth - open.offsetWidth) / 2
-  }, [path])
+  }, [path, pages])
   if (!section || section.pages.length < 2) return null
   return (
     <nav className="shell subnav" aria-label={t('Pantallas de {name}', { name: section.label })}>

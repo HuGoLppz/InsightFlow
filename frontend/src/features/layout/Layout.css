@@ -307,11 +307,18 @@
   scrollbar-width: none;
 }
 
+/* En un móvil, el borde se desvanece: hay más a la derecha. */
+.app-phone .subnav-inner {
+  padding-right: 28px;
+  mask-image: linear-gradient(to left, transparent, #000 28px);
+}
+
 .subnav-link {
   display: inline-flex;
   flex: none;
   align-items: center;
   gap: 6px;
+  min-width: 44px;
   min-height: 44px;
   color: var(--on-shell-2);
   font-size: var(--text-sm);

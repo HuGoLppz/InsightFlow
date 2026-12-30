@@ -34,7 +34,7 @@ _ZERO = Decimal("0")
 
 DEFINITIONS = texts({
     "base": "Ventas netas sin impuestos: ventas menos anulaciones, devoluciones y descuentos, como en "
-            "el panel. Solo las líneas de las que se sabe el impuesto.",
+            "«Hoy». Solo las líneas de las que se sabe el impuesto.",
     "tax": "El impuesto de esas mismas líneas, el que trae el archivo o el calculado al importarlo. El "
            "de lo devuelto y lo anulado resta.",
     "rate": "El tipo que trae cada línea del archivo o el que indica su perfil. No se deduce de los "

@@ -38,6 +38,16 @@ export const helpGroups: HelpGroup[] = options([
         question: '¿Qué pasa si subo el mismo archivo dos veces?',
         answer: 'InsightFlow lo reconoce y te dice cuándo y cómo se importó antes. Solo se vuelve a importar si lo confirmas.',
       },
+      // D69
+      {
+        question: '¿Y si el archivo repite días que ya había importado?',
+        answer: 'Al revisar la carga te dice cuántas líneas están duplicadas, porque ya están en otra carga confirmada. Lo más limpio es descartarla y sacar de tu programa un archivo que empiece donde acabó el anterior.',
+      },
+      // D102
+      {
+        question: '¿Cómo cargo las existencias (stock)?',
+        answer: 'En «Productos», abre «Existencias» y sube un archivo con el código de cada producto y sus unidades. Va aparte del archivo de ventas. Con él verás qué está agotado, qué se acaba y qué lleva tiempo parado.',
+      },
       // D18 (qué se borra al revertir), D20 (pendiente de confirmar), D19 y D48 (quién puede)
       {
         question: '¿Cómo deshago una importación?',
@@ -136,7 +146,7 @@ export const helpGroups: HelpGroup[] = options([
       // D95 (verificación en dos pasos)
       {
         question: '¿Cómo activo la verificación en dos pasos?',
-        answer: 'En el menú de tu sesión, pulsa «Verificación en dos pasos», junto a «Cambiar contraseña». Desde entonces, al entrar te pedirá también un código de una aplicación del móvil. Al activarla te dará 10 códigos de recuperación, que solo se enseñan una vez: guárdalos.',
+        answer: 'En el menú de tu sesión, pulsa «Verificación en dos pasos», junto a «Cambiar contraseña». Si no sale, esta instalación no la ofrece. Desde entonces, al entrar te pedirá también un código de una aplicación del móvil. Al activarla te dará 10 códigos de recuperación, que solo se enseñan una vez: guárdalos.',
       },
       // D94 (prueba de 30 días)
       {

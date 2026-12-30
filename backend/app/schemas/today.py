@@ -22,6 +22,7 @@ class MoversStoreOut(_Out):
 class MoversCellOut(_Out):
     net_sales: Decimal
     previous: Decimal | None        # None: no hay otro periodo.
+    change: Decimal | None          # Ahora menos antes; None si no hay otro periodo.
     change_pct: Decimal | None      # None si antes eran 0 o negativas.
     level: int | None               # De −3 (mucho menos) a 3 (mucho más).
 

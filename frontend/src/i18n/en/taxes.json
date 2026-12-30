@@ -45,5 +45,6 @@
   "cuarto trimestre de {year}": "fourth quarter of {year}",
   "Trimestre": "Quarter",
   "<b>{tax}</b> de impuesto, sobre una base de {base}.": "<b>{tax}</b> in tax, on a net amount of {base}.",
-  "Ver todas": "See all"
+  "Ver todas": "See all",
+  "Envíos y otros cargos": "Shipping and other charges"
 }
