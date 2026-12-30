@@ -206,6 +206,9 @@ def call(client, method, path, *, company, profile, batch, member, invitation, k
                            files={"file": ("ventas.csv", EXAMPLE_CSV, "text/csv")})
     if (method, path) == ("POST", "/companies/{company_id}/imports/inspect"):
         return client.post(url, files={"file": ("ventas.csv", EXAMPLE_CSV, "text/csv")})
+    if (method, path) == ("POST", "/companies/{company_id}/imports/overview"):
+        return client.post(url, data={"profile_id": str(profile.id)},
+                           files={"file": ("ventas.csv", EXAMPLE_CSV, "text/csv")})
     if (method, path) == ("POST", "/companies/{company_id}/imports/preview"):
         return client.post(url, data={"profile": json.dumps(TEMPLATE)},
                            files={"file": ("ventas.csv", EXAMPLE_CSV, "text/csv")})
@@ -277,14 +280,15 @@ def call(client, method, path, *, company, profile, batch, member, invitation, k
         return client.get(url, params=PERIOD | {"currency": "GBP", "product_ref": ["85123A"]})
     if path.endswith("/categories/comparison"):
         return client.get(url, params=PERIOD | {"currency": "GBP", "category": ["none"]})
-    if path.endswith("/models/detail"):
+    if path.endswith(("/models/detail", "/models/together")):
         return client.get(url, params=PERIOD | {"currency": "GBP", "model": "label:x"})
     if path.endswith("/regions/evolution"):
         return client.get(url, params=PERIOD | {"currency": "GBP", "country": "GB",
                                                 "region": "none"})
     if path.endswith("/origins"):
         return client.get(url, params=PERIOD | {"dimension": "store"})
-    if path.endswith(("/indicators", "/indicators/why", "/rfm", "/countries", "/regions", "/categories", "/models", "/returns/promotions")):
+    if path.endswith(("/indicators", "/indicators/why", "/rfm", "/countries", "/regions", "/categories", "/models", "/returns/promotions",
+                      "/today/movers", "/today/pace")):
         return client.get(url, params=PERIOD)
     if path.endswith(("/rfm/customers", "/rfm/distribution")) or "/segments" in path:
         return client.get(url, params=PERIOD | {"currency": "GBP"})     # La moneda de B.
@@ -359,6 +363,7 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/imports"): None,
     ("POST", "/companies/{company_id}/imports"): None,
     ("POST", "/companies/{company_id}/imports/inspect"): None,
+    ("POST", "/companies/{company_id}/imports/overview"): None,
     ("POST", "/companies/{company_id}/imports/preview"): None,
     ("GET", "/companies/{company_id}/imports/{batch_id}"): "confirmed",
     ("GET", "/companies/{company_id}/imports/{batch_id}/issues"): "confirmed",
@@ -371,6 +376,9 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/indicators/coverage"): None,
     ("GET", "/companies/{company_id}/indicators/why"): None,
     ("GET", "/companies/{company_id}/indicators/forecast"): None,
+    ("GET", "/companies/{company_id}/today/movers"): None,
+    ("GET", "/companies/{company_id}/today/pace"): None,
+    ("GET", "/companies/{company_id}/today/attention"): None,
     ("GET", "/companies/{company_id}/benchmark"): None,
     ("PUT", "/companies/{company_id}/benchmark"): {"sector": "moda"},
     ("GET", "/companies/{company_id}/rfm"): None,
@@ -391,6 +399,7 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/models"): None,
     ("GET", "/companies/{company_id}/categories/comparison"): None,
     ("GET", "/companies/{company_id}/models/detail"): None,
+    ("GET", "/companies/{company_id}/models/together"): None,
     ("GET", "/companies/{company_id}/regions"): None,
     ("GET", "/companies/{company_id}/origins"): None,
     ("GET", "/companies/{company_id}/origins/values"): None,
@@ -403,6 +412,7 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/regions/export"): None,
     ("GET", "/companies/{company_id}/segments/customers/export"): None,
     ("GET", "/companies/{company_id}/customers/detail"): None,
+    ("GET", "/companies/{company_id}/customers/rhythm"): None,
     ("GET", "/companies/{company_id}/customers/documents"): None,
     ("GET", "/companies/{company_id}/customers/products"): None,
     ("GET", "/companies/{company_id}/customers/segment"): None,
@@ -490,6 +500,7 @@ NESTED_ROUTES = {route for route in COMPANY_ROUTES
                               ("POST", "/companies/{company_id}/merges/dismissals"),
                               ("POST", "/companies/{company_id}/imports"),
                               ("GET", "/companies/{company_id}/customers/detail"),
+                              ("GET", "/companies/{company_id}/customers/rhythm"),
                               ("GET", "/companies/{company_id}/orders"),
                               ("POST", "/companies/{company_id}/api-keys")}}
 
@@ -503,6 +514,9 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/indicators/evolution"),
     ("GET", "/companies/{company_id}/indicators/coverage"),
     ("GET", "/companies/{company_id}/indicators/why"),
+    ("GET", "/companies/{company_id}/today/movers"),
+    ("GET", "/companies/{company_id}/today/pace"),
+    ("GET", "/companies/{company_id}/today/attention"),
     ("GET", "/companies/{company_id}/rfm"),
     ("GET", "/companies/{company_id}/rfm/customers"),
     ("GET", "/companies/{company_id}/rfm/distribution"),
@@ -521,6 +535,7 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/models"),
     ("GET", "/companies/{company_id}/categories/comparison"),
     ("GET", "/companies/{company_id}/models/detail"),
+    ("GET", "/companies/{company_id}/models/together"),
     ("GET", "/companies/{company_id}/regions"),
     ("GET", "/companies/{company_id}/origins"),
     ("GET", "/companies/{company_id}/origins/values"),

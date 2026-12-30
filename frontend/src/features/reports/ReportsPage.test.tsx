@@ -8,6 +8,7 @@ import { callsTo, fakeFetch, json } from '../../test/fakeApi'
 import { company, otherCompany } from '../../test/fixtures'
 import { renderWithApi } from '../../test/render'
 import type { Company } from '../../api/types'
+import { lastDayOf } from './ReportChart'
 import { ReportsPage } from './ReportsPage'
 import { needWords, setLanguage } from '../../i18n'
 import { leftovers, settled } from '../../test/spanish'
@@ -62,6 +63,26 @@ function fetchFor(extra: Parameters<typeof fakeFetch>[0] = {}) {
 
 const show = (fetch: ReturnType<typeof fakeFetch>, who: Company = company, route = '/informes') =>
   renderWithApi(<ReportsPage company={who} />, fetch, { route })
+
+describe('los periodos incompletos del gráfico', () => {
+  it.each([
+    ['day', '2026-02-10', '2026-02-10'], ['week', '2026-02-23', '2026-03-01'], ['month', '2026-02-01', '2026-02-28'],
+    ['quarter', '2026-10-01', '2026-12-31'], ['year', '2026-01-01', '2026-12-31'],
+  ])('%s: el que empieza el %s acaba el %s', (group, start, end) => {
+    expect(lastDayOf(group, start)).toBe(end)
+  })
+
+  it('un mes a medias se señala', async () => {
+    const half = { ...report, date_to: '2026-04-30', by_currency: [{ ...report.by_currency[0], chart: {
+      figure: 'net_sales', points: [{ start: '2026-02-01', value: '100.00' }, { start: '2026-04-01', value: '50.00' }],
+    } }] }
+    show(fetchFor({
+      [`GET ${BASE}/indicators/coverage`]: () => json(200, { timezone: 'Europe/Madrid', first_day: '2026-01-01', last_day: '2026-04-12' }),
+      [`GET ${BASE}/reports/run`]: () => json(200, half),
+    }), company, '/informes?agrupar=month&columnas=net_sales')
+    expect(await screen.findByText(/Las columnas más claras son periodos incompletos/)).toBeInTheDocument()
+  })
+})
 
 describe('informes a medida', () => {
   it('se abre con los informes ya hechos y los guardados, sin constructor vacío', async () => {
@@ -134,7 +155,7 @@ describe('informes a medida', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Guardar cambios' }))
     expect(await screen.findByText('Cambios guardados.')).toBeInTheDocument()
     expect(callsTo(fetch, `PATCH ${BASE}/saved-views/v1`)[0].json)
-      .toEqual({ params: { agrupar: 'store', columnas: 'net_sales', periodo: 'last12m' } })
+      .toEqual({ params: { agrupar: 'store', columnas: 'net_sales', periodo: 'thisMonth' } })
   })
 
   it('programa el Excel de un informe guardado y avisa si lleva clientes', async () => {

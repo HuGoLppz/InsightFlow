@@ -7,6 +7,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useApi } from '../../api/context'
 import type { Company, SecondPurchase } from '../../api/types'
+import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatDate, formatInteger, formatPercent, formatQuantity } from '../../format'
 import type { Scope } from '../geography/usePlace'
@@ -33,7 +34,7 @@ export function SecondPurchaseSection({ company, period, currency }: {
         </p>
       </div>
       <ErrorMessage error={query.error} />
-      {query.isPending && <p className="muted">{t('Calculando…')}</p>}
+      {query.isPending && <Loading shape="rows" text={t('Calculando…')} />}
       {data && (data.customers === 0
         ? <div className="notice">{t('Nadie hizo su primera compra en este periodo.')}</div>
         : <Figures data={data} currency={currency} />)}

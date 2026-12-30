@@ -28,7 +28,6 @@
   "Pedidos de media por día y hora, en {currency}": "Commandes moyennes par jour et heure, en {currency}",
   "Ventas netas de media por día y hora, en {currency}": "Ventes nettes moyennes par jour et heure, en {currency}",
   "Hora@@del día": "Heure",
-  "Cuanto más azul, más se vende. «k» son miles. — Sin cifra: el periodo no tiene ningún día así.": "Plus c’est bleu, plus on vend. « k » signifie milliers. — Pas de chiffre : la période n’a aucun jour de ce type.",
   "Ventas y pedidos por día de la semana, en {currency}": "Ventes et commandes par jour de la semaine, en {currency}",
   "Días del periodo": "Jours de la période",
   "Ventas netas de media": "Ventes nettes moyennes",
@@ -42,5 +41,11 @@
   "Pedidos:": "Commandes :",
   "Ver todas las cifras por hora": "Voir tous les chiffres par heure",
   "Cada franja con alguna venta, en {currency}": "Chaque créneau avec au moins une vente, en {currency}",
-  "Día y hora": "Jour et heure"
+  "Día y hora": "Jour et heure",
+  "En tu horario habitual.": "Pendant vos horaires habituels.",
+  "Cuanto más color tiene una casilla, más se vende. Una raya: el periodo no tiene ningún día así.": "Plus une case est colorée, plus on vend. Un tiret : la période n’a aucun jour de ce type.",
+  "El día con más pedidos:": "Jour avec le plus de commandes :",
+  "Tu mejor día:": "Votre meilleur jour :",
+  "La hora con más pedidos:": "Heure avec le plus de commandes :",
+  "Tu mejor hora:": "Votre meilleure heure :"
 }

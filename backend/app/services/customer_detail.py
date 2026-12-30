@@ -2,7 +2,7 @@
 
 Sigue las reglas de los demás análisis, para que las cifras cuadren con ellos:
 
-- ventas netas de D1, y pedidos, unidades e importe medio como en el panel (D24);
+- ventas netas de D1, y pedidos, unidades e importe medio como en «Hoy» (D24);
 - última compra y días sin comprar como en el RFM (D28), hasta el final del periodo;
 - los productos, como en «Productos» (D34 y D35): sin los descuentos.
 

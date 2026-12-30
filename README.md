@@ -120,6 +120,7 @@ Datos: Chen, D. (2015). *Online Retail* [Conjunto de datos]. UCI Machine Learnin
 
 - [Manual de uso](<docs/manuals/InsightFlow - Manual de uso.pdf>) (PDF): cómo se usa la aplicación, con capturas, para quien no programa.
 - [Documentación del código](<docs/manuals/InsightFlow - Documentacion del codigo.pdf>) (PDF): arquitectura, cálculos, tablas, endpoints y cada módulo, con índice alfabético. Es una foto del commit que dice su portada: solo se actualiza cuando se pide.
+- [`PRODUCT.md`](PRODUCT.md) y [`DESIGN.md`](DESIGN.md): para quién es la aplicación, y su aspecto y sus reglas de diseño.
 - [`docs/InsightFlow.md`](docs/InsightFlow.md): visión del producto, alcance y plan por etapas.
 - [`docs/IMPORT_FORMAT.md`](docs/IMPORT_FORMAT.md): modelo canónico, reglas de importación y perfiles de Online Retail y del TPV de ejemplo.
 - [`docs/DEMO.md`](docs/DEMO.md): los datos inventados para una demostración y qué enseñar con ellos.
@@ -189,7 +190,7 @@ La API tiene 157 operaciones en 136 rutas; la documentación interactiva queda e
 
 Para importar un archivo:
 
-0. Opcional: `POST /companies/{id}/imports/inspect` con el archivo lee sus columnas y unas filas sin guardar nada. Dice qué perfiles de la empresa encajan y qué columna parece cada campo (T36, D39). Acepta `sheet_name`, `encoding`, `csv_delimiter` y `skip_rows`; lo que no se envía, se detecta. `POST /companies/{id}/imports/preview`, con el archivo y la definición de un perfil en JSON (campo `profile`), prueba ese perfil con las primeras 50 filas sin guardar nada: devuelve las líneas que saldrían, sus incidencias y un recuento.
+0. Opcional: `POST /companies/{id}/imports/inspect` con el archivo lee sus columnas y unas filas sin guardar nada. Dice qué perfiles de la empresa encajan y qué columna parece cada campo (T36, D39). Acepta `sheet_name`, `encoding`, `csv_delimiter` y `skip_rows`; lo que no se envía, se detecta. `POST /companies/{id}/imports/preview`, con el archivo y la definición de un perfil en JSON (campo `profile`), prueba ese perfil con las primeras 50 filas sin guardar nada: devuelve las líneas que saldrían, sus incidencias y un recuento. `POST /companies/{id}/imports/overview`, con el archivo y `profile_id`, dice qué ventas trae leído con ese perfil: importe por moneda, días, ventas y pedidos de las primeras 20.000 filas (D133).
 1. `POST /companies/{id}/profiles` con una plantilla de `GET /profile-templates`, una vez por empresa y origen.
 2. `POST /companies/{id}/imports` con el archivo y el `profile_id`. Responde al instante: la carga queda en cola.
 3. El trabajador la procesa. `GET /companies/{id}/imports/{carga}` muestra el estado y el resumen, y `…/issues` las incidencias.
@@ -210,13 +211,13 @@ npm run dev        # http://localhost:5173
 Vite reenvía las peticiones a `/api` hacia la API en el puerto 8000, así que la API no necesita CORS. Abre `http://localhost:5173`; `127.0.0.1:5173` no responde, porque Vite escucha en `localhost`. Pantallas:
 - `/`: sin haber entrado, la página de presentación; si no, elegir o crear una empresa (lleva a la última abierta);
 - `/entrar`: el formulario de entrada;
-- `/empresas/<id>`: panel general, con ventas netas, pedidos, unidades e importe medio por moneda, la variación frente al periodo anterior y atajos de periodo;
+- `/empresas/<id>`: «Hoy», con ventas netas, pedidos, unidades e importe medio por moneda, la variación frente al periodo anterior y el objetivo del mes;
 - `/empresas/<id>`: además, la evolución de las ventas netas por día, semana o mes, y de qué cargas salen los datos;
-- `/empresas/<id>/importar`: importar un archivo. Primero se elige el archivo, y después uno de los perfiles que encajan con él o uno nuevo, desde una plantilla o asignando las columnas a mano y probándolo con el archivo antes de guardarlo. Un perfil ya creado se puede corregir: cómo leer el archivo, qué columna es cada dato y las opciones avanzadas (D70);
-- `/empresas/<id>/cargas`: el historial de cargas. Cada carga tiene su página, con su resumen y sus incidencias, para confirmarla, descartarla o revertirla. Antes de confirmarla, avisa de las líneas que ya están en otra (D69);
-- `/empresas/<id>/ajustes`: el nombre y la zona horaria de la empresa, y borrar o archivar sus perfiles, para el propietario y los administradores. El propietario también puede borrar la empresa;
-- `/empresas/<id>/horarios`, `/informe`, `/tiendas`, `/cuadrar` y `/pedido`: días y horas de venta, el mes en una o dos hojas para imprimir, tiendas, canales y vendedores comparados, la diferencia con otro programa y las líneas de un pedido;
-- `/empresas/<id>/avisos`, `/existencias`, `/informes` e `/impuestos`: avisos, existencias, informes a medida y resumen de impuestos;
+- `/empresas/<id>/datos/importar`: importar un archivo. Primero se elige el archivo, y después uno de los perfiles que encajan con él o uno nuevo, desde una plantilla o asignando las columnas a mano y probándolo con el archivo antes de guardarlo. Un perfil ya creado se puede corregir: cómo leer el archivo, qué columna es cada dato y las opciones avanzadas (D70);
+- `/empresas/<id>/datos/cargas`: el historial de cargas. Cada carga tiene su página, con su resumen y sus incidencias, para confirmarla, descartarla o revertirla. Antes de confirmarla, avisa de las líneas que ya están en otra (D69);
+- `/empresas/<id>/ajustes`: el nombre y la zona horaria de la empresa. Aparte, `/objetivos`, `/archivos` (perfiles y códigos repetidos), `/conexiones` (subida automática y asistente), `/miembros` y `/copia` (descargar los datos o borrar la empresa). Cada persona ve las que su rol permite;
+- `/empresas/<id>/ventas/horarios`, `/informes/mes`, `/ventas/tiendas`, `/datos/cuadrar` y `/ventas/pedido`: días y horas de venta, el mes en una o dos hojas para imprimir, tiendas, canales y vendedores comparados, la diferencia con otro programa y las líneas de un pedido;
+- `/empresas/<id>/avisos`, `/productos/existencias`, `/informes` e `/informes/impuestos`: avisos, existencias, informes a medida y resumen de impuestos;
 - `/ayuda`: dudas frecuentes y contacto, con sesión o sin ella;
 - `/crear-cuenta` y `/confirmar-cuenta#…`: solo con el registro abierto (D94);
 - `/olvide` y `/restablecer#…`: pedir el enlace y elegir otra contraseña, sin haber entrado.
@@ -246,7 +247,7 @@ Se guardan en `backups/`, fuera de Git, o en `BACKUP_DIR`: mejor en otro disco. 
 
 ## Subir archivos sin entrar en la aplicación
 
-En «Ajustes», el propietario o un administrador crea una clave de importación. Con ella, `backend/scripts/upload_folder.py` sube los archivos de una carpeta, y se puede programar cada día. Las cargas quedan pendientes de revisar. Cómo se usa: `python scripts/upload_folder.py --help` y D93.
+En «Ajustes → Conexiones», el propietario o un administrador crea una clave de importación. Con ella, `backend/scripts/upload_folder.py` sube los archivos de una carpeta, y se puede programar cada día. Las cargas quedan pendientes de revisar. Cómo se usa: `python scripts/upload_folder.py --help` y D93.
 
 ## Verificación en dos pasos y registro abierto
 
@@ -254,7 +255,7 @@ Los dos vienen apagados. Se activan en `.env`, con `TWO_FACTOR_KEY` y `SIGNUP_EN
 
 ## Preguntar desde un asistente de IA
 
-Apagado de serie. El propietario crea una clave en «Ajustes» y la pone en su asistente, que consulta las cifras en `/api/mcp`, solo para leer. Pasos y límites: [`docs/AI_ASSISTANT.md`](docs/AI_ASSISTANT.md).
+Apagado de serie. El propietario crea una clave en «Ajustes → Conexiones» y la pone en su asistente, que consulta las cifras en `/api/mcp`, solo para leer. Pasos y límites: [`docs/AI_ASSISTANT.md`](docs/AI_ASSISTANT.md).
 
 ## Pruebas
 
@@ -342,6 +343,7 @@ backend/
 ├── app/services/auth.py     # login, sesiones y contraseñas (D33, T33)
 ├── app/services/custom_reports.py, scheduled_downloads.py # informes a medida y su envío (D99, D113)
 ├── app/services/stock.py, stock_file.py # existencias (D102)
+├── app/services/movers.py, pace.py, attention.py # lo que solo usa «Hoy»: qué sube y baja, el ritmo y qué mirar (D131)
 ├── app/services/alerts.py, benchmark.py # avisos y comparación con otras tiendas, del trabajador (D111, D115)
 ├── app/services/merges.py, matches.py # códigos unidos; los análisis leen SalesLine (D118)
 ├── app/services/assistant_keys.py, app/api/mcp.py # consultas desde un asistente de IA (D109)
@@ -373,17 +375,19 @@ frontend/                   # React + Vite + TypeScript (Etapa 4)
 ├── vite.config.ts          # proxy /api -> API en el puerto 8000, y configuración de los tests
 ├── public/                 # iconos de la pestaña y del móvil, con el logo (T52)
 └── src/
-    ├── app.css             #   sistema visual: tokens y piezas compartidas (T27)
+    ├── app.css             #   sistema visual: tokens y piezas compartidas (T27 y T58)
     ├── Root.tsx            #   la presentación, aceptar una invitación y recuperar la contraseña, sin sesión; el resto, tras el login
     ├── landing/            #   la página de presentación, aparte de la aplicación (T53)
     ├── App.tsx             #   direcciones de la aplicación (T28)
     ├── api/                #   cliente de la API, tipos y esquema OpenAPI (generado desde el backend)
     ├── features/auth/      #   login, sesión, cambiar o recuperar la contraseña y borrar la cuenta
     ├── features/companies/ #   elegir, crear o recuperar una empresa
-    ├── features/layout/    #   navegación: barra lateral, de iconos en tablet y abajo en el móvil (T51)
-    ├── features/panel/     #   panel general: periodos, indicadores, evolución y procedencia
-    ├── features/customers/ #   pantalla «Clientes»: cobertura, nuevos y recurrentes, segmentos, puntuaciones RFM y lista
-    ├── features/products/  #   pantalla «Productos»: lista, evolución, comparación y categorías
+    ├── features/layout/    #   navegación: cinco secciones arriba, y abajo en el móvil (T57)
+    ├── features/filters/   #   los filtros de la dirección, que pasan de una pantalla a otra (D125)
+    ├── features/today/     #   partes de «Hoy»: la frase, el objetivo, la tabla de colores, qué mirar y el mes día a día (D131)
+    ├── features/panel/     #   pantalla «Hoy»: periodos, indicadores, por qué han cambiado, evolución y procedencia
+    ├── features/customers/ #   pantalla «Clientes»: la lista por grupos, a recuperar, comportamiento, y la ficha de cada uno (D132)
+    ├── features/products/  #   pantalla «Productos»: modelos, productos y categorías, con lo elegido al lado (D132)
     ├── features/geography/ #   pantalla «Países»: ventas por país o por región, y su evolución; el filtro por lugar
     ├── features/imports/   #   asistente de importación: archivo, perfil y subida
     ├── features/batches/   #   historial de cargas y página de cada carga: revisión y revertir

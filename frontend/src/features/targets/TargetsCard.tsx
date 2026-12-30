@@ -1,13 +1,15 @@
 /** «Ajustes»: el objetivo de cada mes de un año, por moneda (D89). Propietario y administradores. */
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { useApi } from '../../api/context'
 import type { TargetOwner } from '../../api/client'
 import type { Company, TargetScope, YearTargets } from '../../api/types'
+import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SplitCard } from '../../components/SplitCard'
-import { formatAmount } from '../../format'
+import { useUnsaved } from '../../components/useUnsaved'
+import { formatMoney } from '../../format'
 import { parseAmount, writtenAmount } from './amounts'
 import { yearLabel } from '../panel/period'
 import { companyMonths } from './months'
@@ -22,6 +24,10 @@ export function TargetsCard({ company }: { company: Company }) {
   // De quién: vacío, de la empresa; si no, «store|<clave>» o «seller|<clave>» (D122).
   const [owner, setOwner] = useState('')
   const of = ownerOf(owner)
+  // Cambiar de tienda, de año o de moneda pone otro formulario: antes, se pregunta por lo escrito.
+  const [dirty, setDirty] = useState(false)
+  const { dialog, guard } = useUnsaved(dirty)
+  const change = (go: () => void) => guard(() => { setDirty(false); go() })
 
   const targets = useQuery({
     queryKey: ['targets', company.id, chosenYear, owner],
@@ -35,11 +41,12 @@ export function TargetsCard({ company }: { company: Company }) {
 
   return (
     <SplitCard titleId="targets-title" title={t('Objetivos de ventas')}
-               description={t('Ventas netas que quieres alcanzar cada mes, para toda la empresa o para cada tienda y vendedor. El panel enseña cuánto se lleva del mes en curso: el del último día con ventas. Un mes en blanco no tiene objetivo.')}>
+               description={t('Ventas netas que quieres alcanzar cada mes, para toda la empresa o para cada tienda y vendedor. «Hoy» enseña cuánto se lleva del mes en curso: el del último día con ventas. Un mes en blanco no tiene objetivo.')}>
+      {dialog}
       {(targets.data?.places.length ?? 0) > 0 && (
         <div className="field">
           <label htmlFor="target-owner">{t('Objetivo de')}</label>
-          <select id="target-owner" className="select" value={owner} onChange={(e) => setOwner(e.target.value)}>
+          <select id="target-owner" className="select" value={owner} onChange={(e) => { const { value } = e.target; change(() => setOwner(value)) }}>
             <option value="">{t('Toda la empresa')}</option>
             {([['store', t('Tiendas')], ['seller', t('Vendedores')]] as const).map(([scope, title]) => {
               const places = targets.data!.places.filter((place) => place.scope === scope)
@@ -59,13 +66,13 @@ export function TargetsCard({ company }: { company: Company }) {
       <div className="target-choice">
         <div className="field">
           <label htmlFor="target-year">{t('Año')}</label>
-          <select id="target-year" className="select" value={year ?? ''} onChange={(e) => setYear(Number(e.target.value))}>
+          <select id="target-year" className="select" value={year ?? ''} onChange={(e) => { const { value } = e.target; change(() => setYear(Number(value))) }}>
             {years.map((y) => <option key={y} value={y}>{yearLabel(y, company.year_start_month)}</option>)}
           </select>
         </div>
         <div className="field">
           <label htmlFor="target-currency">{t('Moneda')}</label>
-          <select id="target-currency" className="select" value={currency} onChange={(e) => setCurrency(e.target.value)}>
+          <select id="target-currency" className="select" value={currency} onChange={(e) => { const { value } = e.target; change(() => setCurrency(value)) }}>
             {currencies.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>
@@ -75,11 +82,11 @@ export function TargetsCard({ company }: { company: Company }) {
         ? (
           <>
             <YearForm key={`${year}|${currency}|${owner}`} company={company} data={targets.data} currency={currency}
-                      owner={owner} />
+                      owner={owner} onDirty={setDirty} />
             <Totals data={targets.data} currency={currency} />
           </>
         )
-        : !targets.isError && <p className="muted">{t('Cargando…')}</p>}
+        : !targets.isError && <Loading />}
     </SplitCard>
   )
 }
@@ -93,7 +100,7 @@ function ownerOf(owner: string): TargetOwner | undefined {
 function Totals({ data, currency }: { data: YearTargets, currency: string }) {
   const totals = data.totals.find((row) => row.currency === currency)
   if (!totals || (totals.stores === null && totals.sellers === null)) return null
-  const amount = (value: string) => formatAmount(value, currency)
+  const amount = (value: string) => formatMoney(value, currency)
   return (
     <div className="muted small">
       <p>
@@ -108,8 +115,8 @@ function Totals({ data, currency }: { data: YearTargets, currency: string }) {
   )
 }
 
-function YearForm({ company, data, currency, owner }: {
-  company: Company, data: YearTargets, currency: string, owner: string,
+function YearForm({ company, data, currency, owner, onDirty }: {
+  company: Company, data: YearTargets, currency: string, owner: string, onDirty: (dirty: boolean) => void,
 }) {
   const api = useApi()
   const queryClient = useQueryClient()
@@ -119,9 +126,12 @@ function YearForm({ company, data, currency, owner }: {
     return saved ? writtenAmount(saved.amount) : ''
   }))
   const [problem, setProblem] = useState<Error | null>(null)
+  const [wrongMonth, setWrongMonth] = useState<number | null>(null)
+  const form = useRef<HTMLFormElement>(null)
   const save = useMutation({
     mutationFn: (parsed: (string | null)[]) => api.saveTargets(company.id, data.year, currency, parsed, ownerOf(owner)),
     onSuccess: (saved) => {
+      onDirty(false)
       queryClient.setQueryData(['targets', company.id, data.year, owner], saved)
       void queryClient.invalidateQueries({ queryKey: ['targets', company.id] })
       void queryClient.invalidateQueries({ queryKey: ['target-progress', company.id] })
@@ -134,19 +144,25 @@ function YearForm({ company, data, currency, owner }: {
     const wrong = parsed.indexOf(undefined)
     setProblem(wrong < 0 ? null
       : new Error(t('{month}: escribe un importe mayor que 0, como 12000 o 12000,50.', { month: months[wrong].label })))
+    setWrongMonth(wrong < 0 ? null : wrong)
+    // Al mes que falla: puede quedar lejos del botón.
+    if (wrong >= 0) form.current?.querySelector<HTMLInputElement>(`#target-${wrong}`)?.focus()
     if (wrong < 0) save.mutate(parsed as (string | null)[])
   }
 
   return (
-    <form onSubmit={submit} className="stack">
+    <form ref={form} onSubmit={submit} className="stack">
       <div className="target-months">
         {months.map(({ number, label }, index) => (
           <div className="field" key={number}>
             <label htmlFor={`target-${index}`}>{label}</label>
             <input id={`target-${index}`} className="input num" inputMode="decimal" value={amounts[index]}
+                   aria-invalid={wrongMonth === index || undefined}
                    onChange={(e) => {
                      setAmounts(amounts.map((a, i) => (i === index ? e.target.value : a)))
                      save.reset()
+                     setWrongMonth(null)
+                     onDirty(true)
                    }} />
           </div>
         ))}

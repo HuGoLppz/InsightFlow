@@ -44,12 +44,12 @@ describe('Tiendas, marcas y pagos (D80 y D105)', () => {
     renderWithApi(<OriginsPage company={COMPANY} />, fetch)
 
     const table = await screen.findByRole('table', { name: /Ventas por tienda en EUR/ })
-    expect(within(table).getByRole('button', { name: 'Ver la evolución de Sin tienda' })).toBeInTheDocument()
-    expect(within(table).getByRole('link', { name: 'Productos de Centro' }))
+    expect(within(table).getByRole('link', { name: 'Sin tienda' })).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Centro' })).getByRole('link', { name: 'Productos de Centro' }))
       .toHaveAttribute('href', `/empresas/${COMPANY.id}/productos?tienda=label%3Acentro`)
 
-    await userEvent.click(within(table).getByRole('button', { name: 'Ver la evolución de Sin tienda' }))
-    await screen.findByRole('heading', { name: /Evolución de las ventas netas: Sin tienda/ })
+    await userEvent.click(within(table).getByRole('link', { name: 'Sin tienda' }))
+    await within(await screen.findByRole('region', { name: 'Sin tienda' })).findByRole('heading', { name: 'Evolución de las ventas netas' })
     expect(callsTo(fetch, `GET ${BASE}/indicators/evolution`).at(-1)!.url.searchParams.get('store'))
       .toBe('none')
   })
@@ -62,12 +62,12 @@ describe('Tiendas, marcas y pagos (D80 y D105)', () => {
 
   it('compara las marcas, con las ventas sin marca aparte y el filtro en los enlaces (D105)', async () => {
     const fetch = api([...STORES, BRANDS])
-    renderWithApi(<OriginsPage company={COMPANY} />, fetch, { route: '/empresas/c1/tiendas?ver=marca' })
+    renderWithApi(<OriginsPage company={COMPANY} />, fetch, { route: '/empresas/c1/ventas/tiendas?ver=marca' })
 
     const table = await screen.findByRole('table', { name: /Ventas por marca en EUR/ })
     expect(callsTo(fetch, `GET ${BASE}/origins`).at(-1)!.url.searchParams.get('dimension')).toBe('brand')
-    expect(within(table).getByRole('button', { name: 'Ver la evolución de Sin marca' })).toBeInTheDocument()
-    expect(within(table).getByRole('link', { name: 'Productos de Arena' }))
+    expect(within(table).getByRole('link', { name: 'Sin marca' })).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Arena' })).getByRole('link', { name: 'Productos de Arena' }))
       .toHaveAttribute('href', `/empresas/${COMPANY.id}/productos?marca=label%3Aarena`)
   })
 
@@ -79,8 +79,8 @@ describe('Tiendas, marcas y pagos (D80 y D105)', () => {
 
     const table = await screen.findByRole('table', { name: /Ventas por forma de pago en EUR/ })
     expect(callsTo(fetch, `GET ${BASE}/origins`).at(-1)!.url.searchParams.get('dimension')).toBe('payment_method')
-    await userEvent.click(within(table).getByRole('button', { name: 'Ver la evolución de Sin forma de pago' }))
-    await screen.findByRole('heading', { name: /Evolución de las ventas netas: Sin forma de pago/ })
+    await userEvent.click(within(table).getByRole('link', { name: 'Sin forma de pago' }))
+    await within(await screen.findByRole('region', { name: 'Sin forma de pago' })).findByRole('heading', { name: 'Evolución de las ventas netas' })
     expect(callsTo(fetch, `GET ${BASE}/indicators/evolution`).at(-1)!.url.searchParams.get('payment_method'))
       .toBe('none')
   })

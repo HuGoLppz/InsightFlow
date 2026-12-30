@@ -1,23 +1,5 @@
 /* Pantalla «Clientes»: cobertura, segmentos, puntuaciones y lista (tarea 5.5). */
 
-.customers-coverage {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.coverage-figure {
-  margin: 0;
-  color: var(--ink-2);
-}
-
-.coverage-figure strong {
-  font-size: var(--text-2xl);
-  font-weight: 650;
-  color: var(--ink);
-  margin-right: var(--space-1);
-}
-
 .notice-warn {
   background: var(--warn-soft);
   color: var(--warn-ink);
@@ -50,58 +32,95 @@
   margin-top: var(--space-5);
 }
 
+/* Los grupos de clientes, que filtran la lista (D128, D132). */
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-2);
+}
+
+.group-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 44px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease), border-color 120ms var(--ease);
+}
+
+.group-choice strong {
+  color: var(--accent);
+  font-size: var(--text-md);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.group-choice[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* En el móvil van uno debajo de otro: cada uno, en dos líneas. */
+@media (max-width: 639px) {
+  .group-choice {
+    flex-flow: row wrap;
+    column-gap: var(--space-3);
+    padding-block: var(--space-2);
+  }
+
+  .group-choice strong {
+    width: 100%;
+  }
+}
+
+@media (hover: hover) {
+  .group-choice:hover {
+    border-color: var(--accent);
+  }
+}
+
+.group-usual {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.group-usual h3 {
+  font-size: var(--text-md);
+}
+
+.coverage {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.how-groups > summary {
+  cursor: pointer;
+  font-weight: 550;
+}
+
+.how-groups > :not(summary) {
+  margin-top: var(--space-4);
+}
+
+.group-quality {
+  padding-left: var(--space-5);
+}
+
 /* Al saltar a un apartado, su título no queda pegado arriba ni bajo la cabecera. */
 .customers h3 {
   scroll-margin-top: var(--space-5);
 }
 
-/* Cuatro tarjetas en fila donde caben; si no, dos; en el móvil, una. */
-.segment-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-4);
-}
-
-@container customers (max-width: 979px) {
-  .segment-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-@container customers (max-width: 539px) {
-  .segment-grid { grid-template-columns: 1fr; }
-
-  /* A todo el ancho, el nombre y su cifra caben en la misma línea. */
-  .segment-measures div {
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: var(--space-3);
-  }
-
-  .segment-measures dd {
-    text-align: right;
-  }
-}
-
-.segment {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-}
-
-.segment-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--space-2);
-}
-
 .segment-name {
   font-weight: 600;
-}
-
-.segment-head span {
-  white-space: nowrap;
 }
 
 .segment-size {
@@ -111,14 +130,6 @@
 .segment-size strong {
   font-size: var(--text-2xl);
   font-weight: 650;
-}
-
-/* Qué parte de las ventas netas reúne el grupo: una barra fina sobre un carril gris. */
-.segment-share {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  color: var(--ink-2);
 }
 
 .share-track {
@@ -132,41 +143,17 @@
   height: 100%;
   min-width: 4px;
   border-radius: 999px;
-  background: var(--series-1);
+  background: var(--series-main);
 }
 
-.segment-measures {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--border);
-}
-
-.segment-measures div {
-  display: flex;
-  flex-direction: column;
-}
-
-.segment-measures dt {
-  font-size: var(--text-xs);
-  color: var(--ink-3);
-}
-
-.segment-measures dd {
-  margin: 0;
-  font-variant-numeric: tabular-nums;
-}
-
-.limitations dl {
+.limitations {
   display: grid;
   gap: var(--space-4) var(--space-6);
   margin: 0;
 }
 
 @container customers (min-width: 760px) {
-  .limitations dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .limitations { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 .limitation dt {
@@ -177,10 +164,6 @@
   margin: 0;
   color: var(--ink-2);
   max-width: 80ch;
-}
-
-.customers-filter {
-  max-width: 220px;
 }
 
 /* Clientes nuevos y recurrentes (D37): dos cifras y un gráfico apilado. */
@@ -208,7 +191,7 @@
 }
 
 .chart .bar-new {
-  fill: var(--series-1);
+  fill: var(--series-main);
 }
 
 .chart .bar-returning {
@@ -222,7 +205,7 @@
 }
 
 .swatch-new {
-  background: var(--series-1);
+  background: var(--series-main);
 }
 
 .swatch-returning {
@@ -276,30 +259,113 @@
   width: var(--space-10);
 }
 
-.customers-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-}
-
 /* La ficha de un cliente (D73). Un identificador puede ser largo y no tener espacios. */
 .customer-title {
   overflow-wrap: anywhere;
 }
 
-.customer-segment {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+/* Empieza por la persona: cada cuánto compra y cuánto lleva sin hacerlo. */
+.customer-page .rhythm {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-6);
 }
 
-.customer-segment h2,
-.customer-segment p {
-  margin: 0;
+.rhythm h2 {
+  font-size: var(--text-2xl);
 }
 
-.customer-segment h2 {
+.rhythm h2 > span {
+  display: block;
+}
+
+.rhythm-verdict {
   font-size: var(--text-lg);
+}
+
+.rhythm-track {
+  position: relative;
+  max-width: 720px;
+  height: 14px;
+  margin: var(--space-2) 0 var(--space-8);
+  background: var(--level);
+}
+
+.rhythm-days {
+  display: block;
+  height: 100%;
+  background: var(--series-main);
+}
+
+.rhythm-usual {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 3px;
+  margin-left: -1px;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.rhythm-usual > span {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.rhythm .kpi-definition {
+  grid-row: auto;
+}
+
+.customer-group {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.customer-filters {
+  border-block: 1px solid var(--border);
+}
+
+.customer-filters > summary {
+  min-height: var(--control-height);
+  padding-block: calc((var(--control-height) - 1.5em) / 2);
+  cursor: pointer;
+}
+
+/* Tiene su alto y una línea encima y otra debajo: aquí no hace falta sacar la zona del dedo. */
+@media (pointer: coarse) {
+  .customer-filters > summary {
+    margin-block: 0;
+  }
+}
+
+.customer-filters-change {
+  margin-left: var(--space-3);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.customer-filters[open] .customer-filters-change {
+  display: none;
+}
+
+.customer-filters .filter-bar {
+  position: static;
+  border: 0;
+}
+
+.customer-filters .filter-bar::before {
+  display: none;
+}
+
+.customer-parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-10);
 }
 
 /* Cuántos vuelven (D77): un solo color, más intenso cuantos más; la cifra, en la celda.
@@ -321,7 +387,7 @@
 
 /* También con el ratón encima de la fila: su color es un dato. */
 .table.retention tbody .retention-cell {
-  background: color-mix(in srgb, var(--accent) var(--tint), var(--surface));
+  background: color-mix(in srgb, var(--series-main) var(--tint), var(--surface));
 }
 
 .retention .unfinished {
@@ -331,6 +397,13 @@
 /* Gasto de un cliente con el tiempo (D85). */
 .spend-headline {
   font-size: var(--text-md);
+}
+
+.spend-months > summary {
+  min-height: var(--control-height);
+  width: fit-content;
+  padding-block: calc((var(--control-height) - 1.5em) / 2);
+  cursor: pointer;
 }
 
 .spend-totals {
@@ -350,6 +423,7 @@
 
 /* Descargar los correos de una lista (D107). */
 .contact-download > summary {
+  min-height: var(--control-height);
   /* 44 px con el dedo, sin quitar el triángulo que dice que se abre. */
   padding-block: calc((var(--control-height) - 1.5em) / 2);
   cursor: pointer;

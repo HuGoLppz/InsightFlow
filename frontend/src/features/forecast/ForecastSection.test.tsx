@@ -40,8 +40,8 @@ describe('estimación de los próximos meses', () => {
     await userEvent.click(within(card).getByText('Ver los datos en una tabla'))
     const row = within(card).getByRole('row', { name: /enero de 2026/ })
     expect(plain(row.textContent)).toContain('Estimación')
-    expect(plain(row.textContent)).toContain('121,00 EUR')
-    expect(plain(row.textContent)).toContain('108,90 EUR – 133,10 EUR')
+    expect(plain(row.textContent)).toContain('121,00 €')
+    expect(plain(row.textContent)).toContain('108,90 € – 133,10 €')
     expect(plain(within(card).getByRole('row', { name: /diciembre de 2025/ }).textContent)).toContain('Real')
   })
 

@@ -6,19 +6,19 @@ import { Link, useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
 import type { ExportFormat, ReportQuery } from '../../api/client'
 import type { Company, CurrencyReport, ReportCatalog } from '../../api/types'
+import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { ArrowDownIcon, ArrowUpIcon } from '../../components/icons'
 import { saveFile } from '../../components/saveFile'
 import { formatDateRange, formatInteger } from '../../format'
 import { canExport, trialEnded } from '../../permissions'
 import { useIsShared } from '../auth/session'
-import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
+import { PlaceSummary } from '../geography/PlaceFilter'
 import { usePlace } from '../geography/usePlace'
 import { Change } from '../compare/Change'
-import { CompareField, ComparisonNote } from '../compare/CompareRows'
-import { useRowComparison } from '../compare/useRowComparison'
+import { ComparisonNote } from '../compare/CompareRows'
+import { useComparison } from '../filters/useComparison'
 import { FilterBar } from '../panel/FilterBar'
-import { periodFromAddress } from '../panel/period'
 import { usePeriod } from '../panel/usePeriod'
 import { SavedViews } from '../saved/SavedViews'
 import { SCREENS } from '../saved/screens'
@@ -39,13 +39,15 @@ export function ReportView({ company, catalog, definition, first, last }: {
 }) {
   const api = useApi()
   const [params, setParams] = useSearchParams()
-  const periodState = usePeriod({ first, last }, periodFromAddress(params) ?? 'last12m')
+  const periodState = usePeriod({ first, last })
   const { period } = periodState
   const [place, setPlace] = usePlace()
   const [offset, setOffset] = useState(0)
   const [printing, setPrinting] = useState(false)
   const scope = { ...period, ...place }
-  const { query: compare } = useRowComparison()
+  // Un informe a medida lleva su propia comparación, y sin elegirla no compara (D120).
+  const comparison = useComparison(periodState, 'none')
+  const compare = comparison.query
   const asked = { ...toQuery(definition), ...compare }
   const key = JSON.stringify([company.id, scope, asked])
   // Con otro periodo, filtro o columnas se vuelve a la primera página.
@@ -87,21 +89,22 @@ export function ReportView({ company, catalog, definition, first, last }: {
 
   return (
     <div className="stack panel custom-report">
-      <p className="no-print"><Link className="touch-link" to={`/empresas/${company.id}/informes`}>{t('← Todos los informes')}</Link></p>
-      <h2 className="reports-title">{title}</h2>
+      <FilterBar company={company} state={periodState} comparison={comparison} place={[place, setPlace]}
+                 saved={<SavedViews company={company} screen="report" period={periodState} />} />
+      <div className="reports-head">
+        <div>
+          <Link className="touch-link no-print" to={`/empresas/${company.id}/informes`}>{t('← Todos los informes')}</Link>
+          <h2 className="reports-title">{title}</h2>
+        </div>
+        <Actions company={company} scope={scope} query={asked} name={title}
+                 printing={printing} onPrint={() => setPrinting(true)} />
+      </div>
       <div className="no-print stack">
-        <FilterBar state={periodState} saved={<SavedViews company={company} screen="report" period={periodState} />}>
-          <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
-          <CompareField period={period} />
-        </FilterBar>
         <Columns catalog={catalog} definition={definition} onChange={change} />
         {name.view?.mine && <SaveChanges company={company} viewId={name.view.id} period={periodState.selection} />}
-        {name.view ? <ReportMail company={company} view={name.view} /> : (
-          <p className="muted small">{t('Guarda el informe para poder recibirlo por correo cada semana o cada mes.')}</p>
-        )}
       </div>
       <ErrorMessage error={report.error} />
-      {report.isPending && <p className="muted">{t('Calculando…')}</p>}
+      {report.isPending && <Loading shape="page" text={t('Calculando…')} />}
       {report.data && !report.error && (
         <div className="stack" aria-busy={report.isFetching}>
           <p className="period-summary">
@@ -110,8 +113,6 @@ export function ReportView({ company, catalog, definition, first, last }: {
             <PlaceSummary company={company} period={period} place={place} />
           </p>
           <ComparisonNote comparison={report.data.comparison} />
-          <Actions company={company} scope={scope} query={asked} name={title}
-                   printing={printing} onPrint={() => setPrinting(true)} />
           {report.data.by_currency.length === 0 && (
             <div className="notice">{t('No hay ventas confirmadas con estos filtros en el periodo.')}</div>
           )}
@@ -124,8 +125,14 @@ export function ReportView({ company, catalog, definition, first, last }: {
           )}
           {report.data.by_currency.map((block) => (
             <Block key={block.currency} catalog={catalog} definition={definition} block={block}
-                   offset={offset} pageSize={report.data.page_size} onOffset={setOffset} onSort={sortBy} />
+                   offset={offset} pageSize={report.data.page_size} onOffset={setOffset} onSort={sortBy}
+                   days={{ from: report.data.date_from, to: report.data.date_to < last ? report.data.date_to : last }} />
           ))}
+          <div className="no-print">
+            {name.view ? <ReportMail company={company} view={name.view} /> : (
+              <p className="muted small">{t('Guarda el informe para poder recibirlo por correo cada semana o cada mes.')}</p>
+            )}
+          </div>
           <details className="card definitions">
             <summary>{t('¿Cómo se calcula?')}</summary>
             <ul>
@@ -211,7 +218,7 @@ function Columns({ catalog, definition, onChange }: {
   }
 
   return (
-    <details className="card reports-columns">
+    <details className="disclosure reports-columns">
       <summary>{t('Columnas y agrupación')}</summary>
       <div className="reports-columns-body">
         <div className="filter-row">
@@ -288,9 +295,11 @@ function Actions({ company, scope, query, name, printing, onPrint }: {
   )
 }
 
-function Block({ catalog, definition, block, offset, pageSize, onOffset, onSort }: {
+function Block({ catalog, definition, block, offset, pageSize, onOffset, onSort, days }: {
   catalog: ReportCatalog, definition: Definition, block: CurrencyReport, offset: number, pageSize: number,
   onOffset: (offset: number) => void, onSort: (column: string) => void,
+  /** Los días del periodo de los que hay datos. */
+  days: { from: string, to: string },
 }) {
   const { groups, figures } = definition
   const groupLabel = (id: string) => catalog.groups.find((g) => g.id === id)?.label ?? id
@@ -311,9 +320,9 @@ function Block({ catalog, definition, block, offset, pageSize, onOffset, onSort 
     <section aria-labelledby={headingId} className="currency-block">
       <h3 id={headingId}>{caption}</h3>
       {block.chart && (
-        <Suspense fallback={<div className="card chart-placeholder muted">{t('Cargando el gráfico…')}</div>}>
+        <Suspense fallback={<Loading shape="chart" text={t('Cargando el gráfico…')} />}>
           <ReportChart chart={block.chart} group={groups[0]} label={figureOf(block.chart.figure).label}
-                       kind={figureOf(block.chart.figure).kind} currency={block.currency} />
+                       kind={figureOf(block.chart.figure).kind} currency={block.currency} days={days} />
         </Suspense>
       )}
       <div className="sort-bar no-print">

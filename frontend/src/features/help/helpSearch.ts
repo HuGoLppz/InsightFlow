@@ -13,12 +13,14 @@ export function normalizeForSearch(text: string): string {
 /** Los grupos con sus dudas que coinciden; sin grupos vacíos. Sin texto, todo. */
 export function filterHelp(groups: HelpGroup[], query: string): HelpGroup[] {
   const needle = normalizeForSearch(query.trim())
+  // Desde el principio de una palabra: «iva» no es «activa».
+  const matches = (text: string) => ` ${normalizeForSearch(text).replace(/[^\p{L}\p{N}]+/gu, ' ')}`.includes(` ${needle.replace(/[^\p{L}\p{N}]+/gu, ' ').trim()}`)
   if (needle === '') return groups
   return groups
     .map((group) => ({
       ...group,
       items: group.items.filter(({ question, answer }) =>
-        normalizeForSearch(`${question} ${answer}`).includes(needle)),
+        matches(`${question} ${answer}`)),
     }))
     .filter((group) => group.items.length > 0)
 }

@@ -7,26 +7,36 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect, useId, useState, type KeyboardEvent, type Ref } from 'react'
 import { useNavigate } from 'react-router'
 import { useApi } from '../../api/context'
-import type { Company, SearchResults } from '../../api/types'
+import type { Company, OriginValues, SavedView, SearchResults } from '../../api/types'
 import { SearchIcon } from '../../components/icons'
+import { useScreen } from '../../components/useScreen'
+import { useScreenLink } from '../filters/kept'
+import { mainSections, supportSections } from '../layout/sections'
+import { DIMENSIONS } from '../origins/dimensions'
+import { useOriginValues } from '../origins/useOriginValues'
+import { SCREENS, viewAddress } from '../saved/screens'
 import './search.css'
 import { t, tn } from '../../i18n'
 
 const MIN_CHARS = 2
 const PAUSE_MS = 200
 
-type Option = { key: string, label: string, detail?: string, to: string }
+// Las vistas guardadas se piden al abrir el buscador, no en cada página.
+type Option = { key: string, label: string, detail?: string, to: string, state?: unknown }
 
 export function SearchBox({ company, inputRef, onNavigate }: {
   company: Company, inputRef?: Ref<HTMLInputElement>, onNavigate?: () => void,
 }) {
   const api = useApi()
   const navigate = useNavigate()
+  const phone = useScreen() === 'phone'
   const id = useId()
   const [text, setText] = useState('')
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
   const term = text.trim()
+  const origins = useOriginValues(company).data?.dimensions ?? []
+  const hasOrigins = origins.length > 0
   const asked = useSettled(term)
 
   const results = useQuery({
@@ -35,9 +45,17 @@ export function SearchBox({ company, inputRef, onNavigate }: {
     enabled: asked.length >= MIN_CHARS,
     placeholderData: keepPreviousData,
   })
+  const views = useQuery({
+    queryKey: ['saved-views', company.id], queryFn: () => api.listSavedViews(company.id), enabled: open,
+  })
+  const link = useScreenLink(company)
   const current = asked === term && !results.isPlaceholderData
   const shown = open && term.length >= MIN_CHARS
-  const groups = shown && results.data ? grouped(company, results.data) : []
+  // Las pantallas y las vistas no esperan a la API.
+  const groups = shown ? [
+    ...screens(company, hasOrigins, term, link), ...savedViews(company, views.data ?? [], term), ...places(origins, term, link),
+    ...(results.data ? grouped(company, results.data) : []),
+  ] : []
   const options = groups.flatMap((group) => group.options)
   const selected = options[active]
   const optionId = (option: Option) => `${id}-${option.key}`
@@ -54,7 +72,7 @@ export function SearchBox({ company, inputRef, onNavigate }: {
     setText('')
     setActive(-1)
     onNavigate?.()
-    navigate(option.to)
+    navigate(option.to, { state: option.state })
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -78,18 +96,18 @@ export function SearchBox({ company, inputRef, onNavigate }: {
       <div className="search-field">
         <SearchIcon />
         <input ref={inputRef} type="search" className="input" role="combobox" autoComplete="off"
-               aria-label={t('Buscar clientes, productos y pedidos')} aria-autocomplete="list"
+               aria-label={t('Buscar clientes, productos, pedidos y pantallas')} aria-autocomplete="list"
                aria-expanded={options.length > 0} aria-controls={`${id}-list`}
                aria-activedescendant={selected ? optionId(selected) : undefined}
-               aria-keyshortcuts="Control+K" placeholder={t('Buscar (Ctrl+K)')} maxLength={100} value={text}
+               aria-keyshortcuts="Control+K" placeholder={phone ? t('Productos, clientes, pedidos…') : t('Buscar (Ctrl+K)')} maxLength={100} value={text}
                onChange={(e) => { setText(e.target.value); setActive(-1); setOpen(true) }}
                onFocus={() => setOpen(true)} onKeyDown={onKeyDown} />
       </div>
       <div id={`${id}-list`} role="listbox" aria-label={t('Resultados')} className="search-results"
            hidden={options.length === 0}>
-        {groups.map((group) => (
-          <div key={group.title} role="group" aria-labelledby={`${id}-${group.title}`}>
-            <div id={`${id}-${group.title}`} role="presentation" className="search-group">{group.title}</div>
+        {groups.map((group, index) => (
+          <div key={group.title} role="group" aria-labelledby={`${id}-g${index}`}>
+            <div id={`${id}-g${index}`} role="presentation" className="search-group">{group.title}</div>
             {group.options.map((option) => (
               <div key={option.key} id={optionId(option)} role="option" className="search-option"
                    aria-selected={option === selected}
@@ -118,9 +136,48 @@ function useSettled(text: string): string {
   return settled
 }
 
-function grouped(company: Company, found: SearchResults) {
+type Group = { title: string, options: Option[] }
+
+/** Sin mayúsculas ni acentos: «periodo» encuentra «Período». */
+const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+
+/** Las pantallas de la aplicación cuyo nombre, o el de su sección, contiene lo escrito. */
+function screens(company: Company, hasOrigins: boolean, term: string, link: (path: string) => string): Group[] {
+  const options = [...mainSections(hasOrigins), ...supportSections(company)].flatMap((section) => section.pages
+    .filter((page) => plain(`${section.label} ${page.label} ${page.also ?? ''}`).includes(plain(term)))
+    .map((page): Option => {
+      // «Hoy» y «Productos» son su primera pantalla, aunque ahí se llame «Resumen» o «Lo que se vende».
+      const own = (section.id === 'today' || section.id === 'products') && page === section.pages[0]
+      const label = own ? section.label : page.label
+      return { key: `s${page.path}`, to: link(page.path), label, detail: label === section.label ? undefined : section.label }
+    }))
+  return options.length > 0 ? [{ title: t('Pantallas'), options }] : []
+}
+
+/** Las tiendas, vendedores, marcas…: abren «Hoy» solo con sus ventas. */
+function places(origins: OriginValues['dimensions'], term: string, link: (path: string, own?: Record<string, string>) => string): Group[] {
+  const options = origins.flatMap(({ dimension, values }) => {
+    const info = DIMENSIONS.find(({ id }) => id === dimension)
+    return !info ? [] : values.filter(({ name }) => name && plain(name).includes(plain(term)))
+      .map(({ key, name }): Option => ({
+        key: `d${info.id}-${key}`, label: name!, detail: info.label, to: link('', { [info.param]: key }),
+      }))
+  }).slice(0, 5)
+  return options.length > 0 ? [{ title: t('Ver solo sus ventas'), options }] : []
+}
+
+function savedViews(company: Company, views: SavedView[], term: string): Group[] {
+  const options = views.filter((view) => plain(view.name).includes(plain(term))).slice(0, 5).map((view): Option => ({
+    key: `v${view.id}`, label: view.name, detail: SCREENS[view.screen].label,
+    // Abrir una vista empieza la pantalla de nuevo (D103).
+    to: viewAddress(company, view), state: { view: Date.now() },
+  }))
+  return options.length > 0 ? [{ title: t('Vistas guardadas'), options }] : []
+}
+
+function grouped(company: Company, found: SearchResults): Group[] {
   const base = `/empresas/${company.id}`
-  const groups: { title: string, options: Option[] }[] = [
+  const groups: Group[] = [
     {
       title: t('Clientes'),
       options: found.customers.map((c, i) => ({
@@ -133,7 +190,8 @@ function grouped(company: Company, found: SearchResults) {
       options: found.products.map((p, i) => ({
         key: `p${i}`, label: p.product_name ?? p.product_ref, detail: p.product_name ? p.product_ref : undefined,
         to: `${base}/productos?${new URLSearchParams({
-          producto: p.product_ref, moneda: p.currency, ...(p.product_name ? { nombre: p.product_name } : {}),
+          // Con toda su historia: puede llevar meses sin venderse.
+          periodo: 'all', producto: p.product_ref, moneda: p.currency, ...(p.product_name ? { nombre: p.product_name } : {}),
         })}`,
       })),
     },
@@ -142,7 +200,7 @@ function grouped(company: Company, found: SearchResults) {
       options: found.orders.map((o, i) => ({
         key: `o${i}`, label: o.document_id,
         detail: o.loads > 1 ? tn('En {n} cargas', 'En {n} cargas', { n: o.loads }) : undefined,
-        to: `${base}/pedido?${new URLSearchParams({ numero: o.document_id })}`,
+        to: `${base}/ventas/pedido?${new URLSearchParams({ numero: o.document_id })}`,
       })),
     },
   ]

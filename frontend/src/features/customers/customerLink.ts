@@ -1,35 +1,36 @@
 /**
  * La dirección de la ficha de un cliente (D73). Lleva el periodo de «Clientes», que es el
  * de su segmento, y el lugar: la ficha se abre con toda su historia, y el segmento no cambia.
+ * Van como están en la dirección: «Este mes» o «Últimos 30 días» no pasan a fechas fijas.
  */
 
+import { useSearchParams } from 'react-router'
 import type { Company } from '../../api/types'
-import type { Period } from '../panel/period'
-import { placeParams, type Scope } from '../geography/usePlace'
+import { PLACE_PARAMS } from '../filters/keys'
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/
+// La vista y el grupo de «Clientes»: al volver de una ficha se está donde se estaba.
+const NAMES = ['ver', 'grupo', 'periodo', 'desde', 'hasta', ...PLACE_PARAMS]
 
-function inAddress(scope: Scope): URLSearchParams {
-  const params = new URLSearchParams({ desde: scope.from, hasta: scope.to })
-  for (const [name, value] of placeParams(scope)) params.set(name, value)
-  return params
+function carried(params: URLSearchParams): URLSearchParams {
+  return new URLSearchParams(NAMES.flatMap((name) => {
+    const value = params.get(name)
+    return value ? [[name, value]] : []
+  }))
 }
 
-export function customerPath(company: Company, customer: string, currency: string, scope: Scope): string {
-  const params = inAddress(scope)
-  params.set('cliente', customer)
-  params.set('moneda', currency)
-  return `/empresas/${company.id}/clientes/ficha?${params}`
+/** Desde «Clientes», la ficha de cada uno. */
+export function useCustomerPath(company: Company): (customer: string, currency: string) => string {
+  const [address] = useSearchParams()
+  return (customer, currency) => {
+    const params = carried(address)
+    params.set('cliente', customer)
+    params.set('moneda', currency)
+    return `/empresas/${company.id}/clientes/ficha?${params}`
+  }
 }
 
-/** «Clientes» con el periodo y el lugar de los que se venía. */
-export function customersPath(company: Company, scope: Scope): string {
-  return `/empresas/${company.id}/clientes?${inAddress(scope)}`
-}
-
-/** El periodo de la dirección, o null si no lo lleva o no es válido. */
-export function periodInAddress(params: URLSearchParams): Period | null {
-  const from = params.get('desde') ?? ''
-  const to = params.get('hasta') ?? ''
-  return DAY.test(from) && DAY.test(to) && from <= to ? { from, to } : null
+/** Desde la ficha, «Clientes» con el periodo y el lugar de los que se venía. */
+export function customersPath(company: Company, address: URLSearchParams): string {
+  const search = carried(address).toString()
+  return `/empresas/${company.id}/clientes${search && `?${search}`}`
 }

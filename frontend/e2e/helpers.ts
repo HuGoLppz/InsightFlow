@@ -32,16 +32,81 @@ export async function logIn(page: Page, user: SeedUser, password = seed.password
   await page.getByRole('button', { name: 'Entrar' }).click()
 }
 
+/** «Hoy» está abierta: su título dice cómo van las ventas, así que se mira el de la pestaña. */
+export async function todayIsOpen(page: Page) {
+  await expect(page).toHaveTitle(/^Hoy · /)
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+}
+
 /** Entra y abre su empresa desde la pantalla de elegir empresa. */
 export async function logInToCompany(page: Page, user: SeedUser) {
   await logIn(page, user)
   await page.getByRole('link', { name: new RegExp(user.company.name.replace(/[()]/g, '\\$&')) }).click()
-  await expect(page.getByRole('heading', { name: 'Panel general' })).toBeVisible()
+  await todayIsOpen(page)
 }
 
-/** Abre el menú de quien ha entrado, al pie de la barra lateral (T51). */
-export function openSessionMenu(page: Page, user: SeedUser) {
-  return page.getByRole('complementary').getByText(user.email).click()
+/** Abre el menú de la empresa y de quien ha entrado, en la cabecera (T57). */
+export async function openAccount(page: Page, company: string) {
+  await page.getByRole('banner').getByRole('button', { name: company, exact: true }).click()
+  return page.getByRole('dialog', { name: 'Empresa y cuenta' })
+}
+
+/** Dónde está cada pantalla: el menú, la sección y, si la sección tiene varias, su nombre en la segunda fila. */
+const SCREENS: Record<string, [nav: 'Secciones' | 'Datos y ajustes', section: string, page?: string]> = {
+  Hoy: ['Secciones', 'Hoy', 'Resumen'],
+  Avisos: ['Secciones', 'Hoy', 'Avisos'],
+  'Tiendas, marcas y pagos': ['Secciones', 'Ventas', 'Tiendas, marcas y pagos'],
+  Países: ['Secciones', 'Ventas', 'Países'],
+  Horarios: ['Secciones', 'Ventas', 'Horarios'],
+  Devoluciones: ['Secciones', 'Ventas', 'Devoluciones'],
+  Productos: ['Secciones', 'Productos', 'Lo que se vende'],
+  Existencias: ['Secciones', 'Productos', 'Existencias'],
+  Clientes: ['Secciones', 'Clientes'],
+  'Informe del mes': ['Secciones', 'Informes', 'Informe del mes'],
+  'Informes a medida': ['Secciones', 'Informes', 'Informes a medida'],
+  Impuestos: ['Secciones', 'Informes', 'Impuestos'],
+  Importar: ['Datos y ajustes', 'Datos', 'Importar'],
+  Cargas: ['Datos y ajustes', 'Datos', 'Cargas'],
+  'Cuadrar con tu programa': ['Datos y ajustes', 'Datos', 'Cuadrar con tu programa'],
+  Ajustes: ['Datos y ajustes', 'Ajustes', 'Empresa'],
+  Objetivos: ['Datos y ajustes', 'Ajustes', 'Objetivos'],
+  Archivos: ['Datos y ajustes', 'Ajustes', 'Archivos'],
+  Conexiones: ['Datos y ajustes', 'Ajustes', 'Conexiones'],
+  Miembros: ['Datos y ajustes', 'Ajustes', 'Miembros'],
+  'Copia y borrado': ['Datos y ajustes', 'Ajustes', 'Copia y borrado'],
+  Ayuda: ['Datos y ajustes', 'Ayuda'],
+}
+
+/** Abre una pantalla desde el menú, y espera a estar en ella. */
+export async function openScreen(page: Page, name: string) {
+  const [nav, section, screen] = SCREENS[name]
+  // «Hoy» lleva detrás sus avisos sin leer.
+  const first = page.getByRole('navigation', { name: nav }).getByRole('link', { name: new RegExp(`^${section}( \\d+ sin leer)?$`) })
+  await first.click()
+  await expect(first).toHaveAttribute('aria-current')
+  if (!screen) return
+  const second = page.getByRole('navigation', { name: `Pantallas de ${section}` }).getByRole('link', { name: screen, exact: true })
+  await second.click()
+  await expect(second).toHaveAttribute('aria-current', 'page')
+}
+
+const filters = (page: Page) => page.getByRole('region', { name: 'Filtros' })
+
+/** Elige un filtro en «Añadir filtro» y cierra el panel. */
+export async function filterBy(page: Page, field: string, option: string) {
+  await filters(page).getByRole('button', { name: 'Añadir filtro' }).click()
+  await page.getByRole('dialog', { name: 'Filtrar' }).getByLabel(field, { exact: true }).selectOption({ label: option })
+  await page.keyboard.press('Escape')
+}
+
+export async function choosePeriod(page: Page, name: string) {
+  await filters(page).getByRole('button', { name: /^Periodo:/ }).click()
+  await page.getByRole('dialog', { name: 'Periodo' }).getByRole('button', { name, exact: true }).click()
+}
+
+export async function chooseComparison(page: Page, name: string) {
+  await filters(page).getByRole('button', { name: /^(Frente a|Sin comparar)/ }).click()
+  await page.getByRole('dialog', { name: 'Comparar con' }).getByRole('button', { name, exact: true }).click()
 }
 
 /** Otro navegador, sin la sesión de nadie: como el de una persona invitada. */

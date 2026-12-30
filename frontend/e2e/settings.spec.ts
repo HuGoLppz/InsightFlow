@@ -5,16 +5,15 @@
  */
 
 import { expect, test } from '@playwright/test'
-import { ana, logInToCompany } from './helpers.ts'
+import { ana, logInToCompany, openAccount, openScreen } from './helpers.ts'
 
 test('la propietaria cambia el nombre y la zona horaria, y siguen al recargar', async ({ page }) => {
   await logInToCompany(page, ana)
-  const link = page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Ajustes' })
-  await link.click()
+  await openScreen(page, 'Ajustes')
 
   const change = async (name: string, timezone: string) => {
     await page.getByLabel('Nombre', { exact: true }).fill(name)
-    await page.getByLabel('Zona horaria (nombre IANA)').fill(timezone)
+    await page.getByLabel('Zona horaria').fill(timezone)
     await page.getByRole('button', { name: 'Guardar los cambios' }).click()
   }
 
@@ -25,11 +24,11 @@ test('la propietaria cambia el nombre y la zona horaria, y siguen al recargar', 
   await change('Tienda renombrada', 'Atlantic/Canary')
   await expect(page.getByText('Cambios guardados.')).toBeVisible()
   await page.reload()
-  const sidebar = page.getByRole('complementary')
-  await expect(sidebar.getByText('Tienda renombrada', { exact: true })).toBeVisible()
-  await expect(sidebar.getByText('Propietario · Atlantic/Canary')).toBeVisible()
+  const account = await openAccount(page, 'Tienda renombrada')
+  await expect(account.getByText('Propietario · Atlantic/Canary')).toBeVisible()
+  await page.keyboard.press('Escape')
 
   await change(ana.company.name, ana.company.timezone)
   await expect(page.getByText('Cambios guardados.')).toBeVisible()
-  await expect(sidebar.getByText(ana.company.name, { exact: true })).toBeVisible()
+  await expect(page.getByRole('banner').getByRole('button', { name: ana.company.name, exact: true })).toBeVisible()
 })

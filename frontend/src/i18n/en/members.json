@@ -47,5 +47,9 @@
   "Salir de la empresa": "Leave the company",
   "Dejarás de tener acceso a {company}. Para volver, tendrán que invitarte de nuevo.": "You will lose access to {company}. To come back, you will have to be invited again.",
   "Salir de {company}": "Leave {company}",
-  "Dejarás de ver sus datos y no podrás volver salvo que te inviten de nuevo.": "You will no longer see its data and will not be able to come back unless you are invited again."
+  "Dejarás de ver sus datos y no podrás volver salvo que te inviten de nuevo.": "You will no longer see its data and will not be able to come back unless you are invited again.",
+  "¿Cambiar el rol de {name}?": "Change {name}’s role?",
+  "Cambiar el rol": "Change the role",
+  "Pasará de {before} a {after}.": "From {before} to {after}.",
+  "Es tu propio rol: puede que ya no puedas volver a cambiarlo tú.": "This is your own role: you may not be able to change it back yourself."
 }

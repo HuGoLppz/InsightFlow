@@ -7,6 +7,7 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useApi } from '../../api/context'
 import type { Company } from '../../api/types'
+import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SplitCard } from '../../components/SplitCard'
 import { formatDateTime } from '../../format'
@@ -46,7 +47,7 @@ function ActivityList({ company }: { company: Company }) {
           {KINDS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
         </select>
       </div>
-      {activity.isPending && <p className="muted">{t('Cargando la actividad…')}</p>}
+      {activity.isPending && <Loading shape="rows" text={t('Cargando la actividad…')} />}
       <ErrorMessage error={activity.error} />
       {entries?.length === 0 && <p className="muted small">{t('No hay actividad de este tipo.')}</p>}
       {entries && entries.length > 0 && (

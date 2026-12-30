@@ -2,7 +2,7 @@
 
 import { json, type Call } from './fakeApi'
 import type {
-  Batch, BatchStatus, Company, ImportSummary, Inspection, Issue, Profile, ProfileFit, ProfileSummary,
+  Batch, BatchStatus, Company, ImportOverview, ImportSummary, Inspection, Issue, Profile, ProfileFit, ProfileSummary,
   ProfileTemplate,
 } from '../api/types'
 
@@ -43,8 +43,29 @@ export function inspection(overrides: Partial<Inspection> = {}): Inspection {
     rows_scanned: 1, scan_complete: true, profiles: [],
     suggestions: { transaction_date: 'Fecha', amount: 'Importe' },
     templates: [],
+    column_formats: {
+      Fecha: { numeric: false, decimal: null, ambiguous: false, dates: [''] },
+      Importe: { numeric: true, decimal: null, ambiguous: false, dates: [] },
+    },
     ...overrides,
   }
+}
+
+/** Lo que trae un archivo leído con un perfil. */
+export function overview(overrides: Partial<ImportOverview> = {}): ImportOverview {
+  return {
+    rows_read: 761, rows_with_errors: 0, warnings: 0, sales: 747, orders: 405, net_sales: { EUR: '42991.28' },
+    first_transaction: '2025-01-13T09:00:00+00:00', last_transaction: '2025-01-18T18:00:00+00:00', complete: true,
+    ...overrides,
+  }
+}
+
+/** Una plantilla comparada con el archivo. */
+export function templateFit(key: string, missing: string[] = []): Inspection['templates'][number] {
+  return {
+    key, fits: missing.length === 0, missing_columns: missing, definition: template(key, key).definition,
+    questions: { currency: false, tax_rate: false, decimal_separator: false, date_formats: [], statuses: [] },
+  } as unknown as Inspection['templates'][number]
 }
 
 /** Si un perfil encaja con el archivo: encaja si no le falta nada ni tiene problema. */
@@ -81,6 +102,7 @@ export function batch(status: BatchStatus, overrides: Partial<Batch> = {}): Batc
     profile_id: 'p1', summary: processed && status !== 'failed' ? summary() : null,
     failure_reason: null, created_by: 'u1', uploaded_with_key: null, created_at: '2026-12-17T10:00:00+00:00',
     confirmed_at: null, discarded_at: null, reverted_at: null, purged_at: null,
+    net_sales: processed && status !== 'failed' ? { GBP: '1500.50' } : {},
     ...overrides,
   }
 }

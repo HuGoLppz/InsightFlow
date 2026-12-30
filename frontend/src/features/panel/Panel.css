@@ -144,6 +144,7 @@
   }
 }
 
+/* Más o menos que antes, no mejor o peor (T58): el signo lo dice siempre. */
 .delta {
   display: inline-flex;
   align-items: center;
@@ -155,13 +156,13 @@
 }
 
 .delta-up {
-  background: var(--good-soft);
-  color: var(--good-ink);
+  background: var(--warm-1);
+  color: var(--ink);
 }
 
 .delta-down {
-  background: var(--bad-soft);
-  color: var(--bad-ink);
+  background: var(--cool-1);
+  color: var(--ink);
 }
 
 .delta-flat {
@@ -181,6 +182,7 @@
 
 .kpi-definition summary {
   width: fit-content;
+  min-height: 24px;
   cursor: pointer;
   border-radius: var(--radius-sm);
   color: var(--ink-3);
@@ -240,7 +242,7 @@
 /* Recharts pone sus colores como atributos; estas reglas los cambian por los tokens. El de
    los ejes va en `chartFrame.ts`. */
 .chart .bar {
-  fill: var(--series-1);
+  fill: var(--series-main);
 }
 
 .chart .bar-partial {
@@ -299,7 +301,7 @@
   width: 10px;
   height: 10px;
   border-radius: 3px;
-  background: var(--series-1);
+  background: var(--series-main);
 }
 
 .swatch-partial {
@@ -307,6 +309,7 @@
 }
 
 .chart-table summary {
+  min-height: 24px;
   width: fit-content;
   color: var(--ink-3);
   font-size: var(--text-sm);
@@ -363,31 +366,4 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
-}
-
-/* Por qué han cambiado las ventas (D108). */
-.why h3,
-.why-sentence {
-  margin: 0;
-}
-
-.why-sentence {
-  font-size: var(--text-md);
-  max-width: 72ch;
-}
-
-.why-lists {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-  gap: var(--space-4);
-  align-items: start;
-}
-
-/* Un nombre largo se parte: la tabla no puede ensanchar la tarjeta. */
-.why-lists th[scope='row'] {
-  overflow-wrap: anywhere;
-}
-
-.why-rest {
-  color: var(--ink-2);
 }

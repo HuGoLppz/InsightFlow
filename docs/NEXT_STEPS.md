@@ -2,13 +2,25 @@
 
 Hoja para retomar el trabajo: cómo arrancar el entorno, dónde quedó todo y qué decisiones hay que tomar antes de seguir. Se reescribe al cerrar cada sesión; el historial detallado está en [`PROGRESS.md`](PROGRESS.md).
 
-**Actualizado:** 28 de diciembre de 2026. Están hechas la comparación en listas e informes y lo que deja de comprar cada cliente (D120 y D121), y los objetivos por tienda y vendedor, los descuentos con motivo y las tallas y colores (D122 a D124): cinco de la tercera investigación. **Antes de usarlo:** `alembic upgrade head` (dos migraciones nuevas) y reiniciar la API y el trabajador. Antes se hicieron las 21 mejoras de la segunda investigación (`IMPROVEMENTS.md`, apartado F; D99 a D119), y con ellas las 49 de la lista. Lo que queda es sobre todo trabajo de una persona: activar, probar con servicios de verdad y decidir (apartados 3 y 4).
+**Actualizado:** 30 de diciembre de 2026. **Terminado:** el rediseño de [`REDESIGN_PROMPT.md`](REDESIGN_PROMPT.md), unido a `master` (entradas 118 a 124). Falta subirlo a GitHub, cuando el usuario lo pida.
+
+**Del rediseño, por decidir** (la crítica de diseño se quedó en 27 de 40; el encargo pedía 32):
+- **Importar solo las líneas nuevas** de un archivo que repite días. Hoy se cuentan dos veces o se prepara otro archivo a mano (D69). Es lo que más pesa.
+- **El informe del mes** compara con el mes anterior y «Hoy» con el año anterior: el mismo mes puede subir en uno y bajar en el otro.
+- **El periodo de los grupos de clientes:** con el mes en curso dicen poco (D135 solo lo avisa).
+- **Nombres de clientes,** porque la lista solo enseña códigos.
+- **El ritmo del objetivo de cada tienda,** como el de la empresa (D127).
+- **Varios archivos a la vez** al importar.
+- **El correo de contacto** (`VITE_CONTACT_EMAIL`): sin él, «Ayuda» no lleva a nadie.
+- **Las capturas del README y los dos PDFs,** con el aspecto nuevo.
+
+Antes de eso, el 28/12/2026: están hechas la comparación en listas e informes y lo que deja de comprar cada cliente (D120 y D121), y los objetivos por tienda y vendedor, los descuentos con motivo y las tallas y colores (D122 a D124): cinco de la tercera investigación. **Antes de usarlo:** `alembic upgrade head` (dos migraciones nuevas) y reiniciar la API y el trabajador. Antes se hicieron las 21 mejoras de la segunda investigación (`IMPROVEMENTS.md`, apartado F; D99 a D119), y con ellas las 49 de la lista. Lo que queda es sobre todo trabajo de una persona: activar, probar con servicios de verdad y decidir (apartados 3 y 4).
 
 ---
 
 ## 1. Dónde quedó todo
 
-- **Rama:** `master`. Cada push se pide al usuario. Qué está subido y con qué pruebas, en la última entrada de [`PROGRESS.md`](PROGRESS.md), que tiene el historial completo.
+- **Rama:** `rediseno` mientras dure el rediseño; lo demás, en `master`. Cada push se pide al usuario. Qué está subido y con qué pruebas, en la última entrada de [`PROGRESS.md`](PROGRESS.md), que tiene el historial completo.
 - **Terminado:** las etapas 0 a 5 y la de escalabilidad; de la Etapa 6, todo salvo publicar la demo; y las 49 mejoras de [`IMPROVEMENTS.md`](IMPROVEMENTS.md). Qué hace la aplicación, en el README.
 - **Base de datos de trabajo:** al día (`f1b6c8d2a745`) desde el 28/12/2026. Si hay migraciones nuevas: antes de usar la aplicación, copia de seguridad y `alembic upgrade head` (`alembic current` dice por dónde va). Hay una copia diaria a las 14:00 en `backups/` (D71). Las dos empresas tienen el ajuste de los analistas desactivado. Tiene:
   - el usuario de desarrollo (`dev@insightflow.local`), propietario de todas las empresas, y las cuatro cuentas de la demostración. Se creó de nuevo el 24/12/2026, tras borrar los anteriores (entrada 102);

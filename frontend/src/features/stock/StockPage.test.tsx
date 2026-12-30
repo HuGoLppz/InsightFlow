@@ -61,11 +61,22 @@ describe('existencias', () => {
     renderWithApi(<StockPage company={company} />, routes(FULL))
 
     expect(await screen.findByText('Foto del 30/06/2026')).toBeInTheDocument()
-    expect(plain(screen.getByRole('group', { name: 'Valor de las existencias' }).textContent)).toContain('155,00 EUR')
+    expect(plain(screen.getByRole('group', { name: 'Valor de las existencias' }).textContent)).toContain('155,00 €')
     const stopped = screen.getByRole('region', { name: 'Parados' })
     expect(plain(stopped.textContent)).toContain('171 días')
     expect(within(screen.getByRole('region', { name: 'Se acaban antes' })).getByText('Producto A')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Se venden y no están en la lista' })).toHaveTextContent('Té verde')
+  })
+
+  it('cada producto lleva a su ficha, salvo los que nunca se han vendido', async () => {
+    const never = item('Z', { never_sold: true })
+    renderWithApi(<StockPage company={company} />, routes({ ...FULL, items: [...FULL.items, never] }))
+
+    // Lo que falta en el archivo no trae moneda: vale la de las existencias, si solo hay una.
+    expect(await screen.findByRole('link', { name: 'Té verde' })).toHaveAttribute('href',
+      '/empresas/c1/productos?periodo=all&ver=productos&producto=C&nombre=T%C3%A9+verde&moneda=EUR')
+    expect(screen.getAllByRole('link', { name: 'Producto A' }).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('link', { name: 'Producto Z' })).not.toBeInTheDocument()
   })
 
   it('pide con los días que elige quien mira', async () => {

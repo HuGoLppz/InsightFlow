@@ -1,63 +1,6 @@
-.target-card {
-  margin-bottom: var(--space-4);
-}
-
-.target-list {
-  display: grid;
-  gap: var(--space-4) var(--space-8);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  margin: var(--space-3) 0;
-  padding: 0;
-  list-style: none;
-}
-
-.target-list p {
-  margin: 0 0 var(--space-1);
-}
-
-.target-sold {
-  font-size: var(--text-xl);
-  font-variant-numeric: tabular-nums;
-}
-
-.target-list progress {
-  appearance: none;
-  display: block;
-  width: 100%;
-  height: var(--space-2);
-  margin-bottom: var(--space-1);
-  border: 0;
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-  background: var(--surface-sunken);
-  print-color-adjust: exact;
-}
-
-.target-list progress::-webkit-progress-bar {
-  background: var(--surface-sunken);
-}
-
-.target-list progress::-webkit-progress-value {
-  background: var(--accent-fill);
-}
-
-.target-list progress::-moz-progress-bar {
-  background: var(--accent-fill);
-}
-
 .target-choice,
 .target-months {
   display: grid;
   gap: var(--space-3);
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 105px), 1fr));
-}
-
-.target-name,
-.target-subtitle {
-  font-weight: 600;
-}
-
-.target-subtitle {
-  margin: var(--space-4) 0 0;
-  font-size: var(--text-md);
 }

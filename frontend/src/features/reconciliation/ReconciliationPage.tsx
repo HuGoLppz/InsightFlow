@@ -8,8 +8,11 @@ import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, Reconciliation, ReconciliationQuery } from '../../api/types'
+import { PageHeader } from '../../components/PageHeader'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatAmount, formatDate } from '../../format'
+import { bucketEnd, type Period } from '../panel/period'
+import { useCoverage } from '../today/useToday'
 import { parseTotal } from './parseTotal'
 import './Reconciliation.css'
 import { t, options, tn, tx } from '../../i18n'
@@ -24,14 +27,29 @@ const INCLUDES = options([
 
 type Include = (typeof INCLUDES)[number]['key']
 
+function lastWholeMonth(coverage: { first_day: string | null, last_day: string | null } | undefined): Period | null {
+  if (!coverage?.first_day || !coverage.last_day) return null
+  const { first_day: first, last_day: last } = coverage
+  const start = `${last.slice(0, 7)}-01`
+  if (last === bucketEnd(start, 'month')) return { from: start, to: last }
+  const [year, month] = last.split('-').map(Number)
+  const before = new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 10)
+  return before >= `${first.slice(0, 7)}-01` ? { from: before, to: bucketEnd(before, 'month') } : null
+}
+
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
 
 export function ReconciliationPage({ company }: { company: Company }) {
   const api = useApi()
   const [params] = useSearchParams()
   const given = (name: string) => (ISO_DAY.test(params.get(name) ?? '') ? params.get(name)! : '')
-  const [from, setFrom] = useState(given('desde'))
-  const [to, setTo] = useState(given('hasta'))
+  const [typedFrom, setFrom] = useState<string | null>(given('desde') || null)
+  const [typedTo, setTo] = useState<string | null>(given('hasta') || null)
+  // De entrada, el último mes entero con ventas: es lo que más se cuadra (D135).
+  const coverage = useCoverage(company)
+  const month = lastWholeMonth(coverage.data)
+  const from = typedFrom ?? month?.from ?? ''
+  const to = typedTo ?? month?.to ?? ''
   const [chosen, setCurrency] = useState('')
   const [total, setTotal] = useState('')
   const [includes, setIncludes] = useState<Record<Include, boolean>>({
@@ -69,12 +87,11 @@ export function ReconciliationPage({ company }: { company: Company }) {
 
   return (
     <>
-      <header className="page-header">
-        <h1>{t('Cuadrar con tu programa')}</h1>
-        <p className="muted">
+      <PageHeader title={t('Cuadrar con tu programa')}>
+        <p>
           {t('Escribe el total que da el programa de tu tienda y verás por qué no coincide con las ventas netas de InsightFlow. Lo que escribas no se guarda.')}
         </p>
-      </header>
+      </PageHeader>
       <div className="stack">
         <form className="card stack" onSubmit={submit}>
           <div className="reconciliation-fields">
@@ -117,11 +134,12 @@ export function ReconciliationPage({ company }: { company: Company }) {
           {sales.isSuccess && currencies.length === 0 && (
             <p className="notice">
               {tx('No hay ventas confirmadas entre esas fechas. <a>Ver las cargas</a>',
-                  { a: (text) => <Link to={`/empresas/${company.id}/cargas`}>{text}</Link> })}
+                  { a: (text) => <Link to={`/empresas/${company.id}/datos/cargas`}>{text}</Link> })}
             </p>
           )}
-          <div>
+          <div className="row">
             <button type="submit" className="btn btn-primary" disabled={!dated || !currency}>{t('Comparar')}</button>
+            {!dated && <span className="muted">{t('Elige antes las fechas')}</span>}
           </div>
         </form>
         {result.isFetching && <p className="muted">{t('Comparando…')}</p>}
@@ -138,11 +156,11 @@ function Result({ company, data }: { company: Company, data: Reconciliation }) {
   const lines = (count: number) => tn('{n} línea', '{n} líneas', { n: count })
   const base = `/empresas/${company.id}`
   const where = {
-    returns: { to: `${base}/devoluciones`, text: t('Ver en «Devoluciones»') },
-    discounts: { to: `${base}/devoluciones`, text: t('Ver los descuentos') },
-    shipping: { to: `${base}/cargas`, text: t('Ver en las cargas') },
-    other: { to: `${base}/cargas`, text: t('Ver en las cargas') },
-    tax: { to: `${base}/cargas`, text: t('Ver las cargas') },
+    returns: { to: `${base}/ventas/devoluciones`, text: t('Ver en «Devoluciones»') },
+    discounts: { to: `${base}/ventas/devoluciones`, text: t('Ver los descuentos') },
+    shipping: { to: `${base}/datos/cargas`, text: t('Ver en las cargas') },
+    other: { to: `${base}/datos/cargas`, text: t('Ver en las cargas') },
+    tax: { to: `${base}/datos/cargas`, text: t('Ver las cargas') },
   }
   return (
     <>
@@ -150,6 +168,17 @@ function Result({ company, data }: { company: Company, data: Reconciliation }) {
         <h2 id="rec-result">
           {t('Del {from} al {to}', { from: formatDate(data.date_from), to: formatDate(data.date_to) })}
         </h2>
+        {/* Primero la respuesta; después, la cuenta. */}
+        <div role="status" className="reconciliation-answer">
+          {!data.matches && (
+            <p className="reconciliation-gap">{t('{amount} sin explicar', { amount: money(data.unexplained.replace(/^-/, '')) })}</p>
+          )}
+          <p className={data.matches ? 'reconciliation-gap' : undefined}>
+            {data.matches ? t('Cuadra: no queda nada sin explicar.')
+              : data.unexplained.startsWith('-') ? t('Tu programa dice menos de lo que se puede explicar.')
+                : t('Tu programa dice más de lo que se puede explicar.')}
+          </p>
+        </div>
         <dl className="reconciliation-sum">
           <div>
             <dt>{t('Ventas netas en InsightFlow')}</dt>
@@ -185,11 +214,6 @@ function Result({ company, data }: { company: Company, data: Reconciliation }) {
             <dd>{money(data.unexplained)}</dd>
           </div>
         </dl>
-        <p role="status" className="notice">
-          {data.matches ? t('Cuadra: no queda nada sin explicar.')
-            : data.unexplained.startsWith('-') ? t('Tu programa dice menos de lo que se puede explicar.')
-              : t('Tu programa dice más de lo que se puede explicar.')}
-        </p>
       </section>
 
       {data.checks.length > 0 && (
@@ -212,11 +236,11 @@ function Result({ company, data }: { company: Company, data: Reconciliation }) {
                 </span>
                 <span className="muted small">{check.explanation}</span>
                 {check.batches.map((batch) => (
-                  <Link key={batch.batch_id} to={`${base}/cargas/${batch.batch_id}`} className="small touch-link">
+                  <Link key={batch.batch_id} to={`${base}/datos/cargas/${batch.batch_id}`} className="small touch-link">
                     {batch.source_filename}
                   </Link>
                 ))}
-                {check.key === 'processing' && <Link to={`${base}/cargas`} className="small touch-link">{t('Ver las cargas')}</Link>}
+                {check.key === 'processing' && <Link to={`${base}/datos/cargas`} className="small touch-link">{t('Ver las cargas')}</Link>}
               </li>
             ))}
           </ul>
@@ -226,7 +250,7 @@ function Result({ company, data }: { company: Company, data: Reconciliation }) {
       {data.hints.length > 0 && (
         <section className="card stack" aria-labelledby="rec-hints">
           <h2 id="rec-hints">{t('Qué revisar')}</h2>
-          <ul>{data.hints.map((hint) => <li key={hint}>{hint}</li>)}</ul>
+          <ul className="reconciliation-hints">{data.hints.map((hint) => <li key={hint}>{hint}</li>)}</ul>
         </section>
       )}
     </>

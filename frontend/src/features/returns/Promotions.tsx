@@ -7,17 +7,18 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useApi } from '../../api/context'
 import type { Company, CurrencyPromotions } from '../../api/types'
+import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SortHeader, SortSelect } from '../../components/sortable'
 import { sortRows, useSort, type SortOption } from '../../components/useSort'
-import { formatAmount, formatInteger } from '../../format'
+import { currencySign, formatAmount, formatInteger } from '../../format'
 import { options, t, tn } from '../../i18n'
 import { Definitions } from '../geography/CountriesPage'
 import type { Scope } from '../geography/usePlace'
 import { MarginCells, MarginHeaders } from '../margins/Margin'
 import { MARGIN_SORT } from '../margins/sort'
 
-const SHOWN = 50
+const SHOWN = 25
 
 type PromotionOrder = 'name' | 'orders' | 'discounts' | 'price_discounts' | 'net_sales' | 'average' | 'margin'
 
@@ -41,7 +42,7 @@ export function Promotions({ company, period, currency }: { company: Company, pe
   return (
     <>
       <ErrorMessage error={promotions.error} />
-      {promotions.isPending && <p className="muted">{t('Cargando promociones…')}</p>}
+      {promotions.isPending && <Loading shape="rows" text={t('Cargando promociones…')} />}
       {promotions.data && !block && <div className="notice">{t('Ninguna venta de este periodo lleva descuento ni promoción.')}</div>}
       {promotions.data && block && (
         <>
@@ -109,7 +110,7 @@ function PromotionsTable({ block, busy }: { block: CurrencyPromotions, busy: boo
                     {p.price_discounts === null ? '—' : formatAmount(p.price_discounts)}
                   </td>
                 )}
-                <td className="num cell-main" data-unit={currency}>{formatAmount(p.net_sales)}</td>
+                <td className="num cell-main" data-unit={currencySign(currency)}>{formatAmount(p.net_sales)}</td>
                 <td className="num" data-label={t('Importe medio')}>
                   {p.average_order_value === null ? '—' : formatAmount(p.average_order_value)}
                 </td>

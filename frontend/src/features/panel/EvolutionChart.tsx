@@ -12,6 +12,7 @@ import {
   Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
 import type { EvolutionSeries, MarginFigures } from '../../api/types'
+import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatAmount, formatPercent } from '../../format'
 import { ChartNotes } from '../notes/ChartNotes'
@@ -78,7 +79,7 @@ export function EvolutionChart({
       </div>
 
       <ErrorMessage error={error} />
-      {loading && !series && <div className="chart-placeholder muted">{t('Cargando…')}</div>}
+      {loading && !series && <Loading shape="chart" />}
       {!loading && !error && data.length === 0 && (
         <p className="notice">{t('No hay ventas en {currency} en este periodo.', { currency })}</p>
       )}

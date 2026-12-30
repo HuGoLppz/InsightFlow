@@ -35,7 +35,7 @@ const SHOTS: Shot[] = [
   {
     name: 'productos',
     open: async (page) => {
-      await page.goto(`${company(page)}/productos`)
+      await page.goto(`${company(page)}/productos?periodo=last12m`)
       const rows = page.getByRole('table', { name: /Productos en GBP/ }).getByRole('checkbox')
       for (const i of [0, 1, 2]) await rows.nth(i).check()
       await expect(page.getByRole('table', { name: 'Productos comparados en GBP' }).getByRole('row')).toHaveCount(4)
@@ -45,21 +45,21 @@ const SHOTS: Shot[] = [
   {
     name: 'perdidos',
     open: async (page) => {
-      await page.goto(`${company(page)}/clientes`)
+      await page.goto(`${company(page)}/clientes?periodo=last12m&ver=recuperar`)
       return page.getByRole('region', { name: 'Clientes que se están perdiendo' }).locator('.table-wrap').first()
     },
   },
   {
     name: 'retencion',
     open: async (page) => {
-      await page.goto(`${company(page)}/clientes`)
+      await page.goto(`${company(page)}/clientes?periodo=last12m&ver=comportamiento`)
       return page.getByRole('region', { name: 'Cuántos clientes vuelven' }).locator('.table-wrap').first()
     },
   },
   {
     name: 'devoluciones',
     open: async (page) => {
-      await page.goto(`${company(page)}/devoluciones`)
+      await page.goto(`${company(page)}/ventas/devoluciones?periodo=last12m`)
       await expect(page.locator('.bar-cancelled path').first()).toBeVisible()
       return page.locator('.card').filter({ has: page.locator('.recharts-surface') }).first()
     },
@@ -67,7 +67,7 @@ const SHOTS: Shot[] = [
   {
     name: 'paises',
     open: async (page) => {
-      await page.goto(`${company(page)}/paises`)
+      await page.goto(`${company(page)}/ventas/paises?periodo=last12m`)
       return page.locator('.table-wrap').filter({ has: page.getByRole('table', { name: /^Países con ventas/ }) })
     },
   },
@@ -75,8 +75,7 @@ const SHOTS: Shot[] = [
 
 /** El panel de los últimos 3 meses por semanas, con la pantalla entera: la imagen de arriba. */
 async function openPanel(page: Page) {
-  await page.goto(company(page))
-  await page.getByRole('button', { name: /3 meses/ }).click()
+  await page.goto(`${company(page)}?periodo=last3m`)
   await page.getByRole('button', { name: 'Semana', exact: true }).click()
   await expect(page.locator('.recharts-surface').first()).toBeVisible()
   await page.evaluate('window.scrollTo(0, 0)')

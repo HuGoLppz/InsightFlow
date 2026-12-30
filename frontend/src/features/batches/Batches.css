@@ -33,6 +33,61 @@
   }
 }
 
+.batch {
+  gap: var(--space-6);
+}
+
+.batch-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+/* Varias monedas, cada una en su línea: nunca se suman. */
+.batch-amount {
+  display: block;
+  white-space: nowrap;
+}
+
+/* La misma medida con la que la tabla pasa a fichas (`records-wide`). */
+@container table (max-width: 839px) {
+  .batch-amount {
+    display: inline;
+  }
+
+  .batch-amount + .batch-amount::before {
+    content: ' · ';
+  }
+}
+
+.batch-changed h2 {
+  margin-bottom: var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.batch-changed ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 599px) {
+  .batch-changed ul {
+    flex-direction: column;
+    gap: 0;
+  }
+}
+
+.batch-changed a {
+  display: inline-block;
+  padding-block: 10px;
+  font-weight: 600;
+}
+
 .batch-summary {
   container: summary / inline-size;
 }
@@ -99,4 +154,12 @@ code {
 .batch-key {
   display: block;
   font-weight: normal;
+}
+
+/* En la cabecera oscura, con sitio para el dedo. */
+.header-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 650;
 }

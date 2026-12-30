@@ -42,3 +42,22 @@ def test_a_batch_shows_it(client, db, dev_user, make_company, join, make_batch):
     summary = client.get(f"/companies/{company.id}/imports/{batch.id}").json()["summary"]
 
     assert summary == batch.summary
+
+
+@pytest.mark.db
+def test_a_batch_gives_its_net_sales_by_currency(client, db, dev_user, make_company, join, make_batch):
+    # D1: ventas, anulaciones, devoluciones y descuentos; los envíos no. D24: sin sumar monedas.
+    company = make_company("Tienda")
+    join(dev_user, company, Role.OWNER)
+    batch = make_batch(company)
+    batch.summary = summary_to_json(ImportSummary(
+        file_name="v.csv", file_sha256="a" * 64,
+        amount_by_currency={
+            "EUR": {LineType.SALE: Decimal("100"), LineType.RETURN: Decimal("-10"),
+                    LineType.DISCOUNT: Decimal("-5"), LineType.SHIPPING: Decimal("4")},
+            "USD": {LineType.SALE: Decimal("7")}}))
+    db.commit()
+
+    body = client.get(f"/companies/{company.id}/imports/{batch.id}").json()
+
+    assert {c: Decimal(v) for c, v in body["net_sales"].items()} == {"EUR": Decimal(85), "USD": Decimal(7)}

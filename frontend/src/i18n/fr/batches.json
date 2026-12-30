@@ -1,5 +1,5 @@
 {
-  "Cada archivo importado es una carga. Solo cuentan en el panel las confirmadas.": "Chaque fichier importé est un import. Seuls ceux qui sont confirmés comptent dans le tableau de bord.",
+  "Cada archivo importado es una carga. Solo cuentan en tus cifras las confirmadas.": "Chaque fichier importé est un import. Seuls ceux qui sont confirmés comptent dans vos chiffres.",
   "Cargando cargas…": "Chargement des imports…",
   "Aún no hay cargas": "Aucun import pour l’instant",
   "Las cargas aparecen aquí al importar un archivo de ventas.": "Les imports apparaissent ici quand vous importez un fichier de ventes.",
@@ -15,9 +15,6 @@
   "· llegó sola, por la clave «{key}»": "· arrivé tout seul, avec la clé « {key} »",
   "Cargando la carga…": "Chargement de l’import…",
   "Estado de la carga": "État de l’import",
-  "Esperando a que el trabajador la procese. Si no avanza, comprueba que está en marcha (desde backend/: «python -m app.worker»).": "En attente de traitement par le worker. Si rien n’avance, vérifiez qu’il est lancé (depuis backend/ : « python -m app.worker »).",
-  "El trabajador está leyendo el archivo. Con archivos grandes puede tardar unos minutos; puedes salir de esta página, la carga sigue en segundo plano.": "Le worker lit le fichier. Les gros fichiers peuvent prendre quelques minutes ; vous pouvez quitter cette page, l’import continue en arrière-plan.",
-  "Revisa el resumen y las incidencias. Mientras no la confirmes, no cuenta en los análisis.": "Vérifiez le résumé et les anomalies. Tant que vous ne le confirmez pas, il ne compte pas dans les analyses.",
   "La carga falló: {reason}": "L’import a échoué : {reason}",
   "Carga confirmada: sus líneas ya cuentan en los análisis.": "Import confirmé : ses lignes comptent désormais dans les analyses.",
   "Carga descartada: no cuenta en los análisis, y sus líneas y su archivo se borrarán.": "Import écarté : il ne compte pas dans les analyses, et ses lignes et son fichier seront supprimés.",
@@ -29,11 +26,11 @@
   "Revertir la carga": "Annuler l’import",
   "Importar otro archivo": "Importer un autre fichier",
   "¿Revertir la carga?": "Annuler l’import ?",
-  "Las {n} líneas de «{file}» dejarán de contar en el panel al momento. Después se borrarán, junto con el archivo.": {
-    "one": "La {n} ligne de « {file} » cessera aussitôt de compter dans le tableau de bord. Elle sera ensuite supprimée, avec le fichier.",
-    "other": "Les {n} lignes de « {file} » cesseront aussitôt de compter dans le tableau de bord. Elles seront ensuite supprimées, avec le fichier."
+  "Las {n} líneas de «{file}» dejarán de contar en tus cifras al momento. Después se borrarán, junto con el archivo.": {
+    "one": "La {n} ligne de « {file} » cessera aussitôt de compter dans vos chiffres. Elle sera ensuite supprimée, avec le fichier.",
+    "other": "Les {n} lignes de « {file} » cesseront aussitôt de compter dans vos chiffres. Elles seront ensuite supprimées, avec le fichier."
   },
-  "Las líneas de «{file}» dejarán de contar en el panel al momento. Después se borrarán, junto con el archivo.": "Les lignes de « {file} » cesseront aussitôt de compter dans le tableau de bord. Elles seront ensuite supprimées, avec le fichier.",
+  "Las líneas de «{file}» dejarán de contar en tus cifras al momento. Después se borrarán, junto con el archivo.": "Les lignes de « {file} » cesseront aussitôt de compter dans vos chiffres. Elles seront ensuite supprimées, avec le fichier.",
   "Esto no se puede deshacer: para recuperarlas habría que importar el archivo otra vez.": "Cette action est irréversible : pour les récupérer, il faudrait importer le fichier à nouveau.",
   "Líneas que ya están en otra carga": "Lignes déjà présentes dans un autre import",
   "{n} de {total} líneas ya están en otra carga confirmada.": {
@@ -76,7 +73,6 @@
   "Posibles duplicados": "Doublons possibles",
   "Anulaciones sin venta previa en el archivo": "Annulations sans vente antérieure dans le fichier",
   "Códigos de producto pasados a mayúsculas": "Codes produit passés en majuscules",
-  "Líneas con el signo corregido por el perfil": "Lignes dont le signe a été corrigé par le profil",
   "Incidencias": "Anomalies",
   "Sin incidencias.": "Aucune anomalie.",
   "{n} incidencias.": {
@@ -92,5 +88,35 @@
   "Campo": "Champ",
   "Mensaje": "Message",
   "Toda la carga": "Tout l’import",
-  "Ver más incidencias": "Voir plus d’anomalies"
+  "Ver más incidencias": "Voir plus d’anomalies",
+  "Cómo se ha leído el archivo": "Comment le fichier a été lu",
+  "Cómo van las ventas": "Où en sont les ventes",
+  "Qué productos se venden": "Quels produits se vendent",
+  "Quién ha comprado": "Qui a acheté",
+  "Lo que ha cambiado, en esos días": "Ce qui a changé, ces jours-là",
+  "En cola: suele empezar en unos segundos. Puedes salir de esta página, la carga sigue sola.": "En attente : il démarre en général en quelques secondes. Vous pouvez quitter cette page, l’import continue tout seul.",
+  "Leyendo el archivo. Suele tardar unos segundos y, si es muy grande, unos minutos. Puedes salir de esta página, la carga sigue sola.": "Lecture du fichier. Cela prend en général quelques secondes ou, s’il est très volumineux, quelques minutes. Vous pouvez quitter cette page, l’import continue tout seul.",
+  "Lleva {n} minutos esperando, más de lo normal. No hace falta subirlo otra vez: <a>avísanos desde «Ayuda»</a> con el nombre del archivo.": "Il attend depuis {n} minutes, plus que d’habitude. Inutile de l’envoyer à nouveau : <a>prévenez-nous depuis « Aide »</a> avec le nom du fichier.",
+  "Mientras no la confirmes, no cuenta en los análisis.": "Tant que vous ne le confirmez pas, il ne compte pas dans les analyses.",
+  "Fechas de las ventas": "Dates des ventes",
+  "Revisarla": "Le vérifier",
+  "Tienes <b>{n} cargas por confirmar</b>. Hasta entonces, sus ventas no cuentan.": {
+    "one": "Vous avez <b>{n} import à confirmer</b>. D’ici là, ses ventes ne comptent pas.",
+    "other": "Vous avez <b>{n} imports à confirmer</b>. D’ici là, leurs ventes ne comptent pas."
+  },
+  "{n} filas tienen errores y se quedan fuera: están en las incidencias.": {
+    "one": "{n} ligne contient des erreurs et est laissée de côté : voir les anomalies.",
+    "other": "{n} lignes contiennent des erreurs et sont laissées de côté : voir les anomalies."
+  },
+  "«{file}» no contará en tus cifras, y se borrará lo que se ha leído de él.": "« {file} » ne comptera pas dans vos chiffres, et ce qui en a été lu sera supprimé.",
+  "Esto no se puede deshacer: para recuperarlo habría que importar el archivo otra vez.": "Cette action est irréversible : pour le récupérer, il faudrait réimporter le fichier.",
+  "¿Descartar la carga?": "Écarter l’import ?",
+  "Confirmar de todos modos": "Confirmer quand même",
+  "¿Contar esas ventas dos veces?": "Compter ces ventes deux fois ?",
+  "{n} líneas de este archivo ya están en otra carga confirmada, y se sumarán otra vez.": {
+    "one": "{n} ligne de ce fichier est déjà dans un autre import confirmé et sera ajoutée une nouvelle fois.",
+    "other": "{n} lignes de ce fichier sont déjà dans un autre import confirmé et seront ajoutées une nouvelle fois."
+  },
+  "Hazlo solo si son ventas distintas que coinciden en todo.": "Ne le faites que s’il s’agit de ventes différentes qui coïncident en tout.",
+  "Líneas a las que se ha corregido el signo": "Lignes dont le signe a été corrigé"
 }

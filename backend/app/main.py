@@ -20,7 +20,7 @@ from sqlalchemy.exc import DataError
 from app.api import (activity, alerts, api_keys, assistant_keys, auth, benchmark, companies, company_deletions, contacts, custom_reports, customers, data_download, exports, geography,
                      health, imports, indicators, invitations, mcp, members, merges, new_customers, notes, origins, product_insights,
                      products, profiles, reconciliation, report_mail, returns, rfm, sales_times, saved_views, scheduled_downloads, search, stock,
-                     segments, targets, taxes)
+                     segments, targets, taxes, today)
 from app import i18n
 from app.api.language import LanguageMiddleware
 from app.api.limits import BodySizeLimitMiddleware, NoStoreMiddleware
@@ -116,6 +116,7 @@ def create_app() -> FastAPI:
     app.include_router(data_download.router)
     app.include_router(search.router)
     app.include_router(targets.router)
+    app.include_router(today.router)
     app.include_router(saved_views.router)
     app.include_router(custom_reports.router)
     app.include_router(scheduled_downloads.router)

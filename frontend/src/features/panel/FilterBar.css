@@ -1,111 +1,245 @@
-/* La barra de filtros de las pantallas de análisis (T51). */
+/* La barra de filtros: una fila de 62 px que se queda arriba al bajar (T58). */
 
 .filter-bar {
-  container: filters / inline-size;
+  position: sticky;
+  top: 0;
+  z-index: 8;
   display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-}
-
-.filter-row,
-.period-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3) var(--space-5);
-}
-
-.filter-bar > .filter-row:first-child {
-  justify-content: space-between;
-}
-
-.period-form {
-  gap: var(--space-3);
-}
-
-/* Cada nombre, a la izquierda de su campo: los filtros caben en dos líneas. */
-.filter-bar .field {
-  flex-direction: row;
   align-items: center;
   gap: var(--space-2);
+  height: 62px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
 }
 
-.filter-bar .select {
-  width: 200px;
+/* La línea y el fondo llegan a los bordes de la ventana; `.main` recorta lo que sobra. */
+.filter-bar::before {
+  position: absolute;
+  inset: 0 -50vw -1px;
+  z-index: -1;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  content: '';
 }
 
-.period-form .input {
-  width: 148px;
+.filter-button,
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease), border-color 120ms var(--ease);
 }
 
-/* Solo «30 días»: las fechas caben en la misma fila que los atajos. */
-@container filters (max-width: 1039px) {
-  .preset-last {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+.filter-button svg,
+.filter-chip svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+
+.filter-button[aria-expanded='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.filter-chip {
+  border-color: transparent;
+  background: var(--level);
+}
+
+@media (hover: hover) {
+  .filter-button:hover {
+    border-color: var(--accent);
+  }
+
+  .filter-chip:hover {
+    border-color: var(--border-control);
   }
 }
 
-.filter-hint {
+/* Muchos filtros no hacen una segunda fila: la lista se desplaza. */
+.filter-chips {
+  display: flex;
+  flex: 0 1 auto;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  list-style: none;
+}
+
+.filter-end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-4);
+  margin-left: auto;
+}
+
+.filter-whole {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.filter-data {
+  color: var(--ink-3);
   font-size: var(--text-xs);
+  white-space: nowrap;
 }
 
-/* --- Tablet: en la última fila, los nombres van encima para que quepan todos ------------- */
-
-.app-tablet .period-form .input {
-  width: 160px;
+@media (max-width: 1239px) {
+  .filter-data {
+    display: none;
+  }
 }
 
-.app-tablet .period-form + .filter-row {
-  align-items: flex-end;
+/* «Ver por»: cambia la pantalla entera, así que no va con los filtros. */
+.view-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+}
+
+/* --- Lo que se abre --------------------------------------------------------------------- */
+
+.popover {
+  position: relative;
+  flex: none;
+}
+
+.popover-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 20;
+  width: max-content;
+  min-width: 100%;
+  max-width: min(380px, 90vw);
+  max-height: min(640px, 76dvh);
+  padding: var(--space-4);
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  box-shadow: var(--shadow-md);
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  margin: 0 calc(-1 * var(--space-2));
+}
+
+.choices-title {
+  margin: 0 0 var(--space-1);
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.print-button {
+  min-height: 38px;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.choice[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+@media (hover: hover) {
+  .choice:hover:not([aria-pressed='true']) {
+    background: var(--surface-sunken);
+  }
+}
+
+.period-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
 }
 
-.app-tablet .period-form + .filter-row > .field {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
+.period-form .btn {
+  grid-column: 1 / -1;
 }
 
-.app-tablet .filter-bar .select {
-  width: 188px;
+.period-form .input,
+.filter-fields .select {
+  width: 100%;
 }
 
-/* --- Móvil: a todo el ancho, con las fechas y el resto plegados ---------------------------- */
+.filter-fields {
+  min-width: 260px;
+}
+
+.sheet-done {
+  position: sticky;
+  bottom: var(--space-3);
+}
+
+/* Con el dedo, también en una tableta: sigue cabiendo en los 62 px de la fila. */
+@media (pointer: coarse) {
+  .filter-button,
+  .filter-chip,
+  .print-button {
+    min-height: 44px;
+  }
+}
+
+/* --- Móvil ------------------------------------------------------------------------------- */
 
 .app-phone .filter-bar {
-  gap: 0;
-  padding: var(--space-3) var(--space-3) 0;
+  height: 56px;
 }
 
-.app-phone .filter-row {
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-2);
+.app-phone :is(.filter-button, .filter-chip, .choice) {
+  min-height: 44px;
 }
 
-.app-phone .filter-bar .segmented {
-  display: flex;
-  flex-wrap: nowrap;
+.app-phone .filter-chips {
+  flex-wrap: wrap;
 }
 
-.app-phone .filter-bar .segmented-item {
-  flex: 1 1 auto;
-  padding: 0 var(--space-1);
+/* Las vistas guardadas, solo con su dibujo, que en otros idiomas no cabe el nombre: el nombre lo leen los lectores de pantalla. */
+:is(.app-phone, .app-tablet) .saved-views-button {
+  justify-content: center;
+  width: 44px;
+  padding: 0;
 }
 
-/* Siete atajos no caben en una fila a 320 px: cuatro arriba y tres abajo (D86). */
-.app-phone .filter-bar .period-presets {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-/* Lo de «Ver por» ya lo dicen sus opciones; el nombre queda para los lectores de pantalla. */
-.app-phone .filter-row .segmented-field .field-label {
+:is(.app-phone, .app-tablet) .saved-views-button span {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -113,68 +247,55 @@
   clip-path: inset(50%);
 }
 
-/* Con seis opciones («Tiendas, marcas y pagos») hacen falta varias filas. */
-.app-phone .filter-row .segmented-field .segmented {
-  flex: 1;
-  flex-wrap: wrap;
-}
-
-.filter-more summary {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 48px;
-  color: var(--ink-2);
-  font-size: var(--text-sm);
-  font-weight: 550;
-  list-style: none;
-  cursor: pointer;
-}
-
-.filter-more summary::-webkit-details-marker {
-  display: none;
-}
-
-.filter-more summary svg:last-child {
-  margin-left: auto;
-  transition: transform 160ms var(--ease);
-}
-
-.filter-more[open] summary svg:last-child {
-  transform: rotate(180deg);
-}
-
-.filter-more-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-1) 0 var(--space-4);
-}
-
-.filter-more .field {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
-}
-
-.filter-more .period-form {
+/* Las opciones en dos columnas: la hoja entera cabe sin bajar. */
+.app-phone .choices {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.filter-more .period-form .btn {
-  grid-column: 1 / -1;
+.app:not(.app-phone) .view-row .segmented-field {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-3);
 }
 
-.filter-more .input,
-.filter-more .select,
-.filter-more .period-form .input {
+.app-phone .view-row .segmented-field .field-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 379px) {
+  .filter-button {
+    padding: 0 var(--space-2);
+  }
+
+  /* Sin sus dibujos caben los tres botones en 320 px. */
+  .filter-button:not(.saved-views-button) svg {
+    display: none;
+  }
+}
+
+@media print {
+  .filter-bar {
+    display: none;
+  }
+}
+
+/* Las cuatro formas de ver, en una sola fila. */
+.app-phone .view-row .segmented-field,
+.app-phone .view-row .segmented {
   width: 100%;
 }
 
-/* Un nombre largo se parte dentro de su opción, y las dos siguen a la par. */
-.app-phone .filter-more .segmented-item {
-  flex: 1 1 0;
-  padding: var(--space-1) var(--space-2);
-  line-height: 1.25;
+.app-phone .view-row .segmented-item {
+  flex: 1 1 auto;
+  padding-inline: 6px;
+}
+
+/* Sin ningún filtro de lugar no dice nada, y no ocupa. */
+.period-summary:empty {
+  display: none;
 }

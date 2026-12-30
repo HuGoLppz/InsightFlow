@@ -18,9 +18,11 @@ type Props = {
   error: Error | null
   onConfirm: () => void
   onCancel: () => void
+  /** Lo que se confirma no borra nada: el botón no va en rojo. */
+  safe?: boolean
 }
 
-export function ConfirmDialog({ title, children, confirmLabel, busy, error, onConfirm, onCancel }: Props) {
+export function ConfirmDialog({ title, children, confirmLabel, busy, error, onConfirm, onCancel, safe = false }: Props) {
   const ref = useModal()
   const titleId = useId()
 
@@ -34,7 +36,7 @@ export function ConfirmDialog({ title, children, confirmLabel, busy, error, onCo
         <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={busy} autoFocus>
           {t('Cancelar')}
         </button>
-        <button type="button" className="btn btn-danger-solid" onClick={onConfirm} disabled={busy}>
+        <button type="button" className={safe ? 'btn btn-primary' : 'btn btn-danger-solid'} onClick={onConfirm} disabled={busy}>
           {confirmLabel}
         </button>
       </div>

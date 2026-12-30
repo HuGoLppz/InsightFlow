@@ -19,19 +19,29 @@
   "Sin producto": "Sans produit",
   "Ventas netas": "Ventes nettes",
   "Envíos y otros conceptos": "Livraison et autres éléments",
-  "Las ventas netas suman ventas, anulaciones, devoluciones y descuentos, como en el panel.": "Les ventes nettes additionnent ventes, annulations, retours et remises, comme dans le tableau de bord.",
+  "Las ventas netas suman ventas, anulaciones, devoluciones y descuentos, como en «Hoy».": "Les ventes nettes additionnent ventes, annulations, retours et remises, comme dans « Aujourd’hui ».",
   "Buscando…": "Recherche…",
   "Nada coincide con «{term}».": "Rien ne correspond à « {term} ».",
   "{n} resultados": {
     "one": "{n} résultat",
     "other": "{n} résultats"
   },
-  "Buscar clientes, productos y pedidos": "Rechercher des clients, des produits et des commandes",
   "Buscar (Ctrl+K)": "Rechercher (Ctrl+K)",
   "Resultados": "Résultats",
   "Pedidos": "Commandes",
   "En {n} cargas": {
     "one": "Dans {n} import",
     "other": "Dans {n} imports"
-  }
+  },
+  "Buscar clientes, productos, pedidos y pantallas": "Rechercher des clients, produits, commandes et écrans",
+  "Pantallas": "Écrans",
+  "Productos, clientes, pedidos…": "Produits, clients, commandes…",
+  "horas, días, semana": "heures, jours, semaine",
+  "promociones, descuentos, cupones": "promotions, remises, codes promo",
+  "stock, inventario, almacén": "stock, inventaire, entrepôt",
+  "PDF, imprimir, resumen": "PDF, imprimer, résumé",
+  "IVA, facturas, gestoría": "TVA, factures, comptable",
+  "subir, archivo, Excel, CSV": "envoyer, fichier, Excel, CSV",
+  "caja, total, diferencia": "caisse, total, écart",
+  "Ver solo sus ventas": "Voir seulement leurs ventes"
 }

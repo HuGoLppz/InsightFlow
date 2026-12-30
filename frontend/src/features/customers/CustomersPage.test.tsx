@@ -7,6 +7,7 @@ import { callsTo, fakeFetch, json, later, type Call } from '../../test/fakeApi'
 import { company, countriesFor, regionsFor } from '../../test/fixtures'
 import '../../test/charts'
 import { renderWithApi } from '../../test/render'
+import { choosePeriod, openPeriod } from '../../test/filters'
 import { CustomersPage } from './CustomersPage'
 import { needWords, setLanguage } from '../../i18n'
 import { leftovers, settled } from '../../test/spanish'
@@ -46,11 +47,13 @@ const spread = (median: string, min: string, max: string) => ({ median, min, max
 function group(number: number, customers: number, share: string, netShare: string,
                recency: string, orders: string, value: string, silhouette: number) {
   return {
-    number, customers, share, net_sales: '1000.00', net_sales_share: netShare, silhouette,
+    number, name: NAMES[number - 1], customers, share, net_sales: '1000.00', net_sales_share: netShare, silhouette,
     recency: spread(recency, '0', '364'), frequency: spread(orders, '1', '206'),
     monetary: spread(value, '0.01', '278571.62'),
   }
 }
+
+const NAMES = ['Compran una vez y gastan menos', 'Compran una vez y han comprado hace poco', 'Compran una vez y gastan más', 'Compran a menudo y gastan más']
 
 function segmentsFor(call: Call, overrides: Record<string, unknown> = {}) {
   return json(200, {
@@ -230,26 +233,27 @@ function routes(extra: Record<string, (call: Call) => Response | Promise<Respons
   }
 }
 
-const segmentCard = (n: number) => screen.getByRole('group', { name: `Segmento ${n}` })
+const groupButton = (n: number) => screen.getByRole('button', { name: new RegExp(`^${NAMES[n - 1]}`) })
+const firstGroup = () => screen.findByRole('button', { name: new RegExp(`^${NAMES[0]}`) })
 
 describe('pantalla de clientes', () => {
-  it('abre con los 12 meses que terminan en la última venta (D28)', async () => {
+  it('abre con el mes de la última venta (D125)', async () => {
     const fetch = fakeFetch(routes())
     renderWithApi(<CustomersPage company={company} />, fetch)
 
-    await screen.findByRole('group', { name: 'Segmento 1' })
+    await firstGroup()
     const asked = callsTo(fetch, 'GET /companies/c1/rfm')[0].url.searchParams
-    expect([asked.get('date_from'), asked.get('date_to')]).toEqual(['2010-12-10', '2011-12-09'])
-    expect(screen.getByRole('button', { name: 'Últimos 12 meses' })).toHaveAttribute('aria-pressed', 'true')
+    expect([asked.get('date_from'), asked.get('date_to')]).toEqual(['2011-12-01', '2011-12-09'])
+    expect(within(await openPeriod()).getByRole('button', { name: 'Este mes' })).toHaveAttribute('aria-pressed', 'true')
     const segments = callsTo(fetch, 'GET /companies/c1/segments')[0].url.searchParams
-    expect([segments.get('currency'), segments.get('date_from')]).toEqual(['GBP', '2010-12-10'])
+    expect([segments.get('currency'), segments.get('date_from')]).toEqual(['GBP', '2011-12-01'])
   })
 
   it('da la cobertura de los identificadores de cliente (D29)', async () => {
     const fetch = fakeFetch(routes())
     renderWithApi(<CustomersPage company={company} />, fetch)
 
-    const block = await screen.findByRole('region', { name: /Cobertura/ })
+    const block = await screen.findByRole('region', { name: 'Ventas con cliente identificado' })
     expect(plain(block.textContent)).toContain('85,0 %')
     expect(plain(block.textContent)).toContain('75,9 %')
     expect(plain(block.textContent)).toContain('124.078')
@@ -274,7 +278,7 @@ describe('pantalla de clientes', () => {
     }))
     renderWithApi(<CustomersPage company={company} />, fetch)
 
-    const block = await screen.findByRole('region', { name: /Cobertura/ })
+    const block = await screen.findByRole('region', { name: 'Ventas con cliente identificado' })
     expect(plain(block.textContent)).toContain('102,6 %')
     expect(within(block).getByText(/Pasa del 100 % porque las líneas sin cliente restan/)).toBeInTheDocument()
   })
@@ -283,32 +287,46 @@ describe('pantalla de clientes', () => {
     const fetch = fakeFetch(routes())
     renderWithApi(<CustomersPage company={company} />, fetch)
 
-    const block = await screen.findByRole('region', { name: /Cobertura/ })
+    const block = await screen.findByRole('region', { name: 'Ventas con cliente identificado' })
     expect(within(block).queryByText(/Pasa del 100 %/)).not.toBeInTheDocument()
   })
 
-  it('describe cada segmento frente a todos los clientes (D31)', async () => {
+  it('describe cada grupo por lo que se ve en él y, al elegirlo, frente a todos (D31, D128)', async () => {
     const fetch = fakeFetch(routes())
     renderWithApi(<CustomersPage company={company} />, fetch)
 
-    await screen.findByRole('group', { name: 'Segmento 1' })
-    expect([1, 2, 3, 4].map((n) => segmentCard(n))).toHaveLength(4)
-    const top = plain(segmentCard(4).textContent)
-    expect(top).toContain('723')
-    expect(top).toContain('17,0 %')
-    expect(top).toContain('64,5 %')
-    expect(top).toContain('3.348,48 GBP')
-    expect(top).toContain('651,47 GBP')        // La mediana de todos, para comparar.
-    expect(top).toContain('7 días')
-    expect(top).toContain('0,301')
-    expect(plain(screen.getByRole('region', { name: /Segmentos/ }).textContent)).toContain('0,334')
+    await firstGroup()
+    const top = groupButton(4)
+    expect(plain(top.textContent)).toBe('Compran a menudo y gastan más723 clientes64,5 % de las ventas netas')
+    const groups = within(screen.getByRole('group', { name: 'Grupo' })).getAllByRole('button')
+    expect(groups.map((one) => one.textContent!.match(/^\D+/)![0])).toEqual(['Todos', ...[...NAMES].reverse()])
+    expect(screen.queryByText(/Segmento/)).not.toBeInTheDocument()
+
+    await userEvent.click(top)
+
+    const usual = plain((await screen.findByRole('region', { name: 'Compran a menudo y gastan más' })).textContent)
+    expect(usual).toContain('17,0 %')
+    expect(usual).toContain('3.348,48 GBP')
+    expect(usual).toContain('651,47 GBP')        // La mediana de todos, para comparar.
+    expect(usual).toContain('7 días')
+  })
+
+  it('la calidad del reparto queda en «¿Cómo se calculan los grupos?», plegada (D128)', async () => {
+    renderWithApi(<CustomersPage company={company} />, fakeFetch(routes()))
+
+    await firstGroup()
+    const how = screen.getByText('¿Cómo se calculan los grupos?').closest('details')!
+    expect(how).not.toHaveAttribute('open')
+    expect(plain(how.textContent)).toContain('0,334')
+    expect(plain(how.textContent)).toContain('4. Compran a menudo y gastan más: silueta 0,301')
   })
 
   it('muestra las limitaciones que da la API', async () => {
     const fetch = fakeFetch(routes())
     renderWithApi(<CustomersPage company={company} />, fetch)
 
-    const limits = await screen.findByRole('region', { name: /Cómo leer los segmentos/ })
+    await firstGroup()
+    const limits = screen.getByText('¿Cómo se calculan los grupos?').closest('details')!
     expect(within(limits).getByText('Estructura')).toBeInTheDocument()
     expect(within(limits).getByText(/la estructura es débil/)).toBeInTheDocument()
   })
@@ -317,7 +335,7 @@ describe('pantalla de clientes', () => {
     const fetch = fakeFetch(routes())
     renderWithApi(<CustomersPage company={company} />, fetch)
 
-    const table = await screen.findByRole('table', { name: /Puntuaciones/ })
+    const table = await screen.findByRole('table', { name: /Puntuaciones/, hidden: true })
     const rows = within(table).getAllByRole('row')
     const five = rows.find((r) => within(r).queryByRole('rowheader', { name: '5' }))!
     expect(plain(five.textContent)).toContain('822')       // R y F.
@@ -341,14 +359,14 @@ describe('pantalla de clientes', () => {
     const fetch = fakeFetch(routes({ 'GET /companies/c1/rfm': (call) => rfmFor(call, [block]) }))
     renderWithApi(<CustomersPage company={company} />, fetch)
 
-    const table = await screen.findByRole('table', { name: /Puntuaciones/ })
+    const table = await screen.findByRole('table', { name: /Puntuaciones/, hidden: true })
     const five = within(table).getAllByRole('row')
       .find((r) => within(r).queryByRole('rowheader', { name: '5' }))!
     expect(plain(five.textContent)).not.toContain('NaN')
     expect(within(five).getAllByRole('cell').map((c) => plain(c.textContent))).toEqual(['0', '0', '0'])
   })
 
-  it('lista los clientes con su segmento, filtra por segmento y pide más páginas', async () => {
+  it('lista los clientes con su grupo, filtra por grupo y pide más páginas', async () => {
     const fetch = fakeFetch(routes({
       'GET /companies/c1/segments/customers': (call) => json(200, call.url.searchParams.get('cursor')
         ? { items: [customer('12350', 2)], next_cursor: null }
@@ -359,8 +377,10 @@ describe('pantalla de clientes', () => {
     const table = await screen.findByRole('table', { name: /Clientes/ })
     await within(table).findByText('12347')
     expect(plain(within(table).getAllByRole('row')[1].textContent)).toContain('3.598,21')
+    expect(within(table).getByRole('row', { name: /^12347/ })).toHaveTextContent('Compran una vez y han comprado hace poco')
 
-    await userEvent.selectOptions(screen.getByLabelText('Segmento'), '2')
+    await userEvent.click(groupButton(2))
+    expect(groupButton(2)).toHaveAttribute('aria-pressed', 'true')
     await waitFor(() => expect(callsTo(fetch, 'GET /companies/c1/segments/customers').at(-1)!
       .url.searchParams.get('segment')).toBe('2'))
 
@@ -370,11 +390,45 @@ describe('pantalla de clientes', () => {
     expect([last.get('cursor'), last.get('segment')]).toEqual(['k1', '2'])
   })
 
+  it('el grupo elegido va en la dirección: se abre con él puesto y se quita con «Todos»', async () => {
+    const fetch = fakeFetch(routes())
+    renderWithApi(<CustomersPage company={company} />, fetch, { route: '/?grupo=3' })
+
+    await firstGroup()
+    expect(groupButton(3)).toHaveAttribute('aria-pressed', 'true')
+    expect(await screen.findByRole('link', { name: '12347' })).toHaveAttribute('href', expect.stringContaining('grupo=3'))
+    const asked = () => callsTo(fetch, 'GET /companies/c1/segments/customers').map((c) => c.url.searchParams.get('segment'))
+    expect(asked()).toEqual(['3'])          // Nunca la de todos antes que la suya.
+
+    await userEvent.click(screen.getByRole('button', { name: /^Todos/ }))
+    await waitFor(() => expect(asked().at(-1)).toBeNull())
+  })
+
+  it('las tres vistas cambian en la misma página, y cada una pide solo lo suyo (D132)', async () => {
+    const fetch = fakeFetch(routes())
+    renderWithApi(<CustomersPage company={company} />, fetch)
+
+    await firstGroup()
+    expect(callsTo(fetch, 'GET /companies/c1/customers/lapsing')).toHaveLength(0)
+    expect(callsTo(fetch, 'GET /companies/c1/cohorts')).toHaveLength(0)
+    await userEvent.click(screen.getByRole('button', { name: 'A recuperar' }))
+    expect(await screen.findByRole('region', { name: 'Clientes que se están perdiendo' })).toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: /^Clientes en GBP/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Comportamiento' }))
+    expect(await screen.findByRole('region', { name: 'Cuántos clientes vuelven' })).toBeInTheDocument()
+  })
+
+  it.each([['#lapsing-GBP', 'A recuperar'], ['#retention-GBP', 'Comportamiento']])(
+    'un enlace a un apartado (%s) abre la vista en la que está', async (hash, view) => {
+      renderWithApi(<CustomersPage company={company} />, fakeFetch(routes()), { route: `/${hash}` })
+      expect(await screen.findByRole('button', { name: view, pressed: true })).toBeInTheDocument()
+    })
+
   it('enseña cuántos clientes vuelven, por mes de su primera compra (D77)', async () => {
     const data = retentionData()
     data.cohorts[0].months[1].complete = false
     const fetch = fakeFetch(routes({ 'GET /companies/c1/cohorts': () => json(200, data) }))
-    renderWithApi(<CustomersPage company={company} />, fetch, { route: '/?pais=ES' })
+    renderWithApi(<CustomersPage company={company} />, fetch, { route: '/?ver=comportamiento&pais=ES' })
 
     const section = await screen.findByRole('region', { name: 'Cuántos clientes vuelven' })
     const table = await within(section).findByRole('table')
@@ -403,7 +457,7 @@ describe('pantalla de clientes', () => {
   ])('si no se puede saber cuántos vuelven, dice por qué: %s', async (message, cohorts) => {
     renderWithApi(<CustomersPage company={company} />, fakeFetch(routes({
       'GET /companies/c1/cohorts': () => json(200, retentionData({ cohorts })),
-    })))
+    })), { route: '/?ver=comportamiento' })
 
     const section = await screen.findByRole('region', { name: 'Cuántos clientes vuelven' })
     expect(await within(section).findByText(new RegExp(message))).toBeInTheDocument()
@@ -416,7 +470,7 @@ describe('pantalla de clientes', () => {
         ? lapsingPage({ items: [lapsingCustomer('12500', { usual_interval_days: '1' })] })
         : lapsingPage({ next_cursor: 'k1' })),
     }))
-    renderWithApi(<CustomersPage company={company} />, fetch, { route: '/?pais=ES' })
+    renderWithApi(<CustomersPage company={company} />, fetch, { route: '/?ver=recuperar&pais=ES' })
 
     const section = await screen.findByRole('region', { name: 'Clientes que se están perdiendo' })
     const row = await within(section).findByRole('row', { name: /^12400/ })
@@ -431,19 +485,18 @@ describe('pantalla de clientes', () => {
     expect(plain((await within(section).findByRole('row', { name: /^12500/ })).textContent)).toContain('cada día')
     const asked = callsTo(fetch, 'GET /companies/c1/customers/lapsing')
     expect(asked.map((c) => c.url.search)).toEqual([
-      '?country=ES&currency=GBP&order=net_sales&direction=desc&limit=20',
-      '?country=ES&currency=GBP&order=net_sales&direction=desc&cursor=k1&limit=20'])
+      '?country=ES&currency=GBP&order=net_sales&direction=desc&limit=10',
+      '?country=ES&currency=GBP&order=net_sales&direction=desc&cursor=k1&limit=10'])
 
-    // No depende del periodo: al cambiarlo no se vuelve a pedir.
-    await userEvent.click(screen.getByRole('button', { name: 'Últimos 30 días' }))
-    await screen.findByText(/10\/11\/2011 – 09\/12\/2011/)
-    expect(callsTo(fetch, 'GET /companies/c1/customers/lapsing')).toHaveLength(2)
+    // No depende del periodo: no hay ninguno que elegir, y se dice (D135).
+    expect(screen.queryByRole('button', { name: /^Periodo:/ })).not.toBeInTheDocument()
+    expect(screen.getByText(/^Toda la historia, hasta el/)).toBeInTheDocument()
   })
 
   it('si nadie se está perdiendo, lo dice', async () => {
     renderWithApi(<CustomersPage company={company} />, fakeFetch(routes({
       'GET /companies/c1/customers/lapsing': () => json(200, lapsingPage({ total: 0, items: [] })),
-    })))
+    })), { route: '/?ver=recuperar' })
 
     const section = await screen.findByRole('region', { name: 'Clientes que se están perdiendo' })
     expect(await within(section).findByText(/Ningún cliente cumple la regla/)).toBeInTheDocument()
@@ -452,14 +505,14 @@ describe('pantalla de clientes', () => {
 
   it('enseña quién compra menos que hace un año y qué ha dejado de pedir cada uno (D121)', async () => {
     const fetch = fakeFetch(routes())
-    renderWithApi(<CustomersPage company={company} />, fetch, { route: '/?pais=ES' })
+    renderWithApi(<CustomersPage company={company} />, fetch, { route: '/?ver=recuperar&pais=ES' })
 
     const less = await screen.findByRole('region', { name: 'Clientes que compran menos' })
     const row = await within(less).findByRole('row', { name: /^13000/ })
     expect(plain(row.textContent)).toMatch(/01\/12\/2011.*1\.000,00.*600,00.*40,0.*Baja−400,00/)
     expect(less).toHaveTextContent('10/09/2011 – 09/12/2011, comparado con 10/09/2010 – 09/12/2010')
     expect(callsTo(fetch, 'GET /companies/c1/customers/declining')[0].url.search)
-      .toBe('?country=ES&currency=GBP&order=change&direction=asc&limit=20')
+      .toBe('?country=ES&currency=GBP&order=change&direction=asc&limit=10')
 
     const dropped = screen.getByRole('region', { name: 'Productos que han dejado de pedir' })
     expect(plain((await within(dropped).findByRole('row', { name: /Vela/ })).textContent))
@@ -472,7 +525,7 @@ describe('pantalla de clientes', () => {
     renderWithApi(<CustomersPage company={company} />, fakeFetch(routes({
       'GET /companies/c1/customers/declining': () => json(200, decliningPage({
         previous_from: null, previous_to: null, unavailable_reason: 'los datos empiezan el 01/12/2010', total: 0, items: [] })),
-    })))
+    })), { route: '/?ver=recuperar' })
     const less = await screen.findByRole('region', { name: 'Clientes que compran menos' })
     expect(await within(less).findByText('Todavía no se puede saber: los datos empiezan el 01/12/2010.')).toBeInTheDocument()
     expect(within(less).queryByRole('table')).not.toBeInTheDocument()
@@ -489,9 +542,15 @@ describe('pantalla de clientes', () => {
     }))
     renderWithApi(<CustomersPage company={company} />, fetch, { route: '/?comparar=anual&orden=change' })
     const row = await screen.findByRole('row', { name: /^viejo/ })
-    expect(plain(row.textContent)).toMatch(/^viejo——00,0050,00Baja−50,00.*100,0.*————$/)
+    expect(plain(row.textContent)).toMatch(/^viejo———00,0050,00Baja−50,00.*100,0.*$/)
     const asked = callsTo(fetch, 'GET /companies/c1/segments/customers')[0].url.searchParams
     expect([asked.get('compare'), asked.get('order'), asked.get('direction')]).toEqual(['year', 'change', 'asc'])
+  })
+
+  it('un periodo relativo va a la ficha tal cual, sin pasar a fechas fijas (D125)', async () => {
+    renderWithApi(<CustomersPage company={company} />, fakeFetch(routes()), { route: '/?periodo=last3m&pais=GB' })
+    expect(await screen.findByRole('link', { name: '12347' })).toHaveAttribute('href',
+      '/empresas/c1/clientes/ficha?periodo=last3m&pais=GB&cliente=12347&moneda=GBP')
   })
 
   it('cada cliente enlaza con su ficha, con el periodo de la lista (D73)', async () => {
@@ -519,7 +578,7 @@ describe('pantalla de clientes', () => {
 
   it('el gasto de un cliente sigue el filtro por tienda (D80)', async () => {
     const fetch = fakeFetch(routes())
-    renderWithApi(<CustomersPage company={company} />, fetch, { route: '/?tienda=centro' })
+    renderWithApi(<CustomersPage company={company} />, fetch, { route: '/?ver=comportamiento&tienda=centro' })
 
     await waitFor(() => expect(callsTo(fetch, 'GET /companies/c1/cohorts/spend')).not.toHaveLength(0))
     expect(callsTo(fetch, 'GET /companies/c1/cohorts/spend').at(-1)!.url.searchParams.get('store')).toBe('centro')
@@ -527,7 +586,7 @@ describe('pantalla de clientes', () => {
 
   it('enseña cuántos vuelven, cuánto tardan y qué compran (D100)', async () => {
     const fetch = fakeFetch(routes())
-    renderWithApi(<CustomersPage company={company} />, fetch)
+    renderWithApi(<CustomersPage company={company} />, fetch, { route: '/?ver=comportamiento&periodo=last12m' })
 
     const section = (await screen.findAllByRole('region', { name: 'De la primera a la segunda compra' }))[0]
     const totals = await within(section).findByRole('list', { name: /que vuelven/ })
@@ -545,12 +604,12 @@ describe('pantalla de clientes', () => {
   it('si nadie compró por primera vez en el periodo, lo dice (D100)', async () => {
     renderWithApi(<CustomersPage company={company} />, fakeFetch(routes({
       'GET /companies/c1/cohorts/second-purchase': () => json(200, secondData({ customers: 0 })),
-    })))
+    })), { route: '/?ver=comportamiento' })
     expect(await screen.findAllByText('Nadie hizo su primera compra en este periodo.')).not.toHaveLength(0)
   })
 
   it('enseña cuánto gasta un cliente nuevo y qué grupos aún no se pueden medir (D85)', async () => {
-    renderWithApi(<CustomersPage company={company} />, fakeFetch(routes()))
+    renderWithApi(<CustomersPage company={company} />, fakeFetch(routes()), { route: '/?ver=comportamiento' })
 
     const section = (await screen.findAllByRole('region', { name: 'Cuánto gasta un cliente con el tiempo' }))[0]
     expect(await within(section).findByText(/en sus primeros 6 meses/)).toHaveTextContent(/412,00/)
@@ -566,7 +625,7 @@ describe('pantalla de clientes', () => {
 
     it('reparte el valor en 10 grupos y dice cuánto reúne el primero', async () => {
       const fetch = fakeFetch(routes())
-      renderWithApi(<CustomersPage company={company} />, fetch)
+      renderWithApi(<CustomersPage company={company} />, fetch, { route: '/?ver=comportamiento&periodo=last12m' })
 
       const table = await screen.findByRole('table', { name: /^Valor: clientes en 10 grupos/ })
       expect(cells(table, '1')).toEqual(['425', '3.500,10 – 278.571,62', '4.865.000,50', '61,0 %', '61,0 %'])
@@ -579,7 +638,7 @@ describe('pantalla de clientes', () => {
     })
 
     it('reparte los clientes por pedidos y por días desde la última compra', async () => {
-      renderWithApi(<CustomersPage company={company} />, fakeFetch(routes()))
+      renderWithApi(<CustomersPage company={company} />, fakeFetch(routes()), { route: '/?ver=comportamiento' })
 
       const orders = await screen.findByRole('table', { name: 'Actividad: pedidos en el periodo' })
       expect(cells(orders, '1 pedido')).toEqual(['1.499', '35,3 %', '8,0 %'])
@@ -594,7 +653,7 @@ describe('pantalla de clientes', () => {
       renderWithApi(<CustomersPage company={company} />, fakeFetch(routes({
         'GET /companies/c1/rfm/distribution': (call) => distributionFor(call, {
           value: [], value_reason: 'hacen falta al menos 10 clientes para repartirlos en 10 grupos' }),
-      })))
+      })), { route: '/?ver=comportamiento' })
 
       expect(await screen.findByText(/No hay reparto por valor: hacen falta al menos 10 clientes/)).toBeInTheDocument()
       expect(screen.queryByRole('table', { name: /^Valor/ })).not.toBeInTheDocument()
@@ -602,7 +661,7 @@ describe('pantalla de clientes', () => {
     })
   })
 
-  it('sin segmentos da el motivo y sigue mostrando el RFM y los clientes', async () => {
+  it('sin grupos da el motivo y sigue mostrando las puntuaciones y los clientes', async () => {
     const fetch = fakeFetch(routes({
       'GET /companies/c1/segments': (call) => segmentsFor(call, {
         available: false, reason: 'hacen falta al menos 5 clientes para formar 4 grupos; en el periodo hay 3',
@@ -613,13 +672,13 @@ describe('pantalla de clientes', () => {
     renderWithApi(<CustomersPage company={company} />, fetch)
 
     expect(await screen.findByText(/hacen falta al menos 5 clientes/)).toBeInTheDocument()
-    expect(screen.queryByRole('group', { name: 'Segmento 1' })).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('Segmento')).not.toBeInTheDocument()
-    expect(await screen.findByRole('table', { name: /Puntuaciones/ })).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Grupo' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Grupo' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('table', { name: /Puntuaciones/, hidden: true })).toBeInTheDocument()
     expect(await screen.findByText('12347')).toBeInTheDocument()
   })
 
-  it('el segmento elegido deja de filtrar donde no hay segmentos', async () => {
+  it('el grupo elegido deja de filtrar donde no hay grupos', async () => {
     const without = { available: false, reason: 'hacen falta al menos 5 clientes para formar 4 grupos; en el periodo hay 3',
                       k: null, customers: null, silhouette: null, stability: null, overall: null, groups: [],
                       limitations: [] }
@@ -631,11 +690,12 @@ describe('pantalla de clientes', () => {
         next_cursor: null }),
     }))
     renderWithApi(<CustomersPage company={company} />, fetch)
-    await userEvent.selectOptions(await screen.findByLabelText('Segmento'), '3')
+    await firstGroup()
+    await userEvent.click(groupButton(3))
     await waitFor(() => expect(callsTo(fetch, 'GET /companies/c1/segments/customers').at(-1)!
       .url.searchParams.get('segment')).toBe('3'))
 
-    await userEvent.click(screen.getByRole('button', { name: 'Últimos 3 meses' }))
+    await choosePeriod('Últimos 3 meses')
 
     await screen.findByText(/hacen falta al menos 5 clientes/)
     await waitFor(() => expect(callsTo(fetch, 'GET /companies/c1/segments/customers').at(-1)!
@@ -670,16 +730,16 @@ describe('pantalla de clientes', () => {
       .map((c) => c.url.searchParams.get('currency')).sort()).toEqual(['EUR', 'GBP']))
   })
 
-  it('un índice lleva a cada apartado de la moneda (T51)', async () => {
-    renderWithApi(<CustomersPage company={company} />, fakeFetch(routes()))
+  it.each([
+    ['comportamiento', ['Nuevos y recurrentes', 'Segunda compra', 'Cuántos vuelven', 'Cuánto gastan', 'Distribución']],
+    ['recuperar', ['Se están perdiendo', 'Compran menos', 'Han dejado de pedir']],
+  ])('en la vista «%s», un índice lleva a cada apartado de la moneda (T51)', async (view, labels) => {
+    renderWithApi(<CustomersPage company={company} />, fakeFetch(routes()), { route: `/?ver=${view}` })
 
     const index = await screen.findByRole('navigation', { name: 'Apartados de clientes en GBP' })
-    const links = within(index).getAllByRole('link')
-    expect(links.map((a) => a.textContent)).toEqual([
-      'Nuevos y recurrentes', 'Segunda compra', 'Cuántos vuelven', 'Cuánto gastan', 'Segmentos', 'Distribución', 'Se están perdiendo', 'Lista'])
-    // Con los segmentos ya cargados, cada enlace lleva a un título que existe.
-    await screen.findByRole('group', { name: 'Segmento 1' })
-    for (const link of links) {
+    await waitFor(() => expect(within(index).getAllByRole('link').map((a) => a.textContent)).toEqual(labels))
+    // Cada enlace lleva a un título que existe.
+    for (const link of within(index).getAllByRole('link')) {
       expect(document.getElementById(link.getAttribute('href')!.slice(1))?.tagName).toBe('H3')
     }
   })
@@ -687,19 +747,19 @@ describe('pantalla de clientes', () => {
   it('sin RFM, el índice solo lleva a lo que hay', async () => {
     renderWithApi(<CustomersPage company={company} />, fakeFetch(routes({
       'GET /companies/c1/rfm': (call) => rfmFor(call, [rfmBlock({ available: false, reason: 'faltan clientes' })]),
-    })))
+    })), { route: '/?ver=comportamiento' })
 
     const index = await screen.findByRole('navigation', { name: 'Apartados de clientes en GBP' })
     expect(within(index).getAllByRole('link').map((a) => a.textContent))
-      .toEqual(['Nuevos y recurrentes', 'Segunda compra', 'Cuántos vuelven', 'Cuánto gastan', 'Se están perdiendo'])
+      .toEqual(['Nuevos y recurrentes', 'Segunda compra', 'Cuántos vuelven', 'Cuánto gastan'])
   })
 
   it('al cambiar de periodo vuelve a pedirlo todo con las fechas nuevas', async () => {
     const fetch = fakeFetch(routes())
     renderWithApi(<CustomersPage company={company} />, fetch)
 
-    await screen.findByRole('group', { name: 'Segmento 1' })
-    await userEvent.click(screen.getByRole('button', { name: 'Últimos 3 meses' }))
+    await firstGroup()
+    await choosePeriod('Últimos 3 meses')
 
     await waitFor(() => expect(callsTo(fetch, 'GET /companies/c1/segments').at(-1)!
       .url.searchParams.get('date_from')).toBe('2011-09-10'))
@@ -721,7 +781,7 @@ describe('pantalla de clientes', () => {
 
     it('separa los nuevos de los recurrentes, con sus ventas netas', async () => {
       const fetch = fakeFetch(routes())
-      renderWithApi(<CustomersPage company={company} />, fetch)
+      renderWithApi(<CustomersPage company={company} />, fetch, { route: '/?ver=comportamiento&periodo=last12m' })
 
       const nuevos = within(await section()).getByRole('group', { name: 'Nuevos' })
       expect(plain(nuevos.textContent)).toContain('3.763')
@@ -736,7 +796,7 @@ describe('pantalla de clientes', () => {
     })
 
     it('dice desde cuándo hay datos y avisa si hay poca historia', async () => {
-      renderWithApi(<CustomersPage company={company} />, fakeFetch(routes()))
+      renderWithApi(<CustomersPage company={company} />, fakeFetch(routes()), { route: '/?ver=comportamiento' })
 
       const text = plain((await section()).textContent)
       expect(text).toContain('Hay ventas confirmadas en GBP desde el 01/12/2010')
@@ -747,7 +807,7 @@ describe('pantalla de clientes', () => {
       renderWithApi(<CustomersPage company={company} />, fakeFetch(routes({
         'GET /companies/c1/new-customers': (call) => newReturningFor(call, [newReturningBlock({
           history_from: '2011-01-04', history_days: 0 })]),
-      })))
+      })), { route: '/?ver=comportamiento' })
 
       const text = plain((await section()).textContent)
       expect(text).toContain('Los datos empiezan el 04/01/2011, dentro del periodo')
@@ -758,7 +818,7 @@ describe('pantalla de clientes', () => {
       renderWithApi(<CustomersPage company={company} />, fakeFetch(routes({
         'GET /companies/c1/new-customers': (call) => newReturningFor(call, [newReturningBlock({
           history_days: 182, short_history: false })]),
-      })))
+      })), { route: '/?ver=comportamiento' })
 
       const text = plain((await section()).textContent)
       expect(text).toContain('desde el 01/12/2010')
@@ -767,7 +827,7 @@ describe('pantalla de clientes', () => {
 
     it('enseña la evolución por meses y cambia de agrupación', async () => {
       const fetch = fakeFetch(routes())
-      renderWithApi(<CustomersPage company={company} />, fetch)
+      renderWithApi(<CustomersPage company={company} />, fetch, { route: '/?ver=comportamiento&periodo=last12m' })
 
       const table = await within(await section()).findByRole('table', { name: /Clientes nuevos y recurrentes por periodo/ })
       expect(plain(table.textContent)).toContain('324')
@@ -786,7 +846,7 @@ describe('pantalla de clientes', () => {
       renderWithApi(<CustomersPage company={company} />, fakeFetch(routes({
         'GET /companies/c1/new-customers/evolution': (call) => (call.url.searchParams.get('granularity') === 'day'
           ? answer.wait(() => newReturningEvolution(call)) : newReturningEvolution(call)),
-      })))
+      })), { route: '/?ver=comportamiento&periodo=last12m' })
       const table = await within(await section()).findByRole('table', { name: /Clientes nuevos y recurrentes por periodo/ })
       expect(within(table).getByRole('row', { name: /^noviembre de 2011/ })).toBeInTheDocument()
 
@@ -800,7 +860,7 @@ describe('pantalla de clientes', () => {
     it('se ve aunque el RFM no esté disponible', async () => {
       renderWithApi(<CustomersPage company={company} />, fakeFetch(routes({
         'GET /companies/c1/rfm': (call) => rfmFor(call, [rfmBlock({ available: false, reason: 'poca cobertura' })]),
-      })))
+      })), { route: '/?ver=comportamiento' })
 
       expect(await section()).toBeInTheDocument()
     })
@@ -808,13 +868,14 @@ describe('pantalla de clientes', () => {
 })
 
 describe('en otros idiomas', () => {
-  it.each(['en', 'fr'] as const)('en %s no queda nada en español', async (language) => {
+  it.each((['en', 'fr'] as const).flatMap((language) => ['lista', 'recuperar', 'comportamiento'].map((view) => [language, view] as const)))(
+    'en %s, en la vista «%s», no queda nada en español', async (language, view) => {
     await needWords('app')
     await setLanguage(language)
     try {
-      const { container } = renderWithApi(<CustomersPage company={company} />, fakeFetch(routes()))
+      const { container } = renderWithApi(<CustomersPage company={company} />, fakeFetch(routes()), { route: `/?ver=${view}` })
       await settled(container)
-      expect(leftovers(container, [company.name, 'Ahora menos hace un año.', 'No se sabe por qué lo dejó.', 'Que vayan juntos no quiere decir que el producto sea la causa.', 'Cada fila reúne a los clientes de un mes (D77).', 'En 3 meses es el mes de la primera compra y los 2 siguientes.', 'Los grupos describen este periodo.', 'Periodo', 'Clientes que han comprado en 3 días distintos o más (D76).'])).toEqual([])
+      expect(leftovers(container, [company.name, 'Ahora menos hace un año.', 'No se sabe por qué lo dejó.', 'Que vayan juntos no quiere decir que el producto sea la causa.', 'Cada fila reúne a los clientes de un mes (D77).', 'En 3 meses es el mes de la primera compra y los 2 siguientes.', 'Los grupos describen este periodo.', 'Periodo', 'Clientes que han comprado en 3 días distintos o más (D76).', ...NAMES])).toEqual([])
     } finally {
       await setLanguage('es')
     }

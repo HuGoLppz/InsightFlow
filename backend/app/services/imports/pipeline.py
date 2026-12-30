@@ -944,10 +944,9 @@ def _summary_notes(summary: ImportSummary, profile: ImportProfile) -> list[Issue
             summary.rows_duplicate_line_id))
     if summary.lines_without_customer:
         note("lines_without_customer", msg_n(
-            "{n} línea sin cliente: se importa, pero no participa en los análisis por cliente ni en "
-            "RFM.",
-            "{n} líneas sin cliente: se importan, pero no participan en los análisis por cliente ni "
-            "en RFM.", summary.lines_without_customer))
+            "{n} línea sin cliente: se importa, pero no participa en los análisis por cliente.",
+            "{n} líneas sin cliente: se importan, pero no participan en los análisis por cliente.",
+            summary.lines_without_customer))
     if summary.lines_without_cost:
         note("lines_without_cost", msg_n(
             "{n} venta, anulación o devolución sin coste: se importa, pero no cuenta en el margen.",

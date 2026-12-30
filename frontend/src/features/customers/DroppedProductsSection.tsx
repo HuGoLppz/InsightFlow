@@ -11,15 +11,17 @@ import { Link } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, DroppedOrder } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
+import { Loading } from '../../components/Loading'
 import { SortHeader, SortSelect } from '../../components/sortable'
 import { useSort, type SortOption } from '../../components/useSort'
-import { formatAmount, formatDate, formatInteger } from '../../format'
+import { currencySign, formatAmount, formatDate, formatInteger } from '../../format'
 import { placeOf, type Scope } from '../geography/usePlace'
-import { customerPath } from './customerLink'
+import { useProductLink } from '../products/productLink'
+import { useCustomerPath } from './customerLink'
 import { every } from './every'
 import { options, t, tn, txn } from '../../i18n'
 
-const PAGE_SIZE = 20
+const PAGE_SIZE = 10
 
 const ORDERS = options<SortOption<DroppedOrder>, 'label' | 'noun'>([
   { id: 'net_sales', label: 'Gasto en 12 meses', noun: 'gasto', type: 'number' },
@@ -39,6 +41,8 @@ export function DroppedProductsSection({ company, customer, period, currency }: 
   customer?: string,
   period: Scope, currency: string,
 }) {
+  const customerPath = useCustomerPath(company)
+  const productLink = useProductLink(company)
   const api = useApi()
   const id = `dropped-${currency}`
   const sort = useSort<DroppedOrder>('orden_dejados', customer === undefined ? [...ORDERS, ...BY_CUSTOMER] : ORDERS, 'net_sales')
@@ -58,7 +62,7 @@ export function DroppedProductsSection({ company, customer, period, currency }: 
   return (
     <section aria-labelledby={id} className="stack-sm" aria-busy={dropped.isFetching}>
       <div className="section-head">
-        <Title id={id}>{t('Productos que han dejado de pedir')}</Title>
+        <Title id={id}>{customer === undefined ? t('Productos que han dejado de pedir') : t('Lo que ha dejado de pedir')}</Title>
         {first?.last_day && (
           <p className="muted small">
             {t('Con toda la historia hasta el {date}, el último día con ventas. No depende del periodo elegido arriba.',
@@ -67,7 +71,7 @@ export function DroppedProductsSection({ company, customer, period, currency }: 
         )}
       </div>
       <ErrorMessage error={dropped.error} />
-      {dropped.isPending && <p className="muted">{t('Buscando productos…')}</p>}
+      {dropped.isPending && <Loading shape="table" text={t('Buscando productos…')} />}
       {first && first.total === 0 && (
         <div className="notice">
           {customer === undefined ? t('Ningún cliente que siga comprando ha dejado de pedir un producto habitual.')
@@ -104,19 +108,19 @@ export function DroppedProductsSection({ company, customer, period, currency }: 
                 {items.map((p) => (
                   <tr key={JSON.stringify([p.customer_ref, p.product_ref])}>
                     <td className="product-name cell-title">
-                      {p.product_name ?? p.product_ref}
+                      <Link to={productLink(p.product_ref, p.product_name, currency)}>{p.product_name ?? p.product_ref}</Link>
                       {p.product_name !== null && <small>{p.product_ref}</small>}
                     </td>
                     {customer === undefined && (
                       <td data-label={t('Cliente')}>
-                        <Link to={customerPath(company, p.customer_ref, currency, period)}>{p.customer_ref}</Link>
+                        <Link to={customerPath(p.customer_ref, currency)}>{p.customer_ref}</Link>
                       </td>
                     )}
                     <td className="nowrap" data-label={t('Lo pedía')}>{every(p.usual_interval_days)}</td>
                     <td className="num" data-label={t('Días de compra')}>{formatInteger(p.purchase_days)}</td>
                     <td className="nowrap" data-label={t('Última vez')}>{formatDate(p.last_purchase)}</td>
                     <td className="num nowrap" data-label={t('Lleva sin pedirlo')}>{tn('{n} días', '{n} días', { n: p.days_without })}</td>
-                    <td className="num cell-main" data-unit={currency}>{formatAmount(p.net_sales)}</td>
+                    <td className="num cell-main" data-unit={currencySign(currency)}>{formatAmount(p.net_sales)}</td>
                   </tr>
                 ))}
               </tbody>

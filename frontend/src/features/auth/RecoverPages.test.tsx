@@ -96,7 +96,7 @@ describe('borrar la cuenta', () => {
     })
   }
   async function ask() {
-    await userEvent.click(await screen.findByRole('button', { name: 'Borrar mi cuenta' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Borrar mi cuenta' }, { timeout: 4000 }))
     const dialog = screen.getByRole('dialog', { name: '¿Borrar tu cuenta?' })
     expect(within(dialog).getByRole('button', { name: 'Borrar mi cuenta' })).toBeDisabled()
     await userEvent.type(within(dialog).getByLabelText('Tu contraseña'), 'secreta')

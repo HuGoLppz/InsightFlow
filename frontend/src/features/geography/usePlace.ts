@@ -15,9 +15,7 @@ export type Place = PlaceQuery
 
 export function usePlace(): [Place, (place: Place) => void] {
   const [params, setParams] = useSearchParams()
-  const country = params.get('pais') || undefined
-  const place: Place = { country, region: country && (params.get('region') || undefined) }
-  for (const { id, param } of DIMENSIONS) place[id] = params.get(param) || undefined
+  const place = placeFrom(params)
 
   function choose(next: Place) {
     setParams((old) => {
@@ -28,6 +26,13 @@ export function usePlace(): [Place, (place: Place) => void] {
     })
   }
   return [place, choose]
+}
+
+export function placeFrom(params: URLSearchParams): Place {
+  const country = params.get('pais') || undefined
+  const place: Place = { country, region: country && (params.get('region') || undefined) }
+  for (const { id, param } of DIMENSIONS) place[id] = params.get(param) || undefined
+  return place
 }
 
 /** Lo elegido, como va en la dirección de una página. */

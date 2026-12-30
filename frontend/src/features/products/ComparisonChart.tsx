@@ -10,6 +10,7 @@ import { useId } from 'react'
 import {
   CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
+import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatAmount } from '../../format'
 import { ChartNotes } from '../notes/ChartNotes'
@@ -76,7 +77,7 @@ export function ComparisonChart({
       </div>
 
       <ErrorMessage error={error} />
-      {loading && data.length === 0 && <div className="chart-placeholder muted">{t('Cargando…')}</div>}
+      {loading && data.length === 0 && <Loading shape="chart" />}
       {data.length > 0 && (
         <>
           <ul className="series-legend" aria-label={t('Leyenda')}>

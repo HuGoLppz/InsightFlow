@@ -18,11 +18,11 @@
   "Ver las cargas": "View the imports",
   "Las ventas netas de {month} bajaron": "Net sales for {month} went down",
   "Fueron {sales}, un {percent} menos que el mes anterior ({before}).": "They were {sales}, {percent} less than the previous month ({before}).",
-  "Ver ese mes en el panel": "View that month in the dashboard",
   "Muchas devoluciones en {month}": "Many returns in {month}",
   "Fueron {returns}, cuando lo habitual son {usual} al mes (la media de los {n} meses anteriores).": {
     "one": "They were {returns}, when the usual is {usual} a month (the average of the previous month).",
     "other": "They were {returns}, when the usual is {usual} a month (the average of the {n} previous months)."
   },
-  "Ver las devoluciones de ese mes": "View the returns for that month"
+  "Ver las devoluciones de ese mes": "View the returns for that month",
+  "Ver ese mes": "See that month"
 }

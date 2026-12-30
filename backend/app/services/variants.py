@@ -10,7 +10,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
@@ -23,9 +23,10 @@ from app.services import margins, merges, stock
 from app.services.access import CompanyAccess
 from app.services.analysis import lines_in_period, most_frequent_forms, share
 from app.services.categories import CategorySummary, by_text
-from app.services.compare import Compare
+from app.services.compare import Compare, Compared, with_other_sum
+from app.services.indicators import Granularity, OtherPeriod, week_start_of
 from app.services.places import EVERYWHERE, Place, group_key, group_text, text_key
-from app.services.products import PRODUCT_TYPES
+from app.services.products import PRODUCT_TYPES, compared_series
 from app.services.sales import counted_sales_lines
 
 _ZERO = Decimal("0")
@@ -35,7 +36,7 @@ DEFINITIONS = texts({
              "sobrantes; se muestra la forma más frecuente. No se deduce del nombre del producto: "
              "las ventas sin ese dato van en «Sin modelo».",
     "net_sales": "Ventas + anulaciones + devoluciones del modelo. Sin descuentos, que no son de "
-                 "ningún producto: por eso la suma de los modelos no es la del panel.",
+                 "ningún producto: por eso la suma de los modelos no es la de «Hoy».",
     "units": "Unidades vendidas menos las anuladas y las devueltas. Sin dato si alguna de esas "
              "líneas no tiene cantidad.",
     "products": "Códigos de producto distintos con alguna línea en el modelo.",
@@ -84,6 +85,10 @@ class ModelDetail:
     stock_date: date | None         # El día de la última foto; None si no hay ninguna.
     stock: Decimal | None
     variants: list[VariantSales]
+    granularity: str = Granularity.MONTH.value
+    points: list[tuple[date, Decimal]] = field(default_factory=list)
+    compared: Compared | None = None        # Con otro periodo, si se pide (D120).
+    comparison: OtherPeriod | None = None
 
 
 def models(session: Session, *, access: CompanyAccess, date_from: date, date_to: date,
@@ -95,8 +100,10 @@ def models(session: Session, *, access: CompanyAccess, date_from: date, date_to:
 
 
 def detail(session: Session, *, access: CompanyAccess, currency: str, key: str, date_from: date,
-           date_to: date, place: Place = EVERYWHERE) -> ModelDetail:
-    """Las tallas y los colores de un modelo, de más a menos ventas netas, con sus existencias."""
+           date_to: date, place: Place = EVERYWHERE, granularity: Granularity = Granularity.MONTH,
+           compare: Compare | None = None) -> ModelDetail:
+    """La evolución de un modelo, y sus tallas y colores, de más a menos ventas netas, con sus
+    existencias."""
     wrong = _("el modelo no es válido: usa una clave de la lista de modelos")
     text = group_text(key, wrong)
     if text is None:                    # «Sin modelo» no es ninguno.
@@ -144,8 +151,20 @@ def detail(session: Session, *, access: CompanyAccess, currency: str, key: str, 
                                  v.color_key))
     units = (None if any(row.units is None for row in rows.values())
              else sum((row.units for row in rows.values()), _ZERO))
+
+    def mine(found):
+        return found.where(SalesLine.line_type.in_(PRODUCT_TYPES), model == text,
+                           SalesLine.currency == currency)
+
+    points = compared_series(session, mine(lines), model, [text], tz, date_from, date_to,
+                             granularity, week_start_of(session, access))[text][2]
+    other, change = with_other_sum(
+        session, access, compare, date_from, date_to, net,
+        lambda start, end: session.scalar(
+            mine(lines_in_period(session, access, start, end, place)[1])
+            .with_only_columns(func.sum(SalesLine.amount))) or _ZERO)
     return ModelDetail(tz.key, date_from, date_to, currency, key, name, net, units, stock_date,
-                       total, variants)
+                       total, variants, granularity.value, points, change, other)
 
 
 def _names(forms) -> dict:

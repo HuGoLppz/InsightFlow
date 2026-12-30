@@ -62,14 +62,15 @@ const rowsOf = (table: HTMLElement) =>
 describe('pantalla «Devoluciones»', () => {
   it('va de lo vendido a las ventas netas, con devoluciones y anulaciones por separado', async () => {
     const fetch = routes()
-    renderWithApi(<ReturnsPage company={company} />, fetch)
+    renderWithApi(<ReturnsPage company={company} />, fetch, { route: '/?periodo=last12m' })
 
     const block = await screen.findByRole('region', { name: 'Devoluciones en EUR' })
     const tile = (name: string) => plain(within(block).getByRole('group', { name }))
+    expect(plain(block)).toContain('Vuelve el 20,0 % de lo vendido: 400 € de 2.000 €.')
     expect(tile('Tasa de devolución')).toContain('20,0 %')
-    expect(tile('Devoluciones')).toContain('150,00 EUR')
-    expect(tile('Anulaciones')).toContain('250,00 EUR')
-    expect(tile('Descuentos')).toContain('8,00 EUR')
+    expect(tile('Devoluciones')).toContain('150,00 €')
+    expect(tile('Anulaciones')).toContain('250,00 €')
+    expect(tile('Descuentos')).toContain('8,00 €')
     expect(plain(block)).toMatch(/Se vendió por 2\.?000,00.*quedan 1\.?592,00.*de ventas netas/)
     expect(plain(block)).toMatch(/ya llevan restados 12,50.*de descuentos en el precio/)
     expect(screen.getByText('Puede pasar del 100 %.')).toBeInTheDocument()
@@ -86,6 +87,8 @@ describe('pantalla «Devoluciones»', () => {
       ['BB · 1 venta', '168,00', '0,00', '168,00', '168,00', '—', '—'],
       ['TazaA · 10 ventas', '100,00', '130,00', '20,00', '150,00', '150,0 %', '3,00'],
     ])
+    expect(within(table).getByRole('link', { name: 'Taza' }))
+      .toHaveAttribute('href', '/empresas/c1/productos?ver=productos&producto=A&moneda=EUR&nombre=Taza')
     expect(screen.getByText(/Sin tasa: con menos de 10 ventas/)).toBeInTheDocument()
     expect(screen.getByText(/No están en la lista/)).toHaveTextContent(/6,00/)
 
@@ -120,7 +123,7 @@ describe('pantalla «Devoluciones»', () => {
 
   it('la evolución tiene una tabla con todas las cifras de cada mes', async () => {
     const fetch = routes()
-    renderWithApi(<ReturnsPage company={company} />, fetch)
+    renderWithApi(<ReturnsPage company={company} />, fetch, { route: '/?periodo=last12m' })
 
     const table = await screen.findByRole('table', { name: /por periodo, en EUR/ })
     expect(rowsOf(table)).toEqual([
@@ -136,13 +139,14 @@ describe('pantalla «Devoluciones»', () => {
   it('avisa de los periodos incompletos solo si los hay', async () => {
     // El periodo de 12 meses empieza el 10 de diciembre: ese mes sale a medias.
     const december = { ...POINTS[0], period_start: '2010-12-01' }
-    const { unmount } = renderWithApi(<ReturnsPage company={company} />, routes({ points: [december, ...POINTS] }))
-    expect(await screen.findByText(/Hay periodos incompletos/)).toBeInTheDocument()
+    const { unmount } = renderWithApi(<ReturnsPage company={company} />, routes({ points: [december, ...POINTS] }),
+                                      { route: '/?periodo=last12m' })
+    expect(await screen.findByText(/son periodos incompletos/)).toBeInTheDocument()
     unmount()
 
-    renderWithApi(<ReturnsPage company={company} />, routes())
+    renderWithApi(<ReturnsPage company={company} />, routes(), { route: '/?periodo=last12m' })
     await screen.findByRole('table', { name: /por periodo/ })
-    expect(screen.queryByText(/Hay periodos incompletos/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/son periodos incompletos/)).not.toBeInTheDocument()
   })
 
   it('también por categoría', async () => {

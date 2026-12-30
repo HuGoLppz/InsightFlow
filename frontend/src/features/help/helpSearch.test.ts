@@ -34,6 +34,12 @@ describe('filterHelp', () => {
     expect(questions(filterHelp(groups, 'por que'))).toEqual(['¿Por qué no se suman monedas distintas?'])
   })
 
+  it('busca desde el principio de las palabras: «iva» no es «activa»', () => {
+    const [group] = groups
+    const more = [{ ...group, items: [{ question: '¿Cómo activo algo?', answer: 'Se activa.' }, { question: '¿Lleva IVA?', answer: 'No.' }] }]
+    expect(questions(filterHelp(more, 'iva'))).toEqual(['¿Lleva IVA?'])
+  })
+
   it('busca también en la respuesta', () => {
     expect(questions(filterHelp(groups, 'revierte'))).toEqual(['¿Cómo deshago una importación?'])
   })

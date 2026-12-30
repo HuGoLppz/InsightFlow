@@ -14,9 +14,7 @@ import { canWriteNotes } from '../../permissions'
 import { noteDates } from './noteDates'
 import type { ChartNotesData } from './useChartNotes'
 import './Notes.css'
-import { t } from '../../i18n'
-
-const OPEN_UP_TO = 5
+import { t, tn } from '../../i18n'
 
 export function ChartNotes({ data }: { data: ChartNotesData }) {
   const { company, groups, period, failed } = data
@@ -53,12 +51,16 @@ export function ChartNotes({ data }: { data: ChartNotesData }) {
   return (
     <div className="chart-notes">
       {failed && <p className="muted small">{t('No se han podido cargar las notas.')}</p>}
-      {count > 0 && (count > OPEN_UP_TO
-        ? <details><summary>{t('Ver las {count} notas de este periodo', { count })}</summary>{list}</details>
-        : list)}
+      {/* Plegadas: cada nota se lee en su marca del gráfico, sin que la lista tape lo demás. */}
+      {count > 0 && (
+        <details>
+          <summary>{tn('Ver la nota de este periodo', 'Ver las {n} notas de este periodo', { n: count })}</summary>
+          {list}
+        </details>
+      )}
       {canWrite && (
         <div>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing('new')}>{t('Añadir nota')}</button>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditing('new')}>{t('Añadir nota')}</button>
         </div>
       )}
       {editing && (

@@ -24,10 +24,11 @@ from app.i18n import _, number
 from app.api.api_keys import Uploader, get_uploader
 from app.api.deps import CompanyAccessDep, SessionDep, StorageDep
 from app.core.config import get_settings
-from app.schemas.imports import BatchOut, BatchPage, InspectionOut, IssuePage, OverlapsOut, PreviewOut
+from app.schemas.imports import (BatchOut, BatchPage, InspectionOut, IssuePage, OverlapsOut,
+                                 OverviewOut, PreviewOut)
 from app.services import profiles
 from app.services.access import AccessDenied, Permission
-from app.services.imports import inspection, overlaps, persistence, preview, queue
+from app.services.imports import inspection, overlaps, overview, persistence, preview, queue
 from app.services.imports.issues import Level
 from app.services.imports.persistence import MAX_FILE_BYTES
 from app.services.imports.profile import ImportProfile
@@ -131,6 +132,28 @@ def preview_file(
         path = Path(tmp) / f"vista-previa{suffix}"
         _copy_limited(file, path, MAX_FILE_BYTES)
         return preview.preview_import(path, definition)
+
+
+@router.post("/overview", response_model=OverviewOut)
+def overview_file(
+    file: UploadFile,
+    profile_id: Annotated[uuid.UUID, Form()],
+    access: CompanyAccessDep,
+    session: SessionDep,
+):
+    """Cuántas ventas trae un archivo, de qué días y por cuánto, leído con un perfil (D133).
+
+    No guarda nada. En un archivo largo solo mira las primeras filas, y `complete` lo dice."""
+    access.require(Permission.IMPORT)
+    _, suffix = _supported_name(file)
+    row = profiles.get_usable_profile(session, access=access, profile_id=profile_id)
+    definition = profiles.parse_definition(row)
+    if definition is None:
+        raise profiles.ProfileInvalid()
+    with tempfile.TemporaryDirectory(prefix="insightflow-") as tmp:
+        path = Path(tmp) / f"resumen{suffix}"
+        _copy_limited(file, path, MAX_FILE_BYTES)
+        return overview.overview_of(path, definition)
 
 
 @router.get("", response_model=BatchPage)

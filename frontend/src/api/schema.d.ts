@@ -864,6 +864,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/imports/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Overview File
+         * @description Cuántas ventas trae un archivo, de qué días y por cuánto, leído con un perfil (D133).
+         *
+         *     No guarda nada. En un archivo largo solo mira las primeras filas, y `complete` lo dice.
+         */
+        post: operations["overview_file_companies__company_id__imports_overview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/imports/{batch_id}": {
         parameters: {
             query?: never;
@@ -1487,7 +1509,7 @@ export interface paths {
         };
         /**
          * Get Evolution
-         * @description Ventas netas de un producto por día, semana o mes.
+         * @description Las cifras de un producto, su modelo, si lo tiene, y sus ventas netas por día, semana o mes.
          */
         get: operations["get_evolution_companies__company_id__products_evolution_get"];
         put?: never;
@@ -1589,9 +1611,30 @@ export interface paths {
         };
         /**
          * Get Model
-         * @description Las tallas y los colores de un modelo (su `key` en la lista), con sus existencias.
+         * @description Un modelo (su `key` en la lista): su evolución, y sus tallas y colores con sus existencias.
          */
         get: operations["get_model_companies__company_id__models_detail_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/models/together": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Models Together
+         * @description Los modelos que van en los mismos pedidos que uno (20 o más), por *lift*. Con la misma forma
+         *     que los productos: la clave del modelo va en `product_ref`, y su nombre, en `product_name`.
+         */
+        get: operations["get_models_together_companies__company_id__models_together_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2108,6 +2151,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/customers/rhythm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Rhythm
+         * @description Cada cuánto compra un cliente, cuánto hace de la última vez y si es normal en él (D132).
+         *     Mira toda la historia, no un periodo.
+         */
+        get: operations["get_rhythm_companies__company_id__customers_rhythm_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/products/export": {
         parameters: {
             query?: never;
@@ -2370,6 +2434,69 @@ export interface paths {
          *     día con ventas. Solo las monedas con objetivo.
          */
         get: operations["get_progress_companies__company_id__targets_progress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/today/movers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Movers
+         * @description Qué sube y qué baja en cada tienda: las categorías que más venden (o los productos, si no
+         *     hay categorías), en todas las tiendas y en cada una. Sin `compare`, solo las ventas.
+         */
+        get: operations["get_movers_companies__company_id__today_movers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/today/pace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Pace
+         * @description Las ventas netas sumadas día a día, junto a las del otro periodo y, en un mes sin filtros,
+         *     al objetivo de la empresa.
+         */
+        get: operations["get_pace_companies__company_id__today_pace_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/today/attention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Attention
+         * @description «Qué mirar esta semana»: un asunto por tipo, en un orden fijo (D126). No depende del
+         *     periodo.
+         */
+        get: operations["get_attention_companies__company_id__today_attention_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3228,6 +3355,26 @@ export interface components {
              */
             status: "active" | "revoked" | "without_owner";
         };
+        /** AttentionItemOut */
+        AttentionItemOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "alert" | "stock" | "lapsing" | "declining" | "stopping";
+            /** Count */
+            count: number;
+            alert?: components["schemas"]["AlertOut"] | null;
+            /** Coverage Days */
+            coverage_days?: number | null;
+        };
+        /** AttentionOut */
+        AttentionOut: {
+            /** Currency */
+            currency: string | null;
+            /** Items */
+            items: components["schemas"]["AttentionItemOut"][];
+        };
         /**
          * BandOut
          * @description Los clientes de un tramo de pedidos o de días (D51).
@@ -3280,6 +3427,13 @@ export interface components {
             reverted_at: string | null;
             /** Purged At */
             purged_at: string | null;
+            /**
+             * Net Sales
+             * @description Las ventas netas de la carga por moneda, sin sumarlas (D1, D24).
+             */
+            readonly net_sales: {
+                [key: string]: string;
+            };
         };
         /** BatchPage */
         BatchPage: {
@@ -3468,6 +3622,19 @@ export interface components {
             csv_delimiter?: string | null;
             /** Skip Rows */
             skip_rows?: number | null;
+        };
+        /** Body_overview_file_companies__company_id__imports_overview_post */
+        Body_overview_file_companies__company_id__imports_overview_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
         };
         /** Body_preview_file_companies__company_id__imports_preview_post */
         Body_preview_file_companies__company_id__imports_preview_post: {
@@ -3711,6 +3878,20 @@ export interface components {
             /** Months */
             months: components["schemas"]["CohortMonthOut"][];
         };
+        /**
+         * ColumnFormatOut
+         * @description Cómo están escritos los valores de una columna; lo dudoso se pregunta (D133).
+         */
+        ColumnFormatOut: {
+            /** Numeric */
+            numeric: boolean;
+            /** Decimal */
+            decimal: ("." | ",") | null;
+            /** Ambiguous */
+            ambiguous: boolean;
+            /** Dates */
+            dates: string[];
+        };
         /** CompanionOut */
         CompanionOut: {
             /** Product Ref */
@@ -3801,6 +3982,22 @@ export interface components {
             by_currency: components["schemas"]["CompanyMonthOut"][];
             /** Comparison Unavailable Reason */
             comparison_unavailable_reason: string | null;
+        };
+        /** CompanyProgressOut */
+        CompanyProgressOut: {
+            /** Currency */
+            currency: string;
+            /** Target */
+            target: string;
+            /** Net Sales */
+            net_sales: string;
+            /** Percent */
+            percent: string;
+            /** Remaining */
+            remaining: string;
+            /** Excess */
+            excess: string;
+            pace: components["schemas"]["TargetPaceOut"] | null;
         };
         /** CompanyUpdate */
         CompanyUpdate: {
@@ -4033,6 +4230,24 @@ export interface components {
             margin?: components["schemas"]["MarginOut"] | null;
             compared?: components["schemas"]["ComparedOut"] | null;
         };
+        /** CurrencyMoversOut */
+        CurrencyMoversOut: {
+            /** Currency */
+            currency: string;
+            /**
+             * Rows Are
+             * @enum {string}
+             */
+            rows_are: "category" | "product";
+            /** Stores */
+            stores: components["schemas"]["MoversStoreOut"][];
+            /** Rows */
+            rows: components["schemas"]["MoversRowOut"][];
+            /** More Rows */
+            more_rows: number;
+            /** More Stores */
+            more_stores: number;
+        };
         /** CurrencyNewReturningOut */
         CurrencyNewReturningOut: {
             /** Currency */
@@ -4059,6 +4274,19 @@ export interface components {
             origins: components["schemas"]["OriginSalesOut"][];
             margin?: components["schemas"]["MarginOut"] | null;
             compared?: components["schemas"]["ComparedOut"] | null;
+        };
+        /** CurrencyPaceOut */
+        CurrencyPaceOut: {
+            /** Currency */
+            currency: string;
+            /** Points */
+            points: components["schemas"]["PacePointOut"][];
+            /** Difference */
+            difference: string | null;
+            /** Since */
+            since: string | null;
+            /** Target */
+            target: string | null;
         };
         /** CurrencyProductsOut */
         CurrencyProductsOut: {
@@ -4378,9 +4606,34 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
+        /**
+         * CustomerRhythmOut
+         * @description Con lo que empieza la ficha (D132): toda la historia, no el periodo.
+         */
+        CustomerRhythmOut: {
+            /** Last Day */
+            last_day: string | null;
+            /** Purchase Days */
+            purchase_days: number;
+            /** First Purchase */
+            first_purchase: string | null;
+            /** Last Purchase */
+            last_purchase: string | null;
+            /** Days Without */
+            days_without: number | null;
+            /** Usual Interval Days */
+            usual_interval_days: string | null;
+            state: components["schemas"]["Rhythm"] | null;
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+        };
         /** CustomerSegmentOut */
         CustomerSegmentOut: {
             customer: components["schemas"]["SegmentedCustomerOut"] | null;
+            /** Group */
+            group: string | null;
             /** Reason */
             reason: string | null;
         };
@@ -4623,6 +4876,8 @@ export interface components {
         GroupOut: {
             /** Number */
             number: number;
+            /** Name */
+            name: string;
             /** Customers */
             customers: number;
             /** Share */
@@ -4932,6 +5187,10 @@ export interface components {
             };
             /** Templates */
             templates: components["schemas"]["TemplateFitOut"][];
+            /** Column Formats */
+            column_formats: {
+                [key: string]: components["schemas"]["ColumnFormatOut"];
+            };
         };
         /** InvitationAccept */
         InvitationAccept: {
@@ -5289,6 +5548,12 @@ export interface components {
             stock: string | null;
             /** Variants */
             variants: components["schemas"]["VariantSalesOut"][];
+            /** Granularity */
+            granularity: string;
+            /** Points */
+            points: components["schemas"]["SeriesPoint"][];
+            compared?: components["schemas"]["ComparedOut"] | null;
+            comparison?: components["schemas"]["OtherPeriodOut"] | null;
             /** Definitions */
             definitions: {
                 [key: string]: string;
@@ -5357,7 +5622,7 @@ export interface components {
             /** Last Day */
             last_day: string | null;
             /** Items */
-            items: components["schemas"]["TargetProgressOut"][];
+            items: components["schemas"]["CompanyProgressOut"][];
             /** Places */
             places: components["schemas"]["PlaceProgressOut"][];
         };
@@ -5369,6 +5634,55 @@ export interface components {
             currency: string;
             /** Amount */
             amount: string;
+        };
+        /** MoversCellOut */
+        MoversCellOut: {
+            /** Net Sales */
+            net_sales: string;
+            /** Previous */
+            previous: string | null;
+            /** Change */
+            change: string | null;
+            /** Change Pct */
+            change_pct: string | null;
+            /** Level */
+            level: number | null;
+        };
+        /** MoversOut */
+        MoversOut: {
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            comparison: components["schemas"]["OtherPeriodOut"] | null;
+            /** By Currency */
+            by_currency: components["schemas"]["CurrencyMoversOut"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+        };
+        /** MoversRowOut */
+        MoversRowOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string | null;
+            /** Cells */
+            cells: components["schemas"]["MoversCellOut"][];
+        };
+        /** MoversStoreOut */
+        MoversStoreOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string | null;
         };
         /** NewReturningEvolutionOut */
         NewReturningEvolutionOut: {
@@ -5635,6 +5949,58 @@ export interface components {
             /** Batches */
             batches: components["schemas"]["OverlappingBatchOut"][];
         };
+        /**
+         * OverviewOut
+         * @description Las ventas de un archivo leído con un perfil de la empresa, sin importarlo.
+         */
+        OverviewOut: {
+            /** Rows Read */
+            rows_read: number;
+            /** Rows With Errors */
+            rows_with_errors: number;
+            /** Warnings */
+            warnings: number;
+            /** Sales */
+            sales: number;
+            /** Orders */
+            orders: number | null;
+            /** Net Sales */
+            net_sales: {
+                [key: string]: string;
+            };
+            /** First Transaction */
+            first_transaction: string | null;
+            /** Last Transaction */
+            last_transaction: string | null;
+            /** Complete */
+            complete: boolean;
+        };
+        /** PaceOut */
+        PaceOut: {
+            /** Whole Month */
+            whole_month: boolean;
+            comparison: components["schemas"]["OtherPeriodOut"] | null;
+            /** By Currency */
+            by_currency: components["schemas"]["CurrencyPaceOut"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+        };
+        /** PacePointOut */
+        PacePointOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Previous Day */
+            previous_day: string | null;
+            /** Net Sales */
+            net_sales: string | null;
+            /** Previous */
+            previous: string | null;
+        };
         /** PasswordChangeIn */
         PasswordChangeIn: {
             /** Current Password */
@@ -5853,12 +6219,29 @@ export interface components {
                 [key: string]: string;
             };
         };
-        /** ProductEvolutionOut */
+        /**
+         * ProductEvolutionOut
+         * @description Un producto: sus cifras, su modelo y su evolución (D132).
+         */
         ProductEvolutionOut: {
             /** Currency */
             currency: string;
             /** Product Ref */
             product_ref: string;
+            /** Product Name */
+            product_name: string | null;
+            /** Net Sales */
+            net_sales: string;
+            /** Units */
+            units: string | null;
+            /** Share Pct */
+            share_pct: string | null;
+            /** Model Key */
+            model_key: string | null;
+            /** Model */
+            model: string | null;
+            compared?: components["schemas"]["ComparedOut"] | null;
+            comparison?: components["schemas"]["OtherPeriodOut"] | null;
             /** Country */
             country: string | null;
             /** Region */
@@ -6522,6 +6905,12 @@ export interface components {
             };
         };
         /**
+         * Rhythm
+         * @description Si lo que lleva sin comprar es normal en ese cliente (D132).
+         * @enum {string}
+         */
+        Rhythm: "first" | "few" | "usual" | "late" | "gone";
+        /**
          * Role
          * @description Roles de InsightFlow.md §5.
          * @enum {string}
@@ -7097,6 +7486,23 @@ export interface components {
             };
         };
         /**
+         * TargetPaceOut
+         * @description Lo que tocaría llevar del objetivo a estas alturas del mes (D127).
+         */
+        TargetPaceOut: {
+            /** Expected */
+            expected: string;
+            /** Difference */
+            difference: string;
+            /** Share Pct */
+            share_pct: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "last_year" | "days";
+        };
+        /**
          * TargetPlaceOut
          * @description Una tienda o un vendedor que puede tener objetivos, o que ya los tiene (D122).
          */
@@ -7108,21 +7514,6 @@ export interface components {
             name: string;
             /** Has Targets */
             has_targets: boolean;
-        };
-        /** TargetProgressOut */
-        TargetProgressOut: {
-            /** Currency */
-            currency: string;
-            /** Target */
-            target: string;
-            /** Net Sales */
-            net_sales: string;
-            /** Percent */
-            percent: string;
-            /** Remaining */
-            remaining: string;
-            /** Excess */
-            excess: string;
         };
         /**
          * TargetScope
@@ -9004,6 +9395,41 @@ export interface operations {
             };
         };
     };
+    overview_file_companies__company_id__imports_overview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_overview_file_companies__company_id__imports_overview_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_batch_companies__company_id__imports__batch_id__get: {
         parameters: {
             query?: never;
@@ -10178,6 +10604,9 @@ export interface operations {
                 supplier?: string | null;
                 brand?: string | null;
                 payment_method?: string | null;
+                compare?: components["schemas"]["Comparison"] | null;
+                compare_from?: string | null;
+                compare_to?: string | null;
             };
             header?: never;
             path: {
@@ -10394,6 +10823,54 @@ export interface operations {
                 currency: string;
                 date_from: string;
                 date_to: string;
+                granularity?: components["schemas"]["Granularity"];
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+                compare?: components["schemas"]["Comparison"] | null;
+                compare_from?: string | null;
+                compare_to?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_models_together_companies__company_id__models_together_get: {
+        parameters: {
+            query: {
+                model: string;
+                currency: string;
+                date_from: string;
+                date_to: string;
                 country?: string | null;
                 region?: string | null;
                 store?: string | null;
@@ -10417,7 +10894,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ModelDetailOut"];
+                    "application/json": components["schemas"]["TogetherOut"];
                 };
             };
             /** @description Validation Error */
@@ -11528,6 +12005,48 @@ export interface operations {
             };
         };
     };
+    get_rhythm_companies__company_id__customers_rhythm_get: {
+        parameters: {
+            query: {
+                customer: string;
+                currency: string;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerRhythmOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     export_products_companies__company_id__products_export_get: {
         parameters: {
             query: {
@@ -12088,6 +12607,136 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MonthProgressOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_movers_companies__company_id__today_movers_get: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+                compare?: components["schemas"]["Comparison"] | null;
+                compare_from?: string | null;
+                compare_to?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoversOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_pace_companies__company_id__today_pace_get: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+                compare?: components["schemas"]["Comparison"] | null;
+                compare_from?: string | null;
+                compare_to?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_attention_companies__company_id__today_attention_get: {
+        parameters: {
+            query?: {
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttentionOut"];
                 };
             };
             /** @description Validation Error */

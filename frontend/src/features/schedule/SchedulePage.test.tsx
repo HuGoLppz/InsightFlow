@@ -50,11 +50,13 @@ describe('Horarios', () => {
 
     const map = await screen.findByRole('table', { name: /por día y hora, en EUR/ })
     expect(rowsOf(map).map((row) => row.slice(0, 3))).toEqual([
-      ['10 h', '1,5k', '0'], ['11 h', '0', '0'],
+      ['10 h', '1.500', '0'], ['11 h', '0', '0'],
     ])
     const best = screen.getByRole('list', { name: 'Cuándo se vende más' })
     expect(plain(best)).toContain('Lunes, de 10:00 a 11:00')
-    expect(plain(best)).toContain('1.500,00 EUR')
+    expect(plain(best)).toContain('1.500 €')
+    expect(plain(screen.getByText(/Tu mejor hora:/))).toContain('Tu mejor hora: lunes, de 10:00 a 11:00, 1.500 € de media.')
+    expect(plain(screen.getByText(/Tu mejor día:/))).toMatch(/^Tu mejor día: lunes, /)
 
     await userEvent.click(screen.getByRole('button', { name: 'Pedidos' }))
     const orders = screen.getByRole('table', { name: /Pedidos de media por día y hora/ })
@@ -94,6 +96,6 @@ describe('Horarios con otra semana (D114)', () => {
     const map = screen.getByRole('table', { name: /por día y hora, en EUR/ })
     expect(within(map).getAllByRole('columnheader').map(plain)).toEqual(
       ['Hora', 'Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá'])
-    expect(rowsOf(map)[0].slice(0, 3)).toEqual(['10 h', '0', '1,5k'])
+    expect(rowsOf(map)[0].slice(0, 3)).toEqual(['10 h', '0', '1.500'])
   })
 })

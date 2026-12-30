@@ -1,6 +1,6 @@
 /**
- * Ajustes de una empresa: su nombre, su zona horaria, su semana y su año (InsightFlow.md §5, D53, D114), sus
- * perfiles de importación (D63) y borrarla (D61).
+ * Ajustes de una empresa, por apartados (D134): sus datos (InsightFlow.md §5, D53, D114), sus objetivos
+ * (D89), sus archivos (D63, D118), sus conexiones (D93, D109), y llevarse los datos o borrarla (D96, D61).
  *
  * Los cambian el propietario y los administradores (permiso `manage_company`, D19).
  * Lo que los analistas pueden hacer se decide en «Miembros» (D49).
@@ -8,16 +8,18 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
+import { Navigate, useLocation } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, CompanyUpdate } from '../../api/types'
+import { PageHeader } from '../../components/PageHeader'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SplitCard } from '../../components/SplitCard'
+import { TimezoneField } from '../../components/TimezoneField'
 import { ROLE_LABELS } from '../../labels'
-import { canDeleteCompany, canDownloadData, canManageAssistants, canViewActivity, canManageCompany, canManageProfiles, canMergeCodes, trialEnded } from '../../permissions'
+import { canDeleteCompany, canDownloadData, canManageAssistants, canManageCompany, canManageProfiles, canMergeCodes, trialEnded } from '../../permissions'
 import { MONTHS } from '../targets/months'
 import { MergesCard } from '../merges/MergesCard'
 import { TargetsCard } from '../targets/TargetsCard'
-import { ActivityCard } from './ActivityCard'
 import { ApiKeysCard } from './ApiKeysCard'
 import { AssistantKeysCard } from './AssistantKeysCard'
 import { BenchmarkCard } from '../benchmark/BenchmarkCard'
@@ -33,67 +35,75 @@ const WEEKDAYS = labels({
   0: 'Lunes', 1: 'Martes', 2: 'Miércoles', 3: 'Jueves', 4: 'Viernes', 5: 'Sábado', 6: 'Domingo',
 })
 
-// Sugerencias al escribir; la que vale es la comprobación de la API.
-const TIMEZONES = Intl.supportedValuesOf('timeZone')
+export type SettingsView = 'company' | 'targets' | 'files' | 'connections' | 'copy'
 
-export function SettingsPage({ company }: { company: Company }) {
+/** Dónde está ahora cada apartado, cuando «Ajustes» era una sola pantalla (D134). */
+const OLD_ANCHORS: Record<string, string> = {
+  '#targets-title': 'objetivos', '#profiles-title': 'archivos', '#merges-title': 'archivos',
+  '#api-keys-title': 'conexiones', '#download-data': 'copia', '#delete-company': 'copia', '#activity-title': 'miembros',
+}
+
+export function SettingsPage({ company, view }: { company: Company, view: SettingsView }) {
+  const { hash } = useLocation()
+  if (view === 'company' && OLD_ANCHORS[hash]) {
+    return <Navigate to={`/empresas/${company.id}/ajustes/${OLD_ANCHORS[hash]}${hash}`} replace />
+  }
+  // Con `key`, al cambiar de empresa no queda lo escrito para la anterior.
+  const cards = {
+    company: () => [
+      canManageCompany(company) && <CompanyForm key={company.id} company={company} />,
+      !company.is_example && <BenchmarkCard key={`benchmark-${company.id}`} company={company} />,
+    ],
+    targets: () => [canManageCompany(company) && <TargetsCard key={`targets-${company.id}`} company={company} />],
+    files: () => [
+      canManageProfiles(company) && <ProfilesCard key={`profiles-${company.id}`} company={company} />,
+      canMergeCodes(company) && <MergesCard key={`merges-${company.id}`} company={company} />,
+    ],
+    connections: () => [
+      canManageCompany(company) && !company.is_example && <ApiKeysCard key={`keys-${company.id}`} company={company} />,
+      canManageAssistants(company) && <AssistantKeysCard key={`assistants-${company.id}`} company={company} />,
+    ],
+    copy: () => [
+      canDownloadData(company) && <DownloadDataCard key="download" company={company} />,
+      canDeleteCompany(company) && (company.is_example
+        ? (
+          <SplitCard key="example" titleId="delete-company" title={t('Borrar la empresa de ejemplo')}
+                     description={t('Sus ventas son inventadas: se borra al momento.')}>
+            <div><DeleteExample company={company} className="btn btn-danger" /></div>
+          </SplitCard>
+        )
+        : <DeleteCompanyCard key={`delete-${company.id}`} company={company} />),
+    ],
+  }[view]().filter(Boolean)
+  const { title, text } = headings[view](company)
+  const denied = view === 'company' ? !canManageCompany(company) : cards.length === 0
+
   return (
     <>
-      <header className="page-header">
-        <h1>{t('Ajustes')}</h1>
-        <p className="muted">{t('Los datos de {company}.', { company: company.name })}</p>
-      </header>
+      <PageHeader title={title}><p>{text}</p></PageHeader>
       <div className="stack">
-        <SettingsIndex company={company} />
-        {canManageCompany(company)
-          // Con `key`, al cambiar de empresa no queda lo escrito para la anterior.
-          ? <CompanyForm key={company.id} company={company} />
-          : !trialEnded(company) && (
-            <p className="notice">
-              {t('Tu rol ({role}) no permite cambiar los datos de la empresa. Pide al propietario o a un administrador que lo haga.',
-                { role: ROLE_LABELS[company.role] })}
-            </p>
-          )}
-        {canManageCompany(company) && <TargetsCard key={`targets-${company.id}`} company={company} />}
-        {canManageProfiles(company) && <ProfilesCard key={`profiles-${company.id}`} company={company} />}
-        {canMergeCodes(company) && <MergesCard key={`merges-${company.id}`} company={company} />}
-        {canManageCompany(company) && !company.is_example && <ApiKeysCard key={`keys-${company.id}`} company={company} />}
-        {canManageAssistants(company) && <AssistantKeysCard key={`assistants-${company.id}`} company={company} />}
-        {!company.is_example && <BenchmarkCard key={`benchmark-${company.id}`} company={company} />}
-        {canDownloadData(company) && <DownloadDataCard company={company} />}
-        {canViewActivity(company) && <ActivityCard key={`activity-${company.id}`} company={company} />}
-        {canDeleteCompany(company) && (company.is_example
-          ? (
-            <SplitCard titleId="delete-company" title={t('Borrar la empresa de ejemplo')}
-                       description={t('Sus ventas son inventadas: se borra al momento.')}>
-              <div><DeleteExample company={company} className="btn btn-danger" /></div>
-            </SplitCard>
-          )
-          : <DeleteCompanyCard key={`delete-${company.id}`} company={company} />)}
+        {denied && (
+          <p className="notice">
+            {trialEnded(company) ? t('La prueba ha terminado: estos ajustes ya no se pueden cambiar.')
+              : view === 'company'
+                ? t('Tu rol ({role}) no permite cambiar los datos de la empresa. Pide al propietario o a un administrador que lo haga.',
+                  { role: ROLE_LABELS[company.role] })
+                : t('Tu rol ({role}) no permite cambiar estos ajustes. Pide al propietario o a un administrador que lo haga.',
+                  { role: ROLE_LABELS[company.role] })}
+          </p>
+        )}
+        {cards}
       </div>
     </>
   )
 }
 
-/** La pantalla es larga: de aquí se salta a cada apartado. Solo salen los que ve tu rol. */
-function SettingsIndex({ company }: { company: Company }) {
-  const sections = [
-    { id: 'company-data', label: t('Datos'), shown: canManageCompany(company) },
-    { id: 'targets-title', label: t('Objetivos'), shown: canManageCompany(company) },
-    { id: 'profiles-title', label: t('Perfiles'), shown: canManageProfiles(company) },
-    { id: 'merges-title', label: t('Repetidos'), shown: canMergeCodes(company) },
-    { id: 'api-keys-title', label: t('Subida automática'), shown: canManageCompany(company) && !company.is_example },
-    { id: 'benchmark', label: t('Comparación'), shown: !company.is_example },
-    { id: 'download-data', label: t('Descargar datos'), shown: canDownloadData(company) },
-    { id: 'activity-title', label: t('Actividad'), shown: canViewActivity(company) },
-    { id: 'delete-company', label: t('Borrar empresa'), shown: canDeleteCompany(company) },
-  ].filter((section) => section.shown)
-  if (sections.length < 3) return null
-  return (
-    <nav className="section-index" aria-label={t('Apartados de ajustes')}>
-      {sections.map(({ id, label }) => <a key={id} href={`#${id}`}>{label}</a>)}
-    </nav>
-  )
+const headings: Record<SettingsView, (company: Company) => { title: string, text: string }> = {
+  company: ({ name }) => ({ title: t('Empresa'), text: t('Los datos de {company}.', { company: name }) }),
+  targets: () => ({ title: t('Objetivos'), text: t('Cuánto quieres vender cada mes. «Hoy» dice cómo vas.') }),
+  files: () => ({ title: t('Archivos'), text: t('Cómo se leen los archivos que importas y los códigos que son lo mismo.') }),
+  connections: () => ({ title: t('Conexiones'), text: t('Otros programas que suben ventas o que las consultan.') }),
+  copy: () => ({ title: t('Copia y borrado'), text: t('Llevarte todos los datos o borrar la empresa.') }),
 }
 
 function CompanyForm({ company }: { company: Company }) {
@@ -116,7 +126,7 @@ function CompanyForm({ company }: { company: Company }) {
       setTimezone(updated.timezone)
       setWeekStart(updated.week_start)
       setYearStart(updated.year_start_month)
-      // La respuesta ya es la empresa cambiada: se ve al momento en la barra lateral.
+      // La respuesta ya es la empresa cambiada: se ve al momento en la cabecera.
       queryClient.setQueryData<Company[]>(['companies'], (companies) =>
         companies?.map((c) => (c.id === updated.id ? updated : c)))
       void queryClient.invalidateQueries({ queryKey: ['companies'] })
@@ -146,18 +156,9 @@ function CompanyForm({ company }: { company: Company }) {
           <input id="settings-name" className="input" value={name} required maxLength={200}
                  onChange={(e) => { setName(e.target.value); update.reset() }} />
         </div>
-        <div className="field">
-          <label htmlFor="settings-timezone">{t('Zona horaria (nombre IANA)')}</label>
-          <input id="settings-timezone" className="input" value={timezone} required
-                 list="timezones" aria-describedby="settings-timezone-hint"
-                 onChange={(e) => { setTimezone(e.target.value); update.reset() }} />
-          <datalist id="timezones">
-            {TIMEZONES.map((zone) => <option key={zone} value={zone} />)}
-          </datalist>
-          <span id="settings-timezone-hint" className="field-hint">
-            {t('Los análisis agrupan las ventas por día, semana y mes en esta zona. Al cambiarla, las ventas cercanas a medianoche pueden pasar a otro día. Las ventas guardadas no cambian, y los perfiles de importación conservan su propia zona.')}
-          </span>
-        </div>
+        <TimezoneField id="settings-timezone" value={timezone}
+                       hint={t('Los análisis agrupan las ventas por día, semana y mes en esta zona. Al cambiarla, las ventas cercanas a medianoche pueden pasar a otro día. Las ventas guardadas no cambian, y los perfiles de importación conservan su propia zona.')}
+                       onChange={(zone) => { setTimezone(zone); update.reset() }} />
         <div className="field">
           <label htmlFor="settings-week">{t('La semana empieza en')}</label>
           <select id="settings-week" className="select" value={weekStart} aria-describedby="settings-week-hint"

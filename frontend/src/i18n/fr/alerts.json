@@ -18,11 +18,11 @@
   "Ver las cargas": "Voir les imports",
   "Las ventas netas de {month} bajaron": "Les ventes nettes ont baissé en {month}",
   "Fueron {sales}, un {percent} menos que el mes anterior ({before}).": "Elles ont été de {sales}, soit {percent} de moins que le mois précédent ({before}).",
-  "Ver ese mes en el panel": "Voir ce mois dans le tableau de bord",
   "Muchas devoluciones en {month}": "Beaucoup de retours en {month}",
   "Fueron {returns}, cuando lo habitual son {usual} al mes (la media de los {n} meses anteriores).": {
     "one": "Ils ont été de {returns}, alors que l'habituel est de {usual} par mois (la moyenne du mois précédent).",
     "other": "Ils ont été de {returns}, alors que l'habituel est de {usual} par mois (la moyenne des {n} mois précédents)."
   },
-  "Ver las devoluciones de ese mes": "Voir les retours de ce mois"
+  "Ver las devoluciones de ese mes": "Voir les retours de ce mois",
+  "Ver ese mes": "Voir ce mois"
 }

@@ -1,10 +1,10 @@
 /** Piezas comunes de los editores de perfiles: lectura del archivo y columnas. */
 
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { InspectChoices } from '../../api/client'
 import type { Inspection } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
-import { DELIMITERS, ENCODINGS, FIELD_GROUPS, fieldLabel } from './fields'
+import { DELIMITERS, ENCODINGS, FIELD_GROUPS, FIELDS, fieldLabel } from './fields'
 import type { CostBasis } from './newProfile'
 import { absentColumns, type useFileColumns } from './useFileColumns'
 import { t } from '../../i18n'
@@ -61,48 +61,47 @@ export function ReadingControls({ excel, sheets, choices, onChange }: {
   )
 }
 
-export function ColumnTable({ title, fields, inspection, mapping, profileColumns, onChoose }: {
-  title: string, fields: [string, string][], inspection: Inspection, mapping: Mapping,
-  profileColumns: Record<string, string>, onChoose: (field: string, column: string) => void,
+/**
+ * Las columnas del archivo, en su orden, con unos ejemplos y qué dato es cada una. Una columna
+ * que vale para dos datos sale dos veces.
+ */
+function ColumnTable({ inspection, mapping, profileColumns, onAssign }: {
+  inspection: Inspection, mapping: Mapping, profileColumns: Record<string, string>,
+  onAssign: (column: string, previous: string, field: string) => void,
 }) {
-  const { columns } = inspection
+  const rows = inspection.columns.flatMap((column) => {
+    const fields = FIELDS.filter((field) => mapping[field].column === column)
+    return (fields.length > 0 ? fields : ['']).map((field, position) => ({ column, field, position }))
+  })
   return (
     <div className="table-wrap">
       <table className="table table-records column-table">
-        <caption>{title}</caption>
+        <caption className="visually-hidden">{t('Columnas del archivo')}</caption>
         <thead>
           <tr>
-            <th scope="col">{t('Dato')}</th>
-            <th scope="col">{t('Columna del archivo')}</th>
-            <th scope="col">{t('En el archivo')}</th>
+            <th scope="col">{t('Columna')}</th>
+            <th scope="col">{t('Ejemplos')}</th>
+            <th scope="col">{t('Qué es@@una columna')}</th>
           </tr>
         </thead>
         <tbody>
-          {fields.map(([field, label]) => {
-            const { column, suggested } = mapping[field]
-            const inFile = column !== null && columns.includes(column)
-            const previous = profileColumns[field]
-            const notes: string[] = []
-            if (previous && !columns.includes(previous)) {
-              notes.push(t('El perfil usaba «{column}», que no está en este archivo.', { column: previous }))
-            }
-            if (column && column !== previous && !inFile) notes.push(t('La columna «{column}» no está en este archivo.', { column }))
+          {rows.map(({ column, field, position }) => {
+            const id = `column-${inspection.columns.indexOf(column)}-${position}`
+            const before = field ? profileColumns[field] : undefined
             return (
-              <tr key={field}>
-                <th scope="row" className="cell-title"><label htmlFor={`column-${field}`}>{label}</label></th>
+              <tr key={id} className={field ? undefined : 'column-unused'}>
+                <th scope="row" className="cell-title"><label htmlFor={id}>{column}</label></th>
+                <td className="cell-wide muted">{examples(inspection, column)}</td>
                 <td className="cell-wide">
                   <span className="column-choice">
-                    <select id={`column-${field}`} className="select" value={inFile ? column : ''}
-                            onChange={(e) => onChoose(field, e.target.value)}>
-                      <option value="">{t('Sin asignar')}</option>
-                      {columns.map((c) => <option key={c} value={c}>{c}</option>)}
-                    </select>
-                    {suggested && inFile && <span className="tag tag-suggested">{t('Sugerida')}</span>}
+                    <FieldSelect id={id} value={field} onChange={(next) => onAssign(column, field, next)} />
+                    {field && mapping[field].suggested && <span className="tag tag-suggested">{t('Sugerida')}</span>}
                   </span>
-                </td>
-                <td className="small cell-wide">
-                  {inFile && <span className="muted">{examples(inspection, column)}</span>}
-                  {notes.map((note) => <span key={note} className="column-note">{note}</span>)}
+                  {before && !inspection.columns.includes(before) && (
+                    <span className="column-note small">
+                      {t('El perfil usaba «{column}», que no está en este archivo.', { column: before })}
+                    </span>
+                  )}
                 </td>
               </tr>
             )
@@ -113,38 +112,112 @@ export function ColumnTable({ title, fields, inspection, mapping, profileColumns
   )
 }
 
-/** «Ejemplos: Ana, Luis»: hasta tres valores distintos de las filas de muestra. */
+function FieldSelect({ id, value, onChange }: { id: string, value: string, onChange: (field: string) => void }) {
+  return (
+    <select id={id} className="select" value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">{t('No se usa')}</option>
+      {FIELD_GROUPS.map((group) => (
+        <optgroup key={group.fields[0]} label={group.title}>
+          {group.fields.map((field) => <option key={field} value={field}>{fieldLabel(field)}</option>)}
+        </optgroup>
+      ))}
+    </select>
+  )
+}
+
+/** Para un archivo con solo el nombre del producto, por ejemplo, que también es su referencia. */
+function SecondUse({ columns, onAssign }: {
+  columns: string[], onAssign: (column: string, previous: string, field: string) => void,
+}) {
+  const [column, setColumn] = useState('')
+  const [field, setField] = useState('')
+  return (
+    <details className="disclosure">
+      <summary>{t('¿Una columna vale para dos datos?')}</summary>
+      <div className="stack-sm">
+        <p className="muted">{t('Por ejemplo, si el nombre del producto es también su referencia.')}</p>
+        <div className="reading-grid">
+          <div className="field">
+            <label htmlFor="second-column">{t('La columna')}</label>
+            <select id="second-column" className="select" value={column} onChange={(e) => setColumn(e.target.value)}>
+              <option value="">{t('Elige…')}</option>
+              {columns.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="second-field">{t('es también')}</label>
+            <FieldSelect id="second-field" value={field} onChange={setField} />
+          </div>
+        </div>
+        <div>
+          <button type="button" className="btn btn-secondary" disabled={!column || !field}
+                  onClick={() => { onAssign(column, '', field); setColumn(''); setField('') }}>
+            {t('Añadir')}
+          </button>
+        </div>
+      </div>
+    </details>
+  )
+}
+
+/** «Ana, Luis»: hasta tres valores distintos de las filas de muestra. */
 function examples(inspection: Inspection, column: string): string {
   const index = inspection.columns.indexOf(column)
   const values = [...new Set(inspection.sample_rows.map((row) => row[index]).filter((v) => v))].slice(0, 3)
-  return values.length ? t('Ejemplos: {values}', { values: values.join(', ') }) : t('Vacía en las primeras filas')
+  return values.length ? values.join(' · ') : t('Vacía en las primeras filas')
 }
 
-/** Lectura del archivo y tablas de columnas, con los avisos de columnas que ya no están. */
-export function ColumnsSection({ state, excel, sheets, profileColumns = {} }: {
+/** Qué es cada columna y, plegado, cómo se lee el archivo, con los avisos de las que ya no están. */
+export function ColumnsSection({ state, excel, sheets, profileColumns = {}, children }: {
   state: ReturnType<typeof useFileColumns>, excel: boolean, sheets: string[],
   /** Las columnas que usaba el perfil, para avisar de las que ya no están. */
   profileColumns?: Record<string, string>,
+  /** Más opciones de lectura, detrás de las del archivo. */
+  children?: ReactNode,
 }) {
   const { read, mapping } = state
+  // Con una sola columna, casi seguro que el separador no es ese.
+  const suspicious = read.isError || (read.data !== undefined && read.data.columns.length < 2)
+  const absent = read.data && mapping
+    ? FIELDS.filter((field) => mapping[field].column !== null && !read.data.columns.includes(mapping[field].column!))
+    : []
   return (
     <>
-      <fieldset className="reading">
-        <legend className="field-label">{t('Cómo leer el archivo')}</legend>
-        <ReadingControls excel={excel} sheets={sheets} choices={state.choices} onChange={state.changeChoices} />
-      </fieldset>
-      {read.isFetching && <p className="muted">{t('Leyendo el archivo…')}</p>}
       <ErrorMessage error={read.error} />
-      {read.data && mapping && FIELD_GROUPS.map((group) => (
-        <ColumnTable key={group.title} title={group.title} fields={group.fields.map((field) => [field, fieldLabel(field)])} inspection={read.data}
-                     mapping={mapping} profileColumns={profileColumns} onChoose={state.choose} />
-      ))}
-      {mapping?.customer_email?.column && (
-        <p className="notice">
-          {t('El correo de tus clientes es un dato personal. Solo se guarda para que el propietario y los administradores descarguen listas para su programa de correo, y se borra al revertir la carga. Si no lo vas a usar, déjalo sin asignar.')}
-        </p>
+      {read.data && mapping && (
+        <>
+          <ColumnTable inspection={read.data} mapping={mapping} profileColumns={profileColumns} onAssign={state.assign} />
+          {absent.length > 0 && (
+            <div className="notice stack-sm">
+              <p>{absentColumns()}</p>
+              <ul className="absent-columns">
+                {absent.map((field) => (
+                  <li key={field}>
+                    <span>{t('{field}: la columna «{column}» no está en este archivo.', { field: fieldLabel(field), column: mapping[field].column! })}</span>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => state.assign('', field, '')}>
+                      {t('Quitar {field}', { field: fieldLabel(field) })}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {mapping.customer_email.column && (
+            <p className="notice">
+              {t('El correo de tus clientes es un dato personal. Solo se guarda para que el propietario y los administradores descarguen listas para su programa de correo, y se borra al revertir la carga. Si no lo vas a usar, elige «No se usa».')}
+            </p>
+          )}
+          <SecondUse columns={read.data.columns} onAssign={state.assign} />
+        </>
       )}
-      {state.absent && <p className="notice">{absentColumns()}</p>}
+      <details className="disclosure" open={suspicious || undefined}>
+        <summary>{t('Cómo se lee el archivo')}</summary>
+        <div className="stack">
+          <ReadingControls excel={excel} sheets={sheets} choices={state.choices} onChange={state.changeChoices} />
+          {children}
+        </div>
+      </details>
+      {read.isFetching && <p className="muted" role="status">{t('Leyendo el archivo…')}</p>}
     </>
   )
 }
@@ -152,8 +225,8 @@ export function ColumnsSection({ state, excel, sheets, profileColumns = {} }: {
 /** Una pregunta del editor, con sus respuestas. */
 export function Group({ legend, children }: { legend: string, children: ReactNode }) {
   return (
-    <fieldset className="option-group stack">
-      <legend className="field-label">{legend}</legend>
+    <fieldset className="option-group">
+      <legend>{legend}</legend>
       {children}
     </fieldset>
   )

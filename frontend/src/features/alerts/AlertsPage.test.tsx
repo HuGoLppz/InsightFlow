@@ -31,13 +31,13 @@ describe('Avisos', () => {
 
     const [drop, returns, stale] = within(await screen.findByRole('list', { name: 'Avisos' })).getAllByRole('listitem')
     expect(plain(drop)).toContain('Las ventas netas de marzo de 2026 bajaron')
-    expect(plain(drop)).toContain('790,00 EUR, un 21,0 % menos que el mes anterior (1.000,00 EUR)')
+    expect(plain(drop)).toContain('790 €, un 21,0 % menos que el mes anterior (1.000 €)')
     expect(within(drop).getByRole('link')).toHaveAttribute('href',
       '/empresas/c1?desde=2026-03-01&hasta=2026-03-31&comparar=fechas&comparar_desde=2026-02-01&comparar_hasta=2026-02-28')
-    expect(plain(returns)).toContain('lo habitual son 20,00 EUR al mes (la media de los 3 meses anteriores)')
-    expect(within(returns).getByRole('link')).toHaveAttribute('href', '/empresas/c1/devoluciones?desde=2026-03-01&hasta=2026-03-31')
+    expect(plain(returns)).toContain('lo habitual son 20 € al mes (la media de los 3 meses anteriores)')
+    expect(within(returns).getByRole('link')).toHaveAttribute('href', '/empresas/c1/ventas/devoluciones?desde=2026-03-01&hasta=2026-03-31')
     expect(plain(stale)).toContain('Hace 36 días que no hay ventas nuevas')
-    expect(within(stale).getByRole('link')).toHaveAttribute('href', '/empresas/c1/importar')
+    expect(within(stale).getByRole('link')).toHaveAttribute('href', '/empresas/c1/datos/importar')
   })
 
   it('enseña cuántos hay sin leer en la navegación y apunta como leídos los que se ven', async () => {

@@ -1,5 +1,6 @@
 """Endpoints de los segmentos de clientes, calculados al pedirlos (D31 y D32)."""
 
+from dataclasses import asdict
 from datetime import date
 from typing import Annotated
 
@@ -24,11 +25,12 @@ def get_segments(currency: str, date_from: date, date_to: date, access: CompanyA
         result = segmentation.segments(session, access=access, currency=currency,
                                        date_from=date_from, date_to=date_to, place=place)
         seg = result.segmentation
+        names = segmentation.group_names(seg, currency) if seg else {}
         return SegmentsOut(
             currency=result.currency, available=result.available, reason=result.reason,
             k=seg and seg.k, customers=seg and seg.customers, silhouette=seg and seg.silhouette,
             stability=seg and seg.stability, overall=seg and seg.overall,
-            groups=seg.groups if seg else [],
+            groups=[asdict(g) | {"name": names[g.number]} for g in seg.groups] if seg else [],
             limitations=[LimitationOut(title=title, text=text)
                          for title, text in result.limitations],
             definitions=segmentation.DEFINITIONS)

@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useApi } from '../../api/context'
 import type { AssistantKey, Company } from '../../api/types'
+import { Loading } from '../../components/Loading'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { CopyField } from '../../components/CopyField'
 import { ErrorMessage } from '../../components/ErrorMessage'
@@ -60,7 +61,7 @@ export function AssistantKeysCard({ company }: { company: Company }) {
           </p>
         </div>
 
-        {keys.isPending && <p className="muted">{t('Cargando las claves…')}</p>}
+        {keys.isPending && <Loading text={t('Cargando las claves…')} />}
         <ErrorMessage error={keys.error} />
         {keys.data?.length === 0 && (
           <p className="muted small">{t('No hay ninguna clave: ningún asistente puede consultar esta empresa.')}</p>

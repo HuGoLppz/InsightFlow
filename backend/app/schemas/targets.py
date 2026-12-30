@@ -2,7 +2,7 @@
 
 from datetime import date
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -71,6 +71,20 @@ class TargetProgressOut(BaseModel):
     excess: Decimal
 
 
+class TargetPaceOut(BaseModel):
+    """Lo que tocaría llevar del objetivo a estas alturas del mes (D127)."""
+    model_config = ConfigDict(from_attributes=True)
+
+    expected: Decimal
+    difference: Decimal         # Ventas menos lo que tocaría: por delante si es positiva.
+    share_pct: Decimal          # Qué parte del mes tocaría llevar.
+    method: Literal["last_year", "days"]
+
+
+class CompanyProgressOut(TargetProgressOut):
+    pace: TargetPaceOut | None  # None si el mes no ha empezado.
+
+
 class PlaceProgressOut(TargetProgressOut):
     scope: TargetScope
     key: str
@@ -82,5 +96,5 @@ class MonthProgressOut(BaseModel):
 
     month: date | None
     last_day: date | None
-    items: list[TargetProgressOut]      # Los de la empresa.
+    items: list[CompanyProgressOut]     # Los de la empresa.
     places: list[PlaceProgressOut]      # Los de sus tiendas y vendedores (D122).

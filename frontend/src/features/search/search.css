@@ -1,5 +1,5 @@
-/* El buscador (D87). Los resultados van debajo del campo, empujando lo que sigue: así no los
-   recorta la barra lateral, que se desplaza. */
+/* El buscador (D87). En la ventana del móvil, los resultados empujan lo que sigue; en la
+   cabecera de un ordenador, flotan sobre la página. */
 
 .search {
   display: flex;
@@ -76,6 +76,58 @@
   .search-option {
     min-height: 44px;
   }
+}
+
+.shell-search .search {
+  position: relative;
+}
+
+.shell-search .input {
+  border-color: var(--shell-line);
+  background: var(--shell-hover);
+  color: var(--on-shell);
+}
+
+.shell-search .input::placeholder,
+.shell-search .search-field svg {
+  color: var(--on-shell-2);
+}
+
+/* La «x» de borrar es del navegador, oscura: sobre el petróleo no se veía. */
+.shell-search .input {
+  color-scheme: dark;
+}
+
+.shell-search .search-results:not(:empty) {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  width: min(420px, 90vw);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: var(--shadow-md);
+}
+
+/* Sin nada que enseñar, el aviso ocupa el sitio de la lista; con lista, sobra. */
+.shell-search .search-status {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  width: min(320px, 90vw);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  box-shadow: var(--shadow-md);
+}
+
+.shell-search .search-results:not([hidden]) + .search-status {
+  display: none;
 }
 
 /* Los totales de un pedido */

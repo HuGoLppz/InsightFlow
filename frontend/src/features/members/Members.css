@@ -21,3 +21,21 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+
+:is(.members, .split-body) .table td {
+  vertical-align: middle;
+}
+
+.members > p {
+  max-width: 75ch;
+}
+
+/* En una ficha, el rol y «Quitar» van en la misma línea, debajo de lo demás. */
+.app-phone .members .table-records tbody td.muted {
+  flex: 1 1 100%;
+}
+
+.app-phone .members .table-records tbody :is(.cell-wide, .cell-action) {
+  order: 4;
+  flex: 0 1 auto;
+}

@@ -5,36 +5,19 @@
  * que ya calculó el importador. No se recalcula nada.
  */
 
-import { useQuery } from '@tanstack/react-query'
 import { useId } from 'react'
 import { Link } from 'react-router'
-import { useApi } from '../../api/context'
-import type { Batch, Company } from '../../api/types'
+import type { Company } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatDate } from '../../format'
 import { localDay } from '../batches/dates'
 import type { Period } from './period'
+import { useBatches } from './useBatches'
 import { t, tn, txn } from '../../i18n'
 
-const PAGE_SIZE = 200
-
 export function Provenance({ company, period }: { company: Company, period: Period }) {
-  const api = useApi()
   const titleId = useId()
-  const batches = useQuery({
-    queryKey: ['all-batches', company.id],
-    queryFn: async () => {
-      // El historial va por páginas; aquí hacen falta todas las cargas.
-      const all: Batch[] = []
-      let cursor: string | undefined
-      do {
-        const page = await api.listBatches(company.id, { cursor, limit: PAGE_SIZE })
-        all.push(...page.items)
-        cursor = page.next_cursor ?? undefined
-      } while (cursor)
-      return all
-    },
-  })
+  const batches = useBatches(company)
 
   const sources = (batches.data ?? []).flatMap((batch) => {
     const summary = batch.summary
@@ -70,7 +53,7 @@ export function Provenance({ company, period }: { company: Company, period: Peri
             return (
               <li key={batch.id} className="source">
                 <div className="source-main">
-                  <Link to={`/empresas/${company.id}/cargas/${batch.id}`} className="batch-link touch-link">
+                  <Link to={`/empresas/${company.id}/datos/cargas/${batch.id}`} className="batch-link touch-link">
                     {batch.source_filename}
                   </Link>
                   <span className="muted small">
@@ -91,7 +74,7 @@ export function Provenance({ company, period }: { company: Company, period: Peri
       )}
       <p className="small">
         {t('¿No coincide con la cifra de tu programa?')}{' '}
-        <Link to={`/empresas/${company.id}/cuadrar?desde=${period.from}&hasta=${period.to}`} className="touch-link">
+        <Link to={`/empresas/${company.id}/datos/cuadrar?desde=${period.from}&hasta=${period.to}`} className="touch-link">
           {t('Cuadrar con tu programa')}
         </Link>
       </p>
@@ -99,7 +82,7 @@ export function Provenance({ company, period }: { company: Company, period: Peri
         <p className="notice">
           {txn('Hay {n} carga pendiente de revisar: no cuentan hasta que se confirman. <a>Ver las cargas</a>',
                'Hay {n} cargas pendientes de revisar: no cuentan hasta que se confirman. <a>Ver las cargas</a>',
-               { n: pending, a: (text) => <Link to={`/empresas/${company.id}/cargas`}>{text}</Link> })}
+               { n: pending, a: (text) => <Link to={`/empresas/${company.id}/datos/cargas`}>{text}</Link> })}
         </p>
       )}
     </section>

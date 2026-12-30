@@ -32,21 +32,9 @@
     "one": "{n} product, {catalog} of your catalogue, makes {share}.",
     "other": "{n} products, {catalog} of your catalogue, make {share}."
   },
-  "Grupos A, B y C": "Groups A, B and C",
-  "Evolución": "Trend",
-  "Se compran juntos": "Bought together",
   "Lista": "List",
-  "Se están parando": "Slowing down",
-  "Apartados de productos en {currency}": "Sections for products in {currency}",
   "Todos": "All",
-  "A": "A",
-  "B": "B",
-  "C": "C",
   "Productos en {currency}": "Products in {currency}",
-  "{n} productos con {amount} de ventas netas.": {
-    "one": "{n} product with {amount} of net sales.",
-    "other": "{n} products with {amount} of net sales."
-  },
   "No incluyen los descuentos ({discounts}), que no son de ningún producto, ni {n} líneas sin código de producto ({amount}).": {
     "one": "They don’t include discounts ({discounts}), which belong to no product, or {n} line with no product code ({amount}).",
     "other": "They don’t include discounts ({discounts}), which belong to no product, or {n} lines with no product code ({amount})."
@@ -74,14 +62,12 @@
   "Lleva sin venderse": "Not sold for",
   "días sin venderse": "days without a sale",
   "Productos que se están parando": "Products that are slowing down",
-  "Con toda su historia hasta el {date}, el último día con ventas. No depende del periodo elegido arriba.": "With their whole history up to {date}, the last day with sales. It doesn’t depend on the period chosen above.",
   "Buscando productos…": "Looking for products…",
   "Ningún producto cumple la regla para estar en esta lista.": "No product meets the rule to be on this list.",
   "<b>{n}</b> productos se vendían con regularidad y llevan sin venderse más del doble de lo habitual.": {
     "one": "<b>{n}</b> product used to sell regularly and has gone more than twice as long as usual without selling.",
     "other": "<b>{n}</b> products used to sell regularly and have gone more than twice as long as usual without selling."
   },
-  "Puede que se agotara o que se dejara de vender a propósito. Si subes tus existencias, lo ves en «Existencias».": "It may have sold out, or you may have stopped selling it on purpose. If you upload your stock, you can check it under “Stock”.",
   "productos que se paran en {currency}": "slowing products in {currency}",
   "Productos que se están parando en {currency}, {order}": "Products that are slowing down in {currency}, {order}",
   "Ver más productos que se están parando": "See more products that are slowing down",
@@ -109,17 +95,38 @@
   "Modelos en {currency}": "Models in {currency}",
   "modelos en {currency}": "models in {currency}",
   "Modelos en {currency}, {order}": "Models in {currency}, {order}",
-  "Ver las tallas y colores de {name}": "See the sizes and colours of {name}",
   "Ver más modelos": "See more models",
-  "Tallas y colores: {name}": "Sizes and colours: {name}",
   "Sus ventas no traen talla ni color. Indica sus columnas en el perfil al importar.": "Its sales have no size or colour. Set their columns in the profile when importing.",
   "Sus códigos no están en la foto de existencias del {date}.": "Its codes are not in the stock snapshot of {date}.",
-  "Había {quantity} unidades del modelo el {date}, el día de la última foto de existencias.": "There were {quantity} units of the model on {date}, the day of the latest stock snapshot.",
   "Tallas y colores de {name}, de más a menos ventas netas": "Sizes and colours of {name}, from most to least net sales",
   "Sin talla": "No size",
   "Sin color": "No colour",
   "Ver más tallas y colores": "See more sizes and colours",
   "— Sin existencias conocidas: su código no está en la foto, o es el mismo para varias tallas o colores.": "— Stock unknown: its code is not in the snapshot, or is the same for several sizes or colours.",
   "Modelos": "Models",
-  "Ventas confirmadas de {name} por producto, por categoría o por modelo.": "Confirmed sales of {name} by product, category or model."
+  "de ventas netas en {n} categorías.": {
+    "one": "of net sales in {n} category.",
+    "other": "of net sales in {n} categories."
+  },
+  "de ventas netas en {n} modelos.": {
+    "one": "of net sales in {n} model.",
+    "other": "of net sales in {n} models."
+  },
+  "de ventas netas en {n} productos.": {
+    "one": "of net sales in {n} product.",
+    "other": "of net sales in {n} products."
+  },
+  "Unidades el {date}, el día de la última foto.": "Units on {date}, the day of the latest snapshot.",
+  "Tallas y colores": "Sizes and colours",
+  "Es del modelo <a>{model}</a>: ahí están todas sus tallas y colores.": "It belongs to the model <a>{model}</a>: all its sizes and colours are there.",
+  "Se paran": "Slowing down",
+  "Ventas confirmadas de {name} por modelo, por producto o por categoría.": "Confirmed sales of {name} by model, product or category.",
+  "Puede que se agotara o que se dejara de vender a propósito. Si subes tus existencias, lo ves al elegirlo.": "It may have sold out, or you may have stopped selling it on purpose. If you upload your stock, you see it when you choose the product.",
+  "Modelos que se compran juntos": "Models bought together",
+  "Ningún modelo coincide con este en {orders} pedidos o más.": "No model appears with this one in {orders} orders or more.",
+  "Altas (A)": "High (A)",
+  "Medias (B)": "Medium (B)",
+  "Bajas (C)": "Low (C)",
+  "Por ventas": "By sales",
+  "Con toda su historia hasta el {date}, el último día con ventas.": "With their whole history up to {date}, the last day with sales."
 }

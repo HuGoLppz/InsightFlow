@@ -1,5 +1,5 @@
 {
-  "Cada archivo importado es una carga. Solo cuentan en el panel las confirmadas.": "Each file you import is an import. Only confirmed ones count in the dashboard.",
+  "Cada archivo importado es una carga. Solo cuentan en tus cifras las confirmadas.": "Each file you import is an import. Only confirmed ones count in your figures.",
   "Cargando cargas…": "Loading imports…",
   "Aún no hay cargas": "No imports yet",
   "Las cargas aparecen aquí al importar un archivo de ventas.": "Imports appear here when you import a sales file.",
@@ -15,9 +15,6 @@
   "· llegó sola, por la clave «{key}»": "· arrived on its own, with the key “{key}”",
   "Cargando la carga…": "Loading the import…",
   "Estado de la carga": "Import status",
-  "Esperando a que el trabajador la procese. Si no avanza, comprueba que está en marcha (desde backend/: «python -m app.worker»).": "Waiting for the worker to process it. If it does not progress, check that it is running (from backend/: “python -m app.worker”).",
-  "El trabajador está leyendo el archivo. Con archivos grandes puede tardar unos minutos; puedes salir de esta página, la carga sigue en segundo plano.": "The worker is reading the file. Large files may take a few minutes; you can leave this page, the import carries on in the background.",
-  "Revisa el resumen y las incidencias. Mientras no la confirmes, no cuenta en los análisis.": "Check the summary and the issues. Until you confirm it, it does not count in the analysis.",
   "La carga falló: {reason}": "The import failed: {reason}",
   "Carga confirmada: sus líneas ya cuentan en los análisis.": "Import confirmed: its lines now count in the analysis.",
   "Carga descartada: no cuenta en los análisis, y sus líneas y su archivo se borrarán.": "Import discarded: it does not count in the analysis, and its lines and file will be deleted.",
@@ -29,11 +26,11 @@
   "Revertir la carga": "Revert import",
   "Importar otro archivo": "Import another file",
   "¿Revertir la carga?": "Revert the import?",
-  "Las {n} líneas de «{file}» dejarán de contar en el panel al momento. Después se borrarán, junto con el archivo.": {
-    "one": "The {n} line of “{file}” will stop counting in the dashboard at once. Then it will be deleted, together with the file.",
-    "other": "The {n} lines of “{file}” will stop counting in the dashboard at once. Then they will be deleted, together with the file."
+  "Las {n} líneas de «{file}» dejarán de contar en tus cifras al momento. Después se borrarán, junto con el archivo.": {
+    "one": "The {n} line of “{file}” will stop counting in your figures at once. Then it will be deleted, together with the file.",
+    "other": "The {n} lines of “{file}” will stop counting in your figures at once. Then they will be deleted, together with the file."
   },
-  "Las líneas de «{file}» dejarán de contar en el panel al momento. Después se borrarán, junto con el archivo.": "The lines of “{file}” will stop counting in the dashboard at once. Then they will be deleted, together with the file.",
+  "Las líneas de «{file}» dejarán de contar en tus cifras al momento. Después se borrarán, junto con el archivo.": "The lines of “{file}” will stop counting in your figures at once. Then they will be deleted, together with the file.",
   "Esto no se puede deshacer: para recuperarlas habría que importar el archivo otra vez.": "This cannot be undone: to get them back you would have to import the file again.",
   "Líneas que ya están en otra carga": "Lines already in another import",
   "{n} de {total} líneas ya están en otra carga confirmada.": {
@@ -76,7 +73,6 @@
   "Posibles duplicados": "Possible duplicates",
   "Anulaciones sin venta previa en el archivo": "Cancellations with no earlier sale in the file",
   "Códigos de producto pasados a mayúsculas": "Product codes changed to capitals",
-  "Líneas con el signo corregido por el perfil": "Lines with the sign corrected by the profile",
   "Incidencias": "Issues",
   "Sin incidencias.": "No issues.",
   "{n} incidencias.": {
@@ -92,5 +88,35 @@
   "Campo": "Field",
   "Mensaje": "Message",
   "Toda la carga": "Whole import",
-  "Ver más incidencias": "See more issues"
+  "Ver más incidencias": "See more issues",
+  "Cómo se ha leído el archivo": "How the file was read",
+  "Cómo van las ventas": "How sales are going",
+  "Qué productos se venden": "Which products are selling",
+  "Quién ha comprado": "Who has bought",
+  "Lo que ha cambiado, en esos días": "What has changed, on those days",
+  "En cola: suele empezar en unos segundos. Puedes salir de esta página, la carga sigue sola.": "Queued: it usually starts within a few seconds. You can leave this page; the import carries on by itself.",
+  "Leyendo el archivo. Suele tardar unos segundos y, si es muy grande, unos minutos. Puedes salir de esta página, la carga sigue sola.": "Reading the file. It usually takes a few seconds or, if it is very large, a few minutes. You can leave this page; the import carries on by itself.",
+  "Lleva {n} minutos esperando, más de lo normal. No hace falta subirlo otra vez: <a>avísanos desde «Ayuda»</a> con el nombre del archivo.": "It has been waiting for {n} minutes, longer than usual. There is no need to upload it again: <a>let us know from “Help”</a> with the file name.",
+  "Mientras no la confirmes, no cuenta en los análisis.": "Until you confirm it, it does not count in the analyses.",
+  "Fechas de las ventas": "Sales dates",
+  "Revisarla": "Check it",
+  "Tienes <b>{n} cargas por confirmar</b>. Hasta entonces, sus ventas no cuentan.": {
+    "one": "You have <b>{n} import to confirm</b>. Until then, its sales do not count.",
+    "other": "You have <b>{n} imports to confirm</b>. Until then, their sales do not count."
+  },
+  "{n} filas tienen errores y se quedan fuera: están en las incidencias.": {
+    "one": "{n} row has errors and is left out: see the issues.",
+    "other": "{n} rows have errors and are left out: see the issues."
+  },
+  "«{file}» no contará en tus cifras, y se borrará lo que se ha leído de él.": "“{file}” will not count in your figures, and what was read from it will be deleted.",
+  "Esto no se puede deshacer: para recuperarlo habría que importar el archivo otra vez.": "This cannot be undone: to get it back, you would have to import the file again.",
+  "¿Descartar la carga?": "Discard the import?",
+  "Confirmar de todos modos": "Confirm anyway",
+  "¿Contar esas ventas dos veces?": "Count those sales twice?",
+  "{n} líneas de este archivo ya están en otra carga confirmada, y se sumarán otra vez.": {
+    "one": "{n} line in this file is already in another confirmed import and will be added again.",
+    "other": "{n} lines in this file are already in another confirmed import and will be added again."
+  },
+  "Hazlo solo si son ventas distintas que coinciden en todo.": "Only do this if they are different sales that happen to match in everything.",
+  "Líneas a las que se ha corregido el signo": "Lines whose sign was corrected"
 }

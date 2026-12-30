@@ -101,12 +101,6 @@
   "Borrar la empresa de ejemplo": "Supprimer l’entreprise d’exemple",
   "Sus ventas son inventadas: se borra al momento.": "Ses ventes sont inventées : elle est supprimée immédiatement.",
   "Objetivos": "Objectifs",
-  "Perfiles": "Profils",
-  "Repetidos": "Doublons",
-  "Comparación": "Comparaison",
-  "Descargar datos": "Télécharger les données",
-  "Borrar empresa": "Supprimer l’entreprise",
-  "Apartados de ajustes": "Parties des paramètres",
   "Datos de la empresa": "Informations de l’entreprise",
   "Los ven todos sus miembros.": "Tous ses membres les voient.",
   "Los análisis agrupan las ventas por día, semana y mes en esta zona. Al cambiarla, las ventas cercanas a medianoche pueden pasar a otro día. Las ventas guardadas no cambian, y los perfiles de importación conservan su propia zona.": "Les analyses regroupent les ventes par jour, semaine et mois dans ce fuseau. Si vous le changez, les ventes proches de minuit peuvent passer à un autre jour. Les ventes enregistrées ne changent pas, et les profils d’import gardent leur propre fuseau.",
@@ -180,5 +174,14 @@
   "Cambió un informe compartido": "A modifié un rapport partagé",
   "Borró un informe compartido": "A supprimé un rapport partagé",
   "Incluye a los clientes": "Inclut les clients",
-  "Con la clave «{key}»": "Avec la clé « {key} »"
+  "Con la clave «{key}»": "Avec la clé « {key} »",
+  "Archivos": "Fichiers",
+  "Conexiones": "Connexions",
+  "Copia y borrado": "Copie et suppression",
+  "La prueba ha terminado: estos ajustes ya no se pueden cambiar.": "L’essai est terminé : ces réglages ne peuvent plus être modifiés.",
+  "Tu rol ({role}) no permite cambiar estos ajustes. Pide al propietario o a un administrador que lo haga.": "Votre rôle ({role}) ne permet pas de modifier ces réglages. Demandez au propriétaire ou à un administrateur de le faire.",
+  "Cuánto quieres vender cada mes. «Hoy» dice cómo vas.": "Combien vous voulez vendre chaque mois. « Aujourd’hui » vous dit où vous en êtes.",
+  "Cómo se leen los archivos que importas y los códigos que son lo mismo.": "Comment sont lus les fichiers que vous importez, et les codes qui désignent la même chose.",
+  "Otros programas que suben ventas o que las consultan.": "D’autres logiciels qui envoient des ventes ou les consultent.",
+  "Llevarte todos los datos o borrar la empresa.": "Emporter toutes vos données ou supprimer l’entreprise."
 }

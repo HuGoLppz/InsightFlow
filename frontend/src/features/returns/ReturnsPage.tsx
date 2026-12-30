@@ -8,33 +8,35 @@
  */
 
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { lazy, Suspense, useId, useState, type ReactNode } from 'react'
-import { useSearchParams } from 'react-router'
+import { lazy, Suspense, useId, type ReactNode } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
+import { Loading } from '../../components/Loading'
 import { SortHeader, SortSelect } from '../../components/sortable'
 import { sortRows, useSort, type Sort, type SortOption } from '../../components/useSort'
 import type { Company, CurrencyReturns, ReturnFigures, ReturnOrder } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SegmentedField } from '../../components/SegmentedField'
-import { formatAmount, formatDateRange, formatPercent } from '../../format'
+import { formatAmount, formatMoney, formatPercent } from '../../format'
 import { Definitions } from '../geography/CountriesPage'
-import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
+import { PlaceSummary } from '../geography/PlaceFilter'
 import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
+import { AnalysisPage } from '../panel/AnalysisPage'
 import { FilterBar } from '../panel/FilterBar'
 import { SavedViews } from '../saved/SavedViews'
-import { NoSales } from '../panel/PanelPage'
-import { autoGranularity, GRANULARITIES, type Granularity, periodFromAddress } from '../panel/period'
-import { usePeriod } from '../panel/usePeriod'
+import { GRANULARITIES, type Granularity } from '../panel/period'
+import { useGranularity, usePeriod } from '../panel/usePeriod'
+import { useScreenLink } from '../filters/kept'
 import { Promotions } from './Promotions'
 import '../panel/Panel.css'
 import '../customers/Customers.css'
 import '../geography/Analysis.css'
 import './Returns.css'
-import { t, options, tn } from '../../i18n'
+import { t, options, tn, tx } from '../../i18n'
 
 const ReturnsChart = lazy(() => import('./ReturnsChart').then((m) => ({ default: m.ReturnsChart })))
 
-const PAGE_SIZE = 50
+const PAGE_SIZE = 25
 
 const VIEWS = options([{ id: 'productos' as const, label: 'Productos' }, { id: 'categorias' as const, label: 'Categorías' },
                        { id: 'promociones' as const, label: 'Promociones' }], 'label')
@@ -51,26 +53,11 @@ const ORDERS = options<SortOption<ReturnOrder>, 'label' | 'noun'>([
 ], 'label', 'noun')
 
 export function ReturnsPage({ company }: { company: Company }) {
-  const api = useApi()
-  const coverage = useQuery({
-    queryKey: ['coverage', company.id],
-    queryFn: () => api.getCoverage(company.id),
-  })
-
   return (
-    <>
-      <header className="page-header">
-        <h1>{t('Devoluciones')}</h1>
-        <p className="muted">
-          {t('Cuánto se devuelve, se anula y se descuenta de las ventas confirmadas de {name}.', { name: company.name })}
-        </p>
-      </header>
-      {coverage.isPending && <p className="muted">{t('Cargando…')}</p>}
-      {coverage.isError && <ErrorMessage error={coverage.error} />}
-      {coverage.data && (coverage.data.first_day && coverage.data.last_day
-        ? <ReturnsBody company={company} first={coverage.data.first_day} last={coverage.data.last_day} />
-        : <NoSales company={company} />)}
-    </>
+    <AnalysisPage company={company} title={t('Devoluciones')}
+                  description={t('Cuánto se devuelve, se anula y se descuenta de las ventas confirmadas de {name}.', { name: company.name })}>
+      {(coverage) => <ReturnsBody company={company} {...coverage} />}
+    </AnalysisPage>
   )
 }
 
@@ -79,9 +66,8 @@ function ReturnsBody({ company, first, last }: { company: Company, first: string
   const [params, setParams] = useSearchParams()
   const [place, setPlace] = usePlace()
   const view = VIEWS.find(({ id }) => id === params.get('ver'))?.id ?? 'productos'
-  const [chosenGranularity, setChosenGranularity] = useState<Granularity | null>(null)
-  const periodState = usePeriod({ first, last }, periodFromAddress(params) ?? 'last12m',
-                                () => setChosenGranularity(null))
+  const periodState = usePeriod({ first, last })
+  const [granularity, chooseGranularity] = useGranularity(periodState.period)
   const period: Scope = { ...periodState.period, ...place }
   const summary = useQuery({
     queryKey: ['returns', company.id, period],
@@ -101,18 +87,16 @@ function ReturnsBody({ company, first, last }: { company: Company, first: string
 
   return (
     <div className="stack panel">
-      <FilterBar state={periodState} saved={<SavedViews company={company} screen="returns" period={periodState} />} view={(
+      <FilterBar company={company} state={periodState} place={[place, setPlace]}
+                 saved={<SavedViews company={company} screen="returns" period={periodState} />} view={(
         <SegmentedField label={t('Ver por')} options={VIEWS} value={view} onChange={show} />
-      )}>
-        <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
-      </FilterBar>
+      )} />
       <ErrorMessage error={summary.error} />
-      {summary.isPending && <p className="muted">{t('Cargando…')}</p>}
+      {summary.isPending && <Loading shape="page" />}
       {summary.data && (
         <div className="stack customers" aria-busy={summary.isFetching}>
           <p className="period-summary">
-            <strong>{formatDateRange(summary.data.date_from, summary.data.date_to)}</strong>
-            <PlaceSummary company={company} period={period} place={place} />
+            <PlaceSummary company={company} period={period} place={place} alone />
           </p>
           {blocks.length === 0 && <div className="notice">{noSalesMessage(place)}</div>}
           {blocks.length > 1 && (
@@ -123,10 +107,10 @@ function ReturnsBody({ company, first, last }: { company: Company, first: string
             </div>
           )}
           {blocks.map((block) => (
-            <CurrencyBlock key={block.currency} company={company} period={period} block={block}
+            <CurrencyBlock key={block.currency} company={company} period={period} block={block} alone={blocks.length === 1}
                            view={view}
-                           granularity={chosenGranularity ?? autoGranularity(period)}
-                           onGranularity={setChosenGranularity} />
+                           granularity={granularity}
+                           onGranularity={chooseGranularity} />
           ))}
           <Definitions definitions={summary.data.definitions} />
         </div>
@@ -137,14 +121,24 @@ function ReturnsBody({ company, first, last }: { company: Company, first: string
 
 type BlockProps = { company: Company, period: Scope, block: CurrencyReturns }
 
-function CurrencyBlock({ company, period, block, view, granularity, onGranularity }: BlockProps & {
+function CurrencyBlock({ company, period, block, alone, view, granularity, onGranularity }: BlockProps & {
+  /** Con una sola moneda, su nombre sobra a la vista. */
+  alone: boolean,
   view: View, granularity: Granularity, onGranularity: (g: Granularity) => void,
 }) {
   const { currency } = block
   const id = `returns-${currency}`
   return (
     <section aria-labelledby={id} className="currency-block">
-      <h2 id={id}>{t('Devoluciones en {currency}', { currency })}</h2>
+      <h2 id={id} className={alone ? 'visually-hidden' : undefined}>{t('Devoluciones en {currency}', { currency })}</h2>
+      {block.rate_pct !== null && (
+        <p className="returns-answer">
+          {tx('Vuelve el <b>{percent}</b> de lo vendido: {undone} de {sales}.', {
+            percent: formatPercent(block.rate_pct), undone: formatMoney(block.undone, currency),
+            sales: formatMoney(block.sales, currency), b: (text) => <strong>{text}</strong>,
+          })}
+        </p>
+      )}
       <div className="kpi-grid">
         <Tile name={t('Tasa de devolución')}>
           {block.rate_pct === null
@@ -196,8 +190,7 @@ function AmountTile({ name, amount, currency }: { name: string, amount: string, 
   return (
     <Tile name={name}>
       <p className="kpi-value">
-        <span className="kpi-number">{formatAmount(amount)}</span>
-        <span className="kpi-unit"> {currency}</span>
+        <span className="kpi-number">{formatAmount(amount, currency)}</span>
       </p>
     </Tile>
   )
@@ -231,7 +224,7 @@ function Evolution({ company, period, block, granularity, onGranularity }: Block
       </div>
       <ErrorMessage error={evolution.error} />
       {evolution.data && (
-        <Suspense fallback={<div className="chart-placeholder muted">{t('Cargando el gráfico…')}</div>}>
+        <Suspense fallback={<Loading shape="chart" text={t('Cargando el gráfico…')} />}>
           <ReturnsChart evolution={evolution.data} period={period}
                         granularity={evolution.data.granularity as Granularity} />
         </Suspense>
@@ -247,6 +240,7 @@ function Products({ company, period, block }: BlockProps) {
   // Al cambiar de periodo puede dejar de haber descuentos en el precio.
   const sort = useSort('orden', ORDERS.filter(({ id }) => priced || id !== 'price_discounts'), 'amount')
   const { order, direction } = sort
+  const link = useScreenLink(company)
   const products = useInfiniteQuery({
     queryKey: ['returned-products', company.id, currency, period, order, direction],
     queryFn: ({ pageParam }) => api.listReturnedProducts(company.id, period, currency, {
@@ -260,7 +254,7 @@ function Products({ company, period, block }: BlockProps) {
   return (
     <>
       <ErrorMessage error={products.error} />
-      {products.isPending && <p className="muted">{t('Cargando productos…')}</p>}
+      {products.isPending && <Loading shape="rows" text={t('Cargando productos…')} />}
       {products.isSuccess && items.length === 0 && (
         <div className="notice">{t('Ningún producto tiene devoluciones, anulaciones ni descuentos en el precio.')}</div>
       )}
@@ -271,7 +265,9 @@ function Products({ company, period, block }: BlockProps) {
             : t('Productos con devoluciones en {currency}, {order}', { currency, order: sort.caption })}
           view="products" priced={priced} busy={products.isFetching} sort={sort}
           rows={items.map((p) => ({ key: p.product_ref, name: p.product_name ?? p.product_ref,
-                                    ref: p.product_ref, figures: p }))} />
+                                    ref: p.product_ref, figures: p,
+                                    to: link('/productos', { ver: 'productos', producto: p.product_ref, moneda: currency,
+                                                             ...(p.product_name ? { nombre: p.product_name } : {}) }) }))} />
       )}
       {products.hasNextPage && (
         <div>
@@ -309,7 +305,7 @@ function Categories({ company, period, block }: BlockProps) {
   return (
     <>
       <ErrorMessage error={categories.error} />
-      {categories.isPending && <p className="muted">{t('Cargando categorías…')}</p>}
+      {categories.isPending && <Loading shape="rows" text={t('Cargando categorías…')} />}
       {categories.data && !anyCategory && (
         <div className="notice">
           {t('Las ventas de este periodo no traen categoría. Si el archivo de origen la tiene, indica su columna en el perfil al importar.')}
@@ -325,7 +321,7 @@ function Categories({ company, period, block }: BlockProps) {
   )
 }
 
-type Row = { key: string, name: string, ref?: string, figures: ReturnFigures }
+type Row = { key: string, name: string, ref?: string, to?: string, figures: ReturnFigures }
 
 function FiguresTable({ caption, view, rows, priced, busy, sort }: {
   caption: string, view: 'products' | 'categories', rows: Row[], priced: boolean, busy: boolean, sort: Sort<ReturnOrder>,
@@ -348,10 +344,10 @@ function FiguresTable({ caption, view, rows, priced, busy, sort }: {
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ key, name, ref, figures: f }) => (
+            {rows.map(({ key, name, ref, to, figures: f }) => (
               <tr key={key}>
                 <td className="product-name cell-title">
-                  {name}
+                  {to ? <Link to={to}>{name}</Link> : name}
                   <small>
                     {ref !== undefined && `${ref} · `}
                     {tn('{n} venta', '{n} ventas', { n: f.sale_lines })}

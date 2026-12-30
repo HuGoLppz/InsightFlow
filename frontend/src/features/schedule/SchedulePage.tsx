@@ -8,21 +8,21 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState, type CSSProperties } from 'react'
-import { useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, CurrencyTimes, TimesSlot } from '../../api/types'
+import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SegmentedField } from '../../components/SegmentedField'
-import { formatAmount, formatDateRange, formatInteger, formatPercent, formatQuantity } from '../../format'
+import { formatAmount, formatInteger, formatMoney, formatPercent, formatQuantity } from '../../format'
 import { Definitions } from '../geography/CountriesPage'
-import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
+import { PlaceSummary } from '../geography/PlaceFilter'
 import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
+import { AnalysisPage } from '../panel/AnalysisPage'
 import { FilterBar } from '../panel/FilterBar'
 import { SavedViews } from '../saved/SavedViews'
-import { NoSales } from '../panel/PanelPage'
-import { periodFromAddress } from '../panel/period'
+import { compactAmount } from '../panel/chartLabels'
 import { usePeriod } from '../panel/usePeriod'
-import { perLanguage, t, tn, options } from '../../i18n'
+import { t, tn, options } from '../../i18n'
 import '../panel/Panel.css'
 import '../geography/Analysis.css'
 import './Schedule.css'
@@ -41,36 +41,22 @@ type Metric = (typeof METRICS)[number]['id']
 // Lo más intenso del fondo, como en la tabla de retención: con más acento se perdería contraste.
 const MAX_TINT = 50
 
-// En una celda caben pocas letras: «1,5k». La cifra entera está en la tabla de todas las cifras.
-const short = perLanguage((which) => new Intl.NumberFormat(which, { maximumFractionDigits: 1 }))
+// En una celda no caben los céntimos, y a partir de 10.000 se abrevia como en los gráficos
+// («12,5 mil»). La cifra entera está en la tabla de todas las cifras.
 function cellText(value: number): string {
   const size = Math.abs(value)
-  if (size >= 1_000_000) return `${short().format(value / 1_000_000)}M`
-  if (size >= 1000) return `${short().format(value / 1000)}k`
-  return short().format(size >= 10 ? Math.round(value) : value)
+  if (size >= 10_000) return compactAmount(value)
+  return size >= 10 ? formatInteger(Math.round(value)) : formatQuantity(value.toFixed(1))
 }
 
 const clock = (hour: number) => `${hour}:00`
 
 export function SchedulePage({ company }: { company: Company }) {
-  const api = useApi()
-  const coverage = useQuery({
-    queryKey: ['coverage', company.id],
-    queryFn: () => api.getCoverage(company.id),
-  })
-
   return (
-    <>
-      <header className="page-header">
-        <h1>{t('Horarios')}</h1>
-        <p className="muted">{t('Qué días y a qué horas vende más {name}, y cuándo casi nada.', { name: company.name })}</p>
-      </header>
-      {coverage.isPending && <p className="muted">{t('Cargando…')}</p>}
-      {coverage.isError && <ErrorMessage error={coverage.error} />}
-      {coverage.data && (coverage.data.first_day && coverage.data.last_day
-        ? <ScheduleBody company={company} first={coverage.data.first_day} last={coverage.data.last_day} />
-        : <NoSales company={company} />)}
-    </>
+    <AnalysisPage company={company} title={t('Horarios')}
+                  description={t('Qué días y a qué horas vende más {name}, y cuándo casi nada.', { name: company.name })}>
+      {(coverage) => <ScheduleBody company={company} {...coverage} />}
+    </AnalysisPage>
   )
 }
 
@@ -78,8 +64,7 @@ function ScheduleBody({ company, first, last }: { company: Company, first: strin
   const api = useApi()
   const [place, setPlace] = usePlace()
   const [chosen, setChosen] = useState<Metric>('net_sales')
-  const [params] = useSearchParams()
-  const periodState = usePeriod({ first, last }, periodFromAddress(params) ?? 'last12m')
+  const periodState = usePeriod({ first, last })
   const period: Scope = { ...periodState.period, ...place }
   const times = useQuery({
     queryKey: ['sales-times', company.id, period],
@@ -91,19 +76,17 @@ function ScheduleBody({ company, first, last }: { company: Company, first: strin
 
   return (
     <div className="stack panel">
-      <FilterBar state={periodState} saved={<SavedViews company={company} screen="schedule" period={periodState} />} view={(
+      <FilterBar company={company} state={periodState} place={[place, setPlace]}
+                 saved={<SavedViews company={company} screen="schedule" period={periodState} />} view={(
         <SegmentedField label={t('Ver')} options={METRICS} value={chosen} onChange={setChosen} />
-      )}>
-        <PlaceFilter company={company} period={period} value={place} onChange={setPlace} />
-      </FilterBar>
+      )} />
       <ErrorMessage error={times.error} />
-      {times.isPending && <p className="muted">{t('Cargando…')}</p>}
+      {times.isPending && <Loading shape="page" />}
       {data && (
         <div className="stack" aria-busy={times.isFetching}>
           <p className="period-summary">
-            <strong>{formatDateRange(data.date_from, data.date_to)}</strong>
+            <span className="muted">{t('Horas de {timezone}', { timezone: data.timezone })}</span>
             <PlaceSummary company={company} period={period} place={place} />
-            {' '}· {t('Horas de {timezone}', { timezone: data.timezone })}
           </p>
           {blocks.length === 0 && <div className="notice">{noSalesMessage(place)}</div>}
           {blocks.length > 1 && (
@@ -113,7 +96,7 @@ function ScheduleBody({ company, first, last }: { company: Company, first: strin
                   { n: blocks.length })}
             </div>
           )}
-          {blocks.map((block) => <CurrencyBlock key={block.currency} block={block} chosen={chosen} weekStart={company.week_start} />)}
+          {blocks.map((block) => <CurrencyBlock key={block.currency} block={block} alone={blocks.length === 1} chosen={chosen} weekStart={company.week_start} />)}
           <Definitions definitions={data.definitions} />
         </div>
       )}
@@ -121,7 +104,7 @@ function ScheduleBody({ company, first, last }: { company: Company, first: strin
   )
 }
 
-function CurrencyBlock({ block, chosen, weekStart }: { block: CurrencyTimes, chosen: Metric, weekStart: number }) {
+function CurrencyBlock({ block, alone, chosen, weekStart }: { block: CurrencyTimes, alone: boolean, chosen: Metric, weekStart: number }) {
   const { currency } = block
   const id = `schedule-${currency}`
   // Sin número de pedido en alguna venta no se cuentan pedidos: quedan las ventas.
@@ -129,11 +112,28 @@ function CurrencyBlock({ block, chosen, weekStart }: { block: CurrencyTimes, cho
   const ranking = block.highlights[metric]
   const slotText = (value: string) => metric === 'orders'
     ? t('{value} pedidos de media', { value: formatQuantity(value) })
-    : t('{value} de media', { value: formatAmount(value, currency) })
+    : t('{value} de media', { value: formatMoney(value, currency) })
+  const first = ranking?.best[0]
+  // El mejor día y la mejor hora no tienen por qué coincidir: van en dos frases (D135).
+  const average = (day: CurrencyTimes['days'][number]) => Number((metric === 'orders' ? day.avg_orders : day.avg_net_sales) ?? -Infinity)
+  const best = block.has_hours ? block.days.reduce<CurrencyTimes['days'][number] | null>(
+    (top, day) => (top === null || average(day) > average(top) ? day : top), null) : null
+  const bestValue = best && (metric === 'orders' ? best.avg_orders : best.avg_net_sales)
 
   return (
     <section aria-labelledby={id} className="currency-block stack-sm">
-      <h2 id={id}>{t('Ventas en {currency}', { currency })}</h2>
+      <h2 id={id} className={alone ? 'visually-hidden' : undefined}>{t('Ventas en {currency}', { currency })}</h2>
+      {first && (
+        <p className="schedule-answer">
+          {best && bestValue && <>
+            {metric === 'orders' ? t('El día con más pedidos:') : t('Tu mejor día:')}{' '}
+            <strong>{dayName(best.weekday).toLocaleLowerCase()}</strong>, {slotText(String(bestValue))}.{' '}
+          </>}
+          {first.hour === null ? (metric === 'orders' ? t('El día con más pedidos:') : t('Tu mejor día:'))
+            : metric === 'orders' ? t('La hora con más pedidos:') : t('Tu mejor hora:')}{' '}
+          <strong>{slotName(first).toLocaleLowerCase()}</strong>, {slotText(first.value)}.
+        </p>
+      )}
       {!block.has_hours && (
         <div className="notice">
           {t('Los archivos de estas ventas solo traen la fecha, sin la hora. Por eso se ven los días de la semana, pero no las horas.')}
@@ -148,28 +148,38 @@ function CurrencyBlock({ block, chosen, weekStart }: { block: CurrencyTimes, cho
       {block.orders === null && chosen === 'orders' && (
         <div className="notice">{t('No se pueden contar los pedidos: hay ventas sin número de documento.')}</div>
       )}
-      {ranking && ranking.best.length > 0 && (
-        <div className="schedule-highlights">
-          <Slots title={t('Cuándo se vende más')} slots={ranking.best} text={slotText} />
-          {ranking.worst.length > 0 && <Slots title={t('Cuándo se vende menos')} slots={ranking.worst} text={slotText} />}
-        </div>
-      )}
-      {block.has_hours && <HeatTable block={block} metric={metric} weekStart={weekStart} />}
+      <div className={block.has_hours ? 'schedule-map' : undefined}>
+        {block.has_hours && <HeatTable block={block} metric={metric} weekStart={weekStart} />}
+        {ranking && ranking.best.length > 0 && (
+          <div className="schedule-highlights">
+            <Slots title={t('Cuándo se vende más')} slots={ranking.best} text={slotText} />
+            {ranking.worst.length > 0 && (
+              <Slots title={t('Cuándo se vende menos')} slots={ranking.worst} text={slotText}
+                     note={block.has_hours && t('En tu horario habitual.')} />
+            )}
+          </div>
+        )}
+      </div>
       <WeekdayTable block={block} weekStart={weekStart} />
       {block.has_hours && <AllSlots block={block} weekStart={weekStart} />}
     </section>
   )
 }
 
-function Slots({ title, slots, text }: { title: string, slots: TimesSlot[], text: (value: string) => string }) {
+const slotName = (slot: TimesSlot) => slot.hour === null ? dayName(slot.weekday)
+  : t('{day}, de {from} a {to}', { day: dayName(slot.weekday), from: clock(slot.hour), to: clock(slot.hour + 1) })
+
+function Slots({ title, slots, text, note }: {
+  title: string, slots: TimesSlot[], text: (value: string) => string, note?: string | false,
+}) {
   return (
-    <div className="card schedule-slots">
+    <div className="schedule-slots">
       <h3>{title}</h3>
+      {note && <p className="muted small">{note}</p>}
       <ol aria-label={title}>
         {slots.map((s) => (
           <li key={`${s.weekday}-${s.hour}`}>
-            <span>{s.hour === null ? dayName(s.weekday)
-              : t('{day}, de {from} a {to}', { day: dayName(s.weekday), from: clock(s.hour), to: clock(s.hour + 1) })}</span>
+            <span>{slotName(s)}</span>
             <strong>{text(s.value)}</strong>
           </li>
         ))}
@@ -183,7 +193,7 @@ function HeatTable({ block, metric, weekStart }: { block: CurrencyTimes, metric:
   const values = new Map(block.cells.map((c) => [`${c.weekday}-${c.hour}`, c[average]]))
   const highest = Math.max(0, ...block.cells.map((c) => Number(c[average] ?? 0)))
   return (
-    <>
+    <div className="schedule-heat-part">
       <table className="table schedule-heat">
         <caption>
           {metric === 'orders'
@@ -219,9 +229,10 @@ function HeatTable({ block, metric, weekStart }: { block: CurrencyTimes, metric:
         </tbody>
       </table>
       <p className="muted small">
-        {t('Cuanto más azul, más se vende. «k» son miles. — Sin cifra: el periodo no tiene ningún día así.')}
+        <span className="schedule-scale" aria-hidden="true" />{' '}
+        {t('Cuanto más color tiene una casilla, más se vende. Una raya: el periodo no tiene ningún día así.')}
       </p>
-    </>
+    </div>
   )
 }
 
@@ -264,7 +275,7 @@ function WeekdayTable({ block, weekStart }: { block: CurrencyTimes, weekStart: n
 function AllSlots({ block, weekStart }: { block: CurrencyTimes, weekStart: number }) {
   const [open, setOpen] = useState(false)
   return (
-    <details className="kpi-definition" onToggle={(e) => setOpen(e.currentTarget.open)}>
+    <details className="disclosure" onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>{t('Ver todas las cifras por hora')}</summary>
       {open && (
         <div className="table-wrap">

@@ -7,16 +7,8 @@
   min-width: 0;
 }
 
-.report-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: var(--space-3) var(--space-4);
-}
-
-.report-controls p {
-  flex-basis: 100%;
-  margin: 0;
+.report-page > .filter-bar {
+  margin-top: calc(-1 * var(--space-4));
 }
 
 .report {
@@ -51,6 +43,7 @@
 }
 
 .report-note {
+  max-width: 68ch;
   margin: var(--space-1) 0 0;
   font-size: var(--text-xs);
   color: var(--ink-3);
@@ -100,6 +93,67 @@
   overflow-wrap: break-word;
 }
 
+/* En un móvil, cada cifra va en su línea y, debajo, la de los dos meses y la variación: sin desplazar la tabla. */
+@media screen {
+  @container report (max-width: 420px) {
+    .report-figures tr {
+      display: grid;
+      grid-template-columns: 1fr 1fr 4.5em;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .report-figures :is(th, td) {
+      border: 0;
+    }
+
+    .report-figures tr > :first-child {
+      grid-column: 1 / -1;
+      padding-bottom: 0;
+      color: var(--ink-3);
+    }
+
+    .report-figures thead tr > :first-child {
+      display: none;
+    }
+
+    .report-figures :is(th, td):nth-child(2) {
+      text-align: left;
+    }
+
+    /* Con muchas columnas: el nombre y, debajo, cada cifra con el suyo. */
+    .report-stack thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .report-stack tbody tr {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 var(--space-4);
+      padding: var(--space-2) 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .report-stack :is(th, td) {
+      padding: 0;
+      border: 0;
+    }
+
+    .report-stack tbody th {
+      flex: 0 0 100%;
+      font-weight: 600;
+    }
+
+    .report-stack [data-label]::before {
+      content: attr(data-label) ' ';
+      color: var(--ink-3);
+    }
+  }
+}
+
 .report-columns {
   display: grid;
   gap: 0 var(--space-6);
@@ -115,14 +169,25 @@
   }
 }
 
+/* Sin crecer más: sus letras crecerían con él. */
 .report-bars {
   width: 100%;
+  max-width: 460px;
   height: auto;
   align-self: start;
 }
 
 .report-bars rect {
-  fill: var(--series-1);
+  fill: var(--series-main);
+}
+
+.report-bars rect.partial {
+  fill-opacity: 0.4;
+}
+
+.report-answer {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-lg);
 }
 
 .report-bars line {
@@ -131,7 +196,7 @@
 
 .report-bars text {
   fill: var(--ink-3);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .report-mail ul {
@@ -155,7 +220,7 @@
     --ink: #111827;
     --ink-2: #3f4753;
     --ink-3: #566070;
-    --series-1: #1d4ed8;
+    --series-main: #2c5d67;
   }
 
   /* Solo el informe: ni menú, ni avisos, ni controles. */
@@ -211,4 +276,9 @@
   border: 0;
   border-radius: 0;
   background: none;
+}
+
+.report .report-title {
+  margin: 0;
+  font-size: var(--text-xl);
 }

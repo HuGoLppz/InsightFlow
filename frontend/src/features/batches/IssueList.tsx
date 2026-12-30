@@ -7,6 +7,7 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useApi } from '../../api/context'
 import type { IssueLevel } from '../../api/types'
+import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { asSentence } from '../../format'
 import { LEVEL_LABELS } from '../../labels'
@@ -60,7 +61,7 @@ export function IssueList({ companyId, batchId }: { companyId: string, batchId: 
         </div>
       </div>
 
-      {issues.isPending && <p className="muted">{t('Cargando incidencias…')}</p>}
+      {issues.isPending && <Loading shape="rows" text={t('Cargando incidencias…')} />}
       <ErrorMessage error={issues.error} />
 
       {items.length > 0 && (
@@ -80,7 +81,7 @@ export function IssueList({ companyId, batchId }: { companyId: string, batchId: 
                 <tr key={index}>
                   <td><span className={`badge ${LEVEL_BADGE[issue.level]}`}>{LEVEL_LABELS[issue.level]}</span></td>
                   <td className="num" data-label={issue.row === null ? undefined : t('Fila')}>{issue.row ?? t('Toda la carga')}</td>
-                  <td data-label={t('Campo')}>{issue.field === null ? '—' : fieldLabel(issue.field)}</td>
+                  <td data-label={issue.field === null ? undefined : t('Campo')}>{issue.field === null ? '—' : fieldLabel(issue.field)}</td>
                   <td className="cell-wide">{asSentence(issue.message)}</td>
                 </tr>
               ))}

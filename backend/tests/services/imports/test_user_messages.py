@@ -26,7 +26,7 @@ def test_one_of_each_is_written_in_singular():
         "duplicate_line_ids": "1 fila descartada por ser copia exacta de otra con el mismo "
                               "identificador de línea.",
         "lines_without_customer": "1 línea sin cliente: se importa, pero no participa en los "
-                                  "análisis por cliente ni en RFM.",
+                                  "análisis por cliente.",
         "forced_sign": "1 línea con el signo cambiado por una regla del perfil (por ejemplo, "
                        "devoluciones exportadas en positivo).",
         "product_refs_uppercased": "1 código de producto pasado a mayúsculas para unificarlo.",
@@ -40,7 +40,7 @@ def test_several_are_written_in_plural():
 
     assert messages["empty_rows"] == "2 filas completamente vacías descartadas."
     assert messages["lines_without_customer"] == (
-        "3 líneas sin cliente: se importan, pero no participan en los análisis por cliente ni en RFM.")
+        "3 líneas sin cliente: se importan, pero no participan en los análisis por cliente.")
     assert messages["product_refs_uppercased"] == (
         "4 códigos de producto pasados a mayúsculas para unificarlos.")
 

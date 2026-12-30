@@ -18,11 +18,10 @@
   "Tu prueba: {left}, hasta el {date}.": "Votre essai : {left}, jusqu’au {date}.",
   "Crear una empresa": "Créer une entreprise",
   "Nombre": "Nom",
-  "Zona horaria (nombre IANA)": "Fuseau horaire (nom IANA)",
-  "Los indicadores agrupan las ventas por día, semana y mes en esta zona.": "Les indicateurs regroupent les ventes par jour, semaine et mois dans ce fuseau.",
   "Crear empresa": "Créer l’entreprise",
   "Empresas que se van a borrar": "Entreprises qui vont être supprimées",
   "Se borrará el {date}": "Sera supprimée le {date}",
   "Recuperar {name}": "Récupérer {name}",
-  "Recuperar": "Récupérer"
+  "Recuperar": "Récupérer",
+  "La de tu dispositivo. Los análisis agrupan las ventas por día, semana y mes en esta zona.": "Celui de votre appareil. Les analyses regroupent les ventes par jour, semaine et mois dans ce fuseau."
 }

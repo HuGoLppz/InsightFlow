@@ -18,5 +18,6 @@
   "Borrar la vista": "Delete view",
   "No se puede deshacer. Las ventas no cambian.": "This cannot be undone. Sales do not change.",
   "Está compartida: dejará de verla el resto de la empresa.": "It is shared: the rest of the company will no longer see it.",
-  "Informe a medida": "Custom report"
+  "Informe a medida": "Custom report",
+  "Informes guardados": "Saved reports"
 }

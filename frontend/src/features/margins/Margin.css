@@ -1,34 +1,5 @@
 /* Coste y margen (D79). */
 
-.margin-card {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
-}
-
-.margin-figures {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-  gap: var(--space-3) var(--space-5);
-  margin: 0;
-}
-
-.margin-figures dt {
-  color: var(--ink-2);
-  font-size: var(--text-sm);
-}
-
-.margin-figures dd {
-  margin: 0;
-  text-align: left;
-}
-
-.margin-figures dd:first-of-type {
-  color: var(--ink);
-  font-size: var(--text-lg);
-  font-weight: 600;
-}
-
 .margin-coverage {
   display: block;
   color: var(--ink-3);

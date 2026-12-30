@@ -17,7 +17,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 ## Estado actual
 
-**Actualizado:** 28 de diciembre de 2026
+**Actualizado:** 29 de diciembre de 2026
 
 | Etapa (`InsightFlow.md` §11) | Estado |
 |---|---|
@@ -44,6 +44,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Comparar cada fila y qué deja de comprar cada cliente (añadido) | Terminado: las propuestas 3 y 4 de la tercera investigación (entrada 112); D120 y D121 |
 | Objetivos por tienda y vendedor, descuentos con motivo, y tallas y colores (añadido) | Terminado: las propuestas 5, 6 y 7 de la tercera investigación (entrada 115); D122 a D124 |
 | Datos para la demostración (añadido) | Terminado: «Lindera Moda», inventada, con tres perfiles y una persona de cada rol (entrada 116); guía en `DEMO.md` |
+| Rediseño de la aplicación (añadido) | Terminado y unido a `master`: hechas la fase 0, las decisiones y el aspecto (entrada 118), y la 1, la base común (entrada 119), la 2, «Hoy» (entrada 120), la 3, «Productos» y «Clientes» (entrada 121), la 4, «Importar» y «Datos» (entrada 122), la 5, «Ventas», «Informes», «Ajustes» y lo demás (entrada 123), y la 6, el repaso (entrada 124). La nota de diseño se queda en 27 de 40, y el encargo pedía 32; D125 a D135, T57 y T58 |
 | Exportar a Excel y CSV (mejora 1) | Terminado: las cinco tablas, para todos menos los lectores (entrada 91); D72 |
 | Retención por cohortes (mejora 8) | Terminado: sección «Cuántos clientes vuelven» en «Clientes» (entrada 96); D77 |
 | Devoluciones y descuentos (mejora 11) | Terminado: pantalla «Devoluciones», por producto, categoría y mes (entrada 97); D78 |
@@ -59,16 +60,16 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 3136, unos 25 min seguidos o 7 repartidos en cuatro, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 3226, unos 25 min seguidos o entre 7 y 15 repartidos en cuatro, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, entre 6 y 9 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 696, entre 1 y 2 min |
+| Tests del frontend (`npm test`, desde `frontend/`) | 779, entre 1 y 2 min |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 61, unos 5 min, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D124 de negocio (el D88 no se usó) y T1–T56 técnicas |
+| Decisiones registradas | D1–D132 de negocio (el D88 no se usó) y T1–T58 técnicas |
 | Tablas en la base de datos | 35, con 45 migraciones (la última, `f1b6c8d2a745`: motivo del descuento, modelo, talla y color) |
-| Endpoints de la API | 163, todos comprobados en `tests/api/test_isolation.py` |
+| Endpoints de la API | 168, todos comprobados en `tests/api/test_isolation.py` |
 
 **Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir para cerrar la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45; el análisis de productos y países, en las entradas 51 a 55.
 
@@ -103,6 +104,211 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 124 · 30/12/2026 · Rediseño, fase 6: el repaso final
+
+**Pedido por el usuario:** seguir con la fase 6 de [`REDESIGN_PROMPT.md`](REDESIGN_PROMPT.md).
+
+**Commit:** en la rama `rediseno`, con permiso del usuario. Sin subir.
+
+- **[`DESIGN.md`](../DESIGN.md),** en la raíz: colores, letra, importes, tablas, errores y lo que se confirma.
+- **Dos críticas de diseño independientes** y dos rondas de arreglos, una detrás de cada una. Las reglas nuevas están en D135, que es una propuesta por revisar.
+- **Importes:** totales sin céntimos, con «€» y con el signo menos de verdad.
+- **«Hoy»:** lo que falta por confirmar o importar va primero; la tabla de colores, en % o en dinero; y el gráfico ya no pone mal el año con «Últimos 12 meses».
+- **Errores:** en palabras corrientes y con «Volver a intentarlo». Sin conexión, sale un aviso.
+- **Antes de lo delicado se pregunta:** cambiar un papel, contar ventas dos veces o salir sin guardar.
+- **Filtros y buscador:** se dice cuándo un filtro no se aplica, y se busca por otros nombres y por tienda.
+- **Tablas:** el nombre se queda a la vista al desplazarlas, y una sombra dice que siguen.
+- **Lector de pantalla y teclado:** al confirmar una carga, el foco pasa al resultado y se anuncia.
+- **Backend:** el cambio en dinero de cada casilla de la tabla de colores, y «el panel» pasa a llamarse «Hoy» en las explicaciones.
+
+**Lo que no se ha alcanzado:** la crítica debía llegar a 32 de 40 y se queda en 27 (antes del rediseño, 23). La segunda dio la misma nota que la primera, y los arreglos posteriores no se han vuelto a puntuar. Lo que más la baja son reglas o funciones nuevas, que tiene que decidir el usuario: están en [`NEXT_STEPS.md`](NEXT_STEPS.md).
+
+**Problemas encontrados**
+- Con «Últimos 12 meses», el gráfico de «Hoy» llamaba «2025» a unas ventas que casi todas eran de 2026. Lo encontró la segunda crítica.
+- La primera pantalla de «borrar la cuenta» se carga aparte y, con el equipo ocupado, tardaba más del segundo que esperaba su prueba. Ahora espera más; comprueba lo mismo.
+
+**Verificación**
+- 3.260 pruebas del servidor; 825 del frontend; 61 de punta a punta; linter, traducciones y compilación.
+- 12 pantallas a 320, 390, 834 y 1440 px, en claro o en oscuro, después de los últimos arreglos: sin desplazamiento lateral y con menos de 0,1 de movimiento al cargar. El contraste se midió en oscuro sin fallos; en claro, la herramienta no reconoce el fondo de la cabecera, y ahí se miró a la vista.
+
+**Sin comprobar:** con un lector de pantalla de verdad; el aspecto de la página de invitación; y archivos reales de Shopify, WooCommerce y PrestaShop. Las capturas del README y los dos PDFs siguen enseñando el aspecto anterior.
+
+### 123 · 29/12/2026 · Rediseño, fase 5: «Ventas», «Informes», «Ajustes» y lo demás
+
+**Pedido por el usuario:** seguir con la fase 5 de [`REDESIGN_PROMPT.md`](REDESIGN_PROMPT.md).
+
+**Commit:** en la rama `rediseno`, con permiso del usuario. Sin subir.
+
+- **«Tiendas, marcas y pagos» y «Países»:** la lista a un lado y lo elegido al otro, con su evolución y enlaces a sus productos y clientes, como en «Productos».
+- **«Horarios»** empieza por cuándo se vende más. «Cuándo se vende menos» ya no cuenta las horas en las que la tienda suele estar cerrada.
+- **«Devoluciones», «Existencias», «Impuestos» y el informe del mes** empiezan por una frase con la respuesta, tienen los filtros en una sola fila y listas más cortas. A 1440 px, «Impuestos» mide 2.129 px de alto; antes, 6.774. Y «Existencias», 2.544; antes, 4.042.
+- **Informes a medida:** los ya hechos y los guardados, en dos listas. Un mes incompleto sale más claro en el gráfico, y se dice.
+- **«Ajustes»** se reparte en seis páginas: Empresa, Objetivos, Archivos, Conexiones, Miembros, y Copia y borrado. Los enlaces antiguos siguen llevando a su sitio.
+- **«Ayuda»** enseña el contacto arriba, y no al final. Fuera de la empresa, «Ayuda» y «Elige una empresa» llevan la misma cabecera que el resto.
+- **En un móvil,** la segunda fila del menú se desplaza hasta la pantalla abierta, que antes podía quedar fuera de la vista.
+- **Backend:** la regla del horario habitual, las vistas guardadas admiten lo elegido en «Ventas», y el aviso de una zona horaria desconocida ya no habla de «IANA». Las reglas nuevas están en D134, que es una propuesta por revisar.
+
+**Problemas encontrados**
+- Una prueba de punta a punta buscaba un título del diseño anterior de «Países». Al cortarse, la carga quedaba sin revertir y fallaban otras tres, una de ellas de permisos. Se comprobó que era solo la consecuencia, y pasan todas.
+- «Miembros» daba un salto en el móvil al llegar la lista. Ahora lo de debajo espera a que llegue.
+
+**Verificación**
+- 3.260 pruebas del servidor, en cuatro partes con bases de datos temporales; 805 del frontend; 61 de punta a punta; linter, traducciones y compilación.
+- 18 pantallas a 320, 390, 768, 1024, 1280 y 1440 px, en claro y en oscuro: sin desplazamiento lateral, con contraste suficiente, con menos de 0,1 de movimiento al cargar y con 44 px para el dedo. 14 de ellas, también en inglés y francés, a 390, 768 y 1440 px.
+- Entrar, recuperar la contraseña, «Elige una empresa» y «Ayuda» sin sesión, a 390, 768 y 1440 px, en claro y en oscuro: sin desplazamiento lateral.
+- «Impuestos», el informe del mes y un informe a medida, en papel (A4) y partiendo del modo oscuro.
+
+**Sin comprobar:** con un lector de pantalla de verdad; y el aspecto de la página de invitación, que solo se ha pasado con las pruebas. Los guiones de `frontend/demo/` están adaptados, pero no se han ejecutado: las capturas del README y los dos PDFs siguen enseñando el aspecto anterior.
+
+**Para el repaso:** «Tiendas», «Países» y «Productos» aún dan sus totales con céntimos y repiten «en EUR» aunque haya una sola moneda; y en francés, a 768 px, «Vistas guardadas» queda cortado en la fila de filtros.
+
+### 122 · 29/12/2026 · Rediseño, fase 4: «Importar» y «Datos»
+
+**Pedido por el usuario:** seguir con la fase 4 de [`REDESIGN_PROMPT.md`](REDESIGN_PROMPT.md).
+
+**Commit:** en la rama `rediseno`, con permiso del usuario. Sin subir.
+
+- **«Importar»:** una zona grande para soltar el archivo, con lo que tiene que traer y uno de muestra para descargar.
+- **Si el archivo se reconoce,** dice cuánto se vendió, qué días y cuántas ventas trae, y se importa con un botón.
+- **Si no,** pregunta de qué programa viene, o enseña sus columnas con ejemplos y lo que se ha entendido de cada una. Un archivo de 8 columnas son 8 filas; antes salía una por cada dato posible. Los decimales y las fechas se deducen, y se preguntan solo si hay duda.
+- **La página de una carga:** los pasos siguen hasta confirmar; primero el importe y los días; descartar pide confirmación; al confirmar, enlaza con lo que ha cambiado. Ya no hay órdenes de consola: dice cuánto suele tardar y a quién avisar.
+- **«Cargas»:** cada una con sus ventas netas y sus fechas, y un aviso si queda alguna por confirmar.
+- **«Cuadrar con tu programa»:** primero lo que queda sin explicar, y después la cuenta.
+- **Los plegables** llevan una flecha.
+- **Backend:** una ruta nueva, `/imports/overview`, que no guarda nada; cómo están escritos los números y las fechas de cada columna, al inspeccionar; y las ventas netas de cada carga. Las reglas nuevas están en D133, que es una propuesta por revisar.
+- **«RFM» ya no sale en las incidencias,** tampoco en las cargas hechas antes: `RENAMED`, en `app/i18n`, dice con el texto de ahora lo que se guardó con el de antes.
+
+**Problemas encontrados**
+- Las ventas netas de una carga no podían ir en su resumen, porque una prueba exige que sea igual que el que guarda el importador. Van en la carga.
+- Una sola fecha imposible en el archivo impedía deducir el formato, y se preguntaba sin necesidad. Lo encontró una prueba de punta a punta; ya no cuenta para deducirlo.
+
+**Verificación**
+- 3.259 pruebas del servidor, en cuatro partes con bases de datos temporales; 795 del frontend; 61 de punta a punta; linter, traducciones y compilación.
+- «Importar», «Cargas», una carga y «Cuadrar» a 320, 390, 768, 1024, 1280 y 1440 px, en claro y en oscuro: sin desplazamiento lateral, con contraste suficiente, con menos de 0,1 de movimiento al cargar y con 44 px para el dedo. En inglés y francés, a 320, 768 y 1440 px. Los pasos de dentro de «Importar», en los seis tamaños, y los estados de una carga, en cinco (sin 1024), unos en claro y otros en oscuro.
+- Los estados de una carga (en cola, con error y por confirmar) se han visto con respuestas simuladas, para no dejar cargas de prueba en la empresa de demostración.
+
+**Sin comprobar:** con un lector de pantalla de verdad, y con archivos reales de Shopify, WooCommerce y PrestaShop. Los guiones de `frontend/demo/` están adaptados, pero no se han ejecutado: las capturas del README y los dos PDFs siguen enseñando el aspecto anterior.
+
+### 121 · 29/12/2026 · Rediseño, fase 3: «Productos» y «Clientes»
+
+**Pedido por el usuario:** seguir con la fase 3 de [`REDESIGN_PROMPT.md`](REDESIGN_PROMPT.md).
+
+**Commit:** en la rama `rediseno`, con permiso del usuario. Sin subir.
+
+- **«Productos»:** la lista a un lado y lo elegido al otro; en la tableta y el móvil, en su propia página. Se empieza por modelos, si los hay. Lo elegido va en la dirección.
+- **«Clientes»,** en tres vistas: *Lista*, *A recuperar* y *Comportamiento*. Los grupos son un filtro y se llaman por lo que los distingue (D128). Las puntuaciones, K-Means y la silueta quedan en «¿Cómo se calculan los grupos?».
+- **La ficha de un cliente** empieza por cada cuánto compra, cuánto lleva sin hacerlo y si es normal en él. Después, sus pedidos, lo que suele llevarse y lo que ha dejado de pedir, con enlaces a cada pedido y producto.
+- **En las dos:** subidas y bajadas en cálido y frío; barras a la escala de la mayor de su columna; notas de los gráficos plegadas, también en las demás pantallas.
+- **«Existencias»** enlaza cada producto con su ficha. El informe del mes y la ayuda dicen «grupos», con sus nombres nuevos.
+- **Backend:** dos rutas nuevas de lectura, `/customers/rhythm` y `/models/together`; los nombres de los grupos; y las vistas guardadas admiten la vista y lo elegido. En la descarga de clientes, «Segmento» se llama ahora «Grupo». Ningún cálculo anterior cambia. Las reglas nuevas están en D132, que es una propuesta por revisar.
+
+**Problemas encontrados**
+- «Productos» ya no tiene cabecera de tabla con lo elegido al lado, y una prueba de punta a punta la usaba para ordenar. Al cortarse esa serie, la carga quedaba sin revertir y fallaban otras tres. Ahora ordena con el selector.
+- «Nuevos y recurrentes» se pide solo al abrir *Comportamiento*: la prueba del filtro por lugar lo comprueba allí.
+- Las fichas de producto y la lista de un grupo se movían al cargar (hasta 0,247). Ahora guardan el sitio de las cifras.
+
+**Verificación**
+- 3.226 pruebas del servidor, en cuatro partes con bases de datos temporales; 779 del frontend; 61 de punta a punta; linter, traducciones y compilación.
+- Las vistas de las dos pantallas y las fichas a 320, 390, 768, 1024, 1280 y 1440 px, y varias en oscuro: sin desplazamiento lateral, con menos de 0,1 de movimiento al cargar y con 44 px para el dedo.
+- «Clientes» abre con 2,6 pantallas de alto a 1440 × 900 (antes, unas 16,5).
+
+**Sin comprobar:** con un lector de pantalla de verdad. Los guiones de `frontend/demo/` están adaptados, pero no se han ejecutado: las capturas del README y los dos PDFs siguen enseñando el aspecto anterior.
+
+### 120 · 29/12/2026 · Rediseño, fase 2: «Hoy»
+
+**Pedido por el usuario:** seguir con la fase 2 de [`REDESIGN_PROMPT.md`](REDESIGN_PROMPT.md).
+
+**Commit:** en la rama `rediseno`, con permiso del usuario. Sin subir.
+
+- **Arriba, la respuesta en una frase:** cuánto se ha vendido, cuánto cambia y qué sube y baja más. Al lado, el objetivo del mes, con una marca donde tocaría ir hoy (D127).
+- **«Qué sube y qué baja»:** la tabla de colores por categoría y tienda. En el móvil se elige la tienda y salen también las ventas.
+- **«Qué mirar esta semana» (D126):** cada asunto lleva a su lista.
+- **«El mes, frente al año anterior y al objetivo»:** las ventas sumadas día a día. Sustituye a las tarjetas de objetivos; los de cada tienda y vendedor siguen debajo.
+- **«Por qué han cambiado las ventas»** se lee de un vistazo, con sus barras, y el detalle se abre aparte. Lo que llamaba «importe medio por pedido» dice ahora que es antes de devoluciones (D129).
+- **Subidas y bajadas en cálido y frío** en «Hoy». Las demás pantallas, en sus fases.
+- **Backend:** tres rutas nuevas de lectura, `/today/movers`, `/today/pace` y `/today/attention`. Ningún cálculo anterior cambia. Las reglas de la pantalla están en D131, que es una propuesta por revisar.
+
+**Problemas encontrados**
+- `test_every_route_that_reads_is_listed_here` falló porque las tres rutas no estaban en la lista de D118. Se añadieron, con una prueba más para la tabla por productos: tratan los códigos unidos como uno solo.
+- «Ver quiénes son» no acababa en su lista, porque lo de encima cargaba después. Ahora la pantalla vuelve a colocarse mientras nadie la toque (`useArrival`).
+- En una tableta, los filtros medían 38 px y los enlaces de «Qué mirar», 27. Con el dedo miden ya 44.
+
+**Verificación**
+- 3.193 pruebas del servidor, en cuatro partes con bases de datos temporales (la de la lista de rutas falló en esa pasada; ya corregida, pasa con las otras de su archivo que recorren las rutas); 758 del frontend; 61 de punta a punta; linter, traducciones y compilación.
+- «Hoy» a 320, 390, 768, 1024, 1280 y 1440 px, en claro y en oscuro, con el mes en curso, un mes acabado y sin comparar; y en inglés y francés a cuatro anchos: sin desplazamiento lateral y sin errores.
+- También con respuestas cambiadas en el navegador: sin tiendas, categorías ni objetivo, y con dos monedas.
+- La primera cifra de ventas sale sin bajar; los filtros ocupan 62 px, y 56 en el móvil; y al cargar el contenido se mueve 0,016 como mucho en el móvil.
+
+**Sin comprobar:** con un lector de pantalla de verdad. Las capturas del README y los dos PDFs siguen enseñando el aspecto anterior.
+
+**Pendiente para las fases siguientes:** lo que ya decía la entrada 119 de «Clientes», «Informe del mes» y la barra del navegador. Los textos de los avisos llevan aún céntimos y el código de la moneda, como en «Avisos».
+
+### 119 · 29/12/2026 · Rediseño, fase 1: la base común
+
+**Pedido por el usuario:** seguir con la fase 1 de [`REDESIGN_PROMPT.md`](REDESIGN_PROMPT.md).
+
+**Commit:** en la rama `rediseno`, con permiso del usuario. Sin subir.
+
+- **Aspecto «Frío y calor» (T58)** en toda la aplicación: colores en claro y en oscuro, letra Sofia Sans, cabecera de color petróleo y menos recuadros. La página de presentación conserva el suyo, en `landing-theme.css`.
+- **Menú de cinco secciones (T57),** con «Datos», «Ajustes» y «Ayuda» aparte. Las pantallas de una sección salen en una segunda fila. Las direcciones de antes redirigen.
+- **Filtros en una fila** que se queda arriba al bajar: 62 px, y 56 en el móvil. Los filtros puestos se quitan de uno en uno.
+- **El periodo, la comparación y el lugar** están en la dirección y pasan de una pantalla a otra (D125). Con qué se compara si no se elige nada está en D130.
+- **Buscador:** encuentra también pantallas y vistas guardadas.
+- **Cada pantalla** pone su título en la pestaña y recibe el foco. Lo que se carga ocupa ya su sitio.
+- **Backend:** las vistas guardadas admiten `comparar=nada` y `auto`. Ningún cálculo cambia.
+
+**Dependencia nueva:** `@fontsource-variable/sofia-sans`, la letra elegida en T58. Se sirve desde el proyecto, sin pedir nada a otro servidor. Inter sigue solo para la presentación.
+
+**Problemas encontrados**
+- La compilación fallaba por una regla de CSS mal cerrada que ni las pruebas ni el servidor de desarrollo detectan. Se corrigió: hay que compilar antes de cerrar una fase.
+- `test_every_analysis_has_something_to_show` fallaba según el día. La empresa de ejemplo tiene tres productos parados a propósito, pero algunos días otro que se vende poco lleva también un mes sin venderse. Ahora la prueba pide esos tres por su código.
+
+**Verificación**
+- 3.158 pruebas del servidor, en cuatro partes con bases de datos temporales (la de la empresa de ejemplo falló en esa pasada y, ya corregida, pasa con las otras 12 de su archivo); 729 del frontend; 61 de punta a punta; linter, traducciones y compilación.
+- 18 pantallas a 320, 390, 768, 1024, 1280 y 1440 px, en claro y en oscuro: sin desplazamiento lateral, un solo título por pantalla y texto a 4,5:1.
+- En inglés y francés, cinco pantallas a 320, 768 y 1440 px. El informe del mes, también impreso.
+- La página de presentación, igual píxel a píxel que antes en cinco capturas.
+
+**Sin comprobar:** los guiones que hacen las capturas del README y del manual (`frontend/demo/`) están adaptados al menú nuevo, pero no se han ejecutado, porque cambian archivos de `docs/`. Esas capturas y los dos PDFs siguen enseñando el aspecto anterior.
+
+**Pendiente para las fases siguientes**
+- «Hoy» conserva su contenido: la tabla de colores, «Qué mirar esta semana» y el ritmo del objetivo son de la fase 2. Hasta entonces, la primera cifra de ventas de la pantalla es la del objetivo.
+- Las variaciones siguen en verde y rojo: pasan a cálido y frío con las tablas de las fases 2 y 3.
+- Al cargar, el contenido aún se mueve algo más de 0,1 en «Clientes» a 768 px (0,107) y en «Informe del mes» en el móvil (0,128): fases 3 y 5.
+- El color de la barra del navegador en el móvil sigue siendo blanco: fase 6.
+
+### 118 · 28/12/2026 · Rediseño, fase 0: decisiones y aspecto
+
+**Pedido por el usuario:** rediseñar la aplicación siguiendo [`REDESIGN_PROMPT.md`](REDESIGN_PROMPT.md). La fase 0 no toca ninguna pantalla.
+
+**Commit:** pendiente de permiso.
+
+- **`PRODUCT.md`,** en la raíz: para quién es la aplicación y qué no cambia. Si dos necesidades chocan, manda quien tiene una tienda.
+- **Decisiones del usuario:** el periodo inicial (D125), el orden de «Qué mirar esta semana» (D126), el ritmo del objetivo (D127), los grupos de clientes descritos (D128), el importe medio que se renombra (D129) y el menú de cinco secciones (T57).
+- **Aspecto:** «Frío y calor» (T58), elegido entre seis propuestas en dos tandas.
+- **Boceto de «Hoy»** con las cifras de «Lindera Moda», en `.impeccable/mocks/frio-y-calor/`. Git no lo guarda. El contrato del diseño sí, en `.impeccable/surfaces/`.
+
+**Comprobado, solo en el boceto:** sin desplazamiento lateral a 320, 390, 768, 1024 y 1440 px en claro, y a 390 y 1440 en oscuro. El texto llega a 4,5:1 en los dos modos. No se han pasado las pruebas, porque no ha cambiado código de la aplicación.
+
+**Pendiente de resolver en las fases siguientes:**
+- Qué ocupa el sitio de la tabla de colores sin otro periodo, sin tiendas o sin categorías.
+- Los colores de las tiendas en los gráficos: no pueden confundirse con el cálido y el frío.
+- Tres datos que tiene que dar el backend: las categorías por tienda comparadas, el ritmo del objetivo y la frase que resume qué sube y qué baja.
+
+### 117 · 28/12/2026 · Crítica del diseño de la aplicación y encargo de rediseño
+
+**Pedido por el usuario:** estudiar a fondo la aplicación, no la página de presentación, con `/impeccable critique`, decir qué rediseño haría falta y dejar escrito el prompt.
+
+**Commit:** pendiente.
+
+- **Crítica:** 23 de 40, con 51 problemas (13 graves), en `.impeccable/critique/`.
+- **Prompt:** [`REDESIGN_PROMPT.md`](REDESIGN_PROMPT.md). Propone cambiar la estructura y el aspecto, con seis decisiones que tiene que tomar el usuario antes.
+- **No se ha cambiado código.**
+
+**Cómo se hizo:** dos revisiones independientes sobre «Lindera Moda», con capturas de 20 pantallas en ordenador y móvil, y mediciones en el navegador. Solo se consultó. Sin probar: lector de pantalla, otros roles y la versión compilada.
+
+**Problema encontrado:** desde los objetivos por tienda y vendedor (entrada 115), la primera cifra de ventas del panel en el móvil está a 2.111 px; T51 la había dejado a 393.
 
 ### 116 · 28/12/2026 · Datos completos para una demostración
 

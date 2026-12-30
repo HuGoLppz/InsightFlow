@@ -7,6 +7,7 @@ import App, { SELECTED_COMPANY_KEY } from '../../App'
 import { callsTo, fakeFetch, json, type Call } from '../../test/fakeApi'
 import { company } from '../../test/fixtures'
 import { renderWithApi } from '../../test/render'
+import { openAccount, sections } from '../../test/navigation'
 import { AuthGate } from './AuthGate'
 
 const ana = { id: 'u1', email: 'ana@tienda.example', display_name: 'Ana' }
@@ -94,14 +95,14 @@ describe('login', () => {
 })
 
 describe('sesión abierta', () => {
-  it('la barra lateral muestra quién ha entrado y cierra la sesión', async () => {
+  it('el menú de la empresa muestra quién ha entrado y cierra la sesión', async () => {
     localStorage.setItem(SELECTED_COMPANY_KEY, 'c1')
     const fetch = sessionApi({ loggedIn: true })
     renderWithApi(app(), fetch)
 
-    const sidebar = await screen.findByRole('complementary')
-    expect(within(sidebar).getByText('Ana')).toBeInTheDocument()
-    await userEvent.click(within(sidebar).getByRole('button', { name: 'Cerrar sesión' }))
+    const account = await openAccount()
+    expect(within(account).getByText('Ana')).toBeInTheDocument()
+    await userEvent.click(within(account).getByRole('button', { name: 'Cerrar sesión' }))
 
     expect(await screen.findByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument()
     expect(callsTo(fetch, 'POST /auth/logout')).toHaveLength(1)
@@ -120,7 +121,7 @@ describe('sesión abierta', () => {
   })
 
   it.each([
-    ['en la barra lateral', '/empresas/c1/cargas'],
+    ['dentro de una empresa', '/empresas/c1/datos/cargas'],
     ['al elegir empresa', '/'],
   ])('si no se puede cerrar la sesión, lo dice y no aparenta haberla cerrado (%s)', async (_, route) => {
     let works = false
@@ -134,6 +135,7 @@ describe('sesión abierta', () => {
     })
     renderWithApi(app(), fetch, { route })
 
+    if (route !== '/') await openAccount()
     await userEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No se ha podido cerrar la sesión: sigue abierta.')
@@ -149,12 +151,12 @@ describe('sesión abierta', () => {
     const fetch = sessionApi({ loggedIn: true, extra: { 'POST /auth/logout': notLoggedIn } })
     renderWithApi(app(), fetch)
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
+    await userEvent.click(within(await openAccount()).getByRole('button', { name: 'Cerrar sesión' }))
     expect(await screen.findByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument()
     expect(localStorage.getItem(SELECTED_COMPANY_KEY)).toBeNull()
 
     await logIn()
-    expect(await screen.findByRole('complementary')).toBeInTheDocument()
+    expect(await sections()).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
@@ -184,8 +186,7 @@ describe('cambiar la contraseña', () => {
   }
 
   async function openDialog() {
-    const sidebar = await screen.findByRole('complementary')
-    await userEvent.click(within(sidebar).getByRole('button', { name: 'Cambiar contraseña' }))
+    await userEvent.click(within(await openAccount()).getByRole('button', { name: 'Cambiar contraseña' }))
     return screen.getByRole('dialog', { name: 'Cambiar la contraseña' })
   }
 
@@ -240,7 +241,7 @@ describe('cambiar la contraseña', () => {
     const dialog = await openDialog()
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
 
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Cambiar la contraseña' })).not.toBeInTheDocument()
     expect(callsTo(fetch, 'POST /auth/password')).toHaveLength(0)
   })
 })
@@ -260,9 +261,9 @@ describe('cuenta compartida de una demo (D66)', () => {
 
   it('dentro, no ofrece cambiar la contraseña ni salir de la empresa', async () => {
     renderWithApi(app(), api({ 'GET /companies': () => json(200, [{ ...company, role: 'reader', permissions: ['view'] }]) }),
-                  { route: '/empresas/c1/miembros' })
+                  { route: '/empresas/c1/ajustes/miembros' })
 
-    expect(await screen.findByText('Cuenta compartida: solo consulta.')).toBeInTheDocument()
+    expect(within(await openAccount()).getByText('Cuenta compartida: solo consulta.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
     for (const name of ['Cambiar contraseña', 'Borrar mi cuenta', 'Salir de la empresa']) {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()

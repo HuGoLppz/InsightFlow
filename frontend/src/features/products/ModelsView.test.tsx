@@ -35,21 +35,31 @@ const rowsOf = (table: HTMLElement) => within(table).getAllByRole('row').slice(1
   .map((row) => within(row).getAllByRole('cell').map((cell) => plain(cell.textContent)))
 
 describe('«Productos» por modelos', () => {
-  it('abre un modelo y enseña cada talla y color con sus existencias', async () => {
+  it('empieza por los modelos si los datos los traen (D132), abre uno y enseña cada talla y color con sus existencias', async () => {
     const fetch = routes([model('Camisa', '150.00', 3), model('Polo', '100.00', 2), model(null, '50.00', 1)])
-    renderWithApi(<ProductsPage company={company} />, fetch, { route: '/?ver=modelos' })
+    renderWithApi(<ProductsPage company={company} />, fetch)
 
     const list = await screen.findByRole('table', { name: /^Modelos en GBP/ })
     expect(rowsOf(list).map((row) => row[0])).toEqual(['Camisa', 'Polo', 'Sin modelo'])
-    expect(within(list).queryByRole('button', { name: /Sin modelo/ })).toBeNull()
-    await userEvent.click(within(list).getByRole('button', { name: 'Ver las tallas y colores de Polo' }))
+    expect(within(list).queryByRole('link', { name: /Sin modelo/ })).toBeNull()
+    await userEvent.click(within(list).getByRole('link', { name: 'Polo' }))
 
     const variants = await screen.findByRole('table', { name: /^Tallas y colores de Polo/ })
     const rows = rowsOf(variants)
     expect(rows.map((row) => [row[0], row[1], row[2], row[3], row[5]])).toEqual([
       ['M', 'Rojo', '3', '80,00', '0'], ['Sin talla', 'Azul', '1', '20,00', '—']])
-    expect(screen.getByText(/Había 7 unidades del modelo/)).toBeInTheDocument()
+    const polo = screen.getByRole('region', { name: 'Polo' })
+    expect(plain(polo.textContent)).toContain('Existencias7Unidades el 09/12/2011')
     expect(callsTo(fetch, 'GET /companies/c1/models/detail').at(-1)?.url.searchParams.get('model')).toBe('label:polo')
+  })
+
+  it('un producto con modelo lleva a sus demás tallas y colores', async () => {
+    const fetch = productRoutes({ 'GET /companies/c1/products/evolution': (call) => json(200, {
+      currency: 'GBP', product_ref: call.url.searchParams.get('product_ref'), product_name: 'Polo rojo M', country: null,
+      granularity: 'month', points: [], net_sales: '80.00', units: '3', share_pct: '8.0', model_key: 'label:polo', model: 'Polo',
+      compared: null, comparison: null }) })
+    renderWithApi(<ProductsPage company={company} />, fetch, { route: '/?producto=22423&moneda=GBP' })
+    expect((await screen.findByRole('link', { name: 'Polo' })).getAttribute('href')).toMatch(/modelo=label%3Apolo.*ver=modelos|ver=modelos.*modelo=label%3Apolo/)
   })
 
   it('sin modelo en los datos, dice cómo tenerlo', async () => {

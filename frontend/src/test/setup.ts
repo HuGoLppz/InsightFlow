@@ -14,6 +14,7 @@ beforeEach(() => setScreen('desktop'))
 afterEach(() => {
   cleanup()
   localStorage.clear()
+  sessionStorage.clear()
 })
 
 // jsdom no tiene ResizeObserver, y los gráficos (Recharts) lo usan para medirse.

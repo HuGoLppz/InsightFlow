@@ -8,6 +8,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { useApi } from '../../api/context'
 import type { CodeKind, Company, Merge, MergeCandidate, MergeSuggestion } from '../../api/types'
+import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SegmentedField } from '../../components/SegmentedField'
 import { SplitCard } from '../../components/SplitCard'
@@ -246,7 +247,7 @@ function Merged({ company, kind, undo }: {
   return (
     <section className="stack-sm" aria-labelledby="merged-codes">
       <h3 id="merged-codes">{t('Ya unidos')}</h3>
-      {merges.isPending && <p className="muted">{t('Cargando lo unido…')}</p>}
+      {merges.isPending && <Loading text={t('Cargando lo unido…')} />}
       <ErrorMessage error={merges.error ?? undo.error} />
       {rows?.length === 0 && <p className="muted small">{t('Todavía no has unido ninguno.')}</p>}
       {rows && rows.length > 0 && (

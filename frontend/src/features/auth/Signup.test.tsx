@@ -10,6 +10,7 @@ import { Root } from '../../Root'
 import { callsTo, fakeFetch, json } from '../../test/fakeApi'
 import { company } from '../../test/fixtures'
 import { renderWithApi } from '../../test/render'
+import { pagesOf } from '../../test/navigation'
 
 const SIGNUP = 'POST /auth/signup'
 const CONFIRM = 'POST /auth/signup/confirm'
@@ -156,36 +157,34 @@ describe('la prueba, dentro de la aplicación', () => {
 
   it('una empresa sin prueba no enseña nada', async () => {
     show('/empresas/c1/ajustes', company)
-    expect(await screen.findByRole('heading', { name: 'Ajustes' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Empresa' })).toBeInTheDocument()
     expect(screen.queryByText(/[Pp]rueba/)).not.toBeInTheDocument()
   })
 
   const ended: Company = { ...company, trial: over, permissions: ENDED }
 
   it('al acabar dice qué se puede y qué no, y no lo achaca al rol', async () => {
-    show('/empresas/c1/importar', ended)
+    show('/empresas/c1/datos/importar', ended)
     expect(await screen.findByText(/La prueba de esta empresa terminó el 01\/12\/2026/))
       .toHaveTextContent('Puedes consultar los análisis y descargarlos, pero no importar')
     expect(screen.queryByText(/Tu rol/)).not.toBeInTheDocument()
-    expect(within(screen.getByRole('navigation', { name: 'Secciones' }))
-      .queryByRole('link', { name: 'Importar' })).not.toBeInTheDocument()
+    expect(within(await pagesOf('Datos')).queryByRole('link', { name: 'Importar' })).not.toBeInTheDocument()
   })
 
   it('al acabar, el propietario sigue llegando a borrar la empresa', async () => {
-    show('/empresas/c1/miembros', ended)
-    const nav = await screen.findByRole('navigation', { name: 'Secciones' })
-    await userEvent.click(within(nav).getByRole('link', { name: 'Ajustes' }))
+    show('/empresas/c1/ajustes/miembros', ended)
+    await userEvent.click(within(await pagesOf('Ajustes')).getByRole('link', { name: 'Copia y borrado' }))
     expect(await screen.findByRole('button', { name: /Borrar la empresa/ })).toBeInTheDocument()
     expect(screen.queryByText(/Tu rol/)).not.toBeInTheDocument()
   })
 
   it('a quien no puede descargar no se lo promete', async () => {
-    show('/empresas/c1/importar', { ...ended, role: 'reader', permissions: ['view'] })
+    show('/empresas/c1/datos/importar', { ...ended, role: 'reader', permissions: ['view'] })
     expect(await screen.findByText(/La prueba de esta empresa terminó/)).not.toHaveTextContent('descargarlos')
   })
 
   it('al acabar no se invita, pero se ven los miembros', async () => {
-    show('/empresas/c1/miembros', ended)
+    show('/empresas/c1/ajustes/miembros', ended)
     expect(await screen.findByText(/ya no se puede invitar/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Invitar' })).not.toBeInTheDocument()
   })

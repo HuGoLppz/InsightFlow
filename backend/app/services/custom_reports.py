@@ -93,7 +93,7 @@ _NOT_OF_A_PRODUCT = N_("un pedido lleva varios productos y sus líneas se repart
 
 FIGURES: dict[str, Figure] = {
     "net_sales": Figure(N_("Ventas netas"), FigureKind.AMOUNT,
-                        N_("Ventas + anulaciones + devoluciones + descuentos, como en el panel.")),
+                        N_("Ventas + anulaciones + devoluciones + descuentos, como en «Hoy».")),
     "orders": Figure(N_("Pedidos"), FigureKind.NUMBER,
                      N_("Documentos distintos con al menos una venta. Sin dato si alguna venta no "
                      "tiene número de documento.")),

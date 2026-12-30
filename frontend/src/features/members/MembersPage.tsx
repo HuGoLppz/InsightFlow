@@ -12,13 +12,16 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, Member, Role } from '../../api/types'
+import { Loading } from '../../components/Loading'
+import { PageHeader } from '../../components/PageHeader'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SplitCard } from '../../components/SplitCard'
 import { formatDateTime } from '../../format'
-import { ROLE_LABELS } from '../../labels'
-import { canManageMembers, trialEnded } from '../../permissions'
+import { ROLE_LABELS, ROLE_NOTES } from '../../labels'
+import { canManageMembers, canViewActivity, trialEnded } from '../../permissions'
 import { SELECTED_COMPANY_KEY } from '../../selectedCompany'
+import { ActivityCard } from '../settings/ActivityCard'
 import { Invitations } from './Invitations'
 import './Members.css'
 import { useIsShared, useSession } from '../auth/session'
@@ -31,19 +34,22 @@ export function MembersPage({ company }: { company: Company }) {
   // Fuera de la lista: si el propietario se quita su propio rol, la lista
   // desaparece, pero el aviso de lo que ha pasado se queda.
   const [done, setDone] = useState<string | null>(null)
+  const api = useApi()
+  const manages = canManageMembers(company)
+  // Hasta tener la lista no sale lo de debajo: si no, bajaría de golpe al llegar.
+  const members = useQuery({ queryKey: ['members', company.id], queryFn: () => api.listMembers(company.id), enabled: manages })
 
   return (
     <>
-      <header className="page-header">
-        <h1>{t('Miembros')}</h1>
-        <p className="muted">{t('Quién tiene acceso a {company} y con qué rol.', { company: company.name })}</p>
-      </header>
+      <PageHeader title={t('Miembros')}>
+        <p>{t('Quién tiene acceso a {company} y con qué rol.', { company: company.name })}</p>
+      </PageHeader>
 
       <div className="stack">
         {done && <p role="status" className="notice">{done}</p>}
 
-        {canManageMembers(company)
-          ? (
+        {manages
+          ? members.isPending ? <Loading shape="page" text={t('Cargando miembros…')} /> : (
             <>
               <MemberList company={company} onDone={setDone} />
               {!trialEnded(company) && <AnalystsImport company={company} onDone={setDone} />}
@@ -56,7 +62,8 @@ export function MembersPage({ company }: { company: Company }) {
             </p>
           )}
 
-        {!shared && <LeaveCompany company={company} />}
+        {!(manages && members.isPending) && canViewActivity(company) && <ActivityCard key={`activity-${company.id}`} company={company} />}
+        {!(manages && members.isPending) && !shared && <LeaveCompany company={company} />}
       </div>
     </>
   )
@@ -109,6 +116,7 @@ function MemberList({ company, onDone }: { company: Company, onDone: (text: stri
   const members = useQuery({ queryKey: ['members', company.id], queryFn: () => api.listMembers(company.id) })
   const me = useSession()?.user
   const [removing, setRemoving] = useState<Member | null>(null)
+  const [changing, setChanging] = useState<{ member: Member, role: Role } | null>(null)
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['members', company.id] })
 
@@ -117,6 +125,7 @@ function MemberList({ company, onDone }: { company: Company, onDone: (text: stri
       api.changeMemberRole(company.id, member.user_id, role),
     onMutate: () => onDone(null),
     onSuccess: (updated) => {
+      setChanging(null)
       onDone(t('{name} ahora es {role}.', { name: updated.display_name, role: ROLE_LABELS[updated.role] }))
       void refresh()
       // Su propio rol cambia lo que puede hacer en toda la aplicación.
@@ -134,12 +143,11 @@ function MemberList({ company, onDone }: { company: Company, onDone: (text: stri
     },
   })
 
-  if (members.isPending) return <p className="muted">{t('Cargando miembros…')}</p>
+  if (members.isPending) return <Loading shape="rows" text={t('Cargando miembros…')} />
   if (members.isError) return <ErrorMessage error={members.error} />
 
   return (
     <section className="stack-sm members">
-      <ErrorMessage error={changeRole.error} />
       <div className="table-wrap">
         <table className="table table-records records-wide">
           <caption className="visually-hidden">{t('Miembros')}</caption>
@@ -165,7 +173,7 @@ function MemberList({ company, onDone }: { company: Company, onDone: (text: stri
                   <td className="cell-wide">
                     <select className="select" aria-label={t('Rol de {name}', { name: member.display_name })}
                             value={member.role} disabled={changeRole.isPending}
-                            onChange={(e) => changeRole.mutate({ member, role: e.target.value as Role })}>
+                            onChange={(e) => { changeRole.reset(); setChanging({ member, role: e.target.value as Role }) }}>
                       {ROLES.map((role) => <option key={role} value={role}>{ROLE_LABELS[role]}</option>)}
                     </select>
                   </td>
@@ -188,6 +196,24 @@ function MemberList({ company, onDone }: { company: Company, onDone: (text: stri
       <p className="muted small">
         {t('Para dejar de ser propietario, antes tiene que haber otra persona con ese rol: la empresa nunca se queda sin propietario.')}
       </p>
+
+      {/* Elegir no es decidir: con el teclado se pasa por todos los roles (D135). */}
+      {changing && (
+        <ConfirmDialog
+          title={t('¿Cambiar el rol de {name}?', { name: changing.member.display_name })}
+          confirmLabel={t('Cambiar el rol')}
+          safe
+          busy={changeRole.isPending}
+          error={changeRole.error}
+          onConfirm={() => changeRole.mutate(changing)}
+          onCancel={() => { setChanging(null); changeRole.reset() }}
+        >
+          <p>{t('Pasará de {before} a {after}.', {
+            before: ROLE_LABELS[changing.member.role], after: ROLE_LABELS[changing.role],
+          })}{' '}{ROLE_NOTES[changing.role]}</p>
+          {changing.member.user_id === me?.id && <p>{t('Es tu propio rol: puede que ya no puedas volver a cambiarlo tú.')}</p>}
+        </ConfirmDialog>
+      )}
 
       {removing && (
         <ConfirmDialog

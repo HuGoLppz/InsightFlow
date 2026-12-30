@@ -9,7 +9,8 @@ No guarda nada. Dice:
   valores distintos, cuáles son (para traducir los estados, por ejemplo);
 - qué perfiles de la empresa encajan con el archivo, cada uno leído con sus
   propias opciones, y qué columnas les faltan a los demás;
-- qué columna parece corresponder a cada campo interno (D39).
+- qué columna parece corresponder a cada campo interno (D39);
+- cómo están escritos los números y las fechas de cada columna (D133).
 
 Solo se recorren las primeras `scan_rows` filas: es una vista previa, no una
 validación. La validación de todo el archivo la hace la importación.
@@ -30,6 +31,7 @@ from pathlib import Path
 from typing import Literal
 
 from app.i18n import N_, _, msg
+from app.services.imports.guesses import ColumnFormat, column_format
 from app.services.imports.profile import UNUSABLE_DELIMITERS, ImportProfile, is_text_encoding
 from app.services.imports.source import (ReadOptions, SourceFormatError, open_table, open_workbook,
                                          python_encoding, sheet_rows, worksheet, wrong_encoding)
@@ -101,6 +103,7 @@ class Inspection:
     profiles: list[ProfileFit] = field(default_factory=list)
     suggestions: dict[str, str] = field(default_factory=dict)
     templates: list[TemplateFit] = field(default_factory=list)      # D97
+    column_formats: dict[str, ColumnFormat] = field(default_factory=dict)       # D133
 
 
 def inspect_file(path: Path | str, choices: ReadingChoices = ReadingChoices(),
@@ -124,6 +127,7 @@ def inspect_file(path: Path | str, choices: ReadingChoices = ReadingChoices(),
         columns = [str(c) for c in source.columns]
         rows = list(islice(source.rows, scan_rows + 1))
     scan_complete = len(rows) <= scan_rows
+    formats = _column_formats(columns, rows[:scan_rows])
     rows = [[_text(v) for v in row] for row in rows[:scan_rows]]
 
     return Inspection(
@@ -132,7 +136,7 @@ def inspect_file(path: Path | str, choices: ReadingChoices = ReadingChoices(),
         rows_scanned=len(rows), scan_complete=scan_complete,
         profiles=[_fit(path, candidate) for candidate in profiles],
         suggestions=suggest_columns(columns),
-        templates=fit_templates(path, columns, rows, options))
+        templates=fit_templates(path, columns, rows, options), column_formats=formats)
 
 
 # --- CSV -----------------------------------------------------------------------
@@ -263,6 +267,23 @@ def _distinct_values(columns: list[str], rows: list[list[str | None]]) -> dict[s
                 found[position] = None
     return {column: None if values is None else sorted(values)
             for column, values in zip(columns, found, strict=True)}
+
+
+def _column_formats(columns: list[str], rows: list) -> dict[str, ColumnFormat]:
+    """Cómo están escritos los valores de cada columna, antes de pasarlos a texto: un número o
+    una fecha de Excel no tienen formato que adivinar."""
+    formats = {}
+    for position, column in enumerate(columns):
+        texts: set[str] = set()
+        native_numbers = False
+        for row in rows:
+            value = row[position] if position < len(row) else None
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                native_numbers = native_numbers or value == value       # NaN: vacío.
+            elif (text := _text(value)) is not None:
+                texts.add(text)
+        formats[column] = column_format(texts, native_numbers=native_numbers)
+    return formats
 
 
 # --- Perfiles --------------------------------------------------------------------

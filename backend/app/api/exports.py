@@ -263,21 +263,24 @@ def export_customers(ask: ExportDep, place: PlaceDep,
                      order: Literal["net_sales", "orders", "last_purchase", "customer"] = "net_sales"):
     """Los clientes del RFM de una moneda con su segmento, en el orden de su lista."""
     order = CustomerOrder(order)
+    names = or_422(lambda: segmentation.segment_names(
+        ask.session, **ask.period, currency=ask.currency, place=place))
+
     def build() -> Table:
         items = _whole(segmentation.segment_customers(
             ask.session, **ask.period, currency=ask.currency, segment=segment, order=order,
             place=place, limit=MAX_ROWS, compare=ask.compare))
-        scores = [Column(name, Kind.NUMBER) for name in ("R", "F", "M", _("Segmento"))]
+        scores = [*(Column(name, Kind.NUMBER) for name in ("R", "F", "M")), Column(_("Grupo"), Kind.TEXT)]
         return Table(_("clientes") if segment is None
                      else _("clientes-segmento-{segment}", segment=segment),
                      [Column(_("Cliente"), Kind.TEXT), Column(_("Última compra"), Kind.DATE),
                       Column(_("Días desde la última compra"), Kind.NUMBER),
                       Column(_("Pedidos"), Kind.NUMBER), _net_sales_column(), *ask.compared_columns, *scores, _currency_column()],
                      [(c.customer_ref, c.last_purchase, c.recency_days, c.frequency, c.monetary, *ask.compared_cells(c.compared),
-                       c.r_score, c.f_score, c.m_score, c.segment, ask.currency) for c in items])
+                       c.r_score, c.f_score, c.m_score, names.get(c.segment, ""), ask.currency) for c in items])
     return ask.respond(build, definitions=segmentation.DEFINITIONS, place=place, notes=[
         (_("Orden"), _(_CUSTOMER_ORDERS[order])),
-        (_("Segmento"), _("Todos") if segment is None else _("Solo el {segment}", segment=segment))])
+        (_("Grupo"), _("Todos") if segment is None else names.get(segment, str(segment)))])
 
 
 class _Costs:

@@ -42,8 +42,8 @@ describe('comparación con otras tiendas', () => {
 
     expect(callsTo(fetch, `PUT ${PATH}`)[0].json).toEqual({ sector: 'moda' })
     const row = await screen.findByRole('row', { name: /Importe medio/ })
-    expect(plain(row.textContent)).toContain('190,00 EUR')
-    expect(plain(row.textContent)).toContain('145,00 EUR')
+    expect(plain(row.textContent)).toContain('190,00 €')
+    expect(plain(row.textContent)).toContain('145,00 €')
     expect(within(row).getByText('En el cuarto más alto')).toBeInTheDocument()
     const returns = screen.getByRole('row', { name: /Tasa de devolución/ })
     expect(returns.textContent).toContain('Aún no hay bastantes tiendas para comparar')

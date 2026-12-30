@@ -5,11 +5,15 @@
  */
 
 import { useIsFetching, useQuery } from '@tanstack/react-query'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
-import type { Company } from '../../api/types'
+import type { Company, IndicatorSummary } from '../../api/types'
+import { Loading } from '../../components/Loading'
+import { PageHeader } from '../../components/PageHeader'
+import { ChoiceMenu, ControlBar, PrintButton } from '../../components/ControlBar'
 import { ErrorMessage } from '../../components/ErrorMessage'
-import { formatAmount, formatDate, formatPercent } from '../../format'
+import { formatAmount, formatDate, formatMoney, formatPercent } from '../../format'
 import { canImport } from '../../permissions'
 import { monthName } from '../targets/months'
 import { addMonths, defaultMonth, monthDays, monthsBetween } from './month'
@@ -17,7 +21,7 @@ import { ReportMailCard } from './ReportMailCard'
 import { Countries, Customers, Evolution, Figures, Products } from './ReportSections'
 import { noteDates } from '../notes/noteDates'
 import './Report.css'
-import { t } from '../../i18n'
+import { t, tx } from '../../i18n'
 
 export function ReportPage({ company }: { company: Company }) {
   const api = useApi()
@@ -27,16 +31,19 @@ export function ReportPage({ company }: { company: Company }) {
 
   return (
     <div className="report-page">
-      {coverage.isPending && <p className="muted">{t('Cargando…')}</p>}
+      <PageHeader title={t('Informe del mes')} className="no-print">
+        <p>{t('Las cifras de un mes en una hoja, para imprimirla o guardarla como PDF.')}</p>
+      </PageHeader>
+      {coverage.isPending && <Loading shape="page" />}
       {coverage.isError && <ErrorMessage error={coverage.error} />}
       {coverage.data && (first && last
         ? <Report company={company} first={first} last={last} />
         : (
           <div className="card empty-state">
-            <h1>{t('Informe del mes')}</h1>
-            <p className="muted">{t('Aún no hay ventas confirmadas: no hay nada que resumir.')}</p>
+            <h2>{t('Aún no hay ventas confirmadas')}</h2>
+            <p className="muted">{t('No hay nada que resumir hasta que se importe y se confirme un archivo de ventas.')}</p>
             {canImport(company) && (
-              <Link to={`/empresas/${company.id}/importar`} className="btn btn-primary">{t('Importar un archivo')}</Link>
+              <Link to={`/empresas/${company.id}/datos/importar`} className="btn btn-primary">{t('Importar un archivo')}</Link>
             )}
           </div>
         ))}
@@ -62,28 +69,29 @@ function Report({ company, first, last }: { company: Company, first: string, las
     queryKey: ['target-progress', company.id, month],
     queryFn: () => api.getTargetProgress(company.id, period.from),
   })
+  const [readyMonth, setReadyMonth] = useState<string | null>(null)
+  const ready = readyMonth === month
+  const settled = !summary.isPending && !progress.isPending && fetching === 0
+  useEffect(() => {
+    if (ready || !settled) return
+    // Las partes del informe piden lo suyo al montarse: un momento más y ya se nota.
+    const wait = setTimeout(() => setReadyMonth(month), 60)
+    return () => clearTimeout(wait)
+  }, [ready, settled, month])
   const currencies = summary.data?.current.by_currency.map((c) => c.currency) ?? []
 
   return (
     <>
-      <div className="card report-controls no-print">
-        <div className="field">
-          <label htmlFor="report-month">{t('Mes del informe')}</label>
-          <select id="report-month" className="select" value={month}
-                  onChange={(e) => setParams({ mes: e.target.value }, { replace: true })}>
-            {months.map((m) => <option key={m} value={m}>{monthName(`${m}-01`)}</option>)}
-          </select>
-        </div>
-        <button type="button" className="btn btn-primary" disabled={fetching > 0} onClick={() => window.print()}>
-          {t('Imprimir o guardar como PDF')}
-        </button>
-        <p className="muted small">{t('En la ventana de impresión, elige «Guardar como PDF» para tener el archivo.')}</p>
-      </div>
-
-      <article className="report card">
+      <ControlBar end={<PrintButton disabled={fetching > 0} />}>
+        <ChoiceMenu title={t('Mes del informe')} value={month} onChoose={(mes) => setParams({ mes }, { replace: true })}
+                    options={months.map((m) => ({ id: m, label: monthName(`${m}-01`) }))} />
+      </ControlBar>
+      {!ready && <Loading shape="page" />}
+      {/* Se monta ya, para que pida sus datos, y se enseña entero: por partes, la hoja daría saltos. */}
+      <article className="report card" hidden={!ready}>
         <header className="report-header">
           <p className="report-company">{company.name}</p>
-          <h1>{t('Informe de {month}', { month: monthName(period.from) })}</h1>
+          <h2 className="report-title">{t('Informe de {month}', { month: monthName(period.from) })}</h2>
           <p className="report-note">
             {t('Ventas confirmadas de todo el mes, por días de {timezone}.', { timezone: company.timezone })}
             {last < period.to && ` ${t('Mes incompleto: los datos llegan hasta el {date}.', { date: formatDate(last) })}`}
@@ -97,6 +105,7 @@ function Report({ company, first, last }: { company: Company, first: string, las
           return (
             <section key={currency} className="report-currency" aria-labelledby={`report-${currency}`}>
               <h2 id={`report-${currency}`}>{t('Ventas en {currency}', { currency })}</h2>
+              <Answer month={month} currency={currency} summary={summary.data} />
               <Figures month={month} currency={currency} summary={summary.data} />
               {goal && (
                 <p className="report-goal">
@@ -116,7 +125,7 @@ function Report({ company, first, last }: { company: Company, first: string, las
                       })}
                 </p>
               )}
-              <Evolution company={company} month={month} currency={currency} first={first} />
+              <Evolution company={company} month={month} currency={currency} first={first} last={last} />
               <div className="report-columns">
                 <Products company={company} month={month} currency={currency} />
                 <Countries company={company} month={month} currency={currency} />
@@ -133,6 +142,27 @@ function Report({ company, first, last }: { company: Company, first: string, las
 
       <ReportMailCard company={company} />
     </>
+  )
+}
+
+/** «248.962 € de ventas netas, un 6,1 % más que en noviembre de 2026.» */
+function Answer({ month, currency, summary }: { month: string, currency: string, summary: IndicatorSummary }) {
+  const sales = summary.current.by_currency.find((c) => c.currency === currency)?.net_sales
+  const change = summary.changes?.find((c) => c.currency === currency)?.net_sales
+  if (!sales?.available || sales.value === null) return null
+  const amount = formatMoney(String(sales.value), currency)
+  const b = (text: ReactNode) => <strong>{text}</strong>
+  // La dirección es la de la cifra redondeada que se ve.
+  const rounded = change?.available && change.value !== null ? Math.round(Number(change.value) * 10) : null
+  const other = monthName(`${addMonths(month, -1)}-01`)
+  const percent = formatPercent(String(change?.value ?? '').replace('-', ''))
+  return (
+    <p className="report-answer">
+      {rounded === null ? tx('<b>{amount}</b> de ventas netas.', { amount, b })
+        : rounded === 0 ? tx('<b>{amount}</b> de ventas netas, lo mismo que en {month}.', { amount, month: other, b })
+          : rounded > 0 ? tx('<b>{amount}</b> de ventas netas, un {percent} más que en {month}.', { amount, percent, month: other, b })
+            : tx('<b>{amount}</b> de ventas netas, un {percent} menos que en {month}.', { amount, percent, month: other, b })}
+    </p>
   )
 }
 

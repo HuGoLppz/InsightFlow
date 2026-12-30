@@ -13,6 +13,7 @@ import { useState } from 'react'
 import { useApi } from '../../api/context'
 import type { InspectChoices } from '../../api/client'
 import type { Company, Inspection, Profile, ProfileDefinition } from '../../api/types'
+import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { AdvancedSection } from './AdvancedSection'
 import { advancedChanges, editProblems, readAdvanced, unusedPrefixes, type EditableDefinition } from './editAdvanced'
@@ -43,19 +44,19 @@ export function ProfileEditor({ company, file, inspection, profileId, onSaved, o
   const name = inspection.profiles.find((p) => p.id === profileId)?.name ?? profile.data?.name ?? ''
 
   return (
-    <div className="card stack">
+    <div className="stack">
       <div className="row step-head">
         <div>
           <h2>{t('Corregir el perfil «{name}»', { name })}</h2>
           <p className="muted">
-            {t('Indica cómo leer el archivo, qué columna es cada dato y, si hace falta, las opciones avanzadas. El resto del perfil no cambia, y las cargas ya hechas conservan su propia copia.')}
+            {t('Di qué es ahora cada columna. El resto no cambia, y las cargas que ya hiciste se quedan como están.')}
           </p>
         </div>
         <button type="button" className="btn btn-ghost btn-sm" onClick={onCancel}>
-          {t('Volver a los perfiles')}
+          {t('Volver')}
         </button>
       </div>
-      {profile.isPending && <p className="muted">{t('Cargando el perfil…')}</p>}
+      {profile.isPending && <Loading text={t('Cargando el perfil…')} />}
       <ErrorMessage error={profile.error} />
       {profile.data && (
         <EditorForm company={company} file={file} detected={inspection} profile={profile.data}
@@ -101,6 +102,7 @@ function EditorForm({ company, file, detected, profile, onSaved }: {
     onSuccess: (inspection) => {
       void queryClient.invalidateQueries({ queryKey: ['profile', company.id, profile.id] })
       void queryClient.invalidateQueries({ queryKey: ['profiles', company.id] })
+      queryClient.removeQueries({ queryKey: ['overview', company.id] })
       onSaved(profile.id, inspection)
     },
   })

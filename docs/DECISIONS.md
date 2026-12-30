@@ -1573,6 +1573,190 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - Una talla con existencias y sin ventas en el periodo también sale, con 0. Una que no se ha vendido nunca no sale: el archivo de existencias no dice de qué modelo es.
 - Si un mismo código se vende en varias tallas o colores, sus existencias no se pueden repartir: salen solo en el total del modelo. Si se vende en varios modelos, no salen.
 
+### D125 · 2026-12-28 · Elegida por el usuario: el periodo al entrar es el mes en curso
+
+**Decisión** (cambia D27): todas las secciones se abren con el mes del último día con ventas, del día 1 a ese día, frente a los mismos días del año anterior. El periodo, la comparación y los filtros se mantienen al cambiar de sección.
+
+**Motivo:** si el periodo se mantiene, hace falta uno solo. Este cuadra con el objetivo del mes (D89); con «Últimos 30 días», la primera pantalla tendría dos cifras de ventas distintas. En los primeros días del mes hay pocos datos: los demás atajos siguen a mano.
+
+**Detalle del asistente, revisable:** sin ventas en esos días del año anterior, se compara con los mismos días del mes anterior, y se dice.
+
+### D126 · 2026-12-28 · Elegida por el usuario: orden de «Qué mirar esta semana»
+
+**Decisión:** un asunto por tipo, siempre en este orden: avisos (D111), existencias que se acaban (D102), clientes que se pierden (D76), clientes que compran menos (D121) y productos que se paran (D83). Un tipo sin nada que contar no sale.
+
+**Motivo:** ordenar por dinero obligaría a comparar importes que no son lo mismo: ventas pasadas, coste de existencias y ventas perdidas.
+
+### D127 · 2026-12-28 · Elegida por el usuario: si el mes va por delante o por detrás del objetivo
+
+**Decisión** (amplía D89): lo que tocaría llevar es el objetivo por la parte del mes que el año anterior se había vendido hasta ese mismo día. Lo calcula el backend. Si ese mes del año anterior no está completo en los datos, se reparte por días, y la pantalla lo dice.
+
+**Motivo:** hay meses con campaña. En la demostración, a 20 de diciembre el año anterior se llevaba el 67,5 % del mes: tocarían 247.048 de 366.200 EUR y se llevan 248.962, así que va 1.914 por delante. Repartido por días saldrían 12.704.
+
+**Límite:** la campaña que cambia de fecha de un año a otro, como Semana Santa, desplaza la comparación.
+
+### D128 · 2026-12-28 · Elegida por el usuario: los grupos de clientes se describen por lo observado
+
+**Decisión:** en lugar de «Segmento 1», cada grupo lleva una frase con lo que lo distingue, como «Compran a menudo y gastan más». La frase la da una regla del backend a partir de las medianas de cada grupo. No cambia cómo se forman.
+
+**Motivo:** `InsightFlow.md` §7.5 no quiere nombres comerciales, y un número no dice nada a quien tiene una tienda.
+
+### D129 · 2026-12-28 · Elegida por el usuario: dos importes medios, dos nombres
+
+**Decisión:** el de «Por qué han cambiado las ventas» pasa a llamarse «Importe medio antes de devoluciones». El del panel sigue como «Importe medio por pedido». No cambia ningún cálculo.
+
+**Motivo:** con el mismo nombre, la misma página decía 124,44 y 129,58.
+
+### D130 · 2026-12-28 · Propuesta del asistente, revisable: con qué se compara si no se elige nada
+
+**Decisión** (completa D125; cambia D74 y D120):
+
+- **De entrada se compara con los mismos días del año anterior.** Si los datos no llegan tan atrás, un periodo que empieza el día 1 y cabe en un mes se compara con los mismos días del mes anterior, y cualquier otro, con el periodo anterior.
+- **Las listas de productos, clientes, países y tiendas también comparan de entrada.** Antes había que pedirlo (D120). Los informes a medida siguen sin comparar si no se elige.
+- **«Nada» es una opción más.** Lo elegido va siempre en la dirección: `comparar=anterior`, `anual`, `fechas` o `nada`.
+- **Las vistas guardadas de antes se abren como se guardaron.** Las nuevas guardan `comparar=auto` si no se eligió comparación.
+- **Un producto abierto desde el buscador** enseña toda su historia, y ese periodo no pasa a las demás pantallas.
+
+**Motivo:** si los filtros pasan de una pantalla a otra, todas tienen que entender lo mismo por «sin elegir».
+
+**No cambia ningún cálculo:** la API ya comparaba así cuando se le pedía.
+
+### D131 · 2026-12-29 · Propuesta del asistente, revisable: qué enseña «Hoy»
+
+Completa D125 a D127 y T58. El backend decide qué sale y con qué color; la pantalla solo lo dibuja.
+
+**La frase de arriba** da las ventas del periodo y su cambio, y nombra las dos categorías que más suman y las dos que más restan (D108). Sin categorías, los productos. Con varias monedas da sus importes, sin sumarlos ni compararlos (D24).
+
+**La tabla de colores**
+- Filas: las 8 categorías que más venden entre los dos periodos, para que también salga lo que se ha dejado de vender. Si ninguna venta trae categoría, los productos.
+- Columnas: todas las tiendas juntas y las 5 que más venden. Con una sola tienda, solo el total.
+- Color: tres tonos, desde un 3 %, un 15 % y un 35 % de cambio, sobre la cifra redondeada que se ve. Dice cuánto cambia, no si es bueno.
+- Lo que antes no se vendía es «Nuevo», sin color. Sin otro periodo, la tabla enseña las ventas, sin colores.
+- Las cifras son las de las categorías: sin descuentos, que no son de ningún producto.
+
+**El mes, día a día**
+- Son las ventas sumadas desde el primer día. Si el periodo empieza el día 1 y cabe en un mes, se dibuja el mes entero.
+- El objetivo solo sale en un mes y sin filtros: es de toda la empresa.
+- Con más de 366 días no sale, y queda la evolución por meses.
+
+**«Qué mirar esta semana»** (D126)
+- De los avisos, el más reciente y cuántos hay. Con un filtro de lugar no salen, porque son de toda la empresa.
+- Existencias: los productos que se acaban en menos de 14 días, lo mismo que marca «Existencias».
+- Los recuentos son los de la moneda en la que más se vende.
+- No depende del periodo elegido.
+
+**El objetivo** (D127) sigue a la vista con filtros o con otro periodo, y entonces dice que es el del mes y el de toda la empresa. Si el año anterior no permite repartirlo (la parte vendida no queda entre 0 y 1, por ejemplo con más devoluciones que ventas), se reparte por días. Un mes acabado ya no va por delante ni por detrás: dice cuánto faltó o cuánto se pasó.
+
+**Importes:** en los titulares y resúmenes, sin céntimos y con símbolo (248.962 €); en las tablas, con céntimos.
+
+### D132 · 2026-12-29 · Propuesta del asistente, revisable: «Productos», «Clientes» y sus fichas
+
+Completa D128, del usuario. Ningún cálculo anterior cambia.
+
+**«Productos»**
+- Cuatro vistas: modelos, productos, categorías y los que se paran. Con modelos en los datos se empieza por ellos; si no, por productos.
+- En el ordenador, la lista queda a un lado y lo elegido al otro. En la tableta y el móvil, lo elegido es su propia página.
+- Lo elegido va en la dirección, así que se puede enlazar y guardar en una vista. Las listas enseñan 25 filas de entrada.
+- Un producto es del modelo que traen más líneas suyas; a igualdad, el primero por orden alfabético.
+- «Modelos que se compran juntos» usa la regla de D105, contando cada modelo como un producto.
+- Un enlace desde «Clientes» o «Existencias» abre el producto con toda su historia, como el buscador (D87): lo que se ha dejado de pedir puede no tener ventas en el periodo puesto.
+
+**«Clientes»**
+- Tres vistas: *Lista*, con los grupos como filtro; *A recuperar*, con los que se pierden, los que compran menos y lo que han dejado de pedir; y *Comportamiento*. La vista y el grupo van en la dirección, y se guardan en una vista (cambia D103, que no guardaba el segmento).
+- Las puntuaciones, la silueta y K-Means quedan en «¿Cómo se calculan los grupos?», plegado. Las puntuaciones de cada cliente están en su ficha, plegadas, y en la descarga. La lista ya no se ordena por ellas.
+
+**Cómo se llama cada grupo (D128)**
+- Se comparan las medianas del grupo con las de todos los clientes. Cuenta como distinto lo que es al menos vez y media, o menos de dos tercios; en la última compra, además, con 7 días o más de diferencia.
+- Se dice, por este orden: cuántas veces compran, cuánto gastan y cuánto hace que vinieron. Sin nada distinto, «Compran como la mayoría».
+- Si dos grupos salieran con el mismo nombre, llevan además lo que gasta cada uno.
+- En la descarga, la columna «Segmento» se llama «Grupo».
+
+**La ficha de un cliente** empieza por cada cuánto compra y cuánto lleva sin hacerlo, con toda su historia. Usa la regla de D76:
+- *Es normal* hasta el doble de su intervalo habitual, y siempre con menos de 30 días.
+- *Se está perdiendo* a partir de ahí, y *se ha perdido* si hace 12 meses o más.
+- Con compras en uno o dos días no se dice si es normal: aún no se sabe.
+- Los filtros están plegados, salvo que se llegue con un país, una región o una tienda.
+
+**Las notas de los gráficos** (D104) se leen en su marca. La lista de debajo está plegada en todas las pantallas.
+
+### D133 · 2026-12-29 · Propuesta del asistente, revisable: importar un archivo
+
+Completa D36 a D42 y D97. Nada cambia en cómo se importa una línea.
+
+**Un archivo que se reconoce**
+- Antes de importarlo se enseña qué trae: ventas netas de cada moneda (nunca sumadas, D24), primer y último día, y cuántas ventas y pedidos. Son las cifras que tendría en los análisis.
+- Se leen como mucho las primeras 20.000 filas, unos 2 segundos. Si el archivo tiene más, se dice; al importarlo se leen todas.
+- Si no se puede calcular, se puede importar igual.
+
+**Un archivo que no se reconoce**
+- Primero, «¿De qué programa viene?». Las tiendas en línea salen siempre. Los ejemplos con datos inventados, solo si el archivo es suyo.
+- Si el programa elegido no encaja, se dice qué columnas le faltan y cómo sacar el archivo correcto.
+- Un perfil de la empresa al que le falten hasta 3 columnas se enseña desplegado: lo más probable es que el archivo haya cambiado.
+
+**Qué es cada columna**
+- Sale una fila por columna del archivo, con ejemplos. Antes salía una por cada dato posible.
+- Los decimales se deducen de los valores: «10,50» solo puede llevar coma. «1.234» no lo aclara, y entonces se pregunta. Si unas columnas usan coma y otras punto, también.
+- El formato de las fechas se deduce si solo uno las lee todas. Con «03/04/2025» se pregunta si va primero el día o el mes. Una fecha imposible, como «2025-02-30», no cuenta para deducirlo: dará su error al importar.
+- Lo deducido se dice con un ejemplo y se puede cambiar en «Cómo se lee el archivo». No contradice D97: nada dudoso se da por bueno.
+- La moneda, los impuestos, los estados y las devoluciones se siguen preguntando, sin nada marcado en las devoluciones (D38).
+
+**La página de una carga**
+- Los pasos siguen a la vista hasta confirmar o descartar. Descartar pide confirmación.
+- Una carga en cola suele empezar en segundos. A partir de 3 minutos se dice que tarda más de lo normal y a quién avisar.
+- Al confirmar, enlaza con «Hoy», «Productos» y «Clientes» en los días de esas ventas.
+
+**El archivo de muestra** lleva ventas inventadas, con las cabeceras, los decimales y las fechas del idioma de quien lo descarga.
+
+### D134 · 2026-12-29 · Propuesta del asistente, revisable: «Ventas», «Informes», «Ajustes» y la entrada
+
+**«Ventas»**
+- La tienda, el país o la región elegida va en la dirección y se guarda en las vistas, como en «Productos» (D132). En el ordenador se ve al lado de la lista; en el resto, en su propia página.
+- «Cuándo se vende menos» solo mira el horario habitual de cada día de la semana: de la primera a la última hora con ventas en al menos la mitad de esos días del periodo. Una venta suelta de madrugada no es una hora floja. «Cuándo se vende más» y la tabla no cambian.
+
+**Periodos incompletos**
+- En «Devoluciones», el informe del mes y los informes a medida, una columna con datos de solo una parte de sus días sale más clara, y se dice.
+
+**Listas cortas de entrada**
+- «Existencias» enseña 8 productos que se acaban y 8 parados; las listas largas, de 25 en 25. En «Impuestos», cada mes sale plegado, con su total, y en el papel siempre entero.
+
+**«Ajustes»**
+- Se reparte en seis páginas: Empresa, Objetivos, Archivos, Conexiones, Miembros, y Copia y borrado. Los permisos no cambian: cada persona ve las suyas. El registro de actividad pasa a «Miembros».
+- Los enlaces antiguos a un apartado, como `/ajustes#targets-title`, llevan a su página.
+- Al crear una empresa se propone la zona horaria del dispositivo, en vez de Europe/Madrid siempre. Si el dispositivo dice «UTC» o nada, se propone Europe/Madrid (D24).
+
+**Importes**
+- Los avisos, los totales de los objetivos y las frases que abren «Horarios», «Devoluciones», «Existencias» y el informe del mes van sin céntimos y con el símbolo de la moneda. Lo demás los conserva: listas, tablas, impuestos y descargas. (Los totales que abren las listas, desde D135, también van sin céntimos.)
+
+### D135 · 2026-12-30 · Propuesta del asistente, revisable: el repaso final del rediseño
+
+**Importes**
+- Los totales que abren las listas van sin céntimos. En toda la aplicación, el símbolo de la moneda («€») en vez de su código, y el signo menos de verdad («−»). Con una sola moneda no se repite «en EUR» en cada apartado. Las tablas y las descargas conservan los céntimos.
+
+**«Hoy»**
+- «Qué mirar esta semana» empieza por lo que falta para fiarse de las cifras: las cargas sin confirmar y, si han pasado 8 días o más sin ventas importadas, cuántos faltan. Después, los asuntos en el orden de D126.
+- La tabla de colores se puede ver en % o en dinero. El color no cambia: sale siempre del porcentaje (D131).
+- Sin objetivo para el mes, se ofrece ponerlo a quien puede, salvo en un mes ya pasado.
+- El gráfico diario solo lleva el nombre de los años si el periodo cae entero en uno. Si no, «Ahora» y «Un año antes».
+
+**Lo que se confirma**
+- Cambiar el papel de una persona pide confirmación y explica qué podrá hacer.
+- Una carga con líneas que ya están en otra no propone confirmarla: «Confirmar de todos modos» es secundario y pregunta antes. Sigue sin omitir ninguna línea (D69).
+- Al salir con cambios sin guardar en los objetivos o en un perfil nuevo, se avisa. El botón «Atrás» del navegador no está cubierto.
+
+**Importar y cuadrar**
+- Antes de leer el archivo se comprueban la extensión y los 50 MB, y si se sueltan varios se dice que van de uno en uno.
+- «Cuadrar con tu programa» propone el último mes entero con ventas.
+
+**Filtros y buscador**
+- Si una pantalla no admite el filtro de lugar que está puesto, lo dice.
+- «A recuperar» y «Se paran» no dependen del periodo: en lugar del botón, dicen hasta qué día llega la historia.
+- El buscador encuentra las pantallas por otros nombres («IVA», «stock»), y las tiendas, vendedores y marcas, que abren «Hoy» solo con sus ventas.
+
+**Clientes, productos y horarios**
+- Con menos de 90 días de periodo se avisa de que es poco para distinguir los grupos de clientes, con un enlace a los últimos 12 meses. La regla de los grupos no cambia.
+- Los grupos A, B y C de los productos se llaman «Altas», «Medias» y «Bajas» por sus ventas.
+- «Horarios» dice por separado el mejor día y la mejor hora, porque no tienen por qué coincidir.
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`
@@ -2178,3 +2362,38 @@ El usuario pidió una web para enseñar el producto a futuros clientes, con los 
 **Por qué sin la biblioteca `mcp`:** es bastante más grande que lo que hace falta aquí, trae su propio servidor y sesiones, y la autenticación, el aislamiento por empresa y el límite de peticiones habría que escribirlos igual. El protocolo son unas 200 líneas. A cambio, una revisión nueva de MCP se añade a mano.
 
 **Para revisar:** si se quiere ChatGPT en la web, hace falta OAuth, y entonces la biblioteca puede compensar.
+
+### T57 · 2026-12-28 · Elegida por el usuario: cinco secciones en el menú
+
+**Decisión** (cambia T51): el menú pasa de 16 secciones a cinco, «Hoy», «Ventas», «Productos», «Clientes» e «Informes», con «Datos», «Ajustes» y «Ayuda» aparte y con menos peso. La barra del móvil es «Hoy», «Ventas», «Productos», «Clientes» y «Más». Las direcciones de antes redirigen a su nuevo sitio: las usan las vistas guardadas y los correos.
+
+**Motivo:** con 16 secciones al mismo nivel no se sabía por dónde empezar, y «Ajustes» y «Ayuda» quedaban fuera de la vista. El reparto está en `REDESIGN_PROMPT.md`.
+
+**Direcciones** (detalle del asistente): lo que cuelga de una sección lleva su nombre delante, como `/ventas/paises`, `/productos/existencias`, `/informes/mes`, `/datos/cargas` o `/ajustes/miembros`. La lista de las que cambian está en `MOVED`, en `features/layout/sections.tsx`.
+
+### T58 · 2026-12-28 · Elegida por el usuario: el aspecto «Frío y calor»
+
+**Decisión** (cambia T27 y T51 en letra, colores, formas y densidad): el usuario la eligió entre seis propuestas. Lo que se vende más que en el otro periodo se ve cálido, y lo que se vende menos, frío, como en un mapa del tiempo.
+
+- **En «Hoy»,** una tabla de categorías por tienda con esos colores, junto a «Qué mirar esta semana». La misma escala vale para las demás tablas y gráficos que comparan.
+- **Cálido no es bueno ni frío es malo:** es más o menos. Que suban las devoluciones también sale cálido. La cifra lleva siempre su signo.
+- **El azul de la marca** queda solo para lo que se puede pulsar. La cabecera es de color petróleo.
+- **Letra Sofia Sans,** servida desde el proyecto en lugar de Inter.
+
+| Uso | Claro | Oscuro |
+|---|---|---|
+| Fondo y cabecera | `#FFFFFF`, `#12343B` | `#0C2126`, `#123038` |
+| Más: poco, bastante, mucho | `#FBDCCD`, `#F5AC8B`, `#EF8256` | `#4B3027`, `#83462E`, `#B2532F` |
+| Casi igual | `#EAEEED` | `#1D383E` |
+| Menos: poco, bastante, mucho | `#D3EAEB`, `#94CCD0`, `#58AEB5` | `#1A444A`, `#1F6169`, `#23757F` |
+
+El texto llega a 4,5:1 sobre todos ellos.
+
+**Motivo:** el color dice algo, dónde sube y dónde baja la venta, en lugar de adornar. Se reconoce sin el logo y sirve igual en una tabla larga.
+
+**Detalles del asistente, revisables:** los saltos de color están en el 3 %, el 15 % y el 35 %. Son solo de aspecto y no cambian ninguna cifra.
+
+- **Gráficos:** una sola serie va en petróleo. Las que se comparan van en violeta, ocre, magenta, verde y malva, por ese orden: ninguna se confunde con el cálido y el frío, y se distinguen con daltonismo. Las tiendas usarán los mismos colores.
+- **La página de presentación conserva su aspecto** y la letra Inter, en `landing-theme.css`: el encargo pide no tocarla.
+
+**Límite:** la tabla necesita otro periodo con el que comparar, tiendas y categorías. Qué sale cuando falta algo está sin decidir. Ningún endpoint da hoy las categorías de todas las tiendas a la vez: hace falta uno.

@@ -3,7 +3,7 @@
   "con una clave no se puede importar otra vez un archivo: hazlo desde la aplicación": "une clé ne permet pas de réimporter un fichier : faites-le depuis l’application",
   "formato no admitido: «{format}». Se admiten .csv y .xlsx": "format non pris en charge : « {format} ». Les formats .csv et .xlsx sont acceptés",
   "el archivo supera el tamaño máximo de {size} MB": "le fichier dépasse la taille maximale de {size} Mo",
-  "zona horaria desconocida: {value}. Usa un nombre IANA, como Europe/Madrid": "fuseau horaire inconnu : {value}. Utilisez un nom IANA, comme Europe/Madrid",
+  "zona horaria desconocida: {value}. Elige una de la lista, como Europe/Madrid": "fuseau horaire inconnu : {value}. Choisissez-en un dans la liste, comme Europe/Madrid",
   "este perfil no es válido: se guardó con una opción que ya no se admite. Crea otro para importar el archivo": "ce profil n’est pas valide : il a été enregistré avec une option qui n’est plus acceptée. Créez-en un autre pour importer le fichier",
   "codificación de caracteres desconocida: «{encoding}»": "encodage de caractères inconnu : « {encoding} »",
   "el separador no puede ser una comilla doble, un salto de línea ni un carácter nulo": "le séparateur ne peut pas être un guillemet double, un saut de ligne ni un caractère nul",
@@ -103,9 +103,9 @@
     "one": "{n} ligne écartée comme copie exacte d’une autre avec le même identifiant de ligne.",
     "other": "{n} lignes écartées comme copies exactes d’autres avec le même identifiant de ligne."
   },
-  "{n} líneas sin cliente: se importan, pero no participan en los análisis por cliente ni en RFM.": {
-    "one": "{n} ligne sans client : elle est importée, mais n’entre ni dans les analyses par client ni dans le RFM.",
-    "other": "{n} lignes sans client : elles sont importées, mais n’entrent ni dans les analyses par client ni dans le RFM."
+  "{n} líneas sin cliente: se importan, pero no participan en los análisis por cliente.": {
+    "one": "{n} ligne sans client : elle est importée, mais n’entre pas dans les analyses par client.",
+    "other": "{n} lignes sans client : elles sont importées, mais n’entrent pas dans les analyses par client."
   },
   "{n} ventas, anulaciones o devoluciones sin coste: se importan, pero no cuentan en el margen.": {
     "one": "{n} vente, annulation ou retour sans coût : importé, mais non compté dans la marge.",

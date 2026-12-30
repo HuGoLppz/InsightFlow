@@ -1,0 +1,266 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-29T20:25:22Z",
+  "title": "Design System: InsightFlow",
+  "extensions": {
+    "colorMeta": {
+      "petroleum-shell": {
+        "role": "primary",
+        "displayName": "Petróleo",
+        "canonical": "#12343b",
+        "tonalRamp": [
+          "#0c2126",
+          "#12343b",
+          "#1d4a53",
+          "#2c5d67",
+          "#536b70",
+          "#94a6a9",
+          "#d5dfde",
+          "#f0f4f3"
+        ]
+      },
+      "press-blue": {
+        "role": "secondary",
+        "displayName": "Azul de pulsar",
+        "canonical": "#1d4ed8",
+        "tonalRamp": [
+          "#0f2a75",
+          "#183da9",
+          "#1a45c2",
+          "#1d4ed8",
+          "#5b82e8",
+          "#8ab4ff",
+          "#c3d5fb",
+          "#e9effd"
+        ]
+      },
+      "warm-lots": {
+        "role": "tertiary",
+        "displayName": "Cálido: mucho más",
+        "canonical": "#ef8256",
+        "tonalRamp": [
+          "#4b3027",
+          "#83462e",
+          "#b2532f",
+          "#ef8256",
+          "#f29a75",
+          "#f5ac8b",
+          "#fbdccd",
+          "#fdeee6"
+        ]
+      },
+      "cool-lots": {
+        "role": "tertiary",
+        "displayName": "Frío: mucho menos",
+        "canonical": "#58aeb5",
+        "tonalRamp": [
+          "#1a444a",
+          "#1f6169",
+          "#23757f",
+          "#58aeb5",
+          "#77bdc3",
+          "#94ccd0",
+          "#d3eaeb",
+          "#e9f5f5"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Solo la conclusión de «Hoy»."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "El título de cada pantalla."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Cada apartado."
+      },
+      "subtitle": {
+        "displayName": "Subtitle",
+        "purpose": "Una parte de un apartado y la frase con la respuesta."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "El texto, hasta 75 caracteres por línea."
+      },
+      "body-small": {
+        "displayName": "Body small",
+        "purpose": "Tablas, campos y notas."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Cabeceras de tabla y etiquetas."
+      }
+    },
+    "shadows": [
+      {
+        "name": "chosen",
+        "value": "0 1px 2px rgb(18 52 59 / 0.14)",
+        "purpose": "La opción elegida de un selector."
+      },
+      {
+        "name": "floating",
+        "value": "0 8px 24px rgb(18 52 59 / 0.18)",
+        "purpose": "Menús desplegables y buscador."
+      },
+      {
+        "name": "window",
+        "value": "0 20px 48px rgb(18 52 59 / 0.24)",
+        "purpose": "Ventanas y hojas."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.2, 0, 0, 1)",
+        "purpose": "Toda transición, entre 120 y 160 ms; ninguna si se pide menos movimiento."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "699px"
+      },
+      {
+        "name": "tablet",
+        "value": "1099px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón principal",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Uno por pantalla o ventana.",
+      "html": "<button class=\"ds-primary\">Importar estas ventas</button>",
+      "css": ".ds-primary{min-height:40px;padding:0 16px;border:1px solid transparent;border-radius:4px;background:#1d4ed8;color:#fff;font-family:'Sofia Sans Variable',system-ui,sans-serif;font-size:17px;font-weight:550;cursor:pointer;transition:background-color 120ms cubic-bezier(.2,0,0,1),transform 120ms cubic-bezier(.2,0,0,1)}.ds-primary:hover{background:#1a45c2;transform:translateY(-1px)}.ds-primary:active{background:#183da9;transform:scale(.98)}.ds-primary:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}"
+    },
+    {
+      "name": "Botón secundario",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Las demás acciones.",
+      "html": "<button class=\"ds-secondary\">Subir otro archivo</button>",
+      "css": ".ds-secondary{min-height:40px;padding:0 16px;border:1px solid #a9babb;border-radius:4px;background:#fff;color:#12343b;font-family:'Sofia Sans Variable',system-ui,sans-serif;font-size:17px;font-weight:550;cursor:pointer;transition:background-color 120ms cubic-bezier(.2,0,0,1),transform 120ms cubic-bezier(.2,0,0,1)}.ds-secondary:hover{background:#f0f4f3;transform:translateY(-1px)}.ds-secondary:active{background:#f0f4f3;transform:scale(.98)}.ds-secondary:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}"
+    },
+    {
+      "name": "Botón de borrar",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Abre siempre una confirmación.",
+      "html": "<button class=\"ds-danger\">Quitar</button>",
+      "css": ".ds-danger{min-height:40px;padding:0 16px;border:1px solid #f4c3be;border-radius:4px;background:#fff;color:#b42318;font-family:'Sofia Sans Variable',system-ui,sans-serif;font-size:17px;font-weight:550;cursor:pointer;transition:background-color 120ms cubic-bezier(.2,0,0,1),transform 120ms cubic-bezier(.2,0,0,1)}.ds-danger:hover{background:#fdeceb;transform:translateY(-1px)}.ds-danger:active{background:#fdeceb;transform:scale(.98)}.ds-danger:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}"
+    },
+    {
+      "name": "Campo",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "La etiqueta, siempre encima.",
+      "html": "<label class=\"ds-field\">Nombre<input class=\"ds-input\" value=\"Lindera Moda\"></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:6px;font-family:'Sofia Sans Variable',system-ui,sans-serif;font-size:16px;font-weight:550;color:#3d585e}.ds-input{min-height:40px;padding:0 12px;border:1px solid #70878b;border-radius:4px;background:#fff;color:#12343b;font:inherit;font-weight:400}.ds-input:hover{border-color:#536b70}.ds-input:focus-visible{outline:2px solid #1d4ed8;outline-offset:-1px;border-color:#1d4ed8}"
+    },
+    {
+      "name": "Filtro",
+      "kind": "button",
+      "refersTo": "filter-button",
+      "description": "Abre un panel; todos caben en una fila.",
+      "html": "<button class=\"ds-filter\">1–20 de diciembre<svg width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" aria-hidden=\"true\"><path d=\"m4 6 4 4 4-4\"/></svg></button>",
+      "css": ".ds-filter{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 12px;border:1px solid #70878b;border-radius:4px;background:#fff;color:#12343b;font-family:'Sofia Sans Variable',system-ui,sans-serif;font-size:16px;font-weight:600;cursor:pointer}.ds-filter svg{color:#1d4ed8}.ds-filter:hover{border-color:#1d4ed8}.ds-filter:active{background:#e9effd}.ds-filter:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}"
+    },
+    {
+      "name": "Cambio",
+      "kind": "chip",
+      "description": "Cuánto ha cambiado, con signo.",
+      "html": "<span class=\"ds-change ds-warm\">↑ +20.186 €</span> <span class=\"ds-change ds-cool\">↓ −602 €</span>",
+      "css": ".ds-change{display:inline-block;padding:1px 8px 1px 6px;border-radius:999px;color:#12343b;font-family:'Sofia Sans Variable',system-ui,sans-serif;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}.ds-warm{background:#fbdccd}.ds-cool{background:#d3eaeb}"
+    },
+    {
+      "name": "Mapa de colores",
+      "kind": "custom",
+      "refersTo": "heat-cell-warm",
+      "description": "Categorías por tienda: cálido, más; frío, menos.",
+      "html": "<table class=\"ds-map\"><thead><tr><th></th><th>Madrid</th><th>Web</th></tr></thead><tbody><tr><th>Calzado</th><td class=\"ds-w3\">+38 %</td><td class=\"ds-w2\">+21 %</td></tr><tr><th>Abrigos</th><td class=\"ds-c2\">−18 %</td><td class=\"ds-same\">+1 %</td></tr></tbody></table>",
+      "css": ".ds-map{border-collapse:separate;border-spacing:3px;font-family:'Sofia Sans Variable',system-ui,sans-serif;font-size:16px;color:#12343b;font-variant-numeric:tabular-nums}.ds-map th{text-align:left;font-weight:600;padding:4px 8px 4px 0}.ds-map td{padding:12px;min-width:72px;text-align:right;font-weight:600}.ds-w2{background:#f5ac8b}.ds-w3{background:#ef8256}.ds-c2{background:#94ccd0}.ds-same{background:#eaeeed}"
+    },
+    {
+      "name": "Cabecera",
+      "kind": "nav",
+      "description": "Las cinco secciones; la abierta, con línea naranja.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">Hoy</a><a href=\"#\">Ventas</a><a href=\"#\">Productos</a><a href=\"#\">Clientes</a><a href=\"#\">Informes</a></nav>",
+      "css": ".ds-nav{display:flex;gap:20px;padding:0 24px;background:#12343b;font-family:'Sofia Sans Variable',system-ui,sans-serif;font-size:17px;font-weight:650}.ds-nav a{display:flex;align-items:center;height:68px;color:#fff;text-decoration:none;box-shadow:inset 0 0 0 transparent}.ds-nav a[aria-current]{box-shadow:inset 0 -3px 0 #ef8256}.ds-nav a:hover{text-decoration:underline;text-underline-offset:5px}.ds-nav a:active{color:#c3d4d5}.ds-nav a:focus-visible{outline:2px solid #fff;outline-offset:-2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "El mapa del tiempo de tus ventas",
+    "overview": "En la televisión nadie explica el mapa del tiempo: el rojo es calor y el azul es frío. InsightFlow hace lo mismo con las ventas. Donde se vende más que en el otro periodo, el fondo es cálido; donde se vende menos, frío. Quien tiene una tienda mira la tabla y ve dónde está el cambio antes de leer una sola cifra.\n\nLo demás se aparta. El fondo es blanco, los apartados se separan con aire y una línea fina, y casi nada flota. La única masa de color es la cabecera petróleo, que lleva la conclusión de la pantalla escrita como una frase. Es una herramienta de unos minutos a la semana: primero la respuesta, después qué hacer, después el detalle y, al final, cómo se calcula.\n\nRechaza la rejilla de tarjetas iguales con una cifra en cada una, el gris con sombras de cualquier programa de gestión y el verde y el rojo como bueno y malo.",
+    "keyCharacteristics": [
+      "La variación es el color; todo lo demás es tinta petróleo sobre blanco.",
+      "La conclusión, en una frase grande sobre la cabecera.",
+      "Azul solo en lo que se puede pulsar.",
+      "Ninguna caja dentro de otra.",
+      "Una sola familia de letra, con cifras del mismo ancho."
+    ],
+    "rules": [
+      {
+        "name": "The Weather Rule",
+        "body": "Cálido es más y frío es menos, nunca bueno y malo. Si suben las devoluciones, también salen cálidas. La cifra lleva siempre su signo.",
+        "section": "colors"
+      },
+      {
+        "name": "The Blue Means Press Rule",
+        "body": "Si es azul, se puede pulsar. Un título, un icono decorativo o una serie de un gráfico no son azules.",
+        "section": "colors"
+      },
+      {
+        "name": "The States Speak Rule",
+        "body": "Verde, rojo y ámbar son para estados (hecho, error, aviso), y siempre con texto o icono.",
+        "section": "colors"
+      },
+      {
+        "name": "The Same Width Rule",
+        "body": "Todas las cifras son de ancho fijo (`tabular-nums`) y van alineadas a la derecha.",
+        "section": "typography"
+      },
+      {
+        "name": "The Cents Rule",
+        "body": "Las frases, los totales y los avisos van sin céntimos y con el símbolo de la moneda. Las tablas, los impuestos y las descargas los conservan.",
+        "section": "typography"
+      },
+      {
+        "name": "The Answer First Rule",
+        "body": "Cada pantalla empieza por la frase que alguien diría en voz alta. Si no se puede decir en una frase, la pantalla hace demasiadas cosas.",
+        "section": "layout"
+      },
+      {
+        "name": "The Only Floats Rule",
+        "body": "Solo lleva sombra lo que está encima de otra cosa. Un apartado de la página, nunca.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do empezar cada pantalla por la respuesta en una frase, y dejar el método en «¿Cómo se calcula?».",
+      "Do poner el signo y la cifra siempre que se use el cálido o el frío.",
+      "Do marcar más claro un periodo incompleto en los gráficos, y decirlo.",
+      "Do escalar las barras de una columna a la mayor de esa columna.",
+      "Do dar 44 px a lo que se toca con el dedo y 24 px como mínimo a lo que se pulsa con el ratón.",
+      "Do usar los tokens de `frontend/src/app.css`; el modo oscuro tiene sus propios pasos y no se calcula invirtiendo."
+    ],
+    "donts": [
+      "Don't usar verde y rojo para subidas y bajadas.",
+      "Don't pintar de azul nada que no se pueda pulsar.",
+      "Don't meter una caja dentro de otra ni dar sombra a un apartado.",
+      "Don't repetir «en EUR» en los títulos cuando solo hay una moneda.",
+      "Don't enseñar palabras técnicas (RFM, K-Means, IANA) fuera de «¿Cómo se calcula?».",
+      "Don't dejar que una pantalla se desplace de lado ni que salte al cargar."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "6da1003bda093dfa3c991fbb6d5b0ced3ecb5e074e31037a2474229660abec04"
+  }
+}

@@ -11,6 +11,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { chooseComparison, choosePeriod, openAccount, openScreen } from '../e2e/helpers.ts'
 
 const here = import.meta.dirname
 const seed = JSON.parse(readFileSync(path.join(here, 'seed.json'), 'utf-8'))
@@ -104,14 +105,8 @@ async function mark(page: Page, target: Locator, n: number) {
 
 const unmark = (page: Page) => page.evaluate("document.querySelectorAll('.manual-mark').forEach((m) => m.remove())")
 
-async function goTo(page: Page, section: string) {
-  const link = page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: section, exact: true })
-  await link.click()
-  await expect(link).toHaveAttribute('aria-current', 'page')
-}
-
 async function importFile(page: Page, file: string) {
-  await goTo(page, 'Importar')
+  await openScreen(page, 'Importar')
   await page.getByLabel('Archivo CSV o Excel').setInputFiles(file)
 }
 
@@ -133,8 +128,9 @@ test('capturas del manual de uso', async ({ page, browser }, testInfo) => {
   const programs = page.getByRole('heading', { name: '¿De qué programa viene?' })
   await expect(programs).toBeVisible()
   await part(page, page.getByRole('main'), 'importar', 620, programs)
-  await page.getByRole('button', { name: 'Crear un perfil nuevo' }).click()
-  await page.getByRole('textbox', { name: 'Nombre del perfil' }).fill('Tienda online')
+  await page.getByRole('radio', { name: /De otro programa/ }).check()
+  await page.getByRole('button', { name: 'Decir qué es cada columna' }).click()
+  await page.getByRole('textbox', { name: /Un nombre/ }).fill('Tienda online')
   await page.getByRole('combobox', { name: 'Estado «Paid»' }).selectOption('completed')
   await page.getByRole('combobox', { name: 'Estado «Pending»' }).selectOption('pending')
   await page.getByRole('combobox', { name: 'Estado «Cancelled»' }).selectOption('cancelled')
@@ -144,54 +140,54 @@ test('capturas del manual de uso', async ({ page, browser }, testInfo) => {
   const tried = page.getByRole('region', { name: 'Prueba con el archivo' })
   await expect(tried).toBeVisible()
   // Es muy larga: las columnas por un lado y las reglas por otro.
-  const form = page.getByRole('heading', { name: 'Crear un perfil nuevo' }).locator('xpath=ancestor::*[contains(@class, "card")][1]')
-  await part(page, form, 'perfil-columnas', 1010)
-  await part(page, form, 'perfil-reglas', 760, page.getByText('Fechas, números y moneda', { exact: true }))
+  const form = page.getByRole('main')
+  await part(page, form, 'perfil-columnas', 1010, page.getByRole('heading', { name: '¿Qué es cada columna?' }))
+  await part(page, form, 'perfil-reglas', 760, page.getByRole('heading', { name: 'Lo que el archivo no dice' }))
   await part(page, tried, 'perfil-prueba')
-  await page.getByRole('button', { name: 'Guardar el perfil' }).click()
-  await expect(page.getByRole('radio', { name: 'Tienda online' })).toBeChecked()
+  await page.getByRole('button', { name: 'Guardar y seguir' }).click()
+  await expect(page.getByRole('heading', { name: 'Lo reconocemos: «Tienda online»' })).toBeVisible()
   await part(page, page.getByRole('main'), 'perfil-encaja')
 
   // Dos años de ventas inventadas, con el mismo perfil.
   const big = testInfo.outputPath('ventas-inventadas.csv')
   writeFileSync(big, history(new Date()), 'utf-8')
-  await goTo(page, 'Panel general')
+  await openScreen(page, 'Hoy')
   await importFile(page, big)
-  await page.getByRole('radio', { name: 'Tienda online' }).check()
-  await page.getByRole('button', { name: 'Importar con este perfil' }).click()
+  await page.getByRole('button', { name: 'Importar estas ventas' }).click()
   await expect(page.getByText('Pendiente de revisar', { exact: true })).toBeVisible({ timeout: 5 * 60_000 })
   await part(page, page.getByRole('main'), 'revision', 920)
   await page.getByRole('button', { name: 'Confirmar la carga' }).click()
   await expect(page.getByText('Confirmada', { exact: true }).first()).toBeVisible()
-  await goTo(page, 'Cargas')
+  await openScreen(page, 'Cargas')
   await part(page, page.getByRole('main'), 'cargas', 260)
 
   // Estimación (hacen falta 24 meses) y avisos (el último mes es flojo).
-  await goTo(page, 'Panel general')
+  await openScreen(page, 'Hoy')
   const forecast = page.locator('section, article, div.card').filter({ has: page.getByRole('heading', { name: /Estimación de los próximos/ }) }).last()
   await expect(page.getByRole('heading', { name: /Estimación de los próximos/ })).toBeVisible({ timeout: 60_000 })
   await part(page, forecast, 'prevision', 760)
   await expect(async () => {
-    await goTo(page, 'Panel general')
-    await goTo(page, 'Avisos')
+    await openScreen(page, 'Hoy')
+    await openScreen(page, 'Avisos')
     await expect(page.getByRole('list', { name: 'Avisos' })).toBeVisible({ timeout: 3_000 })
   }).toPass({ timeout: 90_000 })
   await part(page, page.getByRole('main'), 'avisos', 700)
 
   // Clientes que compran menos: hacen falta 15 meses, y la empresa de ejemplo tiene 14.
-  await goTo(page, 'Clientes')
+  await openScreen(page, 'Clientes')
+  await page.getByRole('button', { name: 'A recuperar', exact: true }).click()
   await expect(page.getByRole('table', { name: /^Clientes que compran menos en EUR/ })).toBeVisible({ timeout: 60_000 })
   await part(page, page.getByRole('region', { name: 'Clientes que compran menos' }), 'compran-menos', 470)
 
   // Unir repetidos.
-  await goTo(page, 'Ajustes')
+  await openScreen(page, 'Archivos')
   await page.getByRole('button', { name: 'Buscar repetidos' }).click()
   await expect(page.getByRole('heading', { name: 'Se parecen' })).toBeVisible()
   const merges = page.locator('.card, section').filter({ has: page.getByRole('heading', { name: 'Clientes y productos repetidos' }) }).last()
   await part(page, merges, 'repetidos', 760)
 
   // Miembros y la invitación, vista por quien la recibe. El email es inventado.
-  await goTo(page, 'Miembros')
+  await openScreen(page, 'Miembros')
   const invite = page.getByRole('form', { name: 'Invitar a una persona' })
   await invite.getByLabel('Email').fill('lucia@tienda-de-regalos.example')
   await invite.getByLabel('Rol').selectOption({ label: 'Analista' })
@@ -212,19 +208,19 @@ test('capturas del manual de uso', async ({ page, browser }, testInfo) => {
 
 /** La empresa de ejemplo (D92) trae coste, tiendas, marcas, formas de pago, impuestos y existencias. */
 async function captureExample(page: Page) {
-  await page.getByRole('button', { name: 'Cambiar de empresa' }).or(page.getByRole('link', { name: 'Cambiar de empresa' })).click()
+  await (await openAccount(page, 'Tienda de regalos')).getByRole('button', { name: 'Cambiar de empresa' }).click()
   await page.getByRole('button', { name: /empresa de ejemplo/i }).click()
   const margin = page.getByRole('group', { name: 'Margen en EUR' })
   await expect(margin).toBeVisible()
   await part(page, margin, 'margen')
 
   // El panel, con números.
-  await page.getByRole('button', { name: 'Últimos 3 meses' }).or(page.getByRole('button', { name: '3 meses' })).first().click()
+  await choosePeriod(page, 'Últimos 3 meses')
   await settle(page)
-  await mark(page, page.getByRole('complementary'), 1)
+  await mark(page, page.getByRole('navigation', { name: 'Secciones' }), 1)
   await mark(page, page.locator('.filter-bar'), 2)
-  await mark(page, page.getByLabel('País', { exact: true }), 3)
-  await mark(page, page.getByText('Comparar con', { exact: true }), 4)
+  await mark(page, page.getByRole('button', { name: 'Añadir filtro' }), 3)
+  await mark(page, page.getByRole('button', { name: /^Frente a/ }), 4)
   await mark(page, page.locator('.kpi-grid').first(), 5)
   await capture(page, 'panel', 1000)
   await unmark(page)
@@ -238,7 +234,7 @@ async function captureExample(page: Page) {
   await page.keyboard.press('Escape')
 
   // Cuadrar con otro programa: un total inventado, para que salga algo sin explicar.
-  await page.getByRole('link', { name: /cuadra/i }).click()
+  await openScreen(page, 'Cuadrar con tu programa')
   const now = new Date()
   const first = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1))
   const last = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 0))
@@ -249,21 +245,25 @@ async function captureExample(page: Page) {
   await expect(page.locator('.reconciliation-sum')).toBeVisible()
   await part(page, page.getByRole('main'), 'cuadrar', 1150)
 
-  await goTo(page, 'Productos')
-  await expect(page.getByRole('button', { name: /Ver la evolución de/ }).first()).toBeVisible()
-  await part(page, page.locator('.currency-block').first(), 'productos', 860, page.locator('.chart-card').first())
+  await openScreen(page, 'Productos')
+  await page.getByRole('button', { name: 'Productos', exact: true }).click()
+  await expect(page.getByRole('table', { name: /Productos en EUR/ }).getByRole('link').first()).toBeVisible()
+  await part(page, page.locator('.currency-block').first(), 'productos', 860)
   await part(page, page.getByRole('region', { name: 'Productos que sostienen el negocio' }), 'sostienen', 520)
-  await part(page, page.getByRole('region', { name: 'Productos que se están parando' }), 'parando', 470)
   await part(page, page.getByRole('region', { name: 'Productos que se compran juntos' }), 'juntos', 470)
   const rows = page.getByRole('table', { name: /Productos en EUR/ }).getByRole('checkbox')
   for (let i = 0; i < 3; i++) await rows.nth(i).check()
   await expect(page.getByRole('table', { name: 'Productos comparados en EUR' }).getByRole('row')).toHaveCount(4)
-  await part(page, page.locator('.currency-block').first(), 'comparacion', 840, page.locator('.chart-card').first())
+  await part(page, page.locator('.currency-block').first(), 'comparacion', 840)
+
+  await page.getByRole('button', { name: 'Se paran', exact: true }).click()
+  await part(page, page.getByRole('region', { name: 'Productos que se están parando' }), 'parando', 470)
+  await page.getByRole('button', { name: 'Productos', exact: true }).click()
 
   // Cada fila, frente al periodo anterior.
   await page.getByRole('button', { name: 'Quitar la selección' }).click()
-  await page.getByRole('button', { name: 'Últimos 3 meses' }).or(page.getByRole('button', { name: '3 meses' })).first().click()
-  await page.getByRole('group', { name: 'Comparar con' }).getByText('Periodo anterior', { exact: true }).click()
+  await choosePeriod(page, 'Últimos 3 meses')
+  await chooseComparison(page, 'Periodo anterior')
   const compared = page.getByRole('table', { name: /Productos en EUR/ })
   await expect(compared.getByRole('columnheader', { name: 'Antes' })).toBeVisible()
   await settle(page)
@@ -276,76 +276,81 @@ async function captureExample(page: Page) {
     clip: { x: table.x, y: table.y, width: lastColumn.x + lastColumn.width - table.x, height: 440 },
   })
 
-  await goTo(page, 'Existencias')
+  await openScreen(page, 'Existencias')
   await expect(page.getByRole('heading', { name: 'Parados' })).toBeVisible({ timeout: 60_000 })
   await capture(page, 'existencias', 1200)
 
-  await goTo(page, 'Países')
+  await openScreen(page, 'Países')
   await expect(page.getByRole('heading', { name: /Evolución de las ventas netas: España/ })).toBeVisible()
   await part(page, page.locator('.currency-block').first(), 'paises', 800)
 
-  await goTo(page, 'Devoluciones')
+  await openScreen(page, 'Devoluciones')
   await expect(page.getByRole('table', { name: /Productos con devoluciones/ }).getByRole('row').nth(2))
     .toBeVisible({ timeout: 60_000 })
   await part(page, page.locator('.currency-block').first(), 'devoluciones', 1130)
 
   // Clientes, sección a sección.
-  await goTo(page, 'Clientes')
-  await page.getByRole('button', { name: 'Últimos 12 meses' }).or(page.getByRole('button', { name: '12 meses' })).first().click()
-  await expect(page.getByRole('heading', { name: 'Segmentos', exact: true })).toBeVisible({ timeout: 60_000 })
+  await openScreen(page, 'Clientes')
+  await choosePeriod(page, 'Últimos 12 meses')
+  await expect(page.getByRole('group', { name: 'Grupo' })).toBeVisible({ timeout: 60_000 })
+  await part(page, page.locator('.currency-block').first(), 'segmentos', 640)
+  await page.getByRole('button', { name: 'Comportamiento', exact: true }).click()
   await part(page, page.getByRole('region', { name: 'Clientes nuevos y recurrentes' }), 'nuevos')
   await part(page, page.getByRole('region', { name: 'De la primera a la segunda compra' }), 'segunda', 900)
-  await part(page, page.getByRole('region', { name: 'Segmentos', exact: true }), 'segmentos')
   await part(page, page.getByRole('region', { name: 'Cuántos clientes vuelven' }), 'retencion', 640)
   await part(page, page.getByRole('region', { name: 'Cuánto gasta un cliente con el tiempo' }), 'gasto', 560)
   await part(page, page.getByRole('region', { name: 'Distribución de valor y actividad' }), 'distribucion', 560)
+  await page.getByRole('button', { name: 'A recuperar', exact: true }).click()
   await part(page, page.getByRole('region', { name: 'Clientes que se están perdiendo' }), 'perdidos', 470)
   await expect(page.getByRole('table', { name: /^Productos que han dejado de pedir en EUR/ })).toBeVisible()
   await part(page, page.getByRole('region', { name: 'Productos que han dejado de pedir' }), 'dejados', 470)
+  await page.getByRole('button', { name: 'Lista', exact: true }).click()
   await page.getByRole('table', { name: /^Clientes en EUR/ }).getByRole('link').first().click()
-  await expect(page.getByRole('heading', { name: /^Segmento \d/ })).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByRole('region', { name: 'Cada cuánto compra' }).getByRole('heading')).toBeVisible({ timeout: 60_000 })
   await expect(page.getByRole('table', { name: /Pedidos y devoluciones/ }).getByRole('row').nth(1)).toBeVisible()
   await part(page, page.getByRole('main'), 'ficha', 1130)
 
-  await goTo(page, 'Tiendas, marcas y pagos')
+  await openScreen(page, 'Tiendas, marcas y pagos')
   await expect(page.getByRole('table', { name: /Ventas por tienda en EUR/ })).toBeVisible()
   await part(page, page.getByRole('main'), 'tiendas', 640, page.getByRole('heading', { name: /^Ventas por tienda/ }))
-  await goTo(page, 'Horarios')
+  await openScreen(page, 'Horarios')
   await expect(page.getByRole('table', { name: /por día y hora/ })).toBeVisible()
   await part(page, page.getByRole('main'), 'horarios', 900, page.getByRole('heading', { name: 'Ventas en EUR' }))
 
-  await goTo(page, 'Informes a medida')
+  await openScreen(page, 'Informes a medida')
   await capture(page, 'informes-inicio', 760)
   await page.getByRole('link', { name: /Ventas por tienda y mes/i }).click()
   await expect(page.getByRole('table').first()).toBeVisible({ timeout: 60_000 })
   await capture(page, 'informes', 1100)
 
-  await goTo(page, 'Impuestos')
+  await openScreen(page, 'Impuestos')
   await expect(page.getByRole('table', { name: /Impuestos por tipo/ })).toBeVisible()
   await capture(page, 'impuestos', 1100)
 
   // Un objetivo para cada mes de los dos años de datos.
-  await goTo(page, 'Ajustes')
+  await openScreen(page, 'Objetivos')
   const targets = page.getByRole('region', { name: 'Objetivos de ventas' })
   await expect(targets.getByRole('textbox')).toHaveCount(12)
   for (const month of await targets.getByRole('textbox').all()) await month.fill('9000')
   await targets.getByRole('button', { name: 'Guardar los objetivos' }).click()
   await expect(targets.getByText('Objetivos guardados.')).toBeVisible()
   await part(page, page.getByRole('main'), 'ajustes', 900)
+  await openScreen(page, 'Conexiones')
   await page.getByLabel('Nombre de la clave de asistente').fill('Asistente del portátil')
   await page.getByRole('button', { name: 'Crear la clave de asistente' }).click()
   await expect(page.getByLabel('Clave de asistente nueva')).toBeVisible()
   const assistant = page.locator('.card, section').filter({ has: page.getByRole('heading', { name: 'Preguntar desde un asistente de IA' }) }).last()
   await part(page, assistant, 'asistente-ia', 760)
+  await openScreen(page, 'Miembros')
   await page.getByRole('button', { name: 'Ver la actividad' }).click()
   const activity = page.locator('.card, section').filter({ has: page.getByRole('heading', { name: 'Registro de actividad' }) }).last()
   await part(page, activity, 'actividad', 620)
 
-  await goTo(page, 'Panel general')
+  await openScreen(page, 'Hoy')
   await expect(page.getByRole('region', { name: /^Objetivo de/ })).toBeVisible()
   await part(page, page.getByRole('region', { name: /^Objetivo de/ }), 'objetivo')
 
-  await goTo(page, 'Informe del mes')
+  await openScreen(page, 'Informe del mes')
   await expect(page.getByRole('table', { name: /Mejores productos en EUR/ })).toBeVisible()
   await part(page, page.getByRole('main'), 'informe', 1350)
 

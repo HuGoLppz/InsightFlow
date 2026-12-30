@@ -25,7 +25,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { inflateRawSync } from 'node:zlib'
-import { carla, logInToCompany } from './helpers.ts'
+import { carla, filterBy, logInToCompany, openScreen } from './helpers.ts'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -56,11 +56,7 @@ test.afterAll(async () => {
   await page.close()
 })
 
-async function goTo(section: string) {
-  const link = page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: section, exact: true })
-  await link.click()
-  await expect(link).toHaveAttribute('aria-current', 'page')
-}
+const goTo = (screen: string) => openScreen(page, screen)
 
 const sales = () => page.getByRole('region', { name: 'Ventas en EUR' })
 const netSales = () => sales().getByRole('group', { name: 'Ventas netas' })
@@ -68,8 +64,7 @@ const netSales = () => sales().getByRole('group', { name: 'Ventas netas' })
 test('importa el archivo con coste, tienda y hora, y lo confirma', async () => {
   await goTo('Importar')
   await page.getByLabel('Archivo CSV o Excel').setInputFiles({ name: FILE_NAME, mimeType: 'text/csv', buffer: csv })
-  await page.getByRole('radio', { name: profile.name }).check()
-  await page.getByRole('button', { name: 'Importar con este perfil' }).click()
+  await page.getByRole('button', { name: 'Importar estas ventas' }).click()
 
   await expect(page.getByText('Pendiente de revisar', { exact: true })).toBeVisible({ timeout: 30_000 })
   await page.getByRole('button', { name: 'Confirmar la carga' }).click()
@@ -77,23 +72,22 @@ test('importa el archivo con coste, tienda y hora, y lo confirma', async () => {
 })
 
 test('el filtro de tienda cambia las ventas, y el margen sale con su cobertura (D79, D80)', async () => {
-  await goTo('Panel general')
+  await goTo('Hoy')
   const margin = sales().getByRole('group', { name: 'Margen en EUR' })
   await expect(netSales()).toContainText('108,00')
-  await expect(margin).toContainText(/34,50\sEUR.*40,50\sEUR.*54,0\s%/)
+  await expect(margin).toContainText(/54,0\s%.*40,50\s€, con un coste de 34,50\s€/)
   await expect(margin).toContainText(/El 69,4\s% de las ventas tiene coste/)
 
-  const store = page.getByLabel('Tienda', { exact: true })
-  await store.selectOption({ label: 'Centro' })
+  await filterBy(page, 'Tienda', 'Centro')
   await expect(netSales()).toContainText('95,00')
-  await expect(margin).toContainText(/32,00\sEUR.*48,00\sEUR.*60,0\s%/)
+  await expect(margin).toContainText(/60,0\s%.*48,00\s€, con un coste de 32,00\s€/)
   await expect(margin).toContainText(/El 84,2\s% de las ventas tiene coste/)
 
-  await store.selectOption({ label: 'Norte' })
+  await filterBy(page, 'Tienda', 'Norte')
   await expect(netSales()).toContainText('13,00')
-  await expect(margin).toContainText('No se puede calcular')
+  await expect(margin).toContainText('No disponible')
 
-  await store.selectOption({ index: 0 })
+  await page.getByRole('button', { name: 'Quitar el filtro «Tienda: Norte»' }).click()
   await expect(netSales()).toContainText('108,00')
 })
 
@@ -109,32 +103,35 @@ test('«Horarios» reparte las ventas por día y por hora (D81)', async () => {
   await expect(hours.getByRole('row', { name: /^10 h/ }).getByRole('cell').first()).toHaveText('115')
   await expect(hours.getByRole('row', { name: /^17 h/ }).getByRole('cell').nth(2)).toHaveText('13')
   await expect(page.getByRole('list', { name: 'Cuándo se vende más' }).getByRole('listitem').first())
-    .toHaveText(/Lunes, de 10:00 a 11:00\s*115,00\sEUR de media/)
+    .toHaveText(/Lunes, de 10:00 a 11:00\s*115\s€ de media/)
 })
 
 test('se busca un pedido por su número y se abre su página (D87)', async () => {
-  await page.getByRole('combobox', { name: 'Buscar clientes, productos y pedidos' }).fill('F-1')
+  await page.getByRole('combobox', { name: 'Buscar clientes, productos, pedidos y pantallas' }).fill('F-1')
   await page.getByRole('option', { name: 'F-1' }).click()
 
   await expect(page.getByRole('heading', { name: 'Pedido F-1' })).toBeVisible()
   await expect(page.getByRole('heading', { name: `En ${FILE_NAME}` })).toBeVisible()
   await expect(page.getByRole('table', { name: 'Líneas del pedido' }).locator('tbody tr'))
     .toHaveText([/^Taza\s*A1\s*Ventas?.*2026\s*10\s*—\s*100,00$/, /^Lámina\s*B2.*2026\s*1\s*—\s*15,00$/])
-  await expect(page.locator('.order-totals')).toHaveText(/Ventas netas\s*115,00\sEUR/)
+  await expect(page.locator('.order-totals')).toHaveText(/Ventas netas\s*115,00\s€/)
 })
 
-test('el objetivo del mes se ve en el panel (D89)', async () => {
-  await goTo('Ajustes')
+test('el objetivo del mes se ve en «Hoy», con su ritmo (D89, D127)', async () => {
+  await goTo('Objetivos')
   const card = page.getByRole('region', { name: 'Objetivos de ventas' })
   await card.getByLabel('Marzo', { exact: true }).fill('200')
   await card.getByRole('button', { name: 'Guardar los objetivos' }).click()
   await expect(card.getByText('Objetivos guardados.')).toBeVisible()
 
-  await goTo('Panel general')
+  await goTo('Hoy')
   // 108 de 200: el 54 %, y faltan 92.
   const target = page.getByRole('region', { name: 'Objetivo de marzo de 2026' })
-  await expect(target).toContainText(/108,00\sEUR de 200,00\sEUR/)
-  await expect(target).toContainText(/54,0\s% del objetivo\. Faltan 92,00\sEUR/)
+  await expect(target).toContainText(/108,00\s€ de 200,00\s€/)
+  await expect(target).toContainText(/Llevas el 54,0\s%\s*200\s€/)
+  // Sin ventas del año anterior, se reparte por días.
+  await expect(target).toContainText(/\d+\s€ por (delante|detrás) del objetivo/)
+  await expect(target).toContainText('se reparte por igual entre los días')
 })
 
 test('el informe del mes trae sus cifras y su objetivo (D90)', async () => {
@@ -142,16 +139,16 @@ test('el informe del mes trae sus cifras y su objetivo (D90)', async () => {
   await expect(page.getByRole('heading', { name: 'Informe de marzo de 2026' })).toBeVisible()
   const figures = page.getByRole('table', { name: 'Cifras del mes en EUR' })
   const row = (name: string) => figures.getByRole('row', { name: new RegExp(`^${name}`) }).getByRole('cell').first()
-  await expect(row('Ventas netas')).toHaveText(/^108,00\sEUR$/)
+  await expect(row('Ventas netas')).toHaveText(/^108,00\s€$/)
   await expect(row('Pedidos')).toHaveText('3')
   await expect(row('Unidades')).toHaveText('13')
-  await expect(row('Importe medio por pedido')).toHaveText(/^36,00\sEUR$/)
+  await expect(row('Importe medio por pedido')).toHaveText(/^36,00\s€$/)
   await expect(page.locator('.report-goal'))
-    .toHaveText(/200,00\sEUR\. Se ha llegado al 54,0\s% del objetivo; faltan 92,00\sEUR/)
+    .toHaveText(/200,00\s€\. Se ha llegado al 54,0\s% del objetivo; faltan 92,00\s€/)
 })
 
 test('«Cuadrar» dice si el total coincide o cuánto queda sin explicar (D91)', async () => {
-  await page.goto(`/empresas/${carla.company.id}/cuadrar`)
+  await page.goto(`/empresas/${carla.company.id}/datos/cuadrar`)
   await page.getByLabel('Desde').fill('2026-03-01')
   await page.getByLabel('Hasta').fill('2026-03-31')
   // El archivo no lleva impuestos: el total del programa, tampoco.
@@ -166,7 +163,7 @@ test('«Cuadrar» dice si el total coincide o cuánto queda sin explicar (D91)',
   await total.fill('120,00')
   await compare.click()
   await expect(page.getByText('Tu programa dice más de lo que se puede explicar.')).toBeVisible()
-  await expect(page.locator('.reconciliation-sum > div', { hasText: 'Sin explicar' })).toContainText(/12,00\sEUR/)
+  await expect(page.locator('.reconciliation-sum > div', { hasText: 'Sin explicar' })).toContainText(/12,00\s€/)
 })
 
 /** Los archivos de un ZIP, leídos de su índice del final. */
@@ -186,7 +183,7 @@ function unzip(zip: Buffer): Map<string, Buffer> {
 }
 
 test('descarga todos los datos en un ZIP con sus archivos (D96)', async () => {
-  await goTo('Ajustes')
+  await goTo('Copia y borrado')
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('link', { name: 'Descargar el ZIP' }).click(),

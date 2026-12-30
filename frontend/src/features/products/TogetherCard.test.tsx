@@ -28,7 +28,8 @@ describe('productos que se compran juntos', () => {
       'ROSES TEACUPEn el 25,0 % de los pedidos con REGENCY CAKESTAND también va (20 pedidos). '
       + '3,25 veces lo esperable.')
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Ver la evolución de PARTY BUNTING' }))
+    expect(within(line).getByRole('link', { name: 'ROSES TEACUP' })).toHaveAttribute('href', expect.stringContaining('producto=R1'))
+    await userEvent.click(await screen.findByRole('link', { name: 'PARTY BUNTING' }))
 
     await waitFor(() => expect(callsTo(fetch, ROUTE).at(-1)!.url.searchParams.get('product')).toBe('47566'))
   })

@@ -7,6 +7,7 @@ import App from '../../App'
 import { callsTo, fakeFetch, json, type Call } from '../../test/fakeApi'
 import { batch, company, importingAnalyst, otherCompany, summary } from '../../test/fixtures'
 import { renderWithApi } from '../../test/render'
+import { pagesOf } from '../../test/navigation'
 
 const reader = { ...otherCompany, id: 'c1' }
 const noIssues = () => json(200, { items: [], next_cursor: null, total: 0 })
@@ -20,7 +21,6 @@ function routes(companies = [company], extra: Record<string, (call: Call) => Res
   }
 }
 
-const sidebar = () => screen.getByRole('navigation', { name: 'Secciones' })
 
 describe('historial de cargas', () => {
   it('lista las cargas con su estado y enlaza a cada una', async () => {
@@ -30,15 +30,18 @@ describe('historial de cargas', () => {
         next_cursor: null,
       }),
     }))
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/cargas' })
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/datos/cargas' })
 
     const table = await screen.findByRole('table', { name: 'Cargas' })
     const row = within(table).getByRole('row', { name: /marzo\.csv/ })
     expect(within(row).getByText('Confirmada')).toBeInTheDocument()
     expect(within(row).getByText('1.200')).toBeInTheDocument()       // filas importadas
-    expect(within(row).getByRole('link', { name: 'marzo.csv' })).toHaveAttribute('href', '/empresas/c1/cargas/b2')
+    expect(row).toHaveTextContent(/1\.500,50\sGBP/)                   // ventas netas
+    // La que espera una decisión se dice aparte, con su enlace.
+    expect(screen.getByRole('link', { name: 'Revisarla' })).toHaveAttribute('href', '/empresas/c1/datos/cargas/b1')
+    expect(within(row).getByRole('link', { name: 'marzo.csv' })).toHaveAttribute('href', '/empresas/c1/datos/cargas/b2')
     expect(within(table).getByText('Pendiente de revisar')).toBeInTheDocument()
-    expect(within(sidebar()).getByRole('link', { name: 'Cargas' })).toHaveAttribute('aria-current', 'page')
+    expect(within(await pagesOf('Datos')).getByRole('link', { name: 'Cargas' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('pide más cargas por páginas', async () => {
@@ -47,7 +50,7 @@ describe('historial de cargas', () => {
         ? { items: [batch('discarded', { id: 'b9', source_filename: 'viejo.csv' })], next_cursor: null }
         : { items: [batch('confirmed')], next_cursor: 'k1' }),
     }))
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/cargas' })
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/datos/cargas' })
 
     await userEvent.click(await screen.findByRole('button', { name: 'Ver más cargas' }))
 
@@ -60,10 +63,10 @@ describe('historial de cargas', () => {
     const fetch = fakeFetch(routes([company], {
       'GET /companies/c1/imports': () => json(200, { items: [], next_cursor: null }),
     }))
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/cargas' })
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/datos/cargas' })
 
     expect(await screen.findByText(/Aún no hay cargas/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Importar un archivo' })).toHaveAttribute('href', '/empresas/c1/importar')
+    expect(screen.getByRole('link', { name: 'Importar un archivo' })).toHaveAttribute('href', '/empresas/c1/datos/importar')
   })
 })
 
@@ -77,27 +80,36 @@ describe('líneas que ya están en otra carga (D69)', () => {
 
   it('avisa de cuántas, en qué carga y qué días, y deja confirmar', async () => {
     const fetch = review(() => json(200, { lines: 12, batches: [overlap] }))
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/cargas/b1' })
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/datos/cargas/b1' })
 
     const warning = await screen.findByRole('region', { name: 'Líneas que ya están en otra carga' })
     expect(warning).toHaveTextContent('12 de 1.200 líneas ya están en otra carga confirmada.')
     expect(warning).toHaveTextContent('enero.csv: 12 líneas, entre el 30/01/2026 y el 31/01/2026')
-    expect(within(warning).getByRole('link', { name: 'enero.csv' })).toHaveAttribute('href', '/empresas/c1/cargas/b0')
+    expect(within(warning).getByRole('link', { name: 'enero.csv' })).toHaveAttribute('href', '/empresas/c1/datos/cargas/b0')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Confirmar la carga' }))
-    expect(await screen.findByText(/Carga confirmada/)).toBeInTheDocument()
+    // Contaría ventas dos veces: no es lo que se propone, y se pregunta antes (D135).
+    expect(screen.queryByRole('button', { name: 'Confirmar la carga' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar de todos modos' }))
+    const dialog = screen.getByRole('dialog', { name: '¿Contar esas ventas dos veces?' })
+    expect(dialog).toHaveTextContent('12 líneas de este archivo ya están en otra carga confirmada, y se sumarán otra vez.')
+    expect(callsTo(fetch, 'POST /companies/c1/imports/b1/confirm')).toHaveLength(0)
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirmar de todos modos' }))
+    const outcome = (await screen.findByText(/Carga confirmada/)).closest('[role=status]')
+    // El botón pulsado ya no está: el foco pasa a lo que ha ocurrido (D135).
+    await waitFor(() => expect(outcome).toHaveFocus())
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Líneas que ya están en otra carga' })).not.toBeInTheDocument()
   })
 
   it('sin coincidencias no dice nada', async () => {
-    renderWithApi(<App />, review(() => json(200, { lines: 0, batches: [] })), { route: '/empresas/c1/cargas/b1' })
+    renderWithApi(<App />, review(() => json(200, { lines: 0, batches: [] })), { route: '/empresas/c1/datos/cargas/b1' })
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'Confirmar la carga' })).toBeEnabled())
     expect(screen.queryByRole('region', { name: 'Líneas que ya están en otra carga' })).not.toBeInTheDocument()
   })
 
   it('si no se puede comprobar, lo dice y no impide confirmar', async () => {
-    renderWithApi(<App />, review(() => json(500, { detail: 'error' })), { route: '/empresas/c1/cargas/b1' })
+    renderWithApi(<App />, review(() => json(500, { detail: 'error' })), { route: '/empresas/c1/datos/cargas/b1' })
 
     expect(await screen.findByText(/No se ha podido comprobar/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Confirmar la carga' })).toBeEnabled()
@@ -109,7 +121,7 @@ describe('página de una carga', () => {
     async (lines_without_cost, shown) => {
       renderWithApi(<App />, fakeFetch(routes([company], {
         'GET /companies/c1/imports/b1': () => json(200, batch('confirmed', { summary: summary({ lines_without_cost }) })),
-      })), { route: '/empresas/c1/cargas/b1' })
+      })), { route: '/empresas/c1/datos/cargas/b1' })
 
       await screen.findByText('Líneas sin cliente')
       const term = screen.queryByText('Ventas, anulaciones y devoluciones sin coste')
@@ -122,7 +134,7 @@ describe('página de una carga', () => {
       'GET /companies/c1/imports/b1': () => json(200, batch('confirmed')),
       'POST /companies/c1/imports/b1/revert': () => json(200, batch('reverted')),
     }))
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/cargas/b1' })
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/datos/cargas/b1' })
 
     expect(await screen.findByRole('heading', { level: 1, name: 'ventas.csv' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Revertir la carga' }))
@@ -147,7 +159,7 @@ describe('página de una carga', () => {
       'GET /companies/c1/imports/b1': () => json(200, batch('confirmed')),
       'POST /companies/c1/imports/b1/revert': () => json(409, { detail: 'la carga ya no está confirmada' }),
     }))
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/cargas/b1' })
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/datos/cargas/b1' })
 
     await userEvent.click(await screen.findByRole('button', { name: 'Revertir la carga' }))
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Revertir la carga' }))
@@ -159,10 +171,10 @@ describe('página de una carga', () => {
     const fetch = fakeFetch(routes([company], {
       'GET /companies/c1/imports/b1': () => json(404, { detail: 'carga no encontrada' }),
     }))
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/cargas/b1' })
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/datos/cargas/b1' })
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Carga no encontrada')
-    expect(screen.getByRole('link', { name: '← Cargas' })).toHaveAttribute('href', '/empresas/c1/cargas')
+    expect(screen.getByRole('link', { name: '← Cargas' })).toHaveAttribute('href', '/empresas/c1/datos/cargas')
   })
 })
 
@@ -170,19 +182,44 @@ describe('página de una carga (revisión de la experiencia, entrada 47)', () =>
   it('una carga fallida ofrece importar otro archivo con el mismo perfil', async () => {
     const failed = batch('failed', { failure_reason: 'faltan columnas en el archivo: Fecha.' })
     const fetch = fakeFetch(routes([company], { 'GET /companies/c1/imports/b1': () => json(200, failed) }))
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/cargas/b1' })
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/datos/cargas/b1' })
 
     expect(await screen.findByText(/faltan columnas/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Importar otro archivo' }))
-      .toHaveAttribute('href', '/empresas/c1/importar')
+      .toHaveAttribute('href', '/empresas/c1/datos/importar')
   })
 
   it('mientras se procesa, avisa de que puede tardar y de que se puede salir', async () => {
     const fetch = fakeFetch(routes([company], { 'GET /companies/c1/imports/b1': () => json(200, batch('processing')) }))
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/cargas/b1' })
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/datos/cargas/b1' })
 
-    expect(await screen.findByText(/puede tardar unos minutos/)).toBeInTheDocument()
-    expect(screen.getByText(/sigue en segundo plano/)).toBeInTheDocument()
+    expect(await screen.findByText(/si es muy grande, unos minutos/)).toBeInTheDocument()
+    expect(screen.getByText(/la carga sigue sola/)).toBeInTheDocument()
+  })
+
+  it.each([[0, /suele empezar en unos segundos/], [12, /Lleva 12 minutos esperando/]])(
+    'en cola, dice cuánto suele tardar y, si tarda de más, a quién avisar: %s min', async (minutes, text) => {
+      const queued = batch('queued', { created_at: new Date(Date.now() - minutes * 60_000 - 1000).toISOString() })
+      renderWithApi(<App />, fakeFetch(routes([company], { 'GET /companies/c1/imports/b1': () => json(200, queued) })),
+                    { route: '/empresas/c1/datos/cargas/b1' })
+
+      expect(await screen.findByText(text)).toBeInTheDocument()
+      expect(document.body).not.toHaveTextContent(/python|worker/)
+      const help = screen.queryByRole('link', { name: 'avísanos desde «Ayuda»' })
+      if (minutes) expect(help).toHaveAttribute('href', '/empresas/c1/ayuda')
+      else expect(help).not.toBeInTheDocument()
+    })
+
+  it('al confirmarla, enlaza con lo que ha cambiado, en los días de sus ventas', async () => {
+    renderWithApi(<App />, fakeFetch(routes([company], { 'GET /companies/c1/imports/b1': () => json(200, batch('confirmed')) })),
+                  { route: '/empresas/c1/datos/cargas/b1' })
+
+    const changed = await screen.findByRole('navigation', { name: /Lo que ha cambiado/ })
+    const days = '?desde=2010-12-01&hasta=2011-12-09'
+    expect(within(changed).getAllByRole('link').map((link) => link.getAttribute('href')))
+      .toEqual([`/empresas/c1${days}`, `/empresas/c1/productos${days}`, `/empresas/c1/clientes${days}`])
+    // Ya no hay nada que decidir: los pasos de importar no salen.
+    expect(screen.queryByRole('list', { name: 'Pasos' })).not.toBeInTheDocument()
   })
 })
 
@@ -191,11 +228,11 @@ describe('permisos (T29)', () => {
     const fetch = fakeFetch(routes([reader], {
       'GET /companies/c1/imports/b1': () => json(200, batch('pending_review')),
     }))
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/cargas/b1' })
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/datos/cargas/b1' })
 
     expect(await screen.findByText('Pendiente de revisar')).toBeInTheDocument()
-    expect(within(sidebar()).queryByRole('link', { name: 'Importar' })).not.toBeInTheDocument()
-    expect(within(sidebar()).getByRole('link', { name: 'Cargas' })).toBeInTheDocument()
+    expect(within(await pagesOf('Datos')).queryByRole('link', { name: 'Importar' })).not.toBeInTheDocument()
+    expect(within(await pagesOf('Datos')).getByRole('link', { name: 'Cargas' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Confirmar la carga' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Descartar la carga' })).not.toBeInTheDocument()
   })
@@ -204,7 +241,7 @@ describe('permisos (T29)', () => {
     const fetch = fakeFetch(routes([reader], {
       'GET /companies/c1/imports/b1': () => json(200, batch('confirmed')),
     }))
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/cargas/b1' })
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/datos/cargas/b1' })
 
     expect(await screen.findByText(/Carga confirmada/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Revertir la carga' })).not.toBeInTheDocument()
@@ -214,18 +251,18 @@ describe('permisos (T29)', () => {
     const fetch = fakeFetch(routes([importingAnalyst], {
       'GET /companies/c1/imports/b1': () => json(200, batch('pending_review')),
     }))
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/cargas/b1' })
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/datos/cargas/b1' })
 
     expect(await screen.findByRole('button', { name: 'Confirmar la carga' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Descartar la carga' })).toBeInTheDocument()
-    expect(within(sidebar()).getByRole('link', { name: 'Importar' })).toBeInTheDocument()
+    expect(within(await pagesOf('Datos')).getByRole('link', { name: 'Importar' })).toBeInTheDocument()
   })
 
   it('ese analista no puede revertir, pero sí importar otro archivo (D48)', async () => {
     const fetch = fakeFetch(routes([importingAnalyst], {
       'GET /companies/c1/imports/b1': () => json(200, batch('confirmed')),
     }))
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/cargas/b1' })
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/datos/cargas/b1' })
 
     expect(await screen.findByRole('link', { name: 'Importar otro archivo' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Revertir la carga' })).not.toBeInTheDocument()
@@ -237,16 +274,16 @@ describe('permisos (T29)', () => {
     const fetch = fakeFetch(routes([analyst], {
       'GET /companies/c1/imports/b1': () => json(200, batch('pending_review')),
     }))
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/cargas/b1' })
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/datos/cargas/b1' })
 
     expect(await screen.findByText('Pendiente de revisar')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Confirmar la carga' })).not.toBeInTheDocument()
-    expect(within(sidebar()).queryByRole('link', { name: 'Importar' })).not.toBeInTheDocument()
+    expect(within(await pagesOf('Datos')).queryByRole('link', { name: 'Importar' })).not.toBeInTheDocument()
   })
 
   it('a un analista sin el ajuste le dice quién puede permitirle importar (D49)', async () => {
     const analyst = { ...importingAnalyst, analysts_can_import: false, permissions: ['view' as const] }
-    renderWithApi(<App />, fakeFetch(routes([analyst])), { route: '/empresas/c1/importar' })
+    renderWithApi(<App />, fakeFetch(routes([analyst])), { route: '/empresas/c1/datos/importar' })
 
     expect(await screen.findByText(/Tu rol \(Analista\) no permite importar/))
       .toHaveTextContent('El propietario puede permitir que los analistas importen, en «Miembros».')
@@ -254,9 +291,9 @@ describe('permisos (T29)', () => {
 
   it('un lector que abre la dirección de importar recibe una explicación', async () => {
     const fetch = fakeFetch(routes([reader]))
-    renderWithApi(<App />, fetch, { route: '/empresas/c1/importar' })
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/datos/importar' })
 
     expect(await screen.findByText(/Tu rol \(Lector\) no permite importar/)).toBeInTheDocument()
-    expect(screen.queryByLabelText('Archivo CSV o Excel')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Elegir un archivo CSV o Excel')).not.toBeInTheDocument()
   })
 })

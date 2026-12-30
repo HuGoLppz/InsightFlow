@@ -7,23 +7,27 @@
  */
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, CurrencyTaxes, PeriodTaxes } from '../../api/types'
+import { Loading } from '../../components/Loading'
+import { PageHeader } from '../../components/PageHeader'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { ExportButtons } from '../../components/ExportButtons'
-import { ChevronDownIcon, FilterIcon } from '../../components/icons'
+import { ChoiceMenu, ControlBar, PrintButton } from '../../components/ControlBar'
+import { ChevronDownIcon } from '../../components/icons'
 import { SegmentedField } from '../../components/SegmentedField'
 import { useScreen } from '../../components/useScreen'
-import { formatAmount, formatCountry, formatDate, formatQuantity } from '../../format'
-import { PlaceFilter, PlaceSummary } from '../geography/PlaceFilter'
+import { currencySign, formatAmount, formatCountry, formatDate, formatQuantity } from '../../format'
+import { PlaceSummary } from '../geography/PlaceFilter'
 import { noSalesMessage, usePlace, type Scope } from '../geography/usePlace'
-import { NoSales } from '../panel/PanelPage'
+import { PlaceMenu } from '../panel/FilterBar'
+import { NoSales } from '../panel/NoSales'
 import { isPart, partDays, partName, PARTS, periodName, WHOLE_YEAR, yearsBetween, type TaxGranularity } from './taxPeriod'
-import '../panel/FilterBar.css'
 import '../report/Report.css'
 import './Taxes.css'
-import { t, options } from '../../i18n'
+import { t, options, tx } from '../../i18n'
 
 const GROUPINGS = options([{ id: 'mes' as const, label: 'Mes' }, { id: 'trimestre' as const, label: 'Trimestre' }], 'label')
 
@@ -35,14 +39,13 @@ export function TaxesPage({ company }: { company: Company }) {
 
   return (
     <div className="report-page">
-      <header className="page-header no-print">
-        <h1>{t('Impuestos')}</h1>
-        <p className="muted">
+      <PageHeader title={t('Impuestos')} className="no-print">
+        <p>
           {t('Un resumen de las ventas de {name} para tu gestoría. Es una ayuda, no una declaración de impuestos.',
              { name: company.name })}
         </p>
-      </header>
-      {coverage.isPending && <p className="muted">{t('Cargando…')}</p>}
+      </PageHeader>
+      {coverage.isPending && <Loading shape="page" />}
       {coverage.isError && <ErrorMessage error={coverage.error} />}
       {coverage.data && (first && last
         ? <Taxes company={company} first={first} last={last} />
@@ -72,9 +75,7 @@ function Taxes({ company, first, last }: { company: Company, first: string, last
   const data = taxes.data
   const blocks = data?.by_currency ?? []
 
-  // En un móvil, los filtros ocuparían la primera pantalla entera (T51).
   const phone = useScreen() === 'phone'
-  const placeFilter = <PlaceFilter company={company} period={scope} value={place} onChange={setPlace} />
 
   function choose(name: string, value: string) {
     setParams((old) => {
@@ -86,44 +87,23 @@ function Taxes({ company, first, last }: { company: Company, first: string, last
 
   return (
     <>
-      <div className="card report-controls no-print">
-        <div className="field">
-          <label htmlFor="tax-year">{t('Año')}</label>
-          <select id="tax-year" className="select" value={year} onChange={(e) => choose('ano', e.target.value)}>
-            {years.map((y) => <option key={y} value={y}>{y}</option>)}
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="tax-part">{t('Periodo')}</label>
-          <select id="tax-part" className="select" value={part} onChange={(e) => choose('tramo', e.target.value)}>
-            <option value={WHOLE_YEAR}>{t('Todo el año')}</option>
-            <optgroup label={t('Trimestres')}>
-              {PARTS.quarters.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-            </optgroup>
-            <optgroup label={t('Meses')}>
-              {PARTS.months.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-            </optgroup>
-          </select>
-        </div>
+      <ControlBar>
+        <ChoiceMenu title={t('Año')} value={year} options={years.map((y) => ({ id: y, label: y }))}
+                    onChoose={(y) => choose('ano', y)} />
+        <ChoiceMenu title={t('Periodo')} value={part} options={[{ id: WHOLE_YEAR, label: t('Todo el año') }]}
+                    groups={[{ label: t('Trimestres'), options: PARTS.quarters }, { label: t('Meses'), options: PARTS.months }]}
+                    onChoose={(id) => choose('tramo', id)} />
+        <PlaceMenu company={company} period={scope} place={[place, setPlace]} phone={phone} />
+      </ControlBar>
+      <div className="view-row tax-view no-print">
         {!oneMonth && (
           <SegmentedField label={t('Agrupar por')} options={GROUPINGS} value={granularity === 'month' ? 'mes' : 'trimestre'}
                           onChange={(id) => choose('por', id)} />
         )}
-        {phone
-          ? (
-            <details className="filter-more tax-filters">
-              <summary><FilterIcon />{t('Más filtros')}<ChevronDownIcon /></summary>
-              <div className="filter-more-body">{placeFilter}</div>
-            </details>
-          )
-          : placeFilter}
-        <button type="button" className="btn btn-primary" disabled={taxes.isFetching || blocks.length === 0}
-                onClick={() => window.print()}>
-          {t('Imprimir o guardar como PDF')}
-        </button>
+        <PrintButton disabled={taxes.isFetching || blocks.length === 0} />
       </div>
       <ErrorMessage error={taxes.error} />
-      {taxes.isPending && <p className="muted">{t('Sumando los impuestos…')}</p>}
+      {taxes.isPending && <Loading shape="page" text={t('Sumando los impuestos…')} />}
       {data && (
         <article className="report card" aria-busy={taxes.isFetching}>
           <header className="report-header">
@@ -147,7 +127,10 @@ function Taxes({ company, first, last }: { company: Company, first: string, last
           ))}
           {blocks.length > 0 && (
             <footer className="report-note">
-              {Object.values(data.definitions).map((text) => <p key={text}>{text}</p>)}
+              {Object.entries(data.definitions).map(([key, text]) => {
+                const name = definitionName(key)
+                return <p key={key}>{name && <strong>{name}: </strong>}{text}</p>
+              })}
             </footer>
           )}
         </article>
@@ -156,6 +139,9 @@ function Taxes({ company, first, last }: { company: Company, first: string, last
   )
 }
 
+// Las filas que se ven de entrada de las ventas sin impuesto. En papel salen todas.
+const FEW = 8
+
 function CurrencyBlock({ company, scope, block, granularity }: {
   company: Company, scope: Scope, block: CurrencyTaxes, granularity: TaxGranularity,
 }) {
@@ -163,10 +149,20 @@ function CurrencyBlock({ company, scope, block, granularity }: {
   const id = `taxes-${currency}`
   const taxed = block.rates.length > 0
   const untaxed = block.periods.filter((period) => period.untaxed_rows.length > 0)
+  const [allUntaxed, setAllUntaxed] = useState(false)
+  const untaxedRows = untaxed.flatMap((period) => period.untaxed_rows.map((row) => ({ start: period.start, row })))
 
   return (
     <section aria-labelledby={id}>
       <h2 id={id}>{t('Impuestos en {currency}', { currency })}</h2>
+      {taxed && (
+        <p className="report-answer">
+          {tx('<b>{tax}</b> de impuesto, sobre una base de {base}.', {
+            tax: formatAmount(block.tax, currency), base: formatAmount(block.base, currency),
+            b: (text) => <strong>{text}</strong>,
+          })}
+        </p>
+      )}
       <div className="no-print">
         <ExportButtons company={company} table="taxes" what={t('impuestos en {currency}', { currency })} scope={scope}
                        currency={currency} query={{ granularity }} />
@@ -205,7 +201,7 @@ function CurrencyBlock({ company, scope, block, granularity }: {
         <div><dt>{t('Base con impuesto indicado')}</dt><dd className="num">{formatAmount(block.base, currency)}</dd></div>
         <div><dt>{t('Ventas sin impuesto indicado')}</dt><dd className="num">{formatAmount(block.untaxed, currency)}</dd></div>
         <div className="tax-sum">
-          <dt>{t('Ventas netas, las mismas que en el panel')}</dt><dd className="num">{formatAmount(block.net_sales, currency)}</dd>
+          <dt>{t('Ventas netas, las mismas que en «Hoy»')}</dt><dd className="num">{formatAmount(block.net_sales, currency)}</dd>
         </div>
       </dl>
       <Shipping block={block} />
@@ -248,44 +244,47 @@ function CurrencyBlock({ company, scope, block, granularity }: {
                 </tr>
               </thead>
               <tbody>
-                {untaxed.flatMap((period) => period.untaxed_rows.map((row) => (
-                  <tr key={`${period.start} ${row.country_key}`}>
-                    <th scope="row" className="cell-title">{periodName(period.start, granularity)}</th>
+                {untaxedRows.map(({ start, row }, index) => (
+                  <tr key={`${start} ${row.country_key}`} className={index >= FEW && !allUntaxed ? 'only-print' : undefined}>
+                    <th scope="row" className="cell-title">{periodName(start, granularity)}</th>
                     <td data-label={t('País')}>{formatCountry(row)}</td>
-                    <td className="num cell-main" data-unit={currency}>{formatAmount(row.net_sales)}</td>
+                    <td className="num cell-main" data-unit={currencySign(currency)}>{formatAmount(row.net_sales)}</td>
                   </tr>
-                )))}
+                ))}
               </tbody>
             </table>
           </div>
+          {untaxedRows.length > FEW && !allUntaxed && (
+            <button type="button" className="btn btn-secondary no-print" onClick={() => setAllUntaxed(true)}>{t('Ver todas')}</button>
+          )}
         </>
       )}
     </section>
   )
 }
 
+/** El total de cada periodo y, al pulsarlo, por país y tipo. En papel sale siempre todo. */
 function PeriodRows({ period, granularity, currency }: {
   period: PeriodTaxes, granularity: TaxGranularity, currency: string,
 }) {
+  const [open, setOpen] = useState(false)
   return (
     <tbody>
       <tr className="tax-period">
-        <th scope="rowgroup" colSpan={5} className="cell-title">{periodName(period.start, granularity)}</th>
+        <th scope="rowgroup" colSpan={2} className="cell-title">
+          <button type="button" className="tax-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+            <ChevronDownIcon />{periodName(period.start, granularity)}
+          </button>
+        </th>
+        <Figures figures={period} currency={currency} />
       </tr>
       {period.rows.map((row) => (
-        <tr key={`${row.country_key} ${row.rate ?? 'none'}`}>
+        <tr key={`${row.country_key} ${row.rate ?? 'none'}`} className={open ? undefined : 'only-print'}>
           <th scope="row" className="cell-title">{formatCountry(row)}</th>
           <td className="nowrap" data-label={t('Tipo@@de impuesto')}>{rateName(row.rate)}</td>
           <Figures figures={row} currency={currency} />
         </tr>
       ))}
-      {period.rows.length > 1 && (
-        <tr className="tax-sum">
-          <th scope="row" className="cell-title">{t('Suma')}</th>
-          <td />
-          <Figures figures={period} currency={currency} />
-        </tr>
-      )}
     </tbody>
   )
 }
@@ -294,7 +293,7 @@ function Figures({ figures, currency }: { figures: { base: string, tax: string, 
   return (
     <>
       <td className="num" data-label={t('Base')}>{formatAmount(figures.base)}</td>
-      <td className="num cell-main" data-unit={currency}>{formatAmount(figures.tax)}</td>
+      <td className="num cell-main" data-unit={currencySign(currency)}>{formatAmount(figures.tax)}</td>
       <td className="num" data-label={t('Total')}>{formatAmount(figures.total)}</td>
     </>
   )
@@ -312,6 +311,11 @@ function Shipping({ block }: { block: CurrencyTaxes }) {
             { amount, tax: formatAmount(block.shipping_tax, block.currency) })}
     </p>
   )
+}
+
+/** De qué habla cada nota: por sí solas no lo dicen todas. */
+function definitionName(key: string): string | undefined {
+  return ({ base: t('Base'), tax: t('Impuesto'), rate: t('Tipo'), untaxed: t('Sin impuesto indicado'), country: t('País'), shipping: t('Envíos y otros cargos') } as Record<string, string>)[key]
 }
 
 function rateName(rate: string | null): string {

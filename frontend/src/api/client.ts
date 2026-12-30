@@ -8,9 +8,9 @@
 
 import { language, t, type Language } from '../i18n'
 import type {
-  Batch, BatchPage, Overlaps, Company, Inspection, Preview, CompanyCreate, CompanyUpdate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
+  Batch, BatchPage, Overlaps, Company, ImportOverview, Inspection, Preview, CompanyCreate, CompanyUpdate, Coverage, CurrentUser, Evolution, IndicatorSummary, IssueLevel, IssuePage,
   Profile, ProfileDefinition, ProfileState, ProfileSummary, ProfileTemplate, RfmSummary, SegmentedCustomerPage, Segments, CustomerDistribution,
-  AbcGroup, ProductGroups, StoppingOrder, StoppingProducts, ProductsTogether, Comparison, CustomerOrder, Order, SearchResults, Direction, DocumentOrder, LapsingOrder, LapsingCustomers, DecliningCustomers, DecliningOrder, DroppedOrder, DroppedProducts, CustomerDetail, CustomerDocumentPage, CustomerSegment,
+  AbcGroup, ProductGroups, StoppingOrder, StoppingProducts, ProductsTogether, Comparison, CustomerOrder, Order, SearchResults, Direction, DocumentOrder, LapsingOrder, LapsingCustomers, DecliningCustomers, DecliningOrder, DroppedOrder, DroppedProducts, CustomerDetail, CustomerDocumentPage, CustomerSegment, CustomerRhythm,
   Countries, CountryEvolution, Dimension, Origins, OriginValues, NewReturning, NewReturningEvolution, ProductEvolution, ProductOrder, Retention,
   Returns, SecondPurchase, WhyChanged, ReturnsEvolution, ReturnOrder, ProductReturnsPage, CategoryReturnsList,
   ProductPage, ProductSummary, SalesTimes, Taxes, Contacts, CustomerSpend, ProductComparison, Categories, CategoryComparison, Regions,
@@ -18,6 +18,7 @@ import type {
   CodeKind, DismissalIn, Merge, MergeGroup, MergeIn, MergePage, MergeSuggestions,
   ActivityPage, AlertList, CompanyOverview, ChartNote, ChartNoteIn, SavedView, SavedViewIn, ApiKey, CreatedApiKey, AssistantKey, CreatedAssistantKey, Reconciliation, ReconciliationQuery, RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
   MonthProgress, YearTargets, TargetScope, Models, ModelDetail, Promotions, ReportFrequency, ReportSubscription, UnsubscribeInfo, Forecast, Benchmark,
+  Movers, Pace, Attention,
   ProductStock, Stock, StockInspection, StockPreview, StockSnapshot, CustomReport, ReportCatalog, ReportDownloads,
 } from './types'
 
@@ -108,7 +109,7 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     try {
       response = await fetchFn(url.toString(), init)
     } catch {
-      throw new ApiError(0, t('No se puede conectar con la API. Comprueba que está arrancada (desde backend/: «uvicorn app.main:app --reload»).'))
+      throw new ApiError(0, t('No hemos podido conectar. Comprueba tu conexión a internet y vuelve a intentarlo: tus datos siguen guardados.'))
     }
     if (!response.ok) throw await toApiError(response)
     return response
@@ -249,6 +250,13 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       }
       return request<Inspection>('POST', `${company(companyId)}/imports/inspect`, { form })
     },
+    // Qué trae un archivo leído con un perfil de la empresa (D133); no guarda nada.
+    overviewImport: (companyId: string, file: File, profileId: string) => {
+      const form = new FormData()
+      form.append('file', file)
+      form.append('profile_id', profileId)
+      return request<ImportOverview>('POST', `${company(companyId)}/imports/overview`, { form })
+    },
     // Prueba un perfil aún sin guardar con las primeras filas del archivo; no guarda nada.
     previewImport: (companyId: string, file: File, definition: unknown) => {
       const form = new FormData()
@@ -354,6 +362,13 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     getWhyChanged: (companyId: string, scope: Scope, compare?: Comparison, other?: { from: string, to: string }) =>
       request<WhyChanged>('GET', `${company(companyId)}/indicators/why`, undefined,
                           { ...inScope(scope), compare, compare_from: other?.from, compare_to: other?.to }),
+    // Lo que solo usa «Hoy» (D125 a D127 y D131).
+    getMovers: (companyId: string, scope: Scope, compare: CompareQuery) =>
+      request<Movers>('GET', `${company(companyId)}/today/movers`, undefined, { ...inScope(scope), ...compare }),
+    getPace: (companyId: string, scope: Scope, compare: CompareQuery) =>
+      request<Pace>('GET', `${company(companyId)}/today/pace`, undefined, { ...inScope(scope), ...compare }),
+    getAttention: (companyId: string, place: PlaceQuery) =>
+      request<Attention>('GET', `${company(companyId)}/today/attention`, undefined, inPlace(place)),
     getForecast: (companyId: string, place: PlaceQuery) =>
       request<Forecast>('GET', `${company(companyId)}/indicators/forecast`, undefined, inPlace(place)),
     getEvolution: (companyId: string, scope: Scope, granularity: string) =>
@@ -386,6 +401,9 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     getCustomerSegment: (companyId: string, scope: Scope, currency: string, customer: string) =>
       request<CustomerSegment>('GET', `${company(companyId)}/customers/segment`, undefined,
                                { ...inScope(scope), currency, customer }),
+    getCustomerRhythm: (companyId: string, place: PlaceQuery, currency: string, customer: string) =>
+      request<CustomerRhythm>('GET', `${company(companyId)}/customers/rhythm`, undefined,
+                              { ...inPlace(place), currency, customer }),
     listCustomerProducts: (companyId: string, scope: Scope, currency: string, customer: string,
                            page: { order?: ProductOrder, direction?: Direction, cursor?: string, limit?: number } = {}) =>
       request<ProductPage>('GET', `${company(companyId)}/customers/products`, undefined,
@@ -480,11 +498,14 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     getProductsTogether: (companyId: string, scope: Scope, currency: string, productRef: string) =>
       request<ProductsTogether>('GET', `${company(companyId)}/products/together`, undefined,
                                 { ...inScope(scope), currency, product: productRef }),
+    getModelsTogether: (companyId: string, scope: Scope, currency: string, model: string) =>
+      request<ProductsTogether>('GET', `${company(companyId)}/models/together`, undefined,
+                                { ...inScope(scope), currency, model }),
     getProductEvolution: (companyId: string, scope: Scope, currency: string,
-                          productRef: string, granularity: string) =>
+                          productRef: string, granularity: string, compare: CompareQuery = {}) =>
       request<ProductEvolution>('GET', `${company(companyId)}/products/evolution`, undefined,
                                 { ...inScope(scope), currency,
-                                  product_ref: productRef, granularity }),
+                                  product_ref: productRef, granularity, ...compare }),
     // Hasta 5 a la vez (D54). De una categoría, su `key` en la lista (D55).
     compareProducts: (companyId: string, scope: Scope, currency: string,
                       productRefs: string[], granularity: string) =>
@@ -501,9 +522,10 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
                                     category: categories, granularity }),
     listModels: (companyId: string, scope: Scope, compare: CompareQuery = {}) =>
       request<Models>('GET', `${company(companyId)}/models`, undefined, { ...inScope(scope), ...compare }),
-    getModel: (companyId: string, scope: Scope, currency: string, model: string) =>
+    getModel: (companyId: string, scope: Scope, currency: string, model: string, granularity: string,
+               compare: CompareQuery = {}) =>
       request<ModelDetail>('GET', `${company(companyId)}/models/detail`, undefined,
-                           { ...inScope(scope), currency, model }),
+                           { ...inScope(scope), currency, model, granularity, ...compare }),
     listPromotions: (companyId: string, scope: Scope) =>
       request<Promotions>('GET', `${company(companyId)}/returns/promotions`, undefined, inScope(scope)),
     // Una región son dos claves: la de su país y la suya (D56).
@@ -627,7 +649,7 @@ async function toApiError(response: Response): Promise<ApiError> {
     return new ApiError(response.status, messages.join(' '), body)
   }
   if (response.status >= 500) {
-    return new ApiError(response.status, t('La API no responde (error {status}). Comprueba que está arrancada.', { status: response.status }), body)
+    return new ApiError(response.status, t('InsightFlow no responde ahora mismo. Espera un momento y vuelve a intentarlo: tus datos siguen guardados. (Error {status})', { status: response.status }), body)
   }
-  return new ApiError(response.status, t('La API respondió con un error {status}.', { status: response.status }), body)
+  return new ApiError(response.status, t('No se ha podido hacer: ha habido un error {status}. Vuelve a intentarlo.', { status: response.status }), body)
 }

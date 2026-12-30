@@ -1,9 +1,30 @@
 /* Pantalla «Ayuda» (D98): las dudas plegadas por grupos. Colores y medidas, de los tokens de app.css. */
 
+/* Las dudas, a un ancho que se lee; donde cabe, el contacto va al lado y no detrás de todas. */
 .help {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
+  display: grid;
+  gap: var(--space-6) var(--space-12);
+}
+
+.help > * {
+  min-width: 0;
+}
+
+.app-desktop .help {
+  grid-template-columns: minmax(0, 48rem) minmax(0, 20rem);
+}
+
+.app-desktop .help > :not(.page-header, .help-contact) {
+  grid-column: 1;
+}
+
+.app-desktop .help > .page-header {
+  grid-column: 1 / -1;
+}
+
+.app-desktop .help-contact {
+  grid-column: 2;
+  grid-row: 2 / span 3;
 }
 
 .help-search {
@@ -29,12 +50,13 @@
   border-bottom: 1px solid var(--border-strong);
 }
 
-.help-item summary {
+.help .help-item > summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
   min-height: 44px;
+  margin: 0;
   padding: var(--space-3) 0;
   font-weight: 600;
   line-height: 1.35;
@@ -70,7 +92,7 @@
 
 .help-contact h2 {
   margin: 0;
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
 }
 
 .help-contact p {
@@ -90,5 +112,26 @@
   max-width: 48rem;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: var(--space-6) var(--space-4);
+  padding: 0 var(--space-4) var(--space-10);
+}
+
+/* La banda del título. Aquí no está la de la empresa (Layout.css), que se carga al entrar. */
+.help-public .page-header {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5) 0 var(--space-6);
+  background: var(--shell);
+  box-shadow: 0 0 0 100vmax var(--shell);
+  clip-path: inset(0 -100vmax);
+  color: var(--on-shell);
+}
+
+.help-public .page-header :is(h1, p, .brand, .brand-mark) {
+  margin: 0;
+  color: inherit;
+}
+
+.help-public .brand {
+  justify-self: start;
+  min-height: 44px;
 }

@@ -4,7 +4,10 @@
  * El texto está en `content.ts`.
  */
 
-import { useId, useMemo, useState } from 'react'
+import { useId, useMemo, useState, type ReactNode } from 'react'
+import { Link } from 'react-router'
+import { BrandMark } from '../../components/BrandMark'
+import { PageHeader } from '../../components/PageHeader'
 import { ChevronDownIcon } from '../../components/icons'
 import { helpGroups } from './content'
 import { filterHelp } from './helpSearch'
@@ -19,9 +22,11 @@ const subject = () => t('Ayuda con InsightFlow')
 type Props = {
   /** La dirección de contacto; por defecto, la de `.env`. Se cambia en las pruebas. */
   contactEmail?: string | null
+  /** Encima del título, para quien no ha entrado: la marca, que lleva al inicio. */
+  back?: ReactNode
 }
 
-export function HelpPage({ contactEmail = CONTACT_EMAIL }: Props) {
+export function HelpPage({ contactEmail = CONTACT_EMAIL, back }: Props) {
   const [query, setQuery] = useState('')
   const language = useLanguage()
   // eslint-disable-next-line react-hooks/exhaustive-deps -- los textos cambian con el idioma.
@@ -31,16 +36,30 @@ export function HelpPage({ contactEmail = CONTACT_EMAIL }: Props) {
 
   return (
     <div className="help">
-      <header className="page-header">
-        <h1>{t('Ayuda')}</h1>
-        <p className="muted">{t('Las dudas más frecuentes, por temas.')}</p>
-      </header>
+      <PageHeader title={t('Ayuda')} back={back}>
+        <p>{t('Las dudas más frecuentes, por temas.')}</p>
+      </PageHeader>
 
       <div className="field help-search">
         <label htmlFor={`${id}-search`}>{t('Buscar en las dudas')}</label>
         <input id={`${id}-search`} type="search" className="input" value={query}
                onChange={(event) => setQuery(event.target.value)} autoComplete="off" />
       </div>
+
+      <section className="help-contact" aria-labelledby={`${id}-contact`}>
+        <h2 id={`${id}-contact`}>{t('¿No encuentras tu duda?')}</h2>
+        {contactEmail && mailto ? (
+          <>
+            <p>
+              {tx('Escribe a <b>{email}</b> y cuéntanos qué estabas haciendo y qué ves en pantalla.',
+                  { email: contactEmail, b: (text) => <strong>{text}</strong> })}
+            </p>
+            <a className="btn btn-secondary" href={mailto}>{t('Escribir por correo')}</a>
+          </>
+        ) : (
+          <p>{t('Escribe a quien te dio acceso a InsightFlow.')}</p>
+        )}
+      </section>
 
       {groups.length === 0 && (
         <p role="status" className="notice">{t('No hay dudas que coincidan con «{query}».', { query: query.trim() })}</p>
@@ -59,21 +78,6 @@ export function HelpPage({ contactEmail = CONTACT_EMAIL }: Props) {
           </div>
         </section>
       ))}
-
-      <section className="card help-contact" aria-labelledby={`${id}-contact`}>
-        <h2 id={`${id}-contact`}>{t('¿No encuentras tu duda?')}</h2>
-        {contactEmail && mailto ? (
-          <>
-            <p>
-              {tx('Escribe a <b>{email}</b> y cuéntanos qué estabas haciendo y qué ves en pantalla.',
-                  { email: contactEmail, b: (text) => <strong>{text}</strong> })}
-            </p>
-            <a className="btn btn-primary" href={mailto}>{t('Escribir por correo')}</a>
-          </>
-        ) : (
-          <p>{t('Escribe a quien te dio acceso a InsightFlow.')}</p>
-        )}
-      </section>
     </div>
   )
 }
@@ -82,7 +86,7 @@ export function HelpPage({ contactEmail = CONTACT_EMAIL }: Props) {
 export function PublicHelpPage() {
   return (
     <main className="help-public">
-      <HelpPage />
+      <HelpPage back={<Link to="/" className="brand"><BrandMark /><span>InsightFlow</span></Link>} />
     </main>
   )
 }

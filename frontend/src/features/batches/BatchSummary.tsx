@@ -31,8 +31,9 @@ export function BatchSummary({ summary, timeZone }: Props) {
   const lineTypes = Object.entries(summary.line_type_counts)
 
   return (
-    <section aria-labelledby="batch-summary" className="card stack batch-summary">
-      <h2 id="batch-summary">{t('Resumen')}</h2>
+    <details className="disclosure">
+      <summary>{t('Cómo se ha leído el archivo')}</summary>
+      <div className="stack batch-summary">
       <p className="muted">
         {t('Periodo: {period} ({timeZone}).', {
           period: summary.first_transaction && summary.last_transaction
@@ -111,10 +112,11 @@ export function BatchSummary({ summary, timeZone }: Props) {
         <dd>{formatInteger(summary.cancellations_without_prior_sale)}</dd>
         <dt>{t('Códigos de producto pasados a mayúsculas')}</dt>
         <dd>{formatInteger(summary.product_refs_uppercased)}</dd>
-        <dt>{t('Líneas con el signo corregido por el perfil')}</dt>
+        <dt>{t('Líneas a las que se ha corregido el signo')}</dt>
         <dd>{formatInteger(summary.lines_with_forced_sign)}</dd>
       </dl>
       </div>
-    </section>
+      </div>
+    </details>
   )
 }

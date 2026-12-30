@@ -91,7 +91,10 @@ def test_every_analysis_has_something_to_show(client, dev_user):
     assert [g["group"] for g in groups] == ["a", "b", "c"]
     assert groups[0]["products_pct"] and float(groups[0]["products_pct"]) < 50
     stopping = get("/products/stopping", currency="EUR")
-    assert 2 <= stopping["total"] <= 3
+    # Los tres que se paran a propósito. Según el día en que se cree, alguno que se vende poco
+    # lleva también un mes sin venderse.
+    assert {"TEM-01", "TEM-02", "TEM-03"} <= {item["product_ref"] for item in stopping["items"]}
+    assert stopping["total"] <= 6
     for product, companion in (("CAF-01", "ACC-01"), ("TE-01", "MEN-01")):
         together = get("/products/together", product=product, **money)
         assert companion in [item["product_ref"] for item in together["items"]]

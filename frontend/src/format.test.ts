@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { asSentence, countryFromKey, formatAmount, formatBytes, formatCountry, formatDate, formatDateTime, formatInteger, formatPercent, formatPercentChange, formatQuantity, formatScore } from './format'
+import { asSentence, countryFromKey, formatAmount, formatBytes, formatCountry, formatDate, formatDateTime, formatInteger, formatMoney, formatPercent, formatPercentChange, formatQuantity, formatScore } from './format'
 
 // Intl separa el número y la moneda con un espacio duro; aquí se compara con uno normal.
 const plain = (text: string) => text.replace(/\u00a0/g, ' ')
@@ -15,13 +15,13 @@ describe('formatInteger', () => {
 describe('formatAmount', () => {
   it('muestra dos decimales con coma y la moneda', () => {
     expect(plain(formatAmount('9787012.66', 'GBP'))).toBe('9.787.012,66 GBP')
-    expect(plain(formatAmount('-12.5', 'EUR'))).toBe('-12,50 EUR')
+    expect(plain(formatAmount('-12.5', 'EUR'))).toBe('−12,50 €')
   })
 
   it('redondea solo al mostrar, sin pasar por un número de coma flotante', () => {
     // 0.1 + 0.2 en coma flotante no es 0.3; el importe llega como texto exacto (D7).
-    expect(plain(formatAmount('1234.5650', 'EUR'))).toBe('1.234,57 EUR')
-    expect(plain(formatAmount('90071992547409.99', 'EUR'))).toBe('90.071.992.547.409,99 EUR')
+    expect(plain(formatAmount('1234.5650', 'EUR'))).toBe('1.234,57 €')
+    expect(plain(formatAmount('90071992547409.99', 'EUR'))).toBe('90.071.992.547.409,99 €')
   })
 
   it('sin moneda, solo el número', () => {
@@ -40,7 +40,7 @@ describe('formatDateTime', () => {
 describe('formatPercentChange', () => {
   it('redondea a un decimal y siempre lleva signo (D26)', () => {
     expect(plain(formatPercentChange('12.34'))).toBe('+12,3 %')
-    expect(plain(formatPercentChange('-4'))).toBe('-4,0 %')
+    expect(plain(formatPercentChange('-4'))).toBe('−4,0 %')
     expect(plain(formatPercentChange('33.33333333333333333333333333'))).toBe('+33,3 %')
     expect(plain(formatPercentChange('1250'))).toBe('+1.250,0 %')
   })
@@ -84,7 +84,20 @@ describe('porcentajes y medidas de 0 a 1', () => {
   it('una silueta lleva tres decimales', () => {
     expect(formatScore(0.334)).toBe('0,334')
     expect(formatScore(0.3)).toBe('0,300')
-    expect(formatScore(-0.05)).toBe('-0,050')
+    expect(formatScore(-0.05)).toBe('−0,050')
+  })
+})
+
+describe('formatMoney y formatAmount', () => {
+  it('en un titular, con su símbolo y sin céntimos; el signo positivo, solo si se pide', () => {
+    expect(formatMoney('248962.07', 'EUR')).toBe('248.962\u00a0€')
+    expect(formatMoney('-1914.51', 'EUR')).toBe('−1.915\u00a0€')
+    expect(formatMoney('31286', 'EUR', true)).toBe('+31.286\u00a0€')
+    expect(formatMoney('0', 'EUR', true)).toBe('0\u00a0€')
+  })
+
+  it('un importe pequeño, con céntimos y su símbolo', () => {
+    expect(formatAmount('135.9', 'EUR')).toBe('135,90\u00a0€')
   })
 })
 

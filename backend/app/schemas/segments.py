@@ -23,6 +23,7 @@ class GroupOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     number: int                 # 1 es el de menos valor mediano.
+    name: str                   # En qué se distingue de los demás (D128).
     customers: int
     share: Decimal              # % de los clientes segmentados.
     recency: SpreadOut          # Días desde la última compra.

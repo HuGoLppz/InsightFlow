@@ -27,10 +27,12 @@ function Block({ title, error, children }: { title: string, error?: Error | null
   )
 }
 
-function Table({ caption, head, children }: { caption: string, head: string[], children: ReactNode }) {
+function Table({ caption, head, className = '', children }: {
+  caption: string, head: string[], className?: string, children: ReactNode,
+}) {
   return (
     <div className="table-wrap">
-      <table className="report-table">
+      <table className={`report-table ${className}`.trim()}>
         <caption className="visually-hidden">{caption}</caption>
         <thead>
           <tr>{head.map((name, i) => <th key={name} scope="col" className={i ? 'num' : undefined}>{name}</th>)}</tr>
@@ -61,7 +63,7 @@ export function Figures({ month, currency, summary }: { month: string, currency:
 
   return (
     <Block title={t('Cifras del mes')}>
-      <Table caption={t('Cifras del mes en {currency}', { currency })}
+      <Table caption={t('Cifras del mes en {currency}', { currency })} className="report-figures"
              head={[t('Indicador'), monthName(`${month}-01`), before, t('Variación')]}>
         {KINDS.map(({ id, label, money }) => (
           <tr key={id}>
@@ -84,7 +86,7 @@ export function Figures({ month, currency, summary }: { month: string, currency:
   )
 }
 
-export function Evolution({ company, month, currency, first }: SectionProps & { first: string }) {
+export function Evolution({ company, month, currency, first, last }: SectionProps & { first: string, last: string }) {
   const api = useApi()
   const start = monthDays(addMonths(month, -11)).from
   const period = { from: start > first ? start : first, to: monthDays(month).to }
@@ -92,16 +94,18 @@ export function Evolution({ company, month, currency, first }: SectionProps & { 
     queryKey: ['evolution', company.id, period, 'month'],
     queryFn: () => api.getEvolution(company.id, period, 'month'),
   })
+  // Un mes a medias no puede parecer una caída.
+  const partial = (start: string) => start < first || monthDays(start.slice(0, 7)).to > last
   const points = evolution.data?.series.find((s) => s.currency === currency)?.points
   return (
     <Block title={t('Evolución mes a mes')} error={evolution.error}>
       {points && (
         <div className="report-columns">
-          <EvolutionBars currency={currency} points={points} />
+          <EvolutionBars currency={currency} points={points} partial={partial} />
           <Table caption={t('Ventas netas por mes en {currency}', { currency })} head={[t('Mes'), t('Ventas netas')]}>
             {points.map((p) => (
               <tr key={p.period_start}>
-                <th scope="row">{monthName(p.period_start)}</th>
+                <th scope="row">{monthName(p.period_start)}{partial(p.period_start) && ` ${t('(incompleto)')}`}</th>
                 <td className="num">{formatAmount(p.net_sales, currency)}</td>
               </tr>
             ))}
@@ -210,26 +214,26 @@ export function Customers({ company, month, currency, first }: SectionProps & { 
       {segments.data?.available && (
         <>
           <p className="report-note">
-            {t('Segmentos según las compras del {from} al {to}. Las cifras son las del cliente típico (mediana).',
+            {t('Grupos según las compras del {from} al {to}. Las cifras son las del cliente típico (mediana).',
                { from: formatDate(segmented.from), to: formatDate(segmented.to) })}
           </p>
-          <Table caption={t('Segmentos de clientes en {currency}', { currency })}
-                 head={[t('Segmento'), t('Clientes'), t('Peso en ventas'), t('Días sin comprar'), t('Pedidos'), t('Gasto')]}>
+          <Table caption={t('Grupos de clientes en {currency}', { currency })} className="report-stack"
+                 head={[t('Grupo'), t('Clientes'), t('Peso en ventas'), t('Días sin comprar'), t('Pedidos'), t('Gasto')]}>
             {segments.data.groups.map((g) => (
               <tr key={g.number}>
-                <th scope="row">{t('Segmento {number}', { number: g.number })}</th>
-                <td className="num">{formatInteger(g.customers)}</td>
-                <td className="num">{formatPercent(g.net_sales_share)}</td>
-                <td className="num">{formatQuantity(g.recency.median)}</td>
-                <td className="num">{formatQuantity(g.frequency.median)}</td>
-                <td className="num">{formatAmount(g.monetary.median, currency)}</td>
+                <th scope="row">{g.name}</th>
+                <td className="num" data-label={t('Clientes')}>{formatInteger(g.customers)}</td>
+                <td className="num" data-label={t('Peso en ventas')}>{formatPercent(g.net_sales_share)}</td>
+                <td className="num" data-label={t('Días sin comprar')}>{formatQuantity(g.recency.median)}</td>
+                <td className="num" data-label={t('Pedidos')}>{formatQuantity(g.frequency.median)}</td>
+                <td className="num" data-label={t('Gasto')}>{formatAmount(g.monetary.median, currency)}</td>
               </tr>
             ))}
           </Table>
         </>
       )}
       {segments.data && !segments.data.available && segments.data.reason && (
-        <p className="report-note">{t('Sin segmentos: {reason}', { reason: asSentence(segments.data.reason) })}</p>
+        <p className="report-note">{t('Sin grupos: {reason}', { reason: asSentence(segments.data.reason) })}</p>
       )}
     </Block>
   )

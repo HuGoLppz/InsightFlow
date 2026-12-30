@@ -81,7 +81,7 @@ def test_customers_in_the_chosen_order(client, analyst):
     header, *customers = rows(get(client, analyst, "segments/customers", order="customer"))
 
     assert header == ["Cliente", "Última compra", "Días desde la última compra", "Pedidos",
-                      "Ventas netas", "R", "F", "M", "Segmento", "Moneda"]
+                      "Ventas netas", "R", "F", "M", "Grupo", "Moneda"]
     assert [(c[0], c[1], c[3], c[4], c[8]) for c in customers] == [
         ("C1", "2026-03-10", "2", "50,00", ""), ("C2", "2026-03-10", "1", "20,50", "")]
 

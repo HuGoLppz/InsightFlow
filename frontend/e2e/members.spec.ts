@@ -8,12 +8,12 @@
  */
 
 import { expect, test, type Page } from '@playwright/test'
-import { ana, bruno, freshPage, invite, logInToCompany, seed } from './helpers.ts'
+import { ana, bruno, freshPage, invite, logInToCompany, openAccount, openScreen, seed, todayIsOpen } from './helpers.ts'
 
 test.describe.configure({ mode: 'serial' })
 
 const carla = { email: 'carla@tienda-centro.example', name: 'Carla (pruebas)' }
-const members = `/empresas/${ana.company.id}/miembros`
+const members = `/empresas/${ana.company.id}/ajustes/miembros`
 
 let owner: Page
 let carlaLink: string
@@ -47,12 +47,12 @@ test('la persona nueva crea su cuenta con el enlace y solo ve lo de su rol', asy
   await form.getByLabel('Elige una contraseña').fill(seed.password)
   await form.getByRole('button', { name: 'Crear mi cuenta y entrar' }).click()
 
-  await expect(page.getByRole('heading', { name: 'Panel general' })).toBeVisible()
-  const sidebar = page.getByRole('navigation', { name: 'Secciones' })
-  await expect(sidebar.getByRole('link', { name: 'Cargas' })).toBeVisible()
-  await expect(sidebar.getByRole('link', { name: 'Importar' })).toHaveCount(0)
+  await todayIsOpen(page)
+  await openScreen(page, 'Cargas')
+  await expect(page.getByRole('navigation', { name: 'Pantallas de Datos' }).getByRole('link', { name: 'Importar' })).toHaveCount(0)
 
-  await sidebar.getByRole('link', { name: 'Miembros' }).click()
+  // Sin permiso para cambiar la empresa, «Ajustes» solo tiene los miembros.
+  await page.getByRole('navigation', { name: 'Datos y ajustes' }).getByRole('link', { name: 'Ajustes' }).click()
   await expect(page.getByText('Solo el propietario de la empresa ve y gestiona sus miembros. Tu rol es Analista.'))
     .toBeVisible()
   await expect(page.getByRole('table', { name: 'Miembros' })).toHaveCount(0)
@@ -79,12 +79,15 @@ test('quien ya tiene cuenta entra con su contraseña y acepta', async ({ browser
   await form.getByLabel('Contraseña').fill(seed.password)
   await form.getByRole('button', { name: 'Entrar y aceptar' }).click()
 
-  await expect(page.getByRole('heading', { name: 'Panel general' })).toBeVisible()
-  await expect(page.getByText(`Lector · ${ana.company.timezone}`, { exact: true })).toBeVisible()
+  await todayIsOpen(page)
+  const account = await openAccount(page, ana.company.name)
+  await expect(account.getByText(`Lector · ${ana.company.timezone}`, { exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
 
   // Un lector consulta, pero no importa: ni desde el menú, ni por la dirección, ni con la API.
-  await expect(page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Importar' })).toHaveCount(0)
-  await page.goto(`/empresas/${ana.company.id}/importar`)
+  await openScreen(page, 'Cargas')
+  await expect(page.getByRole('navigation', { name: 'Pantallas de Datos' }).getByRole('link', { name: 'Importar' })).toHaveCount(0)
+  await page.goto(`/empresas/${ana.company.id}/datos/importar`)
   await expect(page.getByLabel('Archivo CSV o Excel')).toHaveCount(0)
   const upload = await page.request.post(`/api/companies/${ana.company.id}/imports/inspect`, {
     headers: { Origin: new URL(page.url()).origin },

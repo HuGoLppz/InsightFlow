@@ -3,7 +3,7 @@
   "con una clave no se puede importar otra vez un archivo: hazlo desde la aplicación": "a key cannot import a file again: do it from the application",
   "formato no admitido: «{format}». Se admiten .csv y .xlsx": "unsupported format: “{format}”. .csv and .xlsx are accepted",
   "el archivo supera el tamaño máximo de {size} MB": "the file exceeds the maximum size of {size} MB",
-  "zona horaria desconocida: {value}. Usa un nombre IANA, como Europe/Madrid": "unknown time zone: {value}. Use an IANA name, such as Europe/Madrid",
+  "zona horaria desconocida: {value}. Elige una de la lista, como Europe/Madrid": "unknown time zone: {value}. Pick one from the list, such as Europe/Madrid",
   "este perfil no es válido: se guardó con una opción que ya no se admite. Crea otro para importar el archivo": "this profile is not valid: it was saved with an option that is no longer accepted. Create another to import the file",
   "codificación de caracteres desconocida: «{encoding}»": "unknown character encoding: “{encoding}”",
   "el separador no puede ser una comilla doble, un salto de línea ni un carácter nulo": "the separator cannot be a double quote, a line break or a null character",
@@ -103,9 +103,9 @@
     "one": "{n} row discarded as an exact copy of another with the same line identifier.",
     "other": "{n} rows discarded as exact copies of others with the same line identifier."
   },
-  "{n} líneas sin cliente: se importan, pero no participan en los análisis por cliente ni en RFM.": {
-    "one": "{n} line with no customer: it is imported, but not included in customer analyses or RFM.",
-    "other": "{n} lines with no customer: they are imported, but not included in customer analyses or RFM."
+  "{n} líneas sin cliente: se importan, pero no participan en los análisis por cliente.": {
+    "one": "{n} line with no customer: it is imported, but not included in customer analyses.",
+    "other": "{n} lines with no customer: they are imported, but not included in customer analyses."
   },
   "{n} ventas, anulaciones o devoluciones sin coste: se importan, pero no cuentan en el margen.": {
     "one": "{n} sale, cancellation or return with no cost: it is imported, but does not count towards margin.",

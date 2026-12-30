@@ -3,7 +3,6 @@
   "Ventas confirmadas de {name} por tienda, vendedor, marca y otros datos de tu archivo, y la evolución de cada uno.": "Confirmed sales of {name} by store, salesperson, brand and other data in your file, and how each has developed.",
   "Tus ventas no traen tienda, vendedor, marca ni otros datos para compararlas": "Your sales have no store, salesperson, brand or other data to compare them by",
   "Si tu archivo los tiene, indica sus columnas al importarlo, en el perfil. Para las cargas ya hechas, revierte la carga y vuelve a importar el archivo.": "If your file has them, point out their columns when importing it, in the profile. For imports already done, revert the import and import the file again.",
-  "Panel": "Dashboard",
   "Panel de {name}": "Dashboard for {name}",
   "Clientes de {name}": "Customers of {name}",
   "Unidades": "Units",
@@ -79,5 +78,6 @@
   },
   "Ventas por forma de pago en {currency}": "Sales by payment method in {currency}",
   "formas de pago en {currency}": "payment methods in {currency}",
-  "Ventas por forma de pago en {currency}, {order}": "Sales by payment method in {currency}, {order}"
+  "Ventas por forma de pago en {currency}, {order}": "Sales by payment method in {currency}, {order}",
+  "de ventas netas en {count}.": "in net sales across {count}."
 }

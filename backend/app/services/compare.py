@@ -1,6 +1,6 @@
 """Comparar cada fila de una lista con otro periodo (D120).
 
-El otro periodo se elige como en el panel (`indicators.other_period`). Lo que se vendió en él y
+El otro periodo se elige como en «Hoy» (`indicators.other_period`). Lo que se vendió en él y
 no en el elegido también sale, con 0: así las diferencias de las filas suman la del total.
 """
 
@@ -46,6 +46,17 @@ class Compared:
 
 def compared(now: Decimal, before: Decimal) -> Compared:
     return Compared(before, now - before, percent(now, before))
+
+
+def with_other_sum(session: Session, access: CompanyAccess, compare: Compare | None,
+                   date_from: date, date_to: date, now: Decimal,
+                   net_sales: Callable[[date, date], Decimal]
+                   ) -> tuple[OtherPeriod | None, Compared | None]:
+    """Una sola cifra comparada: el otro periodo, si se pide, y el cambio, si se puede comparar."""
+    other = compare.period(session, access, date_from, date_to) if compare else None
+    if other is None or other.date_from is None:
+        return other, None
+    return other, compared(now, net_sales(other.date_from, other.date_to))
 
 
 def percent(now, before) -> Decimal | None:

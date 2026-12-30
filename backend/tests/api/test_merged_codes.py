@@ -74,8 +74,10 @@ ANALYSES = {
     "/categories/export": (ALL | EUR | {"format": "csv"}, True),
     "/models": (ALL, True),
     "/models/detail": (ALL | EUR | {"model": "label:taza"}, True),
+    "/models/together": (ALL | EUR | {"model": "label:taza"}, False),
     "/models/export": (ALL | EUR | {"format": "csv"}, True),
     "/customers/detail": (ALL | EUR | {"customer": "C-05"}, True),
+    "/customers/rhythm": (EUR | {"customer": "C-05"}, True),
     "/customers/documents": (ALL | EUR | {"customer": "C-05"}, True),
     "/customers/products": (ALL | EUR | {"customer": "C-05"}, True),
     "/customers/segment": (ALL | EUR | {"customer": "C-05"}, True),
@@ -102,6 +104,9 @@ ANALYSES = {
     "/targets/progress": ({}, False),
     "/indicators/forecast": ({}, False),
     "/alerts": ({}, False),
+    "/today/movers": (ALL, False),          # Por categoría; por producto, más abajo.
+    "/today/pace": (ALL, False),
+    "/today/attention": ({}, True),
     "/stock": ({}, True),
     "/stock/product": ({"product_ref": "p-1"}, True),
     "/stock/export": ({"format": "csv"}, True),
@@ -275,6 +280,27 @@ def test_the_totals_of_the_panel_never_change(client, new_company):
 
     assert panel() == before
     assert Decimal(before[0]["current"]["by_currency"][0]["net_sales"]["value"]) == sum(line["amount"] for line in sales({}, {}))
+
+
+def test_what_moves_by_product_joins_merged_codes(client, new_company):
+    """Sin categorías, la tabla de «Hoy» va por productos (D131): entonces sí se nota."""
+    def movers(company):
+        response = client.get(f"/companies/{company.id}/today/movers", params=LATE | {"compare": "previous"})
+        assert response.status_code == 200, response.text
+        block = response.json()["by_currency"][0]
+        assert block["rows_are"] == "product"
+        return block
+
+    def bare(lines):
+        return [line | {"product_category": None} for line in lines]
+
+    truth = movers(new_company("La de verdad", bare(sales(CUSTOMERS, PRODUCTS)), PRODUCTS))
+    company = new_company("La unida", bare(sales({}, {})))
+    before = movers(company)
+    merge_all(client, company)
+
+    assert movers(company) == truth
+    assert before != truth
 
 
 def test_the_imported_lines_are_never_touched(db, client, new_company):

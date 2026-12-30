@@ -22,8 +22,13 @@ function Address() {
   return <output aria-label="dirección">{pathname}{search}</output>
 }
 
-function show(answer: (call: Call) => unknown = () => found) {
-  const fetch = fakeFetch({ 'GET /companies/c1/search': (call: Call) => json(200, answer(call)) })
+function show(answer: (call: Call) => unknown = () => found, dimensions: unknown[] = []) {
+  const fetch = fakeFetch({
+    'GET /companies/c1/origins/values': () => json(200, { dimensions }),
+    'GET /companies/c1/search': (call: Call) => json(200, answer(call)),
+    'GET /companies/c1/saved-views': () => json(200, [
+      { id: 'v1', name: 'Verano en Francia', screen: 'products', params: { periodo: 'last3m', pais: 'FR', comparar: 'auto' } }]),
+  })
   renderWithApi(
     <Routes>
       <Route path="/empresas/:companyId" element={<CompanyLayout companies={[company]} />}>
@@ -34,7 +39,7 @@ function show(answer: (call: Call) => unknown = () => found) {
   return fetch
 }
 
-const box = () => screen.getByRole('combobox', { name: 'Buscar clientes, productos y pedidos' })
+const box = () => screen.getByRole('combobox', { name: 'Buscar clientes, productos, pedidos y pantallas' })
 const address = () => screen.getByRole('status', { name: 'dirección' })
 
 describe('buscador', () => {
@@ -59,7 +64,7 @@ describe('buscador', () => {
     expect(box()).toHaveAttribute('aria-activedescendant', second.id)
 
     await userEvent.keyboard('{Enter}')
-    expect(address()).toHaveTextContent('/empresas/c1/productos?producto=85123A&moneda=GBP&nombre=WHITE+HEART')
+    expect(address()).toHaveTextContent('/empresas/c1/productos?periodo=all&producto=85123A&moneda=GBP&nombre=WHITE+HEART')
     expect(box()).toHaveValue('')
   })
 
@@ -71,11 +76,33 @@ describe('buscador', () => {
 
     await userEvent.type(box(), '53')
     await userEvent.click(await screen.findByRole('option', { name: /536365/ }))
-    expect(address()).toHaveTextContent('/empresas/c1/pedido?numero=536365')
+    expect(address()).toHaveTextContent('/empresas/c1/ventas/pedido?numero=536365')
 
     await userEvent.type(box(), '53{Escape}')
     expect(box()).toHaveValue('')
     expect(box()).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('también lleva a las pantallas y a las vistas guardadas, sin contar los acentos', async () => {
+    show(() => nothing)
+    await userEvent.type(box(), 'paises')
+    await userEvent.click(within(await screen.findByRole('group', { name: 'Pantallas' })).getByRole('option', { name: /Países/ }))
+    expect(address()).toHaveTextContent('/empresas/c1/ventas/paises')
+
+    await userEvent.type(box(), 'verano')
+    await userEvent.click(within(await screen.findByRole('group', { name: 'Vistas guardadas' })).getByRole('option', { name: /Verano en Francia/ }))
+    expect(address()).toHaveTextContent('/empresas/c1/productos?periodo=last3m&pais=FR')
+  })
+
+  it('encuentra las pantallas por otros nombres, y las tiendas, que abren «Hoy» solo con sus ventas (D135)', async () => {
+    show(() => nothing, [{ dimension: 'store', values: [{ key: 'label:norte', name: 'Lindera Norte' }] }])
+    await userEvent.type(box(), 'iva')
+    expect(await screen.findByRole('option', { name: /Impuestos/ })).toBeInTheDocument()
+
+    await userEvent.clear(box())
+    await userEvent.type(box(), 'norte')
+    await userEvent.click(within(await screen.findByRole('group', { name: 'Ver solo sus ventas' })).getByRole('option', { name: /Lindera Norte/ }))
+    expect(decodeURIComponent(address().textContent ?? '')).toBe('/empresas/c1?tienda=label:norte')
   })
 
   it('si no hay nada, lo dice', async () => {

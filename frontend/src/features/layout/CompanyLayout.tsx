@@ -3,31 +3,47 @@
  * tamaño de la pantalla, y la sección activa.
  */
 
-import { useEffect, useRef, Fragment, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate, useNavigationType, useParams } from 'react-router'
 import type { Company } from '../../api/types'
+import { Announce } from '../../components/announced'
 import { ErrorBoundary } from '../../components/ErrorBoundary'
+import { OfflineNotice } from '../../components/OfflineNotice'
 import { useScreen } from '../../components/useScreen'
 import { SELECTED_COMPANY_KEY } from '../../selectedCompany'
 import { NotesCompany } from '../notes/context'
 import { TrialNotice } from '../trial/TrialNotice'
-import { PhoneBar, Rail, Sidebar } from './Navigation'
+import { KeptFilters, useKeptFilters } from '../filters/kept'
+import { useOriginValues } from '../origins/useOriginValues'
+import { DesktopNav, PhoneNav, SubNav, TabletNav } from './Navigation'
+import { mainSections, supportSections } from './sections'
 import { t } from '../../i18n'
 
-const NAVIGATION = { desktop: Sidebar, tablet: Rail, phone: PhoneBar }
+const NAVIGATION = { desktop: DesktopNav, tablet: TabletNav, phone: PhoneNav }
+
+/** Dentro de una empresa, la barra del navegador del móvil sigue el color de la cabecera, en claro y en oscuro. */
+function useBrowserColor() {
+  useEffect(() => {
+    const color = document.createElement('meta')
+    color.name = 'theme-color'
+    const dark = window.matchMedia('(prefers-color-scheme: dark)')
+    const paint = () => { color.content = getComputedStyle(document.documentElement).getPropertyValue('--shell').trim() }
+    paint()
+    // El primero que vale es el que manda: va antes que los de la página.
+    document.head.prepend(color)
+    dark.addEventListener('change', paint)
+    return () => {
+      dark.removeEventListener('change', paint)
+      color.remove()
+    }
+  }, [])
+}
 
 export function CompanyLayout({ companies }: { companies: Company[] }) {
   const { companyId } = useParams()
-  const navigate = useNavigate()
-  const { key: locationKey } = useLocation()
-  const screen = useScreen()
   const company = companies.find((c) => c.id === companyId)
   useScrollToTop()
-  // Abrir una vista guardada (D103) empieza la pantalla de nuevo, aunque ya se esté en ella. Se
-  // recuerda la última: un filtro que se toca después no vuelve a montarla.
-  const asked = (useLocation().state as { view?: number } | null)?.view
-  const [openedView, setOpenedView] = useState(asked)
-  if (asked !== undefined && asked !== openedView) setOpenedView(asked)
+  useBrowserColor()
 
   // Se recuerda la empresa abierta; una que no es suya se olvida.
   useEffect(() => {
@@ -45,6 +61,27 @@ export function CompanyLayout({ companies }: { companies: Company[] }) {
       </div>
     )
   }
+  return <CompanyScreens company={company} />
+}
+
+function CompanyScreens({ company }: { company: Company }) {
+  const navigate = useNavigate()
+  const { key: locationKey, pathname, state } = useLocation()
+  const screen = useScreen()
+  const path = pathname.slice(`/empresas/${company.id}`.length).replace(/\/$/, '')
+  const kept = useKeptFilters(company.id, path)
+  const shown = useRef(pathname)
+  const announce = useCallback((opened: string) => {
+    const other = shown.current !== opened
+    shown.current = opened
+    return other
+  }, [])
+  const hasOrigins = (useOriginValues(company).data?.dimensions.length ?? 0) > 0
+  // Abrir una vista guardada (D103) empieza la pantalla de nuevo, aunque ya se esté en ella. Se
+  // recuerda la última: un filtro que se toca después no vuelve a montarla.
+  const asked = (state as { view?: number } | null)?.view
+  const [openedView, setOpenedView] = useState(asked)
+  if (asked !== undefined && asked !== openedView) setOpenedView(asked)
 
   function changeCompany() {
     localStorage.removeItem(SELECTED_COMPANY_KEY)
@@ -52,26 +89,33 @@ export function CompanyLayout({ companies }: { companies: Company[] }) {
   }
 
   const Navigation = NAVIGATION[screen]
+  const sections = { company, path, main: mainSections(hasOrigins), support: supportSections(company) }
   return (
-    <div className={`app app-${screen}`}>
-      <a href="#contenido" className="skip-link">{t('Saltar al contenido')}</a>
-      <Navigation company={company} base={`/empresas/${company.id}`} onChangeCompany={changeCompany} />
+    <KeptFilters.Provider value={kept}>
+      <div className={`app app-${screen}`}>
+        <a href="#contenido" className="skip-link">{t('Saltar al contenido')}</a>
+        <Navigation {...sections} onChangeCompany={changeCompany} />
+        <SubNav {...sections} />
 
-      {/* Siempre en el mismo sitio del árbol: al girar una tablet cambia la navegación, pero no
-          se vuelve a montar la página ni se pierde lo escrito en ella. */}
-      <main className="main" id="contenido" tabIndex={-1}>
-        <div className="main-inner">
+        {/* Siempre en el mismo sitio del árbol: al girar una tablet cambia la navegación, pero no
+            se vuelve a montar la página ni se pierde lo escrito en ella. */}
+        <main className="main" id="contenido" tabIndex={-1}>
+          <OfflineNotice />
           <TrialNotice company={company} />
-          <ErrorBoundary resetKey={locationKey}>
-            <NotesCompany.Provider value={company}>
-              <Fragment key={openedView}>
-                <Outlet context={company} />
-              </Fragment>
-            </NotesCompany.Provider>
-          </ErrorBoundary>
-        </div>
-      </main>
-    </div>
+          <div className="main-inner">
+            <ErrorBoundary resetKey={locationKey}>
+              <NotesCompany.Provider value={company}>
+                <Announce.Provider value={announce}>
+                  <Fragment key={openedView}>
+                    <Outlet context={company} />
+                  </Fragment>
+                </Announce.Provider>
+              </NotesCompany.Provider>
+            </ErrorBoundary>
+          </div>
+        </main>
+      </div>
+    </KeptFilters.Provider>
   )
 }
 

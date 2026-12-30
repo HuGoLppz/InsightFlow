@@ -10,6 +10,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { CSSProperties } from 'react'
 import { useApi } from '../../api/context'
 import type { Company, Retention } from '../../api/types'
+import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { formatDate, formatInteger, formatPercent } from '../../format'
 import { placeOf, type Scope } from '../geography/usePlace'
@@ -41,7 +42,7 @@ export function RetentionSection({ company, period, currency }: {
         </p>
       </div>
       <ErrorMessage error={retention.error} />
-      {retention.isPending && <p className="muted">{t('Calculando…')}</p>}
+      {retention.isPending && <Loading shape="table" text={t('Calculando…')} />}
       {data && !shown && (
         <div className="notice">
           {data.cohorts.length === 0

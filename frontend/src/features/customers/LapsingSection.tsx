@@ -12,15 +12,17 @@ import { useApi } from '../../api/context'
 import { SortHeader, SortSelect } from '../../components/sortable'
 import { useSort, type SortOption } from '../../components/useSort'
 import type { LapsingOrder, Company } from '../../api/types'
+import { useArrival } from '../../components/useArrival'
 import { ErrorMessage } from '../../components/ErrorMessage'
-import { formatAmount, formatDate, formatInteger } from '../../format'
+import { Loading } from '../../components/Loading'
+import { currencySign, formatAmount, formatDate, formatInteger } from '../../format'
 import { placeOf, type Scope } from '../geography/usePlace'
 import { ContactDownload } from './ContactDownload'
-import { customerPath } from './customerLink'
+import { useCustomerPath } from './customerLink'
 import { every } from './every'
 import { t, options, tn, txn } from '../../i18n'
 
-const PAGE_SIZE = 20
+const PAGE_SIZE = 10
 
 const ORDERS = options<SortOption<LapsingOrder>, 'label' | 'noun'>([
   { id: 'net_sales', label: 'Gasto en 12 meses', noun: 'gasto', type: 'number' },
@@ -34,6 +36,7 @@ const ORDERS = options<SortOption<LapsingOrder>, 'label' | 'noun'>([
 export function LapsingSection({ company, period, currency }: {
   company: Company, period: Scope, currency: string,
 }) {
+  const customerPath = useCustomerPath(company)
   const api = useApi()
   const id = `lapsing-${currency}`
   const sort = useSort('orden_perdidos', ORDERS, 'net_sales')
@@ -47,21 +50,22 @@ export function LapsingSection({ company, period, currency }: {
     getNextPageParam: (page) => page.next_cursor ?? undefined,
   })
   const first = lapsing.data?.pages[0]
+  const arrival = useArrival<HTMLElement>(id, first !== undefined)
   const items = lapsing.data?.pages.flatMap((page) => page.items) ?? []
 
   return (
-    <section aria-labelledby={id} className="stack-sm" aria-busy={lapsing.isFetching}>
+    <section ref={arrival} aria-labelledby={id} className="stack-sm arrival" aria-busy={lapsing.isFetching}>
       <div className="section-head">
         <h3 id={id}>{t('Clientes que se están perdiendo')}</h3>
         {first?.last_day && (
           <p className="muted small">
-            {t('Con toda su historia hasta el {date}, el último día con ventas. No depende del periodo elegido arriba.',
+            {t('Con toda su historia hasta el {date}, el último día con ventas.',
                { date: formatDate(first.last_day) })}
           </p>
         )}
       </div>
       <ErrorMessage error={lapsing.error} />
-      {lapsing.isPending && <p className="muted">{t('Buscando clientes…')}</p>}
+      {lapsing.isPending && <Loading shape="table" text={t('Buscando clientes…')} />}
       {first && first.total === 0 && (
         <div className="notice">{t('Ningún cliente cumple la regla para estar en esta lista.')}</div>
       )}
@@ -89,19 +93,17 @@ export function LapsingSection({ company, period, currency }: {
               <tbody>
                 {items.map((c) => (
                   <tr key={c.customer_ref}>
-                    <td className="cell-title"><Link to={customerPath(company, c.customer_ref, currency, period)}>{c.customer_ref}</Link></td>
+                    <td className="cell-title"><Link to={customerPath(c.customer_ref, currency)}>{c.customer_ref}</Link></td>
                     <td className="nowrap" data-label={t('Compraba')}>{every(c.usual_interval_days)}</td>
                     <td className="num" data-label={t('Días de compra')}>{formatInteger(c.purchase_days)}</td>
                     <td className="nowrap" data-label={t('Última compra')}>{formatDate(c.last_purchase)}</td>
                     <td className="num nowrap" data-label={t('Lleva sin comprar')}>{tn('{n} días', '{n} días', { n: c.days_without })}</td>
-                    <td className="num cell-main" data-unit={currency}>{formatAmount(c.net_sales)}</td>
+                    <td className="num cell-main" data-unit={currencySign(currency)}>{formatAmount(c.net_sales)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <ContactDownload company={company} list={{ kind: 'lapsing', place, currency }}
-                           title={t('Correos de los clientes que se están perdiendo, para Mailchimp o Klaviyo')} />
           {lapsing.hasNextPage && (
             <div>
               <button type="button" className="btn btn-secondary" disabled={lapsing.isFetchingNextPage}
@@ -111,6 +113,8 @@ export function LapsingSection({ company, period, currency }: {
               </button>
             </div>
           )}
+          <ContactDownload company={company} list={{ kind: 'lapsing', place, currency }}
+                           title={t('Correos de los clientes que se están perdiendo, para Mailchimp o Klaviyo')} />
         </>
       )}
       {first && (

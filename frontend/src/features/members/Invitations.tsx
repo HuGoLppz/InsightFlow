@@ -12,10 +12,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState, type FormEvent } from 'react'
 import { useApi } from '../../api/context'
 import type { Company, CreatedInvitation, Invitation, Role } from '../../api/types'
+import { Loading } from '../../components/Loading'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SplitCard } from '../../components/SplitCard'
 import { formatDateTime } from '../../format'
-import { ROLE_LABELS } from '../../labels'
+import { ROLE_LABELS, ROLE_NOTES } from '../../labels'
 import { trialEnded } from '../../permissions'
 import { t, tx } from '../../i18n'
 
@@ -84,13 +85,14 @@ export function Invitations({ company, onDone }: { company: Company, onDone: (te
           </div>
           <div className="field">
             <label htmlFor="invite-role">{t('Rol')}</label>
-            <select id="invite-role" className="select" value={role}
+            <select id="invite-role" className="select" value={role} aria-describedby="invite-role-note"
                     onChange={(e) => setRole(e.target.value as Role)}>
               {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
             </select>
           </div>
           <button type="submit" className="btn btn-primary" disabled={invite.isPending}>{t('Invitar')}</button>
         </div>
+        <p id="invite-role-note" className="field-hint">{ROLE_LABELS[role]}: {ROLE_NOTES[role].charAt(0).toLocaleLowerCase() + ROLE_NOTES[role].slice(1)}</p>
         <ErrorMessage error={invite.error} />
       </form>
 
@@ -161,7 +163,7 @@ function PendingInvitations({ pending, timezone, revoking, onRevoke }: {
   revoking: boolean
   onRevoke: (invitation: Invitation) => void
 }) {
-  if (pending.isPending) return <p className="muted">{t('Cargando invitaciones…')}</p>
+  if (pending.isPending) return <Loading text={t('Cargando invitaciones…')} />
   if (pending.isError) return <ErrorMessage error={pending.error} />
   if (pending.data.length === 0) return <p className="muted small">{t('No hay invitaciones pendientes.')}</p>
 

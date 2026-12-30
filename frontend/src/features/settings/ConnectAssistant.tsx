@@ -16,7 +16,7 @@ export function ConnectAssistant({ url }: { url: string }) {
   const claudeCode = `claude mcp add --transport http insightflow ${url} --header "Authorization: Bearer ${placeholder}"`
   const codex = `[mcp_servers.insightflow]\nurl = "${url}"\nbearer_token_env_var = "INSIGHTFLOW_MCP_KEY"`
   return (
-    <details className="connect-assistant">
+    <details className="disclosure connect-assistant">
       <summary>{t('Cómo conectarlo')}</summary>
       <div className="stack">
         <CopyField label={t('Dirección para el asistente')} value={url} />

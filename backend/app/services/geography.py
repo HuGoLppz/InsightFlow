@@ -40,7 +40,7 @@ DEFINITIONS = texts({
     "country": "Por código ISO cuando el archivo lo permite (EIRE e Ireland van juntos). Sin "
                "código ISO, cada texto original es su propio grupo; las líneas sin país, en "
                "«Sin país».",
-    "net_sales": "Ventas + anulaciones + devoluciones + descuentos, como en el panel: la "
+    "net_sales": "Ventas + anulaciones + devoluciones + descuentos, como en «Hoy»: la "
                  "suma de los países es el total de la moneda.",
     "share": "Ventas netas del país / ventas netas de la moneda × 100. Sin porcentaje si el "
              "total es 0 o negativo.",
@@ -54,7 +54,7 @@ REGION_DEFINITIONS = texts({
               "en países distintos van aparte. No se distinguen mayúsculas ni espacios sobrantes; "
               "se muestra la forma más frecuente. Las líneas sin región, en «Sin región» de su "
               "país.",
-    "net_sales": "Ventas + anulaciones + devoluciones + descuentos, como en el panel: la "
+    "net_sales": "Ventas + anulaciones + devoluciones + descuentos, como en «Hoy»: la "
                  "suma de las regiones es el total de la moneda.",
     "share": "Ventas netas de la región / ventas netas de la moneda × 100. Sin porcentaje si el "
              "total es 0 o negativo.",

@@ -7,7 +7,9 @@ import { describe, expect, it } from 'vitest'
 import { callsTo, fakeFetch, json, later, type Call } from '../../test/fakeApi'
 import { batch, company, countriesFor, regionsFor, summary } from '../../test/fixtures'
 import '../../test/charts'
+import { todayRoutes } from '../../test/today'
 import { renderWithApi } from '../../test/render'
+import { chooseComparison, choosePeriod, openComparison, openPeriod } from '../../test/filters'
 import { PanelPage } from './PanelPage'
 import { needWords, setLanguage } from '../../i18n'
 import { leftovers, settled } from '../../test/spanish'
@@ -94,6 +96,7 @@ function panelRoutes(overrides: Record<string, unknown> = {}, extra: Record<stri
     'GET /companies/c1/imports': noBatches,
     'GET /companies/c1/countries': countriesFor,
     'GET /companies/c1/regions': regionsFor,
+    ...todayRoutes,
     ...extra,
   }
 }
@@ -105,15 +108,15 @@ function Address() {
 const tile = (name: string) => screen.getByRole('group', { name })
 
 describe('panel general', () => {
-  it('abre con los 30 días que terminan en la última venta (D27)', async () => {
+  it('abre con el mes de la última venta, frente a los mismos días del año anterior (D125)', async () => {
     const fetch = fakeFetch(panelRoutes())
     renderWithApi(<PanelPage company={company} />, fetch)
 
     await screen.findByRole('group', { name: 'Ventas netas' })
     const asked = callsTo(fetch, 'GET /companies/c1/indicators')[0].url.searchParams
-    expect([asked.get('date_from'), asked.get('date_to')]).toEqual(['2011-11-10', '2011-12-09'])
-    expect(screen.getByRole('button', { name: 'Últimos 30 días' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByText(/10\/11\/2011 – 09\/12\/2011/)).toBeInTheDocument()
+    expect([asked.get('date_from'), asked.get('date_to'), asked.get('compare')]).toEqual(['2011-12-01', '2011-12-09', 'year'])
+    expect(screen.getByRole('button', { name: 'Frente al año anterior' })).toBeInTheDocument()
+    expect(within(await openPeriod()).getByRole('button', { name: 'Este mes' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('muestra los cuatro indicadores de cada moneda, con su formato', async () => {
@@ -134,7 +137,7 @@ describe('panel general', () => {
 
     await screen.findByRole('group', { name: 'Ventas netas' })
     expect(plain(within(tile('Ventas netas')).getByText(/%/).textContent)).toContain('+12,3 %')
-    expect(plain(within(tile('Pedidos')).getByText(/%/).textContent)).toContain('-4,0 %')
+    expect(plain(within(tile('Pedidos')).getByText(/%/).textContent)).toContain('−4,0 %')
     expect(plain(within(tile('Unidades vendidas')).getByText(/%/).textContent)).toContain('0,0 %')
     expect(within(tile('Ventas netas')).getByText(/sube/i)).toBeInTheDocument()
     expect(within(tile('Pedidos')).getByText(/baja/i)).toBeInTheDocument()
@@ -147,24 +150,30 @@ describe('panel general', () => {
     renderWithApi(<PanelPage company={company} />, fetch)
 
     const card = await screen.findByRole('region', { name: 'Por qué han cambiado las ventas' })
-    expect(plain(card.textContent)).toContain('Has vendido 1.200,00 GBP menos: 900,00 GBP porque hubo '
-      + 'menos pedidos y 300,00 GBP porque cada uno fue más pequeño.')
+    expect(plain(card.textContent)).toContain('Has vendido 1.200 GBP menos: hubo menos pedidos y cada uno fue más pequeño.')
+    const [orders, average] = within(card).getAllByRole('listitem').map((item) => plain(item.textContent))
+    expect(orders).toBe('Menos pedidos−900 GBP88 frente a 100')
+    expect(average).toBe('Cada pedido, más pequeño−300 GBP100,00 GBP frente a 100,00 GBP, antes de devoluciones')
+    // D129: no es el mismo importe medio que el de las cifras.
+    expect(within(card).getByRole('row', { name: /^Importe medio antes de devoluciones/ })).toBeInTheDocument()
     const products = within(card).getByRole('table', { name: 'Productos que más suman y restan' })
-    expect(plain(within(products).getByRole('row', { name: /El resto/ }).textContent)).toContain('-200,00')
+    expect(plain(within(products).getByRole('row', { name: /El resto/ }).textContent)).toContain('−200,00')
     expect(within(card).getByRole('row', { name: /Francia/ })).toBeInTheDocument()
     expect(within(card).queryByRole('table', { name: /Tiendas/ })).not.toBeInTheDocument()
     const asked = callsTo(fetch, 'GET /companies/c1/indicators/why')[0].url.searchParams
-    expect(asked.get('date_from')).toBe('2011-11-10')
+    expect([asked.get('date_from'), asked.get('compare')]).toEqual(['2011-12-01', 'year'])
   })
 
-  it('si los motivos se contradicen, cada importe dice si suma o resta (D108)', async () => {
+  it('si los motivos se contradicen, cada importe dice con su signo si suma o resta (D108)', async () => {
     renderWithApi(<PanelPage company={company} />, fakeFetch(panelRoutes({}, {
       'GET /companies/c1/indicators/why': () => json(200, whyData(
         { orders: '300.00', average_order: '-200.00', outside_orders: '0.00' }, '100.00')),
     })))
     const card = await screen.findByRole('region', { name: 'Por qué han cambiado las ventas' })
-    expect(plain(card.textContent)).toContain('Has vendido 100,00 GBP más: 300,00 GBP más porque hubo '
-      + 'más pedidos y 200,00 GBP menos porque cada uno fue más pequeño.')
+    expect(plain(card.textContent)).toContain('Has vendido 100 GBP más: hubo más pedidos y cada uno fue más pequeño.')
+    const [orders, average] = within(card).getAllByRole('listitem').map((item) => plain(item.textContent))
+    expect(orders).toContain('Más pedidos+300 GBP')
+    expect(average).toContain('Cada pedido, más pequeño−200 GBP')
   })
 
   it('si no se puede repartir, dice por qué; y sin comparación no lo pide (D108)', async () => {
@@ -181,25 +190,33 @@ describe('panel general', () => {
     expect(callsTo(fetch, 'GET /companies/c1/indicators/why')).toHaveLength(0)
   })
 
-  it('se puede comparar con el mismo periodo del año anterior, y la elección va en la dirección (D74)', async () => {
+  it('se puede cambiar con qué se compara, y la elección va en la dirección (D74, D130)', async () => {
     const fetch = fakeFetch(panelRoutes())
     const compared = () => callsTo(fetch, 'GET /companies/c1/indicators').map((c) => c.url.searchParams.get('compare'))
     const { unmount } = renderWithApi(<><PanelPage company={company} /><Address /></>, fetch, { route: '/?pais=ES' })
     await screen.findByRole('group', { name: 'Ventas netas' })
-    expect(screen.getByRole('button', { name: 'Periodo anterior', pressed: true })).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Mismo periodo del año anterior' }))
+    await chooseComparison('Periodo anterior')
 
-    await waitFor(() => expect(compared()).toEqual([null, 'year']))
+    await waitFor(() => expect(compared()).toEqual(['year', null]))
+    expect(screen.getByRole('status', { name: 'dirección' })).toHaveTextContent('?pais=ES&comparar=anterior')
+    await chooseComparison('Mismo periodo del año anterior')
     expect(screen.getByRole('status', { name: 'dirección' })).toHaveTextContent('?pais=ES&comparar=anual')
-    await userEvent.click(screen.getByRole('button', { name: 'Periodo anterior' }))
-    expect(screen.getByRole('status', { name: 'dirección' })).toHaveTextContent(/^\?pais=ES$/)
     unmount()
 
     const again = fakeFetch(panelRoutes())
-    renderWithApi(<PanelPage company={company} />, again, { route: '/?comparar=anual' })
-    expect(await screen.findByRole('button', { name: 'Mismo periodo del año anterior', pressed: true })).toBeInTheDocument()
-    await waitFor(() => expect(callsTo(again, 'GET /companies/c1/indicators')[0].url.searchParams.get('compare')).toBe('year'))
+    renderWithApi(<PanelPage company={company} />, again, { route: '/?comparar=anterior' })
+    expect(await screen.findByRole('button', { name: 'Frente al periodo anterior' })).toBeInTheDocument()
+    await waitFor(() => expect(callsTo(again, 'GET /companies/c1/indicators')[0].url.searchParams.get('compare')).toBeNull())
+  })
+
+  it('se puede no comparar: ni variaciones ni «Por qué» (D130)', async () => {
+    const fetch = fakeFetch(panelRoutes())
+    renderWithApi(<PanelPage company={company} />, fetch, { route: '/?comparar=nada' })
+    await screen.findByRole('group', { name: 'Ventas netas' })
+    expect(screen.getByRole('button', { name: 'Sin comparar' })).toBeInTheDocument()
+    expect(within(tile('Ventas netas')).queryByText(/%/)).not.toBeInTheDocument()
+    expect(callsTo(fetch, 'GET /companies/c1/indicators/why')).toHaveLength(0)
   })
 
   it('se puede comparar con otras fechas, y van en la dirección (D86)', async () => {
@@ -209,11 +226,11 @@ describe('panel general', () => {
     await screen.findByRole('group', { name: 'Ventas netas' })
 
     // Empieza por las fechas con las que ya se comparaba.
-    await userEvent.click(screen.getByRole('button', { name: 'Otras fechas' }))
+    await chooseComparison('Otras fechas')
     expect(screen.getByRole('status', { name: 'dirección' }))
-      .toHaveTextContent('?comparar=fechas&comparar_desde=2011-10-11&comparar_hasta=2011-11-09')
+      .toHaveTextContent('?comparar=fechas&comparar_desde=2010-12-01&comparar_hasta=2010-12-09')
     await waitFor(() => expect(last().get('compare')).toBe('custom'))
-    expect([last().get('compare_from'), last().get('compare_to')]).toEqual(['2011-10-11', '2011-11-09'])
+    expect([last().get('compare_from'), last().get('compare_to')]).toEqual(['2010-12-01', '2010-12-09'])
 
     fireEvent.change(screen.getByLabelText('Comparar desde'), { target: { value: '2011-02-01' } })
     fireEvent.change(screen.getByLabelText('Comparar hasta'), { target: { value: '2011-02-28' } })
@@ -221,8 +238,9 @@ describe('panel general', () => {
 
     await waitFor(() => expect(last().get('compare_from')).toBe('2011-02-01'))
     expect(screen.getByRole('status', { name: 'dirección' })).toHaveTextContent('comparar_hasta=2011-02-28')
-    await userEvent.click(screen.getByRole('button', { name: 'Periodo anterior' }))
-    expect(screen.getByRole('status', { name: 'dirección' })).toBeEmptyDOMElement()
+    expect(screen.getByRole('button', { name: /^Frente a 1\s*[–-]\s*28 de febrero/ })).toBeInTheDocument()
+    await chooseComparison('Nada')
+    expect(screen.getByRole('status', { name: 'dirección' })).toHaveTextContent(/^\?comparar=nada$/)
   })
 
   it('avisa si los dos periodos no duran lo mismo (D86)', async () => {
@@ -232,7 +250,7 @@ describe('panel general', () => {
                   { route: '/?comparar=fechas&comparar_desde=2011-02-01&comparar_hasta=2011-02-28' })
 
     expect(await screen.findByText(warning)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Otras fechas', pressed: true })).toBeInTheDocument()
+    expect(within(await openComparison()).getByRole('button', { name: 'Otras fechas', pressed: true })).toBeInTheDocument()
     expect(screen.getByLabelText('Comparar desde')).toHaveValue('2011-02-01')
   })
 
@@ -279,7 +297,7 @@ describe('panel general', () => {
 
     const eurBlock = await screen.findByRole('region', { name: /EUR/ })
     const gbpBlock = screen.getByRole('region', { name: /GBP/ })
-    expect(plain(within(eurBlock).getByRole('group', { name: 'Ventas netas' }).textContent)).toContain('500,00 EUR')
+    expect(plain(within(eurBlock).getByRole('group', { name: 'Ventas netas' }).textContent)).toContain('500,00 €')
     expect(plain(within(gbpBlock).getByRole('group', { name: 'Ventas netas' }).textContent)).toContain('9.787.012,66 GBP')
   })
 })
@@ -290,16 +308,17 @@ describe('periodo', () => {
     renderWithApi(<PanelPage company={company} />, fetch)
     await screen.findByRole('group', { name: 'Ventas netas' })
 
-    await userEvent.click(screen.getByRole('button', { name: 'Todo' }))
+    await choosePeriod('Todo')
     await screen.findByText(/01\/12\/2010 – 09\/12\/2011/)
-    await userEvent.click(screen.getByRole('button', { name: 'Últimos 3 meses' }))
+    await choosePeriod('Últimos 3 meses')
     await screen.findByText(/10\/09\/2011 – 09\/12\/2011/)
 
     const asked = callsTo(fetch, 'GET /companies/c1/indicators').map((c) =>
       `${c.url.searchParams.get('date_from')}/${c.url.searchParams.get('date_to')}`)
-    expect(asked).toEqual(['2011-11-10/2011-12-09', '2010-12-01/2011-12-09', '2011-09-10/2011-12-09'])
-    expect(screen.getByRole('button', { name: 'Últimos 3 meses' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: 'Todo' })).toHaveAttribute('aria-pressed', 'false')
+    expect(asked).toEqual(['2011-12-01/2011-12-09', '2010-12-01/2011-12-09', '2011-09-10/2011-12-09'])
+    const menu = within(await openPeriod())
+    expect(menu.getByRole('button', { name: 'Últimos 3 meses' })).toHaveAttribute('aria-pressed', 'true')
+    expect(menu.getByRole('button', { name: 'Todo' })).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('acepta un periodo a medida', async () => {
@@ -307,6 +326,7 @@ describe('periodo', () => {
     renderWithApi(<PanelPage company={company} />, fetch)
     await screen.findByRole('group', { name: 'Ventas netas' })
 
+    await openPeriod()
     await userEvent.clear(screen.getByLabelText('Desde'))
     await userEvent.type(screen.getByLabelText('Desde'), '2011-01-01')
     await userEvent.clear(screen.getByLabelText('Hasta'))
@@ -315,8 +335,9 @@ describe('periodo', () => {
 
     await screen.findByText(/01\/01\/2011 – 30\/06\/2011/)
     expect(callsTo(fetch, 'GET /companies/c1/indicators').at(-1)!.url.search)
+      // De hace un año no hay ventas: se compara con el periodo anterior (D130).
       .toBe('?date_from=2011-01-01&date_to=2011-06-30')
-    expect(screen.getByRole('button', { name: 'Últimos 30 días' })).toHaveAttribute('aria-pressed', 'false')
+    expect(within(await openPeriod()).queryByRole('button', { pressed: true })).not.toBeInTheDocument()
   })
 
   it('sin ventas confirmadas no pide indicadores e invita a importar', async () => {
@@ -328,7 +349,7 @@ describe('periodo', () => {
     renderWithApi(<PanelPage company={company} />, fetch)
 
     expect(await screen.findByText(/Aún no hay ventas confirmadas/)).toBeInTheDocument()
-    expect(await screen.findByRole('link', { name: 'Importar un archivo' })).toHaveAttribute('href', '/empresas/c1/importar')
+    expect(await screen.findByRole('link', { name: 'Importar un archivo' })).toHaveAttribute('href', '/empresas/c1/datos/importar')
     expect(callsTo(fetch, 'GET /companies/c1/indicators')).toHaveLength(0)
   })
 
@@ -351,14 +372,14 @@ describe('evolución de las ventas netas (tarea 4.5, T30)', () => {
     renderWithApi(<PanelPage company={company} />, fetch)
     await screen.findByRole('region', { name: /Evolución de las ventas netas/ })
 
-    await userEvent.click(screen.getByRole('button', { name: 'Últimos 3 meses' }))
+    await choosePeriod('Últimos 3 meses')
     await screen.findByText(/10\/09\/2011 – 09\/12\/2011/)
-    await userEvent.click(screen.getByRole('button', { name: 'Todo' }))
+    await choosePeriod('Todo')
     await screen.findByText(/01\/12\/2010 – 09\/12\/2011/)
 
     expect(asked(fetch)).toEqual(['day', 'week', 'month'])
     const first = callsTo(fetch, 'GET /companies/c1/indicators/evolution')[0].url.searchParams
-    expect([first.get('date_from'), first.get('date_to')]).toEqual(['2011-11-10', '2011-12-09'])
+    expect([first.get('date_from'), first.get('date_to')]).toEqual(['2011-12-01', '2011-12-09'])
   })
 
   it('el selector cambia la agrupación, y otro periodo vuelve a la automática', async () => {
@@ -371,7 +392,7 @@ describe('evolución de las ventas netas (tarea 4.5, T30)', () => {
     await waitFor(() => expect(asked(fetch).at(-1)).toBe('month'))
     expect(within(chart).getByRole('button', { name: 'Mes' })).toHaveAttribute('aria-pressed', 'true')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Últimos 3 meses' }))
+    await choosePeriod('Últimos 3 meses')
     await waitFor(() => expect(asked(fetch).at(-1)).toBe('week'))
   })
 
@@ -405,7 +426,7 @@ describe('evolución de las ventas netas (tarea 4.5, T30)', () => {
     await userEvent.click(await within(chart).findByText('Ver los datos en una tabla'))
     const table = within(chart).getByRole('table', { name: /Ventas netas por periodo/ })
     expect(await within(table).findByRole('row', { name: /noviembre de 2011 \(incompleto\) 1\.500,50\sGBP/ })).toBeInTheDocument()
-    expect(within(table).getByRole('row', { name: /diciembre de 2011 \(incompleto\) -20,00\sGBP/ })).toBeInTheDocument()
+    expect(within(table).getByRole('row', { name: /diciembre de 2011 \(incompleto\) −20,00\sGBP/ })).toBeInTheDocument()
     expect(within(chart).getByText(/periodos incompletos/)).toBeInTheDocument()
   })
 
@@ -448,7 +469,7 @@ describe('de dónde salen los datos (tarea 4.6, T31)', () => {
 
     const block = await screen.findByRole('region', { name: 'De dónde salen estos datos' })
     const item = await within(block).findByRole('listitem')
-    expect(within(item).getByRole('link', { name: 'ventas.csv' })).toHaveAttribute('href', '/empresas/c1/cargas/b1')
+    expect(within(item).getByRole('link', { name: 'ventas.csv' })).toHaveAttribute('href', '/empresas/c1/datos/cargas/b1')
     expect(item).toHaveTextContent('Confirmada el 17/12/2026')
     expect(item).toHaveTextContent('datos del 01/12/2010 al 09/12/2011')
     expect(item).toHaveTextContent('1.200 filas importadas')
@@ -481,7 +502,7 @@ describe('de dónde salen los datos (tarea 4.6, T31)', () => {
 
     const block = await screen.findByRole('region', { name: 'De dónde salen estos datos' })
     expect(await within(block).findByText(/2 cargas pendientes de revisar/)).toBeInTheDocument()
-    expect(within(block).getByRole('link', { name: 'Ver las cargas' })).toHaveAttribute('href', '/empresas/c1/cargas')
+    expect(within(block).getByRole('link', { name: 'Ver las cargas' })).toHaveAttribute('href', '/empresas/c1/datos/cargas')
   })
 })
 
@@ -492,7 +513,7 @@ describe('en otros idiomas', () => {
     try {
       const { container } = renderWithApi(<PanelPage company={company} />, fakeFetch(panelRoutes()))
       await settled(container, '.kpi-grid')
-      expect(leftovers(container, [company.name, 'Ventas + anulaciones + devoluciones + descuentos (D1).', 'Documentos distintos con al menos una línea de venta.', 'Unidades vendidas menos las anuladas y las devueltas.', 'Unidades vendidas', 'el periodo anterior es 0: no se puede calcular un porcentaje', 'Ventas netas entre pedidos.', 'Ventas netas = pedidos × importe medio.', 'Ventas netas por día, semana (de lunes a domingo) o mes.'])).toEqual([])
+      expect(leftovers(container, [company.name, 'Ventas + anulaciones + devoluciones + descuentos (D1).', 'Documentos distintos con al menos una línea de venta.', 'Unidades vendidas menos las anuladas y las devueltas.', 'Unidades vendidas', 'el periodo anterior es 0: no se puede calcular un porcentaje', 'Ventas netas entre pedidos.', 'Ventas netas = pedidos × importe medio.', 'Lo que más se vende.', 'Cálido es más; frío, menos.', 'Sumadas desde el primer día.', 'Ventas netas por día, semana (de lunes a domingo) o mes.'])).toEqual([])
     } finally {
       await setLanguage('es')
     }

@@ -10,16 +10,18 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { useApi } from '../../api/context'
 import type { Company, DecliningOrder } from '../../api/types'
+import { useArrival } from '../../components/useArrival'
 import { ErrorMessage } from '../../components/ErrorMessage'
+import { Loading } from '../../components/Loading'
 import { SortHeader, SortSelect } from '../../components/sortable'
 import { useSort, type SortOption } from '../../components/useSort'
-import { formatAmount, formatDate, formatDateRange, formatPercentChange } from '../../format'
+import { currencySign, formatAmount, formatDate, formatDateRange, formatPercentChange } from '../../format'
 import { Change } from '../compare/Change'
 import { placeOf, type Scope } from '../geography/usePlace'
-import { customerPath } from './customerLink'
+import { useCustomerPath } from './customerLink'
 import { options, t, txn } from '../../i18n'
 
-const PAGE_SIZE = 20
+const PAGE_SIZE = 10
 
 const ORDERS = options<SortOption<DecliningOrder>, 'label' | 'noun'>([
   { id: 'change', label: 'Diferencia', noun: 'diferencia', type: 'number', first: 'asc' },
@@ -33,6 +35,7 @@ const ORDERS = options<SortOption<DecliningOrder>, 'label' | 'noun'>([
 export function DecliningSection({ company, period, currency }: {
   company: Company, period: Scope, currency: string,
 }) {
+  const customerPath = useCustomerPath(company)
   const api = useApi()
   const id = `declining-${currency}`
   const sort = useSort('orden_menos', ORDERS, 'change')
@@ -46,22 +49,23 @@ export function DecliningSection({ company, period, currency }: {
     getNextPageParam: (page) => page.next_cursor ?? undefined,
   })
   const first = declining.data?.pages[0]
+  const arrival = useArrival<HTMLElement>(id, first !== undefined)
   const items = declining.data?.pages.flatMap((page) => page.items) ?? []
 
   return (
-    <section aria-labelledby={id} className="stack-sm" aria-busy={declining.isFetching}>
+    <section ref={arrival} aria-labelledby={id} className="stack-sm arrival" aria-busy={declining.isFetching}>
       <div className="section-head">
         <h3 id={id}>{t('Clientes que compran menos')}</h3>
         {first?.date_from && first.date_to && first.previous_from && first.previous_to && (
           <p className="muted small">
-            {t('{now}, comparado con {before}. No depende del periodo elegido arriba.',
+            {t('{now}, comparado con {before}.',
                { now: formatDateRange(first.date_from, first.date_to),
                  before: formatDateRange(first.previous_from, first.previous_to) })}
           </p>
         )}
       </div>
       <ErrorMessage error={declining.error} />
-      {declining.isPending && <p className="muted">{t('Buscando clientes…')}</p>}
+      {declining.isPending && <Loading shape="table" text={t('Buscando clientes…')} />}
       {first?.unavailable_reason && (
         <div className="notice">{t('Todavía no se puede saber: {reason}.', { reason: first.unavailable_reason })}</div>
       )}
@@ -92,12 +96,12 @@ export function DecliningSection({ company, period, currency }: {
               <tbody>
                 {items.map((c) => (
                   <tr key={c.customer_ref}>
-                    <td className="cell-title"><Link to={customerPath(company, c.customer_ref, currency, period)}>{c.customer_ref}</Link></td>
+                    <td className="cell-title"><Link to={customerPath(c.customer_ref, currency)}>{c.customer_ref}</Link></td>
                     <td className="nowrap" data-label={t('Última compra')}>{formatDate(c.last_purchase)}</td>
                     <td className="num" data-label={t('Hace un año')}>{formatAmount(c.previous)}</td>
                     <td className="num" data-label={t('Ahora')}>{formatAmount(c.net_sales)}</td>
                     <td className="num" data-label={t('Variación (%)')}>{formatPercentChange(c.change_pct)}</td>
-                    <td className="num cell-main" data-unit={currency}><Change change={c.change} pct={null} /></td>
+                    <td className="num cell-main" data-unit={currencySign(currency)}><Change change={c.change} pct={null} /></td>
                   </tr>
                 ))}
               </tbody>

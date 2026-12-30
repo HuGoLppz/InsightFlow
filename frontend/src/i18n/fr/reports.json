@@ -21,7 +21,6 @@
   "Las primeras {n}": "Les {n} premières",
   "Columnas": "Colonnes",
   "Descargar o imprimir el informe": "Télécharger ou imprimer le rapport",
-  "Imprimir": "Imprimer",
   "Informe en {currency}": "Rapport en {currency}",
   "Informe de las ventas en {currency}": "Rapport des ventes en {currency}",
   "El del informe": "Celui du rapport",
@@ -42,5 +41,6 @@
   "Compartido por {name}": "Partagé par {name}",
   "Diferencia: {figure}": "Différence : {figure}",
   "comparado con {what}": "comparé à {what}",
-  "{n} puntos": "{n} points"
+  "{n} puntos": "{n} points",
+  "Las columnas más claras son periodos incompletos: solo hay datos de una parte de sus días.": "Les colonnes plus claires sont des périodes incomplètes : il n’y a de données que pour une partie de leurs jours."
 }

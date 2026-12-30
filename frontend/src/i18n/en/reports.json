@@ -21,7 +21,6 @@
   "Las primeras {n}": "The first {n}",
   "Columnas": "Columns",
   "Descargar o imprimir el informe": "Download or print the report",
-  "Imprimir": "Print",
   "Informe en {currency}": "Report in {currency}",
   "Informe de las ventas en {currency}": "Sales report in {currency}",
   "El del informe": "The report’s own",
@@ -42,5 +41,6 @@
   "Compartido por {name}": "Shared by {name}",
   "Diferencia: {figure}": "Difference: {figure}",
   "comparado con {what}": "compared with {what}",
-  "{n} puntos": "{n} points"
+  "{n} puntos": "{n} points",
+  "Las columnas más claras son periodos incompletos: solo hay datos de una parte de sus días.": "The lighter columns are incomplete periods: there is only data for some of their days."
 }

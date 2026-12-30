@@ -32,7 +32,7 @@ describe('«Elige una empresa» con varias', () => {
     expect(await screen.findByText('Avisos sin leer: 2')).toBeInTheDocument()
     const [first, second] = within(screen.getByRole('list')).getAllByRole('listitem')
     expect(plain(first)).toContain('Ventas netas de marzo de 2026')
-    expect(plain(first)).toContain('450,00 EUR')
+    expect(plain(first)).toContain('450 €')
     expect(plain(first)).toContain('+50,0 %')
     expect(plain(first)).toContain('Sin variación: no hay datos en GBP')
     expect(plain(first)).toContain('Última venta: 03/04/2026')

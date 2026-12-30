@@ -13,7 +13,7 @@ moneda, y de sus tres medidas:
    (mediana, mínimo y máximo de cada medida, sus ventas netas y su silueta) y
    se compara con todos los clientes, sin nombres comerciales. Se numeran por su
    valor mediano, de menor a mayor, para que el mismo cálculo dé siempre los
-   mismos números. Cada cliente lleva el número de su grupo.
+   mismos números, y se llaman por lo que los distingue (D128). Cada cliente lleva el número de su grupo.
 
 Todo es reproducible: las semillas son fijas.
 """
@@ -44,17 +44,22 @@ from app.services.places import EVERYWHERE, Place
 from app.services.rfm import CurrencyRfm, CustomerRfm
 
 GROUP_COUNTS = range(2, 9)
+# Desde cuánto se dice que un grupo se distingue de todos los clientes juntos (D128, D132).
+CLEARLY_MORE = Decimal("1.5")       # Vez y media; y al revés, dos tercios.
+MIN_DAYS_APART = 7                  # Además, para la última compra.
 
 DEFINITIONS = texts({
     "variables": "Recencia, pedidos y ventas netas del RFM, con logaritmo y cada una con "
                  "media 0 y desviación típica 1, para que las tres pesen lo mismo.",
-    "groups": "4 grupos de K-Means, numerados por sus ventas netas medianas por cliente, "
-              "de menor a mayor. Se describen con lo observado, sin nombres.",
+    "groups": "4 grupos de K-Means, ordenados por sus ventas netas medianas por cliente. Cada uno "
+              "se llama por lo que lo distingue: sus medianas son al menos vez y media las de todos "
+              "los clientes, o menos de dos tercios; en la última compra, además, con al menos "
+              "{days} días de diferencia.",
     "silhouette": "De −1 a 1: cuánto más cerca está cada cliente de su grupo que del grupo "
                   "vecino. Cuanto más alta, más separados están los grupos.",
     "stability": "De 0 a 1: cuánto se parecen los grupos al repetir el cálculo con otros puntos "
                  "de partida (índice de Rand ajustado). 1 = los mismos grupos.",
-})
+}, days=MIN_DAYS_APART)
 # D31: el número de grupos elegido.
 GROUPS = 4
 # La primera da los grupos; las demás solo sirven para medir la estabilidad.
@@ -230,6 +235,42 @@ def _describe(members: list[CustomerRfm], total: int, total_net: Decimal,
         net_sales=net, net_sales_share=_pct(net, total_net), silhouette=silhouette)
 
 
+def group_names(result: Segmentation, currency: str) -> dict[int, str]:
+    """Cómo se llama cada grupo: en qué se distinguen sus medianas de las de todos (D128).
+    Si dos salieran iguales, llevan además lo que gasta cada uno."""
+    names = {g.number: _group_name(g, result.overall) for g in result.groups}
+    repeated = {name for name in names.values() if list(names.values()).count(name) > 1}
+    return {g.number: names[g.number] if names[g.number] not in repeated else _(
+        "{name} (unos {amount} {currency} cada uno)", name=names[g.number],
+        amount=number(g.monetary.median.quantize(Decimal(1), ROUND_HALF_UP)), currency=currency)
+        for g in result.groups}
+
+
+def _group_name(group: Group, overall: Group) -> str:
+    def step(own: Decimal, everyone: Decimal) -> int:
+        if own > everyone and own >= everyone * CLEARLY_MORE:
+            return 1
+        return -1 if own * CLEARLY_MORE < everyone else 0
+
+    parts = []
+    orders = step(group.frequency.median, overall.frequency.median)
+    if group.frequency.median == 1:
+        parts.append(_("compran una vez"))
+    elif orders:
+        parts.append(_("compran a menudo") if orders > 0 else _("compran menos veces"))
+    spend = step(group.monetary.median, overall.monetary.median)
+    if spend:
+        parts.append(_("gastan más") if spend > 0 else _("gastan menos"))
+    days = step(group.recency.median, overall.recency.median)
+    if days and abs(group.recency.median - overall.recency.median) >= MIN_DAYS_APART:
+        parts.append(_("llevan más tiempo sin venir") if days > 0 else _("han comprado hace poco"))
+    if not parts:
+        return _("Compran como la mayoría")
+    *first, last = parts
+    name = _("{first} y {last}", first=", ".join(first), last=last) if first else last
+    return name[0].upper() + name[1:]
+
+
 def _pct(part: Decimal, whole: Decimal) -> Decimal:
     return (part * 100 / whole).quantize(Decimal("0.1"), ROUND_HALF_UP)
 
@@ -391,6 +432,13 @@ def segment_customers(session: Session, *, access: CompanyAccess, currency: str,
         kind, [None if value is None else str(value), items[-1].customer_ref]))
 
 
+def segment_names(session: Session, *, access: CompanyAccess, currency: str, date_from: date,
+                  date_to: date, place: Place = EVERYWHERE) -> dict[int, str]:
+    """Cómo se llama cada segmento (D128); vacío si no los hay."""
+    described = _described(session, access, currency, date_from, date_to, place)
+    return {} if isinstance(described, str) else group_names(described, currency)
+
+
 def _with_other_period(session: Session, access: CompanyAccess, currency: str,
                        period: tuple[date, date], other: OtherPeriod, place: Place,
                        chosen: list[SegmentedCustomer], in_rfm: set[str],
@@ -413,8 +461,9 @@ def _with_other_period(session: Session, access: CompanyAccess, currency: str,
 
 def customer_segment(session: Session, *, access: CompanyAccess, customer: str, currency: str,
                      date_from: date, date_to: date, place: Place = EVERYWHERE
-                     ) -> tuple[SegmentedCustomer | None, str | None]:
-    """La fila de un cliente en `segment_customers`, y por qué falta ella o su segmento (D73)."""
+                     ) -> tuple[SegmentedCustomer | None, str | None, str | None]:
+    """La fila de un cliente en `segment_customers`, cómo se llama su grupo (D128) y por qué falta
+    ella o su segmento (D73)."""
     period = {"access": access, "currency": currency, "date_from": date_from, "date_to": date_to,
               "place": place}
     customers = load_customers(session, **period)
@@ -422,19 +471,20 @@ def customer_segment(session: Session, *, access: CompanyAccess, customer: str, 
     if found is None:
         block = rfm.currency_block(session, **period)
         if block is None:
-            return None, rfm.no_sales_reason(currency)
-        return None, block.reason or _("el cliente no tiene ninguna venta en el periodo, o sus "
-                                       "ventas netas son 0 o negativas")
+            return None, None, rfm.no_sales_reason(currency)
+        return None, None, block.reason or _("el cliente no tiene ninguna venta en el periodo, o sus "
+                                             "ventas netas son 0 o negativas")
     described = _described(session, access, currency, date_from, date_to, place)
     if isinstance(described, str):
-        segment, reason = None, described
+        segment, name, reason = None, None, described
     else:
         # Solo falta si se ha confirmado o revertido una carga desde que se leyó al cliente.
         segment = described.assignments.get(customer)
+        name = group_names(described, currency).get(segment)
         reason = None if segment else _("los datos acaban de cambiar: vuelve a abrir la ficha")
     return (SegmentedCustomer(found.customer_ref, found.last_purchase, found.recency_days,
                               found.frequency, found.monetary, found.r_score, found.f_score,
-                              found.m_score, segment), reason)
+                              found.m_score, segment), name, reason)
 
 
 def _too_few(customers: int) -> str:
@@ -474,9 +524,9 @@ def limitations(block: CurrencyRfm, result: Segmentation) -> list[tuple[str, str
                  _structure(result.silhouette)]
     if groups:
         weakest = min(groups, key=lambda g: g.silhouette)
-        structure.append(_("El grupo más difuso es el {number} (silueta {silhouette}): sus clientes "
+        structure.append(_("El grupo más difuso es «{name}» (silueta {silhouette}): sus clientes "
                            "están más cerca de los grupos vecinos que los de los demás.",
-                           number=weakest.number, silhouette=_es(weakest.silhouette, 3)))
+                           name=group_names(result, block.currency)[weakest.number], silhouette=_es(weakest.silhouette, 3)))
     return [
         (_("Estructura"), " ".join(structure)),
         (_("Clientes que no entran"),

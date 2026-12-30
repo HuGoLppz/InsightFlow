@@ -9,11 +9,14 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useApi } from '../../api/context'
 import type { Company, StoppingOrder } from '../../api/types'
+import { useArrival } from '../../components/useArrival'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { SortHeader, SortSelect } from '../../components/sortable'
 import { useSort, type SortOption } from '../../components/useSort'
-import { formatAmount, formatDate, formatInteger, formatQuantity } from '../../format'
+import { currencySign, formatAmount, formatDate, formatInteger, formatQuantity } from '../../format'
 import { placeOf, type Scope } from '../geography/usePlace'
+import { usePicked } from './picked'
+import { PickLink } from './PickedLayout'
 import { t, options, tn, txn } from '../../i18n'
 
 const PAGE_SIZE = 20
@@ -31,6 +34,8 @@ export function StoppingSection({ company, period, currency }: {
   company: Company, period: Scope, currency: string,
 }) {
   const api = useApi()
+  const { of, to } = usePicked()
+  const picked = of('producto', currency)
   const id = `stopping-${currency}`
   const sort = useSort('orden_parados', ORDERS, 'net_sales')
   const { order, direction } = sort
@@ -43,15 +48,16 @@ export function StoppingSection({ company, period, currency }: {
     getNextPageParam: (page) => page.next_cursor ?? undefined,
   })
   const first = stopping.data?.pages[0]
+  const arrival = useArrival<HTMLElement>(id, first !== undefined)
   const items = stopping.data?.pages.flatMap((page) => page.items) ?? []
 
   return (
-    <section aria-labelledby={id} className="stack-sm" aria-busy={stopping.isFetching}>
+    <section ref={arrival} aria-labelledby={id} className="stack-sm arrival" aria-busy={stopping.isFetching}>
       <div className="section-head">
         <h3 id={id}>{t('Productos que se están parando')}</h3>
         {first?.last_day && (
           <p className="muted small">
-            {t('Con toda su historia hasta el {date}, el último día con ventas. No depende del periodo elegido arriba.',
+            {t('Con toda su historia hasta el {date}, el último día con ventas.',
                { date: formatDate(first.last_day) })}
           </p>
         )}
@@ -69,7 +75,7 @@ export function StoppingSection({ company, period, currency }: {
                  { n: first.total, b: (text) => <strong>{text}</strong> })}
           </p>
           <div className="notice">
-            {t('Puede que se agotara o que se dejara de vender a propósito. Si subes tus existencias, lo ves en «Existencias».')}
+            {t('Puede que se agotara o que se dejara de vender a propósito. Si subes tus existencias, lo ves al elegirlo.')}
           </div>
           <div className="table-wrap">
             <SortSelect sort={sort} what={t('productos que se paran en {currency}', { currency })} />
@@ -87,16 +93,19 @@ export function StoppingSection({ company, period, currency }: {
               </thead>
               <tbody>
                 {items.map((p) => (
-                  <tr key={p.product_ref}>
+                  <tr key={p.product_ref} className={picked?.key === p.product_ref ? 'row-selected' : undefined}>
                     <td className="product-name cell-title">
-                      {p.product_name ?? p.product_ref}
+                      <PickLink to={to('producto', p.product_ref, p.product_name, currency, 'parados')}
+                                current={picked?.key === p.product_ref}>
+                        {p.product_name ?? p.product_ref}
+                      </PickLink>
                       <small>{p.product_ref}</small>
                     </td>
                     <td className="nowrap" data-label={t('Se vendía')}>{every(p.usual_interval_days)}</td>
                     <td className="num" data-label={t('Días de venta')}>{formatInteger(p.sale_days)}</td>
                     <td className="nowrap" data-label={t('Última venta')}>{formatDate(p.last_sale)}</td>
                     <td className="num nowrap" data-label={t('Lleva sin venderse')}>{tn('{n} días', '{n} días', { n: p.days_without })}</td>
-                    <td className="num cell-main" data-unit={currency}>{formatAmount(p.net_sales)}</td>
+                    <td className="num cell-main" data-unit={currencySign(currency)}>{formatAmount(p.net_sales)}</td>
                   </tr>
                 ))}
               </tbody>

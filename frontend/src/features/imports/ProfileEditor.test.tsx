@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 import { Route, Routes } from 'react-router'
 import type { Call, FakeFetch } from '../../test/fakeApi'
 import { callsTo, fakeFetch, json } from '../../test/fakeApi'
-import { company, fit, inspection, template } from '../../test/fixtures'
+import { company, fit, inspection, overview, template } from '../../test/fixtures'
 import { renderWithApi } from '../../test/render'
 import { ImportWizard } from './ImportWizard'
 import { classificationRules } from './newProfile'
@@ -49,6 +49,7 @@ function routes(extra = {}) {
   return {
     [INSPECT]: read,
     'GET /profile-templates': () => json(200, [template('tpv_tienda', 'Ejemplo ficticio: TPV de tienda')]),
+    'POST /companies/c1/imports/overview': () => json(200, overview()),
     [`GET ${PROFILE}`]: () => json(200, { id: 'p2', name: 'TPV antiguo', definition }),
     [`PUT ${PROFILE}`]: (call: Call) => {
       fixed = true
@@ -61,22 +62,32 @@ function routes(extra = {}) {
 function renderWizard(fetch: FakeFetch) {
   return renderWithApi(
     <Routes>
-      <Route path="/empresas/:companyId/importar" element={<ImportWizard company={company} />} />
+      <Route path="/empresas/:companyId/datos/importar" element={<ImportWizard company={company} />} />
     </Routes>,
-    fetch, { route: '/empresas/c1/importar' })
+    fetch, { route: '/empresas/c1/datos/importar' })
 }
 
 async function openEditor() {
   const file = new File(['Fecha,Importe,Cliente nuevo\n'], 'ventas.csv', { type: 'text/csv' })
-  await userEvent.upload(await screen.findByLabelText('Archivo CSV o Excel'), file)
+  await userEvent.upload(await screen.findByLabelText('Elegir un archivo CSV o Excel'), file)
   const misfit = await screen.findByRole('listitem', { name: 'TPV antiguo' })
   await userEvent.click(within(misfit).getByRole('button', { name: 'Corregir el perfil' }))
   await screen.findByRole('heading', { name: 'Corregir el perfil «TPV antiguo»' })
   // Espera a que el editor tenga el perfil y el archivo leído con sus opciones.
-  await screen.findByRole('combobox', { name: 'Fecha' })
+  await screen.findByRole('table', { name: 'Columnas del archivo' })
 }
 
-const field = (label: string) => screen.getByRole('combobox', { name: label })
+/** El desplegable de una columna del archivo: qué dato es. */
+const column = (name: string) => screen.getByRole('combobox', { name })
+const recognised = { name: 'Lo reconocemos: «TPV antiguo»' }
+
+/** Una columna que ya vale para un dato, también para otro. */
+async function alsoUse(name: string, field: string) {
+  await userEvent.click(screen.getByText('¿Una columna vale para dos datos?'))
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'La columna' }), name)
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'es también' }), field)
+  await userEvent.click(screen.getByRole('button', { name: 'Añadir' }))
+}
 
 describe('corregir un perfil que no encaja (D40)', () => {
   it('parte de las columnas del perfil y sugiere la que falta, marcada como sugerida', async () => {
@@ -84,13 +95,13 @@ describe('corregir un perfil que no encaja (D40)', () => {
 
     await openEditor()
 
-    expect(field('Fecha')).toHaveValue('Fecha')
-    expect(field('Importe de la línea')).toHaveValue('Importe')
-    expect(field('Cliente')).toHaveValue('Cliente nuevo')
+    expect(column('Fecha')).toHaveValue('transaction_date')
+    expect(column('Importe')).toHaveValue('amount')
+    expect(column('Cliente nuevo')).toHaveValue('customer_ref')
     const client = screen.getByRole('row', { name: /^Cliente/ })
     expect(client).toHaveTextContent('Sugerida')
     expect(client).toHaveTextContent('El perfil usaba «Socio», que no está en este archivo.')
-    expect(client).toHaveTextContent('Ejemplos: Ana, Luis')
+    expect(client).toHaveTextContent('Ana · Luis')
     expect(screen.getByRole('row', { name: /^Fecha/ })).not.toHaveTextContent('Sugerida')
   })
 
@@ -109,7 +120,7 @@ describe('corregir un perfil que no encaja (D40)', () => {
     renderWizard(fakeFetch(routes()))
     await openEditor()
 
-    await userEvent.selectOptions(field('Cliente'), 'Importe')
+    await userEvent.selectOptions(column('Cliente nuevo'), 'Vendedor')
 
     expect(screen.getByRole('row', { name: /^Cliente/ })).not.toHaveTextContent('Sugerida')
     expect(screen.queryByRole('checkbox', { name: /He revisado/ })).not.toBeInTheDocument()
@@ -124,7 +135,7 @@ describe('corregir un perfil que no encaja (D40)', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: /He revisado las columnas sugeridas/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Guardar el perfil' }))
 
-    expect(await screen.findByRole('radio', { name: 'TPV antiguo' })).toBeChecked()
+    expect(await screen.findByRole('heading', recognised)).toBeInTheDocument()
     expect(callsTo(fetch, `PUT ${PROFILE}`)[0].json).toEqual({
       ...definition,
       columns: { transaction_date: 'Fecha', amount: 'Importe', customer_ref: 'Cliente nuevo' },
@@ -137,7 +148,7 @@ describe('corregir un perfil que no encaja (D40)', () => {
     await openEditor()
     await userEvent.click(screen.getByRole('checkbox', { name: /He revisado las columnas sugeridas/ }))
 
-    await userEvent.selectOptions(field('Coste'), 'Importe')
+    await alsoUse('Importe', 'cost_amount')
 
     expect(screen.getByText('Indica si el coste es de una unidad o de toda la línea.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Guardar el perfil' })).toBeDisabled()
@@ -154,10 +165,10 @@ describe('corregir un perfil que no encaja (D40)', () => {
     renderWizard(fetch)
     await openEditor()
 
-    await userEvent.selectOptions(field('Cliente'), '')
+    await userEvent.selectOptions(column('Cliente nuevo'), 'No se usa')
     await userEvent.click(screen.getByRole('button', { name: 'Guardar el perfil' }))
 
-    await screen.findByRole('radio', { name: 'TPV antiguo' })
+    await screen.findByRole('heading', recognised)
     expect((callsTo(fetch, `PUT ${PROFILE}`)[0].json as typeof definition).columns)
       .toEqual({ transaction_date: 'Fecha', amount: 'Importe' })
   })
@@ -166,16 +177,16 @@ describe('corregir un perfil que no encaja (D40)', () => {
     renderWizard(fakeFetch(routes()))
     await openEditor()
 
-    await userEvent.selectOptions(field('Fecha'), '')
-    await userEvent.selectOptions(field('Importe de la línea'), '')
+    await userEvent.selectOptions(column('Fecha'), '')
+    await userEvent.selectOptions(column('Importe'), '')
 
     expect(screen.getByText('Falta la columna de la fecha.')).toBeInTheDocument()
     expect(screen.getByText('Falta la columna del importe, o las de cantidad y precio unitario.'))
       .toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Guardar el perfil' })).toBeDisabled()
 
-    await userEvent.selectOptions(field('Cantidad'), 'Importe')
-    await userEvent.selectOptions(field('Precio unitario'), 'Cliente nuevo')
+    await userEvent.selectOptions(column('Importe'), 'Cantidad')
+    await userEvent.selectOptions(column('Cliente nuevo'), 'Precio unitario')
     expect(screen.queryByText(/Falta la columna del importe/)).not.toBeInTheDocument()
   })
 
@@ -184,22 +195,23 @@ describe('corregir un perfil que no encaja (D40)', () => {
     renderWizard(fetch)
     await openEditor()
 
+    await userEvent.click(screen.getByText('Cómo se lee el archivo'))
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Separador' }), ';')
 
-    expect(await screen.findByText('El perfil usaba «Fecha», que no está en este archivo.')).toBeInTheDocument()
+    expect(await screen.findByText('Fecha: la columna «Fecha» no está en este archivo.')).toBeInTheDocument()
     const last = callsTo(fetch, INSPECT).at(-1)!.form!
     expect(last.get('csv_delimiter')).toBe(';')
     expect(last.get('encoding')).toBe('utf-8')
     expect(last.get('skip_rows')).toBe('0')
-    expect(within(field('Fecha')).getByRole('option', { name: 'Día' })).toBeInTheDocument()
+    expect(within(column('Día')).getByRole('option', { name: 'Fecha' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Guardar el perfil' })).toBeDisabled()
 
     // Con fecha e importe, aún falta decidir qué pasa con el cliente sugerido, que ya no está.
-    await userEvent.selectOptions(field('Fecha'), 'Día')
-    await userEvent.selectOptions(field('Importe de la línea'), 'Total')
-    expect(screen.getByText('La columna «Cliente nuevo» no está en este archivo.')).toBeInTheDocument()
+    await userEvent.selectOptions(column('Día'), 'Fecha')
+    await userEvent.selectOptions(column('Total'), 'Importe de la línea')
+    expect(screen.getByText('Cliente: la columna «Cliente nuevo» no está en este archivo.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Guardar el perfil' })).toBeDisabled()
-    await userEvent.selectOptions(field('Cliente'), '')
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar Cliente' }))
     expect(screen.getByRole('button', { name: 'Guardar el perfil' })).toBeEnabled()
   })
 
@@ -219,12 +231,13 @@ describe('corregir un perfil que no encaja (D40)', () => {
     renderWizard(fetch)
     await openEditor()
 
+    await userEvent.click(screen.getByText('Cómo se lee el archivo'))
     expect(screen.queryByRole('combobox', { name: 'Separador' })).not.toBeInTheDocument()
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Hoja' }), 'Ventas')
-    await waitFor(() => expect(field('Cliente')).toHaveValue('Socio'))
+    await waitFor(() => expect(column('Socio')).toHaveValue('customer_ref'))
     await userEvent.click(screen.getByRole('button', { name: 'Guardar el perfil' }))
 
-    await screen.findByRole('radio', { name: 'TPV antiguo' })
+    await screen.findByRole('heading', recognised)
     const saved = callsTo(fetch, `PUT ${PROFILE}`)[0].json as Record<string, unknown>
     expect(saved.sheet_name).toBe('Ventas')
     expect(callsTo(fetch, INSPECT).at(-2)!.form!.get('sheet_name')).toBe('Ventas')
@@ -243,6 +256,7 @@ describe('corregir un perfil que no encaja (D40)', () => {
     renderWizard(fetch)
     await openEditor()
 
+    await userEvent.click(screen.getByText('Cómo se lee el archivo'))
     expect(screen.getByRole('combobox', { name: 'Codificación' })).toHaveValue('utf-8')
   })
 
@@ -281,12 +295,12 @@ describe('corregir un perfil que no encaja (D40)', () => {
     })
   })
 
-  it('«Volver a los perfiles» no guarda nada', async () => {
+  it('«Volver» no guarda nada', async () => {
     const fetch = fakeFetch(routes())
     renderWizard(fetch)
     await openEditor()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Volver a los perfiles' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Volver' }))
 
     expect(await screen.findByRole('listitem', { name: 'TPV antiguo' })).toBeInTheDocument()
     expect(callsTo(fetch, `PUT ${PROFILE}`)).toHaveLength(0)
@@ -303,10 +317,10 @@ describe('añadir columnas a un perfil que ya encaja (D57)', () => {
     const fetch = fakeFetch({ ...base, [INSPECT]: withCategory })
     renderWizard(fetch)
     const file = new File(['Fecha,Importe,Socio,Familia\n'], 'ventas.csv', { type: 'text/csv' })
-    await userEvent.upload(await screen.findByLabelText('Archivo CSV o Excel'), file)
+    await userEvent.upload(await screen.findByLabelText('Elegir un archivo CSV o Excel'), file)
 
     await userEvent.click(await screen.findByRole('button', { name: 'Cambiar sus columnas' }))
-    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Categoría del producto' }), 'Familia')
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Familia' }), 'Categoría del producto')
     await userEvent.click(screen.getByRole('button', { name: /^Guardar/ }))
 
     await waitFor(() => expect(callsTo(fetch, `PUT ${PROFILE}`)).toHaveLength(1))

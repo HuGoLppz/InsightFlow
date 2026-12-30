@@ -21,7 +21,7 @@ export const helpGroups: HelpGroup[] = options([
       // D92
       {
         question: '¿Puedo probar la aplicación sin subir mis ventas?',
-        answer: 'Sí: en «Elige una empresa» o en el panel vacío, pulsa «Ver una empresa de ejemplo». Sus ventas son inventadas, no se puede importar en ella y la borras al momento cuando quieras.',
+        answer: 'Sí: en «Elige una empresa» o en «Hoy», si aún no hay ventas, pulsa «Ver una empresa de ejemplo». Sus ventas son inventadas, no se puede importar en ella y la borras al momento cuando quieras.',
       },
       // D16 (límites) y IMPORT_FORMAT.md §2.1
       {
@@ -37,6 +37,16 @@ export const helpGroups: HelpGroup[] = options([
       {
         question: '¿Qué pasa si subo el mismo archivo dos veces?',
         answer: 'InsightFlow lo reconoce y te dice cuándo y cómo se importó antes. Solo se vuelve a importar si lo confirmas.',
+      },
+      // D69
+      {
+        question: '¿Y si el archivo repite días que ya había importado?',
+        answer: 'Al revisar la carga te dice cuántas líneas están duplicadas, porque ya están en otra carga confirmada. Lo más limpio es descartarla y sacar de tu programa un archivo que empiece donde acabó el anterior.',
+      },
+      // D102
+      {
+        question: '¿Cómo cargo las existencias (stock)?',
+        answer: 'En «Productos», abre «Existencias» y sube un archivo con el código de cada producto y sus unidades. Va aparte del archivo de ventas. Con él verás qué está agotado, qué se acaba y qué lleva tiempo parado.',
       },
       // D18 (qué se borra al revertir), D20 (pendiente de confirmar), D19 y D48 (quién puede)
       {
@@ -71,7 +81,7 @@ export const helpGroups: HelpGroup[] = options([
       // D1, D20, D41 (lo que cuenta en cada cifra)
       {
         question: '¿Por qué mi total no coincide con el de mi programa?',
-        answer: 'Las ventas netas restan las devoluciones, las anulaciones y los descuentos, y dejan fuera los envíos, las comisiones y los ajustes. Solo cuentan las cargas confirmadas, y un pedido pendiente no es una venta. En el panel, «De dónde salen estos datos» tiene un enlace para cuadrar tu total y ver cada diferencia con su importe.',
+        answer: 'Las ventas netas restan las devoluciones, las anulaciones y los descuentos, y dejan fuera los envíos, las comisiones y los ajustes. Solo cuentan las cargas confirmadas, y un pedido pendiente no es una venta. En «Hoy», «De dónde salen estos datos» tiene un enlace para cuadrar tu total y ver cada diferencia con su importe.',
       },
       // D123
       {
@@ -100,8 +110,8 @@ export const helpGroups: HelpGroup[] = options([
     items: options([
       // D31 y D32 (segmentos), D28 (RFM) y D30
       {
-        question: '¿Qué son los segmentos de clientes?',
-        answer: 'Son cuatro grupos de clientes parecidos entre sí, según cuándo compraron, cuántas veces y cuánto gastaron. La línea entre un grupo y otro no es exacta: tómalos como una orientación. Hacen falta al menos 5 clientes para verlos.',
+        question: '¿Qué son los grupos de clientes?',
+        answer: 'Son cuatro grupos de clientes parecidos entre sí, según cuándo compraron, cuántas veces y cuánto gastaron. El nombre de cada uno dice en qué se distingue de todos los demás. La línea entre un grupo y otro no es exacta: tómalos como una orientación. Hacen falta al menos 5 clientes para verlos.',
       },
       // D76 (clientes que se están perdiendo)
       {
@@ -111,7 +121,7 @@ export const helpGroups: HelpGroup[] = options([
       // D28 y IMPORT_FORMAT.md §2.4
       {
         question: '¿Por qué algunas compras no aparecen en los análisis de clientes?',
-        answer: 'Un cliente se reconoce por el identificador que trae tu archivo, e InsightFlow no inventa ninguno. Las ventas sin ese identificador cuentan en el panel y en los productos, pero no entran en los análisis por cliente, como los segmentos.',
+        answer: 'Un cliente se reconoce por el identificador que trae tu archivo, e InsightFlow no inventa ninguno. Las ventas sin ese identificador cuentan en «Hoy» y en los productos, pero no entran en los análisis por cliente, como los grupos.',
       },
     ], 'question', 'answer'),
   },
@@ -136,7 +146,7 @@ export const helpGroups: HelpGroup[] = options([
       // D95 (verificación en dos pasos)
       {
         question: '¿Cómo activo la verificación en dos pasos?',
-        answer: 'En el menú de tu sesión, pulsa «Verificación en dos pasos», junto a «Cambiar contraseña». Desde entonces, al entrar te pedirá también un código de una aplicación del móvil. Al activarla te dará 10 códigos de recuperación, que solo se enseñan una vez: guárdalos.',
+        answer: 'En el menú de tu sesión, pulsa «Verificación en dos pasos», junto a «Cambiar contraseña». Si no sale, esta instalación no la ofrece. Desde entonces, al entrar te pedirá también un código de una aplicación del móvil. Al activarla te dará 10 códigos de recuperación, que solo se enseñan una vez: guárdalos.',
       },
       // D94 (prueba de 30 días)
       {

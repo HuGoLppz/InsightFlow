@@ -1,9 +1,9 @@
 /**
- * Paso 2: el perfil con el que importar el archivo (InsightFlow.md §6.3).
+ * Paso 2: qué trae el archivo (InsightFlow.md §6.3, D133).
  *
- * La API ya ha comprobado cada perfil de la empresa con este archivo (T36): los que
- * encajan se pueden elegir; los que no, dicen qué les falta. Al importar, la carga
- * queda en cola (T9) y la revisión sigue en su página (T29).
+ * La API ya ha comprobado cada perfil de la empresa con este archivo (T36). Si uno encaja, se
+ * dice qué ventas trae y se importa con un botón. Si no, se pregunta de qué programa viene o
+ * qué es cada columna. Al importar, la carga queda en cola (T9) y se revisa en su página (T29).
  */
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -14,7 +14,8 @@ import { ApiError } from '../../api/client'
 import type { Company, Inspection, ProfileDefinition, ProfileFit, ProfileTemplate } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { canManageProfiles } from '../../permissions'
-import { describeFile, misfitReason } from './describe'
+import { almostFits, describeFile, misfitReason } from './describe'
+import { FileOverview } from './FileOverview'
 import { ProgramList } from './ProgramList'
 import { t } from '../../i18n'
 
@@ -74,74 +75,60 @@ export function ProfileStep({ company, file, inspection: initial, preselectedId 
   // Un analista que importa usa los perfiles que hay; no los crea ni los corrige (D48).
   const manages = canManageProfiles(company)
 
+  const columns = () => onCreateNew(inspection)
+  const programs = manages && (
+    <>
+      <ProgramList company={company} fits={inspection.templates}
+                   available={(template) => !usedNames.has(template.definition.name)}
+                   pending={createFromTemplate.isPending}
+                   onCreate={(template) => createFromTemplate.mutate(template)} onColumns={columns} />
+      <ErrorMessage error={createFromTemplate.error} />
+      {createFromTemplate.isError && created[createFromTemplate.variables.key] && (
+        <p className="notice">
+          {t('El perfil ya está creado, pero falta volver a leer el archivo con él: pulsa el botón otra vez.')}
+        </p>
+      )}
+    </>
+  )
+  const changed = misfits.length > 0 && (
+    <Misfits profiles={misfits} onCorrect={manages ? (id) => onCorrect(id, inspection) : null} />
+  )
+
   return (
-    <div className="card stack">
-      <div className="row step-head">
-        <div>
-          <h2>{t('Perfil de importación')}</h2>
-          <p className="muted">
-            {t('El perfil dice cómo leer el archivo: columnas, formatos, moneda y qué es una devolución.')}
-          </p>
-        </div>
-        <span className="profile-chip">
-          <span className="file-chip-text">
-            <span>{t('Archivo: {name}', { name: file.name })}</span>
-            <span className="muted small">{describeFile(inspection)}</span>
-          </span>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onChangeFile}>
-            {t('Cambiar de archivo')}
-          </button>
+    <div className="stack">
+      <p className="file-line">
+        <span>
+          <strong>{file.name}</strong>
+          <span className="muted">{describeFile(inspection)}</span>
         </span>
-      </div>
-      {inspection.profiles.length === 0 && (
-        <p className="notice">
-          {t('La empresa aún no tiene perfiles.')}{' '}
-          {manages
-            ? t('Crea uno nuevo o desde una plantilla.')
-            : t('Pide al propietario o a un administrador que cree uno.')}
-        </p>
-      )}
-      {inspection.profiles.length > 0 && fits.length === 0 && (
-        <p className="notice">
-          {t('Ningún perfil de la empresa encaja con este archivo.')}{' '}
-          {manages
-            ? t('Corrige uno o crea uno nuevo.')
-            : t('Pide al propietario o a un administrador que corrija uno o cree uno nuevo.')}
-        </p>
-      )}
-      {fits.length > 0 && (
-        // La clave vuelve a montar el formulario si cambia el perfil que se marca.
-        <UploadForm key={`${initialId}-${fits.length}`} company={company} file={file} fits={fits}
-                    initialId={initialId} onUploaded={onUploaded}
-                    onCorrect={manages ? (id) => onCorrect(id, inspection) : null} />
-      )}
-      {misfits.length > 0 && (
-        <Misfits profiles={misfits} onCorrect={manages ? (id) => onCorrect(id, inspection) : null} />
-      )}
-      {manages && (
+        <button type="button" className="btn btn-ghost btn-sm" onClick={onChangeFile}>
+          {t('Cambiar de archivo')}
+        </button>
+      </p>
+      {fits.length > 0 ? (
         <>
-          <section aria-labelledby="profile-new" className="stack templates">
-            <h3 id="profile-new">{t('Crear un perfil para este archivo')}</h3>
-            <div className="row">
-              <button type="button" className="btn btn-secondary" onClick={() => onCreateNew(inspection)}>
-                {t('Crear un perfil nuevo')}
-              </button>
-              <span className="muted small">
-                {t('Eliges qué columna es cada dato y lo pruebas antes de guardarlo.')}
-              </span>
-            </div>
-          </section>
-          <ProgramList company={company} fits={inspection.templates}
-                       available={(template) => !usedNames.has(template.definition.name)}
-                       pending={createFromTemplate.isPending}
-                       onCreate={(template) => createFromTemplate.mutate(template)} />
-          <ErrorMessage error={createFromTemplate.error} />
-          {createFromTemplate.isError && created[createFromTemplate.variables.key] && (
-            <p className="notice">
-              {t('El perfil ya está creado, pero falta volver a leer el archivo con él: pulsa el botón otra vez.')}
-            </p>
+          {/* La clave vuelve a montar el formulario si cambia el perfil que se marca. */}
+          <UploadForm key={`${initialId}-${fits.length}`} company={company} file={file} fits={fits}
+                      initialId={initialId} onUploaded={onUploaded}
+                      onCorrect={manages ? (id) => onCorrect(id, inspection) : null} />
+          {(manages || misfits.length > 0) && (
+            <details className="disclosure">
+              <summary>{t('¿Es otra cosa?')}</summary>
+              <div className="stack">{programs}{changed}</div>
+            </details>
           )}
         </>
+      ) : (
+        <section className="stack" aria-labelledby="import-unknown">
+          <h2 id="import-unknown">{manages ? t('¿De qué programa viene?') : t('Este archivo aún no se puede leer')}</h2>
+          {!manages && (
+            <p className="notice">
+              {t('Es la primera vez que llega uno así. Pide al propietario o a un administrador que lo importe: dirá qué es cada columna, y después podrás importar tú los siguientes.')}
+            </p>
+          )}
+          {programs}
+          {changed}
+        </section>
       )}
     </div>
   )
@@ -174,20 +161,25 @@ function UploadForm({ company, file, fits, initialId, onUploaded, onCorrect }: {
 
   return (
     <form onSubmit={submit} className="stack">
-      <fieldset className="choice-list">
-        <legend className="field-label">{t('Perfiles que encajan con este archivo')}</legend>
-        {fits.map((profile) => (
-          <label key={profile.id} className="choice">
-            <input type="radio" name="profile" value={profile.id}
-                   checked={chosenId === profile.id}
-                   onChange={() => { setChosenId(profile.id); upload.reset() }} />
-            <span>{profile.name}</span>
-          </label>
-        ))}
-      </fieldset>
+      {fits.length === 1
+        ? <h2>{t('Lo reconocemos: «{name}»', { name: fits[0].name })}</h2>
+        : (
+          <fieldset className="choice-list">
+            <legend><h2>{t('Se puede leer de varias formas. ¿Cuál es?')}</h2></legend>
+            {fits.map((profile) => (
+              <label key={profile.id} className="choice">
+                <input type="radio" name="profile" value={profile.id}
+                       checked={chosenId === profile.id}
+                       onChange={() => { setChosenId(profile.id); upload.reset() }} />
+                <span className="choice-name">{profile.name}</span>
+              </label>
+            ))}
+          </fieldset>
+        )}
+      {chosenId && <FileOverview company={company} file={file} profileId={chosenId} />}
       <div className="row">
         <button type="submit" className="btn btn-primary" disabled={!chosenId || upload.isPending}>
-          {t('Importar con este perfil')}
+          {t('Importar estas ventas')}
         </button>
         {onCorrect && (
           <button type="button" className="btn btn-ghost" disabled={!chosenId || upload.isPending}
@@ -195,8 +187,9 @@ function UploadForm({ company, file, fits, initialId, onUploaded, onCorrect }: {
             {t('Cambiar sus columnas')}
           </button>
         )}
-        {upload.isPending && <span className="muted">{t('Subiendo el archivo…')}</span>}
+        {upload.isPending && <span className="muted" role="status">{t('Subiendo el archivo…')}</span>}
       </div>
+      <p className="muted">{t('Después podrás revisarlo. No cuenta en tus cifras hasta que lo confirmes.')}</p>
       <ErrorMessage error={upload.error} />
       {previousBatchId && (
         <div className="row">
@@ -204,7 +197,7 @@ function UploadForm({ company, file, fits, initialId, onUploaded, onCorrect }: {
                   onClick={() => upload.mutate(true)}>
             {t('Importarlo de todas formas')}
           </button>
-          <Link to={`/empresas/${company.id}/cargas/${previousBatchId}`}>{t('Ver la carga anterior')}</Link>
+          <Link to={`/empresas/${company.id}/datos/cargas/${previousBatchId}`}>{t('Ver la carga anterior')}</Link>
         </div>
       )}
     </form>
@@ -217,14 +210,14 @@ function Misfits({ profiles, onCorrect }: {
   onCorrect: ((profileId: string) => void) | null,
 }) {
   return (
-    <section aria-labelledby="profile-misfits" className="stack templates">
-      <h3 id="profile-misfits">{t('Perfiles que no encajan con este archivo')}</h3>
-      <ul className="template-list">
+    <details className="disclosure" open={profiles.some(almostFits) || undefined}>
+      <summary>{t('¿Es uno que ya importabas y ha cambiado?')}</summary>
+      <ul className="misfit-list">
         {profiles.map((profile) => (
-          <li key={profile.id} aria-label={profile.name} className="template-item misfit">
-            <span className="template-text">
-              <span className="template-name">{profile.name}</span>
-              <span className="muted small">{misfitReason(profile)}</span>
+          <li key={profile.id} aria-label={profile.name}>
+            <span>
+              <strong>{profile.name}</strong>
+              <span className="muted">{misfitReason(profile)}</span>
             </span>
             {onCorrect && (
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => onCorrect(profile.id)}>
@@ -234,6 +227,6 @@ function Misfits({ profiles, onCorrect }: {
           </li>
         ))}
       </ul>
-    </section>
+    </details>
   )
 }
