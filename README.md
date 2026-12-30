@@ -43,7 +43,7 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 | Entrada y salida de datos | Terminado: plantillas para Shopify, WooCommerce y PrestaShop, subir archivos con una clave y descargar todos los datos (D93, D96, D97). Las plantillas no se han probado con archivos reales |
 | Para quien empieza | Terminado: empresa de ejemplo con ventas inventadas y lista de primeros pasos (D92) |
 | Acceso | Terminado: verificación en dos pasos y registro abierto con 30 días de prueba, los dos apagados hasta configurarlos en `.env` (D94, D95) |
-| Página de presentación (añadido) | Terminado: en la dirección principal, para quien no ha entrado, con las pantallas de la aplicación y un botón para pedir una demo (T53) |
+| Página de presentación (añadido) | Terminado: en la dirección principal, para quien no ha entrado, con el aspecto y las pantallas de la aplicación, y un botón para pedir una demo (T53, D136) |
 | Últimas mejoras | Terminado: resultados de los análisis guardados, aviso de líneas ya importadas en otra carga, opciones avanzadas en perfiles ya creados y copia diaria programada (D68 a D71) |
 | Clientes nuevos y recurrentes (añadido) | Terminado: en «Clientes», cuántos son, sus ventas netas y su evolución, con aviso si hay poca historia (D37) |
 | Comparación, categorías y regiones (`InsightFlow.md` §7.2 y §7.3) | Terminado: comparar de 2 a 5 productos o categorías en un gráfico, y las ventas por categoría y por región, si el archivo las trae (D54 a D57) |
@@ -274,12 +274,13 @@ npm test           # tests de las pantallas, con la API simulada
 npm run build      # comprueba los tipos y compila
 npm run lint
 npm run e2e        # de punta a punta, en Chrome, con la API y el trabajador de verdad (unos 2 min)
-npm run demo:capturas  # importa Online Retail en una empresa de demostración y rehace docs/screenshots/ y las imágenes de la presentación (entre 2 y 5 min)
+npm run demo:capturas  # importa Online Retail en una empresa de demostración y rehace docs/screenshots/ (entre 2 y 5 min)
+npm run demo:presentacion  # con «Lindera Moda» (docs/DEMO.md), rehace las pantallas y las cifras de la presentación (unos 2 min)
 ```
 
 `npm run e2e` arranca por su cuenta la API (puerto 8001), el trabajador y un Vite (puerto 5174) sobre `insightflow_test`, que reconstruye al empezar: necesita los contenedores levantados y el entorno virtual del backend, y no se ejecuta a la vez que `pytest`: un candado lo impide y el segundo en llegar se para con un mensaje. Los procesos de desarrollo (8000 y 5173) pueden seguir abiertos. Usa el Chrome instalado; sin Chrome, `$env:E2E_BROWSER_CHANNEL="msedge"`. Si una prueba falla, `npx playwright show-report e2e-report` enseña la traza y la captura.
 
-`npm run demo:capturas` usa lo mismo, con la empresa de `frontend/demo/seed.json` (usuario `demo@insightflow.example`, contraseña `demo-insightflow`, que solo vale en `insightflow_test`). Necesita Online Retail descargado en `backend/sample-data/raw/` ([cómo](backend/sample-data/README.md)); sin él, se salta. Para explorar la demostración a mano: `python scripts/e2e_backend.py --seed ../frontend/demo/seed.json` desde `backend/`, y desde `frontend/`, `$env:API_PROXY_TARGET="http://127.0.0.1:8001"; npm run dev`. Se entra con ese usuario y se importa el Excel desde «Importar».
+`npm run demo:presentacion` y `npm run demo:capturas` usan lo mismo, con la empresa de `frontend/demo/seed.json` (usuario `demo@insightflow.example`, contraseña `demo-insightflow`, que solo vale en `insightflow_test`). La segunda necesita Online Retail descargado en `backend/sample-data/raw/` ([cómo](backend/sample-data/README.md)); sin él, se salta. Para explorar la demostración a mano: `python scripts/e2e_backend.py --seed ../frontend/demo/seed.json` desde `backend/`, y desde `frontend/`, `$env:API_PROXY_TARGET="http://127.0.0.1:8001"; npm run dev`. Se entra con ese usuario y se importa el Excel desde «Importar».
 
 Si la base de datos no está levantada, las pruebas marcadas como `db` fallan con un mensaje que lo indica. Usan siempre `insightflow_test`, nunca la base de datos de trabajo.
 

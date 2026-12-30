@@ -1,44 +1,25 @@
-/* El final, con el mismo azul y el mismo logo en grande que el principio. */
-
-.lp-closing {
-  overflow: hidden;
-  background: var(--brand-panel);
-}
-
-.lp-closing > .brand-mark {
-  position: absolute;
-  top: 50%;
-  left: 58%;
-  width: auto;
-  height: 190%;
-  color: var(--brand-art);
-  transform: translateY(-50%);
-}
+/* El final, sobre el mismo petróleo que la portada. */
 
 .lp-closing .lp-wrap {
-  position: relative;
-  padding-block: clamp(64px, 8vw, 104px);
+  padding-block: clamp(56px, 7vw, 104px);
 }
 
-.lp-closing .lp-lead {
-  margin-top: var(--space-3);
+.lp-closing h2 {
+  font-size: clamp(2.25rem, 1.5rem + 3.2vw, 4.5rem);
+  line-height: 1;
 }
 
 .lp-closing .lp-actions {
   margin-top: var(--space-6);
 }
 
-.lp-closing-email {
-  font-weight: 550;
-  overflow-wrap: anywhere;
+@media (min-width: 1000px) {
+  .lp-closing .lp-wrap {
+    align-items: end;
+  }
 }
 
-@media (max-width: 599px) {
-  .lp-closing > .brand-mark {
-    top: auto;
-    bottom: -40%;
-    left: 45%;
-    height: 90%;
-    transform: none;
-  }
+.lp-closing-email {
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }

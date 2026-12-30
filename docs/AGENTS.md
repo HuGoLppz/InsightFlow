@@ -209,7 +209,7 @@ Desde `backend/`, con el entorno activado (`.\.venv\Scripts\Activate.ps1`) y los
   - el color nunca va solo: un estado o una variación llevan también texto o flecha;
   - el azul es solo para lo que se pulsa; el petróleo, para la cabecera; y el cálido y el frío, para «más» y «menos» que en el otro periodo, que no es lo mismo que bien o mal;
   - las series de un gráfico salen de `--series-main` y `--series-1` a `--series-5`, en ese orden;
-  - la página de presentación tiene los suyos en `landing-theme.css`: un cambio en `app.css` no puede cambiarla;
+  - la página de presentación usa los mismos (D136): un cambio en `app.css` también la cambia. Sus medidas propias están en `landing/landing.css`;
   - el logo sale siempre de `BrandMark`, y el nombre a su lado, de la clase `.brand` (T52). Si cambia el dibujo, se rehacen `favicon.svg`, `favicon.ico` y `apple-touch-icon.png`, en `frontend/public/`; este último sale de `docs/logos/icono-app.svg`;
   - un color nuevo es un token con su valor claro y su valor oscuro, los dos con el contraste comprobado. `--accent` es para texto e iconos; el fondo de un botón es `--accent-fill`, con `--on-fill` encima.
 - **Todos los tamaños (T51):** cada pantalla se mira a 320, 390, 768, 1024 y 1280 px, en claro y en oscuro.
@@ -218,7 +218,7 @@ Desde `backend/`, con el entorno activado (`.\.venv\Scripts\Activate.ps1`) y los
   - un análisis se monta con `AnalysisPage` y sus filtros van en `FilterBar`: una fila, de 64 px como mucho. El periodo, la comparación y el lugar están en la dirección y pasan de una pantalla a otra (D125): los enlaces entre pantallas se hacen con `useScreenLink`, y qué admite cada una se dice en `features/filters/keys.ts`;
   - lo que se pulsa mide al menos 44 px con el dedo;
   - los tests simulan una pantalla con `setScreen` (`src/test/screen.ts`); si no, es un ordenador.
-- **Página de presentación (T53):** solo dice lo que la aplicación hace. Si cambia una función, se revisa `src/landing/content.ts`; si cambia una pantalla de las que enseña, se rehacen sus imágenes con `npm run demo:capturas`.
+- **Página de presentación (T53):** solo dice lo que la aplicación hace. Si cambia una función, se revisa `src/landing/content.ts`; si cambia una pantalla de las que enseña, se rehacen sus imágenes, y las cifras de su mapa, con `npm run demo:presentacion`.
 - **El formulario de entrada está en `/entrar`,** no en `/` (T53): ahí lo abren las pruebas de punta a punta.
 - **Pantalla nueva:** su ruta en `App.tsx` y, si es de una empresa, su sitio en una de las secciones de `features/layout/sections.tsx`, de donde salen los menús de ordenador, tablet y móvil y el buscador (T57). Empieza por `PageHeader`, que pone el título de la pestaña y recibe el foco. Si cambia una dirección, la de antes se añade a `MOVED`. Los tests que necesitan una dirección la pasan a `renderWithApi(…, { route })`.
 - **Permisos (T29):** lo que el usuario no puede hacer no se muestra, con `canExport(company)`, `canImport`, `canRevert`, `canManageProfiles`, `canManageCompany`, `canDeleteCompany` o `canManageMembers` de `src/permissions.ts`. Consultan `company.permissions`, que la API calcula con el rol y los ajustes de la empresa (D19, D47): el frontend no repite la tabla. Un permiso nuevo se añade en `access.py` y, si hace falta mostrarlo, aquí.

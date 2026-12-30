@@ -42,9 +42,12 @@ for (const { width, colorScheme } of [
       await expect.poll(() => shot.evaluate((image) => (image as unknown as { naturalWidth: number }).naturalWidth))
         .toBeGreaterThan(0)
     }
-    const hero = page.locator('.lp-hero-shot img')
-    expect(await hero.evaluate((image) => (image as unknown as { currentSrc: string }).currentSrc))
-      .toContain(`panel-${width < 600 ? 'phone' : 'wide'}-${colorScheme}`)
+    // La última pregunta: la imagen es la de este tamaño y este modo.
+    expect(await page.locator('#analisis img:visible').evaluate((image) => (image as unknown as { currentSrc: string }).currentSrc))
+      .toContain(`-${width < 600 ? 'phone' : 'wide'}-${colorScheme}`)
+
+    await page.getByRole('radio', { name: 'febrero' }).check()
+    await expect(page.getByRole('group', { name: 'Febrero, frente a enero' })).toBeVisible()
     expect(await page.evaluate<number>('document.documentElement.scrollWidth - document.documentElement.clientWidth'))
       .toBeLessThanOrEqual(0)
   })

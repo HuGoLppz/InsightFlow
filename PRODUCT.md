@@ -50,7 +50,7 @@ Una empresa importa los archivos de ventas que ya exporta su TPV, su tienda onli
 - El nombre, InsightFlow, y el logo «Confluencia» (T52) con su azul, `#1d4ed8` en claro.
 - Modo claro y modo oscuro, según el sistema.
 - Frases completas en lenguaje llano que razonan con las cifras: «Has vendido 14.822,77 EUR más: … porque hubo más pedidos». Sin jerga estadística ni técnica a la vista.
-- La página de presentación (`frontend/src/landing/`) es independiente y no entra en el rediseño.
+- La página de presentación (`frontend/src/landing/`) es independiente: no llama a la API. Tiene el aspecto de la aplicación (D136).
 
 ## Evidence on Hand
 

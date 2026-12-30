@@ -20,12 +20,7 @@ import { needWords, t, useLanguage } from './i18n'
 
 // Con los textos de la aplicación en el idioma que haga falta (D119).
 const App = lazy(async () => (await Promise.all([import('./App'), needWords('app')]))[0])
-// La presentación conserva su letra y sus colores (T58).
-const LandingPage = lazy(async () => {
-  const [page] = await Promise.all([import('./landing/LandingPage'), import('@fontsource-variable/inter'),
-                                    import('./landing-theme.css')])
-  return { default: page.LandingPage }
-})
+const LandingPage = lazy(async () => ({ default: (await import('./landing/LandingPage')).LandingPage }))
 
 export function Root() {
   useLanguage()    // Al cambiarlo, se vuelve a dibujar todo, sin perder lo que se estaba escribiendo.

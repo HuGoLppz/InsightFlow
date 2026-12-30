@@ -18,7 +18,7 @@ export function Importing() {
   const { columns } = sampleFiles.find((file) => file.id === fileId)!
 
   return (
-    <section id="importar" className="lp-section lp-import" aria-labelledby="importar-title">
+    <section id="importar" className="lp-section lp-section-sunken" aria-labelledby="importar-title">
       <div className="lp-wrap">
         <div className="import-head">
           <h2 id="importar-title">{importing.title}</h2>

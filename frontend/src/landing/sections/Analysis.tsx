@@ -8,7 +8,7 @@ import './Analysis.css'
 export function Analysis() {
   const [openId, setOpenId] = useState(analysis.questions[0].id)
   return (
-    <section id="analisis" className="lp-section lp-analysis" aria-labelledby="analisis-title">
+    <section id="analisis" className="lp-section" aria-labelledby="analisis-title">
       <div className="lp-wrap">
         <div className="lp-head">
           <h2 id="analisis-title">{analysis.title}</h2>

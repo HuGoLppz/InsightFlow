@@ -1,9 +1,5 @@
 /* Los cuatro papeles y lo que puede hacer cada uno. */
 
-.roles {
-  margin: 0;
-}
-
 .roles > div {
   display: grid;
   gap: var(--space-1) var(--space-6);
@@ -22,8 +18,7 @@
 
 .roles dt {
   font-size: var(--text-lg);
-  font-weight: 620;
-  letter-spacing: -0.01em;
+  font-weight: 700;
 }
 
 .roles dd {
@@ -33,7 +28,7 @@
 
 @media (min-width: 600px) {
   .roles > div {
-    grid-template-columns: 10rem minmax(0, 1fr);
+    grid-template-columns: 11rem minmax(0, 1fr);
     align-items: baseline;
   }
 }

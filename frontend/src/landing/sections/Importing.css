@@ -2,35 +2,32 @@
 
 .import-head {
   display: grid;
-  gap: var(--space-4) 64px;
+  gap: var(--space-4) 80px;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 1000px) {
   .import-head {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     align-items: end;
   }
 }
 
-.import-head .field {
-  margin-top: var(--space-2);
+/* El fondo de la sección ya es el hundido de los selectores. */
+.import-head .segmented {
+  background: var(--border);
 }
 
 .flow {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(48px, 4fr) minmax(0, 5fr);
-  grid-template-rows: auto minmax(460px, auto);
-  margin-top: var(--space-8);
-  padding: var(--space-6) var(--space-8) var(--space-8);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
+  grid-template-rows: auto minmax(500px, auto);
+  margin-top: var(--space-10);
 }
 
 .flow-label {
-  padding-bottom: var(--space-3);
-  color: var(--ink-3);
+  padding-bottom: var(--space-2);
   font-size: var(--text-sm);
+  font-weight: 600;
 }
 
 .flow-label-to {
@@ -41,6 +38,7 @@
 .flow :is(.flow-from, .flow-to) {
   display: grid;
   grid-auto-rows: 1fr;
+  gap: 3px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -49,42 +47,34 @@
 .flow li {
   display: flex;
   align-items: center;
+  padding: var(--space-1) var(--space-4);
+  border-radius: var(--radius-sm);
 }
 
+/* Las del archivo cambian con cada programa; los campos, nunca. */
 .flow-from li {
-  justify-content: flex-end;
-  padding-right: var(--space-3);
-  color: var(--ink-2);
-  font-size: var(--text-md);
-  text-align: right;
+  background: var(--surface);
+  font-weight: 550;
   overflow-wrap: anywhere;
 }
 
-.flow-label:not(.flow-label-to) {
-  padding-right: var(--space-3);
-  text-align: right;
-}
-
 .flow-to li {
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  padding-left: var(--space-4);
-}
-
-.flow-label-to {
-  padding-left: var(--space-4);
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 0 var(--space-4);
+  background: var(--shell);
+  color: var(--on-shell);
 }
 
 .flow-to strong {
+  min-width: 6.5rem;
   font-size: var(--text-lg);
-  font-weight: 620;
-  letter-spacing: -0.01em;
+  font-weight: 700;
   line-height: 1.3;
 }
 
 .flow-to span {
-  color: var(--ink-3);
+  color: var(--on-shell-2);
   font-size: var(--text-sm);
 }
 
@@ -92,15 +82,20 @@
   width: 100%;
   height: 100%;
   overflow: visible;
-  animation: streams-in 520ms var(--ease) backwards;
 }
 
 .flow-streams path {
   fill: none;
-  stroke: var(--accent);
-  stroke-opacity: 0.24;
-  stroke-width: 14px;
+  stroke: var(--series-main);
+  stroke-opacity: 0.3;
+  stroke-width: 16px;
   vector-effect: non-scaling-stroke;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flow-streams {
+    animation: streams-in 520ms var(--ease) backwards;
+  }
 }
 
 @keyframes streams-in {
@@ -108,35 +103,44 @@
   to { clip-path: inset(-20px 0 -20px 0); }
 }
 
+@media (prefers-color-scheme: dark) {
+  .import-head .segmented {
+    background: var(--bg);
+  }
+
+  .flow-to li {
+    background: var(--bg);
+  }
+}
+
 @media (max-width: 599px) {
   .flow {
-    grid-template-columns: minmax(0, 33%) 1fr minmax(0, 45%);
-    padding: var(--space-4);
+    grid-template-columns: minmax(0, 34%) 1fr minmax(0, 48%);
+  }
+
+  .flow li {
+    padding-inline: var(--space-2);
   }
 
   .flow-from li {
-    padding-right: var(--space-2);
     font-size: var(--text-xs);
   }
 
   .flow-label {
     align-self: end;
     font-size: var(--text-xs);
-    line-height: 1.35;
-  }
-
-  .flow-to li,
-  .flow-label-to {
-    padding-left: var(--space-3);
+    line-height: 1.3;
   }
 
   .flow-to strong {
+    min-width: 0;
     font-size: var(--text-md);
   }
 
   .flow-to span {
-    font-size: var(--text-xs);
-    line-height: 1.35;
+    flex-basis: 100%;
+    font-size: 0.8125rem;
+    line-height: 1.25;
   }
 
   .flow-streams path {
@@ -146,7 +150,7 @@
 
 .lp-steps {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: var(--space-8) var(--space-10);
   margin: var(--space-12) 0 0;
   padding: 0;
@@ -160,10 +164,10 @@
 
 .lp-steps h3::before {
   content: counter(step) '. ';
-  color: var(--accent);
 }
 
 .lp-steps p {
-  margin-top: var(--space-2);
+  max-width: 48ch;
+  margin-top: var(--space-1);
   color: var(--ink-2);
 }

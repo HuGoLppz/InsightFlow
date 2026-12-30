@@ -3,7 +3,7 @@ import './Team.css'
 
 export function Team() {
   return (
-    <section id="equipo" className="lp-section lp-section-surface" aria-labelledby="equipo-title">
+    <section id="equipo" className="lp-section lp-section-line" aria-labelledby="equipo-title">
       <div className="lp-wrap lp-columns">
         <div className="lp-head">
           <h2 id="equipo-title">{team.title}</h2>

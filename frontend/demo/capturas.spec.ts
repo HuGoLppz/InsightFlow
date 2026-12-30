@@ -1,6 +1,6 @@
 /**
  * Recorrido de la demostración: importa Online Retail y guarda las capturas del
- * README en docs/screenshots/ y las imágenes de la página de presentación (portada.ts).
+ * README en docs/screenshots/. Las imágenes de la presentación son de presentacion.spec.ts.
  * Ver demo.config.ts.
  */
 
@@ -8,7 +8,6 @@ import { expect, test, type Page } from '@playwright/test'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { choosePeriod, openAccount, openScreen, todayIsOpen } from '../e2e/helpers.ts'
-import { captureLanding } from './portada.ts'
 
 const seed = JSON.parse(readFileSync(path.join(import.meta.dirname, 'seed.json'), 'utf-8'))
 const [user] = seed.users
@@ -34,7 +33,7 @@ async function capture(page: Page, name: string, maxHeight?: number) {
   })
 }
 
-test('capturas de la demostración', async ({ page, browser }) => {
+test('capturas de la demostración', async ({ page }) => {
   test.skip(!existsSync(ONLINE_RETAIL),
             'Falta backend/sample-data/raw/Online Retail.xlsx: ver backend/sample-data/README.md')
 
@@ -163,7 +162,6 @@ test('capturas de la demostración', async ({ page, browser }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await capture(page, 'oscuro')
 
-  await captureLanding(browser, page)
   await captureExample(page)
 })
 

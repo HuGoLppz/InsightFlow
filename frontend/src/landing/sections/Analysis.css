@@ -1,49 +1,48 @@
 /*
- * Las preguntas y sus pantallas. En estrecho, cada respuesta sale debajo de su pregunta. En
- * ancho, las preguntas quedan a la izquierda y la pantalla de la abierta ocupa la derecha.
+ * Las preguntas y sus pantallas, como la lista y el detalle de la aplicación. En estrecho, cada
+ * respuesta sale debajo de su pregunta. En ancho, la pantalla de la abierta ocupa la derecha.
  */
-
-.lp-analysis {
-  padding-top: 0;
-}
 
 .questions {
   position: relative;
-  margin: var(--space-8) 0 0;
+  margin: var(--space-10) 0 0;
   padding: 0;
   list-style: none;
 }
 
 .question {
-  border-top: 1px solid var(--border-strong);
-}
-
-.question:last-child {
-  border-bottom: 1px solid var(--border-strong);
+  border-top: 1px solid var(--border);
 }
 
 .question button {
   width: 100%;
-  min-height: 60px;
-  padding: var(--space-4) 0;
+  min-height: 56px;
+  padding: var(--space-3) 0;
   border: 0;
   background: none;
-  color: var(--ink-2);
+  color: var(--accent);
   font: inherit;
   letter-spacing: inherit;
   text-align: left;
   cursor: pointer;
-  transition: color 120ms var(--ease);
 }
 
+/* La abierta ya no se pulsa: deja de ser azul y crece. */
 .question-open button {
-  color: var(--accent);
+  padding-top: var(--space-5);
+  color: var(--ink);
+  font-size: var(--text-xl);
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
   cursor: default;
 }
 
 @media (hover: hover) {
   .question:not(.question-open) button:hover {
-    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
   }
 }
 
@@ -56,6 +55,20 @@
   color: var(--ink-2);
 }
 
+.lp-shot {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.lp-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 .question .lp-shot {
   margin-top: var(--space-5);
   animation: fade-in 240ms var(--ease);
@@ -63,21 +76,13 @@
 
 @media (min-width: 1000px) {
   .questions {
-    --shot-width: 64%;
-    /* La imagen (860 × 492) está fuera del flujo: esto le guarda su alto */
-    min-height: calc((min(100vw - 2 * var(--lp-gutter), var(--lp-wrap))) * 0.64 * 492 / 860 + 2px);
+    --shot-width: 66%;
+    /* La imagen (1120 × 700) está fuera del flujo: esto le guarda su alto */
+    min-height: calc(min(100vw - 2 * var(--lp-gutter), var(--lp-wrap)) * 0.66 * 700 / 1120 + 2px);
   }
 
   .question {
     width: calc(100% - var(--shot-width) - var(--space-10));
-  }
-
-  .question button {
-    min-height: 0;
-  }
-
-  .question-answer {
-    padding-bottom: var(--space-5);
   }
 
   .question .lp-shot {

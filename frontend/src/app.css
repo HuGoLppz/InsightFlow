@@ -1,6 +1,6 @@
 /*
  * Sistema visual de InsightFlow, «Frío y calor» (T58): claro u oscuro según el sistema.
- * La página de presentación guarda el suyo en `landing-theme.css`.
+ * También el de la página de presentación, que añade sus medidas en `landing/landing.css` (D136).
  *
  * Aquí están los tokens y las piezas compartidas (botones, campos, tarjetas, tablas,
  * avisos, etiquetas y ventanas). Cada pantalla tiene su hoja junto a su componente.

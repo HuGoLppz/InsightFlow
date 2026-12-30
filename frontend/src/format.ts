@@ -70,6 +70,15 @@ export function formatPercentChange(value: string | number): string {
   return withPercentSign(changeFormat().format(value as Intl.StringNumericLiteral))
 }
 
+const wholeChangeFormat = perLanguage((which) => new Intl.NumberFormat(which, {
+  useGrouping: 'always', maximumFractionDigits: 0, signDisplay: 'exceptZero',
+}))
+
+/** Sin decimales, donde lo que importa es el color y no la cifra exacta: «+12 %». */
+export function formatWholePercentChange(value: number): string {
+  return withPercentSign(wholeChangeFormat().format(value))
+}
+
 /** Una fecha sin hora (2011-12-09), tal cual, sin pasar por ninguna zona horaria. 09/12/2011, en
  * los tres idiomas. */
 export function formatDate(isoDate: string): string {

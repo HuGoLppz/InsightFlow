@@ -5,7 +5,8 @@ sobre la base de datos de tests.
    con las migraciones. Si pytest la está usando, no sigue. Nunca toca la de
    trabajo: Settings no admite que las dos se llamen igual.
 2. Crea los usuarios y las empresas de frontend/e2e/seed.json (o de --seed: la
-   demostración usa frontend/demo/seed.json).
+   demostración usa frontend/demo/seed.json). Con --lindera, además, «Lindera Moda» (docs/DEMO.md)
+   en la primera cuenta, con ventas hasta ese día: es lo que enseña la página de presentación.
 3. Arranca `uvicorn app.main:app` y `python -m app.worker` con USE_TEST_DATABASE=true
    y los archivos originales en storage/e2e/, que también se vacía.
 4. Espera hasta que lo paren (Ctrl+C, o Playwright al terminar) y para los dos.
@@ -25,10 +26,12 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
+from datetime import date, timedelta
 from pathlib import Path
 
-from sqlalchemy import Engine
+from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -38,6 +41,8 @@ sys.path.insert(0, str(BACKEND_DIR))
 from app.core.config import get_settings  # noqa: E402
 from app.db.engine import create_db_engine  # noqa: E402
 from app.db.migrations import claim_test_database, rebuild  # noqa: E402
+from app.models import User  # noqa: E402
+from app.services import auth, demo_data, demo_seed  # noqa: E402
 from app.services.e2e_seed import seed_e2e_data  # noqa: E402
 
 SEED_FILE = ROOT_DIR / "frontend" / "e2e" / "seed.json"
@@ -53,12 +58,27 @@ def prepare_database(engine: Engine, seed_file: Path = SEED_FILE) -> None:
         seed_e2e_data(session, json.loads(seed_file.read_text(encoding="utf-8")))
 
 
+def add_lindera(engine: Engine, seed_file: Path, last_day: date) -> None:
+    """La empresa inventada de la demostración, con el histórico confirmado hasta `last_day`."""
+    seed = json.loads(seed_file.read_text(encoding="utf-8"))
+    # Lo «de esta semana» se escribe, pero no se importa: aquí queda después de `last_day`.
+    demo = demo_data.build(last_day + timedelta(days=7))
+    with tempfile.TemporaryDirectory() as folder, Session(engine) as session:
+        email = auth.normalize_email(seed["users"][0]["email"])
+        user_id = session.scalars(select(User.id).where(User.email == email)).one()
+        demo_seed.seed(session, user_id=user_id, password=seed["password"], demo=demo,
+                       files=demo_data.write(demo, Path(folder)), storage=STORAGE_DIR,
+                       say=lambda text: print(text, flush=True))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--port", type=int, default=8001, help="puerto de la API (8001 por defecto)")
     parser.add_argument("--seed", type=Path, default=SEED_FILE,
                         help="usuarios y empresas que crear (por defecto, frontend/e2e/seed.json; "
                              "la demostración usa frontend/demo/seed.json)")
+    parser.add_argument("--lindera", type=date.fromisoformat, metavar="AAAA-MM-DD",
+                        help="crea también «Lindera Moda», con ventas hasta ese día")
     parser.add_argument("--app-url", default="http://localhost:5174",
                         help="dirección de la web, para los enlaces de los correos")
     args = parser.parse_args()
@@ -76,6 +96,8 @@ def main() -> None:
           flush=True)
     shutil.rmtree(STORAGE_DIR, ignore_errors=True)
     STORAGE_DIR.mkdir(parents=True)
+    if args.lindera:
+        add_lindera(engine, args.seed, args.lindera)
 
     env = os.environ | {
         "USE_TEST_DATABASE": "true",

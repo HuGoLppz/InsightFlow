@@ -9,12 +9,12 @@
  * precios inventados. Si cambia una función, se revisa su texto.
  */
 
-import { options } from '../i18n'
+import { labels, options } from '../i18n'
 import type { ShotName } from './ProductShot'
 
 export const nav = options([
-  { href: '#importar', label: 'Importar' },
   { href: '#analisis', label: 'Análisis' },
+  { href: '#importar', label: 'Importar' },
   { href: '#mas', label: 'Más' },
   { href: '#equipo', label: 'Equipo' },
   { href: '#dudas', label: 'Dudas' },
@@ -24,8 +24,43 @@ export const hero = options([{
   title: 'Qué vendes, a quién y dónde.',
   lead: 'InsightFlow analiza las ventas de tu tienda, física u online, con el archivo CSV o Excel que ya exporta tu programa. No hay que instalar nada ni cambiar de TPV.',
   more: options([{ href: '#analisis', label: 'Ver qué analiza' }], 'label')[0],
-  shotAlt: 'Panel general de InsightFlow: ventas netas, pedidos, unidades e importe medio de los últimos tres meses, comparados con los tres anteriores, y las ventas de cada semana.',
-}], 'title', 'lead', 'shotAlt')[0]
+}], 'title', 'lead')[0]
+
+/* --- El mapa de la portada ---------------------------------------------------------------
+   Las cifras son de `mapData.json`, que saca de la aplicación `npm run demo:presentacion`. Aquí
+   están los nombres con los que se leen sus filas y sus columnas. */
+
+export const map = options([{
+  sample: 'Cifras de Lindera Moda, una marca inventada.',
+  all: 'Todas',
+  play: 'Ver el año',
+  stop: 'Parar',
+  pick: 'Mes',
+  less: 'Menos',
+  more: 'Más@@cantidad',
+  /** El mes con el que se abre: uno en el que unas cosas suben y otras bajan. */
+  startMonth: '10',
+}], 'sample', 'all', 'play', 'stop', 'pick', 'less', 'more')[0]
+
+export const mapNames: Readonly<Record<string, string>> = labels({
+  Abrigos: 'Abrigos',
+  Punto: 'Punto@@ropa',
+  Calzado: 'Calzado',
+  Vestidos: 'Vestidos',
+  Pantalones: 'Pantalones',
+  Camisas: 'Camisas',
+  Accesorios: 'Accesorios',
+  Camisetas: 'Camisetas',
+  Mayorista: 'Mayorista',
+})
+
+/** Las tiendas que se llaman igual en los tres idiomas, más cortas que en la aplicación. */
+export const storeNames: Record<string, string> = {
+  'Tienda online': 'Online', // i18n: no
+  'Lindera Madrid': 'Madrid', // i18n: no
+  'Lindera Barcelona': 'Barcelona', // i18n: no
+  'Lindera Valencia': 'Valencia', // i18n: no
+}
 
 export const demo = options([{
   label: 'Pedir una demo',
@@ -128,6 +163,13 @@ export const analysis: {
   lead: 'Elige una y mira la pantalla que la responde.',
   questions: options<Question, 'question' | 'answer' | 'alt'>([
     {
+      id: 'hoy',
+      question: '¿Cómo va el mes?',
+      answer: 'Lo dice en una frase al entrar: cuánto llevas y si vas por delante de tu objetivo. Debajo, qué sube y qué baja en cada tienda, y qué mirar esta semana.',
+      shot: 'hoy',
+      alt: 'Pantalla «Hoy»: las ventas del mes frente a las del año anterior, el objetivo, la tabla de colores por categoría y tienda, y la lista de lo que hay que mirar.',
+    },
+    {
       id: 'perdidos',
       question: '¿Qué clientes están dejando de comprar?',
       answer: 'Compara cada cuánto venía cada cliente habitual con lo que lleva sin comprar. Si es más del doble, sale en la lista, empezando por los que más gastaban.',
@@ -137,9 +179,9 @@ export const analysis: {
     {
       id: 'productos',
       question: '¿Qué productos tiran de las ventas?',
-      answer: 'Los ordena por ventas netas o por unidades, y pone hasta cinco en el mismo gráfico para ver cuál sube y cuál baja.',
+      answer: 'Los ordena por ventas netas o por unidades, y dice cuánto ha cambiado cada uno. Al elegir uno ves su evolución, y puedes poner hasta cinco en el mismo gráfico.',
       shot: 'productos',
-      alt: 'Gráfico con las ventas netas de tres productos, mes a mes, durante un año.',
+      alt: 'Lista de modelos de más a menos ventas netas y, al lado, el elegido con sus ventas, sus unidades y su evolución.',
     },
     {
       id: 'retencion',
@@ -153,14 +195,14 @@ export const analysis: {
       question: '¿Cuánto se devuelve y se anula?',
       answer: 'Separa las devoluciones, las anulaciones y los descuentos, y dice en qué productos se concentran.',
       shot: 'devoluciones',
-      alt: 'Gráfico con el importe devuelto y anulado cada mes durante un año.',
+      alt: 'Qué parte de lo vendido vuelve, con el importe de las devoluciones, las anulaciones y los descuentos, y su evolución.',
     },
     {
       id: 'paises',
       question: '¿En qué países se vende más?',
       answer: 'Ventas, pedidos y clientes de cada país y de cada región, con su evolución y sus productos.',
       shot: 'paises',
-      alt: 'Tabla de países de más a menos ventas netas, con su peso en el total, sus pedidos y sus clientes.',
+      alt: 'Lista de países de más a menos ventas netas, con su peso en el total, y el elegido con sus pedidos, sus clientes y su evolución.',
     },
   ], 'question', 'answer', 'alt'),
 }], 'title', 'lead')[0]
@@ -275,10 +317,7 @@ export const closing = options([{
 /** El enlace de «Ayuda» del pie (las dudas y el contacto están en `/ayuda`, D98). */
 export const help = options([{ label: 'Ayuda y contacto', href: '/ayuda' }], 'label')[0]
 
-/** Online Retail pide citar la fuente (CC BY 4.0). */
+/** De quién son las cifras de las pantallas: no es un cliente. */
 export const credit = options([{
-  before: 'Las pantallas usan datos públicos: ',
-  label: 'Online Retail, de D. Chen',
-  href: 'https://doi.org/10.24432/C5BW33',
-  after: ' (UCI, CC BY 4.0).',
-}], 'before', 'label')[0]
+  text: 'El mapa y las pantallas son de la aplicación, con los datos de Lindera Moda, una marca inventada para enseñarla.',
+}], 'text')[0]

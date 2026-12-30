@@ -5,7 +5,7 @@ import { t } from '../../i18n'
 
 export function Footer() {
   return (
-    <footer className="lp-footer">
+    <footer className="lp-footer lp-shell">
       <div className="lp-wrap">
         <div className="brand"><BrandMark /><span>InsightFlow</span></div>
         <nav aria-label={t('Pie de página')}>
@@ -13,9 +13,7 @@ export function Footer() {
           <Link to="/entrar">{t('Entrar')}</Link>
           <Link to={help.href}>{help.label}</Link>
         </nav>
-        <p className="muted small">
-          {credit.before}<a href={credit.href}>{credit.label}</a>{credit.after}
-        </p>
+        <p>{credit.text}</p>
       </div>
     </footer>
   )

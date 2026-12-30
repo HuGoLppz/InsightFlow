@@ -17,7 +17,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 ## Estado actual
 
-**Actualizado:** 29 de diciembre de 2026
+**Actualizado:** 30 de diciembre de 2026
 
 | Etapa (`InsightFlow.md` §11) | Estado |
 |---|---|
@@ -45,6 +45,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Objetivos por tienda y vendedor, descuentos con motivo, y tallas y colores (añadido) | Terminado: las propuestas 5, 6 y 7 de la tercera investigación (entrada 115); D122 a D124 |
 | Datos para la demostración (añadido) | Terminado: «Lindera Moda», inventada, con tres perfiles y una persona de cada rol (entrada 116); guía en `DEMO.md` |
 | Rediseño de la aplicación (añadido) | Terminado y unido a `master`: hechas la fase 0, las decisiones y el aspecto (entrada 118), y la 1, la base común (entrada 119), la 2, «Hoy» (entrada 120), la 3, «Productos» y «Clientes» (entrada 121), la 4, «Importar» y «Datos» (entrada 122), la 5, «Ventas», «Informes», «Ajustes» y lo demás (entrada 123), y la 6, el repaso (entrada 124). La nota de diseño se queda en 27 de 40, y el encargo pedía 32; D125 a D135, T57 y T58 |
+| Página de presentación con el aspecto de la aplicación (añadido) | Terminado (entrada 125); D136 |
 | Exportar a Excel y CSV (mejora 1) | Terminado: las cinco tablas, para todos menos los lectores (entrada 91); D72 |
 | Retención por cohortes (mejora 8) | Terminado: sección «Cuántos clientes vuelven» en «Clientes» (entrada 96); D77 |
 | Devoluciones y descuentos (mejora 11) | Terminado: pantalla «Devoluciones», por producto, categoría y mes (entrada 97); D78 |
@@ -104,6 +105,30 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 125 · 30/12/2026 · La página de presentación, con el aspecto de la aplicación
+
+**Pedido por el usuario:** rediseñar la web de presentación con el mismo estilo que la aplicación.
+
+**Commit:** en `master`, con permiso del usuario. Sin subir.
+
+- **Aspecto:** los colores y la letra de la aplicación (D136). `landing-theme.css` y la fuente Inter desaparecen.
+- **Portada:** un mapa de categorías por tiendas, con los doce meses para elegir y «Ver el año», en lugar de una captura.
+- **Preguntas:** una más, «¿Cómo va el mes?», con la pantalla «Hoy». Las seis pantallas son nuevas.
+- **Datos:** de «Lindera Moda», la marca inventada, y ya no de Online Retail. La página lo dice junto al mapa y en el pie.
+- **`npm run demo:presentacion`:** rehace las pantallas y las cifras del mapa con la aplicación de verdad. `e2e_backend.py` tiene para eso la opción `--lindera`. `npm run demo:capturas` se queda solo con las del README.
+
+**Problemas encontrados**
+- A 320 px, los meses del mapa medían 22 px de ancho y una cifra se salía de su casilla. Ahora el año va en dos filas y se ve una tienda menos.
+- La prueba del modo oscuro esperaba los colores de fondo de la presentación antigua. Ahora espera los nuevos; las otras 60 pasaron a la primera.
+- En el móvil el mapa enseña menos tiendas, porque no caben las cinco. La columna «Todas» sí está siempre.
+
+**Verificación**
+- 828 pruebas del frontend; 61 de punta a punta; 21 del servidor, las de la demo y las del candado de la base de datos; linter, traducciones y compilación.
+- La página en 20 combinaciones de tamaño (de 320 a 1440 px), modo e idioma: sin desplazamiento lateral, sin textos cortados, contraste mínimo de 4,67 y 0,05 de movimiento al cargar como mucho.
+- El mapa, con el teclado, y sin animaciones si el dispositivo pide menos movimiento.
+
+**Sin comprobar:** con un lector de pantalla de verdad, ni en Safari o Firefox. La batería completa del servidor no se ha repetido: de él solo cambia el guion de las pruebas.
 
 ### 124 · 30/12/2026 · Rediseño, fase 6: el repaso final
 

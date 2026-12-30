@@ -1,22 +1,21 @@
 /*
- * La página de presentación (T53). Los colores, la letra, los radios y los botones son los
- * de la aplicación (`app.css`), así que los dos modos, claro y oscuro, salen solos.
+ * La página de presentación (T53), con el aspecto de la aplicación (T58, D136). Los colores, la
+ * letra, los radios y los botones son los de `app.css`, así que los dos modos, claro y oscuro,
+ * salen solos.
  *
- * Aquí están las medidas propias de la página, que es donde se cambia su aire general, y
- * las piezas que comparten sus secciones. Lo de una sección está en su hoja, en `sections/`.
+ * Aquí están las medidas propias de la página, que es donde se cambia su aire general, y las
+ * piezas que comparten sus secciones. Lo de una sección está en su hoja, en `sections/`.
  */
 
 .landing {
-  --lp-wrap: 1120px;
-  --lp-gutter: clamp(20px, 5vw, 48px);
-  --lp-section: clamp(72px, 9vw, 120px);  /* aire por encima y por debajo de cada sección */
-  --lp-header: 64px;
+  --lp-wrap: 1360px;
+  --lp-gutter: clamp(16px, 3vw, 40px);
+  --lp-section: clamp(56px, 7vw, 104px);  /* aire por encima y por debajo de cada sección */
+  --lp-header: 68px;
 
-  --lp-text-display: clamp(2.5rem, 1.5rem + 4.2vw, 4.375rem);
-  --lp-text-title: clamp(1.75rem, 1.35rem + 1.6vw, 2.625rem);
-  --lp-text-lead: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem);
-
-  background: var(--bg);
+  --lp-text-display: clamp(3rem, 1.9rem + 4.6vw, 5.75rem);
+  --lp-text-title: clamp(1.875rem, 1.4rem + 1.9vw, 3.25rem);
+  --lp-text-lead: clamp(1.125rem, 1.05rem + 0.3vw, 1.3125rem);
 }
 
 .landing section {
@@ -29,28 +28,16 @@
   }
 }
 
-.landing h1,
-.landing h2 {
-  font-weight: 680;
-  letter-spacing: -0.028em;
-  text-wrap: balance;
-}
-
 .landing h1 {
+  max-width: 5.5em; /* «Qué vendes,» va solo en su línea */
   font-size: var(--lp-text-display);
-  line-height: 1.04;
+  line-height: 0.96;
 }
 
 .landing h2 {
   font-size: var(--lp-text-title);
-  line-height: 1.12;
-}
-
-.landing h3 {
-  font-size: var(--text-lg);
-  font-weight: 620;
-  letter-spacing: -0.01em;
-  line-height: 1.35;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
 }
 
 /* --- Piezas comunes -------------------------------------------------------------- */
@@ -66,44 +53,57 @@
   padding-block: var(--lp-section);
 }
 
-.lp-section-surface {
-  background: var(--surface);
-  border-block: 1px solid var(--border);
+/* Entre dos secciones en blanco, la línea de los apartados de la aplicación. */
+.lp-section-line {
+  padding-top: 0;
+}
+
+.lp-section-line > .lp-wrap::before {
+  display: block;
+  grid-column: 1 / -1;
+  height: 1px;
+  margin-bottom: clamp(24px, 3.5vw, 48px);
+  background: var(--border);
+  content: '';
+}
+
+.lp-section-sunken {
+  background: var(--surface-sunken);
 }
 
 .lp-lead {
-  max-width: 58ch;
+  max-width: 56ch;
   color: var(--ink-2);
   font-size: var(--lp-text-lead);
-  line-height: 1.55;
+  line-height: 1.42;
 }
 
 /* El título de una sección, su frase y, si lo hay, su control */
-.lp-head {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-4);
-}
-
-.lp-head h2 {
-  max-width: 24ch;
-}
-
-.lp-head .field {
+.lp-head > * + * {
   margin-top: var(--space-4);
 }
 
 /* El título a un lado y el contenido al otro */
 .lp-columns {
   display: grid;
-  gap: var(--space-10);
+  gap: 0 80px;
 }
 
-@media (min-width: 900px) {
+.lp-columns > * {
+  margin-block: 0;
+}
+
+.lp-columns > * + * {
+  margin-top: var(--space-8);
+}
+
+@media (min-width: 1000px) {
   .lp-columns {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: 64px;
+  }
+
+  .lp-columns > * + * {
+    margin-top: 0;
   }
 }
 
@@ -114,107 +114,100 @@
   gap: var(--space-3) var(--space-4);
 }
 
-.landing :is(.lp-actions, .lp-closing) .btn {
+.landing .lp-actions .btn {
   min-height: 48px;
-  padding-inline: var(--space-5);
-  font-size: 1rem;
+  padding-inline: var(--space-6);
 }
 
-.lp-shot {
-  display: block;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
+/* --- Sobre el petróleo: la cabecera, la portada y el final ------------------------------ */
+
+.lp-shell {
+  background: var(--shell);
+  color: var(--on-shell);
 }
 
-.lp-shot img {
-  display: block;
-  width: 100%;
-  height: auto;
+.lp-shell :is(h1, h2, .brand, .brand-mark) {
+  color: var(--on-shell);
 }
 
-/* --- Sobre el azul de la marca ------------------------------------------------------- */
-
-.lp-on-brand {
-  position: relative;
-  color: var(--on-fill);
+.lp-shell .lp-lead {
+  color: var(--on-shell-2);
 }
 
-.lp-on-brand :is(h1, h2) {
-  color: var(--on-fill);
+.lp-shell :focus-visible {
+  outline-color: var(--on-shell);
 }
 
-.lp-on-brand .lp-lead {
-  color: rgb(255 255 255 / 0.86);
+/* El azul dice que se pulsa, como en toda la aplicación; aquí, sobre blanco. */
+.landing .lp-btn-solid {
+  background: #ffffff;
+  color: #1d4ed8;
+  font-weight: 650;
 }
 
-.lp-on-brand :focus-visible {
-  outline-color: var(--on-fill);
-}
-
-.lp-btn-solid {
-  background: var(--on-fill);
-  color: var(--brand-panel);
-}
-
-.lp-btn-line {
-  border-color: rgb(255 255 255 / 0.45);
-  color: var(--on-fill);
+.landing .lp-btn-line {
+  border-color: #6f898d;
+  background: transparent;
+  color: var(--on-shell);
 }
 
 @media (hover: hover) {
-  .lp-btn-solid:hover {
-    background: rgb(255 255 255 / 0.9);
+  .landing .lp-btn-solid:hover {
+    background: #e9effd;
   }
 
-  .lp-btn-line:hover {
-    background: rgb(255 255 255 / 0.1);
+  .landing .lp-btn-line:hover {
+    background: var(--shell-hover);
   }
 }
 
 @media (max-width: 479px) {
-  .lp-actions .btn {
+  .landing .lp-actions .btn {
     width: 100%;
   }
 }
 
-/* --- Cabecera y pie -------------------------------------------------------------------- */
+/* --- Cabecera ------------------------------------------------------------------------- */
 
 .lp-header {
   position: sticky;
   top: 0;
   z-index: 10;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--shell-line);
 }
 
 .lp-header .lp-wrap {
   display: flex;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--space-10);
   height: var(--lp-header);
 }
 
 .lp-header nav {
   display: none;
+  align-self: stretch;
   gap: var(--space-6);
 }
 
-.landing nav a {
-  color: var(--ink-2);
-  font-size: var(--text-md);
-  font-weight: 550;
+.lp-header nav a {
+  display: flex;
+  align-items: center;
+  background: none;
+  box-shadow: inset 0 0 0 var(--shell-mark);
+  color: var(--on-shell);
+  font-weight: 600;
+  transition: box-shadow 160ms var(--ease);
+}
+
+/* La misma marca que lleva la sección abierta en la aplicación. */
+.lp-header nav a[aria-current] {
+  box-shadow: inset 0 -4px 0 var(--shell-mark);
 }
 
 @media (hover: hover) {
-  .landing nav a:hover {
-    color: var(--ink);
+  .lp-header nav a:hover:not([aria-current]) {
+    box-shadow: inset 0 -4px 0 var(--shell-line);
   }
-}
-
-.lp-header-actions .btn {
-  white-space: nowrap;
 }
 
 .lp-header-actions {
@@ -223,9 +216,38 @@
   margin-left: auto;
 }
 
-@media (max-width: 479px) {
+.lp-header-actions .btn {
+  white-space: nowrap;
+}
+
+.lp-header .language-field,
+.lp-header .language-field svg {
+  color: var(--on-shell-2);
+}
+
+.lp-header .language-field:has(select:focus-visible) {
+  outline-color: var(--on-shell);
+}
+
+@media (hover: hover) {
+  .lp-header .language-field:hover {
+    background: var(--shell-hover);
+  }
+}
+
+@media (min-width: 1000px) {
+  .lp-header nav {
+    display: flex;
+  }
+}
+
+@media (max-width: 599px) {
+  .landing {
+    --lp-header: 60px;
+  }
+
   /* Pedir la demo está justo debajo, en grande */
-  .lp-header .btn-primary {
+  .lp-header .lp-header-main {
     display: none;
   }
 
@@ -244,29 +266,25 @@
   }
 }
 
-/* En los más estrechos, tampoco en inglés: el botón se partía en dos líneas. */
-@media (max-width: 350px) {
-  .lp-header .brand span:lang(en) {
-    display: none;
-  }
-}
-
-@media (min-width: 900px) {
-  .lp-header nav {
-    display: flex;
-  }
-}
+/* --- Pie, sobre el mismo petróleo que el final -------------------------------------------- */
 
 .lp-footer {
-  padding-block: var(--space-10) max(var(--space-10), env(safe-area-inset-bottom));
-  background: var(--surface);
+  padding-bottom: max(var(--space-8), env(safe-area-inset-bottom));
 }
 
 .lp-footer .lp-wrap {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-5) var(--space-8);
+  gap: var(--space-4) var(--space-8);
+}
+
+.lp-footer .lp-wrap::before {
+  flex-basis: 100%;
+  height: 1px;
+  margin-bottom: var(--space-3);
+  background: var(--shell-line);
+  content: '';
 }
 
 .lp-footer nav {
@@ -275,17 +293,21 @@
   gap: var(--space-2) var(--space-6);
 }
 
+.lp-footer nav a {
+  display: inline-block;
+  padding-block: 2px;
+  color: var(--on-shell);
+  font-size: var(--text-sm);
+}
+
 .lp-footer p {
   flex-basis: 100%;
+  color: var(--on-shell-2);
+  font-size: var(--text-xs);
 }
 
 @media (pointer: coarse) {
-  .lp-footer a {
-    display: inline-block;
-    padding-block: 12px;
-  }
-
-  .lp-footer p a {
-    margin-block: -12px;
+  .lp-footer nav a {
+    padding-block: 11px;
   }
 }

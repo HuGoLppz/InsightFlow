@@ -1757,6 +1757,18 @@ Completa D36 a D42 y D97. Nada cambia en cómo se importa una línea.
 - Los grupos A, B y C de los productos se llaman «Altas», «Medias» y «Bajas» por sus ventas.
 - «Horarios» dice por separado el mejor día y la mejor hora, porque no tienen por qué coincidir.
 
+### D136 · 2026-12-30 · Pedido por el usuario: la página de presentación, con el aspecto de la aplicación
+
+El usuario pidió que la presentación (T53) tuviera el mismo estilo que la aplicación (T58). Deja de tener colores y letra propios: usa los de `app.css`, y `landing-theme.css` e Inter desaparecen. Lo que dice, sus direcciones y sus botones siguen igual, salvo lo de abajo.
+
+**Detalles del asistente, revisables**
+- **La portada enseña el mapa de colores,** no una captura: categorías por tiendas, con los doce meses del año para elegir y un botón para verlos seguidos.
+- **Cada mes se compara con el anterior,** y no con el del año pasado, para que se vean las temporadas. En la aplicación se elige con qué comparar.
+- **Los datos son de «Lindera Moda»,** la marca inventada de `DEMO.md`, y no de Online Retail, que no trae tiendas ni categorías. La página lo dice junto al mapa y en el pie. Ya no hace falta citar Online Retail ahí; en el README, sí.
+- **Las cifras no están escritas a mano:** `npm run demo:presentacion` carga la marca en la base de datos de pruebas y guarda lo que contesta la API, con las pantallas.
+- **Sobre el petróleo, el mapa usa tonos propios** en los dos modos: lo que no cambia se apaga, y destaca lo que más cambia.
+- **El orden:** primero lo que contesta y después cómo se importa. Se añade la pregunta «¿Cómo va el mes?».
+
 ## Decisiones técnicas
 
 ### T1 · 2026-12-16 · Catálogo de países con `pycountry`
@@ -2313,7 +2325,7 @@ El usuario pidió una web para enseñar el producto a futuros clientes, con los 
 - **No espera a la API:** la presentación sale aunque la API no responda. Solo espera quien ya abrió una empresa en ese navegador, para no verla pasar un instante antes de su panel.
 - **Contacto:** `VITE_CONTACT_EMAIL`, en `.env`. El botón abre un correo ya empezado, y la dirección se ve al final de la página. Sin ella, el botón es «Entrar». Se descartó un formulario: necesitaría un endpoint público, protegerlo del correo basura y guardar datos personales.
 - **Independiente:** está en `src/landing/`, con los textos en un archivo, cada sección en el suyo y las medidas en variables propias. Se carga aparte de la aplicación. La guía es `LANDING.md`.
-- **Las pantallas son las de verdad:** las captura `npm run demo:capturas` con Online Retail, en claro y en oscuro y para ordenador y móvil. Así siguen a la aplicación cuando cambia.
+- **Las pantallas son las de verdad:** las captura `npm run demo:presentacion` (desde D136, con «Lindera Moda»), en claro y en oscuro y para ordenador y móvil. Así siguen a la aplicación cuando cambia.
 - **Qué dice:** solo lo que la aplicación hace. Sin precios, opiniones ni clientes inventados.
 
 **Límite:** es una página que se dibuja en el navegador. Los buscadores que no ejecutan JavaScript, y las vistas previas al compartir el enlace, solo ven el título y la descripción de `index.html`. Si importa salir en buscadores, habrá que generarla al compilar.
@@ -2394,6 +2406,6 @@ El texto llega a 4,5:1 sobre todos ellos.
 **Detalles del asistente, revisables:** los saltos de color están en el 3 %, el 15 % y el 35 %. Son solo de aspecto y no cambian ninguna cifra.
 
 - **Gráficos:** una sola serie va en petróleo. Las que se comparan van en violeta, ocre, magenta, verde y malva, por ese orden: ninguna se confunde con el cálido y el frío, y se distinguen con daltonismo. Las tiendas usarán los mismos colores.
-- **La página de presentación conserva su aspecto** y la letra Inter, en `landing-theme.css`: el encargo pide no tocarla.
+- **La página de presentación conservó su aspecto** y la letra Inter hasta D136: el encargo pedía no tocarla.
 
 **Límite:** la tabla necesita otro periodo con el que comparar, tiendas y categorías. Qué sale cuando falta algo está sin decidir. Ningún endpoint da hoy las categorías de todas las tiendas a la vez: hace falta uno.

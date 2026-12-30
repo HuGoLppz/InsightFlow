@@ -1,0 +1,246 @@
+/*
+ * El mapa de la portada. Los colores son los de `app.css`; sobre el petróleo valen los del modo
+ * oscuro en los dos esquemas, para que lo que no cambia se apague y destaque lo que sí.
+ */
+
+.sales-map {
+  --level: #24474f;
+  --warm-1: #5b3a2e;
+  --warm-2: #96502f;
+  --warm-3: #ef8256;
+  --cool-1: #1f545b;
+  --cool-2: #2c7f88;
+  --cool-3: #7cc6cc;
+
+  min-width: 0;
+}
+
+.landing [data-level='0'] { background: var(--level); }
+.landing [data-level='1'] { background: var(--warm-1); }
+.landing [data-level='2'] { background: var(--warm-2); }
+.landing [data-level='3'] { background: var(--warm-3); }
+.landing [data-level='-1'] { background: var(--cool-1); }
+.landing [data-level='-2'] { background: var(--cool-2); }
+.landing [data-level='-3'] { background: var(--cool-3); }
+
+/* Los dos extremos son claros: su cifra va en tinta. */
+.landing :is([data-level='3'], [data-level='-3']) {
+  color: #0c2126;
+  font-weight: 700;
+}
+
+.sales-map-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
+}
+
+.sales-map-title {
+  color: var(--on-shell);
+  font-size: var(--text-xl);
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.sales-map-head .btn {
+  flex: none;
+}
+
+.sales-map table {
+  width: calc(100% + 6px);
+  margin: -3px;
+  border-collapse: separate;
+  border-spacing: 3px;
+  table-layout: fixed;
+}
+
+.sales-map th {
+  color: var(--on-shell);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+}
+
+.sales-map thead th {
+  padding: 0 0 var(--space-1);
+  vertical-align: bottom;
+}
+
+.sales-map thead th + th {
+  text-align: center;
+}
+
+.sales-map th:first-child {
+  width: 112px;
+}
+
+.sales-map td {
+  height: 42px;
+  border-radius: var(--radius-sm);
+  color: var(--on-shell);
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* El año: cada mes con el color de sus ventas enteras. */
+.sales-map-year {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 3px;
+  min-width: 0;
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.sales-map-year label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  border-radius: var(--radius-sm);
+  color: var(--on-shell);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sales-map-year input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* El mes elegido, con la marca que en la aplicación lleva la sección abierta. */
+.sales-map-year label::after {
+  position: absolute;
+  inset: auto 0 -8px;
+  height: 4px;
+  background: var(--on-shell);
+  content: '';
+  opacity: 0;
+}
+
+.sales-map-year label:has(:checked)::after {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .sales-map-year label:hover:not(:has(:checked))::after {
+    opacity: 0.45;
+  }
+}
+
+.sales-map-year label:has(:focus-visible) {
+  outline: 2px solid var(--on-shell);
+  outline-offset: 2px;
+}
+
+.sales-map-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-5);
+  margin-top: var(--space-5);
+  color: var(--on-shell-2);
+  font-size: var(--text-xs);
+}
+
+.sales-map-scale {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.sales-map-scale i {
+  width: 18px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.sales-map-scale i:first-of-type {
+  margin-left: var(--space-1);
+}
+
+.sales-map-scale i:last-of-type {
+  margin-right: var(--space-1);
+}
+
+/* Al abrir la página, el mapa se enciende de una esquina a la otra; al cambiar de mes, cada casilla vira. */
+@media (prefers-reduced-motion: no-preference) {
+  .sales-map td {
+    animation: map-on 420ms var(--ease) backwards;
+    transition: background-color 420ms var(--ease), color 420ms var(--ease);
+  }
+}
+
+@keyframes map-on {
+  from {
+    background-color: var(--level);
+    color: transparent;
+  }
+}
+
+@media (pointer: coarse) {
+  .sales-map-year label {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 699px) {
+  .sales-map th:first-child {
+    width: 88px;
+  }
+
+  .sales-map th,
+  .sales-map td {
+    font-size: var(--text-xs);
+  }
+
+  /* Caben cuatro columnas: todas, la de internet y dos tiendas. */
+  .sales-map tr > :is(:nth-child(3), :nth-child(6)) {
+    display: none;
+  }
+
+  .sales-map td {
+    height: 38px;
+  }
+
+  .sales-map-year {
+    gap: 2px;
+  }
+
+  .sales-map-year label {
+    font-size: 0.75rem;
+  }
+}
+
+/* En el móvil el título ocupa una o dos líneas según el mes: su alto no cambia, y la tabla no salta. */
+@media (max-width: 699px) {
+  .sales-map-head {
+    min-height: 58px;
+  }
+}
+
+/* En los más estrechos, una tienda menos y el año en dos filas, para que se pueda tocar cada mes. */
+@media (max-width: 359px) {
+  .sales-map tr > :nth-child(5) {
+    display: none;
+  }
+
+  .sales-map-year {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    row-gap: 12px;
+  }
+}

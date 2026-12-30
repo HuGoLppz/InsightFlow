@@ -142,7 +142,7 @@ components:
 
 # Design System: InsightFlow
 
-Recoge el aspecto «Frío y calor» (T58 en `docs/DECISIONS.md`) tal como está en la aplicación. Los valores salen de `frontend/src/app.css`: si cambian allí, se cambian aquí. La página de presentación (`frontend/src/landing/`) tiene su propio aspecto y no sigue este documento.
+Recoge el aspecto «Frío y calor» (T58 en `docs/DECISIONS.md`) tal como está en la aplicación. Los valores salen de `frontend/src/app.css`: si cambian allí, se cambian aquí. La página de presentación (`frontend/src/landing/`) usa los mismos y añade sus medidas.
 
 ## Overview
 
@@ -271,6 +271,12 @@ Borde #70878b de 1 px, esquinas de 4 px y 40 px de alto. La etiqueta va siempre 
 
 ### El mapa de colores
 La pieza que distingue a InsightFlow. Categorías en filas y tiendas en columnas; cada celda lleva el cambio con su signo sobre el tono que le toca, y al pasar el ratón enseña los dos importes. Un selector lo pasa de porcentaje a dinero, y el color no cambia. El nombre de cada tienda y de cada categoría lleva a sus productos. Lo que antes no se vendía dice «Nuevo». Sin otro periodo, enseña las ventas sin color. En el móvil se ve una tienda cada vez. Debajo van la escala y cómo se lee.
+
+### El mapa de la presentación
+El mismo mapa, sobre la cabecera petróleo y con los doce meses del año debajo, cada uno con el color de sus ventas. Ahí los tonos son otros, iguales en claro y en oscuro: lo que no cambia se apaga (#24474f) y los extremos se encienden (#ef8256 y #7cc6cc, con la cifra en tinta). Es la única animación que no responde a quien mira: el mapa se enciende una vez, al abrir la página.
+
+### Los botones sobre el petróleo
+En la presentación, el principal es blanco con texto azul, y el secundario, solo borde (#6f898d) y texto blanco.
 
 ### El objetivo
 Una barra sobre la cabecera, en cálido, con lo que se lleva del mes, y una marca vertical blanca donde tocaría ir hoy. Encima, una frase: «1.915 € por delante del objetivo».
