@@ -1,7 +1,7 @@
 /** Los bloques del informe de una moneda. Cada uno pide lo suyo; las cifras llegan de la API. */
 
 import { useQuery } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { useApi } from '../../api/context'
 import type { Company, IndicatorSummary } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
@@ -35,7 +35,7 @@ function Table({ caption, head, className = '', children }: {
       <table className={`report-table ${className}`.trim()}>
         <caption className="visually-hidden">{caption}</caption>
         <thead>
-          <tr>{head.map((name, i) => <th key={name} scope="col" className={i ? 'num' : undefined}>{name}</th>)}</tr>
+          <tr>{head.map((name, i) => <th key={i} scope="col" className={i ? 'num' : undefined}>{name}</th>)}</tr>
         </thead>
         <tbody>{children}</tbody>
       </table>
@@ -50,11 +50,19 @@ const KINDS = options([
   { id: 'average_order_value' as const, label: 'Importe medio por pedido', money: true },
 ], 'label')
 
-export function Figures({ month, currency, summary }: { month: string, currency: string, summary: IndicatorSummary }) {
+type FiguresProps = { month: string, currency: string, summary: IndicatorSummary, year?: IndicatorSummary }
+
+/** Frente al mes anterior y, si lo hay, al mismo mes del año anterior, que va primero (D145). */
+export function Figures({ month, currency, summary, year }: FiguresProps) {
   const current = summary.current.by_currency.find((c) => c.currency === currency)!
-  const previous = summary.previous?.by_currency.find((c) => c.currency === currency)
-  const changes = summary.changes?.find((c) => c.currency === currency)
-  const before = monthName(monthDays(addMonths(month, -1)).from)
+  const others = [
+    ...(year ? [{ summary: year, name: monthName(monthDays(addMonths(month, -12)).from) }] : []),
+    { summary, name: monthName(monthDays(addMonths(month, -1)).from) },
+  ].map(({ summary: one, name }) => ({
+    name,
+    previous: one.previous?.by_currency.find((c) => c.currency === currency),
+    changes: one.changes?.find((c) => c.currency === currency),
+  }))
 
   function written(indicator: (typeof current)['net_sales'] | undefined, money: boolean) {
     if (!indicator?.available || indicator.value === null) return '—'
@@ -63,16 +71,20 @@ export function Figures({ month, currency, summary }: { month: string, currency:
 
   return (
     <Block title={t('Cifras del mes')}>
-      <Table caption={t('Cifras del mes en {currency}', { currency })} className="report-figures"
-             head={[t('Indicador'), monthName(`${month}-01`), before, t('Variación')]}>
+      <Table caption={t('Cifras del mes en {currency}', { currency })} className="report-figures report-stack"
+             head={[t('Indicador'), monthName(`${month}-01`), ...others.flatMap(({ name }) => [name, t('Variación')])]}>
         {KINDS.map(({ id, label, money }) => (
           <tr key={id}>
             <th scope="row">{label}</th>
-            <td className="num"><strong>{written(current[id], money)}</strong></td>
-            <td className="num">{written(previous?.[id], money)}</td>
-            <td className="num">
-              {changes?.[id].available ? formatPercentChange(String(changes[id].value)) : '—'}
-            </td>
+            <td className="num" data-label={monthName(`${month}-01`)}><strong>{written(current[id], money)}</strong></td>
+            {others.map(({ name, previous, changes }) => (
+              <Fragment key={name}>
+                <td className="num" data-label={name}>{written(previous?.[id], money)}</td>
+                <td className="num" data-label={t('Variación')}>
+                  {changes?.[id].available ? formatPercentChange(String(changes[id].value)) : '—'}
+                </td>
+              </Fragment>
+            ))}
           </tr>
         ))}
       </Table>

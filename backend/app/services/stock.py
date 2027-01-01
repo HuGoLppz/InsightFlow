@@ -26,13 +26,14 @@ from app.services import activity, merges, saved_results, stock_file
 from app.services.access import CompanyAccess, Permission
 from app.services.activity import Action
 from app.services.analysis import lines_in_period
-from app.services.errors import NotFound
+from app.services.errors import Conflict, NotFound
 from app.services.imports.canonical import LineType
 from app.services.indicators import UNIT_TYPES
 from app.services.places import EVERYWHERE, Place, group_key, group_text, text_key
 from app.services.sales import counted_sales_lines
 
 KEEP = 12
+MAX_KEY_ERRORS = Decimal("0.05")      # Filas que no se leen y aun así se guarda, con una clave.
 WINDOW_DAYS = 90
 MIN_HISTORY_DAYS = 30
 DEFAULT_COVERAGE_DAYS = 14
@@ -67,6 +68,7 @@ class Snapshot:
     currency: str
     created_at: datetime
     created_by: str | None
+    uploaded_with_key: str | None = None
 
 
 @dataclass(slots=True)
@@ -143,7 +145,8 @@ def _snapshots(session: Session, access: CompanyAccess, limit: int = KEEP) -> li
     """Las fotos, la actual primero."""
     rows = session.execute(
         select(StockSnapshot.id, StockSnapshot.snapshot_date, StockSnapshot.filename,
-               StockSnapshot.currency, StockSnapshot.created_at, User.display_name)
+               StockSnapshot.currency, StockSnapshot.created_at, User.display_name,
+               StockSnapshot.uploaded_with_key)
         .outerjoin(User, User.id == StockSnapshot.created_by)
         .where(StockSnapshot.company_id == access.company_id)
         .order_by(StockSnapshot.created_at.desc(), StockSnapshot.id.desc()).limit(limit))
@@ -193,7 +196,8 @@ def default_currency(session: Session, *, access: CompanyAccess) -> str:
 
 
 def save(session: Session, *, access: CompanyAccess, filename: str, snapshot_date: date,
-         currency: str, options: stock_file.Options, parsed: stock_file.Parsed) -> Snapshot:
+         currency: str, options: stock_file.Options, parsed: stock_file.Parsed,
+         key_name: str | None = None) -> Snapshot:
     """Guarda la foto, que pasa a ser la actual, y borra las que sobran. Hace commit."""
     access.require(Permission.IMPORT)
     if snapshot_date > today(session, access.company_id):
@@ -203,7 +207,7 @@ def save(session: Session, *, access: CompanyAccess, filename: str, snapshot_dat
                "decimal_separator": options.decimal_separator}
     snapshot = StockSnapshot(company_id=access.company_id, created_by=access.user_id,
                              snapshot_date=snapshot_date, filename=filename, currency=currency,
-                             reading=reading)
+                             reading=reading, uploaded_with_key=key_name)
     session.add(snapshot)
     session.flush()
     session.add_all(StockItem(snapshot_id=snapshot.id, company_id=access.company_id, store_key=key,
@@ -221,6 +225,23 @@ def save(session: Session, *, access: CompanyAccess, filename: str, snapshot_dat
     snapshot_id = snapshot.id
     session.commit()
     return next(s for s in _snapshots(session, access) if s.id == snapshot_id)
+
+
+def reading_for_key(session: Session, *, access: CompanyAccess) -> tuple[stock_file.Options, str]:
+    """Cómo leer el archivo que sube un programa (D140) y su moneda: como la última foto."""
+    before = remembered(session, access=access)
+    if not before.get("columns"):
+        raise Conflict(_("sube antes unas existencias desde la aplicación: así se sabe qué es cada columna"))
+    return stock_file.Options(columns=before["columns"],
+                              decimal_separator=before.get("decimal_separator")), _snapshots(session, access, limit=1)[0].currency
+
+
+def check_for_key(parsed: stock_file.Parsed) -> None:
+    """Sin nadie que lo mire, una foto a la que le faltan productos engañaría."""
+    if parsed.rows_with_errors > parsed.rows * MAX_KEY_ERRORS:
+        raise ValueError(_("{errors} filas de {rows} no se pueden leer: no se ha guardado nada. Súbelo "
+                           "desde la aplicación para ver por qué", errors=parsed.rows_with_errors,
+                           rows=parsed.rows))
 
 
 def remove(session: Session, *, access: CompanyAccess, snapshot_id: uuid.UUID) -> None:

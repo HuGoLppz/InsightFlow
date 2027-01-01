@@ -32,6 +32,7 @@ SessionDep = Annotated[Session, Depends(get_session)]
 
 
 SESSION_COOKIE = "insightflow_session"
+READS_BY_POST = "/customer-names"       # No cambia nada: va por POST para no dejar rastro (D142).
 NOT_LOGGED_IN = N_("Inicia sesión para continuar.")
 READ_ONLY = N_("Esta es la cuenta compartida de la demostración: solo puede consultar.")
 
@@ -58,7 +59,7 @@ def get_current_user(request: Request, session: SessionDep, token: SessionTokenD
     shared = auth.is_shared_account(get_settings(), user.email)
     if not shared:
         i18n.adopt(user.language)
-    if request.method not in ("GET", "HEAD") and shared:
+    if request.method not in ("GET", "HEAD") and shared and not request.url.path.endswith(READS_BY_POST):
         raise HTTPException(status.HTTP_403_FORBIDDEN, _(READ_ONLY))
     return user
 

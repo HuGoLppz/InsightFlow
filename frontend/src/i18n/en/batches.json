@@ -41,7 +41,6 @@
     "one": "{n} line is already in another confirmed import.",
     "other": "{n} lines are already in another confirmed import."
   },
-  "Coinciden la fecha, el pedido, el producto, el cliente, la cantidad y el importe. Si confirmas esta carga, contarán dos veces.": "The date, order, product, customer, quantity and amount are the same. If you confirm this import, they will count twice.",
   ": {n} líneas, del {day}": {
     "one": ": {n} line, on {day}",
     "other": ": {n} lines, on {day}"
@@ -50,7 +49,6 @@
     "one": ": {n} line, between {first} and {last}",
     "other": ": {n} lines, between {first} and {last}"
   },
-  "Si son las mismas ventas, descarta esta carga e importa un archivo sin esos días, o revierte la anterior. Si son ventas distintas que coinciden en todo, puedes confirmarla.": "If they are the same sales, discard this import and import a file without those days, or revert the earlier one. If they are different sales that match in everything, you can confirm it.",
   "Leídas": "Read",
   "Importadas": "Imported",
   "Con advertencias (importadas)": "With warnings (imported)",
@@ -111,12 +109,34 @@
   "«{file}» no contará en tus cifras, y se borrará lo que se ha leído de él.": "“{file}” will not count in your figures, and what was read from it will be deleted.",
   "Esto no se puede deshacer: para recuperarlo habría que importar el archivo otra vez.": "This cannot be undone: to get it back, you would have to import the file again.",
   "¿Descartar la carga?": "Discard the import?",
-  "Confirmar de todos modos": "Confirm anyway",
   "¿Contar esas ventas dos veces?": "Count those sales twice?",
   "{n} líneas de este archivo ya están en otra carga confirmada, y se sumarán otra vez.": {
     "one": "{n} line in this file is already in another confirmed import and will be added again.",
     "other": "{n} lines in this file are already in another confirmed import and will be added again."
   },
   "Hazlo solo si son ventas distintas que coinciden en todo.": "Only do this if they are different sales that happen to match in everything.",
-  "Líneas a las que se ha corregido el signo": "Lines whose sign was corrected"
+  "Líneas a las que se ha corregido el signo": "Lines whose sign was corrected",
+  "Se confirmó sola": "Confirmed automatically",
+  "No se ha confirmado sola: {reason}": "It was not confirmed automatically: {reason}",
+  "Se ha confirmado sola, porque no había nada que mirar: sus líneas ya cuentan en los análisis.": "It was confirmed automatically, because there was nothing to look at: its lines already count in the analyses.",
+  "Se quitaron {n} líneas que ya estaban en otra carga.": {
+    "one": "{n} line that was already in another import was removed.",
+    "other": "{n} lines that were already in another import were removed."
+  },
+  "Confirmar solo las {n} líneas nuevas": {
+    "one": "Confirm only the {n} new line",
+    "other": "Confirm only the {n} new lines"
+  },
+  "Confirmarlas todas": "Confirm them all",
+  "Coinciden la fecha, el pedido, el producto, el cliente, la cantidad y el importe. Si las confirmas todas, contarán dos veces.": "The date, order, product, customer, quantity and amount are the same. If you confirm them all, they will count twice.",
+  "No trae ninguna venta nueva: puedes descartarla. Si son ventas distintas que coinciden en todo, confírmalas todas.": "It brings no new sales: you can discard it. If they are different sales that match in everything, confirm them all.",
+  "Lo normal es confirmar solo las nuevas. Si son ventas distintas que coinciden en todo, confírmalas todas.": "The usual thing is to confirm only the new ones. If they are different sales that match in everything, confirm them all.",
+  "hay filas con errores.": "there are rows with errors.",
+  "es la primera con este perfil tal como está ahora.": "it is the first one with this profile as it is now.",
+  "trae una moneda que no había en las anteriores.": "it has a currency that was not in the previous ones.",
+  "hay ventas con una fecha futura.": "there are sales with a future date.",
+  "las ventas por día son muy distintas de las de las cargas anteriores.": "sales per day are very different from those in previous imports.",
+  "hay líneas que parecen repetidas y no llevan número de pedido.": "there are lines that look repeated and have no order number.",
+  "todas sus líneas ya están en otra carga.": "all its lines are already in another import.",
+  "quien la subió ya no puede importar en esta empresa.": "whoever uploaded it can no longer import in this company."
 }

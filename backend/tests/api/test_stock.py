@@ -294,3 +294,58 @@ def test_the_example_company_comes_with_stock(db, client, dev_user):
     assert view["stopped_products"] >= 2 and view["negative_products"] == 1
     assert any(item["running_out"] for item in view["items"])
     assert [m["product_ref"] for m in view["missing"]] == ["DUL-02"]
+
+
+# --- Con una clave (D140) ---------------------------------------------------------
+
+def _key(shop, **data):
+    response = shop.client.post(f"/companies/{shop.company.id}/api-keys", json={"name": "Almacén"} | data)
+    assert response.status_code == 201, response.text
+    return {"Authorization": f"Bearer {response.json()['key']}"}, response.json()
+
+
+def _send(shop, headers, content=FILE, **data):
+    return shop.client.post(shop.url + "/upload", headers=headers, data=data,
+                            files={"file": ("almacen.csv", content, "text/csv")})
+
+
+def test_a_program_uploads_the_stock_read_like_the_last_one(shop):
+    headers, key = _key(shop)
+    assert (key["kind"], key["profile_id"], key["profile_name"]) == ("stock", None, None)
+    assert _send(shop, headers).status_code == 409           # Nadie ha dicho aún qué es cada columna.
+
+    assert shop.upload().status_code == 201
+    response = _send(shop, headers, "Código;Cantidad;Coste\nA;11;2\n")
+
+    assert response.status_code == 201, response.text
+    assert response.json()["uploaded_with_key"] == "Almacén"
+    view = shop.view()
+    assert [(i["product_ref"], i["quantity"]) for i in view["items"]] == [("A", "11.000")]
+    assert view["snapshot"]["uploaded_with_key"] == "Almacén"
+
+
+def test_a_file_with_many_bad_rows_is_not_kept(shop):
+    headers, _ = _key(shop)
+    shop.upload()
+    assert _send(shop, headers, "Código;Cantidad;Coste\nA;once;2\nB;1;2\n").status_code == 422
+    assert shop.view()["snapshot"]["filename"] == "stock.csv"
+
+
+def test_each_key_only_does_its_own_thing(shop):
+    from app.models import ImportProfile
+    from app.services.imports.profiles import load_builtin_profile
+
+    profile = ImportProfile(company_id=shop.company.id, name="TPV",
+                            definition=load_builtin_profile("tpv_tienda").model_dump(mode="json"))
+    shop.db.add(profile)
+    shop.db.commit()
+    sales, _ = _key(shop, profile_id=str(profile.id))
+    stock, _ = _key(shop)
+    shop.upload()
+    assert _send(shop, sales).status_code == 403
+    response = shop.client.post(f"/companies/{shop.company.id}/imports", headers=stock,
+                                files={"file": ("v.csv", b"x", "text/csv")})
+    assert response.status_code == 403
+    assert shop.client.get(shop.url, headers=stock).status_code == 200      # La sesión, no la clave.
+    shop.client.cookies.clear()
+    assert shop.client.get(shop.url, headers=stock).status_code == 401

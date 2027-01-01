@@ -45,6 +45,9 @@ IGNORED = {
     "app/services/user_admin.py": "scripts/users.py",
     "app/services/example_data.py": "la tienda inventada de la empresa de ejemplo: son datos",
     "app/services/imports/report.py": "scripts/run_import.py",
+    "app/services/shops/rows.py": "lo que se escribe en el archivo de una tienda conectada: son datos",
+    "app/services/shops/shopify.py": "lo mismo, con los pedidos de Shopify",
+    "app/services/shops/woocommerce.py": "lo mismo, con los de WooCommerce, y los nombres de las provincias",
     "app/worker.py": "registros del trabajador",
 }
 

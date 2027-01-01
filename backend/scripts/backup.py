@@ -41,6 +41,7 @@ def create_copy(settings: Settings) -> list[str]:
 def create_and_record(settings: Settings) -> None:
     """Como «crear», y lo apunta: en una tarea programada nadie ve la pantalla."""
     try:
+        backup.ensure_database(settings)        # A esa hora, Docker puede estar cerrado.
         message, failed = " ".join(create_copy(settings)), False
     except Exception as exc:        # También lo imprevisto: si no se apunta, nadie se entera.
         known = isinstance(exc, backup.BackupError)

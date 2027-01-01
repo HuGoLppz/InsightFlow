@@ -33,6 +33,15 @@ export type CompanyOverview = Schemas['CompanyOverviewOut']
 export type ActivityPage = Schemas['ActivityPage']
 export type Alert = Schemas['AlertOut']
 export type AlertList = Schemas['AlertList']
+export type AlertSubscription = Schemas['AlertSubscriptionOut']
+// Tiendas de internet conectadas (D141).
+export type ShopConnection = Schemas['ConnectionOut']
+export type ShopConnections = Schemas['ConnectionsOut']
+export type ShopConnectionIn = Schemas['ConnectionIn']
+// Qué pedir (D143).
+export type Reorder = Schemas['ReorderOut']
+export type ReorderSupplier = Schemas['ReorderSupplierOut']
+export type CustomerErased = Schemas['CustomerErasedOut']
 // Clientes y productos repetidos (D118).
 export type CodeKind = Schemas['CodeKind']
 export type Merge = Schemas['MergeOut']

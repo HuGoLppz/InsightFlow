@@ -25,7 +25,7 @@ export function UnsubscribePage() {
   return (
     <AuthLayout titleId="unsubscribe-title"
                 note={<Link to="/entrar" className="touch-link">{t('Entrar en InsightFlow')}</Link>}>
-      <h1 id="unsubscribe-title">{t('Informe por correo')}</h1>
+      <h1 id="unsubscribe-title">{info.data?.alerts ? t('Avisos por correo') : t('Informe por correo')}</h1>
       {token === '' && <p>{t('Este enlace está incompleto: cópialo entero desde el correo.')}</p>}
       {info.isPending && token !== '' && <Loading />}
       <ErrorMessage error={info.error ?? leave.error} />
@@ -33,7 +33,9 @@ export function UnsubscribePage() {
         ? <p role="status">{t('Hecho. Ya no recibirás este correo.')}</p>
         : info.data && (
           <>
-            {info.data.report
+            {info.data.alerts
+              ? <p>{tx('Recibes los avisos de <b>{company}</b>. ¿Quieres dejar de recibirlos?', { company: info.data.company, b: (text) => <strong>{text}</strong> })}</p>
+              : info.data.report
               ? (
                 <p>
                   {info.data.frequency === 'weekly'

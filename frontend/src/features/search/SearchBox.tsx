@@ -13,6 +13,7 @@ import { useScreen } from '../../components/useScreen'
 import { useScreenLink } from '../filters/kept'
 import { mainSections, supportSections } from '../layout/sections'
 import { DIMENSIONS } from '../origins/dimensions'
+import { useCustomerNames } from '../customers/CustomerNames'
 import { useOriginValues } from '../origins/useOriginValues'
 import { SCREENS, viewAddress } from '../saved/screens'
 import './search.css'
@@ -48,13 +49,14 @@ export function SearchBox({ company, inputRef, onNavigate }: {
   const views = useQuery({
     queryKey: ['saved-views', company.id], queryFn: () => api.listSavedViews(company.id), enabled: open,
   })
+  const names = useCustomerNames(company, results.data?.customers.map((c) => c.customer_ref) ?? [])
   const link = useScreenLink(company)
   const current = asked === term && !results.isPlaceholderData
   const shown = open && term.length >= MIN_CHARS
   // Las pantallas y las vistas no esperan a la API.
   const groups = shown ? [
     ...screens(company, hasOrigins, term, link), ...savedViews(company, views.data ?? [], term), ...places(origins, term, link),
-    ...(results.data ? grouped(company, results.data) : []),
+    ...(results.data ? grouped(company, results.data, names) : []),
   ] : []
   const options = groups.flatMap((group) => group.options)
   const selected = options[active]
@@ -175,13 +177,13 @@ function savedViews(company: Company, views: SavedView[], term: string): Group[]
   return options.length > 0 ? [{ title: t('Vistas guardadas'), options }] : []
 }
 
-function grouped(company: Company, found: SearchResults): Group[] {
+function grouped(company: Company, found: SearchResults, names: Record<string, string>): Group[] {
   const base = `/empresas/${company.id}`
   const groups: Group[] = [
     {
       title: t('Clientes'),
       options: found.customers.map((c, i) => ({
-        key: `c${i}`, label: c.customer_ref,
+        key: `c${i}`, label: c.customer_ref, detail: names[c.customer_ref],
         to: `${base}/clientes/ficha?${new URLSearchParams({ cliente: c.customer_ref, moneda: c.currency })}`,
       })),
     },

@@ -20,6 +20,7 @@ const NAMES: Record<string, string> = labels({
   external_line_id: 'Identificador de línea',
   customer_ref: 'Cliente',
   customer_email: 'Correo del cliente',
+  customer_name: 'Nombre del cliente',
   product_ref: 'Referencia del producto',
   product_name: 'Nombre del producto',
   product_category: 'Categoría del producto',
@@ -52,7 +53,7 @@ export const FIELD_GROUPS: FieldGroup[] = options([
   },
   {
     title: 'Pedido, cliente y producto',
-    fields: ['document_id', 'external_line_id', 'customer_ref', 'customer_email', 'product_ref', 'product_name', 'product_category', 'product_model', 'product_size', 'product_color', 'supplier', 'brand', 'country', 'region', 'status'],
+    fields: ['document_id', 'external_line_id', 'customer_ref', 'customer_email', 'customer_name', 'product_ref', 'product_name', 'product_category', 'product_model', 'product_size', 'product_color', 'supplier', 'brand', 'country', 'region', 'status'],
   },
   {
     title: 'Tienda, canal, vendedor y pago',

@@ -21,5 +21,7 @@
   "Color": "Colour",
   "Motivo del descuento": "Discount reason",
   "modelos": "models",
-  "Sin modelo": "No model"
+  "Sin modelo": "No model",
+  "hay cargas leyéndose, que podrían nombrarlo: espera a que terminen": "there are imports being read that could name them: wait until they finish",
+  "no hay ninguna venta de ese cliente": "there are no sales of that customer"
 }

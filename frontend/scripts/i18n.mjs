@@ -24,7 +24,8 @@ const NOT_THIS = 'i18n: no'
 export const PUBLIC_ZONES = ['common', 'landing', 'auth', 'help', 'invitations', 'report']
 
 /** Lo que no se mira. */
-const IGNORED = [/\.test\.tsx?$/, /\.d\.ts$/, /^src\/test\//, /^src\/i18n\/(en|fr|words|pending)\//]
+const IGNORED = [/\.test\.tsx?$/, /\.d\.ts$/, /^src\/test\//, /^src\/i18n\/(en|fr|words|pending)\//,
+  /^src\/features\/legal\/LegalText\.tsx$/]        // Los textos legales valen solo en español (D147).
 
 const MARKS = new Set(['t', 'tn', 'tx', 'txn', 'labels', 'options'])
 /** Lo que se traduce al llamarlo: no puede estar fuera de una función. */

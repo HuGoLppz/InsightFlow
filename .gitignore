@@ -10,6 +10,7 @@ __pycache__/
 
 # Configuración y secretos
 .env
+.env.produccion
 # Las cuentas de la demostración (docs/DEMO.md).
 /credenciales-demo.txt
 

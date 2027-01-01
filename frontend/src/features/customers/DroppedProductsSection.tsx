@@ -17,6 +17,7 @@ import { useSort, type SortOption } from '../../components/useSort'
 import { currencySign, formatAmount, formatDate, formatInteger } from '../../format'
 import { placeOf, type Scope } from '../geography/usePlace'
 import { useProductLink } from '../products/productLink'
+import { CustomerName, useCustomerNames } from './CustomerNames'
 import { useCustomerPath } from './customerLink'
 import { every } from './every'
 import { options, t, tn, txn } from '../../i18n'
@@ -57,6 +58,7 @@ export function DroppedProductsSection({ company, customer, period, currency }: 
   })
   const first = dropped.data?.pages[0]
   const items = dropped.data?.pages.flatMap((page) => page.items) ?? []
+  const names = useCustomerNames(company, customer === undefined ? items.map((p) => p.customer_ref) : [])
   const Title = customer === undefined ? 'h3' : 'h2'
 
   return (
@@ -113,7 +115,7 @@ export function DroppedProductsSection({ company, customer, period, currency }: 
                     </td>
                     {customer === undefined && (
                       <td data-label={t('Cliente')}>
-                        <Link to={customerPath(p.customer_ref, currency)}>{p.customer_ref}</Link>
+                        <Link to={customerPath(p.customer_ref, currency)}>{p.customer_ref}</Link><CustomerName names={names} code={p.customer_ref} />
                       </td>
                     )}
                     <td className="nowrap" data-label={t('Lo pedía')}>{every(p.usual_interval_days)}</td>

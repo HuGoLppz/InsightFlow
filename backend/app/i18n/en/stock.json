@@ -21,5 +21,19 @@
   "Productos con ventas en esos 90 días que no están en el archivo.": "Products with sales in those 90 days that are not in the file.",
   "Esa foto de existencias no existe.": "That stock snapshot does not exist.",
   "la fecha de la foto no puede ser futura": "the snapshot date cannot be in the future",
-  "las existencias solo se filtran por tienda": "stock can only be filtered by store"
+  "las existencias solo se filtran por tienda": "stock can only be filtered by store",
+  "qué pedir": "what to order",
+  "Venta diaria": "Daily sales",
+  "Días que quedan": "Days left",
+  "Pedir": "Order",
+  "Margen (días)": "Margin (days)",
+  "Días que se quieren cubrir": "Days to cover",
+  "Se propone pedir un producto cuando, a su ritmo de venta, lo que queda no llega al plazo de su proveedor más el margen.": "Ordering a product is suggested when, at its sales rate, what is left will not last through its supplier's lead time plus the margin.",
+  "Ritmo de venta × (plazo + margen + días que quieres cubrir) − existencias, redondeado hacia arriba.": "Sales rate × (lead time + margin + days you want to cover) − stock, rounded up.",
+  "Las unidades netas de los 90 días anteriores a la foto, repartidas por día.": "The net units of the 90 days before the snapshot, spread per day.",
+  "De un producto agotado se ha podido vender menos de lo que se habría vendido: la cantidad puede quedarse corta.": "A sold-out product may have sold less than it would have: the quantity may fall short.",
+  "No tiene en cuenta lo que ya has encargado, ni las temporadas, ni los lotes mínimos.": "It does not take into account what you have already ordered, seasons or minimum batches.",
+  "el proveedor no es válido: usa una clave de la lista": "the supplier is not valid: use a key from the list",
+  "sube antes unas existencias desde la aplicación: así se sabe qué es cada columna": "first upload some stock from the application: that is how it knows what each column is",
+  "{errors} filas de {rows} no se pueden leer: no se ha guardado nada. Súbelo desde la aplicación para ver por qué": "{errors} rows of {rows} cannot be read: nothing was saved. Upload it from the application to see why"
 }

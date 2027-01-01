@@ -11,6 +11,7 @@ from app import i18n
 from app.i18n import Translated
 from app.models import BatchStatus
 from app.services.imports.canonical import LineStatus, LineType
+from app.services.imports.auto_confirm import Reason as ReviewReason
 from app.services.imports.issues import Level
 from app.services.imports.profile import ImportProfile
 from app.services.indicators import NET_SALES_TYPES
@@ -46,6 +47,7 @@ class BatchSummaryOut(BaseModel):
     currencies: list[str] = []
     first_transaction: str | None = None        # ISO 8601, en UTC.
     last_transaction: str | None = None
+    lines_already_imported: int = 0     # Quitadas al confirmar solo las nuevas (D137).
 
 
 class BatchOut(BaseModel):
@@ -64,6 +66,9 @@ class BatchOut(BaseModel):
     uploaded_with_key: str | None = None
     created_at: datetime
     confirmed_at: datetime | None
+    # D138: la confirmó el trabajador; o, si se quedó para revisar, por qué (auto_confirm.Reason).
+    auto_confirmed: bool = False
+    review_reason: ReviewReason | None = None
     discarded_at: datetime | None
     reverted_at: datetime | None
     # Revertida o descartada: cuándo terminó el borrado de sus líneas y su archivo.
@@ -113,6 +118,9 @@ class OverlapsOut(BaseModel):
 
     lines: int           # Cada línea una vez, aunque esté en varias cargas.
     batches: list[OverlappingBatchOut]
+    # Las que se quitarían al confirmar solo las nuevas (D137). Menos que `lines` si el archivo
+    # repite una venta idéntica más veces de las que ya está.
+    removable: int = 0
 
 
 class IssuePage(BaseModel):
@@ -255,6 +263,7 @@ class PreviewLineOut(BaseModel):
     product_color: str | None
     tax_rate: Decimal | None      # Porcentaje (D101).
     customer_email: str | None    # Quien prueba el perfil ya tiene el archivo delante (D107).
+    customer_name: str | None     # D142.
 
 
 class PreviewSummaryOut(BaseModel):

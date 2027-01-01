@@ -289,5 +289,11 @@
   "Es poco tiempo para distinguir a los clientes: <a>ver los últimos 12 meses</a>.": "That is too short to tell customers apart: <a>see the last 12 months</a>.",
   "Se junta a los clientes que se parecen en tres cosas: cuánto hace que compraron, cuántos pedidos han hecho y cuánto han gastado. El nombre dice en qué se distingue cada grupo de los demás.": "Customers are grouped by how alike they are in three things: how long ago they bought, how many orders they have placed and how much they have spent. The name says what sets each group apart.",
   "Datos técnicos": "Technical details",
-  "{now}, comparado con {before}.": "{now}, compared with {before}."
+  "{now}, comparado con {before}.": "{now}, compared with {before}.",
+  "Borrar los datos de este cliente": "Delete this customer's data",
+  "Para cuando un cliente pide que borres sus datos. Sus ventas se quedan, pero ya no dirán de quién son.": "For when a customer asks you to delete their data. Their sales stay, but will no longer say whose they are.",
+  "Borrar sus datos": "Delete their data",
+  "¿Borrar los datos de «{customer}»?": "Delete the data of “{customer}”?",
+  "Se quitan su código, su nombre y su correo de todas sus ventas, y se borran los archivos originales donde aparece. No se puede deshacer.": "Their code, name and email are removed from all their sales, and the original files where they appear are deleted. This cannot be undone.",
+  "Sigue en las copias de seguridad hasta que caduquen y en lo que ya se haya descargado. Si vuelves a importar un archivo suyo, o si tu tienda conectada lo envía otra vez, volverá a aparecer: bórralo también allí.": "They remain in the backups until those expire, and in anything already downloaded. If you import one of their files again, or your connected store sends them again, they will reappear: delete them there too."
 }

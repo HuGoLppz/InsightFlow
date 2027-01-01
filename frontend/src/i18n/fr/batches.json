@@ -41,7 +41,6 @@
     "one": "{n} ligne figure déjà dans un autre import confirmé.",
     "other": "{n} lignes figurent déjà dans un autre import confirmé."
   },
-  "Coinciden la fecha, el pedido, el producto, el cliente, la cantidad y el importe. Si confirmas esta carga, contarán dos veces.": "La date, la commande, le produit, le client, la quantité et le montant sont identiques. Si vous confirmez cet import, elles compteront deux fois.",
   ": {n} líneas, del {day}": {
     "one": " : {n} ligne, le {day}",
     "other": " : {n} lignes, le {day}"
@@ -50,7 +49,6 @@
     "one": " : {n} ligne, entre le {first} et le {last}",
     "other": " : {n} lignes, entre le {first} et le {last}"
   },
-  "Si son las mismas ventas, descarta esta carga e importa un archivo sin esos días, o revierte la anterior. Si son ventas distintas que coinciden en todo, puedes confirmarla.": "S’il s’agit des mêmes ventes, écartez cet import et importez un fichier sans ces jours, ou annulez le précédent. S’il s’agit de ventes différentes qui coïncident en tout, vous pouvez le confirmer.",
   "Leídas": "Lues",
   "Importadas": "Importées",
   "Con advertencias (importadas)": "Avec avertissements (importées)",
@@ -111,12 +109,34 @@
   "«{file}» no contará en tus cifras, y se borrará lo que se ha leído de él.": "« {file} » ne comptera pas dans vos chiffres, et ce qui en a été lu sera supprimé.",
   "Esto no se puede deshacer: para recuperarlo habría que importar el archivo otra vez.": "Cette action est irréversible : pour le récupérer, il faudrait réimporter le fichier.",
   "¿Descartar la carga?": "Écarter l’import ?",
-  "Confirmar de todos modos": "Confirmer quand même",
   "¿Contar esas ventas dos veces?": "Compter ces ventes deux fois ?",
   "{n} líneas de este archivo ya están en otra carga confirmada, y se sumarán otra vez.": {
     "one": "{n} ligne de ce fichier est déjà dans un autre import confirmé et sera ajoutée une nouvelle fois.",
     "other": "{n} lignes de ce fichier sont déjà dans un autre import confirmé et seront ajoutées une nouvelle fois."
   },
   "Hazlo solo si son ventas distintas que coinciden en todo.": "Ne le faites que s’il s’agit de ventes différentes qui coïncident en tout.",
-  "Líneas a las que se ha corregido el signo": "Lignes dont le signe a été corrigé"
+  "Líneas a las que se ha corregido el signo": "Lignes dont le signe a été corrigé",
+  "Se confirmó sola": "Confirmé automatiquement",
+  "No se ha confirmado sola: {reason}": "Il n'a pas été confirmé automatiquement : {reason}",
+  "Se ha confirmado sola, porque no había nada que mirar: sus líneas ya cuentan en los análisis.": "Il a été confirmé automatiquement, car il n'y avait rien à vérifier : ses lignes comptent déjà dans les analyses.",
+  "Se quitaron {n} líneas que ya estaban en otra carga.": {
+    "one": "{n} ligne déjà présente dans un autre import a été retirée.",
+    "other": "{n} lignes déjà présentes dans un autre import ont été retirées."
+  },
+  "Confirmar solo las {n} líneas nuevas": {
+    "one": "Confirmer seulement la {n} nouvelle ligne",
+    "other": "Confirmer seulement les {n} nouvelles lignes"
+  },
+  "Confirmarlas todas": "Les confirmer toutes",
+  "Coinciden la fecha, el pedido, el producto, el cliente, la cantidad y el importe. Si las confirmas todas, contarán dos veces.": "La date, la commande, le produit, le client, la quantité et le montant sont identiques. Si vous les confirmez toutes, elles compteront deux fois.",
+  "No trae ninguna venta nueva: puedes descartarla. Si son ventas distintas que coinciden en todo, confírmalas todas.": "Il n'apporte aucune nouvelle vente : vous pouvez l'écarter. S'il s'agit de ventes différentes qui coïncident en tout, confirmez-les toutes.",
+  "Lo normal es confirmar solo las nuevas. Si son ventas distintas que coinciden en todo, confírmalas todas.": "En général, on confirme seulement les nouvelles. S'il s'agit de ventes différentes qui coïncident en tout, confirmez-les toutes.",
+  "hay filas con errores.": "des lignes contiennent des erreurs.",
+  "es la primera con este perfil tal como está ahora.": "c'est le premier avec ce profil tel qu'il est maintenant.",
+  "trae una moneda que no había en las anteriores.": "il contient une devise absente des précédents.",
+  "hay ventas con una fecha futura.": "des ventes ont une date future.",
+  "las ventas por día son muy distintas de las de las cargas anteriores.": "les ventes par jour sont très différentes de celles des imports précédents.",
+  "hay líneas que parecen repetidas y no llevan número de pedido.": "des lignes semblent répétées et n'ont pas de numéro de commande.",
+  "todas sus líneas ya están en otra carga.": "toutes ses lignes sont déjà dans un autre import.",
+  "quien la subió ya no puede importar en esta empresa.": "la personne qui l'a envoyé ne peut plus importer dans cette entreprise."
 }

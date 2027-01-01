@@ -117,5 +117,35 @@
   "{n} productos están agotados o se acaban en menos de {days} días.": {
     "one": "{n} product is sold out or runs out in under {days} days.",
     "other": "{n} products are sold out or run out in under {days} days."
-  }
+  },
+  "Qué pedir": "What to order",
+  "Lo que, a su ritmo de venta, no llega al plazo del proveedor más el margen, y cuánto pedir para cubrir los días que quieras.": "What, at its current sales rate, will not last through the supplier's lead time plus the margin, and how much to order to cover the days you want.",
+  "Margen (días)": "Margin (days)",
+  "Cubrir (días)": "Cover (days)",
+  "Ahora no hace falta pedir nada.": "Nothing needs ordering right now.",
+  "Ver los {n} productos": "See the {n} products",
+  "Descargar la lista en Excel": "Download the list in Excel",
+  "Cuándo se propone": "When it is suggested",
+  "Cuánto pedir": "How much to order",
+  "Ritmo de venta": "Sales rate",
+  "Agotados": "Sold out",
+  "Lo que no tiene en cuenta": "What it does not consider",
+  "Productos que conviene pedir, del más urgente al menos": "Products worth ordering, most urgent first",
+  "Venta diaria": "Daily sales",
+  "Pedir": "Order",
+  "Agotado": "Sold out",
+  "{n} unidades": {
+    "one": "{n} unit",
+    "other": "{n} units"
+  },
+  "Proveedores y cuánto tardan": "Suppliers and how long they take",
+  "Nada que pedir": "Nothing to order",
+  "{n} productos": {
+    "one": "{n} product",
+    "other": "{n} products"
+  },
+  "{n} sin coste": "{n} without cost",
+  "Días que tarda {name}": "Days {name} takes",
+  "días": "days",
+  "{file}, subido el {date} con la clave «{name}»": "{file}, uploaded on {date} with the key “{name}”"
 }

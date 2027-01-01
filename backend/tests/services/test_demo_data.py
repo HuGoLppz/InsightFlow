@@ -44,7 +44,7 @@ def test_any_last_day_works(end):
     assert all(demo.start <= event.first <= event.last <= end for event in demo.events)
 
 
-def test_customers_have_no_names_and_only_invented_emails(demo):
+def test_customers_have_only_invented_emails(demo):
     emails = {row[list(demo_data._WEB_COLUMNS).index("customer_email")] for _, row in demo.online}
     assert all(email.endswith("@example.com") for email in emails if email)
 

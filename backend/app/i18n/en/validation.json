@@ -100,5 +100,16 @@
   "Filas por página": "Rows per page",
   "Incluir clientes": "Include customers",
   "De quién es el objetivo": "Whose target it is",
-  "Tienda o vendedor": "Store or salesperson"
+  "Tienda o vendedor": "Store or salesperson",
+  "Días que quieres cubrir": "Days you want to cover",
+  "Días": "Days",
+  "Recibir los avisos": "Receive the alerts",
+  "Confirmar solas": "Confirm automatically",
+  "Tipo de tienda": "Type of store",
+  "Dirección de la tienda": "Store address",
+  "Clave secreta": "Secret key",
+  "Traer pedidos desde": "Fetch orders since",
+  "Tienda conectada": "Connected store",
+  "Todo otra vez": "Everything again",
+  "Solo las líneas nuevas": "Only the new lines"
 }

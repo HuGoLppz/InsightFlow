@@ -81,6 +81,7 @@ class ListedProfile:
     name: str
     updated_at: datetime
     archived_at: datetime | None
+    auto_confirm: bool
     in_use: bool
 
 
@@ -103,7 +104,7 @@ def describe_profiles(session: Session, *, access: CompanyAccess,
     """Los perfiles sin su definición, y si alguna carga los usó."""
     access.require(Permission.VIEW)
     query = (select(ProfileRow.id, ProfileRow.name, ProfileRow.updated_at, ProfileRow.archived_at,
-                    _in_use().label("in_use"))
+                    ProfileRow.auto_confirm, _in_use().label("in_use"))
              .where(ProfileRow.company_id == access.company_id)
              .order_by(ProfileRow.name, ProfileRow.id))
     if not include_archived:
@@ -176,6 +177,19 @@ def set_archived(session: Session, *, access: CompanyAccess, profile_id: uuid.UU
         row.archived_at = func.now() if archived else None
         _record(session, access, Action.PROFILE_ARCHIVED if archived else Action.PROFILE_RESTORED,
                 row.name)
+        session.commit()
+    return row
+
+
+def set_auto_confirm(session: Session, *, access: CompanyAccess, profile_id: uuid.UUID,
+                     enabled: bool) -> ProfileRow:
+    """Si las cargas de este perfil se confirman solas (D138). Repetirlo no cambia nada."""
+    access.require(Permission.MANAGE_PROFILES)
+    row = get_usable_profile(session, access=access, profile_id=profile_id)
+    if enabled != row.auto_confirm:
+        row.auto_confirm = enabled
+        _record(session, access, Action.PROFILE_AUTO_CONFIRM_ON if enabled
+                else Action.PROFILE_AUTO_CONFIRM_OFF, row.name)
         session.commit()
     return row
 

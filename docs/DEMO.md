@@ -1,6 +1,6 @@
 # Datos para la demostración: «Lindera Moda»
 
-Una marca de ropa **inventada**, con ventas suficientes para que todas las pantallas tengan algo que enseñar. No hay nombres de clientes, y los correos son de `example.com`, que no existe.
+Una marca de ropa **inventada**, con ventas suficientes para que todas las pantallas tengan algo que enseñar. Los nombres de clientes son inventados, y los correos son de `example.com`, que no existe.
 
 - **30 meses de ventas hasta ayer:** unas 108.000 filas en tres archivos, en euros. La semilla es fija: el mismo último día da siempre las mismas ventas.
 - **Cinco puntos de venta:** Madrid, Valencia, Barcelona, la tienda online y el mayorista.

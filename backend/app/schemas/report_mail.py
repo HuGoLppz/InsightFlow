@@ -22,6 +22,7 @@ class UnsubscribeIn(BaseModel):
 
 class UnsubscribeInfoOut(BaseModel):
     company: str
-    frequency: ReportFrequency
+    frequency: ReportFrequency | None = None
+    alerts: bool | None = None      # Es de los avisos (D144), que no tienen frecuencia.
     # El informe a medida del que llega el Excel (D113); vacío, el informe del mes (D90).
     report: str | None = None

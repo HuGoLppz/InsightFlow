@@ -18,6 +18,7 @@ from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.logging import request_id_var
+from app.services.error_mail import ErrorReporter
 
 logger = logging.getLogger("insightflow.request")
 
@@ -25,8 +26,8 @@ SAFE_REQUEST_ID = re.compile(r"[A-Za-z0-9._-]{1,128}")
 
 
 class RequestLogMiddleware:
-    def __init__(self, app: ASGIApp) -> None:
-        self.app = app
+    def __init__(self, app: ASGIApp, reporter: ErrorReporter | None = None) -> None:
+        self.app, self.reporter = app, reporter
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -48,8 +49,11 @@ class RequestLogMiddleware:
         token = request_id_var.set(request_id)
         try:
             await self.app(scope, receive, send_with_id)
-        except Exception:
+        except Exception as error:
             status_code = 500
+            if self.reporter:           # D148. La ruta de la aplicación, sin identificadores.
+                route = getattr(scope.get("route"), "path", "una ruta")    # i18n: no
+                self.reporter.report(error, where=f"{scope['method']} {route}", reference=request_id)
             raise
         finally:
             duration_ms = round((time.perf_counter() - started) * 1000, 1)

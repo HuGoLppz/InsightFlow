@@ -58,6 +58,7 @@ def upload_file(
     perfil de la clave (no hace falta `profile_id`) y no puede repetir un archivo.
     """
     access = uploader.access
+    uploader.require_kind("sales")
     access.require(Permission.IMPORT)       # Antes de copiar nada.
     if uploader.key_profile_id is not None:
         if profile_id not in (None, uploader.key_profile_id):
@@ -196,9 +197,12 @@ def get_overlaps(batch_id: uuid.UUID, access: CompanyAccessDep, session: Session
 
 
 @router.post("/{batch_id}/confirm", response_model=BatchOut)
-def confirm_batch(batch_id: uuid.UUID, access: CompanyAccessDep, session: SessionDep):
-    """Da por buena una carga pendiente de revisar: desde ahora cuenta en los análisis."""
-    return queue.confirm_batch(session, access=access, batch_id=batch_id)
+def confirm_batch(batch_id: uuid.UUID, access: CompanyAccessDep, session: SessionDep,
+                  only_new: bool = False):
+    """Da por buena una carga pendiente de revisar: desde ahora cuenta en los análisis.
+
+    Con `only_new`, antes quita las líneas que ya están en otra carga confirmada (D137)."""
+    return queue.confirm_batch(session, access=access, batch_id=batch_id, only_new=only_new)
 
 
 @router.post("/{batch_id}/discard", response_model=BatchOut)

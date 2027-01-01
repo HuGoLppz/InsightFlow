@@ -156,7 +156,7 @@ def test_no_other_route_accepts_it_and_an_upload_key_does_not_ask(client, db, co
     upload = create_upload_key(client, company, profile)
     client.cookies.clear()
     ids = dict.fromkeys(("batch_id", "user_id", "invitation_id", "view_id", "note_id", "snapshot_id",
-                         "merge_id"), company.id)
+                         "merge_id", "connection_id"), company.id)
     ids |= {"company_id": company.id, "profile_id": profile["id"], "key_id": created["id"]}
     headers = {"Authorization": f"Bearer {created['key']}"}
     checked = 0

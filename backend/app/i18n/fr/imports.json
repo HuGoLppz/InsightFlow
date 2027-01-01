@@ -201,5 +201,22 @@
   "falta la cantidad": "il manque la quantité",
   "el coste no puede ser negativo": "le coût ne peut pas être négatif",
   "la suma de las cantidades de un producto es demasiado grande": "la somme des quantités d’un produit est trop grande",
-  "{units},{tenth} MB": "{units},{tenth} Mo"
+  "{units},{tenth} MB": "{units},{tenth} Mo",
+  "esta clave solo sube existencias": "cette clé n'envoie que du stock",
+  "esta clave solo sube archivos de ventas": "cette clé n'envoie que des fichiers de ventes",
+  "Nombre del cliente": "Nom du client",
+  "el perfil lee el nombre del cliente: debe indicar también la columna del cliente (customer_ref), que puede ser la misma": "le profil lit le nom du client : il doit aussi indiquer la colonne du client (customer_ref), qui peut être la même",
+  "todas las líneas de esta carga ya están en otra: no hay nada nuevo que confirmar. Descártala": "toutes les lignes de cet import sont déjà dans un autre : il n'y a rien de nouveau à confirmer. Écartez-le",
+  "esta instalación no tiene activadas las conexiones con tiendas (CONNECTIONS_KEY)": "les connexions avec des boutiques ne sont pas activées sur cette installation (CONNECTIONS_KEY)",
+  "la tienda no acepta esa clave, o la clave no tiene permiso para ver pedidos": "la boutique n'accepte pas cette clé, ou la clé n'a pas l'autorisation de voir les commandes",
+  "en esa dirección no está la tienda, o no tiene activada la API. Escribe la dirección final, sin redirecciones": "la boutique n'est pas à cette adresse, ou son API n'est pas activée. Écrivez l'adresse finale, sans redirections",
+  "no se puede conectar con esa dirección. Comprueba que está bien escrita": "impossible de se connecter à cette adresse. Vérifiez qu'elle est bien écrite",
+  "la tienda pide que se espere: prueba dentro de unos minutos": "la boutique demande d'attendre : réessayez dans quelques minutes",
+  "la tienda ha respondido algo que no se entiende": "la boutique a répondu quelque chose d'incompréhensible",
+  "la dirección de Shopify es la que acaba en .myshopify.com": "l'adresse Shopify est celle qui se termine par .myshopify.com",
+  "la fecha no puede ser futura": "la date ne peut pas être future",
+  "ya hay {count} tiendas conectadas, que es el máximo": "il y a déjà {count} boutiques connectées, ce qui est le maximum",
+  "esta conexión no existe": "cette connexion n'existe pas",
+  "la dirección de la tienda tiene que empezar por https://": "l'adresse de la boutique doit commencer par https://",
+  "escribe solo la dirección de la tienda, como https://mitienda.com": "écrivez seulement l'adresse de la boutique, comme https://maboutique.com"
 }

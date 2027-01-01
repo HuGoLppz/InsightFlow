@@ -7,7 +7,7 @@ from fastapi import APIRouter, status
 
 from app.i18n import _
 from app.api.deps import CompanyAccessDep, CurrentUser, SessionDep
-from app.schemas.profile import (ProfileListItemOut, ProfileOut, ProfileSummaryOut,
+from app.schemas.profile import (AutoConfirmIn, ProfileListItemOut, ProfileOut, ProfileSummaryOut,
                                  ProfileTemplateOut)
 from app.services import profiles
 from app.services.imports.profile import ImportProfile
@@ -73,6 +73,15 @@ def archive_profile(profile_id: uuid.UUID, access: CompanyAccessDep, session: Se
 
     La respuesta no lleva la definición: también se archiva uno que ya no es válido."""
     return profiles.set_archived(session, access=access, profile_id=profile_id, archived=True)
+
+
+@router.put("/companies/{company_id}/profiles/{profile_id}/auto-confirm",
+            response_model=ProfileSummaryOut)
+def set_auto_confirm(profile_id: uuid.UUID, data: AutoConfirmIn, access: CompanyAccessDep,
+                     session: SessionDep):
+    """Si las cargas de este perfil se confirman solas cuando no hay nada que mirar (D138)."""
+    return profiles.set_auto_confirm(session, access=access, profile_id=profile_id,
+                                     enabled=data.enabled)
 
 
 @router.post("/companies/{company_id}/profiles/{profile_id}/restore",

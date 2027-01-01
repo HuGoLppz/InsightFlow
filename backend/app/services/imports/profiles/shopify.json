@@ -25,7 +25,8 @@
     "seller": "Employee",
     "brand": "Vendor",
     "payment_method": "Payment Method",
-    "customer_email": "Email"
+    "customer_email": "Email",
+    "customer_name": "Billing Name"
   },
   "timezone": "Europe/Madrid",
   "discount_applied": false,
@@ -42,7 +43,8 @@
     "seller",
     "payment_method",
     "discount_reason",
-    "customer_email"
+    "customer_email",
+    "customer_name"
   ],
   "status_values": {
     "paid": "completed",

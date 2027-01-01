@@ -8,8 +8,8 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 
 ## Qué hace
 
-- **Importar** ventas desde CSV o Excel, con un asistente para cada formato, revisión antes de confirmar y reversión. También desde otro programa, con una clave. Aparte, un archivo de existencias.
-- **Analizar:** panel con comparación y el porqué del cambio, previsión de 3 meses, productos, países, tiendas, proveedores, marcas y formas de pago, devoluciones, clientes (RFM, segmentos, segunda compra, retención), horarios, márgenes, impuestos y existencias.
+- **Importar** ventas desde CSV o Excel, con un asistente para cada formato, revisión antes de confirmar y reversión. También desde otro programa, con una clave, o conectando una tienda de WooCommerce o Shopify. Aparte, un archivo de existencias.
+- **Analizar:** panel con comparación y el porqué del cambio, previsión de 3 meses, productos, países, tiendas, proveedores, marcas y formas de pago, devoluciones, clientes (RFM, segmentos, segunda compra, retención), horarios, márgenes, impuestos, existencias y qué pedir a cada proveedor.
 - **Llevarse las cifras:** informes a medida, Excel y CSV, informe mensual, correo semanal o mensual, listas de correos, todos los datos y consultas desde un asistente de IA.
 - **Trabajar en equipo:** varias empresas y papeles, registro de actividad, vistas y notas compartidas, avisos y unión de clientes o productos repetidos.
 - **Para cualquiera:** en español, inglés y francés, en el móvil (instalable), con modo oscuro y verificación en dos pasos.
@@ -25,7 +25,7 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 | E. Escalabilidad (añadida) | Terminada: totales precalculados, procesamiento por bloques, cola con turnos y cuotas, paginación por cursor, almacenamiento S3, PgBouncer y seguridad a nivel de fila |
 | 4. Dashboard con React | Terminada: empresas, importación, historial de cargas, panel general con evolución y procedencia de los datos |
 | 5. RFM y Machine Learning | Terminada: RFM, cobertura de los identificadores, 4 segmentos de K-Means (`docs/SEGMENTATION.md`) y la pantalla «Clientes» |
-| 6. Endurecimiento y demo | En curso: login (D33), pruebas de punta a punta (T34), revisión de la experiencia, documento de arquitectura y demostración con capturas. Falta publicar la demo |
+| 6. Endurecimiento y demo | En curso: login (D33), pruebas de punta a punta (T34), revisión de la experiencia, documento de arquitectura y demostración con capturas. Falta publicarla: está preparado (`docs/DEPLOY.md`) |
 | Análisis de productos y países (añadido) | Terminado: productos por ventas netas o unidades, ventas por país, la evolución de cada uno y el filtro por país (D34 a D36) |
 | Filtro por país y región (`InsightFlow.md` §7.3) | Terminado: en el panel, «Clientes» y «Productos» (D67) |
 | Exportar a Excel y CSV | Terminado: productos, categorías, países, regiones y clientes, para todos menos los lectores (D72) |
@@ -43,6 +43,7 @@ Aplicación de análisis de ventas y clientes para varias empresas. Cada empresa
 | Entrada y salida de datos | Terminado: plantillas para Shopify, WooCommerce y PrestaShop, subir archivos con una clave y descargar todos los datos (D93, D96, D97). Las plantillas no se han probado con archivos reales |
 | Para quien empieza | Terminado: empresa de ejemplo con ventas inventadas y lista de primeros pasos (D92) |
 | Acceso | Terminado: verificación en dos pasos y registro abierto con 30 días de prueba, los dos apagados hasta configurarlos en `.env` (D94, D95) |
+| Datos que llegan solos y qué hacer con ellos | Terminado: solo las líneas nuevas, cargas que se confirman solas, varios archivos, tiendas conectadas, qué pedir, nombres de clientes y avisos por correo (D137 a D145). Las conexiones no se han probado con una tienda real |
 | Página de presentación (añadido) | Terminado: en la dirección principal, para quien no ha entrado, con el aspecto y las pantallas de la aplicación, y un botón para pedir una demo (T53, D136) |
 | Últimas mejoras | Terminado: resultados de los análisis guardados, aviso de líneas ya importadas en otra carga, opciones avanzadas en perfiles ya creados y copia diaria programada (D68 a D71) |
 | Clientes nuevos y recurrentes (añadido) | Terminado: en «Clientes», cuántos son, sus ventas netas y su evolución, con aviso si hay poca historia (D37) |
@@ -132,6 +133,7 @@ Datos: Chen, D. (2015). *Online Retail* [Conjunto de datos]. UCI Machine Learnin
 - [`docs/LANDING.md`](docs/LANDING.md): la página de presentación, cómo cambiarla y dónde se pone el correo de contacto.
 - [`docs/MAIL_AND_BACKUPS.md`](docs/MAIL_AND_BACKUPS.md): cómo activar el correo y la copia de seguridad diaria.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): piezas, cómo viaja un archivo hasta el panel, aislamiento entre empresas, pruebas y despliegue, con diagramas.
+- [`docs/DEPLOY.md`](docs/DEPLOY.md): cómo publicarla en un servidor, también gratis.
 - [`docs/AI_ASSISTANT.md`](docs/AI_ASSISTANT.md): cómo conectar un asistente de IA y qué sale de InsightFlow.
 - [`docs/I18N.md`](docs/I18N.md): cómo se escriben y traducen los textos.
 - [`docs/FORECASTING.md`](docs/FORECASTING.md) y [`docs/SEGMENTATION.md`](docs/SEGMENTATION.md): evaluación de la previsión y de los segmentos.
@@ -247,7 +249,7 @@ Se guardan en `backups/`, fuera de Git, o en `BACKUP_DIR`: mejor en otro disco. 
 
 ## Subir archivos sin entrar en la aplicación
 
-En «Ajustes → Conexiones», el propietario o un administrador crea una clave de importación. Con ella, `backend/scripts/upload_folder.py` sube los archivos de una carpeta, y se puede programar cada día. Las cargas quedan pendientes de revisar. Cómo se usa: `python scripts/upload_folder.py --help` y D93.
+En «Ajustes → Conexiones», el propietario o un administrador crea una clave de importación. Con ella, `backend/scripts/upload_folder.py` sube los archivos de una carpeta, y se puede programar cada día. Las cargas quedan pendientes de revisar, salvo que el perfil las confirme solas (D138). Cómo se usa: `python scripts/upload_folder.py --help` y D93.
 
 ## Verificación en dos pasos y registro abierto
 

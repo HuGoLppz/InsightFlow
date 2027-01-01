@@ -201,5 +201,22 @@
   "falta la cantidad": "the quantity is missing",
   "el coste no puede ser negativo": "the cost cannot be negative",
   "la suma de las cantidades de un producto es demasiado grande": "the total quantity of a product is too large",
-  "{units},{tenth} MB": "{units}.{tenth} MB"
+  "{units},{tenth} MB": "{units}.{tenth} MB",
+  "esta clave solo sube existencias": "this key only uploads stock",
+  "esta clave solo sube archivos de ventas": "this key only uploads sales files",
+  "Nombre del cliente": "Customer name",
+  "el perfil lee el nombre del cliente: debe indicar también la columna del cliente (customer_ref), que puede ser la misma": "the profile reads the customer's name: it must also say which is the customer column (customer_ref), which can be the same one",
+  "todas las líneas de esta carga ya están en otra: no hay nada nuevo que confirmar. Descártala": "all the lines in this import are already in another one: there is nothing new to confirm. Discard it",
+  "esta instalación no tiene activadas las conexiones con tiendas (CONNECTIONS_KEY)": "store connections are not enabled on this installation (CONNECTIONS_KEY)",
+  "la tienda no acepta esa clave, o la clave no tiene permiso para ver pedidos": "the store does not accept that key, or the key has no permission to see orders",
+  "en esa dirección no está la tienda, o no tiene activada la API. Escribe la dirección final, sin redirecciones": "the store is not at that address, or its API is not enabled. Write the final address, without redirects",
+  "no se puede conectar con esa dirección. Comprueba que está bien escrita": "it is not possible to connect to that address. Check that it is written correctly",
+  "la tienda pide que se espere: prueba dentro de unos minutos": "the store asks to wait: try again in a few minutes",
+  "la tienda ha respondido algo que no se entiende": "the store answered something that is not understood",
+  "la dirección de Shopify es la que acaba en .myshopify.com": "the Shopify address is the one ending in .myshopify.com",
+  "la fecha no puede ser futura": "the date cannot be in the future",
+  "ya hay {count} tiendas conectadas, que es el máximo": "there are already {count} connected stores, which is the maximum",
+  "esta conexión no existe": "this connection does not exist",
+  "la dirección de la tienda tiene que empezar por https://": "the store address must start with https://",
+  "escribe solo la dirección de la tienda, como https://mitienda.com": "write only the store address, like https://mystore.com"
 }

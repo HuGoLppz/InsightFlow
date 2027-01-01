@@ -34,7 +34,10 @@ import { FilterBar } from '../panel/FilterBar'
 import { NoSales } from '../panel/NoSales'
 import { type Granularity } from '../panel/period'
 import { useGranularity, useOwnPeriod, usePeriod } from '../panel/usePeriod'
+import { canManageCompany } from '../../permissions'
 import { customersPath } from './customerLink'
+import { useCustomerNames } from './CustomerNames'
+import { EraseCustomer } from './EraseCustomer'
 import { RhythmSection } from './RhythmSection'
 import '../batches/Batches.css'
 import '../panel/Panel.css'
@@ -101,6 +104,7 @@ function CustomerBody({ company, customer, currency, first, last }: {
   const data = detail.data
   // Con el código de un cliente unido a otro (D118), la ficha es la del principal.
   const shown = data && !detail.isPlaceholderData ? data.customer_ref : customer
+  const fullName = useCustomerNames(company, [shown])[shown]
 
   function setCurrency(value: string) {
     setParams((old) => {
@@ -114,6 +118,7 @@ function CustomerBody({ company, customer, currency, first, last }: {
     <>
       <PageHeader title={t('Cliente {ref}', { ref: shown })} className="customer-title"
                   back={<Link to={customersPath(company, params)} className="back-link">← {t('Clientes')}</Link>}>
+        {fullName && fullName.toLowerCase() !== shown.toLowerCase() && <p className="customer-full-name">{fullName}</p>}
         <p>{t('Sus ventas confirmadas en {name}.', { name: company.name })}</p>
         <MergedCodes company={company} kind="customer" code={customer} />
       </PageHeader>
@@ -147,6 +152,7 @@ function CustomerBody({ company, customer, currency, first, last }: {
                 granularity={data.granularity as Granularity} onGranularity={chooseGranularity}
                 definition={undefined} loading={detail.isFetching} error={null} />
             </Suspense>
+            {canManageCompany(company) && !company.is_example && <EraseCustomer company={company} customer={shown} />}
             <Definitions definitions={data.definitions} />
           </div>
         )}

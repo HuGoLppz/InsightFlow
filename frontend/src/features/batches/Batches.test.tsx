@@ -16,7 +16,7 @@ function routes(companies = [company], extra: Record<string, (call: Call) => Res
   return {
     'GET /companies': () => json(200, companies),
     'GET /companies/c1/imports/b1/issues': noIssues,
-    'GET /companies/c1/imports/b1/overlaps': () => json(200, { lines: 0, batches: [] }),
+    'GET /companies/c1/imports/b1/overlaps': () => json(200, { lines: 0, removable: 0, batches: [] }),
     ...extra,
   }
 }
@@ -79,7 +79,7 @@ describe('líneas que ya están en otra carga (D69)', () => {
   }))
 
   it('avisa de cuántas, en qué carga y qué días, y deja confirmar', async () => {
-    const fetch = review(() => json(200, { lines: 12, batches: [overlap] }))
+    const fetch = review(() => json(200, { lines: 12, removable: 12, batches: [overlap] }))
     renderWithApi(<App />, fetch, { route: '/empresas/c1/datos/cargas/b1' })
 
     const warning = await screen.findByRole('region', { name: 'Líneas que ya están en otra carga' })
@@ -89,11 +89,12 @@ describe('líneas que ya están en otra carga (D69)', () => {
 
     // Contaría ventas dos veces: no es lo que se propone, y se pregunta antes (D135).
     expect(screen.queryByRole('button', { name: 'Confirmar la carga' })).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Confirmar de todos modos' }))
+    expect(screen.getByRole('button', { name: 'Confirmar solo las 1.188 líneas nuevas' })).toHaveClass('btn-primary')
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmarlas todas' }))
     const dialog = screen.getByRole('dialog', { name: '¿Contar esas ventas dos veces?' })
     expect(dialog).toHaveTextContent('12 líneas de este archivo ya están en otra carga confirmada, y se sumarán otra vez.')
     expect(callsTo(fetch, 'POST /companies/c1/imports/b1/confirm')).toHaveLength(0)
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirmar de todos modos' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirmarlas todas' }))
     const outcome = (await screen.findByText(/Carga confirmada/)).closest('[role=status]')
     // El botón pulsado ya no está: el foco pasa a lo que ha ocurrido (D135).
     await waitFor(() => expect(outcome).toHaveFocus())
@@ -101,8 +102,34 @@ describe('líneas que ya están en otra carga (D69)', () => {
     expect(screen.queryByRole('region', { name: 'Líneas que ya están en otra carga' })).not.toBeInTheDocument()
   })
 
+  it('confirma solo las nuevas, sin preguntar más (D137)', async () => {
+    const fetch = review(() => json(200, { lines: 12, removable: 12, batches: [overlap] }))
+    renderWithApi(<App />, fetch, { route: '/empresas/c1/datos/cargas/b1' })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Confirmar solo las 1.188 líneas nuevas' }))
+
+    expect(await screen.findByText(/Carga confirmada/)).toBeInTheDocument()
+    expect(callsTo(fetch, 'POST /companies/c1/imports/b1/confirm')[0].url.search).toContain('only_new=true')
+  })
+
+  it('si no trae nada nuevo, no propone confirmarla (D137)', async () => {
+    renderWithApi(<App />, review(() => json(200, { lines: 1200, removable: 1200, batches: [overlap] })), { route: '/empresas/c1/datos/cargas/b1' })
+
+    expect(await screen.findByText(/No trae ninguna venta nueva/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Confirmar solo/ })).not.toBeInTheDocument()
+  })
+
+  it('dice por qué no se confirmó sola (D138)', async () => {
+    renderWithApi(<App />, fakeFetch(routes([company], {
+      'GET /companies/c1/imports/b1': () => json(200, batch('pending_review', { review_reason: 'errors' })),
+      'GET /companies/c1/imports/b1/overlaps': () => json(200, { lines: 0, removable: 0, batches: [] }),
+    })), { route: '/empresas/c1/datos/cargas/b1' })
+
+    expect(await screen.findByText(/No se ha confirmado sola: hay filas con errores\./)).toBeInTheDocument()
+  })
+
   it('sin coincidencias no dice nada', async () => {
-    renderWithApi(<App />, review(() => json(200, { lines: 0, batches: [] })), { route: '/empresas/c1/datos/cargas/b1' })
+    renderWithApi(<App />, review(() => json(200, { lines: 0, removable: 0, batches: [] })), { route: '/empresas/c1/datos/cargas/b1' })
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'Confirmar la carga' })).toBeEnabled())
     expect(screen.queryByRole('region', { name: 'Líneas que ya están en otra carga' })).not.toBeInTheDocument()

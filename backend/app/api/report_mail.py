@@ -8,7 +8,7 @@ from app.core.config import get_settings
 from app.i18n import N_, _
 from app.schemas.report_mail import (SubscriptionIn, SubscriptionOut, UnsubscribeIn,
                                      UnsubscribeInfoOut)
-from app.services import auth, report_mail, scheduled_downloads
+from app.services import alert_mail, auth, report_mail, scheduled_downloads
 
 router = APIRouter(tags=["informe por correo"])
 
@@ -48,7 +48,10 @@ def unsubscribe_info(data: UnsubscribeIn, session: SessionDep):
         company, frequency = report_mail.by_token(session, data.token)
         report = None
     except report_mail.UnsubscribeLinkInvalid:
-        company, frequency, report = scheduled_downloads.by_token(session, data.token)
+        try:
+            company, frequency, report = scheduled_downloads.by_token(session, data.token)
+        except report_mail.UnsubscribeLinkInvalid:
+            return UnsubscribeInfoOut(company=alert_mail.by_token(session, data.token), alerts=True)
     return UnsubscribeInfoOut(company=company, frequency=frequency, report=report)
 
 
@@ -58,4 +61,7 @@ def unsubscribe(data: UnsubscribeIn, session: SessionDep):
     try:
         report_mail.unsubscribe(session, data.token)
     except report_mail.UnsubscribeLinkInvalid:
-        scheduled_downloads.unsubscribe(session, data.token)
+        try:
+            scheduled_downloads.unsubscribe(session, data.token)
+        except report_mail.UnsubscribeLinkInvalid:
+            alert_mail.unsubscribe(session, data.token)

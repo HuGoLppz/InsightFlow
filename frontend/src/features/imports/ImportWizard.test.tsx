@@ -198,15 +198,24 @@ describe('soltar el archivo y el de muestra', () => {
     expect((callsTo(fetch, INSPECT)[0].form!.get('file') as File).name).toBe('ventas.csv')
   })
 
-  it('de varios archivos lee el primero y dice cuáles quedan (D135)', async () => {
-    const fetch = fakeFetch(withProfile)
+  it('importa varios seguidos y deja a mano el que no reconoce (D139)', async () => {
+    const fetch = fakeFetch({
+      ...withProfile,
+      [INSPECT]: (call) => json(200, inspection({
+        profiles: (call.form!.get('file') as File).name === 'raro.csv' ? [] : [fit('p1', 'Online Retail (UCI)')] })),
+      'POST /companies/c1/imports': () => json(202, batch('queued')),
+    })
     renderWizard(fetch)
     const zone = (await screen.findByText('Suelta aquí el archivo con tus ventas')).closest('.dropzone')!
-    fireEvent.drop(zone, { dataTransfer: { files: [new File(['x'], 'informe.pdf'), new File(['x'], 'febrero.csv')], types: ['Files'] } })
+    const files = ['enero.csv', 'informe.pdf', 'raro.csv', 'febrero.csv'].map((name) => new File(['x'], name))
+    fireEvent.drop(zone, { dataTransfer: { files, types: ['Files'] } })
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('«informe.pdf» no es un CSV ni un Excel (.xlsx).')
-    expect(screen.getByText('Los archivos se importan de uno en uno. Quedan para después: febrero.csv.')).toBeInTheDocument()
-    expect(callsTo(fetch, INSPECT)).toHaveLength(0)
+    expect(await screen.findByText('Se han importado 2 archivos de 4.')).toBeInTheDocument()
+    expect(callsTo(fetch, 'POST /companies/c1/imports').map((c) => (c.form!.get('file') as File).name)).toEqual(['enero.csv', 'febrero.csv'])
+    expect(screen.getByText(/«informe.pdf» no es un CSV ni un Excel/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Importarlo' }))
+    expect(await screen.findByText('raro.csv')).toBeInTheDocument()
+    expect(screen.queryByText('enero.csv')).not.toBeInTheDocument()
   })
 
   it('no sube un archivo que pasa del máximo (D135)', async () => {

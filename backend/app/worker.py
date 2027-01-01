@@ -27,10 +27,14 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 from app.db.engine import get_engine
-from app.services import (activity, alerts, auth, benchmark, password_reset, report_mail,
+from app.services import (activity, alert_mail, alerts, auth, benchmark, password_reset, report_mail,
                           scheduled_downloads, signup, two_factor)
 from app.services.company_deletion import purge_next_company
+from app.models import BatchStatus
+from app.services.imports import auto_confirm
 from app.services.imports.cleanup import purge_next
+from app.services.shops import connections
+from app.services.error_mail import reporter_from_settings
 from app.services.mail import Mailer, mailer_from_settings
 from app.services.storage import Storage, StorageUnavailable, storage_from_settings
 from app.services.imports.queue import (DATABASE_DOWN, HEARTBEAT_EVERY, MAX_PROCESSING_PER_COMPANY,
@@ -42,6 +46,7 @@ MAX_OUTAGE_WAIT_S = 30       # Entre dos intentos sin PostgreSQL (T42) o sin el 
 SESSION_SWEEP_EVERY = timedelta(hours=1)      # Limpieza de sesiones caducadas (entrada 49).
 REPORTS_EVERY = timedelta(minutes=10)         # Informes por correo pendientes (D90).
 ALERTS_EVERY = timedelta(seconds=15)          # Avisos tras una carga, y los del día (D111).
+SHOPS_EVERY = timedelta(seconds=15)           # ¿Le toca a alguna tienda conectada? (D141).
 BENCHMARK_EVERY = timedelta(hours=1)          # ¿Toca ya la comparación del mes? (D115).
 
 
@@ -66,6 +71,8 @@ def work_once(session: Session, *, storage: Storage | Path,
     else:
         with Heartbeat(_beater(heartbeat_engine, claim), every=HEARTBEAT_EVERY.total_seconds()):
             status = process_batch(session, claim, storage=storage)
+    if status is BatchStatus.PENDING_REVIEW and auto_confirm.try_confirm(session, claim.batch_id):
+        status = BatchStatus.CONFIRMED          # D138.
     outcome = status.value if status else "taken_over"
     duration_s = round(time.perf_counter() - started, 1)
     logger.info("Carga %s (intento %s): %s en %s s", claim.batch_id, claim.attempt, outcome,
@@ -143,6 +150,23 @@ class BenchmarkRunner:
         return benchmark.run_due(session, now=now)
 
 
+class ShopSyncer:
+    """Trae los pedidos de las tiendas conectadas (D141), una por vuelta y solo cuando no hay
+    importaciones. Con varios trabajadores, cada tienda la toma uno."""
+
+    def __init__(self, storage: Storage | Path, cipher, every: timedelta = SHOPS_EVERY) -> None:
+        self.storage, self.cipher, self.every = storage, cipher, every
+        self.last_run: datetime | None = None
+
+    def run_if_due(self, session: Session, now: datetime | None = None) -> uuid.UUID | None:
+        """La conexión atendida, o None."""
+        now = now or datetime.now(timezone.utc)
+        if self.last_run is not None and now - self.last_run < self.every:
+            return None
+        self.last_run = now
+        return connections.sync_next(session, storage=self.storage, cipher=self.cipher, now=now)
+
+
 class ReportSender:
     """Envía los informes por correo que toquen (D90), como mucho una vez cada `every` y
     solo cuando no hay importaciones. Con varios trabajadores, cada periodo lo reserva uno."""
@@ -160,14 +184,16 @@ class ReportSender:
         self.last_run = now
         sent = (report_mail.send_due(session, mailer=self.mailer, settings=self.settings, now=now)
                 + scheduled_downloads.send_due(session, mailer=self.mailer, settings=self.settings,
-                                               now=now))
+                                               now=now)
+                + alert_mail.send_due(session, mailer=self.mailer, settings=self.settings, now=now))
         if sent:
             logger.info("Informes enviados por correo: %s", sent, extra={"reports_sent": sent})
         return sent
 
 
 def run(engine: Engine, *, storage: Storage | Path, poll: float, max_processing: int,
-        sleep: Callable[[float], None] = time.sleep, reports: ReportSender | None = None) -> None:
+        sleep: Callable[[float], None] = time.sleep, reports: ReportSender | None = None,
+        shops: ShopSyncer | None = None) -> None:
     """Atiende la cola hasta que lo paren.
 
     Si PostgreSQL o el almacén de archivos dejan de responder, espera cada vez más, hasta
@@ -187,6 +213,8 @@ def run(engine: Engine, *, storage: Storage | Path, poll: float, max_processing:
                     sweeper.run_if_due(session)
                     checker.run_if_due(session)
                     comparer.run_if_due(session)
+                    if shops:
+                        shops.run_if_due(session)
                     if reports:
                         reports.run_if_due(session)
                     wait = poll
@@ -215,12 +243,18 @@ def main() -> None:
     storage = storage_from_settings(settings)
     logger.info("Trabajador en marcha. Archivos en %s. Ctrl+C para parar.", storage.where(""))
     mailer = mailer_from_settings(settings)         # Sin correo no hay informes (D59).
+    cipher = connections.cipher_from_settings(settings)
     try:
         run(get_engine(), storage=storage, poll=args.poll,
             reports=ReportSender(mailer, settings) if mailer else None,
+            shops=ShopSyncer(storage, cipher) if cipher else None,
             max_processing=settings.import_max_processing_per_company)
     except KeyboardInterrupt:
         logger.info("Trabajador detenido.")
+    except Exception as error:
+        if reporter := reporter_from_settings(settings):        # D148.
+            reporter.report(error, where="el trabajador", wait=True)
+        raise
 
 
 if __name__ == "__main__":

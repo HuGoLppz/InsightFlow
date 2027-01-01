@@ -18,6 +18,7 @@ import { Loading } from '../../components/Loading'
 import { currencySign, formatAmount, formatDate, formatInteger } from '../../format'
 import { placeOf, type Scope } from '../geography/usePlace'
 import { ContactDownload } from './ContactDownload'
+import { CustomerName, useCustomerNames } from './CustomerNames'
 import { useCustomerPath } from './customerLink'
 import { every } from './every'
 import { t, options, tn, txn } from '../../i18n'
@@ -52,6 +53,7 @@ export function LapsingSection({ company, period, currency }: {
   const first = lapsing.data?.pages[0]
   const arrival = useArrival<HTMLElement>(id, first !== undefined)
   const items = lapsing.data?.pages.flatMap((page) => page.items) ?? []
+  const names = useCustomerNames(company, items.map((c) => c.customer_ref))
 
   return (
     <section ref={arrival} aria-labelledby={id} className="stack-sm arrival" aria-busy={lapsing.isFetching}>
@@ -93,7 +95,7 @@ export function LapsingSection({ company, period, currency }: {
               <tbody>
                 {items.map((c) => (
                   <tr key={c.customer_ref}>
-                    <td className="cell-title"><Link to={customerPath(c.customer_ref, currency)}>{c.customer_ref}</Link></td>
+                    <td className="cell-title"><Link to={customerPath(c.customer_ref, currency)}>{c.customer_ref}</Link><CustomerName names={names} code={c.customer_ref} /></td>
                     <td className="nowrap" data-label={t('Compraba')}>{every(c.usual_interval_days)}</td>
                     <td className="num" data-label={t('Días de compra')}>{formatInteger(c.purchase_days)}</td>
                     <td className="nowrap" data-label={t('Última compra')}>{formatDate(c.last_purchase)}</td>

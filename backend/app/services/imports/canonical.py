@@ -69,6 +69,7 @@ MAPPABLE_FIELDS = frozenset({
     "product_size",
     "product_color",
     "customer_email",
+    "customer_name",
     "cancelled_at",
     "order_discount",
     "order_shipping",
@@ -88,6 +89,7 @@ FILLABLE_FIELDS = frozenset({
     "transaction_date", "transaction_time", "currency", "status", "cancelled_at", "customer_ref",
     "country", "region", "store", "channel", "seller", "payment_method", "discount_reason",
     "customer_email",
+    "customer_name",
 })
 
 
@@ -139,3 +141,4 @@ class CanonicalLine:
     tax_rate: Decimal | None = None
     # Dato personal (D107): no sale en listas, búsquedas, incidencias ni registros.
     customer_email: str | None = None
+    customer_name: str | None = None      # Dato personal también (D142).

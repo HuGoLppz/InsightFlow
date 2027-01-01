@@ -14,6 +14,7 @@ import { ApiError } from '../../api/client'
 import { useApi } from '../../api/context'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { AuthLayout } from './AuthLayout'
+import { legalReady } from '../legal/legal'
 import { MIN_PASSWORD_LENGTH, passwordHint } from './password'
 import { endSession } from './session'
 import { t, tx } from '../../i18n'
@@ -81,6 +82,14 @@ export function SignupPage() {
                  value={password} onChange={(e) => setPassword(e.target.value)} />
           <span id="signup-password-hint" className="field-hint">{passwordHint()}</span>
         </div>
+        {legalReady && (
+          <p className="muted small">
+            {tx('Al crear la cuenta aceptas las <a>condiciones de uso</a>. Cómo se tratan tus datos está en la <b>política de privacidad</b>.', {
+              a: (text) => <Link to="/condiciones" target="_blank">{text}</Link>,
+              b: (text) => <Link to="/privacidad" target="_blank">{text}</Link>,
+            })}
+          </p>
+        )}
         <ErrorMessage error={signUp.error} />
         <button type="submit" className="btn btn-primary" disabled={signUp.isPending}>{t('Crear mi cuenta')}</button>
       </form>

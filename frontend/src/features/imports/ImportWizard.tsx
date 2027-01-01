@@ -16,6 +16,7 @@ import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import type { Company, Inspection } from '../../api/types'
 import { FileStep } from './FileStep'
+import { ManyFiles } from './ManyFiles'
 import { NewProfileEditor } from './NewProfileEditor'
 import { ProfileEditor } from './ProfileEditor'
 import { ProfileStep } from './ProfileStep'
@@ -23,7 +24,8 @@ import { Steps } from './Steps'
 import './Import.css'
 
 type Step =
-  | { kind: 'file' }
+  | { kind: 'file', file?: File }      // `file`: uno de varios, para leerlo nada más llegar.
+  | { kind: 'several', files: File[] }
   // `wantedId`: el perfil que se marca si encaja (el recién corregido).
   | { kind: 'profile', file: File, inspection: Inspection, wantedId?: string }
   | { kind: 'edit', file: File, inspection: Inspection, profileId: string }
@@ -37,10 +39,15 @@ export function ImportWizard({ company }: { company: Company }) {
 
   return (
     <div className="wizard">
-      <Steps current={step.kind === 'file' ? 0 : 1} />
+      <Steps current={step.kind === 'file' || step.kind === 'several' ? 0 : 1} />
       {step.kind === 'file' && (
-        <FileStep company={company}
+        <FileStep company={company} initial={step.file}
+                  onSeveral={(files) => setStep({ kind: 'several', files })}
                   onInspected={(file, inspection) => setStep({ kind: 'profile', file, inspection })} />
+      )}
+      {step.kind === 'several' && (
+        <ManyFiles company={company} files={step.files} onByHand={(file) => setStep({ kind: 'file', file })}
+                   onOthers={() => setStep({ kind: 'file' })} />
       )}
       {step.kind === 'profile' && (
         <ProfileStep

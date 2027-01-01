@@ -27,7 +27,6 @@
   "{target}. Se ha llegado al {percent} del objetivo; faltan {amount}.": "{target}. {percent} of the target has been reached; {amount} to go.",
   "{target}. Se ha llegado al {percent} del objetivo; lo supera en {amount}.": "{target}. {percent} of the target has been reached; it is beaten by {amount}.",
   "{target}. Se ha llegado al {percent} del objetivo.": "{target}. {percent} of the target has been reached.",
-  "Ventas netas: ventas menos anulaciones, devoluciones y descuentos; sin envíos ni comisiones. Cada moneda va aparte. La variación compara con el mes anterior entero.": "Net sales: sales less cancellations, returns and discounts; without shipping or fees. Each currency is shown separately. The change compares with the whole previous month.",
   "Notas del mes": "Notes for the month",
   "Cifras del mes": "Figures for the month",
   "Cifras del mes en {currency}": "Figures for the month in {currency}",
@@ -82,5 +81,8 @@
   "<b>{amount}</b> de ventas netas.": "<b>{amount}</b> in net sales.",
   "<b>{amount}</b> de ventas netas, lo mismo que en {month}.": "<b>{amount}</b> in net sales, the same as in {month}.",
   "<b>{amount}</b> de ventas netas, un {percent} más que en {month}.": "<b>{amount}</b> in net sales, {percent} more than in {month}.",
-  "<b>{amount}</b> de ventas netas, un {percent} menos que en {month}.": "<b>{amount}</b> in net sales, {percent} less than in {month}."
+  "<b>{amount}</b> de ventas netas, un {percent} menos que en {month}.": "<b>{amount}</b> in net sales, {percent} less than in {month}.",
+  "Ventas netas: ventas menos anulaciones, devoluciones y descuentos; sin envíos ni comisiones. Cada moneda va aparte. La variación compara con meses enteros.": "Net sales: sales minus cancellations, returns and discounts; without shipping or fees. Each currency is separate. The change compares whole months.",
+  "Avisos por correo": "Alerts by email",
+  "Recibes los avisos de <b>{company}</b>. ¿Quieres dejar de recibirlos?": "You receive the alerts of <b>{company}</b>. Do you want to stop receiving them?"
 }

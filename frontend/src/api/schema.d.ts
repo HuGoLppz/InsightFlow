@@ -762,6 +762,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/profiles/{profile_id}/auto-confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Auto Confirm
+         * @description Si las cargas de este perfil se confirman solas cuando no hay nada que mirar (D138).
+         */
+        put: operations["set_auto_confirm_companies__company_id__profiles__profile_id__auto_confirm_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/profiles/{profile_id}/restore": {
         parameters: {
             query?: never;
@@ -960,6 +980,8 @@ export interface paths {
         /**
          * Confirm Batch
          * @description Da por buena una carga pendiente de revisar: desde ahora cuenta en los análisis.
+         *
+         *     Con `only_new`, antes quita las líneas que ya están en otra carga confirmada (D137).
          */
         post: operations["confirm_batch_companies__company_id__imports__batch_id__confirm_post"];
         delete?: never;
@@ -1027,7 +1049,7 @@ export interface paths {
         put?: never;
         /**
          * Create Api Key
-         * @description Crea una clave para subir archivos con un perfil. La respuesta es la única vez que se ve.
+         * @description Crea una clave para subir archivos con un perfil o, sin él, existencias. La respuesta es la única vez que se ve.
          */
         post: operations["create_api_key_companies__company_id__api_keys_post"];
         delete?: never;
@@ -1095,6 +1117,70 @@ export interface paths {
          * @description Revoca una clave: deja de valer al momento.
          */
         delete: operations["revoke_assistant_key_companies__company_id__assistant_keys__key_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Shop Connections
+         * @description Las tiendas conectadas y cómo fue la última vez.
+         */
+        get: operations["list_shop_connections_companies__company_id__connections_get"];
+        put?: never;
+        /**
+         * Connect Shop
+         * @description Conecta una tienda, tras comprobar la clave con ella. Si ya estaba, cambia su clave.
+         */
+        post: operations["connect_shop_companies__company_id__connections_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/connections/{connection_id}/fetch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fetch Shop Now
+         * @description Trae los pedidos en cuanto pueda; con `everything`, todos otra vez desde la fecha elegida.
+         */
+        post: operations["fetch_shop_now_companies__company_id__connections__connection_id__fetch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/connections/{connection_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Disconnect Shop
+         * @description Olvida la tienda y su clave. Las ventas que ya se trajeron se quedan.
+         */
+        delete: operations["disconnect_shop_companies__company_id__connections__connection_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2172,6 +2258,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/customer-names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get Customer Names
+         * @description Va por POST para que los códigos, que pueden ser correos, no queden en los registros.
+         */
+        post: operations["get_customer_names_companies__company_id__customer_names_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/customer-erasure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Erase Customer
+         * @description Quita al cliente de sus ventas y borra los archivos que lo nombraban. No se puede deshacer.
+         */
+        post: operations["erase_customer_companies__company_id__customer_erasure_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/products/export": {
         parameters: {
             query?: never;
@@ -2707,6 +2833,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/stock/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Stock
+         * @description Las existencias que sube un programa con su clave (D140), leídas como la última foto.
+         *
+         *     Sin fecha, son las de hoy. Si no se puede leer más de un 5 % de las filas, no guarda nada.
+         */
+        post: operations["upload_stock_companies__company_id__stock_upload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/stock/snapshots/{snapshot_id}": {
         parameters: {
             query?: never;
@@ -2776,6 +2924,66 @@ export interface paths {
          * @description La tabla de existencias en CSV o Excel, con los mismos filtros.
          */
         get: operations["export_stock_companies__company_id__stock_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/stock/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Orders
+         * @description Qué conviene pedir y cuánto, y el total de cada proveedor. No se guarda: un plazo lo cambia.
+         */
+        get: operations["get_orders_companies__company_id__stock_orders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/stock/orders/lead-time": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Lead Time
+         * @description Cuántos días tarda en servir un proveedor.
+         */
+        put: operations["put_lead_time_companies__company_id__stock_orders_lead_time_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company_id}/stock/orders/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Orders
+         * @description La lista de lo que conviene pedir, de un proveedor o de todos.
+         */
+        get: operations["export_orders_companies__company_id__stock_orders_export_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3013,6 +3221,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company_id}/alert-subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Alert Subscription
+         * @description Si quien pregunta recibe los avisos de esta empresa por correo.
+         */
+        get: operations["get_alert_subscription_companies__company_id__alert_subscription_get"];
+        /**
+         * Put Alert Subscription
+         * @description Se apunta o se borra. Solo llegan los avisos a partir de ese momento.
+         */
+        put: operations["put_alert_subscription_companies__company_id__alert_subscription_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company_id}/report-subscription": {
         parameters: {
             query?: never;
@@ -3204,6 +3436,20 @@ export interface components {
             /** Days */
             days?: number | null;
         };
+        /** AlertSubscriptionIn */
+        AlertSubscriptionIn: {
+            /** Subscribed */
+            subscribed: boolean;
+        };
+        /** AlertSubscriptionOut */
+        AlertSubscriptionOut: {
+            /** Available */
+            available: boolean;
+            /** Subscribed */
+            subscribed: boolean;
+            /** Email */
+            email: string;
+        };
         /** AlertsRead */
         AlertsRead: {
             /** Ids */
@@ -3213,11 +3459,8 @@ export interface components {
         ApiKeyCreate: {
             /** Name */
             name: string;
-            /**
-             * Profile Id
-             * Format: uuid
-             */
-            profile_id: string;
+            /** Profile Id */
+            profile_id?: string | null;
         };
         /** ApiKeyCreated */
         ApiKeyCreated: {
@@ -3229,12 +3472,14 @@ export interface components {
             /** Name */
             name: string;
             /**
-             * Profile Id
-             * Format: uuid
+             * Kind
+             * @enum {string}
              */
-            profile_id: string;
+            kind: "sales" | "stock";
+            /** Profile Id */
+            profile_id: string | null;
             /** Profile Name */
-            profile_name: string;
+            profile_name: string | null;
             /** Created By Name */
             created_by_name: string | null;
             /**
@@ -3264,12 +3509,14 @@ export interface components {
             /** Name */
             name: string;
             /**
-             * Profile Id
-             * Format: uuid
+             * Kind
+             * @enum {string}
              */
-            profile_id: string;
+            kind: "sales" | "stock";
+            /** Profile Id */
+            profile_id: string | null;
             /** Profile Name */
-            profile_name: string;
+            profile_name: string | null;
             /** Created By Name */
             created_by_name: string | null;
             /**
@@ -3375,6 +3622,11 @@ export interface components {
             /** Items */
             items: components["schemas"]["AttentionItemOut"][];
         };
+        /** AutoConfirmIn */
+        AutoConfirmIn: {
+            /** Enabled */
+            enabled: boolean;
+        };
         /**
          * BandOut
          * @description Los clientes de un tramo de pedidos o de días (D51).
@@ -3421,6 +3673,12 @@ export interface components {
             created_at: string;
             /** Confirmed At */
             confirmed_at: string | null;
+            /**
+             * Auto Confirmed
+             * @default false
+             */
+            auto_confirmed: boolean;
+            review_reason?: components["schemas"]["app__services__imports__auto_confirm__Reason"] | null;
             /** Discarded At */
             discarded_at: string | null;
             /** Reverted At */
@@ -3559,6 +3817,11 @@ export interface components {
             first_transaction: string | null;
             /** Last Transaction */
             last_transaction: string | null;
+            /**
+             * Lines Already Imported
+             * @default 0
+             */
+            lines_already_imported: number;
         };
         /** BenchmarkIn */
         BenchmarkIn: {
@@ -3670,6 +3933,16 @@ export interface components {
              * @default false
              */
             allow_duplicate_file: boolean;
+        };
+        /** Body_upload_stock_companies__company_id__stock_upload_post */
+        Body_upload_stock_companies__company_id__stock_upload_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /** Snapshot Date */
+            snapshot_date?: string | null;
         };
         /** CandidateOut */
         CandidateOut: {
@@ -4050,6 +4323,72 @@ export interface components {
          * @enum {string}
          */
         Comparison: "previous" | "year" | "custom";
+        /** ConnectionIn */
+        ConnectionIn: {
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "woocommerce" | "shopify";
+            /** Address */
+            address: string;
+            /**
+             * Key
+             * Format: password
+             */
+            key: string;
+            /**
+             * Secret
+             * Format: password
+             */
+            secret: string;
+            /**
+             * Orders Since
+             * Format: date
+             */
+            orders_since: string;
+        };
+        /**
+         * ConnectionOut
+         * @description Nunca lleva la clave.
+         */
+        ConnectionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "woocommerce" | "shopify";
+            /** Address */
+            address: string;
+            /**
+             * Orders Since
+             * Format: date
+             */
+            orders_since: string;
+            /** Last Ok At */
+            last_ok_at: string | null;
+            /**
+             * Next Run At
+             * Format: date-time
+             */
+            next_run_at: string;
+            /** Problem */
+            problem: ("credentials" | "not_found" | "unreachable" | "busy" | "unexpected" | "no_permission") | null;
+            /** Waiting Batch */
+            waiting_batch: string | null;
+        };
+        /** ConnectionsOut */
+        ConnectionsOut: {
+            /** Available */
+            available: boolean;
+            /** Items */
+            items: components["schemas"]["ConnectionOut"][];
+        };
         /**
          * ContactFormat
          * @enum {string}
@@ -4552,6 +4891,20 @@ export interface components {
             items: components["schemas"]["CustomerDocumentOut"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /** CustomerErasedOut */
+        CustomerErasedOut: {
+            /** Lines */
+            lines: number;
+            /** Batches */
+            batches: number;
+            /** Files Pending */
+            files_pending: number;
+        };
+        /** CustomerErasureIn */
+        CustomerErasureIn: {
+            /** Customer */
+            customer: string;
         };
         /** CustomerGroupOut */
         CustomerGroupOut: {
@@ -5361,6 +5714,13 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** LeadTimeIn */
+        LeadTimeIn: {
+            /** Supplier */
+            supplier: string;
+            /** Days */
+            days: number | null;
+        };
         /**
          * Level
          * @enum {string}
@@ -5416,7 +5776,7 @@ export interface components {
         };
         /** MatchOut */
         MatchOut: {
-            reason: components["schemas"]["Reason"];
+            reason: components["schemas"]["app__services__matches__Reason"];
             main: components["schemas"]["CandidateOut"];
             other: components["schemas"]["CandidateOut"];
         };
@@ -5684,6 +6044,18 @@ export interface components {
             /** Name */
             name: string | null;
         };
+        /** NamesIn */
+        NamesIn: {
+            /** Customers */
+            customers: string[];
+        };
+        /** NamesOut */
+        NamesOut: {
+            /** Names */
+            names: {
+                [key: string]: string;
+            };
+        };
         /** NewReturningEvolutionOut */
         NewReturningEvolutionOut: {
             /** Currency */
@@ -5948,6 +6320,11 @@ export interface components {
             lines: number;
             /** Batches */
             batches: components["schemas"]["OverlappingBatchOut"][];
+            /**
+             * Removable
+             * @default 0
+             */
+            removable: number;
         };
         /**
          * OverviewOut
@@ -6169,6 +6546,8 @@ export interface components {
             tax_rate: string | null;
             /** Customer Email */
             customer_email: string | null;
+            /** Customer Name */
+            customer_name: string | null;
         };
         /** PreviewOut */
         PreviewOut: {
@@ -6395,6 +6774,8 @@ export interface components {
             updated_at: string;
             /** Archived At */
             archived_at: string | null;
+            /** Auto Confirm */
+            auto_confirm: boolean;
             /** In Use */
             in_use: boolean;
         };
@@ -6414,6 +6795,8 @@ export interface components {
             updated_at: string;
             /** Archived At */
             archived_at: string | null;
+            /** Auto Confirm */
+            auto_confirm: boolean;
             definition: components["schemas"]["ImportProfile-Output"];
             /**
              * Created At
@@ -6437,6 +6820,8 @@ export interface components {
             updated_at: string;
             /** Archived At */
             archived_at: string | null;
+            /** Auto Confirm */
+            auto_confirm: boolean;
         };
         /** ProfileTemplateOut */
         ProfileTemplateOut: {
@@ -6512,12 +6897,6 @@ export interface components {
             /** Sheet Name */
             sheet_name: string | null;
         };
-        /**
-         * Reason
-         * @description Por qué se parecen, de más a menos seguro.
-         * @enum {string}
-         */
-        Reason: "same_name" | "same_code" | "same_email" | "similar_name";
         /** ReconciliationBatchOut */
         ReconciliationBatchOut: {
             /**
@@ -6664,6 +7043,74 @@ export interface components {
                 [key: string]: string;
             };
             comparison?: components["schemas"]["OtherPeriodOut"] | null;
+        };
+        /** ReorderItemOut */
+        ReorderItemOut: {
+            /** Product Ref */
+            product_ref: string;
+            /** Product Name */
+            product_name: string | null;
+            /** Supplier Key */
+            supplier_key: string;
+            /** Supplier */
+            supplier: string | null;
+            /** Quantity */
+            quantity: string;
+            /** Daily Units */
+            daily_units: string;
+            /** Days Left */
+            days_left: string;
+            /** Order */
+            order: number;
+            /** Sold Out */
+            sold_out: boolean;
+            /** Cost */
+            cost: string | null;
+            /** Currency */
+            currency: string | null;
+        };
+        /**
+         * ReorderOut
+         * @description Qué pedir (D143).
+         */
+        ReorderOut: {
+            /** Snapshot Date */
+            snapshot_date: string | null;
+            /** Days Used */
+            days_used: number | null;
+            /** Safety Days */
+            safety_days: number;
+            /** Cover Days */
+            cover_days: number;
+            /** Suppliers */
+            suppliers: components["schemas"]["ReorderSupplierOut"][];
+            /** Items */
+            items: components["schemas"]["ReorderItemOut"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+        };
+        /** ReorderSupplierOut */
+        ReorderSupplierOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string | null;
+            /** Lead Days */
+            lead_days: number;
+            /** Own Lead */
+            own_lead: boolean;
+            /** Products */
+            products: number;
+            /** Units */
+            units: number;
+            /** Cost */
+            cost: {
+                [key: string]: string;
+            };
+            /** Without Cost */
+            without_cost: number;
         };
         /** ReportCatalogOut */
         ReportCatalogOut: {
@@ -7413,6 +7860,8 @@ export interface components {
             created_at: string;
             /** Created By */
             created_by: string | null;
+            /** Uploaded With Key */
+            uploaded_with_key?: string | null;
         };
         /**
          * StoppingOrder
@@ -7749,7 +8198,9 @@ export interface components {
         UnsubscribeInfoOut: {
             /** Company */
             company: string;
-            frequency: components["schemas"]["ReportFrequency"];
+            frequency?: components["schemas"]["ReportFrequency"] | null;
+            /** Alerts */
+            alerts?: boolean | null;
             /** Report */
             report?: string | null;
         };
@@ -7926,6 +8377,18 @@ export interface components {
             /** Totals */
             totals: components["schemas"]["TargetTotalsOut"][];
         };
+        /**
+         * Reason
+         * @description Por qué se queda para revisar. El texto lo pone la pantalla.
+         * @enum {string}
+         */
+        app__services__imports__auto_confirm__Reason: "errors" | "first_load" | "new_currency" | "future_dates" | "unusual_amount" | "unclear_repeats" | "nothing_new" | "no_permission";
+        /**
+         * Reason
+         * @description Por qué se parecen, de más a menos seguro.
+         * @enum {string}
+         */
+        app__services__matches__Reason: "same_name" | "same_code" | "same_email" | "similar_name";
     };
     responses: never;
     parameters: never;
@@ -9224,6 +9687,42 @@ export interface operations {
             };
         };
     };
+    set_auto_confirm_companies__company_id__profiles__profile_id__auto_confirm_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutoConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileSummaryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     restore_profile_companies__company_id__profiles__profile_id__restore_post: {
         parameters: {
             query?: never;
@@ -9532,7 +10031,9 @@ export interface operations {
     };
     confirm_batch_companies__company_id__imports__batch_id__confirm_post: {
         parameters: {
-            query?: never;
+            query?: {
+                only_new?: boolean;
+            };
             header?: never;
             path: {
                 batch_id: string;
@@ -9794,6 +10295,136 @@ export interface operations {
             header?: never;
             path: {
                 key_id: string;
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_shop_connections_companies__company_id__connections_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connect_shop_companies__company_id__connections_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fetch_shop_now_companies__company_id__connections__connection_id__fetch_post: {
+        parameters: {
+            query?: {
+                everything?: boolean;
+            };
+            header?: never;
+            path: {
+                connection_id: string;
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disconnect_shop_companies__company_id__connections__connection_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
                 company_id: string;
             };
             cookie?: never;
@@ -12047,6 +12678,76 @@ export interface operations {
             };
         };
     };
+    get_customer_names_companies__company_id__customer_names_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NamesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NamesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    erase_customer_companies__company_id__customer_erasure_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerErasureIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErasedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     export_products_companies__company_id__products_export_get: {
         parameters: {
             query: {
@@ -13253,6 +13954,41 @@ export interface operations {
             };
         };
     };
+    upload_stock_companies__company_id__stock_upload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_stock_companies__company_id__stock_upload_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockSnapshotOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     delete_snapshot_companies__company_id__stock_snapshots__snapshot_id__delete: {
         parameters: {
             query?: never;
@@ -13370,6 +14106,125 @@ export interface operations {
                 channel?: string | null;
                 seller?: string | null;
                 supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_orders_companies__company_id__stock_orders_get: {
+        parameters: {
+            query?: {
+                safety_days?: number;
+                cover_days?: number;
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
+                supplier?: string | null;
+                brand?: string | null;
+                payment_method?: string | null;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReorderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_lead_time_companies__company_id__stock_orders_lead_time_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeadTimeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_orders_companies__company_id__stock_orders_export_get: {
+        parameters: {
+            query?: {
+                safety_days?: number;
+                cover_days?: number;
+                supplier?: string | null;
+                format?: components["schemas"]["ExportFormat"];
+                country?: string | null;
+                region?: string | null;
+                store?: string | null;
+                channel?: string | null;
+                seller?: string | null;
                 brand?: string | null;
                 payment_method?: string | null;
             };
@@ -13890,6 +14745,72 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_alert_subscription_companies__company_id__alert_subscription_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertSubscriptionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_alert_subscription_companies__company_id__alert_subscription_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertSubscriptionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertSubscriptionOut"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -12,6 +12,7 @@ import { Loading } from '../../components/Loading'
 import { PageHeader } from '../../components/PageHeader'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { useIsShared } from '../auth/session'
+import { AlertMailCard } from './AlertMailCard'
 import { describe } from './describe'
 import { useAlerts } from './useAlerts'
 import { t } from '../../i18n'
@@ -25,6 +26,7 @@ export function AlertsPage({ company }: { company: Company }) {
       </PageHeader>
       {/* Con `key`, al cambiar de empresa no queda lo marcado como nuevo en la anterior. */}
       <AlertList key={company.id} company={company} />
+      <AlertMailCard key={`mail-${company.id}`} company={company} />
     </>
   )
 }

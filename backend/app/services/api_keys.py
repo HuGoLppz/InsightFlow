@@ -1,7 +1,7 @@
 """Claves para subir archivos sin entrar en la aplicación (D93).
 
-Una clave es de una empresa y de uno de sus perfiles, y solo sirve para una cosa: subir un
-archivo, que queda pendiente de revisar como cualquier otro. No lee, no confirma y no gestiona
+Una clave es de una empresa y solo sirve para una cosa: subir un archivo de ventas con uno de
+sus perfiles, que se trata como cualquier otro, o uno de existencias (D140). No lee, no confirma y no gestiona
 nada: ningún otro endpoint mira la cabecera donde viaja.
 
 Vale mientras quien la creó siga pudiendo gestionar la empresa (propietario o administrador):
@@ -43,8 +43,9 @@ class InvalidApiKey(Exception):
 class KeyInfo:
     id: uuid.UUID
     name: str
-    profile_id: uuid.UUID
-    profile_name: str
+    kind: str           # sales o stock (D140).
+    profile_id: uuid.UUID | None
+    profile_name: str | None
     created_by_name: str | None
     created_at: datetime
     last_used_at: datetime | None
@@ -53,13 +54,15 @@ class KeyInfo:
 
 
 def create(session: Session, *, access: CompanyAccess, name: str,
-           profile_id: uuid.UUID) -> tuple[KeyInfo, str]:
-    """La clave nueva y, por única vez, su texto. Hace commit."""
+           profile_id: uuid.UUID | None) -> tuple[KeyInfo, str]:
+    """La clave nueva y, por única vez, su texto. Sin perfil, es de existencias (D140). Hace commit."""
     access.require(Permission.MANAGE_COMPANY)
     access.require(Permission.IMPORT)       # D92: una clave sirve para importar.
-    profiles.get_usable_profile(session, access=access, profile_id=profile_id)
+    if profile_id is not None:
+        profiles.get_usable_profile(session, access=access, profile_id=profile_id)
     token = PREFIX + secrets.token_urlsafe(32)
     key = ApiKey(company_id=access.company_id, name=name, profile_id=profile_id,
+                 kind="stock" if profile_id is None else "sales",
                  token_hash=auth.digest(token), created_by=access.user_id)
     session.add(key)
     session.flush()
@@ -75,14 +78,14 @@ def list_keys(session: Session, *, access: CompanyAccess) -> list[KeyInfo]:
     access.require(Permission.MANAGE_COMPANY)
     rows = session.execute(
         select(ApiKey, ImportProfile.name, User, CompanyMembership.role)
-        .join(ImportProfile, ImportProfile.id == ApiKey.profile_id)
+        .outerjoin(ImportProfile, ImportProfile.id == ApiKey.profile_id)
         .outerjoin(User, User.id == ApiKey.created_by)
         .outerjoin(CompanyMembership, (CompanyMembership.user_id == ApiKey.created_by)
                    & (CompanyMembership.company_id == ApiKey.company_id))
         .where(ApiKey.company_id == access.company_id)
         .order_by(ApiKey.created_at.desc(), ApiKey.id.desc())
         .execution_options(populate_existing=True))
-    return [KeyInfo(id=key.id, name=key.name, profile_id=key.profile_id, profile_name=profile_name,
+    return [KeyInfo(id=key.id, name=key.name, kind=key.kind, profile_id=key.profile_id, profile_name=profile_name,
                     created_by_name=user.display_name if user else None, created_at=key.created_at,
                     last_used_at=key.last_used_at, revoked_at=key.revoked_at,
                     status=("revoked" if key.revoked_at else

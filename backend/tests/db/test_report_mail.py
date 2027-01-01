@@ -82,6 +82,20 @@ def test_the_monthly_report_has_the_figures_and_the_two_links(db, world, mailer)
     assert "150,00 EUR" in mail.html and "Tienda &lt;Sol&gt;" in mail.html and "<Sol>" not in mail.html
 
 
+def test_the_monthly_report_compares_with_the_year_before_if_there_is_data(db, world, mailer, make_line):
+    """Como «Hoy» (D145): noviembre de 2026 frente al de 2025, y el mes anterior, aparte."""
+    company, user, batch = world
+    for row, (day, amount) in enumerate([(datetime(2025, 11, 1, 12, tzinfo=timezone.utc), "50"),
+                                         (datetime(2025, 11, 30, 12, tzinfo=timezone.utc), "150")], start=50):
+        make_line(batch, row=row, transaction_date=day, amount=Decimal(amount), currency="EUR", document_id=f"V-{row}")
+    _subscribe(db, company, user, ReportFrequency.MONTHLY)
+
+    assert _send(db, mailer, datetime(2026, 12, 8, 10, tzinfo=timezone.utc)) == 1
+    text = mailer.sent[0].text
+    assert "Ventas netas: 150,00 EUR (-25,0 % frente a noviembre de 2025)" in text
+    assert "Frente a octubre de 2026, las ventas netas cambian un +50,0 %" in text
+
+
 def test_the_weekly_report_is_of_the_last_week_from_monday_to_sunday(db, world, mailer):
     company, user, _ = world
     _subscribe(db, company, user, ReportFrequency.WEEKLY)

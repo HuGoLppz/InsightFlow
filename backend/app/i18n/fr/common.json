@@ -21,5 +21,7 @@
   "Color": "Couleur",
   "Motivo del descuento": "Motif de la remise",
   "modelos": "modeles",
-  "Sin modelo": "Sans modèle"
+  "Sin modelo": "Sans modèle",
+  "hay cargas leyéndose, que podrían nombrarlo: espera a que terminen": "des imports en cours de lecture pourraient le mentionner : attendez qu'ils se terminent",
+  "no hay ninguna venta de ese cliente": "il n'y a aucune vente de ce client"
 }

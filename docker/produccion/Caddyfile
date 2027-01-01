@@ -1,0 +1,47 @@
+# SITE_ADDRESS es el nombre de la web, como ventas.ejemplo.com: Caddy pide su certificado y lo renueva solo.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	# La API no conoce el prefijo: en desarrollo también lo quita Vite.
+	handle_path /api/* {
+		# Un archivo de 50 MB, y algo más por el formulario (MAX_FILE_BYTES).
+		request_body {
+			max_size 55MB
+		}
+		reverse_proxy api:8000
+	}
+
+	handle {
+		root * /srv/web
+		header Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+		# Lo compilado lleva su huella en el nombre: no cambia nunca. Lo que no está es un 404, y no la
+		# página de inicio, que se quedaría guardada con el nombre de otro archivo.
+		@compiled {
+			path /assets/*
+			file
+		}
+		handle @compiled {
+			header Cache-Control "public, max-age=31536000, immutable"
+			file_server
+		}
+		handle /assets/* {
+			respond 404
+		}
+
+		# Lo demás se comprueba siempre, y sobre todo sw.js, o los equipos se quedarían con la versión anterior.
+		handle {
+			header Cache-Control "no-cache"
+			try_files {path} /index.html
+			file_server
+		}
+	}
+}

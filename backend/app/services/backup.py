@@ -25,6 +25,7 @@ import os
 import re
 import shutil
 import subprocess
+import time
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path, PurePosixPath
@@ -91,6 +92,38 @@ def _run(command: list[str], env: dict[str, str], **streams) -> None:
     if done.returncode != 0:
         detail = done.stderr.decode("utf-8", "replace").strip()
         raise BackupError(f"ha fallado una herramienta de PostgreSQL: {detail or done.returncode}")
+
+
+DOCKER_WAIT_S = 240
+
+
+def ensure_database(settings: Settings, *, wait_s: float = DOCKER_WAIT_S, run=subprocess.run, sleep=time.sleep) -> None:
+    """Si la base de datos está en Docker y no responde, lo abre y espera. La copia programada se
+    hace a una hora en la que puede estar cerrado (D149)."""
+    if settings.pg_tools != "docker":
+        return
+
+    def works(*command: str) -> bool:
+        try:
+            return run(["docker", *command], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       creationflags=_NO_WINDOW, timeout=120).returncode == 0
+        except FileNotFoundError:
+            raise BackupError("no se encuentra el programa «docker»; revisa PG_TOOLS en .env") from None
+        except subprocess.TimeoutExpired:
+            return False
+
+    if not works("info"):
+        logger.info("Docker está cerrado: se abre para hacer la copia")
+        works("desktop", "start", "--detach")
+        for _ in range(int(wait_s // 5)):
+            if works("info"):
+                break
+            sleep(5)
+        else:
+            raise BackupError("Docker Desktop está cerrado y no se ha podido abrir")
+    # Si ya está en marcha, no cambia nada.
+    if not works("compose", "--project-directory", str(ROOT_DIR), "up", "-d", "--wait", "--no-recreate", "db"):
+        raise BackupError("Docker está abierto, pero la base de datos no arranca")
 
 
 # --- Crear -----------------------------------------------------------------------

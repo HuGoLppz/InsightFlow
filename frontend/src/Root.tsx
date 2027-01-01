@@ -15,6 +15,7 @@ import { useSignupOpen } from './features/auth/signup'
 import { ConfirmSignupPage, SignupPage } from './features/auth/SignupPages'
 import { PublicHelpPage } from './features/help/HelpPage'
 import { InvitationPage } from './features/invitations/InvitationPage'
+import { LegalPage } from './features/legal/LegalPage'
 import { UnsubscribePage } from './features/report/UnsubscribePage'
 import { needWords, t, useLanguage } from './i18n'
 
@@ -32,6 +33,8 @@ export function Root() {
       <Route path="/crear-cuenta" element={<SignupPage />} />
       <Route path="/confirmar-cuenta" element={<ConfirmSignupPage />} />
       <Route path="/baja-informe" element={<UnsubscribePage />} />
+      <Route path="/privacidad" element={<LegalPage kind="privacy" />} />
+      <Route path="/condiciones" element={<LegalPage kind="terms" />} />
       <Route path="/ayuda" element={<PublicHelpPage />} />
       <Route path="*" element={
         <AuthGate welcome={<Welcome />}>

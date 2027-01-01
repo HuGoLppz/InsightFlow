@@ -14,6 +14,7 @@ Después de cada petición rechazada se comprueba que B sigue exactamente igual.
 """
 
 import json
+import uuid
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
@@ -22,7 +23,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy import func, select
 
-from app.models import (BatchStatus, Company, CompanyMembership, ImportBatch, ImportProfile,
+from app.models import (ShopConnection, BatchStatus, Company, CompanyMembership, ImportBatch, ImportProfile,
                         Invitation, Role, SalesLine, User, StockItem, StockSnapshot)
 from app.models import AssistantKey
 from app.models.api_keys import ApiKey
@@ -69,6 +70,9 @@ class World:
     storage: Path
 
 
+B_CONNECTION = uuid.UUID(int=0xB)       # La tienda conectada de B: se podría desconectar (D141).
+
+
 @pytest.fixture
 def world(db, dev_user, make_company, make_user, join, make_batch, make_line, storage) -> World:
     a, b = make_company("Empresa A"), make_company("Empresa B")
@@ -98,6 +102,8 @@ def world(db, dev_user, make_company, make_user, join, make_batch, make_line, st
     db.flush()
     db.add(StockItem(snapshot_id=b_stock.id, company_id=b.id, store_key="none", product_ref=MARKER_STOCK,
                      quantity=Decimal(1)))
+    db.add(ShopConnection(id=B_CONNECTION, company_id=b.id, platform="woocommerce", address="b.example.com",
+                          credentials="x", orders_since=date(2026, 1, 1), created_by=b_member.id))
     b_merge = MergedCode(company_id=b.id, kind=CodeKind.CUSTOMER, code=MARKER_MERGED,
                          main_code=MARKER_CUSTOMER, joined_to=MARKER_CUSTOMER)
     db.add(b_merge)
@@ -151,6 +157,8 @@ def state_of(db, world: World, company: Company) -> dict:
             select(ChartNote).where(ChartNote.company_id == company.id))),
         "stock": sorted((s.id, s.filename) for s in db.scalars(
             select(StockSnapshot).where(StockSnapshot.company_id == company.id))),
+        "connections": sorted((c.id, c.credentials, str(c.synced_until), str(c.next_run_at)) for c in db.scalars(
+            select(ShopConnection).where(ShopConnection.company_id == company.id))),
         "merges": sorted((m.id, m.code, m.main_code) for m in db.scalars(
             select(MergedCode).where(MergedCode.company_id == company.id))),
         "dismissals": db.scalar(select(func.count()).where(DismissedMatch.company_id == company.id)),
@@ -168,13 +176,16 @@ def call(client, method, path, *, company, profile, batch, member, invitation, k
          view_id=None, note_id=None, snapshot_id=None, merge_id=None):
     url = path.format(company_id=company.id, profile_id=profile.id, batch_id=batch.id,
                       user_id=member.id, invitation_id=invitation.id,
-                      key_id=key_id, view_id=view_id, note_id=note_id, snapshot_id=snapshot_id, merge_id=merge_id)
+                      key_id=key_id, view_id=view_id, note_id=note_id, snapshot_id=snapshot_id, merge_id=merge_id,
+                      connection_id=B_CONNECTION)
     if "/stock/" in path and method == "POST":
         data = {"options": json.dumps({"columns": {"product_ref": "Código", "quantity": "Cantidad"}}),
                 "snapshot_date": "2026-03-15"}
         return client.post(url, data=data, files={"file": ("e.csv", "Código;Cantidad\nA;1\n", "text/csv")})
     if path.endswith("/stock/product"):
         return client.get(url, params={"product_ref": MARKER_STOCK})
+    if path.endswith("/orders/lead-time"):
+        return client.put(url, json={"supplier": "label:x", "days": 3})
     if "/stock" in path:
         return client.request(method, url)
     if path.endswith("/merges") and method == "POST":
@@ -195,6 +206,11 @@ def call(client, method, path, *, company, profile, batch, member, invitation, k
         return client.patch(url, json={"name": "Cambiada"})
     if (method, path) == ("POST", "/companies/{company_id}/api-keys"):
         return client.post(url, json={"name": "Nueva", "profile_id": str(profile.id)})
+    if (method, path) == ("POST", "/companies/{company_id}/connections"):
+        return client.post(url, json={"platform": "woocommerce", "address": "tienda.invalid", "key": "a",
+                                      "secret": "b", "orders_since": "2026-01-01"})
+    if path.endswith("/customer-names"):
+        return client.post(url, json={"customers": [MARKER_CUSTOMER]})
     if (method, path) == ("POST", "/companies/{company_id}/assistant-keys"):
         return client.post(url, json={"name": "Nueva"})
     if (method, path) == ("POST", "/companies/{company_id}/invitations"):
@@ -212,12 +228,18 @@ def call(client, method, path, *, company, profile, batch, member, invitation, k
     if (method, path) == ("POST", "/companies/{company_id}/imports/preview"):
         return client.post(url, data={"profile": json.dumps(TEMPLATE)},
                            files={"file": ("ventas.csv", EXAMPLE_CSV, "text/csv")})
+    if path.endswith("/auto-confirm"):
+        return client.put(url, json={"enabled": True})
     if path.endswith("/deletion"):
         return client.post(url, json={"password": DEV_PASSWORD, "name": company.name})
     if "/report-downloads/" in path and method == "PUT":
         return client.put(url, json={"frequency": "weekly"})
     if "/report-downloads/" in path:
         return client.delete(url)
+    if path.endswith("/alert-subscription") and method == "PUT":
+        return client.put(url, json={"subscribed": True})
+    if path.endswith("/customer-erasure"):
+        return client.post(url, json={"customer": MARKER_CUSTOMER})
     if path.endswith("/report-subscription") and method == "PUT":
         return client.put(url, json={"frequency": "weekly"})
     if path.endswith("/benchmark") and method == "PUT":
@@ -360,6 +382,7 @@ COMPANY_ROUTES = {
     ("DELETE", "/companies/{company_id}/profiles/{profile_id}"): None,
     ("POST", "/companies/{company_id}/profiles/{profile_id}/archive"): None,
     ("POST", "/companies/{company_id}/profiles/{profile_id}/restore"): None,
+    ("PUT", "/companies/{company_id}/profiles/{profile_id}/auto-confirm"): None,
     ("GET", "/companies/{company_id}/imports"): None,
     ("POST", "/companies/{company_id}/imports"): None,
     ("POST", "/companies/{company_id}/imports/inspect"): None,
@@ -456,6 +479,11 @@ COMPANY_ROUTES = {
     ("POST", "/companies/{company_id}/api-keys"): None,
     ("DELETE", "/companies/{company_id}/api-keys/{key_id}"): None,
     ("GET", "/companies/{company_id}/assistant-keys"): None,
+    ("GET", "/companies/{company_id}/connections"): None,
+    ("POST", "/companies/{company_id}/connections"): None,
+    ("POST", "/companies/{company_id}/connections/{connection_id}/fetch"): None,
+    ("DELETE", "/companies/{company_id}/connections/{connection_id}"): None,
+    ("POST", "/companies/{company_id}/customer-names"): None,
     ("POST", "/companies/{company_id}/assistant-keys"): None,
     ("DELETE", "/companies/{company_id}/assistant-keys/{key_id}"): None,
     ("GET", "/companies/{company_id}/saved-views"): None,
@@ -478,6 +506,13 @@ COMPANY_ROUTES = {
     ("GET", "/companies/{company_id}/stock/snapshots"): None,
     ("POST", "/companies/{company_id}/stock/snapshots"): None,
     ("DELETE", "/companies/{company_id}/stock/snapshots/{snapshot_id}"): None,
+    ("POST", "/companies/{company_id}/stock/upload"): None,
+    ("GET", "/companies/{company_id}/stock/orders"): None,
+    ("PUT", "/companies/{company_id}/stock/orders/lead-time"): None,
+    ("GET", "/companies/{company_id}/stock/orders/export"): None,
+    ("GET", "/companies/{company_id}/alert-subscription"): None,
+    ("PUT", "/companies/{company_id}/alert-subscription"): None,
+    ("POST", "/companies/{company_id}/customer-erasure"): None,
     ("GET", "/companies/{company_id}/stock"): None,
     ("GET", "/companies/{company_id}/stock/product"): None,
     ("GET", "/companies/{company_id}/stock/export"): None,
@@ -495,7 +530,7 @@ NESTED_ROUTES = {route for route in COMPANY_ROUTES
                  or "{user_id}" in route[1] or "{invitation_id}" in route[1]
                  or "{key_id}" in route[1] or "{view_id}" in route[1]
                  or "{note_id}" in route[1] or "{snapshot_id}" in route[1]
-                 or "{merge_id}" in route[1]
+                 or "{merge_id}" in route[1] or "{connection_id}" in route[1]
                  or route in {("POST", "/companies/{company_id}/merges"),
                               ("POST", "/companies/{company_id}/merges/dismissals"),
                               ("POST", "/companies/{company_id}/imports"),
@@ -575,6 +610,8 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/invitations"),
     ("GET", "/companies/{company_id}/api-keys"),
     ("GET", "/companies/{company_id}/assistant-keys"),
+    ("GET", "/companies/{company_id}/connections"),
+    ("POST", "/companies/{company_id}/customer-names"),
     ("GET", "/companies/{company_id}/reconciliation"),
     ("GET", "/companies/{company_id}/saved-views"),
     ("GET", "/companies/{company_id}/reports/catalog"),
@@ -588,6 +625,8 @@ LISTING_ROUTES = {
     ("GET", "/companies/{company_id}/stock/snapshots"),
     ("GET", "/companies/{company_id}/stock/product"),
     ("GET", "/companies/{company_id}/stock/export"),
+    ("GET", "/companies/{company_id}/stock/orders"),
+    ("GET", "/companies/{company_id}/stock/orders/export"),
     ("GET", "/companies/{company_id}/merges"),
     ("GET", "/companies/{company_id}/merges/suggestions"),
 }
@@ -689,7 +728,8 @@ def test_listings_of_a_show_nothing_of_b(client, db, dev_user, join, world, rout
     for secret in (world.b_profile.id, world.b_pending.id, world.b_confirmed.id,
                    "Perfil de B", "777.77", MARKER_CUSTOMER, MARKER_MEMBER,
                    world.b_member.id, MARKER_INVITED, world.b_invitation.id, MARKER_KEY, world.b_key.id,
-                   MARKER_VIEW, world.b_view.id, MARKER_NOTE, world.b_note.id, world.b_stock.id):
+                   MARKER_VIEW, world.b_view.id, MARKER_NOTE, world.b_note.id, world.b_stock.id,
+                   B_CONNECTION, "b.example.com"):
         assert str(secret) not in response.text
     if not route[1].endswith("/stock/product"):
         assert MARKER_STOCK not in response.text

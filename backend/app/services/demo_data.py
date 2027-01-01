@@ -58,7 +58,7 @@ _TPV_COLUMNS = {
 _WEB_COLUMNS = {
     "document_id": "Order", "transaction_date": "Created at", "status": "Status",
     "cancelled_at": "Cancelled at", "currency": "Currency", "customer_ref": "Customer ID",
-    "customer_email": "Email", "country": "Country", "region": "Province",
+    "customer_email": "Email", "customer_name": "Customer name", "country": "Country", "region": "Province",
     "payment_method": "Payment method", "discount_reason": "Coupon", "order_discount": "Order discount",
     "order_shipping": "Shipping", "product_ref": "SKU", "product_name": "Product",
     "product_category": "Category", "product_model": "Style", "product_size": "Size",
@@ -66,12 +66,12 @@ _WEB_COLUMNS = {
     "tax_rate": "Tax rate", "store": "Store", "channel": "Channel"}
 # Lo que la web solo escribe en la primera fila de cada pedido.
 _WEB_ORDER_FIELDS = ("transaction_date", "status", "cancelled_at", "currency", "customer_ref",
-                     "customer_email", "country", "region", "payment_method", "discount_reason",
+                     "customer_email", "customer_name", "country", "region", "payment_method", "discount_reason",
                      "store", "channel")
 
 _WHOLESALE_COLUMNS = {
     "document_id": "Factura", "transaction_date": "Fecha", "customer_ref": "Cód. cliente",
-    "country": "País", "region": "Región", "seller": "Comercial", "product_ref": "Referencia",
+    "customer_name": "Cliente", "country": "País", "region": "Región", "seller": "Comercial", "product_ref": "Referencia",
     "product_name": "Descripción", "product_category": "Familia", "product_model": "Modelo",
     "product_size": "Talla", "product_color": "Color", "supplier": "Proveedor", "brand": "Marca",
     "quantity": "Cantidad", "unit_price": "Precio neto", "cost_amount": "Coste total",
@@ -262,11 +262,26 @@ _WEB_PLACES = ((("España", "Madrid"), 24), (("España", "Barcelona"), 17), (("E
                (("Francia", "Nouvelle-Aquitaine"), 4), (("Italia", "Lombardia"), 5), (("Alemania", "Berlin"), 3))
 _WHOLESALE_PLACES = ((("España", "Asturias"), 3), (("España", "Navarra"), 3), (("España", "Galicia"), 3),
                      (("Portugal", "Porto"), 4), (("Francia", "Occitanie"), 4), (("Italia", "Toscana"), 2))
+_FIRST_NAMES = ("Alba", "Bruno", "Carla", "Diego", "Elisa", "Félix", "Gala", "Hugo", "Irene", "Joel", "Lara", "Marcos",
+                "Nerea", "Óscar", "Paula", "Quim", "Rocío", "Saúl", "Teresa", "Unai", "Vera", "Xavi", "Yaiza")
+_SURNAMES = ("Arce", "Bosque", "Calzada", "Duero", "Encina", "Fresno", "Granado", "Hierro", "Islares", "Jara", "Laguna",
+             "Montes", "Nogal", "Olmo", "Prado", "Quejigo", "Ribera", "Soto", "Tejo", "Umbría", "Valle", "Yedra",
+             "Zarzal", "Álamo", "Brezo", "Cumbre", "Dehesa", "Espino", "Fuentes")
 _AGENTS = ("Inés (mayorista)", "Jon (mayorista)")
 # Lo que le pasa a algunos mayoristas: compran menos, dejan algunos artículos o se van.
 _SHRINKING = {3: 0.40, 8: 0.50}
 _DROPPING = {5: 3, 11: 2}
 _LOST = {15, 22}
+
+
+def person_name(number: int) -> str:
+    """Un nombre inventado, siempre el mismo para el mismo número."""
+    return (f"{_FIRST_NAMES[number % len(_FIRST_NAMES)]} {_SURNAMES[number % len(_SURNAMES)]} "
+            f"{_SURNAMES[(number // 7 + 3) % len(_SURNAMES)]}")
+
+
+def shop_name(number: int) -> str:
+    return f"{('Boutique', 'Moda', 'Casa')[number % 3]} {_SURNAMES[number % len(_SURNAMES)]}"
 
 
 @dataclass(frozen=True)
@@ -483,7 +498,8 @@ class _Builder:
             elif (self.end - day).days < 4 and rng.random() < 0.06:
                 status = "pending"
             head = {"status": status, "currency": CURRENCY, "customer_ref": f"W-{number:05d}",
-                    "customer_email": f"cliente{mail:05d}@example.com", "country": country, "region": region,
+                    "customer_email": f"cliente{mail:05d}@example.com", "customer_name": person_name(mail),
+                    "country": country, "region": region,
                     "payment_method": rng.choices(("Card", "PayPal", "Klarna"), (64, 26, 10))[0],
                     "store": _WEB_STORE, "channel": "Online"}
             sent = {"discount_reason": coupon, "order_shipping": shipping,
@@ -562,7 +578,7 @@ class _Builder:
         common = [_AGENTS[number % 2]]
         tax = 21 if country == "España" else 0      # Entre empresas de la UE, sin IVA.
         tail = [tax, _WHOLESALE_STORE, "Mayorista", "Transferencia"]
-        start = [document, day, f"M-{number:03d}", country, region, *common]
+        start = [document, day, f"M-{number:03d}", shop_name(number), country, region, *common]
         for item, units in basket:
             self.count(day, item, units)
             price = _cents(Decimal(item.model.price) / Decimal("1.21") * Decimal("0.62"))

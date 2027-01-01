@@ -17,7 +17,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import DataError
 
-from app.api import (activity, alerts, api_keys, assistant_keys, auth, benchmark, companies, company_deletions, contacts, custom_reports, customers, data_download, exports, geography,
+from app.api import (activity, alert_mail, alerts, api_keys, assistant_keys, auth, benchmark, companies, company_deletions, connections, contacts, custom_reports, customer_erasure, customer_names, customers, data_download, exports, geography,
                      health, imports, indicators, invitations, mcp, members, merges, new_customers, notes, origins, product_insights,
                      products, profiles, reconciliation, report_mail, returns, rfm, sales_times, saved_views, scheduled_downloads, search, stock,
                      segments, targets, taxes, today)
@@ -31,6 +31,7 @@ from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.i18n import _
 from app.services.access import AccessDenied
+from app.services.error_mail import reporter_from_settings
 from app.services.errors import Conflict, NotFound
 from app.services.imports.persistence import MAX_FILE_BYTES, FileAlreadyImported, ImportRejected
 from app.services.imports.queue import TooManyImports
@@ -95,6 +96,7 @@ def create_app() -> FastAPI:
     app.include_router(imports.router)
     app.include_router(api_keys.router)
     app.include_router(assistant_keys.router)
+    app.include_router(connections.router)
     app.include_router(mcp.router)
     app.include_router(indicators.router)
     app.include_router(rfm.router)
@@ -112,6 +114,8 @@ def create_app() -> FastAPI:
     app.include_router(new_customers.router)
     app.include_router(new_customers.cohorts_router)
     app.include_router(customers.router)
+    app.include_router(customer_names.router)
+    app.include_router(customer_erasure.router)
     app.include_router(exports.router)
     app.include_router(data_download.router)
     app.include_router(search.router)
@@ -126,6 +130,7 @@ def create_app() -> FastAPI:
     app.include_router(activity.router)
     app.include_router(benchmark.router)
     app.include_router(alerts.router)
+    app.include_router(alert_mail.router)
     app.include_router(report_mail.router)
     app.include_router(sales_times.router)
     app.include_router(reconciliation.router)
@@ -139,7 +144,7 @@ def create_app() -> FastAPI:
     app.add_middleware(BodySizeLimitMiddleware, max_bytes=MAX_FILE_BYTES + BODY_MARGIN_BYTES)
     app.add_middleware(NoStoreMiddleware)
     app.add_middleware(LanguageMiddleware)          # Fuera de los que escriben mensajes (D119).
-    app.add_middleware(RequestLogMiddleware)        # El último añadido es el más externo.
+    app.add_middleware(RequestLogMiddleware, reporter=reporter_from_settings(settings))        # El último añadido es el más externo.
     return app
 
 

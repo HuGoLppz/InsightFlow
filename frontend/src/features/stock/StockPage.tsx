@@ -25,6 +25,7 @@ import { Definitions } from '../geography/CountriesPage'
 import { useProductLink } from '../products/productLink'
 import '../../components/ExportButtons.css'
 import '../panel/Panel.css'
+import { ReorderSection } from './ReorderSection'
 import { StockUpload } from './StockUpload'
 import './Stock.css'
 import { t, options, tn } from '../../i18n'
@@ -107,6 +108,7 @@ export function StockPage({ company }: { company: Company }) {
               <Warnings stock={data} />
               <Answer stock={data} />
               <Summary stock={data} />
+              <ReorderSection company={company} store={filters.store} />
               <div className="stock-lists">
                 <RunningOutSection company={company} stock={data} />
                 <StoppedSection company={company} stock={data} />
@@ -130,7 +132,10 @@ function SnapshotLine({ company, snapshot }: { company: Company, snapshot: Stock
   return (
     <p className="period-summary">
       <strong>{t('Foto del {date}', { date: formatDate(snapshot.snapshot_date) })}</strong>
-      {' '}· {snapshot.created_by
+      {' '}· {snapshot.uploaded_with_key
+        ? t('{file}, subido el {date} con la clave «{name}»', {
+          file: snapshot.filename, date: formatDateTime(snapshot.created_at, company.timezone), name: snapshot.uploaded_with_key })
+        : snapshot.created_by
         ? t('{file}, subido el {date} por {name}', {
           file: snapshot.filename, date: formatDateTime(snapshot.created_at, company.timezone), name: snapshot.created_by })
         : t('{file}, subido el {date}', {

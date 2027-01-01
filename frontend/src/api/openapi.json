@@ -1756,6 +1756,70 @@
         }
       }
     },
+    "/companies/{company_id}/profiles/{profile_id}/auto-confirm": {
+      "put": {
+        "tags": [
+          "perfiles"
+        ],
+        "summary": "Set Auto Confirm",
+        "description": "Si las cargas de este perfil se confirman solas cuando no hay nada que mirar (D138).",
+        "operationId": "set_auto_confirm_companies__company_id__profiles__profile_id__auto_confirm_put",
+        "parameters": [
+          {
+            "name": "profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Profile Id"
+            }
+          },
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutoConfirmIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileSummaryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/companies/{company_id}/profiles/{profile_id}/restore": {
       "post": {
         "tags": [
@@ -2308,7 +2372,7 @@
           "importaciones"
         ],
         "summary": "Confirm Batch",
-        "description": "Da por buena una carga pendiente de revisar: desde ahora cuenta en los análisis.",
+        "description": "Da por buena una carga pendiente de revisar: desde ahora cuenta en los análisis.\n\nCon `only_new`, antes quita las líneas que ya están en otra carga confirmada (D137).",
         "operationId": "confirm_batch_companies__company_id__imports__batch_id__confirm_post",
         "parameters": [
           {
@@ -2329,6 +2393,16 @@
               "type": "string",
               "format": "uuid",
               "title": "Company Id"
+            }
+          },
+          {
+            "name": "only_new",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Only New"
             }
           }
         ],
@@ -2516,7 +2590,7 @@
           "claves de subida"
         ],
         "summary": "Create Api Key",
-        "description": "Crea una clave para subir archivos con un perfil. La respuesta es la única vez que se ve.",
+        "description": "Crea una clave para subir archivos con un perfil o, sin él, existencias. La respuesta es la única vez que se ve.",
         "operationId": "create_api_key_companies__company_id__api_keys_post",
         "parameters": [
           {
@@ -2728,6 +2802,213 @@
               "type": "string",
               "format": "uuid",
               "title": "Key Id"
+            }
+          },
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/connections": {
+      "get": {
+        "tags": [
+          "conexiones"
+        ],
+        "summary": "List Shop Connections",
+        "description": "Las tiendas conectadas y cómo fue la última vez.",
+        "operationId": "list_shop_connections_companies__company_id__connections_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "conexiones"
+        ],
+        "summary": "Connect Shop",
+        "description": "Conecta una tienda, tras comprobar la clave con ella. Si ya estaba, cambia su clave.",
+        "operationId": "connect_shop_companies__company_id__connections_post",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/connections/{connection_id}/fetch": {
+      "post": {
+        "tags": [
+          "conexiones"
+        ],
+        "summary": "Fetch Shop Now",
+        "description": "Trae los pedidos en cuanto pueda; con `everything`, todos otra vez desde la fecha elegida.",
+        "operationId": "fetch_shop_now_companies__company_id__connections__connection_id__fetch_post",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Connection Id"
+            }
+          },
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "everything",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Everything"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/connections/{connection_id}": {
+      "delete": {
+        "tags": [
+          "conexiones"
+        ],
+        "summary": "Disconnect Shop",
+        "description": "Olvida la tienda y su clave. Las ventas que ya se trajeron se quedan.",
+        "operationId": "disconnect_shop_companies__company_id__connections__connection_id__delete",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Connection Id"
             }
           },
           {
@@ -13311,6 +13592,114 @@
         }
       }
     },
+    "/companies/{company_id}/customer-names": {
+      "post": {
+        "tags": [
+          "clientes"
+        ],
+        "summary": "Get Customer Names",
+        "description": "Va por POST para que los códigos, que pueden ser correos, no queden en los registros.",
+        "operationId": "get_customer_names_companies__company_id__customer_names_post",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NamesIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NamesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/customer-erasure": {
+      "post": {
+        "tags": [
+          "clientes"
+        ],
+        "summary": "Erase Customer",
+        "description": "Quita al cliente de sus ventas y borra los archivos que lo nombraban. No se puede deshacer.",
+        "operationId": "erase_customer_companies__company_id__customer_erasure_post",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerErasureIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerErasedOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/companies/{company_id}/products/export": {
       "get": {
         "tags": [
@@ -17559,6 +17948,60 @@
         }
       }
     },
+    "/companies/{company_id}/stock/upload": {
+      "post": {
+        "tags": [
+          "existencias"
+        ],
+        "summary": "Upload Stock",
+        "description": "Las existencias que sube un programa con su clave (D140), leídas como la última foto.\n\nSin fecha, son las de hoy. Si no se puede leer más de un 5 % de las filas, no guarda nada.",
+        "operationId": "upload_stock_companies__company_id__stock_upload_post",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_stock_companies__company_id__stock_upload_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockSnapshotOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/companies/{company_id}/stock/snapshots/{snapshot_id}": {
       "delete": {
         "tags": [
@@ -18008,6 +18451,461 @@
                 }
               ],
               "title": "Supplier"
+            }
+          },
+          {
+            "name": "brand",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Brand"
+            }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El archivo",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/stock/orders": {
+      "get": {
+        "tags": [
+          "existencias"
+        ],
+        "summary": "Get Orders",
+        "description": "Qué conviene pedir y cuánto, y el total de cada proveedor. No se guarda: un plazo lo cambia.",
+        "operationId": "get_orders_companies__company_id__stock_orders_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "safety_days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 180,
+              "minimum": 0,
+              "default": 7,
+              "title": "Safety Days"
+            }
+          },
+          {
+            "name": "cover_days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 365,
+              "minimum": 1,
+              "default": 30,
+              "title": "Cover Days"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          },
+          {
+            "name": "store",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Store"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Channel"
+            }
+          },
+          {
+            "name": "seller",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seller"
+            }
+          },
+          {
+            "name": "supplier",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Supplier"
+            }
+          },
+          {
+            "name": "brand",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Brand"
+            }
+          },
+          {
+            "name": "payment_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Method"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReorderOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/stock/orders/lead-time": {
+      "put": {
+        "tags": [
+          "existencias"
+        ],
+        "summary": "Put Lead Time",
+        "description": "Cuántos días tarda en servir un proveedor.",
+        "operationId": "put_lead_time_companies__company_id__stock_orders_lead_time_put",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeadTimeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/stock/orders/export": {
+      "get": {
+        "tags": [
+          "existencias"
+        ],
+        "summary": "Export Orders",
+        "description": "La lista de lo que conviene pedir, de un proveedor o de todos.",
+        "operationId": "export_orders_companies__company_id__stock_orders_export_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "safety_days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 180,
+              "minimum": 0,
+              "default": 7,
+              "title": "Safety Days"
+            }
+          },
+          {
+            "name": "cover_days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 365,
+              "minimum": 1,
+              "default": 30,
+              "title": "Cover Days"
+            }
+          },
+          {
+            "name": "supplier",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Supplier"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ExportFormat",
+              "default": "xlsx"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          },
+          {
+            "name": "store",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Store"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Channel"
+            }
+          },
+          {
+            "name": "seller",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seller"
             }
           },
           {
@@ -18929,6 +19827,102 @@
         }
       }
     },
+    "/companies/{company_id}/alert-subscription": {
+      "get": {
+        "tags": [
+          "avisos"
+        ],
+        "summary": "Get Alert Subscription",
+        "description": "Si quien pregunta recibe los avisos de esta empresa por correo.",
+        "operationId": "get_alert_subscription_companies__company_id__alert_subscription_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertSubscriptionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "avisos"
+        ],
+        "summary": "Put Alert Subscription",
+        "description": "Se apunta o se borra. Solo llegan los avisos a partir de ese momento.",
+        "operationId": "put_alert_subscription_companies__company_id__alert_subscription_put",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertSubscriptionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertSubscriptionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/companies/{company_id}/report-subscription": {
       "get": {
         "tags": [
@@ -19784,6 +20778,42 @@
         ],
         "title": "AlertOut"
       },
+      "AlertSubscriptionIn": {
+        "properties": {
+          "subscribed": {
+            "type": "boolean",
+            "title": "Subscribed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subscribed"
+        ],
+        "title": "AlertSubscriptionIn"
+      },
+      "AlertSubscriptionOut": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "subscribed": {
+            "type": "boolean",
+            "title": "Subscribed"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "available",
+          "subscribed",
+          "email"
+        ],
+        "title": "AlertSubscriptionOut"
+      },
       "AlertsRead": {
         "properties": {
           "ids": {
@@ -19811,15 +20841,21 @@
             "title": "Name"
           },
           "profile_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Profile Id"
           }
         },
         "type": "object",
         "required": [
-          "name",
-          "profile_id"
+          "name"
         ],
         "title": "ApiKeyCreate"
       },
@@ -19834,13 +20870,35 @@
             "type": "string",
             "title": "Name"
           },
-          "profile_id": {
+          "kind": {
             "type": "string",
-            "format": "uuid",
+            "enum": [
+              "sales",
+              "stock"
+            ],
+            "title": "Kind"
+          },
+          "profile_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Profile Id"
           },
           "profile_name": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Profile Name"
           },
           "created_by_name": {
@@ -19901,6 +20959,7 @@
         "required": [
           "id",
           "name",
+          "kind",
           "profile_id",
           "profile_name",
           "created_by_name",
@@ -19923,13 +20982,35 @@
             "type": "string",
             "title": "Name"
           },
-          "profile_id": {
+          "kind": {
             "type": "string",
-            "format": "uuid",
+            "enum": [
+              "sales",
+              "stock"
+            ],
+            "title": "Kind"
+          },
+          "profile_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Profile Id"
           },
           "profile_name": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Profile Name"
           },
           "created_by_name": {
@@ -19986,6 +21067,7 @@
         "required": [
           "id",
           "name",
+          "kind",
           "profile_id",
           "profile_name",
           "created_by_name",
@@ -20251,6 +21333,19 @@
         ],
         "title": "AttentionOut"
       },
+      "AutoConfirmIn": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "title": "AutoConfirmIn"
+      },
       "BandOut": {
         "properties": {
           "min": {
@@ -20387,6 +21482,21 @@
               }
             ],
             "title": "Confirmed At"
+          },
+          "auto_confirmed": {
+            "type": "boolean",
+            "title": "Auto Confirmed",
+            "default": false
+          },
+          "review_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/app__services__imports__auto_confirm__Reason"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "discarded_at": {
             "anyOf": [
@@ -20632,6 +21742,11 @@
               }
             ],
             "title": "Last Transaction"
+          },
+          "lines_already_imported": {
+            "type": "integer",
+            "title": "Lines Already Imported",
+            "default": 0
           }
         },
         "type": "object",
@@ -20655,7 +21770,8 @@
           "possible_duplicates",
           "currencies",
           "first_transaction",
-          "last_transaction"
+          "last_transaction",
+          "lines_already_imported"
         ],
         "title": "BatchSummaryOut",
         "description": "El resumen de una carga (T38): los mismos campos que ImportSummary (pipeline.py).\n\nLos valores por defecto son para leer resúmenes guardados antes de que existiera\nalgún campo; en la respuesta están siempre todos."
@@ -20977,6 +22093,33 @@
           "file"
         ],
         "title": "Body_upload_file_companies__company_id__imports_post"
+      },
+      "Body_upload_stock_companies__company_id__stock_upload_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "snapshot_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_stock_companies__company_id__stock_upload_post"
       },
       "CandidateOut": {
         "properties": {
@@ -22249,6 +23392,162 @@
         ],
         "title": "Comparison",
         "description": "Con qué se compara un periodo: el inmediatamente anterior (D24) o el mismo del año\nanterior (D74), o las fechas que se elijan (D86)."
+      },
+      "ConnectionIn": {
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "woocommerce",
+              "shopify"
+            ],
+            "title": "Platform"
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Address"
+          },
+          "key": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "format": "password",
+            "title": "Key",
+            "writeOnly": true
+          },
+          "secret": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "format": "password",
+            "title": "Secret",
+            "writeOnly": true
+          },
+          "orders_since": {
+            "type": "string",
+            "format": "date",
+            "title": "Orders Since"
+          }
+        },
+        "type": "object",
+        "required": [
+          "platform",
+          "address",
+          "key",
+          "secret",
+          "orders_since"
+        ],
+        "title": "ConnectionIn"
+      },
+      "ConnectionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "woocommerce",
+              "shopify"
+            ],
+            "title": "Platform"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "orders_since": {
+            "type": "string",
+            "format": "date",
+            "title": "Orders Since"
+          },
+          "last_ok_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Ok At"
+          },
+          "next_run_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Next Run At"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "credentials",
+                  "not_found",
+                  "unreachable",
+                  "busy",
+                  "unexpected",
+                  "no_permission"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "waiting_batch": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting Batch"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "platform",
+          "address",
+          "orders_since",
+          "last_ok_at",
+          "next_run_at",
+          "problem",
+          "waiting_batch"
+        ],
+        "title": "ConnectionOut",
+        "description": "Nunca lleva la clave."
+      },
+      "ConnectionsOut": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConnectionOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "available",
+          "items"
+        ],
+        "title": "ConnectionsOut"
       },
       "ContactFormat": {
         "type": "string",
@@ -24002,6 +25301,44 @@
           "next_cursor"
         ],
         "title": "CustomerDocumentPage"
+      },
+      "CustomerErasedOut": {
+        "properties": {
+          "lines": {
+            "type": "integer",
+            "title": "Lines"
+          },
+          "batches": {
+            "type": "integer",
+            "title": "Batches"
+          },
+          "files_pending": {
+            "type": "integer",
+            "title": "Files Pending"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lines",
+          "batches",
+          "files_pending"
+        ],
+        "title": "CustomerErasedOut"
+      },
+      "CustomerErasureIn": {
+        "properties": {
+          "customer": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Customer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "customer"
+        ],
+        "title": "CustomerErasureIn"
       },
       "CustomerGroupOut": {
         "properties": {
@@ -26279,6 +27616,35 @@
         ],
         "title": "LapsingPageOut"
       },
+      "LeadTimeIn": {
+        "properties": {
+          "supplier": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Supplier"
+          },
+          "days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 365.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "supplier",
+          "days"
+        ],
+        "title": "LeadTimeIn"
+      },
       "Level": {
         "type": "string",
         "enum": [
@@ -26446,7 +27812,7 @@
       "MatchOut": {
         "properties": {
           "reason": {
-            "$ref": "#/components/schemas/Reason"
+            "$ref": "#/components/schemas/app__services__matches__Reason"
           },
           "main": {
             "$ref": "#/components/schemas/CandidateOut"
@@ -27298,6 +28664,40 @@
         ],
         "title": "MoversStoreOut"
       },
+      "NamesIn": {
+        "properties": {
+          "customers": {
+            "items": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Customers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "customers"
+        ],
+        "title": "NamesIn"
+      },
+      "NamesOut": {
+        "properties": {
+          "names": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Names"
+          }
+        },
+        "type": "object",
+        "required": [
+          "names"
+        ],
+        "title": "NamesOut"
+      },
       "NewReturningEvolutionOut": {
         "properties": {
           "currency": {
@@ -27998,6 +29398,11 @@
             },
             "type": "array",
             "title": "Batches"
+          },
+          "removable": {
+            "type": "integer",
+            "title": "Removable",
+            "default": 0
           }
         },
         "type": "object",
@@ -28738,6 +30143,17 @@
               }
             ],
             "title": "Customer Email"
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
           }
         },
         "type": "object",
@@ -28774,7 +30190,8 @@
           "product_size",
           "product_color",
           "tax_rate",
-          "customer_email"
+          "customer_email",
+          "customer_name"
         ],
         "title": "PreviewLineOut",
         "description": "Una línea como quedaría al importarla (IMPORT_FORMAT.md §1). Importes como texto."
@@ -29506,6 +30923,10 @@
             ],
             "title": "Archived At"
           },
+          "auto_confirm": {
+            "type": "boolean",
+            "title": "Auto Confirm"
+          },
           "in_use": {
             "type": "boolean",
             "title": "In Use"
@@ -29517,6 +30938,7 @@
           "name",
           "updated_at",
           "archived_at",
+          "auto_confirm",
           "in_use"
         ],
         "title": "ProfileListItemOut"
@@ -29549,6 +30971,10 @@
             ],
             "title": "Archived At"
           },
+          "auto_confirm": {
+            "type": "boolean",
+            "title": "Auto Confirm"
+          },
           "definition": {
             "$ref": "#/components/schemas/ImportProfile-Output"
           },
@@ -29564,6 +30990,7 @@
           "name",
           "updated_at",
           "archived_at",
+          "auto_confirm",
           "definition",
           "created_at"
         ],
@@ -29596,6 +31023,10 @@
               }
             ],
             "title": "Archived At"
+          },
+          "auto_confirm": {
+            "type": "boolean",
+            "title": "Auto Confirm"
           }
         },
         "type": "object",
@@ -29603,7 +31034,8 @@
           "id",
           "name",
           "updated_at",
-          "archived_at"
+          "archived_at",
+          "auto_confirm"
         ],
         "title": "ProfileSummaryOut"
       },
@@ -29842,17 +31274,6 @@
         ],
         "title": "ReadingOut",
         "description": "Cómo se ha leído el archivo: lo indicado por el usuario o lo detectado."
-      },
-      "Reason": {
-        "type": "string",
-        "enum": [
-          "same_name",
-          "same_code",
-          "same_email",
-          "similar_name"
-        ],
-        "title": "Reason",
-        "description": "Por qué se parecen, de más a menos seguro."
       },
       "ReconciliationBatchOut": {
         "properties": {
@@ -30281,6 +31702,223 @@
           "definitions"
         ],
         "title": "RegionsOut"
+      },
+      "ReorderItemOut": {
+        "properties": {
+          "product_ref": {
+            "type": "string",
+            "title": "Product Ref"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "supplier_key": {
+            "type": "string",
+            "title": "Supplier Key"
+          },
+          "supplier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "daily_units": {
+            "type": "string",
+            "title": "Daily Units"
+          },
+          "days_left": {
+            "type": "string",
+            "title": "Days Left"
+          },
+          "order": {
+            "type": "integer",
+            "title": "Order"
+          },
+          "sold_out": {
+            "type": "boolean",
+            "title": "Sold Out"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_ref",
+          "product_name",
+          "supplier_key",
+          "supplier",
+          "quantity",
+          "daily_units",
+          "days_left",
+          "order",
+          "sold_out",
+          "cost",
+          "currency"
+        ],
+        "title": "ReorderItemOut"
+      },
+      "ReorderOut": {
+        "properties": {
+          "snapshot_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Date"
+          },
+          "days_used": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Used"
+          },
+          "safety_days": {
+            "type": "integer",
+            "title": "Safety Days"
+          },
+          "cover_days": {
+            "type": "integer",
+            "title": "Cover Days"
+          },
+          "suppliers": {
+            "items": {
+              "$ref": "#/components/schemas/ReorderSupplierOut"
+            },
+            "type": "array",
+            "title": "Suppliers"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReorderItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "definitions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Definitions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "snapshot_date",
+          "days_used",
+          "safety_days",
+          "cover_days",
+          "suppliers",
+          "items",
+          "definitions"
+        ],
+        "title": "ReorderOut",
+        "description": "Qué pedir (D143)."
+      },
+      "ReorderSupplierOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "lead_days": {
+            "type": "integer",
+            "title": "Lead Days"
+          },
+          "own_lead": {
+            "type": "boolean",
+            "title": "Own Lead"
+          },
+          "products": {
+            "type": "integer",
+            "title": "Products"
+          },
+          "units": {
+            "type": "integer",
+            "title": "Units"
+          },
+          "cost": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Cost"
+          },
+          "without_cost": {
+            "type": "integer",
+            "title": "Without Cost"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "lead_days",
+          "own_lead",
+          "products",
+          "units",
+          "cost",
+          "without_cost"
+        ],
+        "title": "ReorderSupplierOut"
       },
       "ReportCatalogOut": {
         "properties": {
@@ -32653,6 +34291,17 @@
               }
             ],
             "title": "Created By"
+          },
+          "uploaded_with_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uploaded With Key"
           }
         },
         "type": "object",
@@ -33647,7 +35296,25 @@
             "title": "Company"
           },
           "frequency": {
-            "$ref": "#/components/schemas/ReportFrequency"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportFrequency"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "alerts": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alerts"
           },
           "report": {
             "anyOf": [
@@ -33663,8 +35330,7 @@
         },
         "type": "object",
         "required": [
-          "company",
-          "frequency"
+          "company"
         ],
         "title": "UnsubscribeInfoOut"
       },
@@ -34210,6 +35876,32 @@
           "totals"
         ],
         "title": "YearTargetsOut"
+      },
+      "app__services__imports__auto_confirm__Reason": {
+        "type": "string",
+        "enum": [
+          "errors",
+          "first_load",
+          "new_currency",
+          "future_dates",
+          "unusual_amount",
+          "unclear_repeats",
+          "nothing_new",
+          "no_permission"
+        ],
+        "title": "Reason",
+        "description": "Por qué se queda para revisar. El texto lo pone la pantalla."
+      },
+      "app__services__matches__Reason": {
+        "type": "string",
+        "enum": [
+          "same_name",
+          "same_code",
+          "same_email",
+          "similar_name"
+        ],
+        "title": "Reason",
+        "description": "Por qué se parecen, de más a menos seguro."
       }
     }
   }

@@ -80,12 +80,15 @@ def test_an_upload_with_the_key_waits_for_review_and_says_which_key(client, db, 
     assert client.get(f"/companies/{company.id}/api-keys").json()[0]["last_used_at"] is not None
 
 
+KEY_ROUTES = {("POST", "/companies/{company_id}/imports"), ("POST", "/companies/{company_id}/stock/upload")}
+
+
 def test_no_other_route_accepts_the_key(client, db, company, profile):
     created = create_key(client, company, profile)
     batch = send(client, company, created["key"]).json()
     client.cookies.clear()
     ids = {"company_id": company.id, "profile_id": profile["id"], "batch_id": batch["id"],
-           "user_id": company.id, "invitation_id": company.id, "key_id": created["id"],
+           "user_id": company.id, "invitation_id": company.id, "key_id": created["id"], "connection_id": company.id,
            "view_id": company.id, "note_id": company.id, "snapshot_id": company.id, "merge_id": company.id}
     headers = {"Authorization": f"Bearer {created['key']}"}
     checked = 0
@@ -93,7 +96,8 @@ def test_no_other_route_accepts_the_key(client, db, company, profile):
     for path, operations in client.get("/openapi.json").json()["paths"].items():
         for method in operations:
             route = (method.upper(), path)
-            if route in PUBLIC_ROUTES or route == ("POST", "/companies/{company_id}/imports"):
+            # Las dos que miran la clave; la de existencias la rechaza (test_stock.py, D140).
+            if route in PUBLIC_ROUTES or route in KEY_ROUTES:
                 continue
             response = client.request(method, path.format_map(ids), headers=headers,
                                       params={"currency": "EUR"})

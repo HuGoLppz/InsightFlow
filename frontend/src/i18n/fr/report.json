@@ -27,7 +27,6 @@
   "{target}. Se ha llegado al {percent} del objetivo; faltan {amount}.": "{target}. {percent} de l’objectif atteint ; il manque {amount}.",
   "{target}. Se ha llegado al {percent} del objetivo; lo supera en {amount}.": "{target}. {percent} de l’objectif atteint ; dépassé de {amount}.",
   "{target}. Se ha llegado al {percent} del objetivo.": "{target}. {percent} de l’objectif atteint.",
-  "Ventas netas: ventas menos anulaciones, devoluciones y descuentos; sin envíos ni comisiones. Cada moneda va aparte. La variación compara con el mes anterior entero.": "Ventes nettes : ventes moins les annulations, les retours et les remises ; sans livraison ni commissions. Chaque devise est à part. La variation compare avec le mois précédent entier.",
   "Notas del mes": "Notes du mois",
   "Cifras del mes": "Chiffres du mois",
   "Cifras del mes en {currency}": "Chiffres du mois en {currency}",
@@ -82,5 +81,8 @@
   "<b>{amount}</b> de ventas netas.": "<b>{amount}</b> de ventes nettes.",
   "<b>{amount}</b> de ventas netas, lo mismo que en {month}.": "<b>{amount}</b> de ventes nettes, autant qu’en {month}.",
   "<b>{amount}</b> de ventas netas, un {percent} más que en {month}.": "<b>{amount}</b> de ventes nettes, {percent} de plus qu’en {month}.",
-  "<b>{amount}</b> de ventas netas, un {percent} menos que en {month}.": "<b>{amount}</b> de ventes nettes, {percent} de moins qu’en {month}."
+  "<b>{amount}</b> de ventas netas, un {percent} menos que en {month}.": "<b>{amount}</b> de ventes nettes, {percent} de moins qu’en {month}.",
+  "Ventas netas: ventas menos anulaciones, devoluciones y descuentos; sin envíos ni comisiones. Cada moneda va aparte. La variación compara con meses enteros.": "Ventes nettes : ventes moins annulations, retours et remises ; sans frais d'envoi ni commissions. Chaque devise est séparée. La variation compare des mois entiers.",
+  "Avisos por correo": "Alertes par e-mail",
+  "Recibes los avisos de <b>{company}</b>. ¿Quieres dejar de recibirlos?": "Vous recevez les alertes de <b>{company}</b>. Voulez-vous ne plus les recevoir ?"
 }

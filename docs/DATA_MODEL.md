@@ -238,6 +238,7 @@ Nombre, SHA-256 de la clave (`token_hash`, único), si incluye a los clientes (`
 | `country_code` | `text` | Sí | Dos letras mayúsculas (ISO 3166-1) |
 | `status` | `varchar` | Sí | Valores de `IMPORT_FORMAT.md` §1.1 |
 | `external_line_id`, `document_id`, `customer_ref`, `product_ref`, `product_name`, `product_category`, `country_label`, `region`, `store`, `channel`, `seller`, `supplier`, `brand`, `payment_method`, `discount_reason`, `product_model`, `product_size`, `product_color`, `status_label` | `text` | Sí | Tal como se describen en `IMPORT_FORMAT.md` §1.1 |
+| `customer_name` | `text` | Sí | Nombre del cliente (D142). Dato personal, con las mismas reglas que el correo |
 | `customer_email` | `text` | Sí | Correo del cliente, en minúsculas (D107). Dato personal: no está en `search_entries` ni en las incidencias, y se borra con su carga |
 
 ### `sales_buckets` y `sales_documents`: totales precalculados (tarea E2)
@@ -342,6 +343,20 @@ Se guardan todas las incidencias de la importación, también las de las filas c
 - `alert_checks`: con qué cargas y qué día miró el trabajador cada empresa por última vez.
 
 Las tres tienen la política `company_isolation` y se borran con la empresa.
+
+### `shop_connections`: tiendas conectadas (D141)
+
+La tienda, desde qué día se traen pedidos, hasta dónde se ha llegado, el último fallo y la clave, **cifrada** con `CONNECTIONS_KEY`. Cada vez que trae pedidos crea una carga.
+
+### `supplier_lead_times`: cuánto tarda cada proveedor (D143)
+
+Solo los que se han cambiado. Los demás usan 14 días.
+
+### `alert_subscriptions`: quién recibe los avisos por correo (D144)
+
+Una fila por persona y empresa, con la huella del enlace para dejarlo.
+
+**Columnas añadidas a otras tablas:** si un perfil confirma solas sus cargas; si una carga se confirmó sola, o por qué no (D138); y de qué tipo es una clave de subida (D140).
 
 ## 2. Reglas que garantiza la base de datos
 

@@ -11,9 +11,13 @@ Si has añadido una ruta y falla `test_every_route_that_writes_is_listed_here`:
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from cryptography.fernet import Fernet
+from pydantic import SecretStr
 from sqlalchemy import select
 
-from app.models import (ActivityLog, BatchStatus, Invitation, ImportProfile, ReportSubscription, Role)
+from app.models import (ActivityLog, BatchStatus, ImportProfile, Invitation, ReportSubscription, Role)
+from app.api.connections import get_shop_clients
+from app.core.config import get_settings
 from app.services import activity, auth
 
 from .conftest import DEV_PASSWORD
@@ -26,6 +30,7 @@ _READ = "No cambia nada: va por POST para no llevar el enlace o el archivo en la
 
 NOT_LOGGED = {
     ("POST", "/mcp"): "Un asistente de IA que pregunta: solo lee (D109).",
+    ("POST", "/companies/{company_id}/customer-names"): "Solo lee (D142).",
     ("POST", "/companies/{company_id}/merges/dismissals"):
         "Quita una sugerencia de la lista: ninguna cifra cambia.",
     ("POST", "/auth/login"): _ACCOUNT,
@@ -162,10 +167,38 @@ STOCK = {"data": {"options": '{"columns": {"product_ref": "C", "quantity": "Q"}}
          "files": {"file": ("existencias.csv", "C;Q\nA;1\n", "text/csv")}}
 
 
+def _erase_customer(w):
+    batch = w.batch(BatchStatus.CONFIRMED)
+    batch.summary = {}
+    w._make_line(batch, row=9, customer_ref="ANA")
+    w.db.commit()
+    return w.post("/customer-erasure", json={"customer": "ANA"})
+
+
 def _delete_stock(w):
     response = w.post("/stock/snapshots", **STOCK)
     assert response.status_code == 201, response.text
     return w.client.delete(f"{w.url}/stock/snapshots/{response.json()['id']}")
+
+
+class _Shop:
+    def __init__(self, address, credentials):
+        pass
+
+    def check(self):
+        pass
+
+
+def _connect(w):
+    get_settings().connections_key = SecretStr(Fernet.generate_key().decode())
+    w.client.app.dependency_overrides[get_shop_clients] = lambda: {"woocommerce": _Shop}
+    return w.post("/connections", json={"platform": "woocommerce", "address": "tienda.example.com", "key": "a",
+                                        "secret": "b", "orders_since": "2026-01-01"})
+
+
+def _upload_stock(w):
+    assert w.post("/stock/snapshots", **STOCK).status_code == 201
+    return w.post("/stock/upload", files=STOCK["files"])
 
 
 def _merge(w):
@@ -206,6 +239,8 @@ LOGGED = {
     ("POST", C + "/profiles/{profile_id}/archive"): ("profile.archived", lambda w: w.post(
         f"/profiles/{w.profile().id}/archive")),
     ("POST", C + "/profiles/{profile_id}/restore"): ("profile.restored", _restore),
+    ("PUT", C + "/profiles/{profile_id}/auto-confirm"): ("profile.auto_confirm_on", lambda w: w.client.put(
+        f"{w.url}/profiles/{w.profile().id}/auto-confirm", json={"enabled": True})),
     ("POST", C + "/imports"): ("import.uploaded", lambda w: w.post(
         "/imports", data={"profile_id": str(w.profile().id)},
         files={"file": ("ventas.csv", EXAMPLE_CSV, "text/csv")})),
@@ -218,6 +253,11 @@ LOGGED = {
     ("POST", C + "/api-keys"): ("api_key.created", lambda w: w.post("/api-keys", json=_key(w))),
     ("DELETE", C + "/api-keys/{key_id}"): ("api_key.revoked", lambda w: w.client.delete(
         f"{w.url}/api-keys/{w.created('/api-keys', _key(w))}")),
+    ("POST", C + "/connections"): ("connection.created", lambda w: _connect(w)),
+    ("DELETE", C + "/connections/{connection_id}"): ("connection.removed", lambda w: w.client.delete(
+        f"{w.url}/connections/{_connect(w).json()['id']}")),
+    ("POST", C + "/connections/{connection_id}/fetch"): ("connection.refetched", lambda w: w.client.post(
+        f"{w.url}/connections/{_connect(w).json()['id']}/fetch?everything=true")),
     ("POST", C + "/assistant-keys"): ("assistant_key.created", lambda w: w.post(
         "/assistant-keys", json={"name": "Claude"})),
     ("DELETE", C + "/assistant-keys/{key_id}"): ("assistant_key.revoked", lambda w: w.client.delete(
@@ -234,6 +274,12 @@ LOGGED = {
         f"{w.url}/report-downloads/{w.created('/saved-views', REPORT)}", json={"frequency": "weekly"})),
     ("DELETE", C + "/report-downloads/{view_id}"): ("download.cancelled", _cancel_download),
     ("POST", C + "/stock/snapshots"): ("stock.uploaded", lambda w: w.post("/stock/snapshots", **STOCK)),
+    ("POST", C + "/stock/upload"): ("stock.uploaded", _upload_stock),
+    ("PUT", C + "/stock/orders/lead-time"): ("stock.lead_time", lambda w: w.client.put(
+        w.url + "/stock/orders/lead-time", json={"supplier": "label:norte", "days": 5})),
+    ("PUT", C + "/alert-subscription"): ("alert.subscribed", lambda w: w.client.put(
+        w.url + "/alert-subscription", json={"subscribed": True})),
+    ("POST", C + "/customer-erasure"): ("customer.erased", _erase_customer),
     ("DELETE", C + "/stock/snapshots/{snapshot_id}"): ("stock.deleted", _delete_stock),
     ("POST", C + "/notes"): ("note.created", lambda w: w.post("/notes", json=NOTE)),
     ("PUT", C + "/notes/{note_id}"): ("note.changed", lambda w: w.client.put(
@@ -267,7 +313,7 @@ def test_every_route_that_writes_is_listed_here(client):
 
 def test_every_action_has_a_route_that_writes_it():
     assert {action for action, _ in LOGGED.values()} == {action.value for action in activity.Action} - {
-        "view.changed", "company.benchmark_left"}       # La de salir la mira test_benchmark.
+        "view.changed", "company.benchmark_left", "profile.auto_confirm_off", "import.auto_confirmed", "alert.unsubscribed"}       # La de salir la mira test_benchmark.
 
 
 @pytest.mark.parametrize("route", sorted(LOGGED), ids=lambda r: f"{r[0]} {r[1]}")

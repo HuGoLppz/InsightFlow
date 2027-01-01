@@ -102,6 +102,10 @@ FIELD_LABELS = texts({
     "csv_delimiter": "Separador",
     "skip_rows": "Filas antes de la cabecera",
     "profile": "Perfil",
+    "safety_days": "Margen", "cover_days": "Días que quieres cubrir", "days": "Días",
+    "subscribed": "Recibir los avisos", "enabled": "Confirmar solas", "platform": "Tipo de tienda", "address": "Dirección de la tienda",
+    "secret": "Clave secreta", "orders_since": "Traer pedidos desde", "customers": "Clientes",
+    "connection_id": "Tienda conectada", "everything": "Todo otra vez", "only_new": "Solo las líneas nuevas",
 })
 
 # Las partes de la petición, que no dicen nada al usuario.

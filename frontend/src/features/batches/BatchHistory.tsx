@@ -91,6 +91,7 @@ export function BatchHistory({ company }: { company: Company }) {
                         {batch.uploaded_with_key && (
                           <span className="muted small batch-key">{t('Llegó por la clave «{key}»', { key: batch.uploaded_with_key })}</span>
                         )}
+                        {batch.auto_confirmed && <span className="muted small batch-key">{t('Se confirmó sola')}</span>}
                       </td>
                       <td className="cell-main"><span className={`badge ${STATUS_BADGE[batch.status]}`}>{BATCH_STATUS_LABELS[batch.status]}</span></td>
                       <td className="nowrap" data-label={t('Fechas de las ventas')}>

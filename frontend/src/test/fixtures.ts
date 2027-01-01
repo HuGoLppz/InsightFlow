@@ -26,7 +26,7 @@ export const otherCompany: Company = {
 }
 
 export function profileSummary(id: string, name: string): ProfileSummary {
-  return { id, name, updated_at: '2026-12-16T10:00:00+00:00', archived_at: null, in_use: false }
+  return { id, name, updated_at: '2026-12-16T10:00:00+00:00', archived_at: null, auto_confirm: false, in_use: false }
 }
 
 export function template(key: string, name: string): ProfileTemplate {
@@ -88,7 +88,7 @@ export function summary(overrides: Partial<ImportSummary> = {}): ImportSummary {
     line_type_counts: { sale: 1150, return: 50 },
     amount_by_currency: { EUR: { sale: '10500.5', return: '-320.25' } },
     lines_without_customer: 7, lines_without_cost: null, lines_with_forced_sign: 0, product_refs_uppercased: 2,
-    cancellations_without_prior_sale: 0, possible_duplicates: 5,
+    cancellations_without_prior_sale: 0, possible_duplicates: 5, lines_already_imported: 0,
     currencies: ['EUR'],
     first_transaction: '2010-12-01T08:26:00+00:00', last_transaction: '2011-12-09T12:50:00+00:00',
     ...overrides,
@@ -100,7 +100,8 @@ export function batch(status: BatchStatus, overrides: Partial<Batch> = {}): Batc
   return {
     id: 'b1', status, source_filename: 'ventas.csv', source_size_bytes: 2048,
     profile_id: 'p1', summary: processed && status !== 'failed' ? summary() : null,
-    failure_reason: null, created_by: 'u1', uploaded_with_key: null, created_at: '2026-12-17T10:00:00+00:00',
+    failure_reason: null, created_by: 'u1', uploaded_with_key: null, auto_confirmed: false, review_reason: null,
+    created_at: '2026-12-17T10:00:00+00:00',
     confirmed_at: null, discarded_at: null, reverted_at: null, purged_at: null,
     net_sales: processed && status !== 'failed' ? { GBP: '1500.50' } : {},
     ...overrides,

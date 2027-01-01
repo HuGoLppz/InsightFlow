@@ -684,6 +684,8 @@ El usuario eligió las opciones recomendadas de D58, D59, D61, D63, D64 y D65 el
 
 ### D69 · 2026-12-22 · Elegida por el usuario: avisar de las líneas que ya están en otra carga
 
+*Cambiada por D137: ahora se pueden quitar.*
+
 **Decisión:** al revisar una carga, se avisa de cuántas de sus líneas ya están en otra confirmada, en cuál y qué días. No se omite ni se borra ninguna: el usuario confirma o descarta. Completa D4.
 
 **Cuándo es la misma línea:** coinciden la fecha y hora, el pedido, el producto, el cliente, la cantidad, el importe y la moneda; un dato que falta en las dos también coincide. Con identificadores de línea distintos, son líneas distintas.
@@ -1035,6 +1037,8 @@ La lista va de más a menos gasto: sus ventas netas (D1) de los **12 meses que t
 - El filtro por lugar cuenta, como en D77: el grupo es el mes de la primera compra en ese lugar y solo suma lo comprado allí. El periodo no cuenta.
 
 ### D93 · 2026-12-27 · Elegida por el usuario: importación automática con una clave
+
+*Cambiada por D138: un perfil puede confirmar solas sus cargas.*
 
 **Decisión:** el propietario y los administradores crean en «Ajustes» claves para que otro programa suba archivos. Cada clave es de la empresa y de un perfil, y solo sirve para `POST /companies/{id}/imports`: la carga queda pendiente de revisar y nadie se salta la confirmación.
 
@@ -2409,3 +2413,105 @@ El texto llega a 4,5:1 sobre todos ellos.
 - **La página de presentación conservó su aspecto** y la letra Inter hasta D136: el encargo pedía no tocarla.
 
 **Límite:** la tabla necesita otro periodo con el que comparar, tiendas y categorías. Qué sale cuando falta algo está sin decidir. Ningún endpoint da hoy las categorías de todas las tiendas a la vez: hace falta uno.
+
+## Datos que llegan solos, qué hacer con ellos y lo necesario para publicar
+
+El usuario pidió completar las carencias señaladas el 1/1/2027: los datos a mano, las pantallas que no dicen qué hacer, las comparaciones que se contradicen y lo que falta para tener clientes reales. Eligió qué se hace; **las reglas concretas de D137 a D149 y de T59 y T60 son del asistente, y son revisables.**
+
+### D137 · 2027-01-01 · Confirmar solo las líneas nuevas
+
+**Decisión** (cambia D69): si una carga repite líneas de otra confirmada, el botón principal es «Confirmar solo las nuevas». Las repetidas se borran de la carga y el resumen dice cuántas eran. «Confirmarlas todas» sigue estando, y pregunta antes.
+
+- La misma línea es la de D69. Se empareja una a una: si la otra carga tiene dos iguales y esta tres, una es nueva.
+- Una carga sin nada nuevo no se puede confirmar así: se descarta.
+
+**Motivo:** exportar siempre el mes entero es lo cómodo. **Riesgo:** dos ventas distintas que coinciden en todo se toman por la misma. Por eso se enseña cuántas son y se puede elegir.
+
+### D138 · 2027-01-01 · Un perfil puede confirmar solas sus cargas
+
+**Decisión** (cambia D93): en cada perfil, quien los gestiona puede activar «Confirmar solas». Viene apagado. Ante la duda, la carga espera y dice por qué:
+
+- tiene filas con errores;
+- es la primera con el perfil tal como está: nadie ha confirmado aún que lo lee bien;
+- trae una moneda nueva o ventas con fecha futura;
+- sus ventas por día son más de cuatro veces, o menos de la cuarta parte, de la mediana de las 10 cargas anteriores;
+- repite líneas de otra y alguna no lleva número de pedido. Si todas lo llevan, las repetidas se quitan (D137);
+- todas sus líneas ya están en otra, o quien la subió ya no puede importar.
+
+Queda apuntado en el registro de actividad como «Subió una carga que se confirmó sola», y se puede revertir como cualquiera.
+
+### D139 · 2027-01-01 · Varios archivos de una vez
+
+**Decisión:** se importan uno detrás de otro. Solo entran sin preguntar los que encajan con un único perfil; los demás se dejan para hacerlos con el asistente. La página tiene que seguir abierta hasta que termine.
+
+### D140 · 2027-01-01 · Subir las existencias con una clave
+
+**Decisión:** una clave es de ventas o de existencias, y no vale para lo otro. Las existencias se leen con las columnas del último archivo subido a mano. Si una sola fila no se puede leer, no se guarda nada.
+
+### D141 · 2027-01-01 · Conexión con WooCommerce y Shopify
+
+**Decisión:** el trabajador trae una vez al día los pedidos nuevos o cambiados, con una clave de solo lectura que crea el usuario en su tienda. Cada vez hace una carga normal, con su archivo, que se puede ver y revertir.
+
+- **La primera carga la confirma una persona;** las siguientes siguen D138. Mientras haya una sin revisar, no trae más.
+- **La clave se guarda cifrada** con `CONNECTIONS_KEY` y no se vuelve a enseñar. Sin esa variable, la función no se ofrece.
+- **Solo direcciones `https://` públicas:** nunca a la red interna del servidor, ni siguiendo redirecciones.
+- **Un pedido que cambia sustituye a su versión anterior** al confirmarse la carga: no cuenta dos veces.
+- Un fallo se reintenta a la hora. En «Ajustes» se dice cuál es.
+- **Los nombres de los clientes llegan** si la tienda los da (D142).
+- **Shopify** solo da los pedidos de los últimos 60 días con el permiso `read_orders`. Los datos del cliente pueden necesitar un permiso aparte.
+
+**Sin comprobar:** con una tienda de verdad. Está hecho con su documentación y probado contra un servidor simulado.
+
+### D142 · 2027-01-01 · El nombre del cliente
+
+**Decisión:** un perfil puede leer el nombre (`customer_name`) si también lee el cliente. Se enseña junto al código en las pantallas de clientes. Los análisis siguen trabajando con el código, y no cambian.
+
+- Es un **dato personal**. Se pide aparte y nunca en la dirección. No está en los resultados guardados, ni en lo que ve el asistente de IA. Se borra al revertir la carga o con D146.
+- Si un cliente tiene varios, vale el de su venta más reciente.
+
+### D143 · 2027-01-01 · Qué pedir y cuánto
+
+**Decisión:** en «Existencias», se propone pedir lo que, a su ritmo de venta, no llega al plazo del proveedor más un margen. La cantidad es ritmo × (plazo + margen + días que se quieren cubrir) − existencias, hacia arriba.
+
+- El ritmo son las unidades netas de los 90 días anteriores a la foto.
+- Plazo: 14 días si no se dice otro, y se cambia por proveedor. Margen: 7. Cubrir: 30.
+- **No sabe** lo que ya se ha encargado, las temporadas ni los lotes mínimos. Lo dice en pantalla.
+
+### D144 · 2027-01-01 · Avisos por correo
+
+**Decisión:** cada persona los activa en «Avisos». Solo se envían los nuevos desde entonces, juntos en un correo, con un enlace para dejar de recibirlos sin entrar.
+
+### D145 · 2027-01-01 · El informe del mes compara con el año anterior
+
+**Decisión** (cambia D90): la comparación principal es con el mismo mes del año anterior, como en «Hoy». La del mes anterior se queda como segundo dato, con su nombre. Sin datos de hace un año, se usa el mes anterior y se dice.
+
+**Motivo:** un mismo mes podía subir en una pantalla y bajar en la otra sin que se viera por qué.
+
+### D146 · 2027-01-01 · Borrar los datos de un cliente
+
+**Decisión:** el propietario y los administradores pueden borrar el código, el nombre y el correo de un cliente de todas sus ventas. Las ventas se quedan, sin cliente, y los totales no cambian. Se borran también los archivos originales de esas cargas.
+
+- No se puede deshacer, y se pregunta antes. El registro de actividad dice que se borró uno, no cuál.
+- **Sigue en las copias de seguridad** hasta que caducan, y vuelve si se importa otra vez.
+
+### D147 · 2027-01-01 · Textos legales
+
+**Decisión:** la política de privacidad y las condiciones están en `/privacidad` y `/condiciones`, solo en español. Son **un borrador escrito a partir de lo que hace la aplicación: las tiene que revisar quien sepa de leyes**. Los datos de quien responde salen de `.env`, y hasta que están no se enlazan desde ningún sitio.
+
+### D148 · 2027-01-01 · Correo cuando la aplicación falla
+
+**Decisión:** con `ERRORS_TO`, un fallo de la API o del trabajador se envía por correo, agrupado para no llenar el buzón. Lleva el tipo de error y el sitio del código, sin datos de las ventas. No usa ningún servicio de fuera.
+
+### D149 · 2027-01-01 · La copia diaria abre Docker si está cerrado
+
+**Decisión:** la copia programada abre Docker Desktop, espera hasta 4 minutos y arranca la base de datos. Si no puede, lo apunta como antes. Cuatro de las diez últimas habían fallado por eso.
+
+### T59 · 2027-01-01 · Publicar en un solo servidor, con Docker Compose y Caddy
+
+**Decisión:** `compose.produccion.yml` levanta todo en una máquina: PostgreSQL, migraciones, API, trabajador, copias diarias y Caddy, que sirve la web y pone el HTTPS. Solo Caddy se ve desde internet. Los archivos van a un volumen y no a S3: con una máquina no hace falta. Guía: [`DEPLOY.md`](DEPLOY.md).
+
+**Alternativas descartadas:** los planes gratuitos de las plataformas que duermen el servicio o borran la base de datos a los 30 días, y que no dejan tener un trabajador en marcha.
+
+### T60 · 2027-01-01 · Las tiendas, sin bibliotecas nuevas
+
+**Decisión:** las API de WooCommerce y Shopify se llaman con la biblioteca estándar (`app/services/shops/`). Son pocas peticiones y así se controla a qué dirección se conecta. Los pedidos se convierten en un CSV que pasa por la importación de siempre: mismas validaciones, mismo historial.

@@ -1,0 +1,24 @@
+.legal {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4) var(--space-12);
+}
+
+.legal-text section {
+  margin-top: var(--space-6);
+}
+
+.legal-text h2 {
+  font-size: var(--text-lg);
+  margin-bottom: var(--space-2);
+}
+
+.legal-text p,
+.legal-text li {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.legal-text li + li {
+  margin-top: var(--space-2);
+}

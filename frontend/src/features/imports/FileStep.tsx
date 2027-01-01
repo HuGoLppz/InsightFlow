@@ -4,24 +4,26 @@
  */
 
 import { useMutation } from '@tanstack/react-query'
-import { useState, type DragEvent } from 'react'
+import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { useApi } from '../../api/context'
 import type { Company, Inspection } from '../../api/types'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { ImportIcon } from '../../components/icons'
 import { saveFile } from '../../components/saveFile'
-import { formatBytes } from '../../format'
 import { t } from '../../i18n'
+import { refusal } from './refusal'
 import { sampleFile } from './sampleFile'
-
-const MAX_BYTES = 50 * 1024 * 1024
 
 type Props = {
   company: Company
+  /** Para leerlo sin tener que elegirlo otra vez. */
+  initial?: File
   onInspected: (file: File, inspection: Inspection) => void
+  /** Más de uno: se importan seguidos (D139). */
+  onSeveral: (files: File[]) => void
 }
 
-export function FileStep({ company, onInspected }: Props) {
+export function FileStep({ company, initial, onInspected, onSeveral }: Props) {
   const api = useApi()
   const inspect = useMutation({
     mutationFn: (file: File) => api.inspectImport(company.id, file),
@@ -30,20 +32,23 @@ export function FileStep({ company, onInspected }: Props) {
   const [over, setOver] = useState(false)
   // Lo que se ve sin leerlo: no se sube un archivo que no se va a poder importar.
   const [refused, setRefused] = useState<Error | null>(null)
-  const [left, setLeft] = useState<string[]>([])
 
-  function choose([file, ...others]: File[]) {
-    if (!file || inspect.isPending) return
+  function choose(files: File[]) {
+    if (files.length === 0 || inspect.isPending) return
+    if (files.length > 1) return onSeveral(files)
+    const [file] = files
     inspect.reset()
-    setLeft(others.map(({ name }) => name))
-    const wrong = !/\.(csv|xlsx)$/i.test(file.name)
-      ? t('«{file}» no es un CSV ni un Excel (.xlsx). Guárdalo o expórtalo en uno de esos formatos y vuelve a elegirlo.', { file: file.name })
-      : file.size > MAX_BYTES
-        ? t('«{file}» ocupa {size} y el máximo son 50 MB. Expórtalo por partes, por ejemplo por meses.', { file: file.name, size: formatBytes(file.size) })
-        : null
+    const wrong = refusal(file)
     setRefused(wrong === null ? null : new Error(wrong))
     if (wrong === null) inspect.mutate(file)
   }
+
+  const read = useRef(false)
+  useEffect(() => {
+    if (!initial || read.current) return
+    read.current = true
+    inspect.mutate(initial)
+  }, [initial, inspect])
 
   function drop(event: DragEvent) {
     event.preventDefault()
@@ -62,7 +67,7 @@ export function FileStep({ company, onInspected }: Props) {
         <span role="status" className="visually-hidden">{inspect.isPending && t('Leyendo el archivo…')}</span>
         <h2>{inspect.isPending ? t('Leyendo el archivo…') : t('Suelta aquí el archivo con tus ventas')}</h2>
         <p className="dropzone-pick">
-          <input id="import-file" type="file" accept=".csv,.xlsx" className="visually-hidden"
+          <input id="import-file" type="file" multiple accept=".csv,.xlsx" className="visually-hidden"
                  aria-describedby="import-file-hint"
                  disabled={inspect.isPending}
                  // Al elegir el mismo archivo, ya corregido, el navegador no avisaría del cambio.
@@ -74,11 +79,6 @@ export function FileStep({ company, onInspected }: Props) {
           {t('Un .csv o un .xlsx de hasta 50 MB. No se guarda hasta que lo importas.')}
         </p>
       </div>
-      {left.length > 0 && (
-        <p className="notice" role="status">
-          {t('Los archivos se importan de uno en uno. Quedan para después: {files}.', { files: left.join(', ') })}
-        </p>
-      )}
       <ErrorMessage error={refused ?? inspect.error} />
       <section className="import-needs" aria-labelledby="import-needs">
         <h2 id="import-needs" className="card-title">{t('Qué tiene que traer')}</h2>

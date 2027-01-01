@@ -289,5 +289,11 @@
   "Es poco tiempo para distinguir a los clientes: <a>ver los últimos 12 meses</a>.": "C’est trop court pour distinguer les clients : <a>voir les 12 derniers mois</a>.",
   "Se junta a los clientes que se parecen en tres cosas: cuánto hace que compraron, cuántos pedidos han hecho y cuánto han gastado. El nombre dice en qué se distingue cada grupo de los demás.": "On regroupe les clients qui se ressemblent sur trois points : depuis quand ils n’ont pas acheté, combien de commandes ils ont passées et combien ils ont dépensé. Le nom dit ce qui distingue chaque groupe.",
   "Datos técnicos": "Données techniques",
-  "{now}, comparado con {before}.": "{now}, comparé à {before}."
+  "{now}, comparado con {before}.": "{now}, comparé à {before}.",
+  "Borrar los datos de este cliente": "Supprimer les données de ce client",
+  "Para cuando un cliente pide que borres sus datos. Sus ventas se quedan, pero ya no dirán de quién son.": "Pour quand un client vous demande de supprimer ses données. Ses ventes restent, mais n'indiqueront plus à qui elles correspondent.",
+  "Borrar sus datos": "Supprimer ses données",
+  "¿Borrar los datos de «{customer}»?": "Supprimer les données de « {customer} » ?",
+  "Se quitan su código, su nombre y su correo de todas sus ventas, y se borran los archivos originales donde aparece. No se puede deshacer.": "Son code, son nom et son e-mail sont retirés de toutes ses ventes, et les fichiers d'origine où il apparaît sont supprimés. C'est irréversible.",
+  "Sigue en las copias de seguridad hasta que caduquen y en lo que ya se haya descargado. Si vuelves a importar un archivo suyo, o si tu tienda conectada lo envía otra vez, volverá a aparecer: bórralo también allí.": "Il reste dans les sauvegardes jusqu'à leur expiration et dans ce qui a déjà été téléchargé. Si vous réimportez un de ses fichiers, ou si votre boutique connectée le renvoie, il réapparaîtra : supprimez-le là-bas aussi."
 }

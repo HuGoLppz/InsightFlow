@@ -1,11 +1,14 @@
 # Importación automática
 
-Para que el archivo de ventas llegue a InsightFlow sin subirlo a mano. La carga queda **pendiente de revisar**: no cuenta en ninguna cifra hasta que alguien la confirma en «Cargas».
+Para que el archivo de ventas llegue a InsightFlow sin subirlo a mano. La carga queda **pendiente de revisar** hasta que alguien la confirma en «Cargas», salvo que su perfil tenga marcado «Confirmar solas» y no haya nada raro en ella (D138).
+
+Con WooCommerce o Shopify no hace falta nada de esto: se conectan en **Ajustes → Tienda de internet** (D141).
 
 ## 1. Crear la clave
 
 En **Ajustes → Subida automática** (propietario o administrador): un nombre, el perfil con el que se leerán los archivos y «Crear la clave». Se enseña **una sola vez**, junto con la dirección de subida.
 
+- **Para las existencias,** elige «Existencias» en «Qué sube». No lleva perfil: usa las columnas del último archivo que subiste a mano (D140). Su dirección de subida es otra.
 - La clave solo sirve para subir archivos con ese perfil. No permite ver datos, confirmar ni borrar nada.
 - Vale mientras quien la creó sea propietario o administrador de la empresa. Si deja de serlo o borra su cuenta, hay que crear otra.
 - Si la pierdes o sospechas que la tiene otra persona, pulsa «Revocar» y crea otra.

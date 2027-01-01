@@ -99,6 +99,10 @@ NAMES: dict[str, frozenset[str]] = {field: frozenset(names) for field, names in 
     "product_size": {"taille", "talla", "size", "productsize", "tallaproducto"},
     "product_color": {"couleur", "color", "colour", "productcolor", "productcolour",
         "colorproducto", "nombrecolor"},
+    # «Nombre» a secas no está: puede ser el del producto.
+    "customer_name": {"nomduclient", "nomclient",
+        "nombrecliente", "nombredelcliente", "nombreyapellidos", "razonsocial", "customername",
+        "clientname", "customerfullname", "billingname"},
     "customer_email": {"emailduclient", "courrielduclient", 
         "email", "correo", "correoelectronico", "emailcliente", "correocliente",
         "correodelcliente", "customeremail", "clientemail", "emailaddress"},

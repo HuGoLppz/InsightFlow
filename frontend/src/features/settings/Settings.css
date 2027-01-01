@@ -55,3 +55,22 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
 }
+
+/* «Confirmar solas», en la fila de cada perfil (D138). */
+.profile-auto {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .settings-list li:has(.profile-auto) {
+    flex-wrap: wrap;
+  }
+
+  .settings-list li:has(.profile-auto) .settings-list-name {
+    flex-basis: 100%;
+  }
+}

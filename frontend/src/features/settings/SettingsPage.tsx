@@ -23,6 +23,7 @@ import { TargetsCard } from '../targets/TargetsCard'
 import { ApiKeysCard } from './ApiKeysCard'
 import { AssistantKeysCard } from './AssistantKeysCard'
 import { BenchmarkCard } from '../benchmark/BenchmarkCard'
+import { ConnectionsCard } from './ConnectionsCard'
 import { DeleteExample } from '../example/DeleteExample'
 import { DeleteCompanyCard } from './DeleteCompanyCard'
 import { DownloadDataCard } from './DownloadDataCard'
@@ -60,6 +61,7 @@ export function SettingsPage({ company, view }: { company: Company, view: Settin
       canMergeCodes(company) && <MergesCard key={`merges-${company.id}`} company={company} />,
     ],
     connections: () => [
+      canManageCompany(company) && !company.is_example && <ConnectionsCard key={`shops-${company.id}`} company={company} />,
       canManageCompany(company) && !company.is_example && <ApiKeysCard key={`keys-${company.id}`} company={company} />,
       canManageAssistants(company) && <AssistantKeysCard key={`assistants-${company.id}`} company={company} />,
     ],
@@ -102,7 +104,7 @@ const headings: Record<SettingsView, (company: Company) => { title: string, text
   company: ({ name }) => ({ title: t('Empresa'), text: t('Los datos de {company}.', { company: name }) }),
   targets: () => ({ title: t('Objetivos'), text: t('Cuánto quieres vender cada mes. «Hoy» dice cómo vas.') }),
   files: () => ({ title: t('Archivos'), text: t('Cómo se leen los archivos que importas y los códigos que son lo mismo.') }),
-  connections: () => ({ title: t('Conexiones'), text: t('Otros programas que suben ventas o que las consultan.') }),
+  connections: () => ({ title: t('Conexiones'), text: t('Tu tienda de internet y otros programas que suben datos o que los consultan.') }),
   copy: () => ({ title: t('Copia y borrado'), text: t('Llevarte todos los datos o borrar la empresa.') }),
 }
 

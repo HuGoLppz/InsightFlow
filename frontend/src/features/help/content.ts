@@ -41,12 +41,17 @@ export const helpGroups: HelpGroup[] = options([
       // D69
       {
         question: '¿Y si el archivo repite días que ya había importado?',
-        answer: 'Al revisar la carga te dice cuántas líneas están duplicadas, porque ya están en otra carga confirmada. Lo más limpio es descartarla y sacar de tu programa un archivo que empiece donde acabó el anterior.',
+        answer: 'Al revisar la carga te dice cuántas líneas ya están en otra carga confirmada, y puedes confirmar solo las nuevas. Así puedes subir siempre el mes entero sin contar nada dos veces.',
+      },
+      // D141
+      {
+        question: '¿Puedo conectar mi tienda de WooCommerce o Shopify?',
+        answer: 'Sí, en «Ajustes», en «Tienda de internet», con una clave de solo lectura que creas en tu tienda. Los pedidos llegan una vez al día y los primeros los confirmas tú. Shopify solo da los de los últimos 60 días: los anteriores, impórtalos con un archivo.',
       },
       // D102
       {
         question: '¿Cómo cargo las existencias (stock)?',
-        answer: 'En «Productos», abre «Existencias» y sube un archivo con el código de cada producto y sus unidades. Va aparte del archivo de ventas. Con él verás qué está agotado, qué se acaba y qué lleva tiempo parado.',
+        answer: 'En «Productos», abre «Existencias» y sube un archivo con el código de cada producto y sus unidades. Va aparte del archivo de ventas. Con él verás qué está agotado, qué se acaba, qué conviene pedir y qué lleva tiempo parado.',
       },
       // D18 (qué se borra al revertir), D20 (pendiente de confirmar), D19 y D48 (quién puede)
       {
@@ -173,10 +178,15 @@ export const helpGroups: HelpGroup[] = options([
         question: '¿Puedo borrar mi cuenta?',
         answer: 'Sí, con tu contraseña, y se borra al momento. Si eres la única propietaria de una empresa, antes tienes que nombrar a otra persona propietaria o borrar la empresa. Las cargas que hiciste se quedan en la empresa, sin tu nombre.',
       },
+      // D146
+      {
+        question: '¿Qué hago si un cliente me pide que borre sus datos?',
+        answer: 'Abre su ficha en «Clientes» y pulsa «Borrar los datos de este cliente»; solo pueden hacerlo el propietario y los administradores. Sus ventas siguen contando, sin decir de quién son. Bórralo también en tu programa o en tu tienda, o volverá con el siguiente archivo.',
+      },
       // D80 (el nombre de un vendedor es un dato personal), D107 (el correo) y IMPORT_FORMAT.md §2.4
       {
         question: '¿Qué datos personales guarda InsightFlow de mis clientes y vendedores?',
-        answer: 'Guarda los identificadores de cliente y los nombres de vendedor tal como vienen en tu archivo, sin inventar ninguno. Si al importar eliges la columna del correo, guarda también el correo de cada cliente: no sale en las listas ni en el buscador, y solo lo pueden descargar el propietario y los administradores. Todo se borra al revertir la carga que lo trae.',
+        answer: 'Guarda los identificadores de cliente y los nombres de vendedor tal como vienen en tu archivo. Si al importar eliges la columna del nombre, lo enseña junto al código a quien puede entrar en la empresa. El correo no sale en las listas ni en el buscador, y solo lo descargan el propietario y los administradores. Todo se borra al revertir la carga que lo trae.',
       },
     ], 'question', 'answer'),
   },

@@ -18,6 +18,7 @@ import { BATCH_STATUS_LABELS } from '../../labels'
 import { canImport, canRevert } from '../../permissions'
 import { ImportFigures } from '../imports/ImportFigures'
 import { BatchSummary } from './BatchSummary'
+import { REVIEW_REASONS } from './reviewReasons'
 import { DISCARDABLE, FINISHED, IN_PROGRESS, STATUS_BADGE } from './batchStatus'
 import { localDay } from './dates'
 import { IssueList } from './IssueList'
@@ -52,7 +53,9 @@ export function BatchReview({ company, batch, checkedAt }: Props) {
       predicate: ({ queryKey }) => queryKey[1] === company.id && queryKey[0] !== 'batch',
     })
   }
-  const confirm = useMutation({ mutationFn: () => api.confirmBatch(company.id, batch.id), onSuccess: onDecided })
+  const confirm = useMutation({
+    mutationFn: (onlyNew: boolean) => api.confirmBatch(company.id, batch.id, onlyNew), onSuccess: onDecided,
+  })
   const discard = useMutation({
     mutationFn: () => api.discardBatch(company.id, batch.id),
     onSuccess: (updated) => { onDecided(updated); setConfirmingDiscard(false) },
@@ -71,6 +74,9 @@ export function BatchReview({ company, batch, checkedAt }: Props) {
     enabled: status === 'pending_review',
   })
   const repeated = overlaps.data?.lines ?? 0
+  const removable = overlaps.data?.removable ?? 0
+  // Lo que quedaría al quitar las que ya están en otra carga (D137).
+  const fresh = Math.max(0, (batch.summary?.rows_imported ?? 0) - removable)
   const summary = batch.summary
   // El botón que se ha pulsado ya no está: el foco pasa a lo que ha ocurrido, y se lee.
   const outcome = useRef<HTMLDivElement>(null)
@@ -118,10 +124,20 @@ export function BatchReview({ company, batch, checkedAt }: Props) {
                 && <>{tn('{n} fila tiene errores y se queda fuera: está en las incidencias.',
                          '{n} filas tienen errores y se quedan fuera: están en las incidencias.', { n: summary.rows_with_errors })}{' '}</>}
               {t('Mientras no la confirmes, no cuenta en los análisis.')}
+              {batch.review_reason && <>{' '}{t('No se ha confirmado sola: {reason}', { reason: REVIEW_REASONS[batch.review_reason] })}</>}
             </p>
           )}
           {status === 'failed' && <p>{t('La carga falló: {reason}', { reason: batch.failure_reason ?? '' })}</p>}
-          {status === 'confirmed' && <p>{t('Carga confirmada: sus líneas ya cuentan en los análisis.')}</p>}
+          {status === 'confirmed' && (
+            <p>
+              {batch.auto_confirmed
+                ? t('Se ha confirmado sola, porque no había nada que mirar: sus líneas ya cuentan en los análisis.')
+                : t('Carga confirmada: sus líneas ya cuentan en los análisis.')}
+              {(summary?.lines_already_imported ?? 0) > 0
+                && <>{' '}{tn('Se quitó {n} línea que ya estaba en otra carga.', 'Se quitaron {n} líneas que ya estaban en otra carga.',
+                              { n: summary!.lines_already_imported })}</>}
+            </p>
+          )}
           {status === 'discarded' && (
             <p>{t('Carga descartada: no cuenta en los análisis, y sus líneas y su archivo se borrarán.')}</p>
           )}
@@ -148,13 +164,20 @@ export function BatchReview({ company, batch, checkedAt }: Props) {
         {(actions || (allowed && canImportAnother)) && (
           <div className="row">
             {allowed && status === 'pending_review' && (repeated > 0 ? (
-              // Contaría ventas dos veces: ni es lo que se propone ni basta un clic (D135).
-              <button type="button" className="btn btn-secondary" disabled={deciding} onClick={() => setConfirmingRepeated(true)}>
-                {t('Confirmar de todos modos')}
-              </button>
+              <>
+                {removable > 0 && fresh > 0 && (
+                  <button type="button" className="btn btn-primary" disabled={deciding} onClick={() => confirm.mutate(true)}>
+                    {tn('Confirmar solo la línea nueva', 'Confirmar solo las {n} líneas nuevas', { n: fresh })}
+                  </button>
+                )}
+                {/* Contaría ventas dos veces: ni es lo que se propone ni basta un clic (D135). */}
+                <button type="button" className="btn btn-secondary" disabled={deciding} onClick={() => setConfirmingRepeated(true)}>
+                  {t('Confirmarlas todas')}
+                </button>
+              </>
             ) : (
               <button type="button" className="btn btn-primary" disabled={deciding || overlaps.isPending}
-                      onClick={() => confirm.mutate()}>
+                      onClick={() => confirm.mutate(false)}>
                 {t('Confirmar la carga')}
               </button>
             ))}
@@ -183,10 +206,10 @@ export function BatchReview({ company, batch, checkedAt }: Props) {
       {confirmingRepeated && status === 'pending_review' && (
         <ConfirmDialog
           title={t('¿Contar esas ventas dos veces?')}
-          confirmLabel={t('Confirmar de todos modos')}
+          confirmLabel={t('Confirmarlas todas')}
           busy={confirm.isPending}
           error={confirm.error}
-          onConfirm={() => confirm.mutate()}
+          onConfirm={() => confirm.mutate(false)}
           onCancel={() => { setConfirmingRepeated(false); confirm.reset() }}
         >
           <p>{tn('{n} línea de este archivo ya está en otra carga confirmada, y se sumará otra vez.',
@@ -256,7 +279,7 @@ function Changed({ company, first, last }: { company: Company, first: string, la
   )
 }
 
-/** D69: se avisa y decide el usuario; no se borra ni se omite ninguna línea. */
+/** D69: se avisa y decide el usuario: solo las nuevas (D137), todas o ninguna. */
 function OverlapWarning({ company, overlaps, imported }: {
   company: Company, overlaps: Overlaps, imported: number | null,
 }) {
@@ -269,7 +292,7 @@ function OverlapWarning({ company, overlaps, imported }: {
                  { n: overlaps.lines, total: formatInteger(imported) })
             : tn('{n} línea ya está en otra carga confirmada.', '{n} líneas ya están en otra carga confirmada.', { n: overlaps.lines })}
         </strong>
-        {' '}{t('Coinciden la fecha, el pedido, el producto, el cliente, la cantidad y el importe. Si confirmas esta carga, contarán dos veces.')}
+        {' '}{t('Coinciden la fecha, el pedido, el producto, el cliente, la cantidad y el importe. Si las confirmas todas, contarán dos veces.')}
       </p>
       <ul>
         {overlaps.batches.map((b) => (
@@ -283,7 +306,9 @@ function OverlapWarning({ company, overlaps, imported }: {
         ))}
       </ul>
       <p>
-        {t('Si son las mismas ventas, descarta esta carga e importa un archivo sin esos días, o revierte la anterior. Si son ventas distintas que coinciden en todo, puedes confirmarla.')}
+        {overlaps.removable >= (imported ?? Infinity)
+          ? t('No trae ninguna venta nueva: puedes descartarla. Si son ventas distintas que coinciden en todo, confírmalas todas.')
+          : t('Lo normal es confirmar solo las nuevas. Si son ventas distintas que coinciden en todo, confírmalas todas.')}
       </p>
     </section>
   )

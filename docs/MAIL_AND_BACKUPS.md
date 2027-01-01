@@ -48,7 +48,7 @@ powershell -ExecutionPolicy Bypass -File backend\scripts\schedule_backup.ps1
 Crea la tarea «InsightFlow - copia de seguridad», cada día a las 14:00. Con `-Hora 22:00` cambia la hora y con `-Quitar` se quita.
 
 - Si el equipo está apagado a esa hora, la copia se hace al encenderlo. Solo se ejecuta con tu sesión de Windows iniciada.
-- **Docker tiene que estar en marcha.** Si no lo está, ese día no hay copia y queda apuntado.
+- **Si Docker está cerrado, la copia lo abre** y espera hasta 4 minutos (D149). Si no lo consigue, ese día no hay copia y queda apuntado.
 - Cada resultado se añade a `backups/registro.log`: conviene mirarlo de vez en cuando. Las líneas con `ERROR` son días sin copia.
 - Se conservan 7 copias diarias y 4 semanales; las demás se borran solas. De un mismo día queda la última.
 

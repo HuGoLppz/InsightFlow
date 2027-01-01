@@ -42,6 +42,7 @@ _SALES = (
     (N_("Cliente"), Kind.TEXT, SalesLine.original_customer_ref),
     (N_("Cliente principal"), Kind.TEXT, SalesLine.customer_ref),
     (N_("Correo del cliente"), Kind.TEXT, SalesLine.customer_email),
+    (N_("Nombre del cliente"), Kind.TEXT, SalesLine.customer_name),
     (N_("Código de producto"), Kind.TEXT, SalesLine.original_product_ref),
     (N_("Código de producto principal"), Kind.TEXT, SalesLine.product_ref),
     (N_("Producto"), Kind.TEXT, SalesLine.product_name),

@@ -280,5 +280,24 @@
   "¿Una columna vale para dos datos?": "Une colonne sert à deux données ?",
   "«{file}» no es un CSV ni un Excel (.xlsx). Guárdalo o expórtalo en uno de esos formatos y vuelve a elegirlo.": "« {file} » n’est ni un CSV ni un Excel (.xlsx). Enregistrez-le ou exportez-le dans l’un de ces formats et choisissez-le à nouveau.",
   "«{file}» ocupa {size} y el máximo son 50 MB. Expórtalo por partes, por ejemplo por meses.": "« {file} » pèse {size} et le maximum est de 50 Mo. Exportez-le en plusieurs parties, par exemple par mois.",
-  "Los archivos se importan de uno en uno. Quedan para después: {files}.": "Les fichiers s’importent un par un. Restent pour après : {files}."
+  "Importando {n} archivos": "Import de {n} fichiers",
+  "Archivos importados": "Fichiers importés",
+  "Faltan {n} archivos. No cierres esta página hasta que termine.": {
+    "one": "Il reste {n} fichier. Ne fermez pas cette page avant la fin.",
+    "other": "Il reste {n} fichiers. Ne fermez pas cette page avant la fin."
+  },
+  "Se han importado {n} archivos de {total}.": {
+    "one": "{n} fichier sur {total} a été importé.",
+    "other": "{n} fichiers sur {total} ont été importés."
+  },
+  "Ver la carga": "Voir l'import",
+  "Importarlo": "L'importer",
+  "Importar otros archivos": "Importer d'autres fichiers",
+  "En espera": "En attente",
+  "Leyendo e importando…": "Lecture et import…",
+  "No está claro cómo leerlo: impórtalo aparte para decirlo.": "On ne sait pas clairement comment le lire : importez-le à part pour l'indiquer.",
+  "Ya estaba importado.": "Il était déjà importé.",
+  "Importado con «{name}».": "Importé avec « {name} ».",
+  "Nombre del cliente": "Nom du client",
+  "El nombre de tus clientes es un dato personal. Solo se guarda para enseñarlo junto a su código a quien puede entrar en esta empresa, y se borra al revertir la carga. Si no lo vas a usar, elige «No se usa».": "Le nom de vos clients est une donnée personnelle. Il est conservé uniquement pour l'afficher à côté du code à ceux qui ont accès à cette entreprise, et il est supprimé si l'import est annulé. Si vous n'allez pas l'utiliser, choisissez « Non utilisé »."
 }

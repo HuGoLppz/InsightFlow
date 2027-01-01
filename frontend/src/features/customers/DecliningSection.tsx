@@ -18,6 +18,7 @@ import { useSort, type SortOption } from '../../components/useSort'
 import { currencySign, formatAmount, formatDate, formatDateRange, formatPercentChange } from '../../format'
 import { Change } from '../compare/Change'
 import { placeOf, type Scope } from '../geography/usePlace'
+import { CustomerName, useCustomerNames } from './CustomerNames'
 import { useCustomerPath } from './customerLink'
 import { options, t, txn } from '../../i18n'
 
@@ -51,6 +52,7 @@ export function DecliningSection({ company, period, currency }: {
   const first = declining.data?.pages[0]
   const arrival = useArrival<HTMLElement>(id, first !== undefined)
   const items = declining.data?.pages.flatMap((page) => page.items) ?? []
+  const names = useCustomerNames(company, items.map((c) => c.customer_ref))
 
   return (
     <section ref={arrival} aria-labelledby={id} className="stack-sm arrival" aria-busy={declining.isFetching}>
@@ -96,7 +98,7 @@ export function DecliningSection({ company, period, currency }: {
               <tbody>
                 {items.map((c) => (
                   <tr key={c.customer_ref}>
-                    <td className="cell-title"><Link to={customerPath(c.customer_ref, currency)}>{c.customer_ref}</Link></td>
+                    <td className="cell-title"><Link to={customerPath(c.customer_ref, currency)}>{c.customer_ref}</Link><CustomerName names={names} code={c.customer_ref} /></td>
                     <td className="nowrap" data-label={t('Última compra')}>{formatDate(c.last_purchase)}</td>
                     <td className="num" data-label={t('Hace un año')}>{formatAmount(c.previous)}</td>
                     <td className="num" data-label={t('Ahora')}>{formatAmount(c.net_sales)}</td>

@@ -10,7 +10,7 @@ import { company, profileSummary } from '../../test/fixtures'
 import { renderWithApi } from '../../test/render'
 
 const key: ApiKey = {
-  id: 'k1', name: 'Caja', profile_id: 'p1', profile_name: 'TPV', created_by_name: 'Olga',
+  id: 'k1', name: 'Caja', kind: 'sales', profile_id: 'p1', profile_name: 'TPV', created_by_name: 'Olga',
   created_at: '2026-12-20T10:00:00+00:00', last_used_at: null, revoked_at: null, status: 'active',
 }
 
@@ -41,7 +41,7 @@ describe('claves de subida', () => {
     expect(await screen.findByLabelText('Clave nueva')).toHaveValue('ifk_secreta')
     expect((screen.getByLabelText('Dirección de subida') as HTMLInputElement).value).toMatch(/\/companies\/c1\/imports$/)
     expect(callsTo(fetch, 'POST /companies/c1/api-keys')[0].json)
-      .toEqual({ name: 'Nueva', profile_id: 'p1' })
+      .toEqual({ name: 'Nueva', kind: 'sales', profile_id: 'p1' })
   })
 
   it('revoca después de confirmarlo', async () => {

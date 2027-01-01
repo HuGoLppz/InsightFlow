@@ -28,7 +28,7 @@ const preview: Preview = {
     country_label: null, region: null,
     status: 'completed', status_label: 'Pagado', discount_amount: null, tax_amount: null,
     cost_amount: null, store: null, channel: null, seller: null, supplier: null, brand: null, payment_method: null,
-    tax_rate: null, customer_email: null,
+    tax_rate: null, customer_email: null, customer_name: null,
   }],
   issues: [{ level: 'error', code: 'invalid_value', message: 'fecha no válida: «32/01/2025»', row: 3,
              field: 'transaction_date' },

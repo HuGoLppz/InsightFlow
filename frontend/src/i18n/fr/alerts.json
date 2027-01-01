@@ -24,5 +24,10 @@
     "other": "Ils ont été de {returns}, alors que l'habituel est de {usual} par mois (la moyenne des {n} mois précédents)."
   },
   "Ver las devoluciones de ese mes": "Voir les retours de ce mois",
-  "Ver ese mes": "Voir ce mois"
+  "Ver ese mes": "Voir ce mois",
+  "Recibirlos por correo": "Les recevoir par e-mail",
+  "Enviarme los avisos nuevos a {email}": "M'envoyer les nouvelles alertes à {email}",
+  "Solo cuando hay alguno nuevo, y juntos en un correo. Cada correo trae un enlace para dejar de recibirlos.": "Seulement quand il y en a de nouvelles, regroupées dans un seul e-mail. Chaque e-mail contient un lien pour ne plus les recevoir.",
+  "Los recibirás a partir de ahora.": "Vous les recevrez à partir de maintenant.",
+  "Ya no los recibirás.": "Vous ne les recevrez plus."
 }

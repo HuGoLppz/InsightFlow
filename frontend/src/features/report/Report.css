@@ -147,9 +147,29 @@
       font-weight: 600;
     }
 
+    /* En las cifras, cada periodo con su variación, en su línea. */
+    .report-figures.report-stack tbody tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .report-figures.report-stack :is(th, td:nth-child(2)) {
+      grid-column: 1 / -1;
+    }
+
+    .report-figures.report-stack td {
+      text-align: left;
+      white-space: normal;
+    }
+
     .report-stack [data-label]::before {
       content: attr(data-label) ' ';
       color: var(--ink-3);
+    }
+
+    /* La variación va detrás de su cifra y con signo: el nombre no cabe a 320 px, ni hace falta. */
+    .report-figures.report-stack :is(td:nth-child(4), td:nth-child(6))::before {
+      content: none;
     }
   }
 }

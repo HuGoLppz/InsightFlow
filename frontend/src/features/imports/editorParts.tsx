@@ -207,6 +207,11 @@ export function ColumnsSection({ state, excel, sheets, profileColumns = {}, chil
               {t('El correo de tus clientes es un dato personal. Solo se guarda para que el propietario y los administradores descarguen listas para su programa de correo, y se borra al revertir la carga. Si no lo vas a usar, elige «No se usa».')}
             </p>
           )}
+          {mapping.customer_name.column && (
+            <p className="notice">
+              {t('El nombre de tus clientes es un dato personal. Solo se guarda para enseñarlo junto a su código a quien puede entrar en esta empresa, y se borra al revertir la carga. Si no lo vas a usar, elige «No se usa».')}
+            </p>
+          )}
           <SecondUse columns={read.data.columns} onAssign={state.assign} />
         </>
       )}

@@ -4,7 +4,7 @@ import uuid
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Date, ForeignKey, ForeignKeyConstraint, Index, Numeric, Text, UniqueConstraint
+from sqlalchemy import CheckConstraint, Date, ForeignKey, ForeignKeyConstraint, Index, Integer, Numeric, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -25,6 +25,7 @@ class StockSnapshot(Base):
     # Cómo se leyó (columnas y formato), para proponerlo la próxima vez.
     reading: Mapped[dict] = mapped_column(JSONB)
     created_at: Mapped[datetime] = created_at()
+    uploaded_with_key: Mapped[str | None] = mapped_column(Text)     # D140: el nombre de la clave.
 
     __table_args__ = (
         UniqueConstraint("company_id", "id"),
@@ -51,3 +52,16 @@ class StockItem(Base):
                              ["stock_snapshots.company_id", "stock_snapshots.id"],
                              ondelete="CASCADE"),
     )
+
+
+class SupplierLeadTime(Base):
+    """Cuántos días tarda en servir un proveedor (D143)."""
+    __tablename__ = "supplier_lead_times"
+
+    company_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id", ondelete="CASCADE"),
+                                                  primary_key=True)
+    supplier_key: Mapped[str] = mapped_column(Text, primary_key=True)       # Como en los análisis (D105).
+    days: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = created_at()
+
+    __table_args__ = (CheckConstraint("days BETWEEN 1 AND 365", name="days_in_range"),)

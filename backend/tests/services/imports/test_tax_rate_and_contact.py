@@ -152,3 +152,18 @@ def test_what_belongs_to_a_product_is_never_completed_downwards(field):
         ImportProfile(name="P", timezone="Europe/Madrid", currency="EUR", tax_mode="excluded",
                       fill_down=(field,), columns={"transaction_date": "F", "amount": "I",
                                                    "document_id": "P", field: "X"})
+
+
+# --- El nombre del cliente (D142) -------------------------------------------------------
+
+def test_the_name_is_kept_as_it_comes_next_to_the_code(tmp_path):
+    result = imported(tmp_path, "Cliente,Nombre", "10,C1, Ana Ruiz ", "10,C2,",
+                      columns={"customer_ref": "Cliente", "customer_name": "Nombre"})
+
+    assert [(line.customer_ref, line.customer_name) for line in result.lines] == [("C1", "Ana Ruiz"), ("C2", None)]
+
+
+def test_the_name_needs_to_know_whose_it_is():
+    with pytest.raises(ValidationError, match="customer_ref"):
+        ImportProfile(name="P", timezone="Europe/Madrid", currency="EUR", columns={
+            "transaction_date": "Fecha", "amount": "Importe", "customer_name": "Nombre"})

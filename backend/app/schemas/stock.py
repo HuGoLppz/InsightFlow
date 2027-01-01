@@ -73,6 +73,7 @@ class StockSnapshotOut(_Out):
     currency: str
     created_at: datetime
     created_by: str | None
+    uploaded_with_key: str | None = None     # D140.
 
 
 class StockItemOut(_Out):
@@ -138,3 +139,44 @@ class StockProductOut(_Out):
     snapshot_date: date | None          # None si no hay ninguna foto.
     item: StockItemOut | None           # None si el producto no está en la foto.
     days_used: int | None
+
+
+class ReorderItemOut(_Out):
+    product_ref: str
+    product_name: str | None
+    supplier_key: str
+    supplier: str | None
+    quantity: Decimal
+    daily_units: Decimal
+    days_left: Decimal
+    order: int
+    sold_out: bool
+    cost: Decimal | None
+    currency: str | None
+
+
+class ReorderSupplierOut(_Out):
+    key: str
+    name: str | None
+    lead_days: int
+    own_lead: bool
+    products: int
+    units: int
+    cost: dict[str, Decimal]        # Por moneda.
+    without_cost: int
+
+
+class ReorderOut(_Out):
+    """Qué pedir (D143)."""
+    snapshot_date: date | None
+    days_used: int | None
+    safety_days: int
+    cover_days: int
+    suppliers: list[ReorderSupplierOut]
+    items: list[ReorderItemOut]
+    definitions: dict[str, str]
+
+
+class LeadTimeIn(BaseModel):
+    supplier: Annotated[str, Field(min_length=1, max_length=500)]
+    days: Annotated[int, Field(ge=1, le=365)] | None      # Vacío: el de todos.

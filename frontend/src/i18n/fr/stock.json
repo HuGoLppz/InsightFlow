@@ -117,5 +117,35 @@
   "{n} productos están agotados o se acaban en menos de {days} días.": {
     "one": "{n} produit est épuisé ou le sera dans moins de {days} jours.",
     "other": "{n} produits sont épuisés ou le seront dans moins de {days} jours."
-  }
+  },
+  "Qué pedir": "Quoi commander",
+  "Lo que, a su ritmo de venta, no llega al plazo del proveedor más el margen, y cuánto pedir para cubrir los días que quieras.": "Ce qui, au rythme de vente actuel, ne tiendra pas le délai du fournisseur plus la marge, et combien commander pour couvrir les jours voulus.",
+  "Margen (días)": "Marge (jours)",
+  "Cubrir (días)": "Couvrir (jours)",
+  "Ahora no hace falta pedir nada.": "Rien à commander pour le moment.",
+  "Ver los {n} productos": "Voir les {n} produits",
+  "Descargar la lista en Excel": "Télécharger la liste en Excel",
+  "Cuándo se propone": "Quand c'est proposé",
+  "Cuánto pedir": "Combien commander",
+  "Ritmo de venta": "Rythme de vente",
+  "Agotados": "Épuisés",
+  "Lo que no tiene en cuenta": "Ce qui n'est pas pris en compte",
+  "Productos que conviene pedir, del más urgente al menos": "Produits à commander, du plus urgent au moins urgent",
+  "Venta diaria": "Vente par jour",
+  "Pedir": "Commander",
+  "Agotado": "Épuisé",
+  "{n} unidades": {
+    "one": "{n} unité",
+    "other": "{n} unités"
+  },
+  "Proveedores y cuánto tardan": "Fournisseurs et leurs délais",
+  "Nada que pedir": "Rien à commander",
+  "{n} productos": {
+    "one": "{n} produit",
+    "other": "{n} produits"
+  },
+  "{n} sin coste": "{n} sans coût",
+  "Días que tarda {name}": "Jours de délai de {name}",
+  "días": "jours",
+  "{file}, subido el {date} con la clave «{name}»": "{file}, envoyé le {date} avec la clé « {name} »"
 }

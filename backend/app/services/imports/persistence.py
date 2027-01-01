@@ -25,7 +25,7 @@ import hashlib
 import json
 import logging
 import uuid
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -50,7 +50,7 @@ from app.services.errors import Conflict, NotFound
 from app.services.imports.canonical import CanonicalLine
 from app.services.imports.issues import Issue, Level
 from app.services.imports.parsing import thousands
-from app.services.imports.pipeline import ImportResult, ImportSummary, file_sha256, run_import
+from app.services.imports.pipeline import TYPES_WITH_COST, ImportResult, ImportSummary, file_sha256, run_import
 from app.services.imports.profile import ImportProfile
 from app.services.pagination import InvalidCursor, Page, decode_cursor, encode_cursor
 from app.services.storage import Storage, as_storage
@@ -293,6 +293,60 @@ def delete_lines(session: Session, batch: ImportBatch) -> int:
         delete(ImportedLine)
         .where(ImportedLine.import_batch_id == batch.id, ImportedLine.company_id == batch.company_id)
     ).rowcount
+
+
+def rewrite_lines(session: Session, batch: ImportBatch, *, without: Sequence[int] = (),
+                  only: Sequence[int] | None = None, blank: Sequence[str] = ()) -> None:
+    """Vuelve a escribir las líneas de una carga: sin las de `without` (D137), o con las columnas
+    de `blank` vacías en las de `only` (D146). No hace commit.
+
+    Las líneas no se modifican (tarea E2): sus totales los suma un disparador al insertarlas, y
+    otro los borra todos al borrar cualquiera. Así que se apartan las que quedan, se borran
+    todas y se vuelven a insertar: los totales salen solos."""
+    columns = [c.name for c in ImportedLine.__table__.columns if c.name != "id"]
+    assert set(blank) <= set(columns)
+    kept = ", ".join(f"CASE WHEN id = ANY(:only) THEN NULL ELSE {name} END AS {name}"
+                     if name in blank else name for name in columns)
+    names = ", ".join(columns)
+    here = {"batch": batch.id, "company": batch.company_id}
+    session.execute(text("DROP TABLE IF EXISTS pg_temp.kept_lines"))
+    session.execute(text(
+        f"CREATE TEMP TABLE kept_lines ON COMMIT DROP AS SELECT {kept} FROM {ImportedLine.__tablename__} "
+        "WHERE import_batch_id = :batch AND company_id = :company AND id <> ALL(:without)"),
+        here | {"without": list(without)} | ({"only": list(only or [])} if blank else {}))
+    delete_lines(session, batch)
+    session.execute(text(f"INSERT INTO {ImportedLine.__tablename__} ({names}) "
+                         f"SELECT {names} FROM pg_temp.kept_lines ORDER BY source_row_number, row_part"))
+    session.execute(text("DROP TABLE pg_temp.kept_lines"))
+
+
+def summary_of_lines(session: Session, batch: ImportBatch) -> dict[str, Any]:
+    """El resumen de la carga con lo que se cuenta de sus líneas hecho otra vez, tras quitar
+    algunas. Lo que dice del archivo (filas leídas, con errores…) no cambia."""
+    summary = dict(batch.summary or {})
+    rows = session.execute(
+        select(ImportedLine.currency, ImportedLine.line_type, func.count(),
+               func.sum(ImportedLine.amount),
+               func.count().filter(ImportedLine.customer_ref.is_(None)),
+               func.count().filter(ImportedLine.cost_amount.is_(None)),
+               func.min(ImportedLine.transaction_date), func.max(ImportedLine.transaction_date))
+        .where(ImportedLine.import_batch_id == batch.id, ImportedLine.company_id == batch.company_id)
+        .group_by(ImportedLine.currency, ImportedLine.line_type)
+        .order_by(ImportedLine.currency, ImportedLine.line_type)).all()
+    counts: dict[str, int] = {}
+    amounts: dict[str, dict[str, str]] = {}
+    for currency, kind, lines, amount, *_rest in rows:
+        counts[kind.value] = counts.get(kind.value, 0) + lines
+        amounts.setdefault(currency, {})[kind.value] = str(amount)
+    summary |= {
+        "rows_imported": sum(counts.values()), "line_type_counts": counts,
+        "amount_by_currency": amounts, "currencies": sorted(amounts),
+        "lines_without_customer": sum(row[4] for row in rows),
+        "first_transaction": min((row[6] for row in rows), default=None),
+        "last_transaction": max((row[7] for row in rows), default=None)}
+    if summary.get("lines_without_cost") is not None:
+        summary["lines_without_cost"] = sum(row[5] for row in rows if row[1] in TYPES_WITH_COST)
+    return _to_json(summary)
 
 
 def delete_issues(session: Session, batch: ImportBatch) -> int:

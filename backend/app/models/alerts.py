@@ -3,7 +3,7 @@
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, ForeignKey, ForeignKeyConstraint, Index, Text, UniqueConstraint
+from sqlalchemy import Date, DateTime, ForeignKey, ForeignKeyConstraint, Index, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -56,3 +56,22 @@ class AlertCheck(Base):
         ForeignKey("companies.id", ondelete="CASCADE"), primary_key=True)
     batches: Mapped[str] = mapped_column(Text)
     checked_on: Mapped[date] = mapped_column(Date)
+
+
+class AlertSubscription(Base):
+    """Un miembro que recibe por correo los avisos nuevos de una empresa (D144). Al salir de la
+    empresa, se borra con su pertenencia."""
+    __tablename__ = "alert_subscriptions"
+
+    company_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    token: Mapped[str] = mapped_column(Text, unique=True)       # Solo sirve para dejar de recibirlos.
+    # Los avisos hasta este momento ya se han enviado, o son de antes de apuntarse.
+    sent_through: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_at: Mapped[datetime] = created_at()
+
+    __table_args__ = (
+        ForeignKeyConstraint(["company_id", "user_id"],
+                             ["company_memberships.company_id", "company_memberships.user_id"],
+                             ondelete="CASCADE"),
+    )

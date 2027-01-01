@@ -21,5 +21,19 @@
   "Productos con ventas en esos 90 días que no están en el archivo.": "Produits vendus sur ces 90 jours et absents du fichier.",
   "Esa foto de existencias no existe.": "Ce relevé de stock n’existe pas.",
   "la fecha de la foto no puede ser futura": "la date du relevé ne peut pas être dans le futur",
-  "las existencias solo se filtran por tienda": "le stock ne se filtre que par magasin"
+  "las existencias solo se filtran por tienda": "le stock ne se filtre que par magasin",
+  "qué pedir": "quoi commander",
+  "Venta diaria": "Vente par jour",
+  "Días que quedan": "Jours restants",
+  "Pedir": "Commander",
+  "Margen (días)": "Marge (jours)",
+  "Días que se quieren cubrir": "Jours à couvrir",
+  "Se propone pedir un producto cuando, a su ritmo de venta, lo que queda no llega al plazo de su proveedor más el margen.": "On propose de commander un produit quand, à son rythme de vente, ce qui reste ne tient pas le délai de son fournisseur plus la marge.",
+  "Ritmo de venta × (plazo + margen + días que quieres cubrir) − existencias, redondeado hacia arriba.": "Rythme de vente × (délai + marge + jours à couvrir) − stock, arrondi vers le haut.",
+  "Las unidades netas de los 90 días anteriores a la foto, repartidas por día.": "Les unités nettes des 90 jours précédant le relevé, réparties par jour.",
+  "De un producto agotado se ha podido vender menos de lo que se habría vendido: la cantidad puede quedarse corta.": "Un produit épuisé a pu se vendre moins qu'il ne l'aurait fait : la quantité peut être insuffisante.",
+  "No tiene en cuenta lo que ya has encargado, ni las temporadas, ni los lotes mínimos.": "Cela ne tient pas compte de ce que vous avez déjà commandé, ni des saisons, ni des lots minimaux.",
+  "el proveedor no es válido: usa una clave de la lista": "le fournisseur n'est pas valable : utilisez une clé de la liste",
+  "sube antes unas existencias desde la aplicación: así se sabe qué es cada columna": "envoyez d'abord du stock depuis l'application : c'est ainsi qu'on sait ce qu'est chaque colonne",
+  "{errors} filas de {rows} no se pueden leer: no se ha guardado nada. Súbelo desde la aplicación para ver por qué": "{errors} lignes sur {rows} ne peuvent pas être lues : rien n'a été enregistré. Envoyez-le depuis l'application pour voir pourquoi"
 }

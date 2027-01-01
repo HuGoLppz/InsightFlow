@@ -22,7 +22,8 @@ const TRIES = [
 
 /** Lo que es de la empresa de ejemplo, o de los archivos de ejemplo de la presentación, y no se traduce. */
 const DATA = ['Tienda de ejemplo', 'Tienda Norte', 'Tienda Centro', 'Tienda online', 'Lata para guardar café',
-  'Cápsulas Amanecer, 20 unidades', 'Filtros de papel, 100 unidades', 'Unidades', 'Cliente']
+  'Cápsulas Amanecer, 20 unidades', 'Filtros de papel, 100 unidades', 'Unidades', 'Cliente',
+  'tienda-costes.example', 'tienda-acceso.example']
 
 /** Una petición desde la propia página, con su sesión. */
 function send(page: Page, method: string, path: string, body?: object) {

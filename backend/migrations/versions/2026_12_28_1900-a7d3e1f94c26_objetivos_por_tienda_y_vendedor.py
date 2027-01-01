@@ -22,7 +22,7 @@ down_revision: Union[str, Sequence[str], None] = 'e4c2a7f95b18'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
-KEY = op.f('pk_sales_targets')
+KEY = 'pk_sales_targets'
 SCOPE = sa.Enum('company', 'store', 'seller', name='scope', native_enum=False)
 
 

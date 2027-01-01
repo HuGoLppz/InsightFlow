@@ -39,6 +39,12 @@ export function ProfilesCard({ company }: { company: Company }) {
     onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
   })
 
+  const auto = useMutation({
+    mutationFn: ({ profile, enabled }: { profile: ProfileSummary, enabled: boolean }) =>
+      api.setAutoConfirm(company.id, profile.id, enabled),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+  })
+
   return (
     <SplitCard titleId="profiles-title" title={t('Perfiles de importación')}
                description={t('Se crean y se corrigen al importar un archivo. Uno que ya se usó no se borra, se archiva: deja de ofrecerse y las cargas hechas con él no cambian.')}>
@@ -50,6 +56,14 @@ export function ProfilesCard({ company }: { company: Company }) {
           {profiles.data.map((profile) => (
             <li key={profile.id} aria-label={profile.name}>
               <span className="settings-list-name">{profile.name}</span>
+              {!profile.archived_at && (
+                <label className="profile-auto">
+                  <input type="checkbox" checked={profile.auto_confirm} disabled={auto.isPending}
+                         aria-label={t('Confirmar solas las cargas de {name}', { name: profile.name })}
+                         onChange={(e) => auto.mutate({ profile, enabled: e.target.checked })} />
+                  <span>{t('Confirmar solas')}</span>
+                </label>
+              )}
               {profile.archived_at && <span className="badge">{t('Archivado')}</span>}
               <ProfileButton profile={profile} disabled={act.isPending}
                              onAct={(kind) => {
@@ -61,6 +75,19 @@ export function ProfilesCard({ company }: { company: Company }) {
           ))}
         </ul>
       )}
+      {profiles.data?.some((profile) => !profile.archived_at) && (
+        <p className="muted small">
+          {t('«Confirmar solas»: una carga sin errores y parecida a las anteriores cuenta sin que nadie la revise, y sin las líneas que ya estaban en otra. La primera de cada perfil, y cualquiera que se salga de lo normal, te espera en «Cargas».')}
+        </p>
+      )}
+      {auto.isSuccess && (
+        <p role="status" className="notice">
+          {auto.variables.enabled
+            ? t('Las cargas de «{name}» se confirmarán solas.', { name: auto.variables.profile.name })
+            : t('Las cargas de «{name}» esperarán a que alguien las confirme.', { name: auto.variables.profile.name })}
+        </p>
+      )}
+      <ErrorMessage error={auto.error} />
       {act.isSuccess && (
         <p role="status" className="notice">{DONE[act.variables.kind](act.variables.profile.name)}</p>
       )}

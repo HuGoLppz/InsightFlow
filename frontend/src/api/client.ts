@@ -16,7 +16,7 @@ import type {
   ProductPage, ProductSummary, SalesTimes, Taxes, Contacts, CustomerSpend, ProductComparison, Categories, CategoryComparison, Regions,
   LoginAnswer, RecoveryCodes, TwoFactorSetup,
   CodeKind, DismissalIn, Merge, MergeGroup, MergeIn, MergePage, MergeSuggestions,
-  ActivityPage, AlertList, CompanyOverview, ChartNote, ChartNoteIn, SavedView, SavedViewIn, ApiKey, CreatedApiKey, AssistantKey, CreatedAssistantKey, Reconciliation, ReconciliationQuery, RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
+  ActivityPage, AlertList, AlertSubscription, CustomerErased, Reorder, ShopConnection, ShopConnectionIn, ShopConnections, CompanyOverview, ChartNote, ChartNoteIn, SavedView, SavedViewIn, ApiKey, CreatedApiKey, AssistantKey, CreatedAssistantKey, Reconciliation, ReconciliationQuery, RegionEvolution, Member, Role, Invitation, CreatedInvitation, InvitationInfo, PendingDeletion,
   MonthProgress, YearTargets, TargetScope, Models, ModelDetail, Promotions, ReportFrequency, ReportSubscription, UnsubscribeInfo, Forecast, Benchmark,
   Movers, Pace, Attention,
   ProductStock, Stock, StockInspection, StockPreview, StockSnapshot, CustomReport, ReportCatalog, ReportDownloads,
@@ -54,6 +54,9 @@ export type CompareQuery = { compare?: Comparison, compare_from?: string, compar
 export type ReportQuery = { group: string[], figure: string[], sort?: string, direction?: Direction, rows?: number } & CompareQuery
 
 /** Los filtros de «Existencias» (D102): tienda, categoría y cuántos días es «se acaba». */
+/** Lo que se elige en «Qué pedir» (D143). */
+export type ReorderQuery = { safety_days: number, cover_days: number, store?: string }
+
 export type StockFilters = { store?: string, category?: string, coverage_days?: number }
 /** Qué columna del archivo de existencias es cada cosa y cómo se leen sus números. */
 export type StockOptions = {
@@ -207,10 +210,24 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       request<Reconciliation>('GET', `${company(companyId)}/reconciliation`, undefined,
                               Object.fromEntries(Object.entries(query).map(([k, v]) => [k, String(v)]))),
     listApiKeys: (companyId: string) => request<ApiKey[]>('GET', `${company(companyId)}/api-keys`),
-    createApiKey: (companyId: string, key: { name: string, profile_id: string }) =>
+    createApiKey: (companyId: string, key: { name: string, kind: ApiKey['kind'], profile_id: string | null }) =>
       request<CreatedApiKey>('POST', `${company(companyId)}/api-keys`, { json: key }),
     revokeApiKey: (companyId: string, keyId: string) =>
       request<void>('DELETE', `${company(companyId)}/api-keys/${encodeURIComponent(keyId)}`),
+    // Tiendas de internet (D141).
+    listConnections: (companyId: string) => request<ShopConnections>('GET', `${company(companyId)}/connections`),
+    connectShop: (companyId: string, data: ShopConnectionIn) =>
+      request<ShopConnection>('POST', `${company(companyId)}/connections`, { json: data }),
+    fetchConnection: (companyId: string, connectionId: string, everything: boolean) =>
+      request<ShopConnection>('POST', `${company(companyId)}/connections/${encodeURIComponent(connectionId)}/fetch`,
+                              undefined, everything ? { everything: 'true' } : undefined),
+    disconnectShop: (companyId: string, connectionId: string) =>
+      request<void>('DELETE', `${company(companyId)}/connections/${encodeURIComponent(connectionId)}`),
+    /** Los nombres de unos clientes, por su código (D142). En el cuerpo: son datos personales. */
+    getCustomerNames: (companyId: string, customers: string[]) =>
+      request<{ names: Record<string, string> }>('POST', `${company(companyId)}/customer-names`, { json: { customers } }),
+    eraseCustomer: (companyId: string, customer: string) =>
+      request<CustomerErased>('POST', `${company(companyId)}/customer-erasure`, { json: { customer } }),
     listAssistantKeys: (companyId: string) =>
       request<AssistantKey[]>('GET', `${company(companyId)}/assistant-keys`),
     createAssistantKey: (companyId: string, key: { name: string, include_customers: boolean }) =>
@@ -220,8 +237,8 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     /** La dirección a la que pregunta un asistente de IA con su clave (D109). */
     assistantUrl: () => new URL(`${baseUrl.replace(/\/$/, '')}/mcp`, window.location.origin).toString(),
     /** La dirección a la que sube un programa con su clave (D93). */
-    uploadUrl: (companyId: string) =>
-      new URL(`${baseUrl.replace(/\/$/, '')}${company(companyId)}/imports`, window.location.origin).toString(),
+    uploadUrl: (companyId: string, kind: ApiKey['kind'] = 'sales') =>
+      new URL(`${baseUrl.replace(/\/$/, '')}${company(companyId)}/${kind === 'stock' ? 'stock/upload' : 'imports'}`, window.location.origin).toString(),
     dataDownloadUrl: (companyId: string) =>
       new URL(`${baseUrl.replace(/\/$/, '')}${company(companyId)}/data-download`, window.location.origin).toString(),
     listProfiles: (companyId: string) =>
@@ -232,6 +249,9 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       request<ProfileState>('POST', `${company(companyId)}/profiles/${encodeURIComponent(profileId)}/archive`),
     restoreProfile: (companyId: string, profileId: string) =>
       request<ProfileState>('POST', `${company(companyId)}/profiles/${encodeURIComponent(profileId)}/restore`),
+    /** Si las cargas limpias de un perfil se confirman solas (D138). */
+    setAutoConfirm: (companyId: string, profileId: string, enabled: boolean) =>
+      request<ProfileState>('PUT', `${company(companyId)}/profiles/${encodeURIComponent(profileId)}/auto-confirm`, { json: { enabled } }),
     createProfile: (companyId: string, definition: ProfileDefinition) =>
       request<Profile>('POST', `${company(companyId)}/profiles`, { json: definition }),
     getProfile: (companyId: string, profileId: string) =>
@@ -283,8 +303,9 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     // Líneas que ya están en otra carga confirmada (D69).
     getOverlaps: (companyId: string, batchId: string) =>
       request<Overlaps>('GET', `${batch(companyId, batchId)}/overlaps`),
-    confirmBatch: (companyId: string, batchId: string) =>
-      request<Batch>('POST', `${batch(companyId, batchId)}/confirm`),
+    /** Con `onlyNew`, sin las líneas que ya están en otra carga (D137). */
+    confirmBatch: (companyId: string, batchId: string, onlyNew = false) =>
+      request<Batch>('POST', `${batch(companyId, batchId)}/confirm`, undefined, onlyNew ? { only_new: 'true' } : undefined),
     discardBatch: (companyId: string, batchId: string) =>
       request<Batch>('POST', `${batch(companyId, batchId)}/discard`),
     revertBatch: (companyId: string, batchId: string) =>
@@ -319,6 +340,10 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
     listAlerts: (companyId: string) => request<AlertList>('GET', `${company(companyId)}/alerts`),
     markAlertsRead: (companyId: string, ids: string[]) =>
       request<void>('POST', `${company(companyId)}/alerts/read`, { json: { ids } }),
+    getAlertSubscription: (companyId: string) =>
+      request<AlertSubscription>('GET', `${company(companyId)}/alert-subscription`),
+    saveAlertSubscription: (companyId: string, subscribed: boolean) =>
+      request<AlertSubscription>('PUT', `${company(companyId)}/alert-subscription`, { json: { subscribed } }),
     // Clientes y productos repetidos (D118).
     listMerges: (companyId: string, kind: CodeKind, cursor?: string) =>
       request<MergePage>('GET', `${company(companyId)}/merges`, undefined, { kind, cursor }),
@@ -569,6 +594,17 @@ export function createApi({ baseUrl, fetch: fetchFn = (...args) => fetch(...args
       const response = await send('GET', `${company(companyId)}/stock/export`, undefined, { ...filters, format })
       const filename = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1]
       return { blob: await response.blob(), filename: filename ?? `existencias.${format}` }
+    },
+
+    // Qué pedir (D143).
+    getReorder: (companyId: string, query: ReorderQuery) =>
+      request<Reorder>('GET', `${company(companyId)}/stock/orders`, undefined, query),
+    saveLeadTime: (companyId: string, supplier: string, days: number | null) =>
+      request<void>('PUT', `${company(companyId)}/stock/orders/lead-time`, { json: { supplier, days } }),
+    exportReorder: async (companyId: string, query: ReorderQuery & { supplier?: string }) => {
+      const response = await send('GET', `${company(companyId)}/stock/orders/export`, undefined, { ...query })
+      const filename = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1]
+      return { blob: await response.blob(), filename: filename ?? 'pedido.xlsx' }
     },
 
     // Informes a medida (D99): la lista cerrada, el informe y su archivo.

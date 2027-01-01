@@ -194,6 +194,18 @@ El trabajador lo envía a quien se apunta (D90, `app/services/report_mail.py`), 
 
 Otro programa sube archivos con `Authorization: Bearer …` (D93, `app/services/api_keys.py`). La clave es de una empresa y un perfil, y solo sirve para esa ruta. La carga queda pendiente de revisar, como cualquier otra. `backend/scripts/upload_folder.py` sube los de una carpeta.
 
+### Confirmar solo lo nuevo, y confirmar solas (D137, D138)
+
+`services/imports/overlaps.py` empareja las líneas con las de otras cargas y `queue.confirm_batch(only_new=True)` quita las repetidas. `auto_confirm.py` lo usa el trabajador al acabar de leer una carga.
+
+### Tiendas conectadas (D141, T60)
+
+`services/shops/`: `woocommerce.py` y `shopify.py` leen pedidos, `rows.py` los convierte en filas, `http.py` impide conectar con direcciones internas y `connections.py` decide cuándo toca. El trabajador crea la carga.
+
+### Qué pedir, nombres, avisos por correo y borrar un cliente
+
+`services/reorder.py` (D143), `customer_names.py` (D142), `alert_mail.py` (D144) y `customer_erasure.py` (D146). `error_mail.py` avisa de los fallos (D148).
+
 ### Exportar
 
 Cada tabla tiene su `…/export` (D72, `app/api/exports.py`): pide las filas al mismo servicio que la pantalla, sin paginar, y `app/services/export.py` las escribe en CSV o Excel. Exige el permiso `export`. El archivo no se guarda.
@@ -285,7 +297,7 @@ Además, `pytest` ejecuta el linter (Ruff) y falla si encuentra nombres sin defi
 
 ## 7. Para desplegar
 
-Lo que hace falta, y lo que falta por decidir:
+**La forma preparada es un servidor con `compose.produccion.yml` (T59): guía en [`DEPLOY.md`](DEPLOY.md).** Lo que sigue explica cada pieza, también para otros montajes:
 
 - **Procesos:**
   - la API (`uvicorn app.main:app`, con `--workers N` para más procesos);

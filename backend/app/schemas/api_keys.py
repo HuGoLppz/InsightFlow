@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 
 class ApiKeyCreate(BaseModel):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
-    profile_id: uuid.UUID
+    profile_id: uuid.UUID | None = None     # Sin perfil, para las existencias (D140).
 
 
 class ApiKeyOut(BaseModel):
@@ -17,8 +17,9 @@ class ApiKeyOut(BaseModel):
 
     id: uuid.UUID
     name: str
-    profile_id: uuid.UUID
-    profile_name: str
+    kind: Literal["sales", "stock"]
+    profile_id: uuid.UUID | None
+    profile_name: str | None
     created_by_name: str | None
     created_at: datetime
     last_used_at: datetime | None

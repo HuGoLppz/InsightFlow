@@ -17,7 +17,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 ## Estado actual
 
-**Actualizado:** 30 de diciembre de 2026
+**Actualizado:** 1 de enero de 2027
 
 | Etapa (`InsightFlow.md` §11) | Estado |
 |---|---|
@@ -46,6 +46,7 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 | Datos para la demostración (añadido) | Terminado: «Lindera Moda», inventada, con tres perfiles y una persona de cada rol (entrada 116); guía en `DEMO.md` |
 | Rediseño de la aplicación (añadido) | Terminado y unido a `master`: hechas la fase 0, las decisiones y el aspecto (entrada 118), y la 1, la base común (entrada 119), la 2, «Hoy» (entrada 120), la 3, «Productos» y «Clientes» (entrada 121), la 4, «Importar» y «Datos» (entrada 122), la 5, «Ventas», «Informes», «Ajustes» y lo demás (entrada 123), y la 6, el repaso (entrada 124). La nota de diseño se queda en 27 de 40, y el encargo pedía 32; D125 a D135, T57 y T58 |
 | Página de presentación con el aspecto de la aplicación (añadido) | Terminado (entrada 125); D136 |
+| Datos que llegan solos, qué hacer con ellos y preparar la publicación (añadido) | Terminado, sin publicar (entrada 126); D137 a D149, T59 y T60 |
 | Exportar a Excel y CSV (mejora 1) | Terminado: las cinco tablas, para todos menos los lectores (entrada 91); D72 |
 | Retención por cohortes (mejora 8) | Terminado: sección «Cuántos clientes vuelven» en «Clientes» (entrada 96); D77 |
 | Devoluciones y descuentos (mejora 11) | Terminado: pantalla «Devoluciones», por producto, categoría y mes (entrada 97); D78 |
@@ -61,16 +62,16 @@ Bitácora del proyecto: qué se ha hecho, cómo se ha comprobado, qué problemas
 
 | Indicador | Valor |
 |---|---|
-| Tests de la suite habitual (`pytest`) | 3226, unos 25 min seguidos o entre 7 y 15 repartidos en cuatro, con el linter (Ruff) |
+| Tests de la suite habitual (`pytest`) | 3411, unos 25 min seguidos o entre 7 y 15 repartidos en cuatro, con el linter (Ruff) |
 | Tests de aceptación (`pytest -m dataset`) | 15, entre 6 y 9 min |
-| Tests del frontend (`npm test`, desde `frontend/`) | 779, entre 1 y 2 min |
+| Tests del frontend (`npm test`, desde `frontend/`) | 849, entre 1 y 2 min |
 | Pruebas de punta a punta (`npm run e2e`, desde `frontend/`) | 61, unos 5 min, con Chrome |
 | Orígenes de datos de ejemplo | 3: Online Retail (UCI) y un TPV ficticio, con perfil incluido, y una tienda online ficticia, cuyo perfil se crea con el asistente |
 | Importación completa de Online Retail | 541.909 filas en unos 26 s, 0 errores |
 | Guardado completo de Online Retail en PostgreSQL | Unos 40 s: 541.909 líneas y 6.668 incidencias |
-| Decisiones registradas | D1–D132 de negocio (el D88 no se usó) y T1–T58 técnicas |
-| Tablas en la base de datos | 35, con 45 migraciones (la última, `f1b6c8d2a745`: motivo del descuento, modelo, talla y color) |
-| Endpoints de la API | 168, todos comprobados en `tests/api/test_isolation.py` |
+| Decisiones registradas | D1–D149 de negocio (el D88 no se usó) y T1–T60 técnicas |
+| Tablas en la base de datos | 38, con 49 migraciones (la última, `f3b9d6a1e482`: plazos de los proveedores y avisos por correo) |
+| Endpoints de la API | 182, todos comprobados en `tests/api/test_isolation.py` |
 
 **Para retomar:** `NEXT_STEPS.md` dice dónde quedó todo, cómo arrancar (también la contraseña del usuario de desarrollo) y qué hay que decidir para cerrar la Etapa 6. Las pruebas de punta a punta quedaron en la entrada 45; el análisis de productos y países, en las entradas 51 a 55.
 
@@ -105,6 +106,34 @@ Orden de trabajo: E1 (medir primero) → E2 → E3 → E4 → E5 → E6 → E7 �
 ---
 
 ## Historial
+
+### 126 · 01/01/2027 · Datos que llegan solos, qué hacer con ellos y preparar la publicación
+
+**Pedido por el usuario:** completar lo que faltaba según el análisis del mismo día, decir cómo publicar gratis y hacer lo demás que hace falta para tener clientes.
+
+**Commit:** en `master`, con permiso del usuario. Sin subir.
+
+- **Importar:** confirmar solo las líneas nuevas (D137), perfiles que confirman solas sus cargas limpias (D138), varios archivos de una vez (D139), existencias con una clave (D140) y conexión con WooCommerce y Shopify (D141).
+- **Qué hacer:** qué pedir y cuánto, con el plazo de cada proveedor (D143); nombres de clientes (D142); y avisos por correo (D144).
+- **Informe del mes:** compara primero con el año anterior, como «Hoy», y también con el mes anterior (D145).
+- **Clientes reales:** borrar los datos de un cliente (D146), textos legales en borrador (D147) y correo si la aplicación falla (D148).
+- **Publicar:** `compose.produccion.yml`, `docker/produccion/` y [`DEPLOY.md`](DEPLOY.md), con la opción gratuita (T59).
+- **Copia diaria:** abre Docker si está cerrado (D149). `alembic heads` y `alembic history` vuelven a funcionar.
+- **Base de trabajo:** copia y migración a `f3b9d6a1e482`. Se ha añadido `CONNECTIONS_KEY` a `.env`.
+
+**Problemas encontrados**
+- `.env.produccion` no estaba en `.gitignore`: habría podido acabar en Git con sus contraseñas.
+- Caddy devolvía la página de inicio, guardada un año, cuando faltaba un archivo compilado. Ahora es un 404.
+- En el móvil, la variación de un mes del informe quedaba en la línea del otro.
+
+**Verificación**
+- Suite del servidor completa, repartida en seis: 3.398 pasaron y 6 fallaron. Cinco eran por las pruebas, que no conocían las tablas nuevas o tenían datos incompletos; la otra medía el tiempo con el equipo cargado. Corregidas y repetidas, pasan. La suite entera no se ha vuelto a pasar después.
+- 849 pruebas de la web. Las 61 de punta a punta: 59 a la primera y dos de idiomas que tomaban por español unos datos; corregidas, pasan.
+- **La instalación de producción, en este equipo:** construida, migrada y con HTTPS. Se importó un archivo, se hizo una copia y se restauró con sus líneas y su archivo.
+- Las 15 de aceptación, con Online Retail.
+- Pantallas a 320, 390, 1024 y 1200 px, en claro y oscuro.
+
+**Sin comprobar:** tiendas de WooCommerce y Shopify de verdad, un archivo real de cada plataforma, un proveedor de correo real, un servidor en internet, un procesador ARM, la apertura automática de Docker con Docker cerrado (probada simulándola) y los textos legales por alguien que sepa. Los PDFs de `docs/manuals/` no se han tocado.
 
 ### 125 · 30/12/2026 · La página de presentación, con el aspecto de la aplicación
 

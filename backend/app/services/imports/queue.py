@@ -41,15 +41,17 @@ from sqlalchemy.orm import Session
 
 from app import i18n
 from app.i18n import msg
-from app.models import BatchStatus, ImportBatch
+from app.models import BatchStatus, ImportBatch, ImportedLine
 from app.services import activity
 from app.services.activity import Action
 from app.services import saved_results
 from app.services.access import CompanyAccess, Permission
+from app.services.imports import overlaps
 from app.services.imports.persistence import (
     MAX_FILE_BYTES, MAX_ROWS, STATUS_LABELS, BatchNotReady, batch_prefix, check_file_size, check_not_imported,
     delete_issues, delete_lines, discard_stored, insert_issues, insert_lines, locked_batch,
-    new_batch, open_original, refresh_statistics, store_original, write_summary)
+    new_batch, open_original, refresh_statistics, rewrite_lines, store_original, summary_of_lines,
+    write_summary)
 from app.services.storage import Storage, StorageUnavailable, as_storage
 from app.services.imports.canonical import CanonicalLine
 from app.services.imports.issues import Issue
@@ -74,6 +76,7 @@ _CANDIDATE_COMPANIES = 20
 # Espacios de nombres de los bloqueos consultivos por empresa (pg_advisory_xact_lock).
 _ENQUEUE_LOCK = 1
 _CLAIM_LOCK = 2
+_CONFIRM_LOCK = 3
 
 
 # PostgreSQL no responde o ha cortado la conexión. Las de psycopg, sin envolver, salen de COPY.
@@ -106,6 +109,7 @@ def enqueue_import(
     allow_duplicate_file: bool = False,
     max_unfinished: int = MAX_UNFINISHED_PER_COMPANY,
     api_key_name: str | None = None,
+    connection_id: uuid.UUID | None = None,
     start: bool = False,
 ) -> ImportBatch:
     """Guarda el archivo y deja la carga en cola. No lee el contenido: es inmediato.
@@ -142,6 +146,7 @@ def enqueue_import(
     batch = new_batch(access, profile=profile, profile_id=profile_id, path=path,
                       original_filename=original_filename, sha256=sha256, size=size)
     batch.uploaded_with_key = api_key_name
+    batch.connection_id = connection_id          # D141.
     if start:       # La procesa quien la sube (D92): ningún trabajador la toma entretanto.
         batch.status, batch.attempts = BatchStatus.PROCESSING, 1
         batch.processing_started_at = batch.heartbeat_at = func.now()
@@ -364,19 +369,32 @@ def _requeue(session: Session, claim: ClaimedBatch) -> None:
     session.commit()
 
 
-def confirm_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUID) -> ImportBatch:
+def confirm_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUID,
+                  only_new: bool = False, automatic: bool = False) -> ImportBatch:
     """El usuario da por buena la carga: desde ahora cuenta en los análisis (D20).
 
-    Confirmar una carga ya confirmada no hace nada. Requiere el permiso de importar.
-    Hace commit.
+    Con `only_new`, antes quita las líneas que ya están en otra carga confirmada (D137); si no
+    queda ninguna, falla. Con `automatic`, la confirma el trabajador (D138). Confirmar una
+    carga ya confirmada no hace nada. Requiere el permiso de importar. Hace commit.
     """
     access.require(Permission.IMPORT)
     try:
+        # De una en una por empresa: dos cargas con las mismas ventas, confirmadas a la vez,
+        # no se verían la una a la otra.
+        session.execute(select(func.pg_advisory_xact_lock(
+            _CONFIRM_LOCK, func.hashtext(cast(access.company_id, Text)))))
         batch = locked_batch(session, access, batch_id)
         if batch.status is BatchStatus.PENDING_REVIEW:
+            if only_new:
+                _keep_only_new(session, access, batch)
+            if batch.connection_id is not None:
+                _replace_earlier_versions(session, batch)
             batch.status = BatchStatus.CONFIRMED
             batch.confirmed_at = datetime.now(timezone.utc)
-            _record(session, access, Action.IMPORT_CONFIRMED, batch)
+            batch.auto_confirmed = automatic
+            batch.review_reason = None
+            _record(session, access, Action.IMPORT_AUTO_CONFIRMED if automatic
+                    else Action.IMPORT_CONFIRMED, batch)
             saved_results.forget(session, access.company_id)
         elif batch.status is not BatchStatus.CONFIRMED:
             raise BatchNotReady(msg("la carga está {status}: solo se puede confirmar una carga "
@@ -386,6 +404,35 @@ def confirm_batch(session: Session, *, access: CompanyAccess, batch_id: uuid.UUI
         session.rollback()
         raise
     return batch
+
+
+def _keep_only_new(session: Session, access: CompanyAccess, batch: ImportBatch) -> None:
+    repeated = overlaps.repeated_line_ids(session, access=access, batch_id=batch.id)
+    if not repeated:
+        return
+    if len(repeated) >= batch.summary["rows_imported"]:
+        raise BatchNotReady(msg("todas las líneas de esta carga ya están en otra: no hay nada "
+                                "nuevo que confirmar. Descártala"))
+    rewrite_lines(session, batch, without=repeated)
+    batch.summary = summary_of_lines(session, batch) | {"lines_already_imported": len(repeated)}
+
+
+def _replace_earlier_versions(session: Session, batch: ImportBatch) -> None:
+    """Los pedidos de esta carga que ya trajo otra de la misma tienda: vale lo de ahora (D141)."""
+    orders = select(ImportedLine.document_id).where(ImportedLine.company_id == batch.company_id,
+                                                    ImportedLine.import_batch_id == batch.id)
+    old: dict[uuid.UUID, list[int]] = {}
+    for batch_id, line_id in session.execute(
+            select(ImportedLine.import_batch_id, ImportedLine.id)
+            .join(ImportBatch, ImportBatch.id == ImportedLine.import_batch_id)
+            .where(ImportedLine.company_id == batch.company_id, ImportBatch.company_id == batch.company_id,
+                   ImportBatch.connection_id == batch.connection_id, ImportBatch.id != batch.id,
+                   ImportBatch.status == BatchStatus.CONFIRMED, ImportedLine.document_id.in_(orders))):
+        old.setdefault(batch_id, []).append(line_id)
+    for batch_id, lines in sorted(old.items()):
+        earlier = session.get(ImportBatch, batch_id, with_for_update=True)
+        rewrite_lines(session, earlier, without=lines)
+        earlier.summary = summary_of_lines(session, earlier)
 
 
 def _record(session: Session, access: CompanyAccess, action: Action, batch: ImportBatch,

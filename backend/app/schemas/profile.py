@@ -33,6 +33,11 @@ class ProfileSummaryOut(BaseModel):
     name: str
     updated_at: datetime
     archived_at: datetime | None    # Archivado: no se ofrece al importar (D63).
+    auto_confirm: bool              # Sus cargas limpias se confirman solas (D138).
+
+
+class AutoConfirmIn(BaseModel):
+    enabled: bool
 
 
 class ProfileListItemOut(ProfileSummaryOut):

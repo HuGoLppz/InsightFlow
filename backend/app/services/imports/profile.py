@@ -262,6 +262,9 @@ class ImportProfile(BaseModel):
         if "customer_email" in cols and "customer_ref" not in cols:
             raise ValueError(_("el perfil lee el correo del cliente: debe indicar también la columna "
                              "del cliente (customer_ref), que puede ser la misma"))
+        if "customer_name" in cols and "customer_ref" not in cols:
+            raise ValueError(_("el perfil lee el nombre del cliente: debe indicar también la columna "
+                             "del cliente (customer_ref), que puede ser la misma"))
         not_fillable = sorted(set(self.fill_down) - FILLABLE_FIELDS)
         if not_fillable:
             raise ValueError(_("fill_down solo admite datos del pedido, nunca importes ni cantidades; "

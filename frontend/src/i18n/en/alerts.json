@@ -24,5 +24,10 @@
     "other": "They were {returns}, when the usual is {usual} a month (the average of the {n} previous months)."
   },
   "Ver las devoluciones de ese mes": "View the returns for that month",
-  "Ver ese mes": "See that month"
+  "Ver ese mes": "See that month",
+  "Recibirlos por correo": "Get them by email",
+  "Enviarme los avisos nuevos a {email}": "Send me new alerts at {email}",
+  "Solo cuando hay alguno nuevo, y juntos en un correo. Cada correo trae un enlace para dejar de recibirlos.": "Only when there is something new, and all together in one email. Each email has a link to stop receiving them.",
+  "Los recibirás a partir de ahora.": "You will receive them from now on.",
+  "Ya no los recibirás.": "You will no longer receive them."
 }

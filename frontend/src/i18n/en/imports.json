@@ -280,5 +280,24 @@
   "¿Una columna vale para dos datos?": "Does one column hold two pieces of data?",
   "«{file}» no es un CSV ni un Excel (.xlsx). Guárdalo o expórtalo en uno de esos formatos y vuelve a elegirlo.": "“{file}” is not a CSV or an Excel (.xlsx) file. Save or export it in one of those formats and choose it again.",
   "«{file}» ocupa {size} y el máximo son 50 MB. Expórtalo por partes, por ejemplo por meses.": "“{file}” is {size} and the limit is 50 MB. Export it in parts, for example month by month.",
-  "Los archivos se importan de uno en uno. Quedan para después: {files}.": "Files are imported one at a time. Left for later: {files}."
+  "Importando {n} archivos": "Importing {n} files",
+  "Archivos importados": "Files imported",
+  "Faltan {n} archivos. No cierres esta página hasta que termine.": {
+    "one": "{n} file left. Do not close this page until it finishes.",
+    "other": "{n} files left. Do not close this page until it finishes."
+  },
+  "Se han importado {n} archivos de {total}.": {
+    "one": "{n} file of {total} was imported.",
+    "other": "{n} files of {total} were imported."
+  },
+  "Ver la carga": "View the import",
+  "Importarlo": "Import it",
+  "Importar otros archivos": "Import other files",
+  "En espera": "Waiting",
+  "Leyendo e importando…": "Reading and importing…",
+  "No está claro cómo leerlo: impórtalo aparte para decirlo.": "It is not clear how to read it: import it separately to say how.",
+  "Ya estaba importado.": "It was already imported.",
+  "Importado con «{name}».": "Imported with “{name}”.",
+  "Nombre del cliente": "Customer name",
+  "El nombre de tus clientes es un dato personal. Solo se guarda para enseñarlo junto a su código a quien puede entrar en esta empresa, y se borra al revertir la carga. Si no lo vas a usar, elige «No se usa».": "Your customers' names are personal data. They are only kept to show them next to their code to whoever can access this company, and are deleted when the import is reverted. If you are not going to use them, choose “Not used”."
 }

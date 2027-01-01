@@ -16,6 +16,7 @@ import { formatAmount, formatDateRange, formatDateTime, formatInteger } from '..
 import { codeLabel, KINDS, REASONS, TEXTS } from './texts'
 import '../settings/Settings.css'
 import './Merges.css'
+import { useCustomerNames } from '../customers/CustomerNames'
 import { t } from '../../i18n'
 
 export function MergesCard({ company }: { company: Company }) {
@@ -214,8 +215,9 @@ function CodeField({ company, kind, label, value, onChange }: {
     queryFn: () => api.search(company.id, asked),
     enabled: asked.length >= 2,
   })
+  const names = useCustomerNames(company, kind === 'customer' ? found.data?.customers.map((c) => c.customer_ref) ?? [] : [])
   const options = kind === 'customer'
-    ? found.data?.customers.map((c) => ({ code: c.customer_ref, name: null }))
+    ? found.data?.customers.map((c) => ({ code: c.customer_ref, name: names[c.customer_ref] ?? null }))
     : found.data?.products.map((p) => ({ code: p.product_ref, name: p.product_name }))
 
   return (

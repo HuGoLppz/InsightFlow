@@ -7,7 +7,7 @@ from enum import StrEnum
 from typing import Any
 
 from sqlalchemy import (BigInteger, CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint,
-                        Identity, Index, Integer, Numeric, SmallInteger, Text, UniqueConstraint, func, text)
+                        Identity, Index, Integer, Numeric, SmallInteger, Text, UniqueConstraint, false, func, text)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -57,6 +57,8 @@ class ImportProfile(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
     # D63: archivado, ya no se ofrece al importar. Las cargas que lo usaron lo conservan.
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # D138: sus cargas se confirman solas si no hay nada que mirar (imports/auto_confirm.py).
+    auto_confirm: Mapped[bool] = mapped_column(default=False, server_default=false())
 
     __table_args__ = (
         UniqueConstraint("company_id", "name"),
@@ -97,7 +99,13 @@ class ImportBatch(Base):
     created_at: Mapped[datetime] = created_at()
     # D93: el nombre de la clave con la que llegó; vacío si la subió una persona.
     uploaded_with_key: Mapped[str | None] = mapped_column(Text)
+    # D141: la trajo esta conexión. Al confirmarla, sus pedidos sustituyen a sus versiones anteriores.
+    connection_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("shop_connections.id", ondelete="SET NULL"))
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # D138: la confirmó el trabajador. Si su perfil lo pide y se quedó para revisar, por qué.
+    auto_confirmed: Mapped[bool] = mapped_column(default=False, server_default=false())
+    review_reason: Mapped[str | None] = mapped_column(Text)
     discarded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     reverted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Cuándo terminó el trabajador de borrar las líneas y el archivo de una carga
@@ -139,6 +147,7 @@ class ImportBatch(Base):
               postgresql_where=text("status IN ('queued', 'processing')")),
         # Historial de la empresa, la más reciente primero, por cursor (tarea E7).
         Index("ix_import_batches_history", "company_id", "created_at", "id"),
+        Index(None, "connection_id", postgresql_where=text("connection_id IS NOT NULL")),
         # Lo que el trabajador tiene pendiente de borrar (tarea E4).
         Index("ix_import_batches_purge", "created_at",
               postgresql_where=text("status IN ('reverted', 'discarded') AND purged_at IS NULL")),
@@ -189,6 +198,7 @@ class ImportedLine(Base):
     product_color: Mapped[str | None] = mapped_column(Text)
     # Dato personal (D107): solo sale en las listas de correo y en la descarga de todos los datos.
     customer_email: Mapped[str | None] = mapped_column(Text)
+    customer_name: Mapped[str | None] = mapped_column(Text)     # Dato personal también (D142).
     status: Mapped[LineStatus | None] = mapped_column(text_enum(LineStatus, "status"))
     status_label: Mapped[str | None] = mapped_column(Text)
     discount_amount: Mapped[Decimal | None] = mapped_column(Money)
@@ -211,6 +221,9 @@ class ImportedLine(Base):
         # Para abrir un pedido por su número (D87).
         Index(None, "company_id", "document_id",
               postgresql_where=text("document_id IS NOT NULL")),
+        # Para enseñar el nombre de un cliente junto a su código (D142).
+        Index("ix_sales_lines_customer_name", "company_id", "customer_ref", "transaction_date",
+              postgresql_where=text("customer_name IS NOT NULL")),
         CheckConstraint("source_row_number >= 1", name="source_row_number_positive"),
         CheckConstraint("currency ~ '^[A-Z]{3}$'", name="currency_iso"),
         CheckConstraint("country_code ~ '^[A-Z]{2}$'", name="country_code_iso"),

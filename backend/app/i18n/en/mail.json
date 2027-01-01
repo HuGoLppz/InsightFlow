@@ -23,5 +23,14 @@
   "Dejar de recibir este correo": "Stop receiving this email",
   "{name}: no disponible ({reason})": "{name}: not available ({reason})",
   "{name}: {figure}": "{name}: {figure}",
-  "{name}: {figure} ({change} frente a {compared})": "{name}: {figure} ({change} against {compared})"
+  "{name}: {figure} ({change} frente a {compared})": "{name}: {figure} ({change} against {compared})",
+  "{company}: {n} avisos nuevos": {
+    "one": "{company}: {n} new alert",
+    "other": "{company}: {n} new alerts"
+  },
+  "Ver los avisos (hay que entrar en InsightFlow):": "See the alerts (you have to sign in to InsightFlow):",
+  "Han pasado {days} días desde la última venta importada, la del {day}.": "{days} days have passed since the last imported sale, on {day}.",
+  "En {month} vendiste {value}, un {percent} menos que el mes anterior ({reference}).": "In {month} you sold {value}, {percent} less than the previous month ({reference}).",
+  "En {month} te devolvieron {value}; lo habitual son {reference} al mes.": "In {month} {value} was returned to you; the usual is {reference} a month.",
+  "Frente a {month}, las ventas netas cambian un {change}": "Compared with {month}, net sales change by {change}"
 }

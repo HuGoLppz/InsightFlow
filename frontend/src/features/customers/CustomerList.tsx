@@ -16,6 +16,7 @@ import { ComparedCells, ComparedHeaders, ComparisonNote } from '../compare/Compa
 import { CHANGE_SORT } from '../compare/sort'
 import type { Scope } from '../geography/usePlace'
 import { ContactDownload } from './ContactDownload'
+import { CustomerName, useCustomerNames } from './CustomerNames'
 import { useCustomerPath } from './customerLink'
 
 const PAGE_SIZE = 20
@@ -53,6 +54,7 @@ export function CustomerList({ company, period, compare, currency, groups, chose
     getNextPageParam: (last) => last.next_cursor ?? undefined,
   })
   const items = customers.data?.pages.flatMap((page) => page.items) ?? []
+  const names = useCustomerNames(company, items.map((c) => c.customer_ref))
   const comparison = customers.data?.pages[0].comparison
   const withCompared = Boolean(comparison?.date_from)
   // Con uno elegido, todos son de ese.
@@ -82,7 +84,7 @@ export function CustomerList({ company, period, compare, currency, groups, chose
           <tbody>
             {items.map((c) => (
               <tr key={c.customer_ref}>
-                <td className="cell-title"><Link to={customerPath(c.customer_ref, currency)}>{c.customer_ref}</Link></td>
+                <td className="cell-title"><Link to={customerPath(c.customer_ref, currency)}>{c.customer_ref}</Link><CustomerName names={names} code={c.customer_ref} /></td>
                 {withGroup && <td>{nameOf.get(c.segment ?? 0) ?? '—'}</td>}
                 <td className="nowrap" data-label={t('Última compra')}>{c.last_purchase === null ? '—' : formatDate(c.last_purchase)}</td>
                 <td className="num" data-label={t('Días sin comprar')}>{c.recency_days === null ? '—' : formatInteger(c.recency_days)}</td>

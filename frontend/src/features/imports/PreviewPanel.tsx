@@ -15,7 +15,7 @@ const SHOWN_ISSUES = 10
 const EXTRA_TEXTS = labels({
   store: 'Tienda', channel: 'Canal', seller: 'Vendedor', supplier: 'Proveedor', brand: 'Marca',
   payment_method: 'Forma de pago', discount_reason: 'Promoción', product_model: 'Modelo', product_size: 'Talla',
-  product_color: 'Color', customer_email: 'Correo',
+  product_color: 'Color', customer_email: 'Correo', customer_name: 'Nombre del cliente',
 })
 
 export function PreviewPanel({ preview, timeZone }: { preview: Preview, timeZone: string }) {

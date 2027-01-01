@@ -186,17 +186,26 @@ def _send_one(session: Session, pending: _Pending, mailer: Mailer, settings: Set
 def _mail(session: Session, access: CompanyAccess, pending: _Pending, settings: Settings,
           start: date, end: date, today: date) -> Mail | None:
     """El correo del periodo, o None si aún no toca o no tiene ventas."""
-    last_day = indicators.coverage(session, access=access).last_day
+    covered = indicators.coverage(session, access=access)
+    first_day, last_day = covered.first_day, covered.last_day
     if last_day is None or (last_day < end and today <= end + GRACE[pending.frequency]):
         return None
     monthly = pending.frequency is ReportFrequency.MONTHLY
     if monthly:
         before_end = start - timedelta(days=1)
-        summary = indicators.summary(
+        previous = indicators.summary(
             session, access=access, date_from=start, date_to=end,
             compare=indicators.Comparison.CUSTOM, compare_from=before_end.replace(day=1),
             compare_to=before_end)
-        title, compared = _("resumen de {month}", month=i18n.month(start)), i18n.month(before_end)
+        # Con el mismo mes del año pasado, como «Hoy» (D145), si entonces ya había datos de todo él.
+        year_start = start.replace(year=start.year - 1)
+        by_year = first_day is not None and first_day <= year_start
+        summary = previous if not by_year else indicators.summary(
+            session, access=access, date_from=start, date_to=end, compare=indicators.Comparison.CUSTOM,
+            compare_from=year_start,
+            compare_to=(year_start + timedelta(days=31)).replace(day=1) - timedelta(days=1))
+        title = _("resumen de {month}", month=i18n.month(start))
+        compared = i18n.month(year_start if by_year else before_end)
     else:
         summary = indicators.summary(session, access=access, date_from=start, date_to=end)
         title = _("resumen de la semana del {start} al {end}", start=i18n.day(start), end=i18n.day(end))
@@ -218,6 +227,13 @@ def _mail(session: Session, access: CompanyAccess, pending: _Pending, settings: 
                  _figure(_("Unidades"), block.units, change and change.units, compared),
                  _figure(_("Importe medio"), block.average_order_value,
                          change and change.average_order_value, compared, block.currency)]
+        if monthly and by_year:         # Y el mes anterior, que dice si la cosa va a más.
+            last = next((c for c in previous.changes or [] if c.currency == block.currency), None)
+            if last and last.net_sales.available:
+                lines.insert(1, _("Frente a {month}, las ventas netas cambian un {change}",
+                                  month=i18n.month(before_end),
+                                  change=("+" if last.net_sales.value > 0 else "")
+                                  + i18n.percent(last.net_sales.value)))
         goal = goals.get(block.currency)
         if goal:
             lines.append(_("Objetivo: {percent} del objetivo de {target}",

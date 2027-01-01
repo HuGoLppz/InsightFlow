@@ -145,7 +145,7 @@ export const importing = options([{
     },
     {
       title: 'Confirmas, y entonces cuenta',
-      text: 'Hasta ese momento no cambia ninguna cifra. Y una carga confirmada se puede revertir entera.',
+      text: 'Hasta ese momento no cambia ninguna cifra, y se puede revertir entera. Si lo prefieres, las cargas sin nada raro se confirman solas.',
     },
   ], 'title', 'text'),
 }], 'title', 'lead', 'pickLabel', 'fromLabel', 'toLabel')[0]
@@ -226,7 +226,7 @@ export const extras = options([{
     },
     {
       title: 'Existencias',
-      text: 'Subes aparte un archivo con lo que te queda y ves qué lleva 90 días sin venderse y para cuántos días tienes de lo demás.',
+      text: 'Subes aparte un archivo con lo que te queda y ves qué lleva 90 días sin venderse, qué se acaba y cuánto pedir a cada proveedor.',
     },
     {
       title: 'Avisos@@en la presentación',
@@ -265,7 +265,7 @@ export const faq = options([{
   items: options([
     {
       question: '¿Se conecta con mi TPV o con mi tienda online?',
-      answer: 'No directamente. Exportas las ventas desde tu programa y subes el archivo. Para Shopify, WooCommerce y PrestaShop hay una plantilla que propone qué es cada columna. Y si tu programa puede dejar el archivo en una carpeta, se puede subir solo.',
+      answer: 'Con WooCommerce y con Shopify, sí: los pedidos llegan una vez al día. De los demás exportas las ventas y subes el archivo; para PrestaShop hay una plantilla que propone qué es cada columna. Y si tu programa puede dejar el archivo en una carpeta, se puede subir solo.',
     },
     {
       question: '¿Qué tiene que traer el archivo?',
@@ -273,7 +273,7 @@ export const faq = options([{
     },
     {
       question: '¿Y si subo las mismas ventas dos veces?',
-      answer: 'Avisa si el archivo ya se importó, o si trae ventas que ya están en otra carga. Tú decides antes de confirmar.',
+      answer: 'Avisa si el archivo ya se importó, o si trae ventas que ya están en otra carga. Entonces puedes confirmar solo las nuevas.',
     },
     {
       question: '¿Suma ventas en monedas distintas?',

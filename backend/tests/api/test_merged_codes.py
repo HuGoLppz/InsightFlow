@@ -110,6 +110,8 @@ ANALYSES = {
     "/stock": ({}, True),
     "/stock/product": ({"product_ref": "p-1"}, True),
     "/stock/export": ({"format": "csv"}, True),
+    "/stock/orders": ({"safety_days": 180, "cover_days": 365}, True),
+    "/stock/orders/export": ({"format": "csv", "safety_days": 180, "cover_days": 365}, True),
     "/search": ({"q": "C05"}, True),
     "/orders": ({"number": "D5"}, True),
     "/reports/catalog": ({}, False),
@@ -130,6 +132,8 @@ NOT_ANALYSES = {
     "/invitations": "Personas.",
     "/api-keys": "Claves de subida.",
     "/assistant-keys": "Claves de asistente. Lo que responde /mcp: test_assistant.py.",
+    "/connections": "Las tiendas conectadas.",
+    "/alert-subscription": "Si se reciben los avisos por correo.",
     "/report-subscription": "Si se recibe el informe por correo.",
     "/saved-views": "Pantallas guardadas: no llevan códigos.",
     "/notes": "Textos.",
@@ -333,10 +337,12 @@ def test_the_full_download_has_both_codes(client, new_company):
 def test_only_the_import_reads_the_lines_without_the_merges():
     """Un análisis que leyera de ImportedLine o de SearchEntry se saltaría las uniones."""
     app = Path(__file__).resolve().parents[2] / "app"
-    allowed = {"models/imports.py", "models/merges.py", "models/__init__.py",
+    allowed = {"services/customer_erasure.py", "models/imports.py", "models/merges.py", "models/__init__.py",
                "services/imports/cleanup.py", "services/imports/overlaps.py",
                "services/imports/persistence.py", "services/company_deletion.py",
-               "services/search.py"}       # search.entries aplica las uniones.
+               "services/search.py",        # search.entries aplica las uniones.
+               "services/imports/auto_confirm.py", "services/imports/queue.py",     # Miran cargas.
+               "services/shops/connections.py", "services/customer_names.py"}       # Y este, las aplica.
     found = {path.relative_to(app).as_posix() for path in app.rglob("*.py")
              if re.search(r"\b(ImportedLine|SearchEntry|sales_lines)\b",
                           path.read_text(encoding="utf-8").replace("counted_sales_lines", ""))}

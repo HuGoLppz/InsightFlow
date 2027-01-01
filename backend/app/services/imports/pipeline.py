@@ -58,7 +58,7 @@ _FOUR_DECIMALS = Decimal("0.0001")   # D7
 _MAX_MONEY = Decimal("99999999999999.9999")
 _MAX_QUANTITY = Decimal("99999999999.999")
 # Las que llevan mercancía: sin su coste, quedan fuera del margen (D79).
-_TYPES_WITH_COST = (LineType.SALE, LineType.CANCELLATION, LineType.RETURN)
+TYPES_WITH_COST = (LineType.SALE, LineType.CANCELLATION, LineType.RETURN)
 MAX_LISTED_ROWS = 5     # Filas que nombra el mensaje de un identificador repetido.
 
 
@@ -107,6 +107,8 @@ class ImportSummary:
     currencies: list[str] = field(default_factory=list)
     first_transaction: datetime | None = None
     last_transaction: datetime | None = None
+    # Las que se quitaron al confirmar solo las nuevas (D137): no están en los demás recuentos.
+    lines_already_imported: int = 0
 
 
 @dataclass
@@ -259,6 +261,7 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
     product_ref = read("product_ref", parse_identifier)
     product_name = read("product_name", parse_text)
     product_category = read("product_category", parse_text)
+    customer_name = read("customer_name", parse_text)
     country_label = read("country", parse_text)
     region = read("region", parse_text)
     store = read("store", parse_text)
@@ -483,6 +486,7 @@ def transform_row(values: dict[str, object], row: int, ctx: _Context) -> _RowOut
         product_color=product_color,
         tax_rate=known_rate,
         customer_email=customer_email,
+        customer_name=customer_name,
     )
     return _RowOutcome(line, warnings, uppercased_from, sign_forced)
 
@@ -565,7 +569,8 @@ def _order_line(main: CanonicalLine, name: str, value: Decimal, row_values: dict
         status=main.status, status_label=main.status_label, store=main.store,
         channel=main.channel, seller=main.seller, payment_method=main.payment_method,
         discount_reason=main.discount_reason,
-        tax_rate=_kept_rate(rate), customer_email=main.customer_email)
+        tax_rate=_kept_rate(rate), customer_email=main.customer_email,
+        customer_name=main.customer_name)
 
 
 # --------------------------------------------------------------------------
@@ -865,7 +870,7 @@ class _Run:
         if line.customer_ref is None:
             summary.lines_without_customer += 1
         if (summary.lines_without_cost is not None and line.cost_amount is None
-                and line.line_type in _TYPES_WITH_COST):
+                and line.line_type in TYPES_WITH_COST):
             summary.lines_without_cost += 1
         self.line_types[line.line_type] += 1
         key = (line.currency, line.line_type)

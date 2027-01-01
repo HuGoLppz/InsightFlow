@@ -76,6 +76,10 @@ class Settings(BaseSettings):
     # código de recuperación.
     two_factor_key: SecretStr | None = None
 
+    # Clave con la que se cifran las claves de las tiendas conectadas (D141). Sin ella no se
+    # ofrecen las conexiones. Si se pierde o se cambia, hay que volver a conectarlas.
+    connections_key: SecretStr | None = None
+
     # Registro abierto (D94): que cualquiera se cree una cuenta de prueba desde la web. Necesita
     # el correo configurado. Y cuántas se pueden pedir por hora desde una dirección IP, en cada
     # proceso de la API (como LOGIN_MAX_FAILURES_PER_IP).
@@ -94,6 +98,9 @@ class Settings(BaseSettings):
     smtp_password: SecretStr | None = None
     mail_from: str | None = None            # Remitente, como InsightFlow <no-reply@…>.
     mail_dir: Path | None = None
+
+    # A quién se avisa por correo cuando la API o el trabajador fallan (D148). Sin ella, a nadie.
+    errors_to: str | None = None
 
     # Registros (tarea E1): "json" al desplegar, "text" para leerlos en desarrollo.
     log_level: str = "INFO"
@@ -133,26 +140,29 @@ class Settings(BaseSettings):
                 raise ValueError("con SMTP_USER hace falta SMTP_PASSWORD")
             if self.smtp_user and self.smtp_security == "none":
                 raise ValueError("SMTP_SECURITY=none enviaría la contraseña del correo sin cifrar")
+        if self.errors_to and not (self.smtp_host or self.mail_dir):
+            raise ValueError("con ERRORS_TO hace falta el correo (SMTP_HOST y MAIL_FROM, o MAIL_DIR para probar)")
         if self.signup_enabled and not (self.smtp_host or self.mail_dir):
             raise ValueError("con SIGNUP_ENABLED=true hace falta el correo (SMTP_HOST y MAIL_FROM, o "
                              "MAIL_DIR para probar): cada cuenta se confirma con un enlace que llega por él")
         return self
 
     @model_validator(mode="after")
-    def _two_factor_key_is_valid(self) -> "Settings":
-        if self.two_factor_key is None:
-            return self
-        key = self.two_factor_key.get_secret_value().strip()
-        if not key:                     # «TWO_FACTOR_KEY=» es no tenerla.
-            self.two_factor_key = None
-            return self
-        try:
-            valid = len(base64.b64decode(key, altchars=b"-_", validate=True)) == 32
-        except (binascii.Error, ValueError):
-            valid = False
-        if not valid:
-            raise ValueError("TWO_FACTOR_KEY no es una clave válida: genérala con la orden que "
-                             "hay en .env.example")
+    def _encryption_keys_are_valid(self) -> "Settings":
+        for name in ("two_factor_key", "connections_key"):
+            if (key := getattr(self, name)) is None:
+                continue
+            text = key.get_secret_value().strip()
+            if not text:                    # «TWO_FACTOR_KEY=» es no tenerla.
+                setattr(self, name, None)
+                continue
+            try:
+                valid = len(base64.b64decode(text, altchars=b"-_", validate=True)) == 32
+            except (binascii.Error, ValueError):
+                valid = False
+            if not valid:
+                raise ValueError(f"{name.upper()} no es una clave válida: genérala con la orden que "
+                                 "hay en .env.example")
         return self
 
     def _url(self, database: str) -> URL:
